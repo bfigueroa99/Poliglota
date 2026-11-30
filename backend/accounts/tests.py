@@ -1,0 +1,288 @@
+"""Cuentas: registro, inicio y cierre de sesión con la cookie de sesión y el token CSRF, como lo hará la app web."""
+
+import json
+import time
+from unittest import mock
+
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.test import Client, TestCase
+
+User = get_user_model()
+GOOD_PASSWORD = "caracol-azul-1987"
+LOGIN = "/api/auth/login/"
+REGISTER = "/api/auth/register/"
+
+
+def seconds_later(seconds):
+    """Adelanta el reloj de la caché en memoria, que mira time.time() para saber si una clave venció."""
+    return mock.patch("django.core.cache.backends.locmem.time.time", return_value=time.time() + seconds)
+
+
+class ApiClient:
+    """Un cliente que exige CSRF y, como la app web, lee el token de la cookie antes de cada petición."""
+
+    def __init__(self, **defaults):
+        # defaults van a cada petición, como REMOTE_ADDR para hacerse pasar por otra conexión.
+        self.client = Client(enforce_csrf_checks=True, **defaults)
+
+    def get(self, url):
+        return self.client.get(url)
+
+    def post(self, url, body=None, csrf=True, raw=None):
+        headers = {}
+        if csrf and "csrftoken" in self.client.cookies:
+            headers["X-CSRFToken"] = self.client.cookies["csrftoken"].value
+        content = raw if raw is not None else json.dumps(body or {})
+        return self.client.post(url, content, content_type="application/json", headers=headers)
+
+
+class CacheIsolationMixin:
+    """Los contadores de intentos viven en la caché del proceso, que sobrevive entre tests: cada test empieza de cero."""
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+
+class AuthFlowTests(CacheIsolationMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.api = ApiClient()
+
+    def test_csrf_endpoint_sets_the_cookie(self):
+        response = self.api.get("/api/csrf/")
+        self.assertEqual(response.status_code, 204)
+        self.assertIn("csrftoken", response.cookies)
+        self.assertFalse(response.cookies["csrftoken"]["httponly"])
+
+    def test_post_without_csrf_header_is_rejected(self):
+        self.api.get("/api/csrf/")
+        response = self.api.post("/api/auth/register/", {"username": "ana", "password": GOOD_PASSWORD}, csrf=False)
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("CSRF", response.json()["error"])
+        self.assertFalse(User.objects.exists())
+
+    def test_post_without_csrf_cookie_is_rejected(self):
+        response = self.api.post("/api/auth/login/", {"username": "ana", "password": GOOD_PASSWORD})
+        self.assertEqual(response.status_code, 403)
+
+    def test_register_me_logout_login(self):
+        self.assertEqual(self.api.get("/api/auth/me/").json(), {"user": None})
+        self.api.get("/api/csrf/")
+
+        response = self.api.post("/api/auth/register/", {"username": "ana", "password": GOOD_PASSWORD})
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json(), {"user": {"username": "ana"}})
+        self.assertEqual(self.api.get("/api/auth/me/").json(), {"user": {"username": "ana"}})
+
+        # Iniciar sesión rota el token CSRF: el cliente lee el nuevo de la cookie (ApiClient lo hace solo).
+        response = self.api.post("/api/auth/logout/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"user": None})
+        self.assertEqual(self.api.get("/api/auth/me/").json(), {"user": None})
+
+        response = self.api.post("/api/auth/login/", {"username": "ana", "password": "otra-cosa-123"})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json(), {"errors": {"__all__": ["Usuario o contraseña incorrectos."]}})
+
+        response = self.api.post("/api/auth/login/", {"username": "ana", "password": GOOD_PASSWORD})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"user": {"username": "ana"}})
+        self.assertEqual(self.api.get("/api/auth/me/").json(), {"user": {"username": "ana"}})
+
+    def test_inactive_user_cannot_log_in(self):
+        User.objects.create_user("ana", password=GOOD_PASSWORD, is_active=False)
+        self.api.get("/api/csrf/")
+        response = self.api.post("/api/auth/login/", {"username": "ana", "password": GOOD_PASSWORD})
+        self.assertEqual(response.status_code, 400)
+
+    def test_methods_and_bad_bodies(self):
+        self.assertEqual(self.api.get("/api/auth/login/").status_code, 405)
+        self.api.get("/api/csrf/")
+        response = self.api.post("/api/auth/login/", raw="no es json")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("__all__", response.json()["errors"])
+        response = self.api.post("/api/auth/register/", raw="[1, 2]")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("__all__", response.json()["errors"])
+
+    def test_deeply_nested_json_is_400_not_500(self):
+        self.api.get("/api/csrf/")
+        for url in (LOGIN, REGISTER):
+            with self.subTest(url=url):
+                response = self.api.post(url, raw="[" * 100_000)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("__all__", response.json()["errors"])
+
+    def test_bodies_over_600_kb_are_not_read(self):
+        # Un registro válido con relleno: con el tope por omisión de Django (2,5 MB) se crearía la cuenta.
+        self.api.get("/api/csrf/")
+        body = {"username": "ana", "password": GOOD_PASSWORD, "relleno": "x" * (600 * 1024)}
+        with self.assertLogs("django.security.RequestDataTooBig", "ERROR"):
+            response = self.api.post(REGISTER, body)
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(User.objects.exists())
+
+
+class RegisterValidationTests(CacheIsolationMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.api = ApiClient()
+        self.api.get("/api/csrf/")
+
+    def errors(self, body):
+        response = self.api.post("/api/auth/register/", body)
+        self.assertEqual(response.status_code, 400)
+        return response.json()["errors"]
+
+    def test_missing_fields(self):
+        errors = self.errors({})
+        self.assertEqual(errors["username"], ["Este campo es obligatorio."])
+        self.assertEqual(errors["password"], ["Este campo es obligatorio."])
+        errors = self.errors({"username": 5, "password": ["x"]})
+        self.assertEqual(set(errors), {"username", "password"})
+
+    def test_password_validators_in_spanish(self):
+        errors = self.errors({"username": "ana", "password": "123"})
+        self.assertEqual(list(errors), ["password"])
+        text = " ".join(errors["password"])
+        self.assertIn("demasiado corta", text)
+        self.assertIn("completamente numérica", text)
+        self.assertIn("demasiado común", " ".join(self.errors({"username": "ana", "password": "password"})["password"]))
+        similar = self.errors({"username": "maradona10", "password": "maradona10"})["password"]
+        self.assertIn("demasiado similar", " ".join(similar))
+
+    def test_username_validators(self):
+        errors = self.errors({"username": "ana maría", "password": GOOD_PASSWORD})
+        self.assertIn("username", errors)
+        self.assertNotIn("password", errors)
+        errors = self.errors({"username": "a" * 151, "password": GOOD_PASSWORD})
+        self.assertIn("150", errors["username"][0])
+
+    def test_password_at_most_256_characters(self):
+        errors = self.errors({"username": "ana", "password": "caracol-" + "x" * 249})
+        self.assertEqual(list(errors), ["password"])
+        self.assertIn("256", errors["password"][0])
+        response = self.api.post(REGISTER, {"username": "ana", "password": "caracol-" + "x" * 248})
+        self.assertEqual(response.status_code, 201)
+
+    def test_taken_usernames_ignoring_case(self):
+        User.objects.create_user("Ana", password=GOOD_PASSWORD)
+        for name in ("Ana", "ana", "ANA"):
+            with self.subTest(name=name):
+                self.assertEqual(
+                    self.errors({"username": name, "password": GOOD_PASSWORD}),
+                    {"username": ["Ya existe un usuario con ese nombre."]},
+                )
+
+
+class LoginLockoutTests(CacheIsolationMixin, TestCase):
+    """8 fallos para un mismo nombre en 10 minutos lo bloquean: 429 sin siquiera mirar la contraseña."""
+
+    TOO_MANY = {"errors": {"__all__": ["Demasiados intentos. Espera 10 minutos."]}}
+
+    def setUp(self):
+        super().setUp()
+        User.objects.create_user("ana", password=GOOD_PASSWORD)
+        User.objects.create_user("bruno", password=GOOD_PASSWORD)
+        self.api = ApiClient()
+        self.api.get("/api/csrf/")
+
+    def login(self, username="ana", password="no-es-la-clave"):
+        return self.api.post(LOGIN, {"username": username, "password": password})
+
+    def fail(self, times, username="ana"):
+        for _ in range(times):
+            self.assertEqual(self.login(username).status_code, 400)
+
+    def test_eight_failures_lock_the_username_for_ten_minutes(self):
+        self.fail(8)
+        with mock.patch("accounts.views.authenticate") as authenticate:
+            response = self.login(password=GOOD_PASSWORD)
+        authenticate.assert_not_called()
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.json(), self.TOO_MANY)
+        self.assertEqual(response["Retry-After"], "600")
+        # Otro nombre no queda bloqueado.
+        self.assertEqual(self.login("bruno", GOOD_PASSWORD).status_code, 200)
+        with seconds_later(9 * 60):
+            self.assertEqual(self.login(password=GOOD_PASSWORD).status_code, 429)
+        with seconds_later(10 * 60 + 1):
+            self.assertEqual(self.login(password=GOOD_PASSWORD).status_code, 200)
+
+    def test_success_resets_the_count(self):
+        self.fail(7)
+        self.assertEqual(self.login(password=GOOD_PASSWORD).status_code, 200)
+        self.fail(8)
+        self.assertEqual(self.login(password=GOOD_PASSWORD).status_code, 429)
+
+    def test_the_count_ignores_case_and_what_follows_150_characters(self):
+        for username in ("ANA", "Ana", "aNa", "anA"):
+            self.fail(2, username)
+        self.assertEqual(self.login(password=GOOD_PASSWORD).json(), self.TOO_MANY)
+        long_name = "x" * 150
+        for suffix in "abcdefgh":
+            self.fail(1, long_name + suffix)
+        self.assertEqual(self.login(long_name.upper()).json(), self.TOO_MANY)
+
+    def test_a_password_over_256_characters_is_not_hashed(self):
+        with mock.patch("accounts.views.authenticate") as authenticate:
+            response = self.login(password="x" * 257)
+        authenticate.assert_not_called()
+        self.assertEqual(response.json(), {"errors": {"__all__": ["Usuario o contraseña incorrectos."]}})
+
+
+class RegisterLimitTests(CacheIsolationMixin, TestCase):
+    """Hasta 10 cuentas por hora desde una misma IP (REMOTE_ADDR)."""
+
+    TOO_MANY = {"errors": {"__all__": ["Demasiados registros desde esta conexión. Prueba más tarde."]}}
+
+    def register(self, api, username):
+        return api.post(REGISTER, {"username": username, "password": GOOD_PASSWORD})
+
+    def test_ten_registrations_per_ip_per_hour(self):
+        api = ApiClient(REMOTE_ADDR="203.0.113.7")
+        api.get("/api/csrf/")
+        for i in range(10):
+            self.assertEqual(self.register(api, f"jugador{i}").status_code, 201)
+        response = self.register(api, "jugador10")
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.json(), self.TOO_MANY)
+        self.assertFalse(User.objects.filter(username="jugador10").exists())
+        # Otra conexión no comparte el cupo.
+        other = ApiClient(REMOTE_ADDR="198.51.100.4")
+        other.get("/api/csrf/")
+        self.assertEqual(self.register(other, "jugador10").status_code, 201)
+        with seconds_later(60 * 60 + 1):
+            self.assertEqual(self.register(api, "jugador11").status_code, 201)
+
+    def test_behind_nginx_the_limit_uses_x_real_ip_only_when_trusted(self):
+        # Detrás de nginx todas las conexiones llegan desde la misma IP: sin confiar en X-Real-IP, el cupo sería
+        # uno solo para todos. Confiar se activa explícitamente (DJANGO_TRUST_X_REAL_IP), porque es un encabezado.
+        with self.settings(TRUST_X_REAL_IP=True):
+            a = ApiClient(REMOTE_ADDR="172.18.0.5", HTTP_X_REAL_IP="203.0.113.7")
+            a.get("/api/csrf/")
+            for i in range(10):
+                self.assertEqual(self.register(a, f"a{i}").status_code, 201)
+            self.assertEqual(self.register(a, "a10").status_code, 429)
+            b = ApiClient(REMOTE_ADDR="172.18.0.5", HTTP_X_REAL_IP="198.51.100.4")
+            b.get("/api/csrf/")
+            self.assertEqual(self.register(b, "b0").status_code, 201)
+        with self.settings(TRUST_X_REAL_IP=False):
+            # Sin la opción, el encabezado no cuenta: cualquiera podría inventarlo para saltarse el límite.
+            c = ApiClient(REMOTE_ADDR="172.18.0.9", HTTP_X_REAL_IP="10.0.0.1")
+            c.get("/api/csrf/")
+            for i in range(10):
+                self.assertEqual(self.register(c, f"c{i}").status_code, 201)
+            d = ApiClient(REMOTE_ADDR="172.18.0.9", HTTP_X_REAL_IP="10.0.0.2")
+            d.get("/api/csrf/")
+            self.assertEqual(self.register(d, "d0").status_code, 429)
+
+    def test_failed_registrations_do_not_count(self):
+        api = ApiClient()
+        api.get("/api/csrf/")
+        for _ in range(12):
+            self.assertEqual(api.post(REGISTER, {"username": "ana", "password": "123"}).status_code, 400)
+        self.assertEqual(self.register(api, "ana").status_code, 201)

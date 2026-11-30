@@ -1,0 +1,42 @@
+{
+  "id": "rust",
+  "name": "Rust",
+  "glyph": "Rs",
+  "color": "#f74c00",
+  "tagline": "Rápido y seguro: propiedad, préstamos, tipos y errores sin miedo.",
+  "syntax": "rust",
+  "worlds": [
+    {
+      "id": "primeros-pasos",
+      "title": "Primeros pasos",
+      "description": "Variables, funciones y el famoso `println!`.",
+      "levels": [
+        {
+          "id": "modos",
+          "title": "Mutabilidad",
+          "lesson": "### let y let mut\n\n```rust\nlet x = 5;\nlet mut y = 6;\ny += 1;\n```\n\nEn Rust todo es inmutable salvo que digas `mut`.",
+          "exercises": [
+            {
+              "kind": "order",
+              "prompt": "Ordena el programa.",
+              "explain": "`main` abre, imprime y cierra.",
+              "lines": [
+                "fn main() {",
+                "    println!(\"hola\");",
+                "}"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime `println!(\"{}\", 2 + 2);`?",
+              "explain": "Suma y después imprime.",
+              "answers": [
+                "4"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+{
+  "id": "vim",
+  "name": "Vim",
+  "glyph": "Vi",
+  "color": "#3fb950",
+  "tagline": "Edita a la velocidad del pensamiento: modos, movimientos y macros.",
+  "syntax": "vim",
+  "worlds": [
+    {
+      "id": "primeros-pasos",
+      "title": "Primeros pasos",
+      "description": "Qué son los modos, cómo moverte con h j k l y tus primeras correcciones.",
+      "levels": [
+        {
+          "id": "modos",
+          "title": "Una tecla, dos modos",
+          "lesson": "### Las teclas cambian de oficio\n\nEn Vim depende del **modo**: [[w]] salta en modo normal y escribe una w en modo insertar.\n\n> Ante la duda, pulsa [[Esc]].",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Abres Vim y pulsas [[w]]. ¿Qué pasa?",
+              "explain": "Vim arranca en modo normal, donde [[w]] es un movimiento.",
+              "options": [
+                "El cursor salta a la palabra siguiente",
+                "Se escribe una w",
+                "Se guarda el archivo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasa en modo insertar, y Vim arranca en modo normal.",
+                "2": "Para guardar hace falta `:w` y Enter."
+              }
+            },
+            {
+              "kind": "vim",
+              "prompt": "Lleva el cursor al comienzo de `mundo` con una sola tecla.",
+              "explain": "[[w]] salta al comienzo de la palabra siguiente.",
+              "start": "hola mundo",
+              "cursor": [
+                0,
+                0
+              ],
+              "targetCursor": [
+                0,
+                5
+              ],
+              "par": 1,
+              "solution": "w",
+              "allowed": [
+                "w"
+              ]
+            },
+            {
+              "kind": "vim",
+              "prompt": "Escribe `hola ` al comienzo y vuelve a modo normal.",
+              "explain": "[[i]] entra a insertar; [[Esc]] vuelve.",
+              "hint": "Son siete teclas, contando el espacio y [[Esc]].",
+              "start": "mundo",
+              "target": "hola mundo",
+              "par": 7,
+              "solution": "ihola <Esc>"
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Con qué tecla entras a modo insertar?",
+              "explain": "[[i]], de *insert*.",
+              "answers": [
+                "i"
+              ],
+              "placeholder": "una tecla",
+              "caseSensitive": true
+            }
+          ]
+        },
+        {
+          "id": "jefe-primeros-pasos",
+          "title": "Jefe: primeros pasos",
+          "lesson": "### Repaso\n\nTodo lo del mundo, mezclado: modos, movimientos y correcciones. Sin pistas.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para corregir una letra.",
+              "explain": "Primero te mueves, después cambias y al final vuelves.",
+              "lines": [
+                "muévete a la letra",
+                "pulsa r",
+                "escribe la letra correcta"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no hace lo que dice?",
+              "explain": "[[x]] borra un carácter, no una palabra.",
+              "code": [
+                "w   → palabra siguiente",
+                "x   → borra una palabra",
+                "i   → insertar"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Esa está bien: [[w]] salta a la palabra siguiente.",
+                "2": "Esa está bien: [[i]] entra a insertar."
+              }
+            },
+            {
+              "kind": "vim",
+              "prompt": "Borra todo el texto.",
+              "explain": "[[d]][[d]] borra la línea entera.",
+              "start": "línea sobrante",
+              "cursor": [
+                0,
+                3
+              ],
+              "target": "",
+              "par": 3,
+              "solution": "dd",
+              "allowed": [
+                "d",
+                "C-r"
+              ]
+            },
+            {
+              "kind": "vim",
+              "prompt": "Rehaz el cambio con Ctrl+r.",
+              "explain": "<C-r> cuenta como una tecla.",
+              "start": "a\nb",
+              "target": "b",
+              "targetCursor": [
+                0,
+                0
+              ],
+              "par": 4,
+              "solution": "ddu<C-r>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "insertar",
+      "title": "Insertar",
+      "description": "Las mil formas de entrar a escribir.",
+      "levels": [
+        {
+          "id": "al-final",
+          "title": "Al final de la línea",
+          "lesson": "### A y I\n\n[[A]] escribe al final de la línea y [[I]] al comienzo, sin moverte antes. 😀",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace esto?",
+              "explain": "[[A]] va al final y entra a insertar.",
+              "code": "A;<Esc>",
+              "options": [
+                "Agrega ; al final",
+                "Agrega ; al comienzo"
+              ],
+              "answer": 0
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el comando.",
+              "explain": "Con [[A]] escribes al final.",
+              "code": "___;<Esc>",
+              "answers": [
+                "A"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

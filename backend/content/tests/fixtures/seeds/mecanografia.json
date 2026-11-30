@@ -1,0 +1,48 @@
+{
+  "id": "mecanografia",
+  "name": "Mecanografía",
+  "glyph": "⌨️",
+  "color": "#8250DF",
+  "tagline": "Diez dedos, cero miradas al teclado.",
+  "syntax": "plain",
+  "worlds": [
+    {
+      "id": "fila-central",
+      "title": "La fila central",
+      "description": "a s d f, j k l ñ: donde descansan los dedos.",
+      "levels": [
+        {
+          "id": "asdf",
+          "title": "a s d f",
+          "lesson": "### Los dedos en casa\n\nLa mano izquierda descansa sobre a s d f; la derecha, sobre j k l ñ. Los índices sienten las marcas de la f y la j.",
+          "exercises": [
+            {
+              "kind": "typing",
+              "prompt": "Tipea la fila de la mano izquierda.",
+              "explain": "Sin mirar el teclado: los índices encuentran la f por la marca.",
+              "text": "asdf fdsa\nasdf fdsa",
+              "targetWpm": 20
+            },
+            {
+              "kind": "typing",
+              "prompt": "Ahora con la mano derecha.",
+              "explain": "La ñ queda bajo el meñique derecho.",
+              "hint": "Vuelve a poner los índices en la f y la j.",
+              "text": "jklñ ñlkj — ¡ya está!",
+              "targetWpm": 25,
+              "minAccuracy": 0.9
+            },
+            {
+              "kind": "typing",
+              "prompt": "Sin errores.",
+              "explain": "Precisión total.",
+              "text": "sala",
+              "targetWpm": 30,
+              "minAccuracy": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

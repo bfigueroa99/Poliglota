@@ -1,0 +1,189 @@
+"""El contenido del juego: pistas, mundos, niveles y ejercicios (el modelo de `src/core/types.ts`).
+
+Los ids públicos (`slug`) de pistas y niveles son parte de la clave del progreso guardado (`pista/nivel`): una vez
+publicados no se renombran, porque el progreso de los jugadores apunta a ellos.
+"""
+
+from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
+from django.db import models
+
+from . import exercise_rules
+
+KEBAB_CASE = RegexValidator(
+    r"^[a-z0-9]+(-[a-z0-9]+)*\Z",
+    "Usa kebab-case: minúsculas sin tildes, números y guiones simples (el doble guion separa pista y nivel en la URL).",
+)
+HEX_COLOR = RegexValidator(r"^#[0-9a-fA-F]{6}\Z", "El color tiene que ser #rrggbb.")
+SLUG_HELP = "En kebab-case. Es parte de la clave del progreso guardado: una vez publicado, no se renombra."
+ORDER_HELP = "Posición en la lista: los menores van primero."
+MIN_LESSON_LENGTH = 40
+
+
+class Syntax(models.TextChoices):
+    """Los lenguajes que sabe resaltar la app (`SyntaxId`)."""
+
+    VIM = "vim", "Vim"
+    RUST = "rust", "Rust"
+    PYTHON = "python", "Python"
+    JAVASCRIPT = "javascript", "JavaScript"
+    TYPESCRIPT = "typescript", "TypeScript"
+    GO = "go", "Go"
+    C = "c", "C"
+    SQL = "sql", "SQL"
+    BASH = "bash", "Bash"
+    JAVA = "java", "Java"
+    PLAIN = "plain", "Texto plano"
+
+
+class Track(models.Model):
+    slug = models.CharField("id", max_length=50, unique=True, validators=[KEBAB_CASE], help_text=SLUG_HELP)
+    name = models.CharField("nombre", max_length=100)
+    glyph = models.CharField("glifo", max_length=4, help_text="Una o dos letras para el icono de la pista.")
+    color = models.CharField("color", max_length=7, validators=[HEX_COLOR], help_text="En hex: #rrggbb.")
+    tagline = models.CharField("lema", max_length=200)
+    syntax = models.CharField(
+        "resaltado", max_length=20, choices=Syntax.choices, help_text="El lenguaje con que se resalta el código."
+    )
+    order = models.PositiveIntegerField("orden", default=0, help_text=ORDER_HELP)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "pista"
+        verbose_name_plural = "pistas"
+
+    def __str__(self):
+        return self.name
+
+
+class World(models.Model):
+    track = models.ForeignKey(Track, on_delete=models.CASCADE, related_name="worlds", verbose_name="pista")
+    slug = models.CharField("id", max_length=80, validators=[KEBAB_CASE], help_text="En kebab-case, único en la pista.")
+    title = models.CharField("título", max_length=200)
+    description = models.TextField("descripción")
+    order = models.PositiveIntegerField("orden", default=0, help_text=ORDER_HELP)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "mundo"
+        verbose_name_plural = "mundos"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["track", "slug"],
+                name="world_slug_unique_in_track",
+                violation_error_message="Ya hay un mundo con este id en la pista.",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.track.name} › {self.title}"
+
+
+class Level(models.Model):
+    world = models.ForeignKey(World, on_delete=models.CASCADE, related_name="levels", verbose_name="mundo")
+    slug = models.CharField("id", max_length=80, validators=[KEBAB_CASE], help_text=SLUG_HELP + " Único en la pista.")
+    title = models.CharField("título", max_length=200)
+    lesson = models.TextField(
+        "lección", help_text="Se lee antes de los ejercicios. Mini-markdown, como en docs/CONTENIDO.md."
+    )
+    boss = models.BooleanField("jefe", default=False, help_text="El repaso que cierra el mundo: da un logro.")
+    order = models.PositiveIntegerField("orden", default=0, help_text=ORDER_HELP)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "nivel"
+        verbose_name_plural = "niveles"
+
+    def __str__(self):
+        return f"{self.world.track.name} › {self.title}"
+
+    def clean(self):
+        if self.lesson and len(self.lesson.strip()) < MIN_LESSON_LENGTH:
+            raise ValidationError({"lesson": f"La lección es demasiado corta (al menos {MIN_LESSON_LENGTH} caracteres)."})
+
+    def validate_unique(self, exclude=None):
+        """Los ids de nivel no se repiten dentro de la pista, aunque estén en mundos distintos.
+
+        La base de datos no puede exigirlo (la pista está a un salto, en el mundo), así que se revisa aquí: lo usan
+        los formularios del admin. El importador revisa lo mismo sobre las semillas antes de escribir.
+        """
+        super().validate_unique(exclude=exclude)
+        if exclude and "slug" in exclude:
+            return
+        try:
+            world = self.world
+        except World.DoesNotExist:
+            return
+        if world.track_id is None or not self.slug:
+            return
+        clash = Level.objects.filter(world__track_id=world.track_id, slug=self.slug).select_related("world")
+        if self.pk is not None:
+            clash = clash.exclude(pk=self.pk)
+        other = clash.first()
+        if other is not None:
+            raise ValidationError(
+                {"slug": f"Ya hay un nivel «{self.slug}» en esta pista (en el mundo «{other.world.title}»)."}
+            )
+
+
+class ExerciseKind(models.TextChoices):
+    CHOICE = "choice", "Elegir una opción"
+    INPUT = "input", "Escribir la respuesta"
+    ORDER = "order", "Ordenar líneas"
+    BUG = "bug", "Encontrar el error"
+    VIM = "vim", "Reto de Vim"
+    TYPING = "typing", "Mecanografía"
+
+
+DATA_HELP = (
+    "Los campos propios del tipo, en JSON (los marcados con ? son opcionales). "
+    "choice: code?, options, answer (índice desde 0), feedback? (un comentario por opción incorrecta: "
+    '{"1": "…"}). '
+    "input: code? (con el hueco ___), answers, placeholder?, caseSensitive?. "
+    "order: lines (en el orden correcto). "
+    "bug: code (lista de líneas), answer (índice desde 0), lineFeedback? (un comentario por línea sin el error: "
+    '{"0": "…"}). '
+    "vim: start, cursor? [fila, columna], target?, targetCursor?, par, solution, allowed?. "
+    "typing: text, targetWpm, minAccuracy?. "
+    "Aquí se revisan la forma, las respuestas y que el par alcance para la solución, pero la solución de un reto "
+    "de Vim solo la puede ejecutar el motor de TypeScript: después de editar retos de Vim, exporta el contenido "
+    "(manage.py export_content) y corre la puerta (npm run verificar)."
+)
+
+
+class Exercise(models.Model):
+    level = models.ForeignKey(Level, on_delete=models.CASCADE, related_name="exercises", verbose_name="nivel")
+    order = models.PositiveIntegerField("orden", default=0, help_text=ORDER_HELP)
+    kind = models.CharField("tipo", max_length=10, choices=ExerciseKind.choices)
+    prompt = models.TextField("consigna", help_text="Una o dos frases. Admite el mini-markdown.")
+    explain = models.TextField(
+        "explicación", help_text="Por qué la respuesta es esa. Se muestra siempre después de responder."
+    )
+    hint = models.TextField("pista", blank=True, help_text="Opcional: una ayuda que el jugador puede pedir.")
+    data = models.JSONField("datos", default=dict, blank=True, help_text=DATA_HELP)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "ejercicio"
+        verbose_name_plural = "ejercicios"
+
+    def __str__(self):
+        prompt = self.prompt if len(self.prompt) <= 60 else self.prompt[:59] + "…"
+        return f"{self.get_kind_display()}: {prompt}"
+
+    def clean(self):
+        """Revisa los campos propios del tipo, como `validateExercise` en `src/content/validate.ts`."""
+        errors = {}
+        # Vacíos del todo ya los rechaza la validación del campo; aquí, los que son solo espacios.
+        if self.prompt and not self.prompt.strip():
+            errors["prompt"] = "Falta la consigna."
+        if self.explain and not self.explain.strip():
+            errors["explain"] = "Falta la explicación."
+        data, problems = exercise_rules.check_data(self.kind, self.data)
+        if problems:
+            errors["data"] = problems
+        else:
+            # Se guarda normalizado (orden de la API, sin opcionales vacíos) para que exportar dé siempre lo mismo.
+            self.data = data
+        if errors:
+            raise ValidationError(errors)

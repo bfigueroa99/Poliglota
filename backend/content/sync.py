@@ -1,0 +1,294 @@
+"""Las semillas: el contenido en archivos JSON, uno por pista, más `order.json` con el orden de las pistas.
+
+`import_seeds` deja la base igual a las semillas (crea, actualiza y borra lo que ya no está) y `export_seeds` hace lo
+inverso. Importar y luego exportar reproduce los archivos byte a byte: tienen la forma y el orden de claves de la
+API, en UTF-8, con sangría de 2 espacios y un salto de línea al final (lo mismo que `JSON.stringify(x, null, 2)`).
+"""
+
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import transaction
+
+from .models import Exercise, Level, Track, World
+from .serializers import all_tracks, track_to_dict
+
+ORDER_FILE = "order.json"
+
+
+def default_dir() -> Path:
+    return Path(settings.BASE_DIR) / "content" / "seeds"
+
+
+class SeedError(Exception):
+    """Las semillas no se pueden importar. Lleva la lista de problemas, cada uno con dónde está."""
+
+    def __init__(self, errors: list[str]):
+        super().__init__("\n".join(errors))
+        self.errors = errors
+
+
+def dump(value) -> str:
+    return json.dumps(value, ensure_ascii=False, indent=2) + "\n"
+
+
+# ── Exportar ──────────────────────────────────────────────────────────────────
+
+
+def export_seeds(directory: Path) -> tuple[list[str], list[str]]:
+    """Escribe las semillas. Devuelve los ids de las pistas escritas y los archivos viejos que borró.
+
+    Exportar borra los .json de pistas que ya no existen, así que solo escribe en una carpeta nueva, vacía de .json o
+    que ya tiene un order.json (una carpeta de semillas). Si no, lanza SeedError sin tocar nada: un --dir equivocado
+    no puede pisar ni borrar los .json de otra cosa, tampoco al correrlo una segunda vez.
+    """
+    if directory.is_dir() and not (directory / ORDER_FILE).is_file():
+        others = sorted(path.name for path in directory.glob("*.json"))
+        if others:
+            shown = ", ".join(others[:5]) + (f" y {len(others) - 5} más" if len(others) > 5 else "")
+            raise SeedError(
+                [
+                    f"No exporto a {directory}: tiene archivos .json ({shown}) pero no {ORDER_FILE}, así que no parece "
+                    "una carpeta de semillas y exportar los pisaría o borraría. Revisa --dir; si de verdad es la "
+                    f"carpeta de las semillas, crea un {ORDER_FILE} con [] y vuelve a correrlo."
+                ]
+            )
+    directory.mkdir(parents=True, exist_ok=True)
+    tracks = list(all_tracks())
+    ids = [track.slug for track in tracks]
+    for track in tracks:
+        _write(directory / f"{track.slug}.json", dump(track_to_dict(track)))
+    _write(directory / ORDER_FILE, dump(ids))
+    # Una pista borrada en el admin tiene que desaparecer también de las semillas; si no, volvería al importar.
+    removed = []
+    for path in sorted(directory.glob("*.json")):
+        if path.name != ORDER_FILE and path.stem not in ids:
+            path.unlink()
+            removed.append(path.name)
+    return ids, removed
+
+
+def _write(path: Path, text: str) -> None:
+    # Saltos de línea \n en cualquier sistema: si no, en Windows cambiaría cada línea del archivo.
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
+# ── Leer y revisar la forma ───────────────────────────────────────────────────
+
+TRACK_KEYS = ("id", "name", "glyph", "color", "tagline", "syntax", "worlds")
+WORLD_KEYS = ("id", "title", "description", "levels")
+LEVEL_KEYS = ("id", "title", "lesson", "exercises")
+EXERCISE_KEYS = ("kind", "prompt", "explain")
+
+
+def read_seeds(directory: Path) -> list[dict]:
+    """Lee y revisa la forma de las semillas, sin tocar la base. Lanza SeedError con todo lo que encuentre."""
+    order_path = directory / ORDER_FILE
+    if not order_path.is_file():
+        raise SeedError([f"No encuentro {order_path}."])
+    order = _load(order_path)
+    if not isinstance(order, list) or not all(isinstance(item, str) for item in order):
+        raise SeedError([f"{ORDER_FILE}: tiene que ser una lista con los ids de las pistas."])
+    errors = []
+    if len(set(order)) != len(order):
+        errors.append(f"{ORDER_FILE}: hay ids de pista repetidos.")
+    present = {path.stem for path in directory.glob("*.json") if path.name != ORDER_FILE}
+    for name in sorted(present - set(order)):
+        errors.append(f"{name}.json: la pista no está en {ORDER_FILE} (agrégala o borra el archivo).")
+    tracks = []
+    for track_id in order:
+        if track_id not in present:
+            errors.append(f"{ORDER_FILE}: falta el archivo {track_id}.json.")
+            continue
+        data = _load(directory / f"{track_id}.json")
+        _check_track(data, track_id, errors)
+        tracks.append(data)
+    if errors:
+        raise SeedError(errors)
+    return tracks
+
+
+def _load(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise SeedError([f"{path.name}: no se puede leer como JSON ({exc})."]) from None
+
+
+def _check_keys(obj, required, optional, where: str, errors: list[str], extra_ok: bool = False) -> bool:
+    """Reporta lo que falta y lo que sobra. Devuelve si se puede seguir revisando adentro (objeto y nada falta)."""
+    if not isinstance(obj, dict):
+        errors.append(f"{where}: tiene que ser un objeto.")
+        return False
+    complete = True
+    for key in required:
+        if key not in obj:
+            errors.append(f"{where}: falta «{key}».")
+            complete = False
+    if not extra_ok:
+        for key in obj:
+            if key not in required and key not in optional:
+                errors.append(f"{where}: campo desconocido «{key}».")
+    return complete
+
+
+def _check_strings(obj: dict, keys, where: str, errors: list[str]) -> None:
+    for key in keys:
+        if key in obj and not isinstance(obj[key], str):
+            errors.append(f"{where}: «{key}» tiene que ser texto.")
+
+
+def _check_list(obj: dict, key: str, where: str, errors: list[str]) -> list:
+    value = obj.get(key)
+    if not isinstance(value, list):
+        errors.append(f"{where}: «{key}» tiene que ser una lista.")
+        return []
+    return value
+
+
+def _check_track(data, track_id: str, errors: list[str]) -> None:
+    where = f"{track_id}.json"
+    if not _check_keys(data, TRACK_KEYS, (), where, errors):
+        return
+    _check_strings(data, TRACK_KEYS[:-1], where, errors)
+    if data["id"] != track_id:
+        errors.append(f"{where}: el id de la pista es «{data['id']}» y tendría que ser «{track_id}», como el archivo.")
+    world_ids, level_ids = set(), set()
+    for w, world in enumerate(_check_list(data, "worlds", where, errors)):
+        where_w = f"{where} › mundo {w + 1}"
+        if not _check_keys(world, WORLD_KEYS, (), where_w, errors):
+            continue
+        _check_strings(world, WORLD_KEYS[:-1], where_w, errors)
+        where_w = f"{where} › mundo «{world['id']}»"
+        if world["id"] in world_ids:
+            errors.append(f"{where_w}: id de mundo repetido en la pista.")
+        world_ids.add(world["id"])
+        for n, level in enumerate(_check_list(world, "levels", where_w, errors)):
+            where_l = f"{where_w} › nivel {n + 1}"
+            if not _check_keys(level, LEVEL_KEYS, ("boss",), where_l, errors):
+                continue
+            _check_strings(level, LEVEL_KEYS[:-1], where_l, errors)
+            where_l = f"{where_w} › nivel «{level['id']}»"
+            if "boss" in level and not isinstance(level["boss"], bool):
+                errors.append(f"{where_l}: «boss» tiene que ser true o false.")
+            if level["id"] in level_ids:
+                errors.append(f"{where_l}: id de nivel repetido en la pista (los ids de nivel no se repiten).")
+            level_ids.add(level["id"])
+            for e, exercise in enumerate(_check_list(level, "exercises", where_l, errors)):
+                where_e = f"{where_l} › ejercicio {e + 1}"
+                # Los campos propios de cada tipo los revisa Exercise.clean() al importar.
+                if _check_keys(exercise, EXERCISE_KEYS, (), where_e, errors, extra_ok=True):
+                    _check_strings(exercise, EXERCISE_KEYS + ("hint",), where_e, errors)
+
+
+# ── Importar ──────────────────────────────────────────────────────────────────
+
+
+@dataclass
+class ImportSummary:
+    seen: dict[str, int] = field(default_factory=lambda: {"tracks": 0, "worlds": 0, "levels": 0, "exercises": 0})
+    deleted: dict[str, int] = field(default_factory=lambda: {"tracks": 0, "worlds": 0, "levels": 0, "exercises": 0})
+
+
+def import_seeds(directory: Path) -> ImportSummary:
+    """Deja la base igual a las semillas, en una transacción: si algo no valida, no cambia nada."""
+    tracks = read_seeds(directory)
+    importer = _Importer()
+    with transaction.atomic():
+        importer.run(tracks)
+        if importer.errors:
+            raise SeedError(importer.errors)  # Sale de la transacción y la deshace.
+    return importer.summary
+
+
+class _Importer:
+    """Sincroniza por id: pistas por su id, mundos y niveles por su id dentro de la pista (un nivel que cambió de
+    mundo conserva su fila) y ejercicios por su posición dentro del nivel."""
+
+    def __init__(self):
+        self.errors: list[str] = []
+        self.summary = ImportSummary()
+
+    def run(self, tracks: list[dict]) -> None:
+        existing = {track.slug: track for track in Track.objects.all()}
+        for position, data in enumerate(tracks):
+            track = existing.pop(data["id"], None) or Track(slug=data["id"])
+            track.name = data["name"]
+            track.glyph = data["glyph"]
+            track.color = data["color"]
+            track.tagline = data["tagline"]
+            track.syntax = data["syntax"]
+            track.order = position
+            self.summary.seen["tracks"] += 1
+            if self._save(track, f"{data['id']}.json"):
+                self._sync_worlds(track, data["worlds"], f"{data['id']}.json")
+        for track in existing.values():
+            self._count_deleted(track.delete())
+
+    def _sync_worlds(self, track: Track, worlds: list[dict], where: str) -> None:
+        existing_worlds = {world.slug: world for world in track.worlds.all()}
+        existing_levels = {level.slug: level for level in Level.objects.filter(world__track=track)}
+        for w, data in enumerate(worlds):
+            world = existing_worlds.pop(data["id"], None) or World(track=track, slug=data["id"])
+            world.title = data["title"]
+            world.description = data["description"]
+            world.order = w
+            self.summary.seen["worlds"] += 1
+            where_w = f"{where} › mundo «{data['id']}»"
+            if not self._save(world, where_w):
+                continue
+            for n, level_data in enumerate(data["levels"]):
+                level = existing_levels.pop(level_data["id"], None) or Level(slug=level_data["id"])
+                level.world = world
+                level.title = level_data["title"]
+                level.lesson = level_data["lesson"]
+                level.boss = level_data.get("boss", False)
+                level.order = n
+                self.summary.seen["levels"] += 1
+                where_l = f"{where_w} › nivel «{level_data['id']}»"
+                if self._save(level, where_l):
+                    self._sync_exercises(level, level_data["exercises"], where_l)
+        # Primero los niveles sobrantes y después los mundos: los niveles que cambiaron de mundo ya se movieron.
+        for level in existing_levels.values():
+            self._count_deleted(level.delete())
+        for world in existing_worlds.values():
+            self._count_deleted(world.delete())
+
+    def _sync_exercises(self, level: Level, exercises: list[dict], where: str) -> None:
+        existing = list(level.exercises.all())
+        for i, data in enumerate(exercises):
+            exercise = existing[i] if i < len(existing) else Exercise(level=level)
+            exercise.order = i
+            exercise.kind = data["kind"]
+            exercise.prompt = data["prompt"]
+            exercise.explain = data["explain"]
+            exercise.hint = data.get("hint", "")
+            exercise.data = {k: v for k, v in data.items() if k not in EXERCISE_KEYS and k != "hint"}
+            self.summary.seen["exercises"] += 1
+            self._save(exercise, f"{where} › ejercicio {i + 1}")
+        for exercise in existing[len(exercises) :]:
+            self._count_deleted(exercise.delete())
+
+    def _save(self, obj, where: str) -> bool:
+        # La unicidad ya se revisó sobre las semillas, y revisarla aquí fila por fila chocaría con estados
+        # intermedios de la sincronización; la base la vuelve a exigir al guardar.
+        try:
+            obj.full_clean(validate_unique=False, validate_constraints=False)
+        except ValidationError as exc:
+            for name, messages in exc.message_dict.items():
+                label = "" if name == "__all__" else f" › {name}"
+                for message in messages:
+                    self.errors.append(f"{where}{label}: {message}")
+            return False
+        obj.save()
+        return True
+
+    def _count_deleted(self, result: tuple[int, dict[str, int]]) -> None:
+        names = {"content.Track": "tracks", "content.World": "worlds", "content.Level": "levels"}
+        names["content.Exercise"] = "exercises"
+        for label, count in result[1].items():
+            if label in names:
+                self.summary.deleted[names[label]] += count
