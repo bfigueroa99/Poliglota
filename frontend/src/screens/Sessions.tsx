@@ -1,12 +1,18 @@
-// Las sesiones que no son un nivel: el repaso del día, la práctica libre de una pista y la prueba para saltar un
-// mundo. Cada una arma su lista de ejercicios y se la pasa al reproductor.
+// Las sesiones que no son un nivel: el repaso del día, repasar por adelantado, la práctica libre de una pista, la
+// prueba para saltar un mundo y el reto del día. Cada una arma su lista de ejercicios y se la pasa al reproductor.
 
 import { useEffect, useMemo, useState } from 'react';
+import { dailyChallenge, dailyTrackIds, isDailyDone, type DailyChallenge } from '../core/daily';
 import { allLevels, dayOf, isCompleted } from '../core/game';
-import { dueExercises, exerciseKey } from '../core/review';
-import type { Track } from '../core/types';
+import { AHEAD_SIZE, dueExercises, exerciseKey, upcomingExercises, type DueExercise } from '../core/review';
+import { loadDailyShare } from '../core/storage';
+import type { SyntaxId, Track } from '../core/types';
 import { hrefFor, useFullTrack, useFullTracks, useGame, useTrack } from '../state';
+import { ShareBox } from '../ui/Share';
 import { Player, type SessionItem } from './Player';
+
+/** La regla de repasar por adelantado, dicha igual en el repaso vacío y en Práctica. */
+export const AHEAD_RULE = 'Si aciertas, el ejercicio vuelve en su fecha de siempre; si fallas, vuelve mañana.';
 
 const SESSION_SIZE = 10;
 
@@ -36,12 +42,13 @@ function Loading({ text }: { text: string }) {
 }
 
 /** Un estado vacío. `action`, si está, es el paso para empezar y va primero; volver a Práctica queda detrás. */
-function Nothing({ title, text, action }: { title: string; text: string; action?: { href: string; label: string } }) {
+function Nothing({ title, text, action, note }: { title: string; text: string; action?: { href: string; label: string }; note?: string }) {
   return (
     <main className="page narrow center-page">
       <div className="card result-card">
         <h1>{title}</h1>
         <p className="muted">{text}</p>
+        {note && <p className="muted small">{note}</p>}
         <div className="result-actions">
           {action && <a className="btn primary big" href={action.href}>{action.label}</a>}
           <a className={`btn ${action ? 'ghost' : 'primary big'}`} href={hrefFor({ name: 'dojo' })}>Volver a Práctica</a>
@@ -59,13 +66,7 @@ export function ReviewSession() {
   // la fusión con el servidor, al abrir la app, puede traer lo que tocaba en otro dispositivo.
   const trackIds = [...new Set(Object.entries(progress.review ?? {}).filter(([, it]) => it.due <= today).map(([k]) => k.split('/')[0]))].sort();
   const tracks = useFullTracks(trackIds);
-  const live = useMemo(() => {
-    if (!tracks) return null;
-    const syntaxOf = new Map(tracks.map((t) => [t.id, t.syntax]));
-    return dueExercises(progress.review, tracks, today)
-      .slice(0, SESSION_SIZE)
-      .map((d) => ({ exercise: d.exercise, key: d.key, trackId: d.trackId, levelId: d.levelId, syntax: syntaxOf.get(d.trackId) ?? 'plain' }));
-  }, [tracks, progress.review, today]);
+  const live = useMemo(() => (tracks ? dueExercises(progress.review, tracks, today).slice(0, SESSION_SIZE).map(toItem(tracks)) : null), [tracks, progress.review, today]);
   // Al empezar, la lista se fija: mientras se repasa, el progreso cambia y la sesión no debe moverse.
   const [session, setSession] = useState<SessionItem[] | null>(null);
   useEffect(() => {
@@ -75,7 +76,15 @@ export function ReviewSession() {
 
   if (!items) return <Loading text="Preparando el repaso…" />;
   if (items.length === 0) {
-    return <Nothing title="Nada que repasar hoy" text="Lo que te cueste en un nivel vuelve aquí al día siguiente; lo que aciertes, cada vez más espaciado." />;
+    const ahead = Object.values(progress.review ?? {}).some((it) => it.due > today);
+    return (
+      <Nothing
+        title="Nada que repasar hoy"
+        text="Lo que te cueste en un nivel vuelve aquí al día siguiente; lo que aciertes, cada vez más espaciado."
+        action={ahead ? { href: hrefFor({ name: 'ahead' }), label: 'Repasar por adelantado' } : undefined}
+        note={ahead ? AHEAD_RULE : undefined}
+      />
+    );
   }
   return (
     <Player
@@ -90,6 +99,130 @@ export function ReviewSession() {
         backLabel: 'Volver a Práctica',
       }}
     />
+  );
+}
+
+/** Un ejercicio del repaso como ejercicio de la sesión, con el resaltado de su pista. */
+function toItem(tracks: Track[]): (d: DueExercise) => SessionItem {
+  const syntaxOf = new Map<string, SyntaxId>(tracks.map((t) => [t.id, t.syntax]));
+  return (d) => ({ exercise: d.exercise, key: d.key, trackId: d.trackId, levelId: d.levelId, syntax: syntaxOf.get(d.trackId) ?? 'plain' });
+}
+
+/**
+ * Repasar por adelantado: con el repaso de hoy vacío, los que vencen antes (core/review.ts, upcomingExercises). Se
+ * cierra como una práctica: acertar no adelanta la caja y fallar la devuelve a la 1.
+ */
+export function AheadSession() {
+  const { progress } = useGame();
+  const today = dayOf(new Date());
+  const review = progress.review ?? {};
+  const dueToday = Object.values(review).some((it) => it.due <= today);
+  const trackIds = [...new Set(Object.entries(review).filter(([, it]) => it.due > today).map(([k]) => k.split('/')[0]))].sort();
+  const tracks = useFullTracks(trackIds);
+  const live = useMemo(() => (tracks ? upcomingExercises(progress.review, tracks, today, AHEAD_SIZE).map(toItem(tracks)) : null), [tracks, progress.review, today]);
+  // Como en el repaso, la lista se fija al empezar: lo que se falla mientras se juega no debe moverla.
+  const [session, setSession] = useState<SessionItem[] | null>(null);
+  useEffect(() => {
+    if (!session && !dueToday && live && live.length > 0) setSession(live);
+  }, [session, dueToday, live]);
+
+  if (!session && dueToday) {
+    return (
+      <Nothing
+        title="Primero, el repaso de hoy"
+        text="Repasar por adelantado es para cuando ya no queda nada que repasar hoy."
+        action={{ href: hrefFor({ name: 'review' }), label: 'Repasar ahora' }}
+      />
+    );
+  }
+  const items = session ?? live;
+  if (!items) return <Loading text="Preparando el repaso…" />;
+  if (items.length === 0) {
+    return (
+      <Nothing
+        title="No hay nada para repasar por adelantado"
+        text="Lo que te cueste en un nivel entra al repaso. Cuando tengas ejercicios esperando su día, podrás adelantarlos aquí."
+      />
+    );
+  }
+  return (
+    <Player
+      key="adelantado"
+      spec={{
+        mode: 'ahead',
+        title: 'Repaso por adelantado',
+        color: 'var(--accent)',
+        items,
+        hearts: null,
+        backHref: hrefFor({ name: 'dojo' }),
+        backLabel: 'Volver a Práctica',
+      }}
+    />
+  );
+}
+
+/** Las partes del reto del día como ejercicios de la sesión: Vim, el texto y la pista, en ese orden. */
+function dailyItems(c: DailyChallenge): SessionItem[] {
+  return [c.vim, c.typing, c.track].flatMap((p) => (p ? [{ exercise: p.exercise, key: p.key, trackId: p.trackId, levelId: p.levelId, syntax: p.syntax }] : []));
+}
+
+/** El reto del día: carga sus tres pistas, lo arma y lo fija al empezar. Si hoy ya se hizo, lo dice. */
+export function DailySession() {
+  const { progress, tracks: summaries } = useGame();
+  const today = dayOf(new Date());
+  const ids = summaries.map((t) => t.id).join(',');
+  const tracks = useFullTracks(dailyTrackIds(today, ids.split(',')));
+  const done = isDailyDone(progress, today);
+  // Solo cuentan los niveles (lo jugado antes de hoy): ganar XP o cambiar la meta no rearma el reto.
+  const live = useMemo(
+    () => (tracks ? dailyChallenge(progress, today, ids.split(','), tracks) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tracks, progress.levels, today, ids],
+  );
+  // Al empezar, el reto se fija: al terminarlo, el progreso dice que hoy ya se hizo y la sesión no debe cambiar.
+  const [session, setSession] = useState<DailyChallenge | null>(null);
+  useEffect(() => {
+    if (!session && !done && live && dailyItems(live).length > 0) setSession(live);
+  }, [session, done, live]);
+  const challenge = session ?? (done ? null : live);
+  const items = useMemo(() => (challenge ? dailyItems(challenge) : null), [challenge]);
+
+  if (!challenge && done) return <DailyDone today={today} />;
+  if (!challenge || !items) return <Loading text="Preparando el reto del día…" />;
+  if (items.length === 0) return <Nothing title="Hoy no hay reto" text="No encontré el contenido para armarlo. Prueba más tarde." />;
+  return (
+    <Player
+      key={`reto-${challenge.day}`}
+      spec={{
+        mode: 'daily',
+        title: 'Reto del día',
+        color: 'var(--accent)',
+        items,
+        hearts: null,
+        backHref: hrefFor({ name: 'home' }),
+        backLabel: 'Volver al inicio',
+        daily: challenge,
+      }}
+    />
+  );
+}
+
+/** El reto de hoy ya se hizo: el resultado guardado en este dispositivo, si está, para volver a copiarlo. */
+function DailyDone({ today }: { today: string }) {
+  const share = loadDailyShare(today);
+  return (
+    <main className="page narrow center-page">
+      <div className="card result-card">
+        <p className="eyebrow">Reto del día</p>
+        <h1>Ya hiciste el reto de hoy</h1>
+        <p className="muted">Mañana hay otro. Mientras, puedes repasar o practicar lo que quieras.</p>
+        {share && <ShareBox text={share} />}
+        <div className="result-actions">
+          <a className="btn primary big" href={hrefFor({ name: 'home' })}>Volver al inicio</a>
+          <a className="btn ghost" href={hrefFor({ name: 'dojo' })}>Ir a Práctica</a>
+        </div>
+      </div>
+    </main>
   );
 }
 

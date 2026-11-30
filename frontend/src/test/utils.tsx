@@ -10,6 +10,7 @@ import { afterEach, beforeEach, vi } from 'vitest';
 import { App } from '../App';
 import { emptyProgress, type Progress } from '../core/game';
 import { GameProvider } from '../state';
+import { parseKeys } from '../vim/keys';
 
 // jsdom no tiene diseño ni desplazamiento: estas llamadas no hacen nada (en el navegador, mueven la vista).
 window.scrollTo = () => {};
@@ -93,4 +94,28 @@ export function renderApp(hash = '') {
 export async function axeViolations(root: Element = document.body): Promise<string[]> {
   const result = await axe.run(root, { rules: { 'color-contrast': { enabled: false } } });
   return result.violations.map((v) => `${v.id} (${v.help}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+}
+
+/** Un texto tal cual para `userEvent.keyboard`: llaves y corchetes escapados, y el salto de línea como Enter. */
+export function typed(text: string): string {
+  return [...text].map((ch) => (ch === '{' ? '{{' : ch === '[' ? '[[' : ch === '\n' ? '{Enter}' : ch)).join('');
+}
+
+const VIM_NAMES: Record<string, string> = {
+  Esc: '{Escape}',
+  CR: '{Enter}',
+  BS: '{Backspace}',
+  Tab: '{Tab}',
+  Del: '{Delete}',
+  Left: '{ArrowLeft}',
+  Right: '{ArrowRight}',
+  Up: '{ArrowUp}',
+  Down: '{ArrowDown}',
+};
+
+/** Una secuencia en la notación de los retos de Vim (`ciwhola<Esc>`, `<C-r>`) como teclas de `userEvent.keyboard`. */
+export function vimTyped(notation: string): string {
+  return parseKeys(notation)
+    .map((k) => VIM_NAMES[k] ?? (k.startsWith('C-') ? `{Control>}${typed(k.slice(2))}{/Control}` : typed(k)))
+    .join('');
 }

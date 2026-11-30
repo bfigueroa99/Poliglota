@@ -174,6 +174,13 @@ describe('mecanografía: práctica de teclas débiles', () => {
     expect(text).toContain('q');
   });
 
+  it('prefiere palabras de verdad a los ejercicios de dedos (ñpñ, ñññ), si las hay', () => {
+    const drills = ['ñpñ ñññ lñl ñpñ', 'el niño soñó con la montaña'];
+    const words = weakKeyText(['ñ'], drills, 3)!.split(' ');
+    expect(new Set(words)).toEqual(new Set(['niño', 'soñó', 'montaña']));
+    expect(weakKeyText(['ñ'], ['ñpñ ñññ'], 3)!.split(' ').every((w) => w === 'ñpñ' || w === 'ñññ')).toBe(true);
+  });
+
   it('para un signo, usa la palabra con su signo', () => {
     const words = weakKeyText([','], texts, 1)!.split(' ');
     expect(words.every((w) => w.includes(','))).toBe(true);

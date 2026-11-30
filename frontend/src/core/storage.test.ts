@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadKeyStats, parseKeyStats, saveKeyStats } from './storage';
-import { MAX_STORED_KEYS } from './typing';
+import { loadDailyShare, loadKeyStats, parseKeyStats, recordKeyStats, saveDailyShare, saveKeyStats } from './storage';
+import { KEY_DECAY, MAX_STORED_KEYS } from './typing';
 
 const a = { hits: 3, misses: 1, ms: 600, timed: 2 };
 
@@ -46,5 +46,42 @@ describe('estadísticas de teclas guardadas en el dispositivo', () => {
     vi.stubGlobal('localStorage', { getItem: fail, setItem: fail });
     expect(loadKeyStats()).toEqual({});
     expect(() => saveKeyStats({ a })).not.toThrow();
+  });
+});
+
+/** Un localStorage en memoria, para las pruebas que guardan. */
+function memoryStorage(): Map<string, string> {
+  const store = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
+  return store;
+}
+
+describe('sumar lo de un texto a lo guardado', () => {
+  it('acumula con decaimiento, guarda y devuelve lo nuevo', () => {
+    memoryStorage();
+    saveKeyStats({ a: { hits: 10, misses: 0, ms: 1000, timed: 10 } });
+    const next = recordKeyStats({ a: { hits: 1, misses: 1, ms: 100, timed: 1 }, b: a });
+    expect(next.a).toEqual({ hits: 10 * KEY_DECAY + 1, misses: 1, ms: 1000 * KEY_DECAY + 100, timed: 10 * KEY_DECAY + 1 });
+    expect(next.b).toEqual(a);
+    expect(loadKeyStats()).toEqual(next);
+  });
+});
+
+describe('el texto para compartir del reto del día', () => {
+  it('se guarda por día: el de otro día no vale', () => {
+    const store = memoryStorage();
+    expect(loadDailyShare('2026-11-30')).toBeNull();
+    saveDailyShare('2026-11-30', 'Reto del día 30/11 · Rust ✓');
+    expect([...store.keys()]).toEqual(['poliglota:reto:v1']);
+    expect(loadDailyShare('2026-11-30')).toBe('Reto del día 30/11 · Rust ✓');
+    expect(loadDailyShare('2026-12-01')).toBeNull();
+  });
+
+  it('lo que no entiende es como no tener nada', () => {
+    const store = memoryStorage();
+    for (const raw of ['no es json', '[]', '{"day": "2026-11-30"}', '{"day": 5, "text": "x"}']) {
+      store.set('poliglota:reto:v1', raw);
+      expect(loadDailyShare('2026-11-30')).toBeNull();
+    }
   });
 });

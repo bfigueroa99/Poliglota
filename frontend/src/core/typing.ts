@@ -203,13 +203,17 @@ export const PRACTICE_MAX_CHARS = 150;
 
 /**
  * Las palabras para practicar una tecla. Para una letra o un número, palabras limpias (sin la puntuación de
- * alrededor) que la tengan; si no hay, o para un signo, las palabras tal como están en el texto. Así todo lo que
- * sale ya está en un texto validado de la pista y se puede escribir en el teclado de la pantalla.
+ * alrededor) que la tengan, y entre ellas, si hay, las de al menos tres caracteres distintos: así salen palabras
+ * de verdad («niño») antes que los ejercicios de dedos de la pista («ñpñ», «ñññ»). Si no hay, o para un signo, las
+ * palabras tal como están en el texto. Todo lo que sale ya está en un texto validado de la pista y se puede escribir
+ * en el teclado de la pantalla.
  */
 function wordsFor(key: string, tokens: string[]): string[] {
   const clean = /^[\p{L}\p{N}]$/u.test(key)
     ? [...new Set(tokens.map((t) => t.replace(/^\p{P}+|\p{P}+$/gu, '')).filter((w) => /^[\p{L}\p{N}]+$/u.test(w) && w.includes(key)))]
     : [];
+  const real = clean.filter((w) => new Set(w).size >= 3);
+  if (real.length > 0) return real;
   return clean.length > 0 ? clean : [...new Set(tokens.filter((t) => t.includes(key)))];
 }
 

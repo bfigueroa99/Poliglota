@@ -2,7 +2,7 @@
 // entonces el juego sigue andando, solo que no recuerda nada al recargar.
 
 import { emptyProgress, type Progress } from './game';
-import { capKeyStats, type KeyStat, type KeyStats } from './typing';
+import { addKeyStats, capKeyStats, type KeyStat, type KeyStats } from './typing';
 
 const KEY = 'poliglota:progreso:v1';
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -78,6 +78,13 @@ export function saveKeyStats(stats: KeyStats): void {
   }
 }
 
+/** Suma lo de un texto terminado a lo guardado (con su decaimiento), lo guarda y devuelve el total. */
+export function recordKeyStats(session: KeyStats): KeyStats {
+  const next = addKeyStats(loadKeyStats(), session);
+  saveKeyStats(next);
+  return next;
+}
+
 const count = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0;
 
 /** Lee las estadísticas guardadas. Tolerante: lo que no entiende (otra forma, una tecla rara) lo descarta. */
@@ -96,4 +103,29 @@ export function parseKeyStats(raw: string): KeyStats {
     if (count(hits) && count(misses) && count(ms) && count(timed)) out[key] = { hits, misses, ms, timed } satisfies KeyStat;
   }
   return capKeyStats(out);
+}
+
+// ── El texto para compartir del reto del día ──────────────────────────────────
+// El progreso solo guarda el día (`challengeDay`); el detalle (teclas, PPM) queda en este dispositivo, para volver a
+// copiarlo después de recargar. Otro día, no vale.
+
+const SHARE_KEY = 'poliglota:reto:v1';
+
+export function loadDailyShare(day: string): string | null {
+  try {
+    const data: unknown = JSON.parse(localStorage.getItem(SHARE_KEY) ?? 'null');
+    if (!data || typeof data !== 'object') return null;
+    const { day: saved, text } = data as Record<string, unknown>;
+    return saved === day && typeof text === 'string' ? text : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveDailyShare(day: string, text: string): void {
+  try {
+    localStorage.setItem(SHARE_KEY, JSON.stringify({ day, text }));
+  } catch {
+    // Sin almacenamiento: el texto se puede copiar igual al terminar.
+  }
 }

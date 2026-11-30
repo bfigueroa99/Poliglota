@@ -66,7 +66,8 @@ Detalles que importan al cliente:
 - **Progreso**: la validación sigue `Progress` de `src/core/game.ts` (version 1) y es estricta también adentro: un
   campo desconocido en cualquier objeto se rechaza. Además de los campos de siempre acepta, opcionales, `review`
   (la cola de repaso: `pista/nivel/hash` → `{box 1..5, due "AAAA-MM-DD", misses}`, hasta 5.000), `freezes` (0 a 2),
-  `onboarded` (booleano) y `skipped` (booleano) en cada nivel. Cada vez que la XP guardada sube, se anota la
+  `onboarded` (booleano), `challengeDay` (el último día en que se terminó el reto del día, `"AAAA-MM-DD"`) y
+  `skipped` (booleano) en cada nivel. Cada vez que la XP guardada sube, se anota la
   diferencia: con eso se arma el ranking semanal. La XP tiene topes de subida (ver «Límites»): un guardado que los
   pasa responde 200 y se guarda **recortado**; la respuesta trae la XP que quedó, y el resto entra en los guardados
   siguientes. A lo más 20 guardados cada 10 s por jugador (la app sube 800 ms después del último cambio, así que

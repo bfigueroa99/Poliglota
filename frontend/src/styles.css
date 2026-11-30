@@ -3465,6 +3465,199 @@ a.path-link:active {
   }
 }
 
+/* ── Reto del día ───────────────────────────────────────────────────────────── */
+
+/* La tarjeta del inicio y de Práctica: el texto a la izquierda y el botón a la derecha (en el celular, debajo). Un
+   fondo apenas teñido la separa de las tarjetas de pista sin competir con el botón principal del inicio. */
+.daily-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 20px;
+  margin: 16px 0 8px;
+  background: color-mix(in srgb, var(--accent-soft) 60%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+}
+
+.daily-card > * {
+  grid-column: 1;
+}
+
+.daily-card > .btn {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+
+/* Hecho: vuelve a ser una tarjeta común, de una sola columna; ya no pide nada. */
+.daily-card.is-done {
+  grid-template-columns: 1fr;
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.daily-card .share {
+  margin-bottom: 0;
+}
+
+.daily-card .share p {
+  margin: 0;
+}
+
+.daily-card p {
+  margin: 0 0 0.4rem;
+}
+
+.daily-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.daily-card-head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+@media (max-width: 560px) {
+  .daily-card {
+    grid-template-columns: 1fr;
+  }
+
+  .daily-card > .btn {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: stretch;
+    margin-top: 8px;
+  }
+}
+
+/* Cada parte del resultado en su fila: qué fue y, a la derecha, lo que dio. */
+.daily-parts {
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 10px;
+  padding: 0;
+  text-align: left;
+}
+
+.daily-parts li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-mark {
+  flex: none;
+  font-weight: 700;
+}
+
+.daily-parts .is-ok .daily-mark {
+  color: var(--good-text);
+}
+
+.daily-parts .is-miss .daily-mark {
+  color: var(--muted);
+}
+
+/* El texto para compartir, a la vista: se puede seleccionar entero con un toque si copiar no funciona. */
+.share {
+  margin: 14px 0 4px;
+  text-align: left;
+}
+
+.share-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.share-text {
+  flex: 1 1 240px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+}
+
+.share .share-note {
+  margin: 6px 0 0;
+}
+
+.share .share-note:empty {
+  margin: 0;
+}
+
+.ahead-note {
+  margin: 8px 0 0;
+}
+
+/* ── Teclas débiles ─────────────────────────────────────────────────────────── */
+
+.weak-keys {
+  margin: 4px 0 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.weak-keys h3 {
+  font-size: var(--text-base);
+}
+
+.weak-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.weak-list li {
+  padding: 4px 12px 4px 4px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.weak-key {
+  display: inline-block;
+  min-width: 1.8em;
+  padding: 0.05em 0.4em;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 3px;
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  font: 700 var(--text-sm) var(--mono);
+  text-align: center;
+  color: var(--text);
+}
+
+/* En el teclado de la pantalla, las débiles van rayadas y con el borde punteado: un patrón, no un color, que se ve
+   igual sobre el tono de cada dedo. La leyenda de abajo las nombra con texto. */
+.kb-key.weak {
+  border-style: dashed;
+  background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--text) 22%, transparent) 5px 7px);
+}
+
+.kb-legend {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
 /* El foco que se pone en el título al cambiar de pantalla es para lectores de pantalla: sin marco. */
 h1[tabindex='-1']:focus,
 h2[tabindex='-1']:focus {

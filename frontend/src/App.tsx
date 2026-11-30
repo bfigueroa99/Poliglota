@@ -5,7 +5,7 @@ import { Home } from './screens/Home';
 import { LevelPlayer } from './screens/LevelPlayer';
 import { Profile } from './screens/Profile';
 import { Ranking } from './screens/Ranking';
-import { PlacementSession, PracticeSession, ReviewSession } from './screens/Sessions';
+import { AheadSession, DailySession, PlacementSession, PracticeSession, ReviewSession } from './screens/Sessions';
 import { TrackMap } from './screens/TrackMap';
 import type { TrackSummary } from './core/types';
 import { hrefFor, useGame, useRoute, type Route } from './state';
@@ -21,6 +21,8 @@ const TITLES: Record<string, string> = {
   review: 'Repaso',
   practice: 'Práctica',
   placement: 'Prueba',
+  daily: 'Reto del día',
+  ahead: 'Repaso por adelantado',
 };
 
 /** El nombre de la pantalla para la pestaña: el de la pista o el nivel cuando se conoce, si no el genérico. */
@@ -41,7 +43,7 @@ function screenTitle(route: Route, tracks: TrackSummary[]): string {
 export function App() {
   const route = useRoute();
   const { tracks } = useGame();
-  const playing = route.name === 'level' || route.name === 'review' || route.name === 'practice' || route.name === 'placement';
+  const playing = ['level', 'review', 'practice', 'placement', 'daily', 'ahead'].includes(route.name);
 
   // El título de la pestaña nombra la pantalla. Va aparte del foco: cuando llega el índice de pistas del servidor
   // el título se actualiza, pero el foco no debe volver a saltar al encabezado.
@@ -73,6 +75,8 @@ export function App() {
       {route.name === 'review' && <ReviewSession />}
       {route.name === 'practice' && <PracticeSession trackId={route.trackId} />}
       {route.name === 'placement' && <PlacementSession trackId={route.trackId} worldIndex={route.worldIndex} />}
+      {route.name === 'daily' && <DailySession />}
+      {route.name === 'ahead' && <AheadSession />}
     </>
   );
 }

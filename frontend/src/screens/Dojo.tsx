@@ -1,8 +1,11 @@
-// Práctica: el repaso del día, la práctica libre de cada pista, Vim libre, mecanografía libre y código.
+// Práctica: el reto del día, el repaso (y repasar por adelantado), la práctica libre de cada pista, Vim libre,
+// mecanografía libre (con las teclas débiles) y código.
 
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { allLevels, dayOf, isUnlocked, trackStats } from '../core/game';
+import { loadKeyStats, recordKeyStats } from '../core/storage';
 import type { TypingExercise, VimExercise } from '../core/types';
+import { MIN_KEY_SAMPLES, typingTexts, weakKeys, weakKeyText, type KeyStats } from '../core/typing';
 import { TypingChallenge } from '../exercises/TypingChallenge';
 import { CodeLab } from '../practice/CodeLab';
 import { TrackBadge } from '../ui/common';
@@ -13,6 +16,11 @@ import { Keycap } from '../ui/common';
 import { Inline } from '../ui/Markdown';
 import { play } from '../ui/sound';
 import { VimEditor } from '../vim/VimEditor';
+import { DailyCard } from './DailyCard';
+import { AHEAD_RULE } from './Sessions';
+
+/** La meta del texto de las teclas débiles: la misma que la de un texto propio. */
+const WEAK_PRACTICE_WPM = 25;
 
 const SANDBOX = `// Editor libre: aquí puedes probar cualquier comando.
 fn main() {
@@ -55,6 +63,7 @@ export function Dojo() {
     <main className="page">
       <h1>Práctica</h1>
       <p className="muted">Lo que no se repasa se olvida. Aquí no hay vidas: equivócate sin miedo.</p>
+      <DailyCard />
       <div className="tabs practice-tabs" role="tablist" aria-label="Tipo de práctica">
         {TABS.map((t) => (
           <button
@@ -103,11 +112,16 @@ function ReviewPanel({ due, queued }: { due: number; queued: number }) {
           </p>
           <a className="btn primary big" href={hrefFor({ name: 'review' })}>Repasar ahora</a>
         </>
+      ) : queued > 0 ? (
+        <>
+          <p className="muted">Nada para hoy. Tienes {plural(queued, 'ejercicio')} esperando su día.</p>
+          <a className="btn ghost" href={hrefFor({ name: 'ahead' })}>Repasar por adelantado</a>
+          <p className="muted small ahead-note">{AHEAD_RULE}</p>
+        </>
       ) : (
         <p className="muted">
-          {queued > 0
-            ? `Nada para hoy. Tienes ${plural(queued, 'ejercicio')} esperando su día.`
-            : 'Todavía no hay nada que repasar: lo que te cueste en un nivel (un error, pedir ayuda, ver la solución) aparece aquí al día siguiente.'}
+          Todavía no hay nada que repasar: lo que te cueste en un nivel (un error, pedir ayuda, ver la solución) aparece aquí al
+          día siguiente.
         </p>
       )}
     </div>
@@ -230,22 +244,41 @@ function RandomChallenge() {
   );
 }
 
+const pct = (x: number) => `${Math.round(x * 100)} %`;
+
 function TypingPanel() {
   const typing = useFullTrack('mecanografia');
   const [n, setN] = useState(0);
   const [custom, setCustom] = useState('');
-  const [current, setCurrent] = useState<TypingExercise | null>(null);
+  // El texto en juego y, si es la práctica de teclas débiles, cuáles marcar en el teclado.
+  const [current, setCurrent] = useState<{ ex: TypingExercise; weak?: string[] } | null>(null);
   const [done, setDone] = useState(false);
+  const [keyStats, setKeyStats] = useState<KeyStats>(loadKeyStats);
+  const [note, setNote] = useState('');
+  const weak = useMemo(() => weakKeys(keyStats), [keyStats]);
+  const weakId = useId();
 
   const pool = useMemo(
     () => (typing ? allLevels(typing).flatMap((l) => l.exercises.filter((e): e is TypingExercise => e.kind === 'typing')) : []),
     [typing],
   );
+  const texts = useMemo(() => (typing ? typingTexts(typing) : []), [typing]);
 
-  const start = (ex: TypingExercise) => {
-    setCurrent(ex);
+  const start = (ex: TypingExercise, weakKeysToMark?: string[]) => {
+    setCurrent({ ex, weak: weakKeysToMark });
     setDone(false);
     setN((k) => k + 1);
+  };
+  /** Un texto con palabras de la pista que tienen las teclas débiles (core/typing.ts, weakKeyText). */
+  const practiceWeak = () => {
+    const keys = weak.map((w) => w.key);
+    const text = weakKeyText(keys, texts, Math.floor(Math.random() * 2 ** 31));
+    if (!text) {
+      setNote('No encontré palabras con esas teclas en los textos de la pista. Prueba con un texto propio que las tenga.');
+      return;
+    }
+    setNote('');
+    start({ kind: 'typing', prompt: 'Tus teclas débiles', explain: '', text, targetWpm: WEAK_PRACTICE_WPM }, keys);
   };
   const random = () => {
     // Los textos más largos de la pista, que son los que entrenan el ritmo.
@@ -261,6 +294,26 @@ function TypingPanel() {
   return (
     <div className="card practice-card">
       <h2>Mecanografía libre</h2>
+      <div className="weak-keys">
+        <h3 id={weakId}>Tus teclas débiles</h3>
+        {weak.length === 0 ? (
+          <p className="muted small">Escribe un poco más para saber cuáles te cuestan: cada tecla necesita al menos {MIN_KEY_SAMPLES} pulsaciones.</p>
+        ) : (
+          <>
+            <p className="muted small">Las que más te cuestan, por errores y lentitud, de lo que escribiste en este dispositivo.</p>
+            <ul className="weak-list" aria-labelledby={weakId}>
+              {weak.map((w) => (
+                <li key={w.key}>
+                  <kbd className="weak-key">{w.key}</kbd>: {pct(w.errorRate)} de errores
+                  {w.meanMs !== null && ` · ${Math.round(w.meanMs)} ms en promedio`}
+                </li>
+              ))}
+            </ul>
+            <button className="btn primary" type="button" onClick={practiceWeak} disabled={texts.length === 0}>Practicar estas teclas</button>
+            {note && <p className="muted small" role="status">{note}</p>}
+          </>
+        )}
+      </div>
       <div className="typing-practice-actions">
         <button className="btn primary" type="button" onClick={random} disabled={pool.length === 0}>Un texto al azar</button>
         <span className="muted small">o pega el tuyo (hasta 400 caracteres):</span>
@@ -273,17 +326,22 @@ function TypingPanel() {
       {current && (
         <div key={n} className="typing-practice">
           <TypingChallenge
-            ex={current}
+            ex={current.ex}
             locked={done}
-            onSolved={(st) => {
+            weak={current.weak}
+            onSolved={(_stats, keys) => {
               play('good');
               setDone(true);
-              void st;
+              // Lo escrito suma a las teclas débiles de este dispositivo, y la lista de arriba se pone al día.
+              setKeyStats(recordKeyStats(keys));
             }}
           />
           {done && (
             <p className="banner goal">
-              ¡Listo! <button className="link-btn" type="button" onClick={random}>Otro texto</button>
+              ¡Listo!{' '}
+              <button className="link-btn" type="button" onClick={current.weak ? practiceWeak : random}>
+                {current.weak ? 'Otra práctica' : 'Otro texto'}
+              </button>
             </p>
           )}
         </div>

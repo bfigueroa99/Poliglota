@@ -80,6 +80,10 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Sin castigo*: perderse un día no quita nada y al volver vale lo mismo; lo que sale mal entra al repaso, como en
     un nivel. Para compartir hay un texto: «Reto del día 30/11 · Vim: 7 teclas (par 9) · Mecanografía: 41 PPM,
     98 % · Rust ✓».
+  - *En la app*: `#reto`, con una tarjeta en el inicio (no en la bienvenida: el primer paso de alguien nuevo es elegir
+    pista) y en Práctica. Se juega sin vidas y sin lección; el resultado dice con palabras cómo salió cada parte y
+    cuánta XP dio. El texto para compartir queda guardado en el dispositivo para volver a copiarlo ese día: el
+    progreso solo guarda el día, para no agrandar el contrato con el servidor por un detalle que no se sincroniza.
 - **Repasar por adelantado** (como la práctica personalizada de Codecademy): si el repaso de hoy está vacío, se
   ofrecen los 10 ejercicios que vencen antes (`upcomingExercises`), jugados como práctica: un acierto no los sube de
   caja, porque adelantar no debe estirar los intervalos de Leitner; un error los devuelve a la caja 1. Es lo que
@@ -92,7 +96,10 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     dividido por el de una tecla promedio. Débiles son las que cuestan un 20 % más: salen hasta 5 y, si son menos de
     3, se completa hasta 3 con las que siguen, para que siempre haya algo que practicar.
   - *Práctica*: palabras de los textos de la pista de mecanografía que tienen esas teclas (limpias, sin la puntuación
-    de alrededor, salvo que la tecla sea un signo), así todo se puede escribir en el teclado de la pantalla.
+    de alrededor, salvo que la tecla sea un signo, y primero las de verdad que los ejercicios de dedos como «ñpñ»), así
+    todo se puede escribir en el teclado de la pantalla. En Práctica, la lista dice cada tecla con su tasa de error y
+    su tiempo medio, y al practicarlas el teclado de la pantalla las raya (un patrón, no un color) y una leyenda las
+    nombra.
   - *Dónde*: por dispositivo, en su propia clave de `localStorage` y fuera del progreso, porque depende del teclado
     de cada uno y así no toca el contrato con el backend. Cada vez que se vuelve a escribir una tecla, lo guardado de
     esa tecla pesa 0,9 (lo viejo pesa menos) y ninguna guarda más de 200 muestras.
