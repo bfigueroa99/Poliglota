@@ -5,6 +5,7 @@ import { currentStreak, dailyXp, dayOf, isCompleted, nextLevel, playerLevel, tra
 import { hrefFor, useGame } from '../state';
 import { Bolt, Flame, ProgressBar, Ring, TrackBadge } from '../ui/common';
 import { plural } from '../ui/plural';
+import { QuestsCard } from '../ui/Quests';
 
 export function Home() {
   const { progress, tracks } = useGame();
@@ -70,7 +71,7 @@ export function Home() {
         </div>
       </section>
 
-      {welcome && <Welcome />}
+      {welcome ? <Welcome /> : <QuestsCard />}
 
       <h2 className="section-title">{welcome ? 'Todas las pistas' : 'Pistas'}</h2>
       <div className="track-grid">

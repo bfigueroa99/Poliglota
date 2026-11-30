@@ -9,8 +9,8 @@ from django.utils import timezone
 from .models import Progress, XpEvent
 
 # Topes de XP ganada. El progreso lo arma el navegador, así que sin topes cualquiera podría subir su XP a mano y
-# encabezar el ranking. Un nivel da a lo más ~150 XP y una sesión de repaso ~100, y la app guarda a los pocos segundos
-# de cada cambio, así que jugando normal ni se acerca:
+# encabezar el ranking. Un nivel da a lo más ~150 XP (~300 con la XP doble de las misiones, 3 partidas por día con las
+# tres cumplidas) y una sesión de repaso ~100, y la app guarda a los pocos segundos de cada cambio, así que jugando normal ni se acerca:
 # - 3.000 entre dos guardados son unos 20 niveles sin que el guardado llegara al servidor (sin red un rato).
 # - 6.000 en una hora (corrida, no de reloj) son unos 40 niveles: más de uno cada 2 minutos durante una hora.
 # - 20.000 en la primera subida de una cuenta: quien jugó sin cuenta y después la crea trae todo de una vez. Esa

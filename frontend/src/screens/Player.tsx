@@ -1,9 +1,11 @@
 // El reproductor: una sesión de ejercicios con su corrección. Sirve para un nivel (con lección, vidas y
-// estrellas), para el repaso y la práctica libre (sin vidas) y para la prueba de saltar mundos (el jefe con dos
-// vidas). Lo que cambia entre modos está en `PlaySpec`; las reglas, en src/core.
+// estrellas), para el modo legendario de un nivel (sin lección ni ayudas y sin errores), para el repaso y la
+// práctica libre (sin vidas) y para la prueba de saltar mundos (el jefe con dos vidas). Lo que cambia entre modos
+// está en `PlaySpec`; las reglas, en src/core.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { applyOutcome, applyPlacement, applySession, PLACEMENT_MAX_MISTAKES, playerLevel, type AppliedResult } from '../core/game';
+import { applyLegendary, applyOutcome, applyPlacement, applySession, PLACEMENT_MAX_MISTAKES, playerLevel, type AppliedResult } from '../core/game';
+import { BOOST_SESSIONS, boostsLeft, monthName, questText, sessionSeconds } from '../core/quests';
 import type { Exercise, SyntaxId, TrackLike } from '../core/types';
 import { DEFAULT_MIN_ACCURACY, typingVerdict, type TypingStats } from '../core/typing';
 import { TypingChallenge } from '../exercises/TypingChallenge';
@@ -36,7 +38,7 @@ export interface SessionItem {
 }
 
 export interface PlaySpec {
-  mode: 'level' | 'review' | 'practice' | 'placement';
+  mode: 'level' | 'legendary' | 'review' | 'practice' | 'placement';
   title: string;
   color: string;
   items: SessionItem[];
@@ -46,6 +48,8 @@ export interface PlaySpec {
   backLabel: string;
   /** La lección, para los niveles: se lee antes y se puede reabrir durante la partida. */
   lesson?: { markdown: string; syntax: SyntaxId; trackName: string; glyph: string };
+  /** El modo legendario no tiene lección: antes de empezar se dicen sus reglas. */
+  intro?: { trackName: string; glyph: string };
   level?: { trackId: string; levelId: string; boss: boolean };
   placement?: { track: TrackLike; worldIndex: number; worldTitle: string };
   nextHref?: string;
@@ -81,6 +85,7 @@ const KIND_LABEL: Record<Exercise['kind'], string> = {
 /** Salir a medias: el nombre del botón (y de la pregunta) y qué se pierde, según la sesión. */
 const LEAVE: Record<PlaySpec['mode'], { label: string; what: string }> = {
   level: { label: 'Salir del nivel', what: 'partida' },
+  legendary: { label: 'Salir del modo legendario', what: 'partida' },
   review: { label: 'Salir del repaso', what: 'sesión' },
   practice: { label: 'Salir de la práctica', what: 'ronda' },
   placement: { label: 'Salir de la prueba', what: 'partida' },
@@ -93,7 +98,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const withHearts = spec.hearts !== null;
   const total = items.length;
 
-  const [phase, setPhase] = useState<Phase>(spec.lesson ? 'lesson' : 'play');
+  const legendary = spec.mode === 'legendary';
+  const [phase, setPhase] = useState<Phase>(spec.lesson || spec.intro ? 'lesson' : 'play');
   const [queue, setQueue] = useState<number[]>(() => items.map((_, i) => i));
   const [turn, setTurn] = useState<Turn>(() => newTurn(items, 0, 0));
   const [hearts, setHearts] = useState(maxHearts);
@@ -108,6 +114,9 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const [maxCombo, setMaxCombo] = useState(0);
   const [result, setResult] = useState<(AppliedResult & { passed?: boolean }) | null>(null);
   const [showLesson, setShowLesson] = useState(false);
+  // Cuándo empezó a jugar (para la misión de tiempo y el resultado) y cuánto duró, en segundos.
+  const startedAt = useRef<number | null>(null);
+  const [elapsed, setElapsed] = useState(0);
   const attempts = useRef(0);
   // Para el repaso: qué ejercicios costaron algo, cuáles salieron bien a la primera y cuáles ya se resolvieron.
   const costly = useRef(new Set<number>());
@@ -128,6 +137,10 @@ export function Player({ spec }: { spec: PlaySpec }) {
       promptRef.current?.focus({ preventScroll: true });
     }
   }, [phase, turn.index, turn.attempt, ex.kind]);
+
+  useEffect(() => {
+    if (phase === 'play' && startedAt.current === null) startedAt.current = Date.now();
+  }, [phase]);
 
   // El pie con la corrección es fijo: el ejercicio deja abajo tanto espacio como mide el pie, para que nada
   // quede tapado.
@@ -183,12 +196,16 @@ export function Player({ spec }: { spec: PlaySpec }) {
       setTurn((t) => ({ ...t, revealed: true, correct: true, vimKeys: keys }));
       setSolved((s) => s + 1);
       if (!turn.gaveUp) {
-        if (keys > ex.par) setOverPar((n) => n + 1);
         if (keys < ex.par) setUnderPar((n) => n + 1);
-        gainCombo();
+        if (keys > ex.par) {
+          setOverPar((n) => n + 1);
+          // En el modo legendario, pasarse del par es un error: cuesta la vida.
+          if (legendary) loseHeart();
+          else gainCombo();
+        } else gainCombo();
       }
     },
-    [ex, turn.gaveUp, turn.hint, turn.index, noteResult, gainCombo],
+    [ex, turn.gaveUp, turn.hint, turn.index, noteResult, gainCombo, legendary, loseHeart],
   );
 
   const onTypingSolved = useCallback(
@@ -204,9 +221,11 @@ export function Player({ spec }: { spec: PlaySpec }) {
         setBelowGoal((n) => n + 1);
       }
       if (verdict === 'under') setUnderPar((n) => n + 1);
-      gainCombo();
+      // En el modo legendario, quedar bajo la meta es un error: cuesta la vida.
+      if (legendary && verdict === 'over') loseHeart();
+      else gainCombo();
     },
-    [ex, turn.index, turn.hint, noteResult, gainCombo],
+    [ex, turn.index, turn.hint, noteResult, gainCombo, legendary, loseHeart],
   );
 
   // Ver la solución cuesta una vida (si hay vidas). Si era la última, el ejercicio se da por perdido, pero la
@@ -221,11 +240,14 @@ export function Player({ spec }: { spec: PlaySpec }) {
 
   const finish = useCallback(() => {
     const now = new Date();
+    const started = startedAt.current ?? now.getTime();
+    const seconds = sessionSeconds(started, now.getTime(), total);
+    setElapsed(Math.max(0, Math.round((now.getTime() - started) / 1000)));
     const firstTry = [...firstTryOk.current].filter((i) => !costly.current.has(i));
     const keyOf = (i: number) => items[i].key;
     let r: AppliedResult & { passed?: boolean };
-    if (spec.mode === 'level' && spec.level) {
-      r = applyOutcome(
+    if ((spec.mode === 'level' || spec.mode === 'legendary') && spec.level) {
+      r = (spec.mode === 'legendary' ? applyLegendary : applyOutcome)(
         progress,
         {
           trackId: spec.level.trackId,
@@ -240,17 +262,18 @@ export function Player({ spec }: { spec: PlaySpec }) {
           // Dos ejercicios bien resueltos vuelven más adelante, para que el repaso no sea solo de errores.
           learned: [...firstTry].sort(() => Math.random() - 0.5).slice(0, 2).map(keyOf),
           firstTry: firstTry.length,
+          seconds,
         },
         tracks,
         now,
       );
     } else if (spec.mode === 'placement' && spec.placement) {
       // Los que costaron (un error, pedir ayuda, ver la solución) van al repaso para mañana, como en un nivel.
-      r = applyPlacement(progress, spec.placement.track, spec.placement.worldIndex, mistakes, items.map((it) => it.key), tracks, now, [...costly.current].map(keyOf));
+      r = applyPlacement(progress, spec.placement.track, spec.placement.worldIndex, mistakes, items.map((it) => it.key), tracks, now, [...costly.current].map(keyOf), seconds);
     } else {
       const results = items.map((it, i) => ({ key: it.key, correct: firstTry.includes(i), trackId: it.trackId }));
       const due = spec.mode === 'review';
-      r = applySession(progress, results, due ? 'review' : 'practice', tracks, now, due);
+      r = applySession(progress, results, due ? 'review' : 'practice', tracks, now, due, { combo: maxCombo, seconds });
     }
     setProgress(r.progress);
     setResult(r);
@@ -339,6 +362,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
     const pending = items.map((_, i) => i).filter((i) => !solvedSet.current.has(i));
     const order = onlyPending && pending.length > 0 ? pending : items.map((_, i) => i);
     if (!onlyPending) {
+      startedAt.current = null;
       costly.current = new Set();
       firstTryOk.current = new Set();
       seen.current = new Set();
@@ -366,6 +390,35 @@ export function Player({ spec }: { spec: PlaySpec }) {
     else window.location.hash = spec.backHref;
   };
 
+  if (phase === 'lesson' && spec.intro) {
+    return (
+      <main className="page narrow lesson-page">
+        <div className="crumbs">
+          <a href={spec.backHref}>
+            <TrackBadge track={{ glyph: spec.intro.glyph, color: spec.color }} size={28} /> {spec.intro.trackName}
+          </a>
+        </div>
+        <p className="eyebrow">Modo legendario</p>
+        <h1>{spec.title}</h1>
+        <article className="card lesson legendary-rules">
+          <p>Ya dominas este nivel. Demuéstralo de memoria:</p>
+          <ul>
+            <li>Sin lección ni ayudas, y sin ver la solución.</li>
+            <li>Los ejercicios vienen en otro orden.</li>
+            <li>Un error, un reto de Vim sobre el par o un texto de mecanografía bajo la meta terminan el intento.</li>
+          </ul>
+          <p>Si lo superas, el nivel queda como legendario en el mapa y la primera vez ganas XP extra.</p>
+        </article>
+        <div className="lesson-actions">
+          <span className="muted">{plural(total, 'ejercicio')} · sin errores</span>
+          <button ref={startButton} className="btn primary big" type="button" onClick={() => setPhase('play')}>
+            Empezar el intento
+          </button>
+        </div>
+      </main>
+    );
+  }
+
   if (phase === 'lesson' && spec.lesson) {
     return (
       <main className="page narrow lesson-page">
@@ -384,6 +437,32 @@ export function Player({ spec }: { spec: PlaySpec }) {
           <button ref={startButton} className="btn primary big" type="button" onClick={() => setPhase('play')}>
             {spec.level?.boss ? 'Enfrentar al jefe' : 'Empezar'}
           </button>
+        </div>
+      </main>
+    );
+  }
+
+  if (phase === 'failed' && legendary) {
+    return (
+      <main className="page narrow center-page">
+        <div className="card result-card">
+          <p className="eyebrow">Modo legendario</p>
+          <h1>El intento terminó</h1>
+          <p className="muted">
+            Resolviste {solved} de {total}. En el modo legendario no hay margen: un error, un reto de Vim sobre el par o un
+            texto bajo la meta terminan el intento. Puedes probar otra vez cuando quieras.
+          </p>
+          <div className="result-actions">
+            <button className="btn primary big" type="button" autoFocus onClick={() => restart(false)}>
+              Intentar de nuevo
+            </button>
+            {spec.level && (
+              <a className="btn ghost" href={hrefFor({ name: 'level', trackId: spec.level.trackId, levelId: spec.level.levelId })}>
+                Practicar el nivel normal
+              </a>
+            )}
+            <a className="btn ghost" href={spec.backHref}>{spec.backLabel}</a>
+          </div>
         </div>
       </main>
     );
@@ -414,11 +493,11 @@ export function Player({ spec }: { spec: PlaySpec }) {
   }
 
   if (phase === 'done' && result) {
-    if (spec.mode === 'level') {
-      return <Results spec={spec} result={result} stats={{ solved, mistakes, maxCombo, underPar, overPar, belowGoal }} onRetry={() => restart(false)} />;
+    if (spec.mode === 'level' || spec.mode === 'legendary') {
+      return <Results spec={spec} result={result} stats={{ solved, mistakes, maxCombo, underPar, overPar, belowGoal, seconds: elapsed }} onRetry={() => restart(false)} />;
     }
     const firstTryRight = [...firstTryOk.current].filter((i) => !costly.current.has(i)).length;
-    return <SessionResults spec={spec} result={result} firstTryRight={firstTryRight} total={total} passed={result.passed} onAgain={spec.onAgain} />;
+    return <SessionResults spec={spec} result={result} firstTryRight={firstTryRight} total={total} passed={result.passed} seconds={elapsed} onAgain={spec.onAgain} />;
   }
 
   const answered = isAnswered(ex, turn.value);
@@ -430,6 +509,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
         <button ref={leaveButton} className="icon-btn" type="button" onClick={leave} aria-label={leaveLabel}>✕</button>
         <ProgressBar value={solved} max={total} color={spec.color} label="Avance" valueText={`${solved} de ${total} ejercicios`} />
         {combo >= 2 && <span className="combo" key={combo}>×{combo}</span>}
+        {boostsLeft(progress) > 0 && <span className="pill boost" title="Por cumplir las tres misiones de un día">XP doble</span>}
         {spec.lesson && (
           <button className="btn ghost small-btn" type="button" onClick={() => setShowLesson(true)}>
             Lección
@@ -477,10 +557,10 @@ export function Player({ spec }: { spec: PlaySpec }) {
           onSubmit={check}
           onVimSolved={onVimSolved}
           onTypingSolved={onTypingSolved}
-          onGiveUp={onGiveUp}
+          onGiveUp={legendary ? undefined : onGiveUp}
           giveUpCost={withHearts ? '−1 vida' : undefined}
         />
-        {ex.hint && !turn.revealed && (
+        {ex.hint && !turn.revealed && !legendary && (
           turn.hint ? (
             <p className="hint"><strong>Ayuda:</strong> <Inline text={ex.hint} /></p>
           ) : (
@@ -566,7 +646,7 @@ function ExerciseBody({ ex, turn, syntax, setValue, onSubmit, onVimSolved, onTyp
   onSubmit: () => void;
   onVimSolved: (r: VimSolved) => void;
   onTypingSolved: (s: TypingStats) => void;
-  onGiveUp: () => void;
+  onGiveUp?: () => void;
   giveUpCost?: string;
 }) {
   const seed = turn.index * 7919 + turn.attempt * 104729 + 1;
@@ -625,12 +705,24 @@ function typingText(st: TypingStats, ex: Exercise): string {
 /** «a», «a y b», «a, b y c». */
 const listOf = (parts: string[]) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}`);
 
+/** «2:05» o «45 s». */
+export function formatDuration(seconds: number): string {
+  if (seconds < 60) return `${seconds} s`;
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+/** Aciertos sobre respuestas dadas, en porcentaje: lo que se resolvió contra lo que se intentó. */
+export function accuracy(solved: number, mistakes: number): number {
+  return solved + mistakes === 0 ? 100 : Math.round((100 * solved) / (solved + mistakes));
+}
+
 function Results({ spec, result, stats, onRetry }: {
   spec: PlaySpec;
-  result: AppliedResult;
-  stats: { solved: number; mistakes: number; maxCombo: number; underPar: number; overPar: number; belowGoal: number };
+  result: AppliedResult & { passed?: boolean };
+  stats: { solved: number; mistakes: number; maxCombo: number; underPar: number; overPar: number; belowGoal: number; seconds: number };
   onRetry: () => void;
 }) {
+  const legendary = spec.mode === 'legendary';
   // Por qué esas estrellas: 3 menos un error, un reto de Vim sobre el par o un texto bajo la meta cada uno.
   const overVim = stats.overPar - stats.belowGoal;
   const lost = listOf([
@@ -645,46 +737,80 @@ function Results({ spec, result, stats, onRetry }: {
     kinds.has('vim') ? 'sin retos sobre el par' : '',
     kinds.has('typing') ? 'sin textos bajo la meta' : '',
   ].filter(Boolean));
-  const why = result.stars === 3 ? `Tres estrellas: ${clean}.` : `Perdiste ${plural(3 - result.stars, 'estrella')} por ${lost}.`;
+  const why = legendary
+    ? result.passed
+      ? `De memoria, ${clean}: el nivel queda como legendario.`
+      : `No fue legendario: tuviste ${lost}.`
+    : result.stars === 3
+      ? `Tres estrellas: ${clean}.`
+      : `Perdiste ${plural(3 - result.stars, 'estrella')} por ${lost}.`;
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const eyebrow = legendary ? 'Modo legendario' : spec.level?.boss ? '¡Jefe vencido!' : 'Nivel terminado';
   return (
     <main className="page narrow center-page">
-      {!reduced && <Confetti />}
+      {!reduced && (!legendary || result.passed) && <Confetti />}
       <div className="card result-card">
-        <p className="eyebrow">{spec.level?.boss ? '¡Jefe vencido!' : 'Nivel terminado'}</p>
-        <h1>{spec.title}</h1>
-        <Stars count={result.stars} size="lg" />
+        <p className="eyebrow">{eyebrow}</p>
+        <h1>{legendary ? (result.passed ? `¡${spec.title}: legendario!` : spec.title) : spec.title}</h1>
+        {legendary ? (
+          result.passed && <p className="legend-mark" aria-hidden="true">💎</p>
+        ) : (
+          <Stars count={result.stars} size="lg" />
+        )}
         <p className="stars-why">{why}</p>
-        <p className="xp-gain"><Bolt /> +{result.xp} XP</p>
+        <XpGain result={result} />
         {/* Repetir un nivel el mismo día no da XP (core/game.ts, xpFor): un cero sin explicación parece un error. */}
-        {result.xp === 0 && <p className="muted small">Hoy ya lo jugaste: mejora tus estrellas para volver a ganar XP.</p>}
+        {result.xp === 0 && (!legendary || result.passed) && (
+          <p className="muted small">Hoy ya lo jugaste: {legendary ? 'vuelve otro día para ganar XP con él.' : 'mejora tus estrellas para volver a ganar XP.'}</p>
+        )}
         <div className="result-stats">
-          <span><strong>{stats.solved}</strong> {stats.solved === 1 ? 'resuelto' : 'resueltos'}</span>
-          <span><strong>{stats.mistakes}</strong> {stats.mistakes === 1 ? 'error' : 'errores'}</span>
+          <span><strong>{accuracy(stats.solved, stats.mistakes)} %</strong> de precisión</span>
+          <span><strong>{formatDuration(stats.seconds)}</strong> de tiempo</span>
           <span><strong>×{stats.maxCombo}</strong> mejor combo</span>
           {stats.underPar > 0 && <span><strong>{stats.underPar}</strong> bajo el par</span>}
         </div>
         <DayChips result={result} />
         <NewAchievements result={result} />
         <div className="result-actions">
-          {spec.nextHref ? (
+          {legendary ? (
+            <a className="btn primary big" href={spec.backHref}>{spec.backLabel}</a>
+          ) : spec.nextHref ? (
             <a className="btn primary big" href={spec.nextHref}>Siguiente nivel</a>
           ) : (
             <a className="btn primary big" href={hrefFor({ name: 'home' })}>¡Pista terminada! Elegir otra</a>
           )}
-          <button className="btn ghost" type="button" onClick={onRetry}>Repetir</button>
-          <a className="btn ghost" href={spec.backHref}>{spec.backLabel}</a>
+          <button className="btn ghost" type="button" onClick={onRetry}>{legendary ? 'Otro intento legendario' : 'Repetir'}</button>
+          {!legendary && <a className="btn ghost" href={spec.backHref}>{spec.backLabel}</a>}
         </div>
       </div>
     </main>
   );
 }
 
+/** La XP ganada: la de la sesión (con la XP doble, si estaba activa) y, aparte, la de las misiones cumplidas. */
+function XpGain({ result }: { result: AppliedResult }) {
+  if (result.xp === 0 && result.questXp === 0) return null;
+  return (
+    <>
+      <p className="xp-gain"><Bolt /> +{result.xp + result.questXp} XP</p>
+      {(result.boosted || result.questXp > 0) && (
+        <p className="muted small">
+          {listOf([
+            result.boosted ? `${result.xp} XP de la sesión, con XP doble` : result.questXp > 0 ? `${result.xp} XP de la sesión` : '',
+            result.questXp > 0 ? `${result.questXp} XP de misiones` : '',
+          ].filter(Boolean))}
+        </p>
+      )}
+    </>
+  );
+}
+
 function DayChips({ result }: { result: AppliedResult }) {
-  if (!result.leveledUp && !result.streakExtended && !result.dailyGoalReached && !result.earnedFreeze && !result.usedFreezes) return null;
+  const quests = result.questsCompleted.length > 0 || result.boostEarned || result.monthlyBadge !== null;
+  if (!quests && !result.leveledUp && !result.streakExtended && !result.dailyGoalReached && !result.earnedFreeze && !result.usedFreezes) return null;
   // El título cambia cada dos rangos (core/game.ts, playerLevel): solo se celebra cuando de verdad hay uno nuevo.
   const rank = playerLevel(result.progress.xp);
-  const newTitle = rank.title !== playerLevel(result.progress.xp - result.xp).title;
+  const newTitle = rank.title !== playerLevel(result.progress.xp - result.xp - result.questXp).title;
   return (
     <div className="result-chips">
       {result.leveledUp && <p className="banner level-up">Subiste a rango {rank.level}{newTitle ? `: ${rank.title}` : ''}</p>}
@@ -694,6 +820,11 @@ function DayChips({ result }: { result: AppliedResult }) {
       {result.usedFreezes > 0 && <p className="banner streak">Un protector cubrió {plural(result.usedFreezes, 'día')} sin jugar</p>}
       {result.earnedFreeze && <p className="banner goal">Ganaste un protector de racha</p>}
       {result.dailyGoalReached && <p className="banner goal">Meta de hoy cumplida</p>}
+      {result.questsCompleted.map((q) => (
+        <p key={q.metric} className="banner quest-done"><span aria-hidden="true">🎯</span> Misión cumplida: {questText(q)}</p>
+      ))}
+      {result.boostEarned && <p className="banner boost">¡Las tres misiones! XP doble en tus {BOOST_SESSIONS} próximas partidas</p>}
+      {result.monthlyBadge && <p className="banner goal"><span aria-hidden="true">🏅</span> Ganaste la insignia de {monthName(result.monthlyBadge)}</p>}
     </div>
   );
 }
@@ -714,12 +845,13 @@ function NewAchievements({ result }: { result: AppliedResult }) {
 }
 
 /** El cierre de un repaso, una práctica o la prueba para saltar mundos. */
-function SessionResults({ spec, result, firstTryRight, total, passed, onAgain }: {
+function SessionResults({ spec, result, firstTryRight, total, passed, seconds, onAgain }: {
   spec: PlaySpec;
   result: AppliedResult;
   firstTryRight: number;
   total: number;
   passed?: boolean;
+  seconds: number;
   onAgain?: () => void;
 }) {
   const wrong = total - firstTryRight;
@@ -752,9 +884,10 @@ function SessionResults({ spec, result, firstTryRight, total, passed, onAgain }:
         {spec.mode !== 'placement' && (
           <div className="result-stats">
             <span><strong>{firstTryRight}</strong> de {total} a la primera</span>
+            <span><strong>{formatDuration(seconds)}</strong> de tiempo</span>
           </div>
         )}
-        {result.xp > 0 && <p className="xp-gain"><Bolt /> +{result.xp} XP</p>}
+        <XpGain result={result} />
         <DayChips result={result} />
         <NewAchievements result={result} />
         <div className="result-actions">

@@ -247,11 +247,13 @@ export type Route =
   | { name: 'dojo' }
   | { name: 'review' }
   | { name: 'practice'; trackId: string }
-  | { name: 'placement'; trackId: string; worldIndex: number };
+  | { name: 'placement'; trackId: string; worldIndex: number }
+  | { name: 'legendary'; trackId: string; levelId: string }
+  | { name: 'guide'; trackId: string; worldIndex: number };
 
 // Las rutas son nombres simples (letras, dígitos y guiones), que también viajan en el enlace de un artefacto:
 // `#pista-rust`, `#nivel-rust--hola-mundo`, `#perfil`, `#ranking`, `#practica`, `#repaso`, `#practica-rust`,
-// `#prueba-rust--2`. Los ids no llevan `--` (lo revisa el validador).
+// `#prueba-rust--2`, `#leyenda-rust--hola-mundo`, `#guia-rust--2`. Los ids no llevan `--` (lo revisa el validador).
 export function parseRoute(hash: string): Route {
   const h = decodeURIComponent(hash.replace(/^#\/?/, ''));
   if (h === 'perfil') return { name: 'profile' };
@@ -261,6 +263,15 @@ export function parseRoute(hash: string): Route {
   if (h.startsWith('prueba-')) {
     const m = /^prueba-(.+)--(\d+)$/.exec(h);
     if (m) return { name: 'placement', trackId: m[1], worldIndex: Number(m[2]) };
+  }
+  if (h.startsWith('guia-')) {
+    const m = /^guia-(.+)--(\d+)$/.exec(h);
+    if (m) return { name: 'guide', trackId: m[1], worldIndex: Number(m[2]) };
+  }
+  if (h.startsWith('leyenda-')) {
+    const rest = h.slice(8);
+    const sep = rest.indexOf('--');
+    if (sep > 0 && sep + 2 < rest.length) return { name: 'legendary', trackId: rest.slice(0, sep), levelId: rest.slice(sep + 2) };
   }
   if (h === 'ranking') return { name: 'ranking' };
   if (h.startsWith('pista-') && h.length > 6) return { name: 'track', trackId: h.slice(6) };
@@ -288,6 +299,10 @@ export function hrefFor(r: Route): string {
       return `#practica-${r.trackId}`;
     case 'placement':
       return `#prueba-${r.trackId}--${r.worldIndex}`;
+    case 'legendary':
+      return `#leyenda-${r.trackId}--${r.levelId}`;
+    case 'guide':
+      return `#guia-${r.trackId}--${r.worldIndex}`;
     case 'ranking':
       return '#ranking';
     default:
