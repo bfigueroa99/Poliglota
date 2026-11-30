@@ -3,8 +3,10 @@
 
 import { expect, type Page } from '@playwright/test';
 import type { Exercise, Level } from '../../src/core/types';
+import { lineName } from '../../src/exercises/lineName';
 import { trozoDeConsigna } from '../fixtures/contenido';
 import { teclear } from './teclado';
+import { visible } from './texto';
 
 export class Nivel {
   constructor(readonly page: Page) {}
@@ -49,7 +51,7 @@ export class Nivel {
     switch (ej.kind) {
       case 'choice': {
         const i = bien ? ej.answer : (ej.answer + 1) % ej.options.length;
-        await this.page.getByRole('main').getByRole('group').getByRole('button', { name: ej.options[i], exact: true }).click();
+        await this.page.getByRole('main').getByRole('group').getByRole('button', { name: visible(ej.options[i]), exact: true }).click();
         await this.comprobar();
         break;
       }
@@ -89,15 +91,12 @@ export class Nivel {
   }
 
   /**
-   * Toca una línea de un ejercicio de ordenar. Dos líneas pueden verse iguales salvo por la sangría (`}` y
-   * `    }`), y su nombre accesible es el mismo: se elige la que tiene exactamente ese texto.
+   * Toca una línea de un ejercicio de ordenar, por su nombre accesible. Dos líneas pueden verse iguales salvo por la
+   * sangría (`}` y `    }`): el nombre la dice con palabras («} (con 4 espacios de sangría)»), así que cada una se
+   * encuentra sola, como la encuentra un lector de pantalla.
    */
   private async ubicarLinea(linea: string): Promise<void> {
-    const botones = this.page.getByLabel('Líneas por ubicar').getByRole('button');
-    const textos = await botones.evaluateAll((bs) => bs.map((b) => b.textContent ?? ''));
-    const i = textos.indexOf(linea);
-    if (i < 0) throw new Error(`La línea ${JSON.stringify(linea)} no está entre las que faltan: ${JSON.stringify(textos)}`);
-    await botones.nth(i).click();
+    await this.page.getByRole('group', { name: 'Líneas por ubicar' }).getByRole('button', { name: lineName(linea), exact: true }).click();
   }
 
   /**

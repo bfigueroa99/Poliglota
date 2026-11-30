@@ -1,5 +1,26 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { startTyping, typeKey, typingStats, typingVerdict } from './typing';
+import { validateExercise } from '../content/validate';
+import type { Track } from './types';
+import {
+  addKeyStats,
+  KEY_DECAY,
+  KEY_SAMPLES_CAP,
+  MAX_KEY_MS,
+  MAX_STORED_KEYS,
+  MIN_KEY_SAMPLES,
+  startTyping,
+  typeKey,
+  typingStats,
+  typingTexts,
+  typingVerdict,
+  WEAK_THRESHOLD,
+  weakKeys,
+  weakKeyText,
+  type KeyStat,
+  type KeyStats,
+} from './typing';
 
 const typeAll = (text: string, keys: string[], msPerKey: number) => {
   let s = startTyping();
@@ -47,5 +68,147 @@ describe('mecanografía', () => {
     expect(typingVerdict({ wpm: 21, accuracy: 0.95 }, ex)).toBe('par');
     expect(typingVerdict({ wpm: 27, accuracy: 0.99 }, ex)).toBe('under');
     expect(typingVerdict({ wpm: 27, accuracy: 0.96 }, { targetWpm: 20 })).toBe('par');
+  });
+});
+
+describe('mecanografía: estadísticas por tecla', () => {
+  it('cuenta, por carácter esperado, aciertos, errores y el tiempo desde la tecla anterior', () => {
+    let s = startTyping();
+    s = typeKey(s, 'abc', 'a', 1000); // la primera no tiene anterior: no se cronometra
+    s = typeKey(s, 'abc', 'b', 1200);
+    s = typeKey(s, 'abc', 'x', 1300); // error: se esperaba la c
+    s = typeKey(s, 'abc', 'c', 1700); // justo después de un error: mide la corrección, no la velocidad
+    expect(s.keys).toEqual({
+      a: { hits: 1, misses: 0, ms: 0, timed: 0 },
+      b: { hits: 1, misses: 0, ms: 200, timed: 1 },
+      c: { hits: 1, misses: 1, ms: 0, timed: 0 },
+    });
+  });
+
+  it('no cuenta espacios ni saltos de línea, y una pausa larga pesa como MAX_KEY_MS', () => {
+    const s = typeAll('a b\nc', ['a', ' ', 'b', '\n', 'c'], 0);
+    expect(Object.keys(s.keys)).toEqual(['a', 'b', 'c']);
+    let t = startTyping();
+    t = typeKey(t, 'ab', 'a', 0);
+    t = typeKey(t, 'ab', 'b', 60_000);
+    expect(t.keys.b).toEqual({ hits: 1, misses: 0, ms: MAX_KEY_MS, timed: 1 });
+  });
+
+  it('acumula con decaimiento: lo guardado de una tecla pesa menos cada vez que se vuelve a escribir', () => {
+    const stored: KeyStats = { a: { hits: 10, misses: 0, ms: 3000, timed: 10 }, z: { hits: 4, misses: 1, ms: 900, timed: 3 } };
+    const session: KeyStats = { a: { hits: 2, misses: 1, ms: 500, timed: 2 }, b: { hits: 1, misses: 0, ms: 250, timed: 1 } };
+    expect(KEY_DECAY).toBe(0.9);
+    expect(addKeyStats(stored, session)).toEqual({
+      a: { hits: 11, misses: 1, ms: 3200, timed: 11 },
+      b: { hits: 1, misses: 0, ms: 250, timed: 1 },
+      // No se escribió: queda igual, porque no hay nada más nuevo que diga cómo va.
+      z: { hits: 4, misses: 1, ms: 900, timed: 3 },
+    });
+  });
+
+  it('ninguna tecla pasa de KEY_SAMPLES_CAP muestras: se escala todo y los promedios se mantienen', () => {
+    const stored: KeyStats = { a: { hits: 400, misses: 100, ms: 120_000, timed: 400 } };
+    const a = addKeyStats(stored, { a: { hits: 50, misses: 0, ms: 15_000, timed: 50 } }).a;
+    expect(a.hits + a.misses).toBeCloseTo(KEY_SAMPLES_CAP);
+    expect(a.ms / a.timed).toBeCloseTo(300);
+    expect(a.misses / (a.hits + a.misses)).toBeCloseTo(90 / 500);
+  });
+
+  it('guarda a lo más MAX_STORED_KEYS teclas: se van las de menos muestras', () => {
+    const glyph = (i: number) => String.fromCodePoint(0x4e00 + i);
+    const many: KeyStats = Object.fromEntries(
+      Array.from({ length: MAX_STORED_KEYS + 5 }, (_, i) => [glyph(i), { hits: i + 1, misses: 0, ms: 0, timed: 0 }]),
+    );
+    const out = addKeyStats({}, many);
+    expect(Object.keys(out)).toHaveLength(MAX_STORED_KEYS);
+    expect(out[glyph(0)]).toBeUndefined();
+    expect(out[glyph(MAX_STORED_KEYS + 4)]).toBeDefined();
+  });
+});
+
+describe('mecanografía: teclas débiles', () => {
+  /** `n` muestras con esa tasa de error y ese tiempo medio por acierto. */
+  const stat = (n: number, errorRate: number, meanMs: number): KeyStat => {
+    const misses = Math.round(n * errorRate);
+    return { hits: n - misses, misses, ms: meanMs * (n - misses), timed: n - misses };
+  };
+  const steady: KeyStats = Object.fromEntries([...'asdfjk'].map((k) => [k, stat(40, 0.02, 300)]));
+
+  it('combina lentitud y errores; débil es la que cuesta un 20 % más que el promedio, y si son menos de 3 se completa', () => {
+    const weak = weakKeys({ ...steady, ñ: stat(40, 0.02, 600), q: stat(40, 0.25, 300), l: stat(40, 0.02, 330) });
+    expect(weak.map((w) => w.key)).toEqual(['q', 'ñ', 'l']);
+    expect(weak[0].score).toBeGreaterThan(WEAK_THRESHOLD);
+    expect(weak[1].score).toBeGreaterThan(WEAK_THRESHOLD);
+    expect(weak[2].score).toBeLessThanOrEqual(WEAK_THRESHOLD);
+    expect(weak[0]).toMatchObject({ errorRate: 0.25, meanMs: 300, samples: 40 });
+  });
+
+  it('entrega a lo más 5: las que más cuestan', () => {
+    const fine = Object.fromEntries([...'asdfghjklñzx'].map((k) => [k, stat(40, 0, 300)]));
+    const bad = Object.fromEntries([...'qwertyu'].map((k, i) => [k, stat(40, 0.1 + i * 0.05, 300)]));
+    expect(weakKeys({ ...fine, ...bad }).map((w) => w.key)).toEqual(['u', 'y', 't', 'r', 'e']);
+  });
+
+  it('pide un mínimo de muestras por tecla, y al menos 3 teclas para comparar', () => {
+    expect(weakKeys({ ...steady, z: stat(MIN_KEY_SAMPLES - 1, 0.5, 2000) }).map((w) => w.key)).not.toContain('z');
+    expect(weakKeys({ a: stat(40, 0.02, 300), q: stat(40, 0.3, 900) })).toEqual([]);
+    expect(weakKeys({})).toEqual([]);
+  });
+
+  it('no cuenta espacios ni saltos de línea', () => {
+    const keys = weakKeys({ ...steady, ' ': stat(100, 0.5, 900), '\n': stat(100, 0.5, 900) }).map((w) => w.key);
+    expect(keys).not.toContain(' ');
+    expect(keys).not.toContain('\n');
+  });
+});
+
+describe('mecanografía: práctica de teclas débiles', () => {
+  const texts = ['pan, queso, aceitunas y vino.', 'quiero sopa de papa', 'El niño pequeño soñó con una montaña.', '¿qué? ¿cómo? ¡sí!'];
+
+  it('arma palabras limpias que tienen las letras débiles, sacadas de los textos', () => {
+    const text = weakKeyText(['ñ', 'q'], texts, 1)!;
+    const words = text.split(' ');
+    expect(words.length).toBeGreaterThanOrEqual(6);
+    expect(words.every((w) => /[ñq]/.test(w) && /^\p{L}+$/u.test(w))).toBe(true);
+    expect(text).toContain('ñ');
+    expect(text).toContain('q');
+  });
+
+  it('prefiere palabras de verdad a los ejercicios de dedos (ñpñ, ñññ), si las hay', () => {
+    const drills = ['ñpñ ñññ lñl ñpñ', 'el niño soñó con la montaña'];
+    const words = weakKeyText(['ñ'], drills, 3)!.split(' ');
+    expect(new Set(words)).toEqual(new Set(['niño', 'soñó', 'montaña']));
+    expect(weakKeyText(['ñ'], ['ñpñ ñññ'], 3)!.split(' ').every((w) => w === 'ñpñ' || w === 'ñññ')).toBe(true);
+  });
+
+  it('para un signo, usa la palabra con su signo', () => {
+    const words = weakKeyText([','], texts, 1)!.split(' ');
+    expect(words.every((w) => w.includes(','))).toBe(true);
+  });
+
+  it('es la misma con la misma semilla', () => {
+    expect(weakKeyText(['a', 'o'], texts, 42)).toBe(weakKeyText(['a', 'o'], texts, 42));
+  });
+
+  it('sin palabras para esas teclas, no hay texto', () => {
+    expect(weakKeyText(['ç'], texts, 1)).toBeNull();
+    expect(weakKeyText([], texts, 1)).toBeNull();
+  });
+
+  it('con la pista de mecanografía de verdad, cada texto se puede escribir: pasa la validación del contenido', () => {
+    const seed = resolve(__dirname, '../../../backend/content/seeds/mecanografia.json');
+    const track: Track = JSON.parse(readFileSync(seed, 'utf8'));
+    const source = typingTexts(track);
+    expect(source.length).toBe(track.worlds.flatMap((w) => w.levels).flatMap((l) => l.exercises).filter((e) => e.kind === 'typing').length);
+    const chars = new Set([...source.join('')]);
+    const keys = [...chars].filter((c) => !/\s/.test(c));
+    for (const [i, k] of keys.entries()) {
+      for (const weak of [[k], [k, 'a', 'ñ', ',', 'Q']]) {
+        const text = weakKeyText(weak, source, i);
+        expect(text, `teclas ${weak.join(' ')}`).not.toBeNull();
+        expect(validateExercise({ kind: 'typing', prompt: 'p', explain: 'e', text: text!, targetWpm: 20 })).toEqual([]);
+        expect([...text!].every((c) => chars.has(c))).toBe(true);
+      }
+    }
   });
 });

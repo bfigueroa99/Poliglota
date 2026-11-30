@@ -68,20 +68,55 @@ export function parseBlocks(src: string): Block[] {
 /** Lo de dentro de un párrafo: `código`, **negrita**, *cursiva* y [[teclas]]. */
 export function Inline({ text }: { text: string }): ReactNode {
   const out: ReactNode[] = [];
+  // Las piezas cortas que se pegan a la puntuación que las sigue (ver `glued`).
+  const short = new Set<ReactNode>();
   const re = /`([^`]+)`|\*\*(.+?)\*\*|\*([^*\s][^*]*?)\*|\[\[(.+?)\]\]/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let k = 0;
   while ((m = re.exec(text)) !== null) {
     if (m.index > last) out.push(text.slice(last, m.index));
-    if (m[1] !== undefined) out.push(<code key={k++} className="inline-code">{m[1]}</code>);
-    else if (m[2] !== undefined) out.push(<strong key={k++}><Inline text={m[2]} /></strong>);
+    if (m[1] !== undefined) {
+      const code = <code key={k++} className="inline-code">{m[1]}</code>;
+      if (m[1].length <= 16) short.add(code);
+      out.push(code);
+    } else if (m[2] !== undefined) out.push(<strong key={k++}><Inline text={m[2]} /></strong>);
     else if (m[3] !== undefined) out.push(<em key={k++}><Inline text={m[3]} /></em>);
-    else if (m[4] !== undefined) out.push(<Keycap key={k++} k={m[4]} />);
+    else if (m[4] !== undefined) {
+      const key = <Keycap key={k++} k={m[4]} />;
+      short.add(key);
+      out.push(key);
+    }
     last = m.index + m[0].length;
   }
   if (last < text.length) out.push(text.slice(last));
-  return <>{out.map((n, i) => <Fragment key={i}>{n}</Fragment>)}</>;
+  return <>{glued(out, short).map((n, i) => <Fragment key={i}>{n}</Fragment>)}</>;
+}
+
+/**
+ * Una tecla o un código seguido de puntuación («con [[i]], escribe»): la tecla es un bloque en línea y el navegador
+ * puede cortar justo antes de la coma, que queda sola al empezar el renglón. Se juntan en un tramo que no se corta.
+ */
+function glued(nodes: ReactNode[], short: Set<ReactNode>): ReactNode[] {
+  const out: ReactNode[] = [];
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i];
+    const next = nodes[i + 1];
+    // Solo las teclas y los códigos cortos: un código largo sin cortes desbordaría un renglón del celular.
+    const punct = short.has(node) && typeof next === 'string' ? /^[,.;:!?)»…]+/.exec(next) : null;
+    if (punct && typeof next === 'string') {
+      out.push(
+        <span className="nowrap">
+          {node}
+          {punct[0]}
+        </span>,
+      );
+      nodes[i + 1] = next.slice(punct[0].length);
+    } else {
+      out.push(node);
+    }
+  }
+  return out.filter((n) => n !== '');
 }
 
 export function Markdown({ source, syntax }: { source: string; syntax: SyntaxId }) {

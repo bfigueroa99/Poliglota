@@ -64,7 +64,7 @@ export function Profile() {
   };
 
   return (
-    <main className="page narrow">
+    <main className="page section">
       <section className="card profile-card">
         <span className="lvl-badge big">{lvl.level}</span>
         <div className="grow">
@@ -82,7 +82,7 @@ export function Profile() {
         <div className="card stat-card"><strong>{stars} ★</strong><span className="muted small">Estrellas</span></div>
         <div className="card stat-card"><strong><Flame lit={currentStreak(progress, new Date()) > 0} /> {currentStreak(progress, new Date())}</strong><span className="muted small">Racha en días (mejor: {progress.streak.best})</span></div>
         <div className="card stat-card"><strong>{progress.stats.correct}</strong><span className="muted small">Aciertos a la primera</span></div>
-        <div className="card stat-card"><strong>{progress.stats.underPar}</strong><span className="muted small">Retos bajo el par</span></div>
+        <div className="card stat-card"><strong>{progress.stats.underPar}</strong><span className="muted small">Bajo el par o sobre la meta</span></div>
         <div className="card stat-card"><strong>{progress.stats.bosses}</strong><span className="muted small">Jefes vencidos</span></div>
         <div className="card stat-card"><strong>{legendary}</strong><span className="muted small">Niveles legendarios</span></div>
       </div>
@@ -110,7 +110,8 @@ export function Profile() {
 
       <h2 className="section-title">Logros <span className="muted small">{unlocked}/{ACHIEVEMENTS.length}</span></h2>
       <div className="achievement-grid">
-        {ACHIEVEMENTS.map((a) => {
+        {/* Los ganados primero, en su orden; después los que faltan. Mezclados, había que buscarlos. */}
+        {[...ACHIEVEMENTS].sort((a, b) => Number(b.id in progress.achievements) - Number(a.id in progress.achievements)).map((a) => {
           const got = a.id in progress.achievements;
           return (
             <div key={a.id} className={`achievement ${got ? 'unlocked' : 'locked'}`}>

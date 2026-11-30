@@ -71,11 +71,15 @@ describe('rutas', () => {
       { name: 'review' },
       { name: 'practice', trackId: 'rust' },
       { name: 'placement', trackId: 'vim', worldIndex: 2 },
+      { name: 'daily' },
+      { name: 'ahead' },
     ] as const;
     for (const r of routes) expect(parseRoute(hrefFor(r))).toEqual(r);
     expect(parseRoute('#algo-raro')).toEqual({ name: 'home' });
     expect(parseRoute('#nivel-vim--')).toEqual({ name: 'home' });
     expect(hrefFor({ name: 'level', trackId: 'rust', levelId: 'hola-mundo' })).toBe('#nivel-rust--hola-mundo');
     expect(parseRoute('#dojo')).toEqual({ name: 'dojo' });
+    expect(hrefFor({ name: 'daily' })).toBe('#reto');
+    expect(hrefFor({ name: 'ahead' })).toBe('#repaso-adelantado');
   });
 });

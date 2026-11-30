@@ -249,16 +249,21 @@ export type Route =
   | { name: 'practice'; trackId: string }
   | { name: 'placement'; trackId: string; worldIndex: number }
   | { name: 'legendary'; trackId: string; levelId: string }
-  | { name: 'guide'; trackId: string; worldIndex: number };
+  | { name: 'guide'; trackId: string; worldIndex: number }
+  | { name: 'daily' }
+  | { name: 'ahead' };
 
 // Las rutas son nombres simples (letras, dígitos y guiones), que también viajan en el enlace de un artefacto:
 // `#pista-rust`, `#nivel-rust--hola-mundo`, `#perfil`, `#ranking`, `#practica`, `#repaso`, `#practica-rust`,
-// `#prueba-rust--2`, `#leyenda-rust--hola-mundo`, `#guia-rust--2`. Los ids no llevan `--` (lo revisa el validador).
+// `#prueba-rust--2`, `#leyenda-rust--hola-mundo`, `#guia-rust--2`, `#reto`, `#repaso-adelantado`. Los ids no llevan
+// `--` (lo revisa el validador).
 export function parseRoute(hash: string): Route {
   const h = decodeURIComponent(hash.replace(/^#\/?/, ''));
   if (h === 'perfil') return { name: 'profile' };
   if (h === 'practica' || h === 'dojo') return { name: 'dojo' };
   if (h === 'repaso') return { name: 'review' };
+  if (h === 'repaso-adelantado') return { name: 'ahead' };
+  if (h === 'reto') return { name: 'daily' };
   if (h.startsWith('practica-') && h.length > 9) return { name: 'practice', trackId: h.slice(9) };
   if (h.startsWith('prueba-')) {
     const m = /^prueba-(.+)--(\d+)$/.exec(h);
@@ -305,6 +310,10 @@ export function hrefFor(r: Route): string {
       return `#guia-${r.trackId}--${r.worldIndex}`;
     case 'ranking':
       return '#ranking';
+    case 'daily':
+      return '#reto';
+    case 'ahead':
+      return '#repaso-adelantado';
     default:
       return '#';
   }

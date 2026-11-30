@@ -1,0 +1,87 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { loadDailyShare, loadKeyStats, parseKeyStats, recordKeyStats, saveDailyShare, saveKeyStats } from './storage';
+import { KEY_DECAY, MAX_STORED_KEYS } from './typing';
+
+const a = { hits: 3, misses: 1, ms: 600, timed: 2 };
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('estadísticas de teclas guardadas en el dispositivo', () => {
+  it('lee lo guardado y descarta lo que no entiende, sin fallar', () => {
+    expect(parseKeyStats(JSON.stringify({ a, ñ: a }))).toEqual({ a, ñ: a });
+    for (const raw of ['no es json', '[1, 2]', 'null', '"a"', '']) expect(parseKeyStats(raw)).toEqual({});
+    const mixed = {
+      a,
+      ab: a, // no es una tecla
+      ' ': a, // los espacios no se cuentan
+      b: { ...a, hits: -1 },
+      c: { hits: 1, misses: 0, ms: 10 }, // le falta un campo
+      d: { ...a, ms: null },
+      e: 'x',
+      f: { ...a, misses: '1' },
+    };
+    expect(parseKeyStats(JSON.stringify(mixed))).toEqual({ a });
+  });
+
+  it('no deja pasar más de MAX_STORED_KEYS teclas', () => {
+    const many = Object.fromEntries(Array.from({ length: MAX_STORED_KEYS + 3 }, (_, i) => [String.fromCodePoint(0x4e00 + i), { ...a, hits: i + 1 }]));
+    expect(Object.keys(parseKeyStats(JSON.stringify(many)))).toHaveLength(MAX_STORED_KEYS);
+  });
+
+  it('se guarda en su propia clave, aparte del progreso', () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
+    expect(loadKeyStats()).toEqual({});
+    saveKeyStats({ a });
+    expect([...store.keys()]).toEqual(['poliglota:teclas:v1']);
+    expect(loadKeyStats()).toEqual({ a });
+  });
+
+  it('sin almacenamiento, carga vacío y guardar no falla', () => {
+    const fail = () => {
+      throw new Error('bloqueado');
+    };
+    vi.stubGlobal('localStorage', { getItem: fail, setItem: fail });
+    expect(loadKeyStats()).toEqual({});
+    expect(() => saveKeyStats({ a })).not.toThrow();
+  });
+});
+
+/** Un localStorage en memoria, para las pruebas que guardan. */
+function memoryStorage(): Map<string, string> {
+  const store = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
+  return store;
+}
+
+describe('sumar lo de un texto a lo guardado', () => {
+  it('acumula con decaimiento, guarda y devuelve lo nuevo', () => {
+    memoryStorage();
+    saveKeyStats({ a: { hits: 10, misses: 0, ms: 1000, timed: 10 } });
+    const next = recordKeyStats({ a: { hits: 1, misses: 1, ms: 100, timed: 1 }, b: a });
+    expect(next.a).toEqual({ hits: 10 * KEY_DECAY + 1, misses: 1, ms: 1000 * KEY_DECAY + 100, timed: 10 * KEY_DECAY + 1 });
+    expect(next.b).toEqual(a);
+    expect(loadKeyStats()).toEqual(next);
+  });
+});
+
+describe('el texto para compartir del reto del día', () => {
+  it('se guarda por día: el de otro día no vale', () => {
+    const store = memoryStorage();
+    expect(loadDailyShare('2026-11-30')).toBeNull();
+    saveDailyShare('2026-11-30', 'Reto del día 30/11 · Rust ✓');
+    expect([...store.keys()]).toEqual(['poliglota:reto:v1']);
+    expect(loadDailyShare('2026-11-30')).toBe('Reto del día 30/11 · Rust ✓');
+    expect(loadDailyShare('2026-12-01')).toBeNull();
+  });
+
+  it('lo que no entiende es como no tener nada', () => {
+    const store = memoryStorage();
+    for (const raw of ['no es json', '[]', '{"day": "2026-11-30"}', '{"day": 5, "text": "x"}']) {
+      store.set('poliglota:reto:v1', raw);
+      expect(loadDailyShare('2026-11-30')).toBeNull();
+    }
+  });
+});

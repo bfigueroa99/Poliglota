@@ -100,8 +100,10 @@ const isLeft = (f: Finger) => f.startsWith('l');
 
 // Memorizado: sus props son dos textos, y el reloj de la mecanografía re-renderiza al padre cuatro veces por
 // segundo sin que cambie la tecla que sigue.
-export const Keyboard = memo(function Keyboard({ next, hintId }: { next: string | undefined; hintId?: string }) {
+export const Keyboard = memo(function Keyboard({ next, hintId, weak }: { next: string | undefined; hintId?: string; weak?: readonly string[] }) {
   const plan = planFor(next);
+  // Las teclas débiles van rayadas: un patrón, no un color, y la leyenda de abajo las nombra con texto.
+  const weakKeys = new Set((weak ?? []).map((ch) => planFor(ch).keys.at(-1)?.key).filter((k): k is KeyDef => k !== undefined));
   const main = plan.keys[plan.keys.length - 1];
   const needShift = plan.keys.some((p) => p.shift);
   const needAltGr = plan.keys.some((p) => p.altgr);
@@ -127,7 +129,7 @@ export const Keyboard = memo(function Keyboard({ next, hintId }: { next: string 
             return (
               <span
                 key={i}
-                className={`kb-key f-${key.finger} ${on ? 'on' : ''} ${key.bump ? 'bump' : ''}`}
+                className={`kb-key f-${key.finger} ${on ? 'on' : ''} ${key.bump ? 'bump' : ''} ${weakKeys.has(key) ? 'weak' : ''}`}
                 style={{ '--w': key.w ?? 1 } as CSSProperties}
               >
                 {key.shift && key.base.length === 1 && !/[a-zñ]/.test(key.base) && <span className="kb-shift">{key.shift}</span>}
@@ -144,6 +146,7 @@ export const Keyboard = memo(function Keyboard({ next, hintId }: { next: string 
             ? hint
             : 'Esta tecla no está en el teclado de la pantalla'}
       </p>
+      {weak && weak.length > 0 && <p className="kb-legend">Con rayas en el teclado: tus teclas débiles ({weak.join(', ')}).</p>}
     </div>
   );
 });

@@ -19,8 +19,18 @@ describe('un jugador nuevo', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Aprende a programar jugando' })).toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
 
+    // La primera vez, el primer paso va justo bajo el título: sin contadores en cero ni una segunda lista de pistas.
+    expect(screen.queryByText('XP de hoy')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Todas las pistas' })).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('link', { name: /^Vim\b/ })).toEqual([]);
+
+    // Cada pista se elige en su tarjeta, con su descripción y su tamaño: el nombre del botón empieza por la pista.
     const welcome = screen.getByRole('region', { name: '¿Por dónde empiezas?' });
-    await user.click(within(welcome).getByRole('button', { name: /^V?\s*Vim$/ }));
+    expect(within(welcome).getAllByRole('button')).toHaveLength(BUNDLED_TRACKS.length);
+    const vimCard = within(welcome).getByRole('button', { name: /^Vim/ });
+    const vimLevels = vim.worlds.reduce((n, w) => n + w.levels.length, 0);
+    expect(vimCard).toHaveTextContent(`Vim${vim.tagline}${vimLevels} niveles · ${vim.worlds.length} mundos`);
+    await user.click(vimCard);
     await user.click(within(welcome).getByRole('button', { name: 'Normal · 50 XP' }));
     expect(within(welcome).getByRole('button', { name: 'Normal · 50 XP' })).toHaveAttribute('aria-pressed', 'true');
     await user.click(within(welcome).getByRole('button', { name: 'Empezar desde cero' }));
@@ -107,6 +117,24 @@ describe('las pantallas', () => {
     const h1 = await screen.findByRole('heading', { level: 1, name: 'Vim' });
     await waitFor(() => expect(h1).toHaveFocus());
     expect(document.title).toBe('Vim · Políglota');
+  });
+});
+
+describe('el foco al entrar a una partida desde la app', () => {
+  const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+  it('con el contenido ya cargado, el editor del reto conserva el foco: las teclas no se pierden', async () => {
+    seedProgress();
+    renderApp('#reto');
+    expect(await screen.findByRole('textbox', { name: /Editor Vim/ })).toBeInTheDocument();
+    // Se sale y se vuelve sin recargar: las pistas ya están en memoria y el editor aparece en el mismo cuadro.
+    window.location.hash = '#practica';
+    expect(await screen.findByRole('heading', { level: 1, name: 'Práctica' })).toBeInTheDocument();
+    window.location.hash = '#reto';
+    const editor = await screen.findByRole('textbox', { name: /Editor Vim/ });
+    await nextFrame();
+    await nextFrame();
+    expect(editor).toHaveFocus();
   });
 });
 

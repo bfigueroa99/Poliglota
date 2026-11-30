@@ -34,7 +34,7 @@ export function Ranking() {
   }, [online, period, justSaved]);
 
   return (
-    <main className="page narrow">
+    <main className="page section">
       <h1>Ranking</h1>
       <p className="muted">Quién ganó más XP. La semana empieza el lunes.</p>
 

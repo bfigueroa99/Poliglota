@@ -1,13 +1,15 @@
 // El reproductor: una sesión de ejercicios con su corrección. Sirve para un nivel (con lección, vidas y
-// estrellas), para el modo legendario de un nivel (sin lección ni ayudas y sin errores), para el repaso y la
-// práctica libre (sin vidas) y para la prueba de saltar mundos (el jefe con dos vidas). Lo que cambia entre modos
-// está en `PlaySpec`; las reglas, en src/core.
+// estrellas), para el modo legendario de un nivel (sin lección ni ayudas y sin errores), para el repaso, el repaso
+// por adelantado, la práctica libre y el reto del día (sin vidas) y para la prueba de saltar mundos (el jefe con dos
+// vidas). Lo que cambia entre modos está en `PlaySpec`; las reglas, en src/core.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { applyLegendary, applyOutcome, applyPlacement, applySession, PLACEMENT_MAX_MISTAKES, playerLevel, type AppliedResult } from '../core/game';
+import { dailyShareText, gradeDaily, type DailyChallenge, type DailyOutcome } from '../core/daily';
+import { applyDaily, applyLegendary, applyOutcome, applyPlacement, applySession, DAILY_XP, PLACEMENT_MAX_MISTAKES, playerLevel, type AppliedResult } from '../core/game';
 import { BOOST_SESSIONS, boostsLeft, monthName, questText, sessionSeconds } from '../core/quests';
+import { recordKeyStats, saveDailyShare } from '../core/storage';
 import type { Exercise, SyntaxId, TrackLike } from '../core/types';
-import { DEFAULT_MIN_ACCURACY, typingVerdict, type TypingStats } from '../core/typing';
+import { DEFAULT_MIN_ACCURACY, typingVerdict, type KeyStats, type TypingStats } from '../core/typing';
 import { TypingChallenge } from '../exercises/TypingChallenge';
 import { VimChallenge, vimVerdict, type VimSolved } from '../exercises/VimChallenge';
 import {
@@ -26,6 +28,7 @@ import { CodeBlock } from '../ui/Code';
 import { Bolt, Confetti, Flame, Hearts, ProgressBar, Stars, TrackBadge } from '../ui/common';
 import { Inline, Markdown } from '../ui/Markdown';
 import { plural } from '../ui/plural';
+import { ShareBox } from '../ui/Share';
 import { play } from '../ui/sound';
 
 /** Un ejercicio de la sesión, con de dónde viene (para el repaso) y cómo resaltar su código. */
@@ -38,7 +41,11 @@ export interface SessionItem {
 }
 
 export interface PlaySpec {
-  mode: 'level' | 'legendary' | 'review' | 'practice' | 'placement';
+  /**
+   * `legendary`: el modo legendario de un nivel; `ahead`: repasar por adelantado (se cierra como una práctica);
+   * `daily`: el reto del día.
+   */
+  mode: 'level' | 'legendary' | 'review' | 'practice' | 'placement' | 'ahead' | 'daily';
   title: string;
   color: string;
   items: SessionItem[];
@@ -55,6 +62,8 @@ export interface PlaySpec {
   nextHref?: string;
   /** Para "Otra ronda" en la práctica: arma una sesión nueva. */
   onAgain?: () => void;
+  /** El reto del día que se juega: con él se califica cada parte al terminar. */
+  daily?: DailyChallenge;
 }
 
 type Phase = 'lesson' | 'play' | 'done' | 'failed';
@@ -89,6 +98,8 @@ const LEAVE: Record<PlaySpec['mode'], { label: string; what: string }> = {
   review: { label: 'Salir del repaso', what: 'sesión' },
   practice: { label: 'Salir de la práctica', what: 'ronda' },
   placement: { label: 'Salir de la prueba', what: 'partida' },
+  ahead: { label: 'Salir del repaso', what: 'sesión' },
+  daily: { label: 'Salir del reto', what: 'partida' },
 };
 
 export function Player({ spec }: { spec: PlaySpec }) {
@@ -123,6 +134,11 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const firstTryOk = useRef(new Set<number>());
   const seen = useRef(new Set<number>());
   const solvedSet = useRef(new Set<number>());
+  // Para el reto del día: con cuántas teclas salió cada reto de Vim (null si se vio la solución) y los números de
+  // cada texto.
+  const vimKeysAt = useRef(new Map<number, number | null>());
+  const typingAt = useRef(new Map<number, TypingStats>());
+  const [dailyOutcome, setDailyOutcome] = useState<DailyOutcome | null>(null);
 
   const item = items[turn.index];
   const ex = item.exercise;
@@ -193,6 +209,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
       if (ex.kind !== 'vim') return;
       play('good');
       noteResult(turn.index, !turn.gaveUp && !turn.hint && keys <= ex.par, true);
+      if (!vimKeysAt.current.has(turn.index)) vimKeysAt.current.set(turn.index, turn.gaveUp ? null : keys);
       setTurn((t) => ({ ...t, revealed: true, correct: true, vimKeys: keys }));
       setSolved((s) => s + 1);
       if (!turn.gaveUp) {
@@ -209,10 +226,13 @@ export function Player({ spec }: { spec: PlaySpec }) {
   );
 
   const onTypingSolved = useCallback(
-    (stats: TypingStats) => {
+    (stats: TypingStats, keys: KeyStats) => {
       if (ex.kind !== 'typing') return;
       const verdict = typingVerdict(stats, ex);
       play('good');
+      // Cada texto terminado suma a las teclas débiles de este dispositivo (core/typing.ts, addKeyStats).
+      recordKeyStats(keys);
+      if (!typingAt.current.has(turn.index)) typingAt.current.set(turn.index, stats);
       noteResult(turn.index, verdict !== 'over' && !turn.hint, true);
       setTurn((t) => ({ ...t, revealed: true, correct: true, typing: stats }));
       setSolved((s) => s + 1);
@@ -267,11 +287,28 @@ export function Player({ spec }: { spec: PlaySpec }) {
         tracks,
         now,
       );
+    } else if (spec.mode === 'daily' && spec.daily) {
+      // Cada parte, por su clave: Vim con sus teclas, el texto con sus números y la pista si salió a la primera.
+      const c = spec.daily;
+      const at = (key: string | undefined) => items.findIndex((it) => it.key === key);
+      const outcome: DailyOutcome = {};
+      const vimAt = at(c.vim?.key);
+      if (vimKeysAt.current.has(vimAt)) outcome.vimKeys = vimKeysAt.current.get(vimAt) ?? null;
+      const typing = typingAt.current.get(at(c.typing?.key));
+      if (typing) outcome.typing = typing;
+      const trackAt = at(c.track?.key);
+      if (trackAt >= 0) outcome.trackCorrect = firstTry.includes(trackAt);
+      const first = progress.challengeDay !== c.day;
+      r = applyDaily(progress, gradeDaily(c, outcome), tracks, now);
+      // El detalle no va al progreso: queda en este dispositivo para volver a copiarlo hoy.
+      if (first) saveDailyShare(c.day, dailyShareText(c, outcome));
+      setDailyOutcome(outcome);
     } else if (spec.mode === 'placement' && spec.placement) {
       // Los que costaron (un error, pedir ayuda, ver la solución) van al repaso para mañana, como en un nivel.
       r = applyPlacement(progress, spec.placement.track, spec.placement.worldIndex, mistakes, items.map((it) => it.key), tracks, now, [...costly.current].map(keyOf), seconds);
     } else {
       const results = items.map((it, i) => ({ key: it.key, correct: firstTry.includes(i), trackId: it.trackId }));
+      // Repasar por adelantado se cierra como una práctica: acertar no adelanta la caja; fallar la devuelve a la 1.
       const due = spec.mode === 'review';
       r = applySession(progress, results, due ? 'review' : 'practice', tracks, now, due, { combo: maxCombo, seconds });
     }
@@ -367,6 +404,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
       firstTryOk.current = new Set();
       seen.current = new Set();
       solvedSet.current = new Set();
+      vimKeysAt.current = new Map();
+      typingAt.current = new Map();
       setSolved(0);
       setMistakes(0);
       setOverPar(0);
@@ -496,6 +535,9 @@ export function Player({ spec }: { spec: PlaySpec }) {
     if (spec.mode === 'level' || spec.mode === 'legendary') {
       return <Results spec={spec} result={result} stats={{ solved, mistakes, maxCombo, underPar, overPar, belowGoal, seconds: elapsed }} onRetry={() => restart(false)} />;
     }
+    if (spec.mode === 'daily' && spec.daily && dailyOutcome) {
+      return <DailyResults spec={spec} daily={spec.daily} result={result} outcome={dailyOutcome} />;
+    }
     const firstTryRight = [...firstTryOk.current].filter((i) => !costly.current.has(i)).length;
     return <SessionResults spec={spec} result={result} firstTryRight={firstTryRight} total={total} passed={result.passed} seconds={elapsed} onAgain={spec.onAgain} />;
   }
@@ -593,14 +635,19 @@ export function Player({ spec }: { spec: PlaySpec }) {
                     ? 'Viste la solución'
                     : pick(WRONG, turn.attempt)}
               </strong>
-              {/* En Vim, la solución ya está arriba, dibujada en teclas: la notación cruda (`iw<Esc>`) sobraría. */}
+              {/* En Vim, la solución ya está arriba, dibujada en teclas: la notación cruda (`iw<Esc>`) sobraría. Al
+                  elegir una opción o una línea, la correcta ya queda marcada en su lugar con ✓: aquí se repetiría, así
+                  que solo la oye el lector de pantalla (este pie es la descripción del botón para seguir). */}
               {!turn.correct && ex.kind !== 'vim' && (
-                <div className="correct-answer">
+                <div className={ex.kind === 'choice' || ex.kind === 'bug' ? 'correct-answer sr-only' : 'correct-answer'}>
                   <span>Respuesta correcta:</span>
                   {ex.kind === 'order' || ex.kind === 'input' ? (
                     <CodeBlock code={correctAnswerText(ex)} syntax={ex.kind === 'input' && !ex.code ? 'plain' : item.syntax} />
                   ) : (
-                    <span className="answer-text"> {correctAnswerText(ex)}</span>
+                    <>
+                      {' '}
+                      <span className="answer-text">{ex.kind === 'choice' ? <Inline text={correctAnswerText(ex)} /> : correctAnswerText(ex)}</span>
+                    </>
                   )}
                 </div>
               )}
@@ -616,7 +663,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
         ) : ex.kind === 'typing' ? (
           <div className="feedback-inner">
             <span className="muted small">
-              Se corrige solo al escribir el último carácter. Meta:{ex.targetWpm} <abbr title="palabras por minuto">PPM</abbr> con {Math.round((ex.minAccuracy ?? DEFAULT_MIN_ACCURACY) * 100)} % de precisión.
+              Se corrige solo al escribir el último carácter. Meta: {ex.targetWpm} <abbr title="palabras por minuto">PPM</abbr> con {Math.round((ex.minAccuracy ?? DEFAULT_MIN_ACCURACY) * 100)} % de precisión.
             </span>
           </div>
         ) : ex.kind !== 'vim' ? (
@@ -645,7 +692,7 @@ function ExerciseBody({ ex, turn, syntax, setValue, onSubmit, onVimSolved, onTyp
   setValue: (v: AnswerValue) => void;
   onSubmit: () => void;
   onVimSolved: (r: VimSolved) => void;
-  onTypingSolved: (s: TypingStats) => void;
+  onTypingSolved: (s: TypingStats, keys: KeyStats) => void;
   onGiveUp?: () => void;
   giveUpCost?: string;
 }) {
@@ -761,7 +808,7 @@ function Results({ spec, result, stats, onRetry }: {
         <XpGain result={result} />
         {/* Repetir un nivel el mismo día no da XP (core/game.ts, xpFor): un cero sin explicación parece un error. */}
         {result.xp === 0 && (!legendary || result.passed) && (
-          <p className="muted small">Hoy ya lo jugaste: {legendary ? 'vuelve otro día para ganar XP con él.' : 'mejora tus estrellas para volver a ganar XP.'}</p>
+          <p className="muted small xp-note">Hoy ya lo jugaste: {legendary ? 'vuelve otro día para ganar XP con él.' : 'mejora tus estrellas para volver a ganar XP.'}</p>
         )}
         <div className="result-stats">
           <span><strong>{accuracy(stats.solved, stats.mistakes)} %</strong> de precisión</span>
@@ -779,8 +826,11 @@ function Results({ spec, result, stats, onRetry }: {
           ) : (
             <a className="btn primary big" href={hrefFor({ name: 'home' })}>¡Pista terminada! Elegir otra</a>
           )}
-          <button className="btn ghost" type="button" onClick={onRetry}>{legendary ? 'Otro intento legendario' : 'Repetir'}</button>
-          {!legendary && <a className="btn ghost" href={spec.backHref}>{spec.backLabel}</a>}
+          {/* Las dos salidas secundarias en una fila: el botón principal sube y no quedan tres barras iguales. */}
+          <div className="result-secondary">
+            <button className="btn ghost" type="button" onClick={onRetry}>{legendary ? 'Otro intento legendario' : 'Repetir'}</button>
+            {!legendary && <a className="btn ghost" href={spec.backHref}>{spec.backLabel}</a>}
+          </div>
         </div>
       </div>
     </main>
@@ -866,14 +916,18 @@ function SessionResults({ spec, result, firstTryRight, total, passed, seconds, o
         : `Todavía no: juega los niveles de ${world}`
       : spec.mode === 'review'
         ? 'Repaso terminado'
-        : 'Práctica terminada';
+        : spec.mode === 'ahead'
+          ? 'Repaso por adelantado terminado'
+          : 'Práctica terminada';
   const sub =
     spec.mode === 'placement'
       ? passed
         ? `${skipped}, con 1 estrella en cada nivel. Juégalos cuando quieras para ganar las otras dos (y los logros de terminar un mundo o una pista, que piden jugarlos).`
         : `Tuviste más de ${plural(PLACEMENT_MAX_MISTAKES, 'error', 'errores')}, así que no se saltó nada: tu progreso no cambió.`
       : wrong === 0
-        ? 'Todo bien a la primera.'
+        ? spec.mode === 'ahead'
+          ? 'Todo bien a la primera: cada uno vuelve en su fecha de siempre.'
+          : 'Todo bien a la primera.'
         : `${plural(wrong, 'ejercicio')} ${wrong === 1 ? 'vuelve' : 'vuelven'} mañana al repaso.`;
   return (
     <main className="page narrow center-page">
@@ -893,6 +947,57 @@ function SessionResults({ spec, result, firstTryRight, total, passed, seconds, o
         <div className="result-actions">
           {onAgain && <button className="btn primary big" type="button" onClick={onAgain}>Otra ronda</button>}
           <a className={`btn ${onAgain ? 'ghost' : 'primary big'}`} href={spec.backHref}>{spec.backLabel}</a>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+/** El cierre del reto del día: cómo salió cada parte, la XP, la racha y el texto para compartir. */
+function DailyResults({ spec, daily, result, outcome }: { spec: PlaySpec; daily: DailyChallenge; result: AppliedResult; outcome: DailyOutcome }) {
+  const graded = gradeDaily(daily, outcome);
+  const ok = (key: string) => graded.some((g) => g.key === key && g.ok);
+  const rows: { key: string; name: string; detail: string; ok: boolean }[] = [];
+  if (daily.vim && outcome.vimKeys !== undefined) {
+    const par = daily.vim.exercise.par;
+    const keys = outcome.vimKeys;
+    const detail =
+      keys === null
+        ? `viste la solución, par ${par}`
+        : `${plural(keys, 'tecla')}, par ${par} · ${keys < par ? 'bajo el par' : keys === par ? 'en el par' : 'sobre el par'}`;
+    rows.push({ key: daily.vim.key, name: daily.vim.trackName, detail, ok: ok(daily.vim.key) });
+  }
+  if (daily.typing && outcome.typing) {
+    const verdict = typingVerdict(outcome.typing, daily.typing.exercise);
+    const goal = verdict === 'over' ? 'bajo la meta' : verdict === 'par' ? 'meta cumplida' : 'superaste la meta';
+    const detail = `${Math.round(outcome.typing.wpm)} PPM, ${Math.round(outcome.typing.accuracy * 100)} % · ${goal}`;
+    rows.push({ key: daily.typing.key, name: daily.typing.trackName, detail, ok: ok(daily.typing.key) });
+  }
+  if (daily.track && outcome.trackCorrect !== undefined) {
+    rows.push({ key: daily.track.key, name: daily.track.trackName, detail: outcome.trackCorrect ? 'a la primera' : 'no salió a la primera', ok: ok(daily.track.key) });
+  }
+  return (
+    <main className="page narrow center-page">
+      <div className="card result-card">
+        <p className="eyebrow">{spec.title}</p>
+        <h1>Reto del día terminado</h1>
+        {/* Cada parte dice con palabras cómo salió y cuánta XP dio: el ✓ y el ✗ acompañan, no reemplazan. */}
+        <ul className="daily-parts" aria-label="Cómo te fue">
+          {rows.map((r) => (
+            <li key={r.key} className={r.ok ? 'is-ok' : 'is-miss'}>
+              <span><strong>{r.name}</strong>: {r.detail}</span>{' '}
+              <span className="daily-mark">{r.ok ? `✓ +${DAILY_XP} XP` : '✗ sin XP'}</span>
+            </li>
+          ))}
+        </ul>
+        {rows.some((r) => !r.ok) && <p className="muted small">Lo que no salió vuelve mañana al repaso.</p>}
+        <XpGain result={result} />
+        <DayChips result={result} />
+        <NewAchievements result={result} />
+        <ShareBox text={dailyShareText(daily, outcome)} />
+        <div className="result-actions">
+          <a className="btn primary big" href={spec.backHref}>{spec.backLabel}</a>
+          <a className="btn ghost" href={hrefFor({ name: 'dojo' })}>Ir a Práctica</a>
         </div>
       </div>
     </main>

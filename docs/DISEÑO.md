@@ -60,9 +60,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   pista al jugarla. El JavaScript inicial no crece con el contenido (de unos 330 KB comprimidos a 115).
 - **Repaso espaciado** (cajas de Leitner, 1-3-7-21-60 días): lo que costó vuelve al día siguiente y después cada vez más espaciado; sin esto, lo
   aprendido en un mundo no volvía nunca.
-- **La racha pide aprender**: avanza con un nivel nuevo, mejores estrellas, o un repaso o práctica de 5
-  ejercicios; repetir lo dominado no la sostiene y da poca XP. Los protectores de racha se ganan (uno cada 7 días,
-  hasta 2), nunca se compran.
+- **La racha pide aprender**: avanza con un nivel nuevo, mejores estrellas, un repaso o práctica de 5
+  ejercicios, o el reto del día; repetir lo dominado no la sostiene y da poca XP. Los protectores de racha se ganan
+  (uno cada 7 días, hasta 2), nunca se compran.
 - **Mecánicas de hábito de Duolingo, sin lo que presiona** (recon y paridad en `docs/replica/`, con las skills
   `replica-*` de skillsf99): tres **misiones del día** (siempre una de XP; la semilla es el día, así que todos los
   dispositivos ven las mismas), un **desafío del mes** (30 misiones dan la insignia del mes), un **modo legendario**
@@ -71,6 +71,46 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   tres misiones da **XP doble en las 3 partidas siguientes**, contadas en partidas y no en minutos: un premio con reloj
   empieza en el acto y empuja a apurarse (una queja documentada sobre el original). Las misiones cuentan solo niveles
   que dieron XP, para que repetir lo de hoy no las cumpla.
+- **Reto del día** (como el reto diario de freeCodeCamp y VimGolf; `core/daily.ts`): un reto de Vim, un texto de
+  mecanografía y un ejercicio de la pista del día, sin servidor. La fecha y un hash (el FNV-1a de las claves del
+  repaso, con la mezcla final de MurmurHash3 porque sus bits bajos se repetían en días seguidos) eligen entre lo que
+  ya está en las semillas validadas. La pista del día se turna entre las que no son Vim ni mecanografía, un día cada
+  una y en el orden de la app: es la misma para todos y no se repite dos días seguidos.
+  - *Dificultad*: cada parte sale de los dos mundos más avanzados que el jugador abrió en esa pista (el último y el
+    anterior; quien empieza, del primero). Cuenta solo lo jugado antes de hoy: lo que se abra hoy cambia el reto de
+    mañana, no el de hoy. Quienes van en el mismo punto ven el mismo reto.
+  - *XP*: 10 por parte que sale bien (Vim dentro del par, mecanografía en la meta del texto, la pista al primer
+    intento), lo mismo que un ejercicio de repaso (`REVIEW_XP`): más que la práctica libre (5), que se repite sin
+    límite, y bastante menos que un nivel nuevo (unos 70), para que no reemplace aprender. Solo la primera vez del
+    día: el progreso guarda el día en `challengeDay`.
+  - *Racha*: terminarlo la sostiene aunque sean tres ejercicios y salgan mal, porque mezcla tres pistas y sale de lo
+    que se está aprendiendo (pide lo mismo que un repaso que vacía la cola: terminarlo).
+  - *Sin castigo*: perderse un día no quita nada y al volver vale lo mismo; lo que sale mal entra al repaso, como en
+    un nivel. Para compartir hay un texto: «Reto del día 30/11 · Vim: 7 teclas (par 9) · Mecanografía: 41 PPM,
+    98 % · Rust ✓».
+  - *En la app*: `#reto`, con una tarjeta en el inicio (no en la bienvenida: el primer paso de alguien nuevo es elegir
+    pista) y en Práctica. Se juega sin vidas y sin lección; el resultado dice con palabras cómo salió cada parte y
+    cuánta XP dio. El texto para compartir queda guardado en el dispositivo para volver a copiarlo ese día: el
+    progreso solo guarda el día, para no agrandar el contrato con el servidor por un detalle que no se sincroniza.
+- **Repasar por adelantado** (como la práctica personalizada de Codecademy): si el repaso de hoy está vacío, se
+  ofrecen los 10 ejercicios que vencen antes (`upcomingExercises`), jugados como práctica: un acierto no los sube de
+  caja, porque adelantar no debe estirar los intervalos de Leitner; un error los devuelve a la caja 1. Es lo que
+  `applySession` ya hacía en modo práctica.
+- **Teclas débiles** (el método de Keybr): la mecanografía cuenta, por cada carácter esperado, aciertos, errores y el
+  tiempo desde la tecla anterior (no se cronometra la primera tecla ni la que corrige un error, y una pausa cuenta
+  a lo más 2 s).
+  - *Débil*: entra una tecla con 10 muestras o más, y hacen falta 3 teclas para comparar. Su costo es su tiempo
+    medio dividido por el de todas, más 5 veces su tasa de error (un error pesa como cinco teclas a tu ritmo),
+    dividido por el de una tecla promedio. Débiles son las que cuestan un 20 % más: salen hasta 5 y, si son menos de
+    3, se completa hasta 3 con las que siguen, para que siempre haya algo que practicar.
+  - *Práctica*: palabras de los textos de la pista de mecanografía que tienen esas teclas (limpias, sin la puntuación
+    de alrededor, salvo que la tecla sea un signo, y primero las de verdad que los ejercicios de dedos como «ñpñ»), así
+    todo se puede escribir en el teclado de la pantalla. En Práctica, la lista dice cada tecla con su tasa de error y
+    su tiempo medio, y al practicarlas el teclado de la pantalla las raya (un patrón, no un color) y una leyenda las
+    nombra.
+  - *Dónde*: por dispositivo, en su propia clave de `localStorage` y fuera del progreso, porque depende del teclado
+    de cada uno y así no toca el contrato con el backend. Cada vez que se vuelve a escribir una tecla, lo guardado de
+    esa tecla pesa 0,9 (lo viejo pesa menos) y ninguna guarda más de 200 muestras.
 - **Accesible**: el editor Vim y la mecanografía anuncian lo que pasa a un lector de pantalla; nada se comunica
   solo con color; todo se puede jugar con teclado (revisión con WCAG 2.2).
 - **Pruebas de pantallas con Testing Library, no instantáneas**: cada pantalla se juega en jsdom como la juega

@@ -1,7 +1,7 @@
 // El mapa de una pista: sus mundos y, en cada uno, la guía y el camino de niveles con su estado y sus estrellas.
 // Un nivel con 3 estrellas abre su modo legendario; uno superado así se ve distinto.
 
-import type { CSSProperties } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { allLevels, canGoLegendary, isCompleted, isUnlocked, levelKey, nextLevel, PLACEMENT_MAX_MISTAKES, trackStats } from '../core/game';
 import { Inline } from '../ui/Markdown';
 import { plural } from '../ui/plural';
@@ -11,6 +11,7 @@ import { ProgressBar, Stars, TrackBadge } from '../ui/common';
 export function TrackMap({ trackId }: { trackId: string }) {
   const { progress } = useGame();
   const track = useTrack(trackId);
+  useScrollToCurrent(trackId, !!track);
   if (!track) {
     return (
       <main className="page narrow">
@@ -42,8 +43,12 @@ export function TrackMap({ trackId }: { trackId: string }) {
 
       {track.worlds.map((world, wi) => {
         const worldDone = world.levels.every((l) => isCompleted(progress, track.id, l.id));
+        // En curso: el mundo del nivel siguiente. Por delante: ninguno de sus niveles abierto todavía.
+        const worldCurrent = world.levels.some((l) => l.id === current.id) && !worldDone;
+        const worldLocked = !worldDone && !world.levels.some((l) => isUnlocked(progress, track, l.id));
+        const worldState = worldDone ? 'is-done' : worldCurrent ? 'is-current' : worldLocked ? 'is-locked' : '';
         return (
-          <section key={world.id} className="world">
+          <section key={world.id} className={`world ${worldState}`}>
             <div className="world-head">
               <span className="world-num">Mundo {wi + 1}</span>
               <h2>{world.title} {worldDone && <span className="world-done" title="Mundo terminado"><span aria-hidden="true">✓</span><span className="sr-only"> (terminado)</span></span>}</h2>
@@ -114,4 +119,24 @@ export function TrackMap({ trackId }: { trackId: string }) {
       })}
     </main>
   );
+}
+
+/**
+ * Al abrir el mapa, si el nivel siguiente quedó más abajo del borde de la pantalla (el mundo 5 de Vim está a miles
+ * de píxeles), la página baja hasta él. Si ya se ve, no se mueve nada. Una vez por pista, no en cada cambio.
+ */
+function useScrollToCurrent(trackId: string, ready: boolean) {
+  useEffect(() => {
+    if (!ready) return;
+    const id = window.requestAnimationFrame(() => {
+      const node = document.querySelector<HTMLElement>('.path .node.current');
+      const item = node?.closest<HTMLElement>('.path-item');
+      if (!item || typeof item.scrollIntoView !== 'function') return;
+      const r = item.getBoundingClientRect();
+      if (r.top >= 0 && r.bottom <= window.innerHeight) return;
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      item.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [trackId, ready]);
 }

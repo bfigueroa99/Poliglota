@@ -3,15 +3,19 @@ import { checkInput, normalizeAnswer, shuffledIndices } from './answers';
 import { dueExercises, exerciseKey, markMissed, mergeReview, scheduleReview } from './review';
 import {
   advanceStreak,
+  applyDaily,
   applyOutcome,
   applyPlacement,
   applySession,
   currentStreak,
+  DAILY_XP,
   emptyProgress,
   isUnlocked,
   mergeProgress,
   nextLevel,
   playerLevel,
+  PRACTICE_XP,
+  REVIEW_XP,
   starsFor,
   xpFor,
   xpForLevel,
@@ -195,6 +199,12 @@ describe('guardar y cargar', () => {
     expect(parseProgress('{"hola": 1}')).toBeNull();
     expect(parseProgress('no es json')).toBeNull();
   });
+
+  it('descarta un día del reto del día que no sea una fecha: el servidor rechazaría todo el progreso', () => {
+    expect(parseProgress(JSON.stringify({ version: 1, xp: 0, challengeDay: '2026-11-30' }))?.challengeDay).toBe('2026-11-30');
+    expect(parseProgress(JSON.stringify({ version: 1, xp: 0, challengeDay: 5 }))).not.toHaveProperty('challengeDay');
+    expect(parseProgress(JSON.stringify({ version: 1, xp: 0, challengeDay: '30/11/2026' }))).not.toHaveProperty('challengeDay');
+  });
 });
 
 describe('fusionar progreso entre dispositivos', () => {
@@ -222,6 +232,16 @@ describe('fusionar progreso entre dispositivos', () => {
     const a = { ...emptyProgress(), achievements: { jefe: '2026-11-02T00:00:00Z' } };
     const b = { ...emptyProgress(), achievements: { jefe: '2026-11-01T00:00:00Z', cien: '2026-11-03T00:00:00Z' } };
     expect(mergeProgress(a, b).achievements).toEqual({ jefe: '2026-11-01T00:00:00Z', cien: '2026-11-03T00:00:00Z' });
+  });
+
+  it('del reto del día queda el día más reciente', () => {
+    const a = { ...emptyProgress(), challengeDay: '2026-11-29' };
+    const b = { ...emptyProgress(), challengeDay: '2026-11-30' };
+    expect(mergeProgress(a, b).challengeDay).toBe('2026-11-30');
+    expect(mergeProgress(b, a).challengeDay).toBe('2026-11-30');
+    expect(mergeProgress(a, emptyProgress()).challengeDay).toBe('2026-11-29');
+    expect(mergeProgress(emptyProgress(), a).challengeDay).toBe('2026-11-29');
+    expect(mergeProgress(emptyProgress(), emptyProgress())).not.toHaveProperty('challengeDay');
   });
 });
 
@@ -298,6 +318,23 @@ describe('repaso espaciado', () => {
     expect(dueExercises(review, [track], '2026-11-01').map((d) => d.key)).toEqual([kb]);
   });
 
+  it('repasar por adelantado se juega como práctica: acertar no mueve la caja y fallar la devuelve a la 1', () => {
+    const p = {
+      ...emptyProgress(),
+      review: { 't/a/00000000': { box: 3, due: '2026-12-05', misses: 0 }, 't/a/00000001': { box: 2, due: '2026-12-02', misses: 1 } },
+    };
+    const results = [
+      { key: 't/a/00000000', correct: true, trackId: 't' },
+      { key: 't/a/00000001', correct: false, trackId: 't' },
+    ];
+    const r = applySession(p, results, 'practice', [track], day('2026-11-30'));
+    expect(r.progress.review).toEqual({
+      't/a/00000000': { box: 3, due: '2026-12-05', misses: 0 },
+      't/a/00000001': { box: 1, due: '2026-12-01', misses: 2 },
+    });
+    expect(r.xp).toBe(PRACTICE_XP);
+  });
+
   it('al fusionar dos dispositivos queda el repaso más reciente de cada ejercicio', () => {
     // Caja 3 hasta el 10 se programó el 3; caja 2 hasta el 5, el 2: queda la primera, con el mayor conteo de errores.
     expect(
@@ -334,5 +371,60 @@ describe('prueba para saltar mundos', () => {
     expect(r.improved).toBe(true);
     expect(r.progress.levels['t/a'].skipped).toBeUndefined();
     expect(r.xp).toBeGreaterThan(50);
+  });
+});
+
+describe('reto del día', () => {
+  const parts = (ok: boolean[], underPar: boolean[] = []) =>
+    ok.map((o, i) => ({ key: `t/a/0000000${i}`, trackId: 't', ok: o, underPar: underPar[i] ?? false }));
+
+  it('da lo de un ejercicio de repaso por cada parte que salió bien, y solo la primera vez del día', () => {
+    expect(DAILY_XP).toBe(REVIEW_XP);
+    const r = applyDaily(emptyProgress(), parts([true, true, false]), [track], day('2026-11-30'));
+    expect(r.xp).toBe(2 * DAILY_XP);
+    expect(r.progress.xp).toBe(2 * DAILY_XP);
+    expect(r.progress.daily).toEqual({ day: '2026-11-30', xp: 2 * DAILY_XP });
+    expect(r.progress.challengeDay).toBe('2026-11-30');
+    const again = applyDaily(r.progress, parts([true, true, true]), [track], day('2026-11-30'));
+    expect(again.xp).toBe(0);
+    expect(again.streakExtended).toBe(false);
+    expect(again.progress).toEqual(r.progress);
+  });
+
+  it('sostiene la racha aunque sean tres ejercicios, salgan bien o mal', () => {
+    let p = applyDaily(emptyProgress(), parts([false, false, false]), [track], day('2026-11-29')).progress;
+    const r = applyDaily(p, parts([true, false, true]), [track], day('2026-11-30'));
+    expect(r.streakExtended).toBe(true);
+    p = r.progress;
+    expect(p.streak).toMatchObject({ count: 2, lastDay: '2026-11-30' });
+  });
+
+  it('saltarse un día no castiga nada: al volver vale lo mismo', () => {
+    const p = applyDaily(emptyProgress(), parts([true, true, true]), [track], day('2026-11-27')).progress;
+    expect(applyDaily(p, parts([true, true, true]), [track], day('2026-11-30')).xp).toBe(3 * DAILY_XP);
+  });
+
+  it('lo que salió mal entra al repaso para mañana; lo que salió bien no mueve el repaso', () => {
+    const p = { ...emptyProgress(), review: { 't/a/00000000': { box: 3, due: '2026-12-05', misses: 0 } } };
+    const r = applyDaily(p, parts([true, false]), [track], day('2026-11-30'));
+    expect(r.progress.review).toEqual({
+      't/a/00000000': { box: 3, due: '2026-12-05', misses: 0 },
+      't/a/00000001': { box: 1, due: '2026-12-01', misses: 1 },
+    });
+  });
+
+  it('suma aciertos y bajo par a las estadísticas, y no cambia la pista para seguir', () => {
+    const p = { ...emptyProgress(), lastTrack: 'rust' };
+    const r = applyDaily(p, parts([true, true, false], [true, false, false]), [track], day('2026-11-30'));
+    expect(r.progress.stats).toMatchObject({ correct: 2, underPar: 1 });
+    expect(r.progress.lastTrack).toBe('rust');
+    expect(r.newAchievements.map((a) => a.id)).toContain('golfista');
+  });
+
+  it('sin partes no cuenta como hecho', () => {
+    const r = applyDaily(emptyProgress(), [], [track], day('2026-11-30'));
+    expect(r.xp).toBe(0);
+    expect(r.streakExtended).toBe(false);
+    expect(r.progress).not.toHaveProperty('challengeDay');
   });
 });

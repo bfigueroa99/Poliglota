@@ -3,8 +3,9 @@
 Una app para aprender **Vim**, **mecanografía**, **IA y agentes**, y lenguajes de programación (**Rust**,
 **Python**, **JavaScript**, **TypeScript**, **Go**, **C**, **SQL** y **Bash**) jugando. Cada pista se divide en
 mundos; cada mundo, en niveles con una lección corta y sus ejercicios; y cada mundo termina con un **jefe** que
-mezcla todo lo del mundo. Hay XP, rangos, estrellas, vidas, combos, una racha diaria con protectores, una meta diaria, misiones del día, un
-desafío del mes, un modo legendario, logros, un repaso espaciado de lo que costó, cuentas y un ranking semanal.
+mezcla todo lo del mundo. Hay XP, rangos, estrellas, vidas, combos, una racha diaria con protectores, una meta diaria,
+misiones del día, un desafío del mes, un modo legendario, logros, un reto del día, un repaso espaciado de lo que costó,
+práctica de tus teclas débiles en mecanografía, cuentas y un ranking semanal.
 
 Contenido: 11 pistas, 55 mundos, 202 niveles y 1523 ejercicios, con más de 1500 explicaciones para las respuestas equivocadas típicas.
 
@@ -19,17 +20,23 @@ Contenido: 11 pistas, 55 mundos, 202 niveles y 1523 ejercicios, con más de 1500
   quita una.
 - **Repaso**: lo que costó (un error, pedir ayuda, ver la solución) vuelve al día siguiente, y después con
   intervalos que crecen.
-- **Racha**: avanza con algo nuevo (un nivel, mejores estrellas, un repaso o una práctica de 5 ejercicios). Cada
-  7 días seguidos se gana un protector, que cubre un día sin jugar. El perfil muestra la XP de la semana y el
-  calendario de la racha, con los días que cubrió un protector.
+- **Reto del día**: un reto de Vim, un texto para escribir y un ejercicio de la pista del día (las de lenguajes se
+  turnan), el mismo para todos y sin servidor. Sale de los mundos que ya abriste, da 10 XP por parte que sale bien
+  (una vez al día) y se puede copiar el resultado para compartirlo: «Reto del día 30/11 · Vim: 7 teclas (par 9) ·
+  Mecanografía: 41 PPM, 98 % · Rust ✓». Si un día no lo juegas, no pierdes nada.
+- **Racha**: avanza con algo nuevo (un nivel, mejores estrellas, un repaso o una práctica de 5 ejercicios, o el reto
+  del día). Cada 7 días seguidos se gana un protector, que cubre un día sin jugar. El perfil muestra la XP de la
+  semana y el calendario de la racha, con los días que cubrió un protector.
 - **Misiones del día**: tres metas chicas que cambian cada día (ganar XP, terminar niveles, acertar seguidos…). Cada
   una da 10 XP; las tres, **XP doble en tus 3 próximas partidas**, sin reloj. Con 30 misiones en un mes se gana la
   insignia de ese mes.
 - **Modo legendario**: un nivel con 3 estrellas se puede jugar de memoria, sin lección ni ayudas, en otro orden y sin
   errores (en Vim, dentro del par). Superarlo lo marca en el mapa y da XP extra la primera vez.
 - **Guía**: cada mundo tiene una guía con todas sus lecciones, para releerlas sin jugar.
-- **Práctica**: el repaso del día, práctica libre de cada pista (sin vidas), un editor Vim libre con guía rápida y retos
-  al azar, mecanografía libre (con tus propios textos) y una zona de código donde JavaScript corre de verdad.
+- **Práctica**: el reto del día, el repaso del día (y, si está vacío, repasar por adelantado los 10 que vencen antes:
+  acertar no cambia su fecha y fallar los trae mañana), práctica libre de cada pista (sin vidas), un editor Vim libre
+  con guía rápida y retos al azar, mecanografía libre (con tus propios textos y con tus teclas débiles: las que más
+  errores y lentitud te dan, con palabras para practicarlas) y una zona de código donde JavaScript corre de verdad.
 - **Saltar lo que ya sabes**: en el mapa, cada mundo tiene una prueba para saltarlo (su jefe, con dos vidas); con
   un error como máximo, ese mundo y los anteriores quedan como sabidos.
 

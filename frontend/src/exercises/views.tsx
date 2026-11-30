@@ -5,6 +5,8 @@ import { useMemo } from 'react';
 import { checkInput, shuffledIndices } from '../core/answers';
 import type { BugExercise, ChoiceExercise, Exercise, InputExercise, OrderExercise, SyntaxId } from '../core/types';
 import { CodeBlock, Highlighted } from '../ui/Code';
+import { Inline } from '../ui/Markdown';
+import { lineName } from './lineName';
 
 export type AnswerValue =
   | { kind: 'choice'; index: number | null }
@@ -93,8 +95,7 @@ export function ChoiceView({ ex, value, onChange, revealed, syntax, seed, onSubm
   // Las opciones se muestran barajadas (con semilla: no cambian entre renders), para que la correcta no
   // quede siempre en el mismo lugar.
   const order = useMemo(() => shuffledIndices(ex.options.length, seed), [ex, seed]);
-  // Si alguna opción es código, todas se muestran como código: resaltar solo una la delataría.
-  const asCode = useMemo(() => ex.options.some(looksLikeCode), [ex]);
+  const look = useMemo(() => optionsLook(ex), [ex]);
   return (
     <div className="choice">
       {ex.code && <CodeBlock code={ex.code} syntax={syntax} />}
@@ -119,7 +120,7 @@ export function ChoiceView({ ex, value, onChange, revealed, syntax, seed, onSubm
               }}
             >
               <span className="option-key" aria-hidden="true">{pos + 1}</span>
-              <span className={`option-text ${asCode ? 'is-code' : ''}`}><Highlighted code={ex.options[idx]} syntax={asCode ? syntax : 'plain'} /></span>
+              <OptionText text={ex.options[idx]} look={look} syntax={syntax} />
               <Verdict state={state} />
             </button>
           );
@@ -129,8 +130,45 @@ export function ChoiceView({ ex, value, onChange, revealed, syntax, seed, onSubm
   );
 }
 
+/**
+ * Cómo se ven las opciones, todas igual (si solo una se viera como código, la delataría):
+ * - `prose`: frases, en la letra del texto y con su mini-markdown (`código`, [[teclas]]).
+ * - `code`: fragmentos de código, en monoespaciada y resaltados.
+ * - `output`: lo que imprime el código del ejercicio, en monoespaciada sin resaltar: «Hola, Ana!» no es Rust, y
+ *   pintar sus palabras de colores no dice nada.
+ */
+export type OptionsLook = 'prose' | 'code' | 'output';
+
+export function optionsLook(ex: Pick<ChoiceExercise, 'options' | 'code'>): OptionsLook {
+  if (!ex.options.some((o) => looksLikeCode(o) && !looksLikeProse(o))) return 'prose';
+  return ex.code ? 'output' : 'code';
+}
+
 function looksLikeCode(s: string): boolean {
   return /[(){};=<>[\]]|::|\.\w+\(/.test(s) && s.length < 80;
+}
+
+/**
+ * Una frase en español: tres palabras seguidas en minúsculas («salta al comienzo», «se guarda el»). Un paréntesis
+ * o un punto y coma no la vuelven código («Se guarda el archivo (w de write)»). El SQL (`SELECT nombre FROM`) no
+ * cuenta: sus palabras clave van en mayúsculas.
+ */
+function looksLikeProse(s: string): boolean {
+  return /(?:^|[\s(])[a-záéíóúüñ]+\s+[a-záéíóúüñ]+\s+[a-záéíóúüñ]{2,}(?=$|[\s,.;:)])/.test(s);
+}
+
+/** El texto de una opción según cómo se ven todas. Una opción entera entre comillas invertidas es código a secas. */
+function OptionText({ text, look, syntax }: { text: string; look: OptionsLook; syntax: SyntaxId }) {
+  if (look === 'prose') {
+    return <span className="option-text"><Inline text={text} /></span>;
+  }
+  const whole = /^`([^`]+)`$/.exec(text);
+  const code = whole ? whole[1] : text;
+  return (
+    <span className="option-text is-code">
+      {!whole && code.includes('`') ? <Inline text={code} /> : <Highlighted code={code} syntax={look === 'code' ? syntax : 'plain'} />}
+    </span>
+  );
 }
 
 export function InputView({ ex, value, onChange, revealed, correct, syntax, onSubmit }: ViewProps<InputExercise, Extract<AnswerValue, { kind: 'input' }>>) {
@@ -176,7 +214,7 @@ export function OrderView({ ex, value, onChange, revealed, syntax, seed }: ViewP
               className={`code-line ${revealed ? (idx === pos ? 'right' : 'wrong') : ''}`}
               disabled={revealed}
               onClick={() => onChange({ kind: 'order', picked: value.picked.filter((x) => x !== idx) })}
-              aria-label={revealed ? undefined : `Quitar: ${ex.lines[idx].trim()}`}
+              aria-label={revealed ? `${lineName(ex.lines[idx])}${idx === pos ? ' (correcta)' : ' (tu respuesta, incorrecta)'}` : `Quitar: ${lineName(ex.lines[idx])}`}
             >
               <span className="code-line-text"><Highlighted code={ex.lines[idx]} syntax={syntax} /></span>
               {revealed && <Verdict state={idx === pos ? 'right' : 'wrong'} />}
@@ -193,6 +231,7 @@ export function OrderView({ ex, value, onChange, revealed, syntax, seed }: ViewP
               className="code-line"
               disabled={revealed}
               onClick={() => onChange({ kind: 'order', picked: [...value.picked, idx] })}
+              aria-label={lineName(ex.lines[idx])}
             >
               <span className="code-line-text"><Highlighted code={ex.lines[idx]} syntax={syntax} /></span>
             </button>
