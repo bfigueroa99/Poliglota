@@ -1,0 +1,497 @@
+import { describe, expect, it } from 'vitest';
+import type { Pos } from '../core/types';
+import { Vim, parseNormal } from './engine';
+import { formatKeys, keyCount, parseKeys } from './keys';
+
+function run(text: string, keys: string, cursor: Pos = [0, 0]): Vim {
+  const v = new Vim(text, cursor);
+  v.type(keys);
+  return v;
+}
+
+describe('notación de teclas', () => {
+  it('lee nombres entre ángulos y deja los "<" sueltos', () => {
+    expect(parseKeys('ciwhola<Esc>')).toEqual(['c', 'i', 'w', 'h', 'o', 'l', 'a', 'Esc']);
+    expect(parseKeys('<C-r>:s/a/b/<CR>')).toEqual(['C-r', ':', 's', '/', 'a', '/', 'b', '/', 'CR']);
+    expect(parseKeys('a<b')).toEqual(['a', '<', 'b']);
+    expect(parseKeys('<lt><Space>')).toEqual(['<', ' ']);
+    expect(formatKeys(['c', 'w', 'Esc', '<'])).toBe('cw<Esc><lt>');
+    expect(keyCount('dd<C-r>')).toBe(3);
+  });
+});
+
+describe('parser del modo normal', () => {
+  it('distingue comandos completos, a medias e inválidos', () => {
+    expect(parseNormal(['d'])).toBe('incomplete');
+    expect(parseNormal(['d', 'i'])).toBe('incomplete');
+    expect(parseNormal(['2', 'd', '3'])).toBe('incomplete');
+    expect(parseNormal(['d', 'Esc'])).toBe('invalid');
+    const p = parseNormal(['2', 'd', '3', 'w']);
+    expect(p).toMatchObject({ count: 2, op: 'd', opCount: 3, motion: 'w' });
+    expect(parseNormal(['"', 'a', 'y', 'y'])).toMatchObject({ reg: 'a', op: 'y', double: true });
+    expect(parseNormal(['g', 'U', 'i', 'w'])).toMatchObject({ op: 'gU', textObj: { around: false, ch: 'w' } });
+  });
+});
+
+describe('movimientos', () => {
+  it('hjkl y el límite de la línea', () => {
+    const v = run('hola\nmundo', 'lllll');
+    expect(v.cursor).toEqual([0, 3]);
+    v.type('j');
+    expect(v.cursor).toEqual([1, 3]);
+    v.type('$k');
+    expect(v.cursor).toEqual([0, 3]);
+  });
+
+  it('j y k recuerdan la columna deseada', () => {
+    const v = run('una línea larga\nx\notra línea larga', '$jj');
+    expect(v.cursor).toEqual([2, 15]);
+    const w = run('abcdef\nab\nabcdef', '4ljj');
+    expect(w.cursor).toEqual([2, 4]);
+  });
+
+  it('w, b y e con palabras y puntuación', () => {
+    const v = run('foo.bar baz', 'w');
+    expect(v.cursor).toEqual([0, 3]);
+    v.type('w');
+    expect(v.cursor).toEqual([0, 4]);
+    v.type('w');
+    expect(v.cursor).toEqual([0, 8]);
+    v.type('b');
+    expect(v.cursor).toEqual([0, 4]);
+    v.type('e');
+    expect(v.cursor).toEqual([0, 6]);
+    expect(run('foo.bar baz', 'W').cursor).toEqual([0, 8]);
+    expect(run('foo.bar baz', 'E').cursor).toEqual([0, 6]);
+  });
+
+  it('w cruza líneas y se detiene en las vacías', () => {
+    const v = run('uno\n\n  dos', 'w');
+    expect(v.cursor).toEqual([1, 0]);
+    v.type('w');
+    expect(v.cursor).toEqual([2, 2]);
+    v.type('b');
+    expect(v.cursor).toEqual([1, 0]);
+  });
+
+  it('ge vuelve al final de la palabra anterior', () => {
+    expect(run('foo bar', 'ge', [0, 5]).cursor).toEqual([0, 2]);
+  });
+
+  it('0, ^, $, gg y G', () => {
+    const v = run('  hola\nchao\n  fin', '$');
+    expect(v.cursor).toEqual([0, 5]);
+    v.type('0');
+    expect(v.cursor).toEqual([0, 0]);
+    v.type('^');
+    expect(v.cursor).toEqual([0, 2]);
+    v.type('G');
+    expect(v.cursor).toEqual([2, 2]);
+    v.type('gg');
+    expect(v.cursor).toEqual([0, 2]);
+    v.type('2G');
+    expect(v.cursor).toEqual([1, 0]);
+  });
+
+  it('f, t, F, T y su repetición con ; y ,', () => {
+    const v = run('a,b,c,d', 'f,');
+    expect(v.cursor).toEqual([0, 1]);
+    v.type(';');
+    expect(v.cursor).toEqual([0, 3]);
+    v.type(',');
+    expect(v.cursor).toEqual([0, 1]);
+    expect(run('a,b,c,d', 't,;').cursor).toEqual([0, 2]);
+    expect(run('a,b,c,d', '2f,').cursor).toEqual([0, 3]);
+    expect(run('a,b,c,d', 'F,', [0, 6]).cursor).toEqual([0, 5]);
+    expect(run('a,b,c,d', 'T,', [0, 6]).cursor).toEqual([0, 6]);
+    expect(run('abc', 'fz').cursor).toEqual([0, 0]);
+  });
+
+  it('% salta al paréntesis que corresponde, también entre líneas', () => {
+    expect(run('if (a(b)) {', '%').cursor).toEqual([0, 8]);
+    expect(run('fn main() {\n    x\n}', '$%').cursor).toEqual([2, 0]);
+  });
+
+  it('{ y } saltan entre párrafos', () => {
+    const v = run('a\nb\n\nc\nd\n\ne', '}');
+    expect(v.cursor).toEqual([2, 0]);
+    v.type('}');
+    expect(v.cursor).toEqual([5, 0]);
+    v.type('{');
+    expect(v.cursor).toEqual([2, 0]);
+  });
+
+  it('búsqueda con / ? n N y *', () => {
+    const v = run('uno dos\ntres dos\ncuatro', '/dos<CR>');
+    expect(v.cursor).toEqual([0, 4]);
+    v.type('n');
+    expect(v.cursor).toEqual([1, 5]);
+    v.type('n');
+    expect(v.cursor).toEqual([0, 4]);
+    v.type('N');
+    expect(v.cursor).toEqual([1, 5]);
+    expect(run('uno dos\ntres dos', '?uno<CR>', [1, 0]).cursor).toEqual([0, 0]);
+    expect(run('foo bar foo', '*').cursor).toEqual([0, 8]);
+    expect(run('foo foobar foo', '*').cursor).toEqual([0, 11]);
+  });
+
+  it('avisa cuando no encuentra el patrón', () => {
+    const v = run('hola', '/xyz<CR>');
+    expect(v.cursor).toEqual([0, 0]);
+    expect(v.message).toMatch(/no encontrado/);
+  });
+
+  it('marcas con m y `', () => {
+    expect(run('uno\ndos\ntres', 'lmajj`a').cursor).toEqual([0, 1]);
+    expect(run('  uno\ndos\ntres', "llmajj'a").cursor).toEqual([0, 2]);
+  });
+});
+
+describe('borrar, cambiar y copiar', () => {
+  it('x, X, dd y D', () => {
+    expect(run('hola', 'x').text).toBe('ola');
+    expect(run('hola', '3x').text).toBe('a');
+    expect(run('hola', 'X', [0, 2]).text).toBe('hla');
+    expect(run('a\nb\nc', 'dd').text).toBe('b\nc');
+    expect(run('a\nb\nc', '2dd').text).toBe('c');
+    expect(run('a\nb\nc', 'jdd').cursor).toEqual([1, 0]);
+    expect(run('a\nb\nc', 'Gdd').cursor).toEqual([1, 0]);
+    expect(run('solo', 'dd').text).toBe('');
+    expect(run('hola mundo', 'wD').text).toBe('hola ');
+  });
+
+  it('x al final de la línea deja el cursor en el último carácter', () => {
+    const v = run('abc', '$x');
+    expect(v.text).toBe('ab');
+    expect(v.cursor).toEqual([0, 1]);
+  });
+
+  it('dw, de, db, d$, d0 y d^', () => {
+    expect(run('uno dos tres', 'dw').text).toBe('dos tres');
+    expect(run('uno dos tres', 'de').text).toBe(' dos tres');
+    expect(run('uno dos tres', 'db', [0, 4]).text).toBe('dos tres');
+    expect(run('uno dos tres', 'd$', [0, 4]).text).toBe('uno ');
+    expect(run('uno dos tres', 'd0', [0, 4]).text).toBe('dos tres');
+    expect(run('  uno dos', 'd^', [0, 6]).text).toBe('  dos');
+    expect(run('uno dos tres', 'd2w').text).toBe('tres');
+    expect(run('uno dos tres', '2dw').text).toBe('tres');
+  });
+
+  it('dw en la última palabra de la línea no se come el salto de línea', () => {
+    expect(run('uno dos\ntres', 'wdw').text).toBe('uno \ntres');
+    expect(run('uno\ndos', 'dw').text).toBe('\ndos');
+  });
+
+  it('dj, dk, dG y dgg trabajan por líneas', () => {
+    expect(run('a\nb\nc\nd', 'jdj').text).toBe('a\nd');
+    expect(run('a\nb\nc\nd', 'jjdk').text).toBe('a\nd');
+    expect(run('a\nb\nc\nd', 'jdG').text).toBe('a');
+    expect(run('a\nb\nc\nd', 'jjdgg').text).toBe('d');
+    expect(run('a\nb', 'jdj').text).toBe('a\nb');
+  });
+
+  it('d} borra el párrafo entero si empieza en su primera columna', () => {
+    expect(run('uno\ndos\n\ntres', 'd}').text).toBe('\ntres');
+    expect(run('uno\ndos\n\ntres', 'ld}').text).toBe('u\n\ntres');
+  });
+
+  it('dt, df, dT y dF', () => {
+    expect(run('foo(bar, baz)', 'dt(').text).toBe('(bar, baz)');
+    expect(run('foo(bar, baz)', 'df(').text).toBe('bar, baz)');
+    expect(run('foo(bar, baz)', 'dF(', [0, 7]).text).toBe('foo, baz)');
+    expect(run('foo(bar, baz)', 'dT(', [0, 7]).text).toBe('foo(, baz)');
+  });
+
+  it('cw cambia hasta el final de la palabra, sin el blanco', () => {
+    const v = run('uno dos', 'cwtres<Esc>');
+    expect(v.text).toBe('tres dos');
+    expect(v.mode).toBe('normal');
+    expect(v.cursor).toEqual([0, 3]);
+    expect(run('uno dos', 'c2wx<Esc>').text).toBe('x');
+    expect(run('a b', 'cwz<Esc>', [0, 0]).text).toBe('z b');
+    expect(run('uno  dos', 'cw-<Esc>', [0, 3]).text).toBe('uno-dos');
+  });
+
+  it('cc y S conservan la sangría; C cambia hasta el final', () => {
+    expect(run('    let x = 1;', 'ccreturn;<Esc>').text).toBe('    return;');
+    expect(run('a\nb', 'Sz<Esc>').text).toBe('z\nb');
+    expect(run('let x = 1;', 'fxCy = 2;<Esc>').text).toBe('let y = 2;');
+    expect(run('hola', 'sH<Esc>').text).toBe('Hola');
+  });
+
+  it('objetos de texto: iw, aw, i", a", i(, a(, i{, ip', () => {
+    expect(run('uno dos tres', 'diw', [0, 5]).text).toBe('uno  tres');
+    expect(run('uno dos tres', 'daw', [0, 5]).text).toBe('uno tres');
+    expect(run('uno dos', 'daw', [0, 5]).text).toBe('uno');
+    expect(run('say("hola mundo")', 'ci"chao<Esc>', [0, 7]).text).toBe('say("chao")');
+    expect(run('say("hola mundo")', 'ci"chao<Esc>').text).toBe('say("chao")');
+    expect(run('x = "a" + y', 'da"', [0, 5]).text).toBe('x = + y');
+    expect(run('f(a, g(b), c)', 'di(', [0, 2]).text).toBe('f()');
+    expect(run('f(a, g(b), c)', 'di(', [0, 7]).text).toBe('f(a, g(), c)');
+    expect(run('f(a, g(b), c)', 'da(', [0, 7]).text).toBe('f(a, g, c)');
+    expect(run('v[1, 2]', 'ci]0<Esc>', [0, 3]).text).toBe('v[0]');
+    expect(run('fn main() {\n    a();\n    b();\n}', 'jdi{').text).toBe('fn main() {\n}');
+    expect(run('fn main() {\n    a();\n}', 'jci{c();<Esc>').text).toBe('fn main() {\n    c();\n}');
+    expect(run('a\nb\n\nc', 'dip').text).toBe('\nc');
+    expect(run('a\nb\n\nc', 'dap').text).toBe('c');
+    expect(run('{ x }', 'ci{ y <Esc>', [0, 2]).text).toBe('{ y }');
+  });
+
+  it('ci" sin comillas en la línea no hace nada', () => {
+    const v = run('sin comillas', 'ci"');
+    expect(v.text).toBe('sin comillas');
+    expect(v.mode).toBe('normal');
+  });
+
+  it('yy, yw, p y P', () => {
+    expect(run('a\nb', 'yyp').text).toBe('a\na\nb');
+    expect(run('a\nb', 'yyjP').text).toBe('a\na\nb');
+    expect(run('a\nb', 'yy3p').text).toBe('a\na\na\na\nb');
+    expect(run('uno dos', 'yw$p').text).toBe('uno dosuno ');
+    expect(run('ab', 'xp').text).toBe('ba');
+    expect(run('a\nb\nc', 'ddp').text).toBe('b\na\nc');
+    expect(run('uno dos', 'yiwP', [0, 4]).text).toBe('uno dosdos');
+  });
+
+  it('registros con nombre, el de solo lectura 0 y el agujero negro', () => {
+    expect(run('uno\ndos', '"ayyj"ap').text).toBe('uno\ndos\nuno');
+    expect(run('uno\ndos', 'yyjdd"0P').text).toBe('uno\nuno');
+    expect(run('uno\ndos', 'yyj"_ddP').text).toBe('uno\nuno');
+    expect(run('a\nb\nc', '"ayyj"Ayy"ap').text).toBe('a\nb\na\nb\nc');
+  });
+
+  it('>> y << sangran con cuatro espacios', () => {
+    expect(run('a\nb', '>>').text).toBe('    a\nb');
+    expect(run('a\nb', '2>>').text).toBe('    a\n    b');
+    expect(run('a\nb', '>j').text).toBe('    a\n    b');
+    expect(run('      a', '<<').text).toBe('  a');
+  });
+
+  it('~, g~, gu, gU y r', () => {
+    expect(run('hola', '~~').text).toBe('HOla');
+    expect(run('hola mundo', 'gUiw').text).toBe('HOLA mundo');
+    expect(run('HOLA MUNDO', 'guu').text).toBe('hola mundo');
+    expect(run('Hola', 'g~~').text).toBe('hOLA');
+    expect(run('hola', 'rH').text).toBe('Hola');
+    expect(run('hola', '4r-').text).toBe('----');
+    expect(run('hola', '5r-').text).toBe('hola');
+  });
+
+  it('J une líneas con un espacio', () => {
+    const v = run('uno\n   dos\ntres', 'J');
+    expect(v.text).toBe('uno dos\ntres');
+    expect(v.cursor).toEqual([0, 3]);
+    expect(run('a\nb\nc', '3J').text).toBe('a b c');
+    expect(run('a\n\nc', 'J').text).toBe('a\nc');
+  });
+
+  it('Ctrl-a y Ctrl-x suman y restan', () => {
+    expect(run('x = 41;', '<C-a>').text).toBe('x = 42;');
+    expect(run('x = 41;', '10<C-x>').text).toBe('x = 31;');
+    expect(run('n = -1', '2<C-a>').text).toBe('n = 1');
+  });
+});
+
+describe('modo insertar', () => {
+  it('i, a, I, A, o y O', () => {
+    expect(run('ola', 'ih<Esc>').text).toBe('hola');
+    expect(run('hol', '$aa<Esc>').text).toBe('hola');
+    expect(run('  b', 'Ia<Esc>').text).toBe('  ab');
+    expect(run('a', 'A;<Esc>').text).toBe('a;');
+    expect(run('    a\nc', 'ob<Esc>').text).toBe('    a\n    b\nc');
+    expect(run('b', 'Oa<Esc>').text).toBe('a\nb');
+  });
+
+  it('Esc vuelve un lugar a la izquierda', () => {
+    const v = run('', 'ihola<Esc>');
+    expect(v.cursor).toEqual([0, 3]);
+    expect(v.mode).toBe('normal');
+  });
+
+  it('Enter conserva la sangría y Backspace une líneas', () => {
+    expect(run('    a', 'A<CR>b<Esc>').text).toBe('    a\n    b');
+    expect(run('ab', 'a<CR><Esc>').text).toBe('a\nb');
+    expect(run('a\nb', 'ji<BS><Esc>').text).toBe('ab');
+    expect(run('uno dos', 'A<C-w>tres<Esc>').text).toBe('uno tres');
+  });
+
+  it('un conteo repite lo insertado', () => {
+    expect(run('', '3iab<Esc>').text).toBe('ababab');
+    expect(run('x', '2ox<Esc>').text).toBe('x\nx\nx');
+  });
+});
+
+describe('deshacer, rehacer y repetir', () => {
+  it('u y Ctrl-r', () => {
+    const v = run('uno dos tres', 'dwdw');
+    expect(v.text).toBe('tres');
+    v.type('u');
+    expect(v.text).toBe('dos tres');
+    v.type('u');
+    expect(v.text).toBe('uno dos tres');
+    v.type('u');
+    expect(v.message).toMatch(/más antiguo/);
+    v.type('<C-r>');
+    expect(v.text).toBe('dos tres');
+  });
+
+  it('una sesión de inserción se deshace de una vez', () => {
+    const v = run('a', 'ob<CR>c<Esc>');
+    expect(v.text).toBe('a\nb\nc');
+    v.type('u');
+    expect(v.text).toBe('a');
+  });
+
+  it('los movimientos y las copias no ensucian el historial', () => {
+    const v = run('uno dos', 'xwyyu');
+    expect(v.text).toBe('uno dos');
+  });
+
+  it('. repite el último cambio, también con inserción', () => {
+    expect(run('a b c d', 'x..').text).toBe(' c d');
+    expect(run('uno dos tres', 'dw.').text).toBe('tres');
+    expect(run('a\nb\nc', 'A;<Esc>j.j.').text).toBe('a;\nb;\nc;');
+    expect(run('foo foo foo', 'cwbar<Esc>w.w.').text).toBe('bar bar bar');
+    expect(run('a b c d e f', '2x.').text).toBe('c d e f');
+    expect(run('abcdef', 'x3.').text).toBe('ef');
+  });
+
+  it('. no repite movimientos ni copias', () => {
+    expect(run('uno dos tres', 'xwyw.').text).toBe('no os tres');
+  });
+});
+
+describe('modo visual', () => {
+  it('v con movimiento y d, y, c', () => {
+    expect(run('uno dos tres', 'vwd').text).toBe('os tres');
+    expect(run('uno dos tres', 'veyP').text).toBe('unouno dos tres');
+    expect(run('uno dos tres', 'wvecX<Esc>').text).toBe('uno X tres');
+  });
+
+  it('V trabaja por líneas', () => {
+    expect(run('a\nb\nc', 'Vjd').text).toBe('c');
+    expect(run('a\nb\nc', 'Vj>').text).toBe('    a\n    b\nc');
+    expect(run('a\nb\nc', 'VjJ').text).toBe('a b\nc');
+    expect(run('a\nb\nc', 'VjU').text).toBe('A\nB\nc');
+  });
+
+  it('objetos de texto en visual, o y r', () => {
+    expect(run('f(uno, dos)', 'vi(d', [0, 3]).text).toBe('f()');
+    expect(run('uno dos', 'viwohd', [0, 5]).text).toBe('uno');
+    expect(run('abc', 'v$r-').text).toBe('---');
+  });
+
+  it('p en visual reemplaza la selección', () => {
+    expect(run('uno dos', 'yiwwviwp').text).toBe('uno uno');
+  });
+
+  it(': en visual abre la línea de comandos con el rango', () => {
+    const v = run('a\na\na', 'jVj:');
+    expect(v.mode).toBe('cmdline');
+    expect(v.cmdline).toBe(":'<,'>");
+    v.type('s/a/b/<CR>');
+    expect(v.text).toBe('a\nb\nb');
+  });
+});
+
+describe('línea de comandos', () => {
+  it(':s en la línea, con g y en todo el archivo', () => {
+    expect(run('a a\na a', ':s/a/b/<CR>').text).toBe('b a\na a');
+    expect(run('a a\na a', ':s/a/b/g<CR>').text).toBe('b b\na a');
+    expect(run('a a\na a', ':%s/a/b/g<CR>').text).toBe('b b\nb b');
+    expect(run('a\na\na', ':2,3s/a/b/<CR>').text).toBe('a\nb\nb');
+  });
+
+  it(':s con grupos, &, \\< \\> e ignorar mayúsculas', () => {
+    expect(run('foo bar', ':s/\\(\\w\\+\\) \\(\\w\\+\\)/\\2 \\1/<CR>').text).toBe('bar foo');
+    expect(run('uno', ':s/uno/[&]/<CR>').text).toBe('[uno]');
+    expect(run('cat catalog', ':s/\\<cat\\>/dog/g<CR>').text).toBe('dog catalog');
+    expect(run('Hola HOLA', ':s/hola/x/gi<CR>').text).toBe('x x');
+    expect(run('a(b)', ':s/(b)/c/<CR>').text).toBe('ac');
+  });
+
+  it(':s que no encuentra nada avisa y no cambia el historial', () => {
+    const v = run('hola', ':s/x/y/<CR>');
+    expect(v.text).toBe('hola');
+    expect(v.message).toMatch(/no encontrado/);
+  });
+
+  it(':N salta a la línea N', () => {
+    expect(run('a\nb\n  c', ':3<CR>').cursor).toEqual([2, 2]);
+    expect(run('a\nb\nc', ':$<CR>').cursor).toEqual([2, 0]);
+  });
+
+  it(':g y :v borran por patrón', () => {
+    expect(run('// x\na\n// y\nb', ':g/^\\/\\//d<CR>').text).toBe('a\nb');
+    expect(run('// x\na\n// y\nb', ':v/^\\/\\//d<CR>').text).toBe('// x\n// y');
+    expect(run('a1\nb\na2', ':g/a/s/a/z/<CR>').text).toBe('z1\nb\nz2');
+  });
+
+  it(':normal corre teclas en cada línea', () => {
+    expect(run('a\nb\nc', ':%normal A;<CR>').text).toBe('a;\nb;\nc;');
+    expect(run('a\nb\nc', ':%norm I- <CR>').text).toBe('- a\n- b\n- c');
+  });
+
+  it(':sort, :d y :w', () => {
+    expect(run('c\na\nb', ':sort<CR>').text).toBe('a\nb\nc');
+    expect(run('a\nb\nc', ':2d<CR>').text).toBe('a\nc');
+    expect(run('a', ':w<CR>').message).toMatch(/no hay archivo/);
+  });
+
+  it('Esc y Backspace salen de la línea de comandos', () => {
+    const v = run('a', ':s<Esc>');
+    expect(v.mode).toBe('normal');
+    const w = run('a', ':<BS>');
+    expect(w.mode).toBe('normal');
+  });
+
+  it('un comando de línea se deshace de una vez', () => {
+    const v = run('a\nb\nc', ':%normal A;<CR>');
+    v.type('u');
+    expect(v.text).toBe('a\nb\nc');
+  });
+});
+
+describe('macros', () => {
+  it('qa…q graba y @a reproduce, con conteo y @@', () => {
+    const v = run('1\n2\n3\n4\n5', 'qaA.<Esc>jq');
+    expect(v.text).toBe('1.\n2\n3\n4\n5');
+    v.type('2@a');
+    expect(v.text).toBe('1.\n2.\n3.\n4\n5');
+    v.type('@@');
+    expect(v.text).toBe('1.\n2.\n3.\n4.\n5');
+    expect(v.recording).toBeNull();
+  });
+
+  it('muestra que está grabando', () => {
+    const v = run('a', 'qb');
+    expect(v.recording).toBe('b');
+    expect(v.message).toMatch(/grabando @b/);
+  });
+});
+
+describe('robustez', () => {
+  it('ninguna secuencia de teclas lo rompe y el cursor queda dentro del texto', () => {
+    const alphabet = [
+      ...'hjklwbeWBE0^$GgfFtT;,%{}xXdcyp PuJr~iaIAoOvV.nN*/?:qm@"<>123',
+      'Esc', 'CR', 'BS', 'C-r', 'C-a', 'C-w', 'Tab', 'Left', 'Down',
+    ];
+    let seed = 42;
+    const rand = () => {
+      seed = (seed * 1103515245 + 12345) % 2 ** 31;
+      return seed / 2 ** 31;
+    };
+    for (let round = 0; round < 300; round++) {
+      const v = new Vim('fn main() {\n    let x = "hola";\n\n    println!("{}", x);\n}', [1, 4]);
+      for (let i = 0; i < 80; i++) {
+        v.feed(alphabet[Math.floor(rand() * alphabet.length)]);
+        const [r, c] = v.cursor;
+        expect(v.lines.length).toBeGreaterThan(0);
+        expect(r).toBeGreaterThanOrEqual(0);
+        expect(r).toBeLessThan(v.lines.length);
+        expect(c).toBeGreaterThanOrEqual(0);
+        expect(c).toBeLessThanOrEqual(v.lines[r].length);
+      }
+    }
+  });
+});

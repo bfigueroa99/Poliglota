@@ -1,0 +1,156 @@
+// El perfil: nivel, estadísticas, logros, avance por pista y los datos (meta diaria, sonido, exportar,
+// importar y reiniciar).
+
+import { useRef, useState, type CSSProperties } from 'react';
+import { ACHIEVEMENTS, currentStreak, emptyProgress, playerLevel, trackStats } from '../core/game';
+import { parseProgress } from '../core/storage';
+import { hrefFor, useGame } from '../state';
+import { Flame, ProgressBar, TrackBadge } from '../ui/common';
+import { setSoundEnabled, soundEnabled } from '../ui/sound';
+
+export function Profile() {
+  const { progress, setProgress, tracks } = useGame();
+  const [sound, setSound] = useState(soundEnabled);
+  const [note, setNote] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
+  const lvl = playerLevel(progress.xp);
+  const levelsDone = Object.keys(progress.levels).length;
+  const stars = Object.values(progress.levels).reduce((s, l) => s + l.stars, 0);
+  const unlocked = ACHIEVEMENTS.filter((a) => a.id in progress.achievements).length;
+
+  const exportData = () => {
+    const blob = new Blob([JSON.stringify(progress, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `poliglota-progreso-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const importData = async (file: File) => {
+    const p = parseProgress(await file.text());
+    if (!p) {
+      setNote('Ese archivo no es un progreso de Políglota.');
+      return;
+    }
+    if (window.confirm('¿Reemplazar tu progreso actual por el del archivo?')) {
+      setProgress(p);
+      setNote('Progreso importado.');
+    }
+  };
+
+  return (
+    <main className="page narrow">
+      <section className="card profile-card">
+        <span className="lvl-badge big">{lvl.level}</span>
+        <div className="grow">
+          <h1>{lvl.title}</h1>
+          <p className="muted">{progress.xp} XP en total · {lvl.needed - lvl.into} XP para el nivel {lvl.level + 1}</p>
+          <ProgressBar value={lvl.into} max={lvl.needed} label="XP para el siguiente nivel" />
+        </div>
+      </section>
+
+      <div className="stat-grid">
+        <div className="card stat-card"><strong>{levelsDone}</strong><span className="muted small">niveles</span></div>
+        <div className="card stat-card"><strong>{stars} ★</strong><span className="muted small">estrellas</span></div>
+        <div className="card stat-card"><strong><Flame lit={currentStreak(progress, new Date()) > 0} /> {currentStreak(progress, new Date())}</strong><span className="muted small">racha (mejor: {progress.streak.best})</span></div>
+        <div className="card stat-card"><strong>{progress.stats.correct}</strong><span className="muted small">aciertos</span></div>
+        <div className="card stat-card"><strong>{progress.stats.underPar}</strong><span className="muted small">retos bajo par</span></div>
+        <div className="card stat-card"><strong>{progress.stats.bosses}</strong><span className="muted small">jefes vencidos</span></div>
+      </div>
+
+      <h2 className="section-title">Logros <span className="muted small">{unlocked}/{ACHIEVEMENTS.length}</span></h2>
+      <div className="achievement-grid">
+        {ACHIEVEMENTS.map((a) => {
+          const got = a.id in progress.achievements;
+          return (
+            <div key={a.id} className={`achievement ${got ? 'unlocked' : 'locked'}`}>
+              <span className="ach-icon" aria-hidden>{got ? a.icon : '🔒'}</span>
+              <span>
+                <strong>{a.title}</strong>
+                <br />
+                <span className="muted small">{a.description}</span>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      <h2 className="section-title">Avance por pista</h2>
+      <div className="card track-list">
+        {tracks.map((t) => {
+          const s = trackStats(progress, t);
+          return (
+            <a key={t.id} className="track-row" href={hrefFor({ name: 'track', trackId: t.id })} style={{ '--track': t.color } as CSSProperties}>
+              <TrackBadge track={t} size={32} />
+              <span className="grow">
+                <span className="row-title">{t.name}</span>
+                <ProgressBar value={s.done} max={s.total} color={t.color} label={`Avance en ${t.name}`} />
+              </span>
+              <span className="muted small">{s.done}/{s.total} · {s.stars} ★</span>
+            </a>
+          );
+        })}
+      </div>
+
+      <h2 className="section-title">Ajustes</h2>
+      <div className="card settings">
+        <label className="setting">
+          <span>Meta diaria</span>
+          <select
+            value={progress.dailyGoal}
+            onChange={(e) => setProgress((p) => ({ ...p, dailyGoal: Number(e.target.value) }))}
+          >
+            <option value={20}>Relajada · 20 XP</option>
+            <option value={50}>Normal · 50 XP</option>
+            <option value={100}>Seria · 100 XP</option>
+            <option value={200}>Intensa · 200 XP</option>
+          </select>
+        </label>
+        <label className="setting">
+          <span>Sonidos</span>
+          <input
+            type="checkbox"
+            checked={sound}
+            onChange={(e) => {
+              setSound(e.target.checked);
+              setSoundEnabled(e.target.checked);
+            }}
+          />
+        </label>
+        <div className="setting">
+          <span>Tus datos <span className="muted small">(se guardan solo en este navegador)</span></span>
+          <span className="setting-actions">
+            <button className="btn ghost" type="button" onClick={exportData}>Exportar</button>
+            <button className="btn ghost" type="button" onClick={() => fileRef.current?.click()}>Importar</button>
+            <button
+              className="btn ghost danger-text"
+              type="button"
+              onClick={() => {
+                if (window.confirm('¿Borrar todo tu progreso? No se puede deshacer.')) {
+                  setProgress(emptyProgress());
+                  setNote('Progreso borrado.');
+                }
+              }}
+            >
+              Reiniciar
+            </button>
+          </span>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void importData(f);
+              e.target.value = '';
+            }}
+          />
+        </div>
+        {note && <p className="muted small" role="status">{note}</p>}
+      </div>
+    </main>
+  );
+}

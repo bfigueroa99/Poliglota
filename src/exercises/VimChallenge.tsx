@@ -1,0 +1,109 @@
+// Un reto de Vim: el editor, la meta y el contador de teclas. Se resuelve solo, en cuanto el buffer llega a
+// la meta: no hace falta "Comprobar".
+
+import { useCallback, useMemo, useRef, useState } from 'react';
+import type { VimExercise } from '../core/types';
+import { KeySequence } from '../ui/common';
+import type { Vim } from '../vim/engine';
+import { keyAllowed, vimGoalReached } from '../vim/goal';
+import { parseKeys } from '../vim/keys';
+import { VimEditor } from '../vim/VimEditor';
+
+export interface VimSolved {
+  keys: number;
+}
+
+interface Props {
+  ex: VimExercise;
+  locked: boolean;
+  onSolved: (r: VimSolved) => void;
+  /** Rendirse: muestra la solución. El reproductor decide cuánto cuesta. */
+  onGiveUp?: () => void;
+  showSolution: boolean;
+}
+
+export function VimChallenge({ ex, locked, onSolved, onGiveUp, showSolution }: Props) {
+  const [reset, setReset] = useState(0);
+  const [current, setCurrent] = useState(ex.start);
+  const solvedRef = useRef(false);
+
+  const accept = useCallback((v: Vim, key: string) => keyAllowed(v, ex, key), [ex]);
+  const onKey = useCallback(
+    (v: Vim) => {
+      setCurrent(v.text);
+      if (!solvedRef.current && vimGoalReached(v, ex)) {
+        solvedRef.current = true;
+        onSolved({ keys: v.keyCount });
+      }
+    },
+    [ex, onSolved],
+  );
+
+  const targetLines = ex.target?.split('\n');
+  const currentLines = current.split('\n');
+  const allowedText = ex.allowed ? `En este reto solo valen: ${ex.allowed.join(' ')}` : undefined;
+  const solutionKeys = useMemo(() => parseKeys(ex.solution), [ex.solution]);
+
+  return (
+    <div className="vim-challenge">
+      <div className={`vim-panes ${targetLines ? 'two' : ''}`}>
+        <div className="pane">
+          <div className="pane-title">Tu buffer</div>
+          <VimEditor
+            start={ex.start}
+            cursor={ex.cursor}
+            targetCursor={ex.targetCursor}
+            accept={accept}
+            blockedMessage={allowedText}
+            locked={locked}
+            resetToken={reset}
+            onKey={onKey}
+            autoFocus
+            par={ex.par}
+          />
+        </div>
+        {targetLines && (
+          <div className="pane">
+            <div className="pane-title">Meta</div>
+            <pre className="vim-target" aria-label="Texto al que tienes que llegar">
+              {targetLines.map((line, i) => (
+                <div key={i} className={currentLines[i] === line && currentLines.length === targetLines.length ? 'ok' : 'diff'}>
+                  <span className="vim-num">{i + 1}</span>
+                  <span>{line || ' '}</span>
+                </div>
+              ))}
+            </pre>
+          </div>
+        )}
+      </div>
+      {ex.targetCursor && !targetLines && (
+        <p className="goal-note"><span className="goal-swatch" /> Lleva el cursor a la casilla marcada.</p>
+      )}
+      {allowedText && <p className="allowed-note">{allowedText}</p>}
+      {!locked && (
+        <div className="vim-actions">
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => {
+              setReset((r) => r + 1);
+              setCurrent(ex.start);
+            }}
+          >
+            Reiniciar
+          </button>
+          {onGiveUp && !showSolution && (
+            <button type="button" className="btn ghost" onClick={onGiveUp}>
+              Ver una solución
+            </button>
+          )}
+        </div>
+      )}
+      {showSolution && (
+        <div className="solution-box">
+          <span>Una solución:</span> <KeySequence keys={solutionKeys} />
+        </div>
+      )}
+    </div>
+  );
+}

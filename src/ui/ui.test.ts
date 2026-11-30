@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { parseRoute, hrefFor } from '../state';
+import { tokenize } from './Code';
+import { parseBlocks } from './Markdown';
+
+describe('mini-markdown', () => {
+  it('separa títulos, párrafos, listas, consejos y bloques de código', () => {
+    const blocks = parseBlocks('### Hola\n\nUn párrafo\nque sigue.\n\n- uno\n- dos\n\n> ojo\n\n```rust\nfn main() {}\n\nlet x = 1;\n```');
+    expect(blocks).toEqual([
+      { kind: 'h', text: 'Hola' },
+      { kind: 'p', text: 'Un párrafo que sigue.' },
+      { kind: 'ul', items: ['uno', 'dos'] },
+      { kind: 'tip', text: 'ojo' },
+      { kind: 'code', lang: 'rust', code: 'fn main() {}\n\nlet x = 1;' },
+    ]);
+  });
+});
+
+describe('resaltado', () => {
+  const classes = (code: string, syntax: Parameters<typeof tokenize>[1]) =>
+    tokenize(code, syntax).filter((t) => t.c).map((t) => [t.t, t.c]);
+
+  it('reconoce palabras clave, strings, números, comentarios y llamadas', () => {
+    expect(classes('let x = "hola"; // fin', 'rust')).toEqual([
+      ['let', 'kw'],
+      ['"hola"', 'str'],
+      ['// fin', 'com'],
+    ]);
+    expect(classes('println!("{}", 42)', 'rust')).toEqual([
+      ['println', 'fn'],
+      ['"{}"', 'str'],
+      ['42', 'num'],
+    ]);
+  });
+
+  it("distingue lifetimes de caracteres en Rust", () => {
+    expect(classes("fn f<'a>(c: char) { 'x' }", 'rust')).toEqual([
+      ['fn', 'kw'],
+      ["'a", 'type'],
+      ['char', 'type'],
+      ["'x'", 'str'],
+    ]);
+  });
+
+  it('marca el hueco ___ de los ejercicios de completar', () => {
+    expect(classes('let ___ x = 5;', 'rust')).toContainEqual(['___', 'blank']);
+  });
+
+  it('SQL sin importar mayúsculas y Bash con variables', () => {
+    expect(classes('SELECT nombre FROM alumnos', 'sql')).toEqual([
+      ['SELECT', 'kw'],
+      ['FROM', 'kw'],
+    ]);
+    expect(classes('echo "$HOME" $1 # nota', 'bash')).toEqual([
+      ['echo', 'kw'],
+      ['"$HOME"', 'str'],
+      ['$1', 'var'],
+      ['# nota', 'com'],
+    ]);
+  });
+});
+
+describe('rutas', () => {
+  it('ida y vuelta entre la ruta y el hash', () => {
+    const routes = [
+      { name: 'home' },
+      { name: 'track', trackId: 'rust' },
+      { name: 'level', trackId: 'vim', levelId: 'modos' },
+      { name: 'profile' },
+      { name: 'dojo' },
+    ] as const;
+    for (const r of routes) expect(parseRoute(hrefFor(r))).toEqual(r);
+    expect(parseRoute('#/algo-raro')).toEqual({ name: 'home' });
+  });
+});

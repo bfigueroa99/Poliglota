@@ -1,0 +1,115 @@
+// Un mini-markdown para las lecciones (ver docs/CONTENIDO.md). Arma elementos de React, nunca HTML crudo:
+// el contenido no puede inyectar nada en la página.
+
+import { Fragment, type ReactNode } from 'react';
+import type { SyntaxId } from '../core/types';
+import { CodeBlock } from './Code';
+import { Keycap } from './common';
+
+type Block =
+  | { kind: 'p'; text: string }
+  | { kind: 'h'; text: string }
+  | { kind: 'ul'; items: string[] }
+  | { kind: 'tip'; text: string }
+  | { kind: 'code'; lang: string; code: string };
+
+export function parseBlocks(src: string): Block[] {
+  const lines = src.replace(/\r\n/g, '\n').split('\n');
+  const blocks: Block[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    const fence = /^```(\w*)\s*$/.exec(line.trim());
+    if (fence) {
+      const code: string[] = [];
+      i++;
+      while (i < lines.length && lines[i].trim() !== '```') code.push(lines[i++]);
+      i++;
+      blocks.push({ kind: 'code', lang: fence[1], code: code.join('\n') });
+      continue;
+    }
+    if (line.trim() === '') {
+      i++;
+      continue;
+    }
+    if (/^#{1,6}\s/.test(line)) {
+      blocks.push({ kind: 'h', text: line.replace(/^#+\s*/, '') });
+      i++;
+      continue;
+    }
+    if (/^\s*[-*]\s/.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\s*[-*]\s/.test(lines[i])) items.push(lines[i++].replace(/^\s*[-*]\s/, ''));
+      blocks.push({ kind: 'ul', items });
+      continue;
+    }
+    if (/^>\s?/.test(line)) {
+      const parts: string[] = [];
+      while (i < lines.length && /^>\s?/.test(lines[i])) parts.push(lines[i++].replace(/^>\s?/, ''));
+      blocks.push({ kind: 'tip', text: parts.join(' ') });
+      continue;
+    }
+    const para: string[] = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() !== '' &&
+      !/^```/.test(lines[i].trim()) &&
+      !/^#{1,6}\s/.test(lines[i]) &&
+      !/^\s*[-*]\s/.test(lines[i]) &&
+      !/^>\s?/.test(lines[i])
+    ) {
+      para.push(lines[i++]);
+    }
+    blocks.push({ kind: 'p', text: para.join(' ') });
+  }
+  return blocks;
+}
+
+/** Lo de dentro de un párrafo: `código`, **negrita**, *cursiva* y [[teclas]]. */
+export function Inline({ text }: { text: string }): ReactNode {
+  const out: ReactNode[] = [];
+  const re = /`([^`]+)`|\*\*(.+?)\*\*|\*([^*\s][^*]*?)\*|\[\[(.+?)\]\]/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  let k = 0;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    if (m[1] !== undefined) out.push(<code key={k++} className="inline-code">{m[1]}</code>);
+    else if (m[2] !== undefined) out.push(<strong key={k++}><Inline text={m[2]} /></strong>);
+    else if (m[3] !== undefined) out.push(<em key={k++}><Inline text={m[3]} /></em>);
+    else if (m[4] !== undefined) out.push(<Keycap key={k++} k={m[4]} />);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return <>{out.map((n, i) => <Fragment key={i}>{n}</Fragment>)}</>;
+}
+
+export function Markdown({ source, syntax }: { source: string; syntax: SyntaxId }) {
+  return (
+    <div className="md">
+      {parseBlocks(source).map((b, i) => {
+        switch (b.kind) {
+          case 'h':
+            return <h3 key={i}><Inline text={b.text} /></h3>;
+          case 'ul':
+            return (
+              <ul key={i}>
+                {b.items.map((it, j) => <li key={j}><Inline text={it} /></li>)}
+              </ul>
+            );
+          case 'tip':
+            return (
+              <aside key={i} className="tip">
+                <span className="tip-label">Consejo</span>
+                <p><Inline text={b.text} /></p>
+              </aside>
+            );
+          case 'code':
+            return <CodeBlock key={i} code={b.code} syntax={(b.lang || syntax) as SyntaxId} />;
+          default:
+            return <p key={i}><Inline text={b.text} /></p>;
+        }
+      })}
+    </div>
+  );
+}

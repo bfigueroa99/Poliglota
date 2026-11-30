@@ -1,0 +1,216 @@
+// Resaltado de sintaxis liviano: comentarios, strings, números, palabras clave, tipos y llamadas.
+// No pretende ser un parser; alcanza para que los ejemplos se lean como en un editor.
+
+import type { SyntaxId } from '../core/types';
+
+interface LangSpec {
+  keywords: Set<string>;
+  types: Set<string>;
+  line: string[];
+  block?: [string, string];
+  quotes: string[];
+  caseInsensitive?: boolean;
+}
+
+const words = (s: string) => new Set(s.split(/\s+/).filter(Boolean));
+
+const LANGS: Partial<Record<SyntaxId, LangSpec>> = {
+  rust: {
+    keywords: words('as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while'),
+    types: words('i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize f32 f64 bool char str String Vec Option Some None Result Ok Err Box HashMap'),
+    line: ['//'],
+    block: ['/*', '*/'],
+    quotes: ['"'],
+  },
+  python: {
+    keywords: words('and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield match case'),
+    types: words('int float str bool list dict set tuple object print len range self'),
+    line: ['#'],
+    quotes: ['"', "'"],
+  },
+  javascript: {
+    keywords: words('async await break case catch class const continue default delete do else export extends false finally for function if import in instanceof let new null return static super switch this throw true try typeof undefined var void while yield of from'),
+    types: words('console Promise Array Object String Number Math JSON Map Set Error'),
+    line: ['//'],
+    block: ['/*', '*/'],
+    quotes: ['"', "'", '`'],
+  },
+  typescript: {
+    keywords: words('abstract as async await break case catch class const continue declare default do else enum export extends false finally for function if implements import in infer instanceof interface is keyof let namespace new null private protected public readonly return satisfies static super switch this throw true try type typeof undefined var void while of from'),
+    types: words('string number boolean any unknown never void object bigint symbol console Promise Array Record Partial Pick Omit Readonly Map Set Error'),
+    line: ['//'],
+    block: ['/*', '*/'],
+    quotes: ['"', "'", '`'],
+  },
+  go: {
+    keywords: words('break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var nil true false'),
+    types: words('int int8 int16 int32 int64 uint uint8 uint16 uint32 uint64 float32 float64 string bool byte rune error any fmt make append len cap new'),
+    line: ['//'],
+    block: ['/*', '*/'],
+    quotes: ['"', '`', "'"],
+  },
+  c: {
+    keywords: words('break case const continue default do else enum extern for goto if inline return sizeof static struct switch typedef union volatile while NULL'),
+    types: words('int char float double long short unsigned signed void size_t bool FILE printf malloc free'),
+    line: ['//'],
+    block: ['/*', '*/'],
+    quotes: ['"', "'"],
+  },
+  java: {
+    keywords: words('abstract break case catch class continue default do else enum extends final finally for if implements import instanceof interface new package private protected public return static super switch this throw throws try void while true false null var record'),
+    types: words('int long double float boolean char byte short String Integer List Map System'),
+    line: ['//'],
+    block: ['/*', '*/'],
+    quotes: ['"', "'"],
+  },
+  sql: {
+    keywords: words('select from where and or not in is null as order by group having limit offset join inner left right outer on insert into values update set delete create table primary key foreign references unique default index drop alter add distinct count avg sum min max like between exists case when then else end begin commit rollback transaction asc desc union all'),
+    types: words('integer int text varchar real numeric boolean date'),
+    line: ['--'],
+    block: ['/*', '*/'],
+    quotes: ["'"],
+    caseInsensitive: true,
+  },
+  bash: {
+    keywords: words('if then else elif fi for in do done while until case esac function return local export echo cd ls pwd mkdir cp mv rm cat grep sort uniq wc head tail cut chmod read exit test'),
+    types: words('true false'),
+    line: ['#'],
+    quotes: ['"', "'"],
+  },
+};
+
+const ALIASES: Record<string, SyntaxId> = {
+  rs: 'rust',
+  py: 'python',
+  js: 'javascript',
+  ts: 'typescript',
+  sh: 'bash',
+  shell: 'bash',
+  golang: 'go',
+};
+
+export function resolveSyntax(lang: string): SyntaxId {
+  return (ALIASES[lang] ?? lang) as SyntaxId;
+}
+
+type Token = { t: string; c?: string };
+
+export function tokenize(code: string, syntax: SyntaxId): Token[] {
+  const spec = LANGS[resolveSyntax(syntax)];
+  const out: Token[] = [];
+  let i = 0;
+  const push = (t: string, c?: string) => out.push({ t, c });
+  while (i < code.length) {
+    const rest = code.slice(i);
+    if (rest.startsWith('___')) {
+      const m = /^_{3,}/.exec(rest)![0];
+      push(m, 'blank');
+      i += m.length;
+      continue;
+    }
+    if (!spec) {
+      push(code[i]);
+      i++;
+      continue;
+    }
+    if (spec.block && rest.startsWith(spec.block[0])) {
+      const end = code.indexOf(spec.block[1], i + spec.block[0].length);
+      const stop = end < 0 ? code.length : end + spec.block[1].length;
+      push(code.slice(i, stop), 'com');
+      i = stop;
+      continue;
+    }
+    const lc = spec.line.find((p) => rest.startsWith(p));
+    // En C, `#include` es del preprocesador; en Bash, `$#` no es un comentario.
+    if (lc && !(syntax === 'bash' && i > 0 && code[i - 1] === '$')) {
+      const end = code.indexOf('\n', i);
+      const stop = end < 0 ? code.length : end;
+      push(code.slice(i, stop), 'com');
+      i = stop;
+      continue;
+    }
+    if (syntax === 'c' && code[i] === '#' && (i === 0 || code[i - 1] === '\n')) {
+      const end = code.indexOf('\n', i);
+      const stop = end < 0 ? code.length : end;
+      push(code.slice(i, stop), 'meta');
+      i = stop;
+      continue;
+    }
+    if (syntax === 'rust' && code[i] === "'") {
+      const ch = /^'(\\.|[^'\\])'/.exec(rest);
+      if (ch) {
+        push(ch[0], 'str');
+        i += ch[0].length;
+        continue;
+      }
+      const life = /^'[A-Za-z_]\w*/.exec(rest);
+      if (life) {
+        push(life[0], 'type');
+        i += life[0].length;
+        continue;
+      }
+    }
+    if (spec.quotes.includes(code[i])) {
+      const q = code[i];
+      let j = i + 1;
+      while (j < code.length && code[j] !== q && (q === '`' || code[j] !== '\n')) {
+        j += code[j] === '\\' ? 2 : 1;
+      }
+      const stop = Math.min(code.length, j + 1);
+      push(code.slice(i, stop), 'str');
+      i = stop;
+      continue;
+    }
+    if (syntax === 'bash' && code[i] === '$') {
+      const v = /^\$(\{[^}]*\}|\w+|[@#?*!$0-9])/.exec(rest);
+      if (v) {
+        push(v[0], 'var');
+        i += v[0].length;
+        continue;
+      }
+    }
+    const num = /^(0x[0-9a-fA-F_]+|\d[\d_]*(\.\d+)?([eE][+-]?\d+)?)/.exec(rest);
+    if (num && (i === 0 || !/\w/.test(code[i - 1]))) {
+      push(num[0], 'num');
+      i += num[0].length;
+      continue;
+    }
+    const word = /^[A-Za-z_]\w*/.exec(rest);
+    if (word) {
+      const w = word[0];
+      const key = spec.caseInsensitive ? w.toLowerCase() : w;
+      const after = code[i + w.length];
+      let c: string | undefined;
+      if (spec.keywords.has(key)) c = 'kw';
+      else if (spec.types.has(key)) c = 'type';
+      else if (after === '(' || (syntax === 'rust' && after === '!')) c = 'fn';
+      else if (/^[A-Z]/.test(w) && syntax !== 'sql') c = 'type';
+      push(w, c);
+      i += w.length;
+      continue;
+    }
+    push(code[i]);
+    i++;
+  }
+  return out;
+}
+
+export function Highlighted({ code, syntax }: { code: string; syntax: SyntaxId }) {
+  return (
+    <>
+      {tokenize(code, syntax).map((tok, i) =>
+        tok.c ? <span key={i} className={`tok-${tok.c}`}>{tok.t}</span> : tok.t,
+      )}
+    </>
+  );
+}
+
+export function CodeBlock({ code, syntax }: { code: string; syntax: SyntaxId }) {
+  return (
+    <pre className="code-block">
+      <code>
+        <Highlighted code={code} syntax={syntax} />
+      </code>
+    </pre>
+  );
+}

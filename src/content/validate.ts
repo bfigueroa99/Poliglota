@@ -1,0 +1,84 @@
+// Revisa que el contenido de una pista sea jugable: ids únicos, respuestas que existen y retos de Vim
+// que su propia solución de referencia resuelve dentro del par. Lo usan los tests: un error aquí es un nivel roto.
+
+import type { Exercise, Track } from '../core/types';
+import { Vim } from '../vim/engine';
+import { keyAllowed, vimGoalReached } from '../vim/goal';
+import { keyCount, parseKeys } from '../vim/keys';
+
+export function validateTrack(track: Track): string[] {
+  const errors: string[] = [];
+  const err = (where: string, msg: string) => errors.push(`${track.id}/${where}: ${msg}`);
+
+  if (!/^[a-z0-9-]+$/.test(track.id)) err('', 'el id de la pista tiene que ser kebab-case');
+  if (!/^#[0-9a-fA-F]{6}$/.test(track.color)) err('', 'el color tiene que ser #rrggbb');
+  if (track.worlds.length === 0) err('', 'la pista no tiene mundos');
+
+  const worldIds = new Set<string>();
+  const levelIds = new Set<string>();
+  for (const world of track.worlds) {
+    if (worldIds.has(world.id)) err(world.id, 'id de mundo repetido');
+    worldIds.add(world.id);
+    if (world.levels.length === 0) err(world.id, 'el mundo no tiene niveles');
+    for (const level of world.levels) {
+      const where = level.id;
+      if (!/^[a-z0-9-]+$/.test(level.id)) err(where, 'el id del nivel tiene que ser kebab-case');
+      if (levelIds.has(level.id)) err(where, 'id de nivel repetido en la pista');
+      levelIds.add(level.id);
+      if (level.lesson.trim().length < 40) err(where, 'la lección es demasiado corta');
+      if (level.exercises.length < 3) err(where, 'un nivel necesita al menos 3 ejercicios');
+      level.exercises.forEach((ex, i) => {
+        for (const m of validateExercise(ex)) err(`${where}#${i + 1}`, m);
+      });
+    }
+  }
+  return errors;
+}
+
+export function validateExercise(ex: Exercise): string[] {
+  const errors: string[] = [];
+  if (!ex.prompt.trim()) errors.push('falta la consigna');
+  if (!ex.explain.trim()) errors.push('falta la explicación');
+  switch (ex.kind) {
+    case 'choice':
+      if (ex.options.length < 2) errors.push('una pregunta necesita al menos 2 opciones');
+      if (new Set(ex.options).size !== ex.options.length) errors.push('opciones repetidas');
+      if (!Number.isInteger(ex.answer) || ex.answer < 0 || ex.answer >= ex.options.length)
+        errors.push(`la respuesta ${ex.answer} no es una opción`);
+      break;
+    case 'input':
+      if (ex.answers.length === 0 || ex.answers.some((a) => !a.trim())) errors.push('faltan respuestas aceptadas');
+      break;
+    case 'order':
+      if (ex.lines.length < 3) errors.push('ordenar necesita al menos 3 líneas');
+      if (new Set(ex.lines).size !== ex.lines.length) errors.push('líneas repetidas: el orden sería ambiguo');
+      break;
+    case 'bug':
+      if (ex.code.length < 2) errors.push('el código necesita al menos 2 líneas');
+      if (!Number.isInteger(ex.answer) || ex.answer < 0 || ex.answer >= ex.code.length)
+        errors.push(`la línea ${ex.answer} no existe`);
+      break;
+    case 'vim': {
+      if (ex.target === undefined && ex.targetCursor === undefined) errors.push('un reto de Vim necesita una meta');
+      const solutionKeys = keyCount(ex.solution);
+      if (solutionKeys > ex.par) errors.push(`la solución usa ${solutionKeys} teclas y el par es ${ex.par}`);
+      const start = new Vim(ex.start, ex.cursor ?? [0, 0]);
+      if (vimGoalReached(start, ex)) errors.push('el reto ya está resuelto al empezar');
+      const v = new Vim(ex.start, ex.cursor ?? [0, 0]);
+      for (const k of parseKeys(ex.solution)) {
+        if (!keyAllowed(v, ex, k)) {
+          errors.push(`la solución usa la tecla ${JSON.stringify(k)}, que el reto no permite`);
+          break;
+        }
+        v.feed(k);
+      }
+      if (!vimGoalReached(v, ex)) {
+        errors.push(
+          `la solución no llega a la meta: queda ${JSON.stringify(v.text)} con el cursor en [${v.cursor}] y modo ${v.mode}`,
+        );
+      }
+      break;
+    }
+  }
+  return errors;
+}

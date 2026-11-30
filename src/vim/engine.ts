@@ -1,0 +1,1626 @@
+// Un Vim de juguete, pero fiel en lo que enseña: modos normal, insertar, visual y línea de comandos;
+// operadores con movimientos y objetos de texto; conteos; registros; deshacer y rehacer; repetir con `.`;
+// macros; búsqueda; y `:s`, `:g`, `:normal` y `:sort`.
+// No toca el DOM: recibe teclas (`feed`) y expone su estado, para que los tests lo usen igual que la app.
+
+import type { Pos } from '../core/types';
+import { parseKeys } from './keys';
+import { compilePattern, compileReplacement, escapeVimLiteral, expandReplacement } from './pattern';
+import {
+  bracketPair,
+  charClass,
+  enclosingPair,
+  firstNonBlank,
+  indentOf,
+  matchBracket,
+  quotePair,
+  wordBackward,
+  wordEnd,
+  wordEndBackward,
+  wordForward,
+  wordObject,
+} from './text';
+
+export type Mode = 'normal' | 'insert' | 'visual' | 'visual-line' | 'cmdline';
+
+const SHIFT = '    ';
+const MAX_COUNT = 9999;
+
+interface Register {
+  text: string;
+  linewise: boolean;
+}
+
+interface Snapshot {
+  lines: string[];
+  cursor: Pos;
+}
+
+type MotionType = 'exclusive' | 'inclusive' | 'linewise';
+
+interface MotionResult {
+  pos: Pos;
+  type: MotionType;
+}
+
+interface OpRange {
+  start: Pos;
+  end: Pos;
+  type: MotionType;
+  /** Los objetos de texto ya traen el rango exacto: no se les aplican los ajustes de los movimientos exclusivos. */
+  exact?: boolean;
+}
+
+interface Parsed {
+  reg: string | null;
+  count: number | null;
+  /** Las teclas del comando sin el registro ni el conteo inicial: lo que repite `.`. */
+  body: string[];
+  op?: string;
+  opCount?: number | null;
+  double?: boolean;
+  textObj?: { around: boolean; ch: string };
+  motion?: string;
+  arg?: string;
+  action?: string;
+}
+
+interface InsertSession {
+  kind: string;
+  count: number;
+  keys: string[];
+}
+
+interface Change {
+  reg: string | null;
+  count: number | null;
+  keys: string[];
+}
+
+const SIMPLE_MOTIONS = new Set([
+  'h', 'j', 'k', 'l', 'w', 'W', 'b', 'B', 'e', 'E', '0', '^', '$', 'G', '%', '{', '}', ';', ',', 'n', 'N',
+  'Left', 'Right', 'Up', 'Down', 'BS', ' ', '_', '-', '+', 'CR',
+]);
+const ARG_MOTIONS = new Set(['f', 'F', 't', 'T', '`', "'"]);
+const OPERATORS = new Set(['d', 'c', 'y', '>', '<']);
+const SIMPLE_ACTIONS = new Set([
+  'x', 'X', 'D', 'C', 's', 'S', 'Y', 'p', 'P', 'J', 'u', 'C-r', '.', '~', 'i', 'a', 'I', 'A', 'o', 'O',
+  'v', 'V', '*', '#', '/', '?', ':', 'C-a', 'C-x', 'Esc', 'C-c',
+]);
+const ARG_ACTIONS = new Set(['r', 'q', '@', 'm', 'z', 'Z']);
+/** Lo que `.` repite: lo que cambia el texto. */
+const REPEATABLE = new Set([
+  'x', 'X', 'D', 'C', 's', 'S', 'p', 'P', 'J', '~', 'r', 'i', 'a', 'I', 'A', 'o', 'O', 'C-a', 'C-x',
+]);
+
+function isDigit(k: string | undefined): boolean {
+  return k !== undefined && k.length === 1 && k >= '0' && k <= '9';
+}
+
+function parseCount(keys: string[], i: number): [number | null, number] {
+  let s = '';
+  while (i < keys.length && isDigit(keys[i]) && !(s === '' && keys[i] === '0')) {
+    s += keys[i];
+    i++;
+  }
+  return [s ? Math.min(MAX_COUNT, Number(s)) : null, i];
+}
+
+type MotionParse = { motion: string; arg?: string; next: number } | 'incomplete' | 'invalid';
+
+function parseMotion(keys: string[], i: number): MotionParse {
+  if (i >= keys.length) return 'incomplete';
+  const k = keys[i];
+  if (SIMPLE_MOTIONS.has(k)) return { motion: k, next: i + 1 };
+  if (ARG_MOTIONS.has(k)) {
+    if (i + 1 >= keys.length) return 'incomplete';
+    const a = keys[i + 1];
+    if (a.length !== 1) return 'invalid';
+    return { motion: k, arg: a, next: i + 2 };
+  }
+  if (k === 'g') {
+    if (i + 1 >= keys.length) return 'incomplete';
+    const a = keys[i + 1];
+    if (a === 'g' || a === 'e' || a === 'E' || a === '_') return { motion: 'g' + a, next: i + 2 };
+    return 'invalid';
+  }
+  return 'invalid';
+}
+
+/** Interpreta las teclas pendientes del modo normal: un comando completo, uno a medias o uno inválido. */
+export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
+  let [c1, i] = parseCount(keys, 0);
+  let reg: string | null = null;
+  if (keys[i] === '"') {
+    if (i + 1 >= keys.length) return 'incomplete';
+    reg = keys[i + 1];
+    if (!/^[a-zA-Z0-9"_-]$/.test(reg)) return 'invalid';
+    i += 2;
+  }
+  const [c2, j] = parseCount(keys, i);
+  i = j;
+  const count = c1 === null && c2 === null ? null : Math.min(MAX_COUNT, (c1 ?? 1) * (c2 ?? 1));
+  if (i >= keys.length) return 'incomplete';
+  const body = keys.slice(i);
+  const k = keys[i];
+
+  let op: string | null = null;
+  if (OPERATORS.has(k)) {
+    op = k;
+    i += 1;
+  } else if (k === 'g') {
+    if (i + 1 >= keys.length) return 'incomplete';
+    const n = keys[i + 1];
+    if (n === '~' || n === 'u' || n === 'U') {
+      op = 'g' + n;
+      i += 2;
+    }
+  }
+
+  if (op !== null) {
+    const [opCount, i2] = parseCount(keys, i);
+    i = i2;
+    if (i >= keys.length) return 'incomplete';
+    const n = keys[i];
+    const last = op[op.length - 1];
+    const base = { reg, count, body, op, opCount };
+    if (n === last && !(op.length === 2 && n === 'g')) return { ...base, double: true };
+    if (op.length === 2 && n === 'g') {
+      if (i + 1 >= keys.length) return 'incomplete';
+      if (keys[i + 1] === op[1]) return { ...base, double: true };
+    }
+    if (n === 'i' || n === 'a') {
+      if (i + 1 >= keys.length) return 'incomplete';
+      return { ...base, textObj: { around: n === 'a', ch: keys[i + 1] } };
+    }
+    const m = parseMotion(keys, i);
+    if (m === 'incomplete' || m === 'invalid') return m;
+    if (m.next !== keys.length) return 'invalid';
+    return { ...base, motion: m.motion, arg: m.arg };
+  }
+
+  if (SIMPLE_ACTIONS.has(k)) return { reg, count, body, action: k };
+  if (ARG_ACTIONS.has(k)) {
+    if (i + 1 >= keys.length) return 'incomplete';
+    const a = keys[i + 1];
+    if (a.length !== 1 && !(k === 'z' || k === 'Z')) return 'invalid';
+    return { reg, count, body, action: k, arg: a };
+  }
+  const m = parseMotion(keys, i);
+  if (m === 'incomplete' || m === 'invalid') return m;
+  return { reg, count, body, motion: m.motion, arg: m.arg };
+}
+
+function cmpPos(a: Pos, b: Pos): number {
+  return a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1];
+}
+
+function sameLines(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((l, i) => l === b[i]);
+}
+
+export class Vim {
+  lines: string[];
+  row = 0;
+  col = 0;
+  mode: Mode = 'normal';
+  /** Lo que se está escribiendo en la línea de comandos, con su prefijo (`:`, `/` o `?`). */
+  cmdline = '';
+  /** Un aviso para mostrar abajo, como hace Vim ("Patrón no encontrado", "grabando @a"…). */
+  message = '';
+  /** Teclas que recibió `feed` (las que tipeó la persona). */
+  keyCount = 0;
+  registers: Record<string, Register> = {};
+
+  private pending: string[] = [];
+  private want = 0;
+  private undoStack: Snapshot[] = [];
+  private redoStack: Snapshot[] = [];
+  private pendingUndo: Snapshot | null = null;
+  private insertSession: InsertSession | null = null;
+  private replayingInsert = false;
+  private recordingChange: Change | null = null;
+  private lastChange: Change | null = null;
+  private lastFind: { cmd: string; ch: string } | null = null;
+  private lastSearch: { pattern: string; forward: boolean } | null = null;
+  private visualAnchor: Pos = [0, 0];
+  private lastVisual: [number, number] | null = null;
+  private cmdlineReturn: Mode = 'normal';
+  private macroRec: { reg: string; keys: string[] } | null = null;
+  private macros: Record<string, string[]> = {};
+  private lastMacro: string | null = null;
+  private depth = 0;
+  private budget = 0;
+  private marks: Record<string, Pos> = {};
+
+  constructor(text: string, cursor: Pos = [0, 0]) {
+    this.lines = text.split('\n');
+    this.row = Math.min(Math.max(0, cursor[0]), this.lines.length - 1);
+    this.col = cursor[1];
+    this.clampCursor();
+    this.want = this.col;
+  }
+
+  // ── Estado público ──────────────────────────────────────────────────────────
+
+  get text(): string {
+    return this.lines.join('\n');
+  }
+
+  get cursor(): Pos {
+    return [this.row, this.col];
+  }
+
+  /** Las teclas de un comando a medio escribir (lo que Vim muestra con 'showcmd'). */
+  get pendingKeys(): string[] {
+    return [...this.pending];
+  }
+
+  get recording(): string | null {
+    return this.macroRec?.reg ?? null;
+  }
+
+  /** La selección visual: inicio y fin incluidos. */
+  get selection(): { start: Pos; end: Pos; linewise: boolean } | null {
+    if (this.mode !== 'visual' && this.mode !== 'visual-line') return null;
+    const [a, b] = this.ordered(this.visualAnchor, this.cursor);
+    return { start: a, end: b, linewise: this.mode === 'visual-line' };
+  }
+
+  /** Recibe una tecla tipeada (en la notación de `keys.ts`). */
+  feed(key: string): void {
+    this.keyCount += 1;
+    this.budget = 20000;
+    if (this.macroRec && !(this.mode === 'normal' && this.pending.length === 0 && key === 'q')) {
+      this.macroRec.keys.push(key);
+    }
+    this.process(key);
+  }
+
+  /** Recibe una secuencia en notación de Vim: `vim.type("ciwhola<Esc>")`. */
+  type(notation: string): void {
+    for (const k of parseKeys(notation)) this.feed(k);
+  }
+
+  // ── Despacho por modo ───────────────────────────────────────────────────────
+
+  private process(key: string): void {
+    // Una macro que se llama a sí misma con conteo crece sin fin: se corta en vez de colgar la página.
+    if (--this.budget < 0) return;
+    switch (this.mode) {
+      case 'insert':
+        this.insertKey(key);
+        break;
+      case 'cmdline':
+        this.cmdlineKey(key);
+        break;
+      case 'visual':
+      case 'visual-line':
+        this.visualKey(key);
+        break;
+      default:
+        this.normalKey(key);
+    }
+  }
+
+  private normalKey(key: string): void {
+    if (this.pending.length === 0) this.message = '';
+    if (this.macroRec && this.pending.length === 0 && key === 'q') {
+      const { reg, keys } = this.macroRec;
+      this.macros[reg] = keys;
+      this.macroRec = null;
+      this.message = '';
+      return;
+    }
+    this.pending.push(key);
+    if (this.pending.length > 40) {
+      this.pending = [];
+      return;
+    }
+    const p = parseNormal(this.pending);
+    if (p === 'incomplete') return;
+    this.pending = [];
+    if (p === 'invalid') return;
+    this.execNormal(p);
+  }
+
+  private execNormal(p: Parsed): void {
+    const before = this.snapshot();
+    const selfManaged = p.action === 'u' || p.action === 'C-r' || p.action === '.' || p.action === '@';
+
+    if (p.op) this.execOperator(p);
+    else if (p.action) this.execAction(p);
+    else if (p.motion) this.moveBy(p.motion, p.arg, p.count);
+
+    if (selfManaged) return;
+    const repeatable = (p.op !== undefined && p.op !== 'y') || (p.action !== undefined && REPEATABLE.has(p.action));
+    if (this.mode === 'insert') {
+      this.pendingUndo = before;
+      this.recordingChange = repeatable ? { reg: p.reg, count: p.count, keys: [...p.body] } : null;
+      return;
+    }
+    if (!sameLines(before.lines, this.lines)) {
+      this.pushUndo(before);
+      if (repeatable) this.lastChange = { reg: p.reg, count: p.count, keys: [...p.body] };
+    }
+  }
+
+  // ── Cursor y movimientos ────────────────────────────────────────────────────
+
+  private get last(): number {
+    return this.lines.length - 1;
+  }
+
+  private lineLen(r: number = this.row): number {
+    return this.lines[r].length;
+  }
+
+  private clampCursor(insert = this.mode === 'insert'): void {
+    this.row = Math.min(Math.max(0, this.row), this.last);
+    const max = insert ? this.lineLen() : Math.max(0, this.lineLen() - 1);
+    this.col = Math.min(Math.max(0, this.col), max);
+  }
+
+  private setCursor([r, c]: Pos, keepWant = false): void {
+    this.row = r;
+    this.col = c;
+    this.clampCursor();
+    if (!keepWant) this.want = this.col;
+  }
+
+  private colFor(r: number): number {
+    const len = this.lineLen(r);
+    return Math.min(this.want, Math.max(0, len - 1));
+  }
+
+  private fnb(r: number = this.row): number {
+    return firstNonBlank(this.lines[r]);
+  }
+
+  private moveBy(motion: string, arg: string | undefined, count: number | null): void {
+    const res = this.evalMotion(motion, arg, count, false);
+    if (!res) return;
+    const vertical = ['j', 'k', 'Up', 'Down'].includes(motion);
+    this.setCursor(res.pos, vertical);
+    if (motion === '$') this.want = Infinity;
+  }
+
+  private evalMotion(motion: string, arg: string | undefined, count: number | null, forOp: boolean): MotionResult | null {
+    const n = count ?? 1;
+    const r = this.row;
+    const c = this.col;
+    const L = this.lines;
+    switch (motion) {
+      case 'h':
+      case 'Left':
+      case 'BS':
+        if (c === 0) return null;
+        return { pos: [r, Math.max(0, c - n)], type: 'exclusive' };
+      case 'l':
+      case 'Right':
+      case ' ': {
+        const max = forOp ? this.lineLen() : Math.max(0, this.lineLen() - 1);
+        if (c >= max) return null;
+        return { pos: [r, Math.min(max, c + n)], type: 'exclusive' };
+      }
+      case 'j':
+      case 'Down':
+      case '+':
+      case 'CR': {
+        if (r >= this.last) return null;
+        const nr = Math.min(this.last, r + n);
+        const col = motion === 'j' || motion === 'Down' ? this.colFor(nr) : this.fnb(nr);
+        return { pos: [nr, col], type: 'linewise' };
+      }
+      case 'k':
+      case 'Up':
+      case '-': {
+        if (r <= 0) return null;
+        const nr = Math.max(0, r - n);
+        const col = motion === '-' ? this.fnb(nr) : this.colFor(nr);
+        return { pos: [nr, col], type: 'linewise' };
+      }
+      case 'w':
+      case 'W': {
+        let p: Pos = [r, c];
+        for (let i = 0; i < n; i++) p = wordForward(L, p, motion === 'W');
+        if (cmpPos(p, [r, c]) === 0) return null;
+        return { pos: p, type: 'exclusive' };
+      }
+      case 'b':
+      case 'B': {
+        let p: Pos = [r, c];
+        for (let i = 0; i < n; i++) p = wordBackward(L, p, motion === 'B');
+        if (cmpPos(p, [r, c]) === 0) return null;
+        return { pos: p, type: 'exclusive' };
+      }
+      case 'e':
+      case 'E': {
+        let p: Pos = [r, c];
+        for (let i = 0; i < n; i++) p = wordEnd(L, p, motion === 'E');
+        if (cmpPos(p, [r, c]) === 0) return null;
+        return { pos: p, type: 'inclusive' };
+      }
+      case 'ge':
+      case 'gE': {
+        let p: Pos = [r, c];
+        for (let i = 0; i < n; i++) p = wordEndBackward(L, p, motion === 'gE');
+        if (cmpPos(p, [r, c]) === 0) return null;
+        return { pos: p, type: 'inclusive' };
+      }
+      case '0':
+        return { pos: [r, 0], type: 'exclusive' };
+      case '^':
+        return { pos: [r, this.fnb()], type: 'exclusive' };
+      case '$': {
+        const nr = Math.min(this.last, r + n - 1);
+        return { pos: [nr, Math.max(0, this.lineLen(nr) - 1)], type: 'inclusive' };
+      }
+      case 'g_': {
+        const nr = Math.min(this.last, r + n - 1);
+        const m = /\S\s*$/.exec(L[nr]);
+        return { pos: [nr, m ? m.index : 0], type: 'inclusive' };
+      }
+      case '_': {
+        const nr = Math.min(this.last, r + n - 1);
+        return { pos: [nr, this.fnb(nr)], type: 'linewise' };
+      }
+      case 'G': {
+        const nr = count === null ? this.last : Math.min(this.last, Math.max(0, count - 1));
+        return { pos: [nr, this.fnb(nr)], type: 'linewise' };
+      }
+      case 'gg': {
+        const nr = count === null ? 0 : Math.min(this.last, Math.max(0, count - 1));
+        return { pos: [nr, this.fnb(nr)], type: 'linewise' };
+      }
+      case 'f':
+      case 'F':
+      case 't':
+      case 'T': {
+        if (arg === undefined) return null;
+        this.lastFind = { cmd: motion, ch: arg };
+        return this.findChar(motion, arg, n, false);
+      }
+      case ';':
+      case ',': {
+        if (!this.lastFind) return null;
+        const flip: Record<string, string> = { f: 'F', F: 'f', t: 'T', T: 't' };
+        const cmd = motion === ';' ? this.lastFind.cmd : flip[this.lastFind.cmd];
+        return this.findChar(cmd, this.lastFind.ch, n, true);
+      }
+      case '%': {
+        const line = L[r];
+        let i = c;
+        while (i < line.length && !'()[]{}'.includes(line[i])) i++;
+        if (i >= line.length) return null;
+        const m = matchBracket(L, [r, i]);
+        return m ? { pos: m, type: 'inclusive' } : null;
+      }
+      case '}': {
+        let p: Pos = [r, c];
+        for (let i = 0; i < n; i++) p = this.paragraphForward(p[0]);
+        if (cmpPos(p, [r, c]) === 0) return null;
+        return { pos: p, type: 'exclusive' };
+      }
+      case '{': {
+        let p: Pos = [r, c];
+        for (let i = 0; i < n; i++) p = this.paragraphBackward(p[0]);
+        if (cmpPos(p, [r, c]) === 0) return null;
+        return { pos: p, type: 'exclusive' };
+      }
+      case 'n':
+      case 'N': {
+        if (!this.lastSearch) return null;
+        const forward = motion === 'n' ? this.lastSearch.forward : !this.lastSearch.forward;
+        const p = this.searchFrom(this.lastSearch.pattern, forward, n);
+        return p ? { pos: p, type: 'exclusive' } : null;
+      }
+      case '`':
+      case "'": {
+        const m = arg !== undefined ? this.marks[arg] : undefined;
+        if (!m || m[0] > this.last) return null;
+        if (motion === "'") return { pos: [m[0], this.fnb(m[0])], type: 'linewise' };
+        return { pos: [m[0], Math.min(m[1], this.lineLen(m[0]))], type: 'exclusive' };
+      }
+    }
+    return null;
+  }
+
+  private findChar(cmd: string, ch: string, n: number, repeat: boolean): MotionResult | null {
+    const line = this.lines[this.row];
+    let col = this.col;
+    for (let i = 0; i < n; i++) {
+      const again = i > 0 || repeat;
+      if (cmd === 'f' || cmd === 't') {
+        const from = cmd === 't' && again ? col + 2 : col + 1;
+        const idx = line.indexOf(ch, from);
+        if (idx < 0) return null;
+        col = cmd === 't' ? idx - 1 : idx;
+      } else {
+        const from = cmd === 'T' && again ? col - 2 : col - 1;
+        if (from < 0) return null;
+        const idx = line.lastIndexOf(ch, from);
+        if (idx < 0) return null;
+        col = cmd === 'T' ? idx + 1 : idx;
+      }
+    }
+    return { pos: [this.row, col], type: cmd === 'f' || cmd === 't' ? 'inclusive' : 'exclusive' };
+  }
+
+  private paragraphForward(r: number): Pos {
+    let i = r;
+    while (i < this.last && this.lines[i] === '') i++;
+    while (i < this.last && this.lines[i] !== '') i++;
+    if (this.lines[i] === '' && i !== r) return [i, 0];
+    return [this.last, this.lineLen(this.last)];
+  }
+
+  private paragraphBackward(r: number): Pos {
+    let i = r;
+    while (i > 0 && this.lines[i] === '') i--;
+    while (i > 0 && this.lines[i] !== '') i--;
+    return [i, 0];
+  }
+
+  private allMatches(pattern: string): Pos[] {
+    const compiled = compilePattern(pattern);
+    if (!compiled) return [];
+    const out: Pos[] = [];
+    this.lines.forEach((line, r) => {
+      const re = compiled.regex;
+      re.lastIndex = 0;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(line)) !== null) {
+        out.push([r, m.index]);
+        if (m[0].length === 0) re.lastIndex++;
+      }
+    });
+    return out;
+  }
+
+  private searchFrom(pattern: string, forward: boolean, n: number): Pos | null {
+    const matches = this.allMatches(pattern);
+    if (matches.length === 0) {
+      this.message = `Patrón no encontrado: ${pattern}`;
+      return null;
+    }
+    let p: Pos = [this.row, this.col];
+    for (let i = 0; i < n; i++) {
+      if (forward) p = matches.find((m) => cmpPos(m, p) > 0) ?? matches[0];
+      else p = [...matches].reverse().find((m) => cmpPos(m, p) < 0) ?? matches[matches.length - 1];
+    }
+    return p;
+  }
+
+  // ── Operadores ──────────────────────────────────────────────────────────────
+
+  private execOperator(p: Parsed): void {
+    const op = p.op!;
+    const total = p.count === null && p.opCount === null ? null : (p.count ?? 1) * (p.opCount ?? 1);
+    let range: OpRange | null = null;
+    if (p.double) {
+      const n = total ?? 1;
+      range = { start: [this.row, 0], end: [Math.min(this.last, this.row + n - 1), 0], type: 'linewise' };
+    } else if (p.textObj) {
+      range = this.textObject(p.textObj.around, p.textObj.ch);
+    } else if (p.motion) {
+      range = this.motionRange(op, p.motion, p.arg, total);
+    }
+    if (!range) return;
+    this.applyOperator(op, range, p.reg);
+  }
+
+  private motionRange(op: string, motion: string, arg: string | undefined, count: number | null): OpRange | null {
+    const start: Pos = [this.row, this.col];
+    const big = motion === 'W';
+    // `cw` sobre una palabra cambia hasta el final de la palabra, sin el blanco que sigue (como `ce`).
+    if (op === 'c' && (motion === 'w' || motion === 'W') && charClass(this.lines[this.row][this.col], big) !== 0) {
+      let p = wordEnd(this.lines, start, big, true);
+      for (let i = 1; i < (count ?? 1); i++) p = wordEnd(this.lines, p, big);
+      return { start, end: p, type: 'inclusive' };
+    }
+    const res = this.evalMotion(motion, arg, count, true);
+    if (!res) return null;
+    // `dw` sobre la última palabra de una línea no se lleva el salto de línea.
+    if ((motion === 'w' || motion === 'W') && res.pos[0] > start[0]) {
+      const er = res.pos[0] - 1;
+      return { start, end: [er, this.lineLen(er)], type: 'exclusive', exact: true };
+    }
+    return { start, end: res.pos, type: res.type };
+  }
+
+  private textObject(around: boolean, ch: string): OpRange | null {
+    const L = this.lines;
+    const r = this.row;
+    if (ch === 'w' || ch === 'W') {
+      const obj = wordObject(L, [r, this.col], ch === 'W', around);
+      return obj ? { start: obj[0], end: obj[1], type: 'inclusive', exact: true } : null;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      const q = quotePair(L[r], this.col, ch);
+      if (!q) return null;
+      const [s, e] = q;
+      if (!around) return { start: [r, s + 1], end: [r, e], type: 'exclusive', exact: true };
+      let a = s;
+      let b = e;
+      const line = L[r];
+      if (b + 1 < line.length && /\s/.test(line[b + 1])) {
+        while (b + 1 < line.length && /\s/.test(line[b + 1])) b++;
+      } else {
+        while (a > 0 && /\s/.test(line[a - 1])) a--;
+      }
+      return { start: [r, a], end: [r, b], type: 'inclusive', exact: true };
+    }
+    if (ch === 'p') {
+      const blank = (i: number) => L[i].trim() === '';
+      const kind = blank(r);
+      let a = r;
+      let b = r;
+      while (a > 0 && blank(a - 1) === kind) a--;
+      while (b < this.last && blank(b + 1) === kind) b++;
+      if (around && !kind) {
+        if (b < this.last && blank(b + 1)) {
+          while (b < this.last && blank(b + 1)) b++;
+        } else {
+          while (a > 0 && blank(a - 1)) a--;
+        }
+      }
+      return { start: [a, 0], end: [b, 0], type: 'linewise', exact: true };
+    }
+    const pair = bracketPair(ch);
+    if (!pair) return null;
+    const found = enclosingPair(L, [r, Math.min(this.col, Math.max(0, this.lineLen() - 1))], pair[0], pair[1]);
+    if (!found) return null;
+    const [open, close] = found;
+    if (around) return { start: open, end: close, type: 'inclusive', exact: true };
+    const openAtEol = open[1] === L[open[0]].length - 1;
+    const closeAlone = L[close[0]].slice(0, close[1]).trim() === '';
+    if (openAtEol && closeAlone && close[0] > open[0]) {
+      if (close[0] - open[0] < 2) return null;
+      return { start: [open[0] + 1, 0], end: [close[0] - 1, 0], type: 'linewise', exact: true };
+    }
+    return { start: [open[0], open[1] + 1], end: close, type: 'exclusive', exact: true };
+  }
+
+  /** Aplica un operador sobre un rango. Devuelve false si no hizo nada. */
+  private applyOperator(op: string, range: OpRange, reg: string | null): boolean {
+    let { start, end, type } = range;
+    let linewise = type === 'linewise';
+    let r1 = Math.min(start[0], end[0]);
+    let r2 = Math.max(start[0], end[0]);
+    let endEx: Pos = end;
+
+    if (!linewise) {
+      if (cmpPos(end, start) < 0) [start, end] = [end, start];
+      if (type === 'inclusive') {
+        endEx = [end[0], Math.min(this.lineLen(end[0]), end[1] + 1)];
+      } else {
+        endEx = end;
+        // Exclusivo que termina en la columna 0 de otra línea: termina al final de la anterior, y si
+        // empezaba en el primer carácter no blanco, pasa a ser por líneas (así `d}` borra el párrafo entero).
+        if (!range.exact && endEx[1] === 0 && endEx[0] > start[0]) {
+          endEx = [endEx[0] - 1, this.lineLen(endEx[0] - 1)];
+          const firstText = /\S/.exec(this.lines[start[0]])?.index ?? this.lineLen(start[0]);
+          if (start[1] <= firstText) {
+            linewise = true;
+            r1 = start[0];
+            r2 = endEx[0];
+          }
+        }
+      }
+    }
+
+    const text = linewise ? this.lines.slice(r1, r2 + 1).join('\n') : this.getRange(start, endEx);
+
+    switch (op) {
+      case 'y':
+        this.store(reg, text, linewise, 'yank');
+        if (linewise) this.setCursor([r1, r1 === this.row ? this.col : this.colFor(r1)]);
+        else this.setCursor(start);
+        return true;
+      case 'd':
+        this.store(reg, text, linewise, 'delete');
+        if (linewise) this.deleteLines(r1, r2);
+        else {
+          this.deleteRange(start, endEx);
+          this.setCursor(start);
+        }
+        return true;
+      case 'c':
+        this.store(reg, text, linewise, 'delete');
+        if (linewise) {
+          const indent = indentOf(this.lines[r1]);
+          this.lines.splice(r1, r2 - r1 + 1, indent);
+          this.startInsert('c', 1, [r1, indent.length]);
+        } else {
+          this.deleteRange(start, endEx);
+          this.startInsert('c', 1, start);
+        }
+        return true;
+      case '>':
+      case '<': {
+        const top = linewise ? r1 : start[0];
+        const bottom = linewise ? r2 : endEx[0];
+        for (let i = top; i <= bottom; i++) {
+          const line = this.lines[i];
+          if (op === '>') this.lines[i] = line.length ? SHIFT + line : line;
+          else this.lines[i] = line.replace(new RegExp(`^ {1,${SHIFT.length}}|^\\t`), '');
+        }
+        this.setCursor([top, this.fnb(top)]);
+        return true;
+      }
+      case 'g~':
+      case 'gu':
+      case 'gU':
+      case '~':
+      case 'u':
+      case 'U': {
+        const kind = op[op.length - 1];
+        const f = (s: string) =>
+          kind === 'u' ? s.toLowerCase() : kind === 'U' ? s.toUpperCase() : [...s].map(toggleCase).join('');
+        if (linewise) {
+          for (let i = r1; i <= r2; i++) this.lines[i] = f(this.lines[i]);
+          this.setCursor([r1, r1 === this.row ? this.col : 0]);
+        } else {
+          this.replaceRange(start, endEx, f(text));
+          this.setCursor(start);
+        }
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private getRange(start: Pos, endEx: Pos): string {
+    if (start[0] === endEx[0]) return this.lines[start[0]].slice(start[1], endEx[1]);
+    const parts = [this.lines[start[0]].slice(start[1])];
+    for (let i = start[0] + 1; i < endEx[0]; i++) parts.push(this.lines[i]);
+    parts.push(this.lines[endEx[0]].slice(0, endEx[1]));
+    return parts.join('\n');
+  }
+
+  private deleteRange(start: Pos, endEx: Pos): void {
+    this.replaceRange(start, endEx, '');
+  }
+
+  private replaceRange(start: Pos, endEx: Pos, text: string): void {
+    const before = this.lines[start[0]].slice(0, start[1]);
+    const after = this.lines[endEx[0]].slice(endEx[1]);
+    const middle = (before + text + after).split('\n');
+    this.lines.splice(start[0], endEx[0] - start[0] + 1, ...middle);
+  }
+
+  private deleteLines(r1: number, r2: number): void {
+    this.lines.splice(r1, r2 - r1 + 1);
+    if (this.lines.length === 0) this.lines = [''];
+    const r = Math.min(r1, this.last);
+    this.setCursor([r, this.fnb(r)]);
+  }
+
+  private store(reg: string | null, text: string, linewise: boolean, kind: 'yank' | 'delete'): void {
+    if (reg === '_') return;
+    let value: Register = { text, linewise };
+    if (reg && /^[A-Z]$/.test(reg)) {
+      const low = reg.toLowerCase();
+      const prev = this.registers[low];
+      if (prev) {
+        const sep = prev.linewise || linewise ? '\n' : '';
+        value = { text: prev.text + sep + text, linewise: prev.linewise || linewise };
+      }
+      this.registers[low] = value;
+    } else if (reg && reg !== '"') {
+      this.registers[reg] = value;
+    }
+    this.registers['"'] = value;
+    if (kind === 'yank' && (!reg || reg === '"')) this.registers['0'] = value;
+  }
+
+  // ── Acciones del modo normal ────────────────────────────────────────────────
+
+  private execAction(p: Parsed): void {
+    const n = p.count ?? 1;
+    const a = p.action!;
+    switch (a) {
+      case 'Esc':
+      case 'C-c':
+        return;
+      case 'x':
+        this.applyMotionOp('d', 'l', n, p.reg);
+        return;
+      case 'X':
+        this.applyMotionOp('d', 'h', n, p.reg);
+        return;
+      case 'D':
+        this.applyMotionOp('d', '$', n, p.reg);
+        return;
+      case 'C':
+        if (this.lineLen() === 0) this.startInsert('c', 1, this.cursor);
+        else this.applyMotionOp('c', '$', n, p.reg);
+        return;
+      case 's':
+        if (this.lineLen() === 0) this.startInsert('c', 1, this.cursor);
+        else this.applyMotionOp('c', 'l', n, p.reg);
+        return;
+      case 'S':
+        this.applyOperator('c', { start: this.cursor, end: [Math.min(this.last, this.row + n - 1), 0], type: 'linewise' }, p.reg);
+        return;
+      case 'Y':
+        this.applyOperator('y', { start: this.cursor, end: [Math.min(this.last, this.row + n - 1), 0], type: 'linewise' }, p.reg);
+        return;
+      case 'p':
+      case 'P':
+        this.put(p.reg ?? '"', n, a === 'P');
+        return;
+      case 'J':
+        this.join(Math.max(2, n));
+        return;
+      case 'u':
+        for (let i = 0; i < n; i++) this.undo();
+        return;
+      case 'C-r':
+        for (let i = 0; i < n; i++) this.redo();
+        return;
+      case '.':
+        this.repeatChange(p.count);
+        return;
+      case '~': {
+        const len = this.lineLen();
+        if (len === 0) return;
+        const end = Math.min(len, this.col + n);
+        const line = this.lines[this.row];
+        this.lines[this.row] = line.slice(0, this.col) + [...line.slice(this.col, end)].map(toggleCase).join('') + line.slice(end);
+        this.setCursor([this.row, Math.min(end, len - 1)]);
+        return;
+      }
+      case 'r': {
+        const ch = p.arg!;
+        const line = this.lines[this.row];
+        if (this.col + n > line.length) return;
+        this.lines[this.row] = line.slice(0, this.col) + ch.repeat(n) + line.slice(this.col + n);
+        this.setCursor([this.row, this.col + n - 1]);
+        return;
+      }
+      case 'i':
+        this.startInsert('i', n, this.cursor);
+        return;
+      case 'a':
+        this.startInsert('a', n, [this.row, Math.min(this.col + 1, this.lineLen())]);
+        return;
+      case 'I':
+        this.startInsert('I', n, [this.row, indentOf(this.lines[this.row]).length]);
+        return;
+      case 'A':
+        this.startInsert('A', n, [this.row, this.lineLen()]);
+        return;
+      case 'o':
+      case 'O':
+        this.openLine(a === 'o');
+        this.insertSession = { kind: a, count: n, keys: [] };
+        return;
+      case 'v':
+      case 'V':
+        this.mode = a === 'v' ? 'visual' : 'visual-line';
+        this.visualAnchor = this.cursor;
+        return;
+      case '*':
+      case '#': {
+        const obj = wordObject(this.lines, this.cursor, false, false);
+        if (!obj || charClass(this.lines[this.row][obj[0][1]], false) !== 2) return;
+        const word = this.lines[this.row].slice(obj[0][1], obj[1][1] + 1);
+        const pattern = `\\<${escapeVimLiteral(word)}\\>`;
+        this.lastSearch = { pattern, forward: a === '*' };
+        this.setCursor(obj[0]);
+        const pos = this.searchFrom(pattern, a === '*', n);
+        if (pos) this.setCursor(pos);
+        return;
+      }
+      case '/':
+      case '?':
+      case ':':
+        this.cmdlineReturn = 'normal';
+        this.cmdline = a;
+        this.mode = 'cmdline';
+        return;
+      case 'C-a':
+      case 'C-x':
+        this.increment(a === 'C-a' ? n : -n);
+        return;
+      case 'q':
+        if (/^[a-z]$/.test(p.arg!)) {
+          this.macroRec = { reg: p.arg!, keys: [] };
+          this.message = `grabando @${p.arg}`;
+        }
+        return;
+      case '@':
+        this.playMacro(p.arg === '@' ? this.lastMacro : p.arg!, n);
+        return;
+      case 'm':
+        if (/^[a-z]$/.test(p.arg!)) this.marks[p.arg!] = this.cursor;
+        return;
+      case 'Z':
+        this.message = 'Aquí no hay archivo que guardar: ¡sigue practicando!';
+        return;
+      case 'z':
+        return;
+    }
+  }
+
+  private applyMotionOp(op: string, motion: string, count: number, reg: string | null): void {
+    const range = this.motionRange(op, motion, undefined, count);
+    if (range) this.applyOperator(op, range, reg);
+  }
+
+  private put(reg: string, n: number, before: boolean): void {
+    const val = this.registers[reg];
+    if (!val) {
+      this.message = `El registro ${reg} está vacío`;
+      return;
+    }
+    if (val.linewise) {
+      const block = val.text.split('\n');
+      const added: string[] = [];
+      for (let i = 0; i < n; i++) added.push(...block);
+      const at = before ? this.row : this.row + 1;
+      this.lines.splice(at, 0, ...added);
+      this.setCursor([at, this.fnb(at)]);
+      return;
+    }
+    const text = val.text.repeat(n);
+    const line = this.lines[this.row];
+    const at = before ? this.col : Math.min(this.col + 1, line.length);
+    const parts = text.split('\n');
+    if (parts.length === 1) {
+      this.lines[this.row] = line.slice(0, at) + text + line.slice(at);
+      this.setCursor([this.row, at + text.length - 1]);
+    } else {
+      this.replaceRange([this.row, at], [this.row, at], text);
+      this.setCursor([this.row, at]);
+    }
+  }
+
+  private join(n: number): void {
+    if (this.row >= this.last) return;
+    let col = this.col;
+    for (let i = 1; i < n && this.row < this.last; i++) {
+      const cur = this.lines[this.row];
+      const nxt = this.lines[this.row + 1].replace(/^\s+/, '');
+      const sep = cur === '' || nxt === '' || /\s$/.test(cur) || nxt.startsWith(')') ? '' : ' ';
+      col = cur.length;
+      this.lines[this.row] = cur + sep + nxt;
+      this.lines.splice(this.row + 1, 1);
+    }
+    this.setCursor([this.row, col]);
+  }
+
+  private increment(delta: number): void {
+    const line = this.lines[this.row];
+    const re = /-?\d+/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(line)) !== null) {
+      if (m.index + m[0].length > this.col) {
+        const value = String(Number(m[0]) + delta);
+        this.lines[this.row] = line.slice(0, m.index) + value + line.slice(m.index + m[0].length);
+        this.setCursor([this.row, m.index + value.length - 1]);
+        return;
+      }
+    }
+  }
+
+  private repeatChange(count: number | null): void {
+    const lc = this.lastChange;
+    if (!lc) return;
+    const n = count ?? lc.count;
+    const keys = [...(lc.reg ? ['"', lc.reg] : []), ...(n !== null ? String(n).split('') : []), ...lc.keys];
+    if (this.depth > 20) return;
+    this.depth++;
+    for (const k of keys) this.process(k);
+    if (this.mode === 'insert') this.process('Esc');
+    this.depth--;
+  }
+
+  private playMacro(reg: string | null, n: number): void {
+    if (!reg) return;
+    const keys = this.macros[reg] ?? (this.registers[reg] ? parseKeys(this.registers[reg].text) : undefined);
+    if (!keys || this.depth > 20) return;
+    this.lastMacro = reg;
+    this.depth++;
+    for (let i = 0; i < n; i++) for (const k of keys) this.process(k);
+    this.depth--;
+  }
+
+  // ── Deshacer ────────────────────────────────────────────────────────────────
+
+  private snapshot(): Snapshot {
+    return { lines: [...this.lines], cursor: this.cursor };
+  }
+
+  private pushUndo(s: Snapshot): void {
+    this.undoStack.push(s);
+    if (this.undoStack.length > 500) this.undoStack.shift();
+    this.redoStack = [];
+  }
+
+  private restore(s: Snapshot): void {
+    this.lines = [...s.lines];
+    this.setCursor(s.cursor);
+  }
+
+  private undo(): void {
+    const s = this.undoStack.pop();
+    if (!s) {
+      this.message = 'Ya estás en el cambio más antiguo';
+      return;
+    }
+    this.redoStack.push(this.snapshot());
+    this.restore(s);
+  }
+
+  private redo(): void {
+    const s = this.redoStack.pop();
+    if (!s) {
+      this.message = 'Ya estás en el cambio más reciente';
+      return;
+    }
+    this.undoStack.push(this.snapshot());
+    this.restore(s);
+  }
+
+  // ── Modo insertar ───────────────────────────────────────────────────────────
+
+  private startInsert(kind: string, count: number, at: Pos): void {
+    this.mode = 'insert';
+    this.row = at[0];
+    this.col = at[1];
+    this.clampCursor(true);
+    this.insertSession = { kind, count, keys: [] };
+  }
+
+  private openLine(below: boolean): void {
+    const indent = indentOf(this.lines[this.row]);
+    const at = below ? this.row + 1 : this.row;
+    this.lines.splice(at, 0, indent);
+    this.mode = 'insert';
+    this.row = at;
+    this.col = indent.length;
+  }
+
+  private insertText(s: string): void {
+    const line = this.lines[this.row];
+    this.lines[this.row] = line.slice(0, this.col) + s + line.slice(this.col);
+    this.col += s.length;
+  }
+
+  private insertKey(key: string): void {
+    if (key === 'Esc' || key === 'C-c') {
+      this.finishInsert();
+      return;
+    }
+    if (this.insertSession && !this.replayingInsert) this.insertSession.keys.push(key);
+    const line = this.lines[this.row];
+    switch (key) {
+      case 'CR': {
+        const before = line.slice(0, this.col);
+        const after = line.slice(this.col);
+        const indent = indentOf(before);
+        this.lines[this.row] = before;
+        this.lines.splice(this.row + 1, 0, indent + after.replace(/^\s+/, ''));
+        this.row += 1;
+        this.col = indent.length;
+        return;
+      }
+      case 'BS':
+        if (this.col > 0) {
+          this.lines[this.row] = line.slice(0, this.col - 1) + line.slice(this.col);
+          this.col -= 1;
+        } else if (this.row > 0) {
+          const prevLen = this.lineLen(this.row - 1);
+          this.lines[this.row - 1] += line;
+          this.lines.splice(this.row, 1);
+          this.row -= 1;
+          this.col = prevLen;
+        }
+        return;
+      case 'Del':
+        if (this.col < line.length) this.lines[this.row] = line.slice(0, this.col) + line.slice(this.col + 1);
+        else if (this.row < this.last) {
+          this.lines[this.row] = line + this.lines[this.row + 1];
+          this.lines.splice(this.row + 1, 1);
+        }
+        return;
+      case 'Tab':
+        this.insertText(SHIFT);
+        return;
+      case 'C-w': {
+        if (this.col === 0) {
+          this.insertKey('BS');
+          return;
+        }
+        let p = this.col;
+        while (p > 0 && /\s/.test(line[p - 1])) p--;
+        if (p > 0) {
+          const cls = charClass(line[p - 1], false);
+          while (p > 0 && charClass(line[p - 1], false) === cls) p--;
+        }
+        this.lines[this.row] = line.slice(0, p) + line.slice(this.col);
+        this.col = p;
+        return;
+      }
+      case 'C-u':
+        this.lines[this.row] = line.slice(this.col);
+        this.col = 0;
+        return;
+      case 'Left':
+        if (this.col > 0) this.col -= 1;
+        return;
+      case 'Right':
+        if (this.col < line.length) this.col += 1;
+        return;
+      case 'Up':
+      case 'Down': {
+        const r = key === 'Up' ? this.row - 1 : this.row + 1;
+        if (r < 0 || r > this.last) return;
+        this.row = r;
+        this.col = Math.min(this.col, this.lineLen(r));
+        return;
+      }
+    }
+    if ([...key].length === 1) this.insertText(key);
+  }
+
+  private finishInsert(): void {
+    const s = this.insertSession;
+    if (s && s.count > 1 && !this.replayingInsert) {
+      this.replayingInsert = true;
+      for (let i = 1; i < s.count; i++) {
+        if (s.kind === 'o' || s.kind === 'O') this.openLine(true);
+        for (const k of s.keys) this.insertKey(k);
+      }
+      this.replayingInsert = false;
+    }
+    this.mode = 'normal';
+    this.col = Math.max(0, this.col - 1);
+    this.clampCursor(false);
+    this.want = this.col;
+    if (this.recordingChange && s) {
+      this.lastChange = { ...this.recordingChange, keys: [...this.recordingChange.keys, ...s.keys, 'Esc'] };
+    }
+    this.recordingChange = null;
+    if (this.pendingUndo) {
+      if (!sameLines(this.pendingUndo.lines, this.lines)) this.pushUndo(this.pendingUndo);
+      this.pendingUndo = null;
+    }
+    this.insertSession = null;
+  }
+
+  // ── Modo visual ─────────────────────────────────────────────────────────────
+
+  private ordered(a: Pos, b: Pos): [Pos, Pos] {
+    return cmpPos(a, b) <= 0 ? [a, b] : [b, a];
+  }
+
+  private exitVisual(): void {
+    const sel = this.selection;
+    if (sel) this.lastVisual = [sel.start[0], sel.end[0]];
+    this.mode = 'normal';
+    this.clampCursor(false);
+  }
+
+  private visualKey(key: string): void {
+    this.pending.push(key);
+    const keys = this.pending;
+    let [count, i] = parseCount(keys, 0);
+    let reg: string | null = null;
+    if (keys[i] === '"') {
+      if (i + 1 >= keys.length) return;
+      reg = keys[i + 1];
+      i += 2;
+    }
+    if (i >= keys.length) return;
+    const k = keys[i];
+    const rest = keys.length - i;
+    const done = () => {
+      this.pending = [];
+    };
+
+    if (k === 'Esc' || k === 'C-c') {
+      done();
+      this.exitVisual();
+      return;
+    }
+    if (k === 'v' || k === 'V') {
+      done();
+      const target: Mode = k === 'v' ? 'visual' : 'visual-line';
+      if (this.mode === target) this.exitVisual();
+      else this.mode = target;
+      return;
+    }
+    if (k === 'o') {
+      done();
+      const c = this.cursor;
+      this.setCursor(this.visualAnchor);
+      this.visualAnchor = c;
+      return;
+    }
+    if (k === 'i' || k === 'a') {
+      if (rest < 2) return;
+      done();
+      const obj = this.textObject(k === 'a', keys[i + 1]);
+      if (!obj) return;
+      if (obj.type === 'linewise') {
+        this.mode = 'visual-line';
+        this.visualAnchor = [obj.start[0], 0];
+        this.setCursor([obj.end[0], 0]);
+      } else {
+        const end: Pos = obj.type === 'exclusive' ? [obj.end[0], Math.max(0, obj.end[1] - 1)] : obj.end;
+        this.visualAnchor = obj.start;
+        this.setCursor(end);
+      }
+      return;
+    }
+    if (k === 'g') {
+      if (rest < 2) return;
+      const n = keys[i + 1];
+      if (n === '~' || n === 'u' || n === 'U') {
+        done();
+        this.visualOperator('g' + n, reg);
+        return;
+      }
+    }
+    if (k === 'r') {
+      if (rest < 2) return;
+      done();
+      this.visualReplace(keys[i + 1]);
+      return;
+    }
+    const ops: Record<string, string> = {
+      d: 'd', x: 'd', X: 'D', D: 'D', y: 'y', Y: 'Y', c: 'c', s: 'c', C: 'C', S: 'C', R: 'C',
+      '>': '>', '<': '<', '~': '~', u: 'u', U: 'U', J: 'J', p: 'p', P: 'p', ':': ':',
+    };
+    if (k in ops) {
+      done();
+      const op = ops[k];
+      if (op === ':') {
+        this.exitVisual();
+        this.cmdline = ":'<,'>";
+        this.cmdlineReturn = 'normal';
+        this.mode = 'cmdline';
+        return;
+      }
+      this.visualOperator(op, reg);
+      return;
+    }
+    const m = parseMotion(keys, i);
+    if (m === 'incomplete') return;
+    done();
+    if (m === 'invalid') return;
+    const res = this.evalMotion(m.motion, m.arg, count, false);
+    if (res) {
+      const vertical = ['j', 'k', 'Up', 'Down'].includes(m.motion);
+      this.setCursor(res.pos, vertical);
+      if (m.motion === '$') this.want = Infinity;
+    }
+  }
+
+  private visualOperator(op: string, reg: string | null): void {
+    const sel = this.selection!;
+    const before = this.snapshot();
+    this.exitVisual();
+    let linewise = sel.linewise;
+    let theOp = op;
+    // D, Y, C y J trabajan siempre por líneas completas.
+    if (op === 'D' || op === 'Y' || op === 'C') {
+      linewise = true;
+      theOp = op.toLowerCase();
+    }
+    if (theOp === 'J') {
+      this.setCursor([sel.start[0], 0]);
+      this.join(Math.max(2, sel.end[0] - sel.start[0] + 1));
+    } else if (theOp === 'p') {
+      const val = this.registers[reg ?? '"'];
+      if (!val) return;
+      const range: OpRange = linewise
+        ? { start: [sel.start[0], 0], end: [sel.end[0], 0], type: 'linewise' }
+        : { start: sel.start, end: sel.end, type: 'inclusive', exact: true };
+      this.applyOperator('d', range, '_');
+      if (linewise && !val.linewise) {
+        this.lines.splice(sel.start[0], 0, '');
+        this.setCursor([sel.start[0], 0]);
+        this.put(reg ?? '"', 1, true);
+      } else {
+        const atEnd = !linewise && this.col < sel.start[1];
+        this.put(reg ?? '"', 1, linewise ? sel.start[0] <= this.last && this.row >= sel.start[0] : !atEnd);
+      }
+    } else {
+      const range: OpRange = linewise
+        ? { start: [sel.start[0], 0], end: [sel.end[0], 0], type: 'linewise' }
+        : { start: sel.start, end: sel.end, type: 'inclusive', exact: true };
+      this.applyOperator(theOp, range, reg);
+    }
+    if (this.mode === 'insert') {
+      this.pendingUndo = before;
+      this.recordingChange = null;
+    } else if (!sameLines(before.lines, this.lines)) {
+      this.pushUndo(before);
+    }
+  }
+
+  private visualReplace(ch: string): void {
+    const sel = this.selection!;
+    const before = this.snapshot();
+    this.exitVisual();
+    if (ch.length !== 1) return;
+    for (let r = sel.start[0]; r <= sel.end[0]; r++) {
+      const line = this.lines[r];
+      const from = sel.linewise || r > sel.start[0] ? 0 : sel.start[1];
+      const to = sel.linewise || r < sel.end[0] ? line.length : Math.min(line.length, sel.end[1] + 1);
+      this.lines[r] = line.slice(0, from) + ch.repeat(Math.max(0, to - from)) + line.slice(to);
+    }
+    this.setCursor(sel.linewise ? [sel.start[0], 0] : sel.start);
+    if (!sameLines(before.lines, this.lines)) this.pushUndo(before);
+  }
+
+  // ── Línea de comandos ───────────────────────────────────────────────────────
+
+  private cmdlineKey(key: string): void {
+    switch (key) {
+      case 'Esc':
+      case 'C-c':
+        this.cmdline = '';
+        this.mode = this.cmdlineReturn;
+        return;
+      case 'BS':
+        if (this.cmdline.length <= 1) {
+          this.cmdline = '';
+          this.mode = this.cmdlineReturn;
+        } else this.cmdline = this.cmdline.slice(0, -1);
+        return;
+      case 'C-u':
+        this.cmdline = this.cmdline[0];
+        return;
+      case 'CR': {
+        const line = this.cmdline;
+        this.cmdline = '';
+        this.mode = 'normal';
+        this.runCmdline(line);
+        return;
+      }
+      case 'Tab':
+        return;
+    }
+    if ([...key].length === 1) this.cmdline += key;
+  }
+
+  private runCmdline(line: string): void {
+    const kind = line[0];
+    const body = line.slice(1);
+    if (kind === '/' || kind === '?') {
+      const pattern = body || this.lastSearch?.pattern;
+      if (!pattern) return;
+      this.lastSearch = { pattern, forward: kind === '/' };
+      const pos = this.searchFrom(pattern, kind === '/', 1);
+      if (pos) this.setCursor(pos);
+      return;
+    }
+    const before = this.snapshot();
+    const depth = this.undoStack.length;
+    this.ex(body);
+    // `:normal` y `:g` corren varios comandos, y cada uno anota su cambio: el comando entero se deshace de una vez.
+    this.undoStack.splice(depth);
+    if (this.mode === 'normal' && !sameLines(before.lines, this.lines)) this.pushUndo(before);
+  }
+
+  private parseAddress(s: string, i: number): [number | null, number] {
+    let row: number | null = null;
+    const ch = s[i];
+    if (ch !== undefined && /[0-9]/.test(ch)) {
+      let num = '';
+      while (i < s.length && /[0-9]/.test(s[i])) num += s[i++];
+      row = Number(num) - 1;
+    } else if (ch === '.') {
+      row = this.row;
+      i++;
+    } else if (ch === '$') {
+      row = this.last;
+      i++;
+    } else if (ch === "'" && i + 1 < s.length) {
+      const m = s[i + 1];
+      if (m === '<' && this.lastVisual) row = this.lastVisual[0];
+      else if (m === '>' && this.lastVisual) row = this.lastVisual[1];
+      else if (this.marks[m]) row = this.marks[m][0];
+      i += 2;
+    }
+    while (s[i] === '+' || s[i] === '-') {
+      const sign = s[i] === '+' ? 1 : -1;
+      i++;
+      let num = '';
+      while (i < s.length && /[0-9]/.test(s[i])) num += s[i++];
+      row = (row ?? this.row) + sign * (num ? Number(num) : 1);
+    }
+    return [row, i];
+  }
+
+  private ex(input: string): void {
+    const s = input.replace(/^\s+/, '');
+    if (s.trim() === '') return;
+    let i = 0;
+    let r1: number | null = null;
+    let r2: number | null = null;
+    if (s[0] === '%') {
+      r1 = 0;
+      r2 = this.last;
+      i = 1;
+    } else {
+      [r1, i] = this.parseAddress(s, 0);
+      if (s[i] === ',') {
+        [r2, i] = this.parseAddress(s, i + 1);
+      }
+    }
+    const hasRange = r1 !== null;
+    if (r2 === null) r2 = r1;
+    const clamp = (r: number) => Math.min(this.last, Math.max(0, r));
+    let from = clamp(r1 ?? this.row);
+    let to = clamp(r2 ?? this.row);
+    if (from > to) [from, to] = [to, from];
+    // `:normal` conserva los espacios del final; los demás comandos no los miran.
+    const restRaw = s.slice(i).replace(/^\s+/, '');
+    const rest = restRaw.trimEnd();
+
+    if (rest === '') {
+      if (hasRange) this.setCursor([to, this.fnb(to)]);
+      return;
+    }
+    if (/^(w|q|wq|x|q!|wq!|wa|qa|qa!|wqa)$/.test(rest)) {
+      this.message = 'Aquí no hay archivo que guardar ni ventana que cerrar: ¡sigue practicando!';
+      return;
+    }
+    if (/^noh(lsearch)?$/.test(rest)) return;
+    const sub = /^s(?:ubstitute)?([^\w\s])(.*)$/.exec(rest);
+    if (sub) {
+      const range: [number, number] = [from, to];
+      this.substitute(sub[1], sub[2], range);
+      return;
+    }
+    const glob = /^(g!|g|v)(?:lobal)?([^\w\s])(.*)$/.exec(rest);
+    if (glob) {
+      const [pattern, command] = splitDelimited(glob[3], glob[2], 2);
+      const all = !hasRange;
+      this.global(pattern, (command ?? '').trim(), glob[1] !== 'g', all ? 0 : from, all ? this.last : to);
+      return;
+    }
+    if (/^d(elete)?$/.test(rest)) {
+      this.store(null, this.lines.slice(from, to + 1).join('\n'), true, 'delete');
+      this.deleteLines(from, to);
+      return;
+    }
+    const norm = /^norm(?:al)?!?\s(.*)$/.exec(restRaw);
+    if (norm) {
+      const keys = parseKeys(norm[1]);
+      const top = hasRange ? from : this.row;
+      const bottom = hasRange ? to : this.row;
+      for (let r = top; r <= bottom && r <= this.last; r++) {
+        this.setCursor([r, 0]);
+        this.mode = 'normal';
+        this.pending = [];
+        for (const k of keys) this.process(k);
+        // `process` puede haber cambiado el modo: TypeScript no lo sabe.
+        const mode = this.mode as Mode;
+        if (mode === 'insert') this.finishInsert();
+        else if (mode !== 'normal') {
+          this.mode = 'normal';
+          this.cmdline = '';
+        }
+        this.pending = [];
+      }
+      return;
+    }
+    const sort = /^sor(?:t)?(!?)$/.exec(rest);
+    if (sort) {
+      const top = hasRange ? from : 0;
+      const bottom = hasRange ? to : this.last;
+      const sorted = this.lines.slice(top, bottom + 1).sort();
+      if (sort[1] === '!') sorted.reverse();
+      this.lines.splice(top, sorted.length, ...sorted);
+      return;
+    }
+    this.message = `No es un comando del editor: ${rest}`;
+  }
+
+  private substitute(delim: string, spec: string, [from, to]: [number, number]): void {
+    const [pattern, replacement, flags] = splitDelimited(spec, delim, 3);
+    const pat = pattern || this.lastSearch?.pattern;
+    if (!pat) return;
+    const fl = flags ?? '';
+    const compiled = compilePattern(fl.includes('i') ? `\\c${pat}` : pat, true);
+    if (!compiled) {
+      this.message = `Patrón inválido: ${pat}`;
+      return;
+    }
+    this.lastSearch = { pattern: pat, forward: true };
+    const parts = compileReplacement(replacement ?? '');
+    const global = fl.includes('g');
+    let changedRow = -1;
+    let total = 0;
+    for (let r = from; r <= to; r++) {
+      const line = this.lines[r];
+      const re = compiled.regex;
+      re.lastIndex = 0;
+      let out = '';
+      let lastIdx = 0;
+      let n = 0;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(line)) !== null) {
+        out += line.slice(lastIdx, m.index) + expandReplacement(parts, [...m].map((x) => x ?? ''));
+        lastIdx = m.index + m[0].length;
+        n++;
+        if (m[0].length === 0) re.lastIndex++;
+        if (!global) break;
+      }
+      if (n === 0) continue;
+      out += line.slice(lastIdx);
+      total += n;
+      const newLines = out.split('\n');
+      this.lines.splice(r, 1, ...newLines);
+      to += newLines.length - 1;
+      r += newLines.length - 1;
+      changedRow = r;
+    }
+    if (total === 0) {
+      this.message = `Patrón no encontrado: ${pat}`;
+      return;
+    }
+    this.setCursor([changedRow, this.fnb(changedRow)]);
+  }
+
+  private global(pattern: string, command: string, invert: boolean, from: number, to: number): void {
+    const pat = pattern || this.lastSearch?.pattern;
+    if (!pat) return;
+    const compiled = compilePattern(pat, false);
+    if (!compiled) return;
+    const rows: number[] = [];
+    for (let r = from; r <= to; r++) if (compiled.regex.test(this.lines[r]) !== invert) rows.push(r);
+    if (rows.length === 0) {
+      this.message = `Patrón no encontrado: ${pat}`;
+      return;
+    }
+    if (/^d(elete)?$/.test(command)) {
+      for (const r of [...rows].reverse()) this.lines.splice(r, 1);
+      if (this.lines.length === 0) this.lines = [''];
+      const r = Math.min(rows[0], this.last);
+      this.setCursor([r, this.fnb(r)]);
+      return;
+    }
+    // Cualquier otro comando (`s/…`, `normal …`) se corre en cada línea marcada, de abajo hacia arriba
+    // para que los números de línea no se corran.
+    for (const r of [...rows].reverse()) {
+      this.setCursor([r, 0]);
+      this.ex(`${r + 1}${command}`);
+    }
+  }
+}
+
+function toggleCase(ch: string): string {
+  const up = ch.toUpperCase();
+  return ch === up ? ch.toLowerCase() : up;
+}
+
+/** Parte `a/b/c` por un delimitador sin escapar (`\/` es un `/` literal). */
+function splitDelimited(s: string, delim: string, max: number): string[] {
+  const out: string[] = [];
+  let cur = '';
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === '\\' && s[i + 1] === delim) {
+      cur += delim;
+      i++;
+      continue;
+    }
+    if (ch === delim && out.length < max - 1) {
+      out.push(cur);
+      cur = '';
+      continue;
+    }
+    cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
