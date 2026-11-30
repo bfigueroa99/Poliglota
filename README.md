@@ -137,3 +137,10 @@ Las semillas de `backend/content/seeds/` son la fuente. Se editan en el admin de
 ## Ramas
 
 `dev` es la rama de integración; `master` es el release y solo recibe `dev` cuando se promueve.
+
+## Licencia
+
+El código va bajo la licencia MIT ([`LICENSE`](LICENSE)). El contenido de las pistas (lecciones, ejercicios y
+explicaciones, en `backend/content/seeds/`) va bajo Creative Commons Atribución-CompartirIgual 4.0
+([`backend/content/seeds/LICENSE`](backend/content/seeds/LICENSE)): se puede copiar y adaptar citando a Políglota
+y publicando lo que se derive con la misma licencia.
