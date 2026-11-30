@@ -19,7 +19,10 @@ Contenido: 11 pistas, 55 mundos, 200 niveles y 1509 ejercicios.
 - **Repaso**: lo que costó (un error, una pista, ver la solución) vuelve días después, con intervalos que crecen.
 - **Racha**: avanza con algo nuevo (un nivel, mejores estrellas, un repaso o una práctica de 5 ejercicios). Cada
   7 días seguidos se gana un protector, que cubre un día sin jugar.
-- **Práctica**: un editor Vim libre con chuleta y retos al azar de lo ya abierto.
+- **Práctica**: el repaso del día, práctica libre de cada pista (sin vidas), un editor Vim libre con chuleta y retos
+  al azar, mecanografía libre (con tus propios textos) y una zona de código donde JavaScript corre de verdad.
+- **Saltar lo que ya sabes**: en el mapa, cada mundo tiene una prueba (su jefe, con dos vidas); con a lo más un
+  error, el mundo queda como sabido.
 
 ## Estructura
 

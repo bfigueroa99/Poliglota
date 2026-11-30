@@ -1,7 +1,7 @@
 // El editor Vim en pantalla: dibuja el buffer del motor (`engine.ts`) y le pasa las teclas.
 // Captura el teclado con un textarea invisible encima del buffer: en el celular, tocarlo abre el teclado.
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Pos } from '../core/types';
 import { Vim, type Mode } from './engine';
 import { formatKey, keyFromEvent } from './keys';
@@ -181,33 +181,25 @@ export function VimEditor(props: VimEditorProps) {
         />
         <div aria-hidden="true">
         {vim.lines.map((line, r) => {
-          const rel = r === cr ? r + 1 : Math.abs(r - cr);
           let selFrom = -1;
           let selTo = -1;
           if (sel && r >= sel.start[0] && r <= sel.end[0]) {
             selFrom = sel.linewise || r > sel.start[0] ? 0 : sel.start[1];
             selTo = sel.linewise || r < sel.end[0] ? Math.max(line.length, 1) - 1 : sel.end[1];
           }
-          const chars = [...line];
-          const cells = Math.max(chars.length, 1) + (vim.mode === 'insert' && r === cr ? 1 : 0);
+          const isCurrent = r === cr;
           return (
-            <div key={r} className={`vim-line ${r === cr ? 'current' : ''}`}>
-              <span className={`vim-num ${r === cr ? 'abs' : ''}`}>{rel}</span>
-              <span className="vim-text">
-                {Array.from({ length: cells }, (_, c) => {
-                  const ch = chars[c] ?? ' ';
-                  const classes = ['ch'];
-                  if (showCursor && r === cr && c === cc) classes.push(vim.mode === 'insert' ? 'cur-bar' : 'cur');
-                  if (c >= selFrom && c <= selTo && selFrom >= 0) classes.push('sel');
-                  if (targetCursor && targetCursor[0] === r && targetCursor[1] === c) classes.push('goal');
-                  return (
-                    <span key={c} className={classes.join(' ')}>
-                      {ch === '\t' ? '    ' : ch}
-                    </span>
-                  );
-                })}
-              </span>
-            </div>
+            <VimLine
+              key={r}
+              line={line}
+              num={isCurrent ? r + 1 : Math.abs(r - cr)}
+              current={isCurrent}
+              cursorCol={showCursor && isCurrent ? cc : -1}
+              insert={vim.mode === 'insert'}
+              selFrom={selFrom}
+              selTo={selTo}
+              goalCol={targetCursor && targetCursor[0] === r ? targetCursor[1] : -1}
+            />
           );
         })}
         </div>
@@ -260,3 +252,51 @@ export function VimEditor(props: VimEditorProps) {
     </div>
   );
 }
+
+interface VimLineProps {
+  line: string;
+  num: number;
+  current: boolean;
+  /** Columna del cursor en esta línea, o -1. */
+  cursorCol: number;
+  insert: boolean;
+  selFrom: number;
+  selTo: number;
+  goalCol: number;
+}
+
+/**
+ * Una línea del buffer. Los caracteres que se ven igual van juntos en un solo tramo (a lo más unos pocos por
+ * línea, en vez de un elemento por carácter), y la línea solo se vuelve a dibujar si algo suyo cambió: con
+ * textos largos, cada tecla cuesta mucho menos.
+ */
+const VimLine = memo(function VimLine({ line, num, current, cursorCol, insert, selFrom, selTo, goalCol }: VimLineProps) {
+  const chars = [...line];
+  const cells = Math.max(chars.length, 1) + (insert && current ? 1 : 0);
+  const runs: { cls: string; text: string }[] = [];
+  for (let c = 0; c < cells; c++) {
+    const ch = chars[c] ?? ' ';
+    let cls = 'ch';
+    if (c === cursorCol) cls += insert ? ' cur-bar' : ' cur';
+    if (selFrom >= 0 && c >= selFrom && c <= selTo) cls += ' sel';
+    if (c === goalCol) cls += ' goal';
+    const text = ch === '\t' ? '    ' : ch;
+    const last = runs[runs.length - 1];
+    // El cursor y la meta van siempre solos: se dibujan como una celda.
+    const single = c === cursorCol || c === goalCol;
+    if (last && last.cls === cls && !single && !last.cls.includes('cur') && !last.cls.includes('goal')) last.text += text;
+    else runs.push({ cls, text });
+  }
+  return (
+    <div className={`vim-line ${current ? 'current' : ''}`}>
+      <span className={`vim-num ${current ? 'abs' : ''}`}>{num}</span>
+      <span className="vim-text">
+        {runs.map((run, i) => (
+          <span key={i} className={run.cls}>
+            {run.text}
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+});
