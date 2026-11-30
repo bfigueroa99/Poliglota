@@ -97,7 +97,7 @@ describe('las pantallas', () => {
   it('el ranking sin servidor lo dice, en vez de quedarse cargando', async () => {
     seedProgress();
     renderApp('#ranking');
-    expect(await screen.findByText('El ranking no está disponible en esta versión.')).toBeInTheDocument();
+    expect(await screen.findByText('El ranking necesita conexión con el servidor.')).toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
   });
 
@@ -106,7 +106,7 @@ describe('las pantallas', () => {
     renderApp('#pista-vim');
     const h1 = await screen.findByRole('heading', { level: 1, name: 'Vim' });
     await waitFor(() => expect(h1).toHaveFocus());
-    expect(document.title).toBe('Pista · Políglota');
+    expect(document.title).toBe('Vim · Políglota');
   });
 });
 
@@ -144,7 +144,7 @@ describe('con servidor', () => {
     await user.type(screen.getByLabelText('Contraseña'), 'clave-larga-123');
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
-    expect(await screen.findByText(/Conectado como/)).toHaveTextContent('Conectado como ana');
+    expect(await screen.findByText(/Sesión iniciada como/)).toHaveTextContent('Sesión iniciada como ana');
     await waitFor(() => expect(screen.getByText('guardado en el servidor')).toBeInTheDocument(), { timeout: 3000 });
     expect(backend.uploaded()?.xp).toBeGreaterThanOrEqual(500);
     expect(savedProgress().xp).toBeGreaterThanOrEqual(500);
@@ -161,9 +161,9 @@ describe('con servidor', () => {
     });
     renderApp('#ranking');
     // Al abrir, la app todavía no sabe si hay servidor: no puede afirmar que no lo hay.
-    expect(screen.queryByText('El ranking no está disponible en esta versión.')).not.toBeInTheDocument();
+    expect(screen.queryByText('El ranking necesita conexión con el servidor.')).not.toBeInTheDocument();
     expect(await screen.findByText('bruno')).toBeInTheDocument();
-    expect(screen.queryByText('El ranking no está disponible en esta versión.')).not.toBeInTheDocument();
+    expect(screen.queryByText('El ranking necesita conexión con el servidor.')).not.toBeInTheDocument();
     expect(network.unhandled).toEqual([]);
   });
 

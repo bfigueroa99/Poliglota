@@ -50,7 +50,7 @@ export function TypingChallenge({ ex, locked, onSolved }: Props) {
         }
         if (next.lastError && next.errors > s.errors) {
           const want = ex.text[next.pos];
-          setSay(`Error: toca ${want === ' ' ? 'espacio' : want === '\n' ? 'Enter' : `«${want}»`}`);
+          setSay(`Error: la tecla es ${want === ' ' ? 'espacio' : want === '\n' ? 'Enter' : `«${want}»`}`);
         } else if (next.pos > s.pos && (ch === ' ' || ch === '\n') && next.pos < ex.text.length) {
           setSay(ex.text.slice(next.pos).split(/[ \n]/)[0]);
         }
@@ -94,7 +94,7 @@ export function TypingChallenge({ ex, locked, onSolved }: Props) {
         <span className={stats.wpm >= ex.targetWpm ? 'ok' : ''}><strong>{Math.round(stats.wpm)}</strong> <abbr title="palabras por minuto">PPM</abbr></span>
         <span className={stats.accuracy >= minAcc ? 'ok' : 'low'}><strong>{fmtPct(stats.accuracy)}</strong> precisión</span>
         <span><strong>{state.errors}</strong> {state.errors === 1 ? 'error' : 'errores'}</span>
-        <span className="muted">Meta: {ex.targetWpm} <abbr title="palabras por minuto">PPM</abbr> y {fmtPct(minAcc)}</span>
+        <span className="muted">Meta: {ex.targetWpm} <abbr title="palabras por minuto">PPM</abbr> y {fmtPct(minAcc)} de precisión</span>
       </div>
       <div className="typing-text">
         <textarea
@@ -115,14 +115,14 @@ export function TypingChallenge({ ex, locked, onSolved }: Props) {
         <TypingText text={ex.text} pos={state.pos} lastError={state.lastError} />
         {!focused && !locked && <span className="typing-hint">Toca o haz clic aquí para escribir</span>}
       </div>
-      <p id={textId} className="sr-only">Texto a tipear: {ex.text}</p>
+      <p id={textId} className="sr-only">Texto a escribir: {ex.text}</p>
       <p className="sr-only" role="status" aria-live="polite">{say}</p>
       <div className="typing-progress" aria-hidden>
         <span style={{ transform: `scaleX(${state.pos / chars.length})` }} />
       </div>
       <Keyboard next={next} hintId={hintId} />
       <p className="typing-coarse-note">
-        En el celular el teclado dibujado se oculta para dejar espacio al tuyo. La mecanografía se aprende mejor con un teclado
+        En el teléfono, el teclado dibujado se oculta para dejar espacio al tuyo. La mecanografía se aprende mejor con un teclado
         físico.
       </p>
     </div>

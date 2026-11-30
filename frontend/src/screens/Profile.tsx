@@ -6,10 +6,11 @@ import { ACHIEVEMENTS, currentStreak, emptyProgress, playerLevel, trackStats, ty
 import { parseProgress } from '../core/storage';
 import { hrefFor, useGame, type SyncState } from '../state';
 import { Flame, ProgressBar, TrackBadge } from '../ui/common';
+import { plural } from '../ui/plural';
 import { setSoundEnabled, soundEnabled } from '../ui/sound';
 
 export function Profile() {
-  const { progress, setProgress, tracks } = useGame();
+  const { progress, setProgress, tracks, user } = useGame();
   const [sound, setSound] = useState(soundEnabled);
   const [note, setNote] = useState('');
   // Confirmaciones en la página (en algunos visores `window.confirm` no aparece): lo que espera un "sí".
@@ -40,7 +41,7 @@ export function Profile() {
   const importData = async (file: File) => {
     const p = parseProgress(await file.text());
     if (!p) {
-      setNote('Ese archivo no es un progreso de Políglota.');
+      setNote('Ese archivo no es un progreso de Políglota. Elige el .json que descargaste con «Exportar».');
       return;
     }
     setNote('');
@@ -70,12 +71,13 @@ export function Profile() {
       <AccountCard />
 
       <div className="stat-grid">
-        <div className="card stat-card"><strong>{levelsDone}</strong><span className="muted small">niveles</span></div>
-        <div className="card stat-card"><strong>{stars} ★</strong><span className="muted small">estrellas</span></div>
-        <div className="card stat-card"><strong><Flame lit={currentStreak(progress, new Date()) > 0} /> {currentStreak(progress, new Date())}</strong><span className="muted small">racha (mejor: {progress.streak.best})</span></div>
-        <div className="card stat-card"><strong>{progress.stats.correct}</strong><span className="muted small">aciertos</span></div>
-        <div className="card stat-card"><strong>{progress.stats.underPar}</strong><span className="muted small">retos bajo par</span></div>
-        <div className="card stat-card"><strong>{progress.stats.bosses}</strong><span className="muted small">jefes vencidos</span></div>
+        {/* Rótulos que no dependen del número: «1 niveles» no concuerda, «Niveles terminados: 1» sí. */}
+        <div className="card stat-card"><strong>{levelsDone}</strong><span className="muted small">Niveles terminados</span></div>
+        <div className="card stat-card"><strong>{stars} ★</strong><span className="muted small">Estrellas</span></div>
+        <div className="card stat-card"><strong><Flame lit={currentStreak(progress, new Date()) > 0} /> {currentStreak(progress, new Date())}</strong><span className="muted small">Racha en días (mejor: {progress.streak.best})</span></div>
+        <div className="card stat-card"><strong>{progress.stats.correct}</strong><span className="muted small">Aciertos a la primera</span></div>
+        <div className="card stat-card"><strong>{progress.stats.underPar}</strong><span className="muted small">Retos bajo el par</span></div>
+        <div className="card stat-card"><strong>{progress.stats.bosses}</strong><span className="muted small">Jefes vencidos</span></div>
       </div>
 
       <h2 className="section-title">Logros <span className="muted small">{unlocked}/{ACHIEVEMENTS.length}</span></h2>
@@ -120,6 +122,7 @@ export function Profile() {
             value={progress.dailyGoal}
             onChange={(e) => setProgress((p) => ({ ...p, dailyGoal: Number(e.target.value) }))}
           >
+            {/* Los mismos nombres que en la bienvenida (Home.tsx). */}
             <option value={20}>Relajada · 20 XP</option>
             <option value={50}>Normal · 50 XP</option>
             <option value={100}>Seria · 100 XP</option>
@@ -138,7 +141,7 @@ export function Profile() {
           />
         </label>
         <div className="setting">
-          <span>Tus datos <span className="muted small">(se guardan solo en este navegador)</span></span>
+          <span>Tus datos <span className="muted small">{user ? '(en este navegador y en tu cuenta)' : '(se guardan solo en este navegador)'}</span></span>
           <span className="setting-actions">
             <button className="btn ghost" type="button" onClick={exportData}>Exportar</button>
             <button className="btn ghost" type="button" onClick={() => void copyData()}>Copiar</button>
@@ -181,12 +184,15 @@ export function Profile() {
             }}
           >
             <span id="confirmar-datos">
+              {/* Con sesión iniciada, el progreso nuevo (vacío o importado) se sube y reemplaza el de la cuenta (state.tsx). */}
               {pending.kind === 'reset'
-                ? '¿Borrar todo tu progreso? No se puede deshacer.'
-                : `¿Reemplazar tu progreso por el del archivo (${pending.data.xp} XP, ${Object.keys(pending.data.levels).length} niveles)?`}
+                ? `¿Borrar todo tu progreso? No se puede deshacer.${user ? ' También se borra de tu cuenta.' : ''}`
+                : `¿Reemplazar tu progreso (${progress.xp} XP, ${plural(levelsDone, 'nivel', 'niveles')}) por el del archivo (${pending.data.xp} XP, ${plural(Object.keys(pending.data.levels).length, 'nivel', 'niveles')})? El actual se pierde.`}
             </span>
             <span className="confirm-actions">
-              <button className="btn ghost" type="button" autoFocus onClick={closePending}>Cancelar</button>
+              <button className="btn ghost" type="button" autoFocus onClick={closePending}>
+                {pending.kind === 'reset' ? 'No, conservarlo' : 'No, conservar el actual'}
+              </button>
               <button
                 className="btn danger"
                 type="button"
@@ -232,7 +238,7 @@ function AccountCard() {
     return (
       <section className="card account">
         <h2>Cuenta</h2>
-        <p className="muted" role="status">Buscando el servidor…</p>
+        <p className="muted" role="status">Comprobando tu cuenta…</p>
       </section>
     );
   }
@@ -251,7 +257,7 @@ function AccountCard() {
       <section className="card account">
         <h2>Cuenta</h2>
         <p>
-          Conectado como <strong>{user.username}</strong> · <span className={`sync sync-${sync}`}>{SYNC_LABEL[sync]}</span>
+          Sesión iniciada como <strong>{user.username}</strong> · <span className={`sync sync-${sync}`}>{SYNC_LABEL[sync]}</span>
         </p>
         <button className="btn ghost" type="button" onClick={() => void logout()}>Cerrar sesión</button>
       </section>

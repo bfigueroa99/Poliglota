@@ -35,14 +35,16 @@ function Loading({ text }: { text: string }) {
   );
 }
 
-function Nothing({ title, text }: { title: string; text: string }) {
+/** Un estado vacío. `action`, si está, es el paso para empezar y va primero; volver a Práctica queda detrás. */
+function Nothing({ title, text, action }: { title: string; text: string; action?: { href: string; label: string } }) {
   return (
     <main className="page narrow center-page">
       <div className="card result-card">
         <h1>{title}</h1>
         <p className="muted">{text}</p>
         <div className="result-actions">
-          <a className="btn primary big" href={hrefFor({ name: 'dojo' })}>Volver a Práctica</a>
+          {action && <a className="btn primary big" href={action.href}>{action.label}</a>}
+          <a className={`btn ${action ? 'ghost' : 'primary big'}`} href={hrefFor({ name: 'dojo' })}>Volver a Práctica</a>
         </div>
       </div>
     </main>
@@ -73,7 +75,7 @@ export function ReviewSession() {
 
   if (!items) return <Loading text="Preparando el repaso…" />;
   if (items.length === 0) {
-    return <Nothing title="Nada que repasar hoy" text="Lo que te cueste en los niveles vuelve aquí días después, cuando conviene recordarlo." />;
+    return <Nothing title="Nada que repasar hoy" text="Lo que te cueste en un nivel vuelve aquí al día siguiente; lo que aciertes, cada vez más espaciado." />;
   }
   return (
     <Player
@@ -81,7 +83,7 @@ export function ReviewSession() {
       spec={{
         mode: 'review',
         title: 'Repaso del día',
-        color: '#7c5cff',
+        color: 'var(--accent)',
         items,
         hearts: null,
         backHref: hrefFor({ name: 'dojo' }),
@@ -108,7 +110,13 @@ export function PracticeSession({ trackId }: { trackId: string }) {
   if (summary && track === undefined) return <Loading text="Preparando la práctica…" />;
   if (!summary || !track || !items) return <Nothing title="No encontré esa pista" text="Elige otra desde Práctica." />;
   if (items.length === 0) {
-    return <Nothing title={`Todavía no hay qué practicar en ${track.name}`} text="Termina el primer nivel de la pista y sus ejercicios aparecen aquí." />;
+    return (
+      <Nothing
+        title={`Todavía no hay nada para practicar en ${track.name}`}
+        text={`Termina un nivel de ${track.name} y sus ejercicios aparecerán aquí.`}
+        action={{ href: hrefFor({ name: 'track', trackId: track.id }), label: `Ir a ${track.name}` }}
+      />
+    );
   }
   return (
     <Player
@@ -139,13 +147,21 @@ export function PlacementSession({ trackId, worldIndex }: { trackId: string; wor
   );
 
   if (summary && track === undefined) return <Loading text="Preparando la prueba…" />;
-  if (!summary || !track || !world || !items) return <Nothing title="No encontré ese mundo" text="Vuelve al mapa de la pista." />;
+  if (!summary || !track || !world || !items) {
+    return (
+      <Nothing
+        title="No encontré ese mundo"
+        text="Puede que el enlace esté mal: elige un mundo desde el mapa de la pista."
+        action={summary ? { href: hrefFor({ name: 'track', trackId }), label: 'Ver el mapa' } : { href: hrefFor({ name: 'home' }), label: 'Volver al inicio' }}
+      />
+    );
+  }
   return (
     <Player
       key={`prueba-${trackId}-${worldIndex}`}
       spec={{
         mode: 'placement',
-        title: `Prueba: ${world.title}`,
+        title: `Prueba para saltar «${world.title}»`,
         color: track.color,
         items,
         hearts: 2,

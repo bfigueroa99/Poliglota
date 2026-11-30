@@ -6,6 +6,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { ChoiceExercise, InputExercise } from '../core/types';
+import { dayOf } from '../core/game';
 import { axeViolations, renderWithGame, savedProgress, seedProgress } from '../test/utils';
 import { Player, type PlaySpec } from './Player';
 
@@ -102,7 +103,10 @@ describe('el reproductor de un nivel', () => {
     // Terminado: dos estrellas (un error), y el nivel queda guardado.
     expect(screen.getByRole('heading', { level: 1, name: 'Nivel de prueba' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '2 de 3 estrellas' })).toBeInTheDocument();
-    expect(screen.getByText('Te costaron estrellas 1 error.')).toBeInTheDocument();
+    expect(screen.getByText('Perdiste 1 estrella por 1 error.')).toBeInTheDocument();
+    expect(screen.getByText('resueltos')).toBeInTheDocument();
+    // El último nivel de la pista: el botón principal lleva a elegir otra, no repite «Volver al mapa».
+    expect(screen.getByRole('link', { name: '¡Pista terminada! Elegir otra' })).toHaveAttribute('href', '#');
     expect(savedProgress().levels['vim/prueba']).toMatchObject({ stars: 2, completions: 1 });
     expect(savedProgress().xp).toBeGreaterThan(0);
     expect(await axeViolations()).toEqual([]);
@@ -120,7 +124,7 @@ describe('el reproductor de un nivel', () => {
     await user.keyboard('{Enter}');
 
     const dialog = screen.getByRole('alertdialog', { name: 'Salir del nivel' });
-    expect(dialog).toHaveAccessibleDescription('¿Salir? Se pierde el avance de esta partida.');
+    expect(dialog).toHaveAccessibleDescription('¿Salir del nivel? Perderás lo que llevas de esta partida.');
     expect(screen.getByRole('textbox', { name: 'Tu respuesta' })).toBeEnabled();
     expect(screen.getByRole('img', { name: '3 de 3 vidas' })).toBeInTheDocument();
 
@@ -161,9 +165,10 @@ describe('el reproductor de un nivel', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('pedir la pista la muestra y deja el ejercicio sin estrella limpia', async () => {
+  it('pedir ayuda la muestra y deja el ejercicio sin estrella limpia', async () => {
     const user = await startLevel();
-    await user.click(screen.getByRole('button', { name: /¿Una pista\?/ }));
+    await user.click(screen.getByRole('button', { name: /^¿Necesitas ayuda\? \(este ejercicio volverá en el repaso\)$/ }));
+    expect(screen.getByText('Ayuda:')).toBeInTheDocument();
     expect(screen.getByText('Cuenta con los dedos.')).toBeInTheDocument();
   });
 
@@ -206,5 +211,43 @@ describe('el reproductor del repaso', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Repaso terminado' })).toBeInTheDocument();
     expect(screen.getByText('Todo bien a la primera.')).toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
+  });
+});
+
+describe('el resultado de un nivel', () => {
+  /** Juega el nivel de prueba sin errores, desde un progreso dado. */
+  async function playClean(progress: Parameters<typeof seedProgress>[0] = {}) {
+    seedProgress(progress);
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec()} />);
+    await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    await user.click(option('4'));
+    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.type(screen.getByRole('textbox', { name: 'Tu respuesta' }), ':w{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+  }
+
+  it('sin Vim ni mecanografía, las tres estrellas no hablan del par; el primer día empieza la racha', async () => {
+    await playClean();
+    expect(screen.getByText('Tres estrellas: sin errores.')).toBeInTheDocument();
+    expect(screen.getByText('¡Empezaste una racha!')).toBeInTheDocument();
+  });
+
+  it('subir de rango sin título nuevo no celebra el mismo título', async () => {
+    // 50 XP es el rango 1 (Novato); el nivel da 35 y deja el rango 2, que sigue siendo Novato.
+    await playClean({ xp: 50 });
+    expect(screen.getByText('Subiste a rango 2')).toBeInTheDocument();
+  });
+
+  it('subir a un rango con título nuevo lo nombra', async () => {
+    await playClean({ xp: 170 });
+    expect(screen.getByText('Subiste a rango 3: Aprendiz')).toBeInTheDocument();
+  });
+
+  it('repetir el mismo día sin mejorar da 0 XP y explica por qué', async () => {
+    const lastAt = `${dayOf(new Date())}T12:00:00.000Z`;
+    await playClean({ levels: { 'vim/prueba': { stars: 3, completions: 1, firstAt: lastAt, lastAt } } });
+    expect(screen.getByText('Hoy ya lo jugaste: mejora tus estrellas para volver a ganar XP.')).toBeInTheDocument();
   });
 });

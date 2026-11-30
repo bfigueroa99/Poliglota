@@ -7,14 +7,14 @@ import { TypingChallenge } from '../exercises/TypingChallenge';
 import { CodeLab } from '../practice/CodeLab';
 import { TrackBadge } from '../ui/common';
 import { plural } from '../ui/plural';
-import { VimChallenge } from '../exercises/VimChallenge';
+import { VimChallenge, vimVerdict } from '../exercises/VimChallenge';
 import { hrefFor, useFullTrack, useGame } from '../state';
 import { Keycap } from '../ui/common';
 import { Inline } from '../ui/Markdown';
 import { play } from '../ui/sound';
 import { VimEditor } from '../vim/VimEditor';
 
-const SANDBOX = `// Dojo: aquí puedes probar cualquier comando.
+const SANDBOX = `// Editor libre: aquí puedes probar cualquier comando.
 fn main() {
     let lenguajes = vec!["vim", "rust", "python"];
     for l in &lenguajes {
@@ -26,7 +26,7 @@ Una línea de texto para practicar movimientos por palabras.
 "Comillas", (paréntesis) y [corchetes] para los objetos de texto.`;
 
 const CHEATSHEET: { title: string; rows: [string, string][] }[] = [
-  { title: 'Moverse', rows: [['h j k l', 'izquierda, abajo, arriba, derecha'], ['w b e', 'palabra siguiente, anterior, final'], ['0 ^ $', 'inicio, primer carácter, final de línea'], ['gg G', 'primera y última línea'], ['f t F T', 'saltar a un carácter de la línea'], ['% { }', 'paréntesis pareja, párrafos']] },
+  { title: 'Moverse', rows: [['h j k l', 'izquierda, abajo, arriba, derecha'], ['w b e', 'palabra siguiente, anterior, final'], ['0 ^ $', 'inicio, primer carácter, final de línea'], ['gg G', 'primera y última línea'], ['f t F T', 'saltar a un carácter de la línea'], ['% { }', 'paréntesis pareja; párrafo anterior y siguiente']] },
   { title: 'Insertar', rows: [['i a', 'antes y después del cursor'], ['I A', 'inicio y final de la línea'], ['o O', 'línea nueva abajo y arriba'], ['Esc', 'volver al modo normal']] },
   { title: 'Editar', rows: [['x r', 'borrar y reemplazar un carácter'], ['dd D', 'borrar línea, borrar hasta el final'], ['cc C', 'cambiar línea, cambiar hasta el final'], ['yy p P', 'copiar línea, pegar después y antes'], ['u Ctrl+r', 'deshacer y rehacer'], ['.', 'repetir el último cambio']] },
   { title: 'Operador + movimiento', rows: [['d c y', 'borrar, cambiar, copiar'], ['dw cw', 'una palabra'], ['d$ c0', 'hasta el final o el inicio'], ['d3w 3dd', 'con conteo'], ['> <', 'sangrar y quitar sangría']] },
@@ -54,7 +54,7 @@ export function Dojo() {
   return (
     <main className="page">
       <h1>Práctica</h1>
-      <p className="muted">Lo que no se repasa se olvida. Aquí no hay vidas: equivócate tranquilo.</p>
+      <p className="muted">Lo que no se repasa se olvida. Aquí no hay vidas: equivócate sin miedo.</p>
       <div className="tabs practice-tabs" role="tablist" aria-label="Tipo de práctica">
         {TABS.map((t) => (
           <button
@@ -99,7 +99,7 @@ function ReviewPanel({ due, queued }: { due: number; queued: number }) {
         <p className="muted">
           {queued > 0
             ? `Nada para hoy. Tienes ${plural(queued, 'ejercicio')} esperando su día.`
-            : 'Todavía no hay nada que repasar: lo que te cueste en los niveles (un error, una pista, ver la solución) aparecerá aquí días después.'}
+            : 'Todavía no hay nada que repasar: lo que te cueste en un nivel (un error, pedir ayuda, ver la solución) aparece aquí al día siguiente.'}
         </p>
       )}
     </div>
@@ -121,9 +121,9 @@ function TracksPanel() {
               <span className="muted small">{s.done > 0 ? `${plural(s.done, 'nivel', 'niveles')} para practicar` : 'Termina un nivel para practicarlo aquí'}</span>
             </span>
             {s.done > 0 ? (
-              <a className="btn ghost" href={hrefFor({ name: 'practice', trackId: t.id })}>Practicar</a>
+              <a className="btn ghost" href={hrefFor({ name: 'practice', trackId: t.id })}>Practicar<span className="sr-only"> {t.name}</span></a>
             ) : (
-              <a className="btn ghost" href={hrefFor({ name: 'track', trackId: t.id })}>Empezar</a>
+              <a className="btn ghost" href={hrefFor({ name: 'track', trackId: t.id })}>Empezar<span className="sr-only"> {t.name}</span></a>
             )}
           </div>
         );
@@ -165,7 +165,7 @@ function VimPanel() {
           <VimEditor start={SANDBOX} resetToken={reset} label="Editor Vim de práctica libre" />
         </section>
 
-        <aside className="card cheatsheet" aria-label="Chuleta de Vim">
+        <aside className="card cheatsheet" aria-label="Guía rápida de Vim">
           {CHEATSHEET.map((g) => (
             <div key={g.title} className="cheat-group">
               <h2>{g.title}</h2>
@@ -203,9 +203,7 @@ function VimPanel() {
               }}
             />
             {solved !== null && (
-              <p className="banner goal">
-                ¡Resuelto en {plural(solved, 'tecla')}! {solved <= challenge.ex.par ? '(dentro del par)' : `(el par es ${challenge.ex.par})`}
-              </p>
+              <p className="banner goal">{vimVerdict(solved, challenge.ex, false)}</p>
             )}
           </div>
         )}
@@ -250,7 +248,7 @@ function TypingPanel() {
         <span className="muted small">o pega el tuyo (hasta 400 caracteres):</span>
       </div>
       <div className="typing-custom">
-        <label htmlFor="texto-propio" className="sr-only">Tu texto para tipear</label>
+        <label htmlFor="texto-propio" className="sr-only">Tu texto para escribir</label>
         <textarea id="texto-propio" value={custom} onChange={(e) => setCustom(e.target.value)} rows={3} maxLength={600} placeholder="Pega aquí un texto o un fragmento de código" />
         <button className="btn ghost" type="button" onClick={fromCustom} disabled={!custom.trim()}>Usar mi texto</button>
       </div>

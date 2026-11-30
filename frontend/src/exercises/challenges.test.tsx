@@ -21,7 +21,7 @@ const borrarPalabra: VimExercise = {
 
 const filaBase: TypingExercise = {
   kind: 'typing',
-  prompt: 'Tipea la fila base',
+  prompt: 'Escribe la fila base',
   explain: 'Los índices descansan en la f y la j.',
   text: 'asdf ñ',
   targetWpm: 1,
@@ -76,6 +76,15 @@ describe('un reto de Vim', () => {
     expect(screen.getByText('Una solución:')).toBeInTheDocument();
   });
 
+  it('con la última vida, ver la solución lo dice así y no repite la solución en notación cruda', async () => {
+    const user = play(borrarPalabra, { hearts: 1 });
+    await user.click(screen.getByRole('button', { name: 'Ver solución (−1 vida)' }));
+    expect(screen.getByText('Viste la solución')).toBeInTheDocument();
+    expect(screen.getByText('Una solución:')).toBeInTheDocument();
+    expect(screen.queryByText('Respuesta correcta:')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ver resultado' })).toHaveFocus();
+  });
+
   it('en el repaso, sin vidas, ver la solución no promete costar una', async () => {
     play(borrarPalabra, { mode: 'review', title: 'Repaso', hearts: null, level: undefined });
     expect(screen.getByRole('button', { name: 'Ver solución' })).toBeInTheDocument();
@@ -91,13 +100,23 @@ describe('un ejercicio de mecanografía', () => {
     expect(await axeViolations()).toEqual([]);
 
     await user.keyboard('asdx');
-    expect(screen.getByText('Error: toca «f»')).toBeInTheDocument();
+    expect(screen.getByText('Error: la tecla es «f»')).toBeInTheDocument();
     expect(screen.getByText('error')).toBeInTheDocument();
 
     await user.keyboard('f ñ');
     // 6 caracteres bien y 1 error: 86 % de precisión, bajo la meta del 95 %. (La velocidad depende del reloj:
-    // tipeado en un instante, la app no la calcula y también falta.)
-    expect(screen.getByText(/86 % de precisión: a la meta le faltó/)).toBeInTheDocument();
+    // escrito en un instante, la app no la calcula y también falta.)
+    expect(screen.getByText(/86 % de precisión: te faltó velocidad para la meta$/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Continuar' })).toHaveFocus();
+  });
+
+  it('un texto bajo la meta cuesta una estrella, y el resultado lo nombra como texto, no como reto sobre el par', async () => {
+    const user = play(filaBase);
+    // Sin errores, pero escrito en un instante: la velocidad no llega a calcularse y queda bajo la meta.
+    await user.keyboard('asdf ñ');
+    expect(screen.getByText(/100 % de precisión: te faltó velocidad para la meta$/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByRole('img', { name: '2 de 3 estrellas' })).toBeInTheDocument();
+    expect(screen.getByText('Perdiste 1 estrella por 1 texto bajo la meta.')).toBeInTheDocument();
   });
 });

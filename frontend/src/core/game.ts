@@ -156,7 +156,7 @@ export interface LevelOutcome {
   underPar: number;
   /** La mejor seguidilla de aciertos. */
   maxCombo: number;
-  /** Ejercicios que costaron (error, pista, ver la solución, pasarse del par): van al repaso. */
+  /** Ejercicios que costaron (error, pedir ayuda, ver la solución, pasarse del par): van al repaso. */
   missed?: string[];
   /** Algunos ejercicios acertados sin ayuda, para recordarlos más adelante. */
   learned?: string[];
@@ -244,21 +244,21 @@ const anyWorldDone = (p: Progress, tracks: TrackLike[]) =>
 export const ACHIEVEMENTS: Achievement[] = [
   { id: 'primer-paso', icon: '👣', title: 'Primer paso', description: 'Termina tu primer nivel.', check: (p) => Object.keys(p.levels).length >= 1 },
   { id: 'impecable', icon: '⭐', title: 'Impecable', description: 'Termina un nivel con 3 estrellas.', check: (p) => p.stats.perfectLevels >= 1 },
-  { id: 'perfeccionista', icon: '🌟', title: 'Perfeccionista', description: 'Diez niveles con 3 estrellas.', check: (p) => p.stats.perfectLevels >= 10 },
-  { id: 'golfista', icon: '⛳', title: 'Golfista', description: 'Supera el par: un reto de Vim con menos teclas, o mecanografía muy por sobre la meta.', check: (p) => p.stats.underPar >= 1 },
-  { id: 'bajo-par', icon: '🏌️', title: 'Bajo par', description: 'Veinte retos bajo el par (Vim o mecanografía).', check: (p) => p.stats.underPar >= 20 },
+  { id: 'perfeccionista', icon: '🌟', title: 'Perfeccionista', description: 'Termina diez niveles con 3 estrellas.', check: (p) => p.stats.perfectLevels >= 10 },
+  { id: 'golfista', icon: '⛳', title: 'Golfista', description: 'Resuelve un reto de Vim bajo el par o supera con holgura la meta de mecanografía.', check: (p) => p.stats.underPar >= 1 },
+  { id: 'bajo-par', icon: '🏌️', title: 'Bajo par', description: 'Resuelve veinte retos bajo el par (Vim o mecanografía).', check: (p) => p.stats.underPar >= 20 },
   { id: 'bilingue', icon: '🗣️', title: 'Bilingüe', description: 'Termina niveles de dos pistas distintas.', check: (p) => tracksStarted(p) >= 2 },
   { id: 'poliglota', icon: '🌍', title: 'Políglota', description: 'Termina niveles de cinco pistas distintas.', check: (p) => tracksStarted(p) >= 5 },
   { id: 'racha-3', icon: '🔥', title: 'En llamas', description: 'Juega tres días seguidos.', check: (p) => p.streak.best >= 3 },
   { id: 'racha-7', icon: '📅', title: 'Una semana', description: 'Juega siete días seguidos.', check: (p) => p.streak.best >= 7 },
   { id: 'racha-30', icon: '🗓️', title: 'Hábito', description: 'Juega treinta días seguidos.', check: (p) => p.streak.best >= 30 },
-  { id: 'jefe', icon: '👑', title: 'Cazajefes', description: 'Vence a tu primer nivel jefe.', check: (p) => p.stats.bosses >= 1 },
-  { id: 'mundo', icon: '🗺️', title: 'Explorador', description: 'Completa un mundo entero.', check: anyWorldDone },
-  { id: 'cien', icon: '💯', title: 'Cien aciertos', description: 'Acierta cien ejercicios.', check: (p) => p.stats.correct >= 100 },
-  { id: 'xp-1000', icon: '⚡', title: 'Mil XP', description: 'Junta 1.000 XP.', check: (p) => p.xp >= 1000 },
-  { id: 'xp-5000', icon: '🚀', title: 'Cinco mil XP', description: 'Junta 5.000 XP.', check: (p) => p.xp >= 5000 },
-  { id: 'vim', icon: '⌨️', title: 'Maestro de Vim', description: 'Termina toda la pista de Vim.', check: (p, t) => trackDone(p, t, 'vim') },
-  { id: 'rust', icon: '🦀', title: 'Rustáceo', description: 'Termina toda la pista de Rust.', check: (p, t) => trackDone(p, t, 'rust') },
+  { id: 'jefe', icon: '👑', title: 'Cazajefes', description: 'Vence a tu primer jefe.', check: (p) => p.stats.bosses >= 1 },
+  { id: 'mundo', icon: '🗺️', title: 'Explorador', description: 'Juega todos los niveles de un mundo.', check: anyWorldDone },
+  { id: 'cien', icon: '💯', title: 'Cien aciertos', description: 'Acierta cien ejercicios a la primera.', check: (p) => p.stats.correct >= 100 },
+  { id: 'xp-1000', icon: '⚡', title: 'Mil XP', description: 'Gana 1000 XP.', check: (p) => p.xp >= 1000 },
+  { id: 'xp-5000', icon: '🚀', title: 'Cinco mil XP', description: 'Gana 5000 XP.', check: (p) => p.xp >= 5000 },
+  { id: 'vim', icon: '⌨️', title: 'Maestro de Vim', description: 'Juega cada nivel de la pista de Vim.', check: (p, t) => trackDone(p, t, 'vim') },
+  { id: 'rust', icon: '🦀', title: 'Rustáceo', description: 'Juega cada nivel de la pista de Rust.', check: (p, t) => trackDone(p, t, 'rust') },
 ];
 
 // ── Aplicar el resultado de una partida ───────────────────────────────────────

@@ -108,6 +108,12 @@ export const Keyboard = memo(function Keyboard({ next, hintId }: { next: string 
   // Shift con la mano contraria a la de la tecla, como se enseña en mecanografía.
   const shiftSide = main && isLeft(main.key.finger) ? 'right' : 'left';
   const highlighted = new Set(plan.keys.map((p) => p.key));
+  // Primero el dedo y después los modificadores, con su lado: «Mayús + anular derecho» sumaba una tecla y un dedo,
+  // y no decía cuál Mayús, que el teclado sí marca.
+  const finger = plan.finger ? FINGER_NAME[plan.finger] : '';
+  const mods = [needShift ? `Mayús ${shiftSide === 'left' ? 'izquierda' : 'derecha'}` : '', needAltGr ? 'AltGr' : ''].filter(Boolean).join(' y ');
+  const dead = plan.keys.length > 1 ? `Primero la ${plan.keys[0].shift ? 'diéresis' : 'tilde'}, luego la letra · ` : '';
+  const hint = `${dead}${finger.charAt(0).toUpperCase()}${finger.slice(1)}${mods ? `, con ${mods}` : ''}`;
 
   return (
     <div className="keyboard">
@@ -135,7 +141,7 @@ export const Keyboard = memo(function Keyboard({ next, hintId }: { next: string 
         {next === undefined
           ? '¡Listo!'
           : plan.finger
-            ? `${plan.keys.length > 1 ? 'Primero la tilde, luego la letra · ' : ''}${needShift ? 'Mayús + ' : ''}${needAltGr ? 'AltGr + ' : ''}${FINGER_NAME[plan.finger]}`
+            ? hint
             : 'Esta tecla no está en el teclado de la pantalla'}
       </p>
     </div>

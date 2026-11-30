@@ -5,6 +5,8 @@
   --surface: #ffffff;
   --surface-2: #eef0f8;
   --border: #dde1ef;
+  /* El borde de los campos: 3:1 contra --surface, --bg y --code-bg. */
+  --border-strong: color-mix(in srgb, var(--muted) 75%, var(--surface));
   --text: #171a2e;
   --muted: #5d6385;
   --accent: #6545f5;
@@ -21,10 +23,15 @@
   --bad-soft: #fde8e8;
   --gold: #d99a00;
   --fire: #c2410c;
+  /* Texto de estado sobre la superficie o sobre su -soft: el tono base, oscurecido hasta 4.5:1 o más. */
+  --good-text: #166534;
+  --bad-text: #b91c1c;
+  --gold-text: #8a6100;
+  --fire-text: #9a3412;
   --code-bg: #f3f4fa;
   --tok-kw: #7c3aed;
   --tok-type: #0e7490;
-  --tok-str: #15803d;
+  --tok-str: #166534;
   --tok-num: #b45309;
   --tok-com: #646a88;
   --tok-fn: #1d4ed8;
@@ -35,9 +42,71 @@
   --shadow-up: 0 -6px 24px rgb(20 22 50 / 6%);
   /* Salida rápida y frenado suave: el movimiento responde en el acto y se asienta sin rebotar. */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --radius: 14px;
+  /* Con un pequeño rebote, solo para lo que se celebra (las estrellas del resultado). */
+  --ease-spring: cubic-bezier(0.2, 1.6, 0.4, 1);
+  /* Duraciones: al apretar, cambios de color, desplazamientos y fundidos, entradas, entradas con énfasis y barras
+     que se llenan. Los bucles (el latido del nivel actual y el parpadeo del cursor) llevan su propio tiempo. */
+  --dur-press: 60ms;
+  --dur-fast: 120ms;
+  --dur-base: 160ms;
+  --dur-enter: 220ms;
+  --dur-emph: 320ms;
+  --dur-slow: 500ms;
+  /* Escala de letra. Fuera de ella: el editor Vim, los teclados, el texto de mecanografía, los campos de 16 px
+     (menos, y el iPhone acerca la página al tocarlos) y los tamaños relativos (em) dentro de un texto. */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-code: 0.92rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 2rem;
+  /* Radios: xs para piezas dentro del texto, sm para controles chicos, md para controles y bloques, lg para
+     tarjetas. El editor Vim y los teclados no siguen la escala: su geometría queda fija. */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --mono: ui-monospace, 'JetBrains Mono', 'Cascadia Code', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  /* Tonos de los dedos del teclado de mecanografía, iguales en los dos temas: se mezclan con --surface. */
+  --f-pinky: #a78bfa;
+  --f-ring: #60a5fa;
+  --f-middle: #34d399;
+  --f-index-l: #fb923c;
+  --f-index-r: #fbbf24;
+  --f-thumb: #94a3b8;
+  /* Tinta de la tecla que sigue, sobre su tono lleno. */
+  --kb-ink: #10121f;
+  /* Editor Vim, texto meta y consola de código: oscuros en los dos temas, como una terminal. */
+  --vim-bg: #0f1226;
+  --vim-fg: #e3e6ff;
+  --vim-muted: #8b91c0;
+  --vim-line: #171b38;
+  --vim-sel: #3a3478;
+  --vim-bar: #0a0c1c;
+  --vim-bar-fg: #aab0dd;
+  --vim-rule: #262b52;
+  --vim-edge: #3a4070;
+  --vim-key: #181c3a;
+  --vim-key-edge: #2c3260;
+  --vim-key-down: #232852;
+  --vim-green: #3fb950;
+  --vim-blue: #58a6ff;
+  --vim-violet: #c297ff;
+  --vim-yellow: #f0b429;
+  --vim-amber: #ffd27a;
+  --vim-red: #ff8f8f;
+  /* Tinta oscura sobre los colores de arriba (el cursor y la etiqueta del modo). */
+  --vim-green-ink: #08140b;
+  --vim-blue-ink: #04121f;
+  --vim-violet-ink: #170830;
+  --vim-yellow-ink: #1a1400;
+  --vim-cur: var(--vim-yellow);
+  /* El velo detrás de un diálogo. */
+  --scrim: rgb(10 12 28 / 55%);
   color-scheme: light;
 }
 
@@ -47,6 +116,7 @@
     --surface: #151830;
     --surface-2: #1c203d;
     --border: #2a2f55;
+    --border-strong: color-mix(in srgb, var(--muted) 60%, var(--surface));
     --text: #e8eaf8;
     --muted: #9aa0c6;
     --accent: #8b6dff;
@@ -62,6 +132,10 @@
     --bad-soft: #3a1620;
     --gold: #f0b429;
     --fire: #ff8a3d;
+    --good-text: var(--good);
+    --bad-text: var(--bad);
+    --gold-text: var(--gold);
+    --fire-text: var(--fire);
     --code-bg: #0f1226;
     --tok-kw: #c4a5ff;
     --tok-type: #67e8f9;
@@ -77,11 +151,14 @@
   }
 }
 
+/* El mismo tema oscuro, forzado: data-theme lo pone desde afuera el visor de artefactos donde también se publica la
+   app. Copia exacta del bloque de arriba (CSS no junta un @media y un selector): ui/styles.test.ts lo comprueba. */
 :root[data-theme='dark'] {
   --bg: #0d0f1c;
   --surface: #151830;
   --surface-2: #1c203d;
   --border: #2a2f55;
+  --border-strong: color-mix(in srgb, var(--muted) 60%, var(--surface));
   --text: #e8eaf8;
   --muted: #9aa0c6;
   --accent: #8b6dff;
@@ -97,6 +174,10 @@
   --bad-soft: #3a1620;
   --gold: #f0b429;
   --fire: #ff8a3d;
+  --good-text: var(--good);
+  --bad-text: var(--bad);
+  --gold-text: var(--gold);
+  --fire-text: var(--fire);
   --code-bg: #0f1226;
   --tok-kw: #c4a5ff;
   --tok-type: #67e8f9;
@@ -132,7 +213,7 @@ body {
 }
 
 a {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 h1,
@@ -150,7 +231,7 @@ h1 {
 }
 
 h2 {
-  font-size: 1.3rem;
+  font-size: var(--text-xl);
 }
 
 p {
@@ -213,7 +294,7 @@ select {
 }
 
 .small {
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 .grow {
@@ -221,11 +302,20 @@ select {
   min-width: 0;
 }
 
-.eyebrow {
-  text-transform: uppercase;
+/* Rótulo en versalitas: el nombre chico de una sección (la lección, el mundo, el consejo, cada panel del editor,
+   cada grupo de la chuleta). Un solo tamaño, peso y espaciado; cada uno pone su color y sus márgenes. */
+.eyebrow,
+.world-num,
+.tip-label,
+.pane-title,
+.cheat-group h2 {
+  font-size: var(--text-xs);
+  font-weight: 800;
   letter-spacing: 0.08em;
-  font-size: 0.75rem;
-  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.eyebrow {
   color: var(--muted);
   margin: 0 0 0.35rem;
 }
@@ -240,7 +330,7 @@ select {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   /* Al cambiar de pantalla el contenido aparece en vez de saltar. Solo opacidad: un transform aquí volvería
      a la página el marco de los hijos fijos (el pie de corrección, la lección, el confeti) mientras dura. */
-  animation: fade-in 160ms ease-out;
+  animation: fade-in var(--dur-base) var(--ease-out);
 }
 
 @keyframes fade-in {
@@ -270,7 +360,7 @@ select {
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
   padding: 20px;
 }
@@ -306,7 +396,7 @@ select {
   align-items: center;
   gap: 8px;
   font-weight: 800;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   color: var(--text);
   text-decoration: none;
 }
@@ -323,10 +413,10 @@ select {
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: 28%;
   background: var(--accent-fill);
   color: var(--accent-ink);
-  font: 700 0.8rem var(--mono);
+  font: 700 var(--text-xs) var(--mono);
 }
 
 .topnav {
@@ -339,13 +429,13 @@ select {
   align-items: center;
   min-height: 40px;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   color: var(--muted);
   text-decoration: none;
   font-weight: 600;
   transition-property: color, background-color;
-  transition-duration: 120ms;
-  transition-timing-function: ease-out;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
 }
 
 .topnav a:hover,
@@ -367,11 +457,11 @@ select {
   align-items: center;
   gap: 4px;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface);
   border: 1px solid var(--border);
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--text);
   text-decoration: none;
   white-space: nowrap;
@@ -416,8 +506,7 @@ select {
 
   .topnav a {
     min-height: 44px;
-    display: inline-flex;
-    align-items: center;
+    padding: 6px 8px;
   }
 
   .chips {
@@ -427,10 +516,6 @@ select {
   .brand {
     font-size: 0;
     gap: 0;
-  }
-
-  .topnav a {
-    padding: 6px 8px;
   }
 
   .chip {
@@ -446,7 +531,7 @@ select {
   justify-content: center;
   gap: 8px;
   padding: 9px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -454,7 +539,7 @@ select {
   text-decoration: none;
   cursor: pointer;
   transition-property: transform, box-shadow, background-color, border-color, filter;
-  transition-duration: 150ms;
+  transition-duration: var(--dur-base);
   transition-timing-function: var(--ease-out);
 }
 
@@ -472,7 +557,7 @@ select {
 /* Al apretar, la respuesta es casi inmediata; al soltar vuelve con la duración normal. Va después del hover
    para ganarle mientras se aprieta. */
 .btn:active:not(:disabled) {
-  transition-duration: 60ms;
+  transition-duration: var(--dur-press);
   filter: brightness(0.95);
 }
 
@@ -487,8 +572,8 @@ select {
 
 .btn.big {
   padding: 13px 22px;
-  font-size: 1.05rem;
-  border-radius: 14px;
+  font-size: var(--text-lg);
+  border-radius: var(--radius-lg);
 }
 
 /* Los botones de color tienen un canto abajo (--ledge): al apretarlos se hunden sobre él (ver «Presión»). */
@@ -521,20 +606,20 @@ select {
 }
 
 .danger-text {
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .icon-btn {
   border: 0;
   background: transparent;
-  font-size: 1.2rem;
+  font-size: var(--text-xl);
   color: var(--muted);
   cursor: pointer;
   min-width: 44px;
   min-height: 44px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   transition-property: transform, background-color, color;
-  transition-duration: 150ms;
+  transition-duration: var(--dur-base);
   transition-timing-function: var(--ease-out);
 }
 
@@ -548,11 +633,11 @@ select {
   position: relative;
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
   cursor: pointer;
   padding: 4px 0;
-  transition: opacity 120ms ease-out;
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
 
 /* Un botón con aspecto de enlace mide 33 px de alto: el área táctil llega a 44 sin cambiar el diseño. */
@@ -571,7 +656,7 @@ select {
 .progress {
   --bar: var(--accent);
   height: 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted) 45%, transparent);
   overflow: hidden;
@@ -583,7 +668,7 @@ select {
   height: 100%;
   border-radius: inherit;
   background: var(--bar);
-  transition: width 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: width var(--dur-slow) var(--ease-out);
 }
 
 .keycap {
@@ -593,7 +678,8 @@ select {
   margin: 0 0.1em;
   border: 1px solid var(--border);
   border-bottom-width: 3px;
-  border-radius: 6px;
+  /* Una tecla mide unos 20 px de alto: con el radio de los controles parecería una píldora. */
+  border-radius: var(--radius-xs);
   background: var(--surface);
   font: 700 0.85em var(--mono);
   text-align: center;
@@ -641,7 +727,7 @@ select {
 }
 
 .stars-lg .star.on {
-  animation: star-pop 500ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  animation: star-pop var(--dur-slow) var(--ease-spring) both;
 }
 
 @keyframes star-pop {
@@ -678,7 +764,8 @@ select {
   flex: none;
   border-radius: 28%;
   background: var(--track);
-  color: color-mix(in srgb, var(--track) 22%, black);
+  /* TrackBadge pone --track-ink (blanco) en los colores de pista donde esta tinta oscura no llega a 4.5:1. */
+  color: var(--track-ink, color-mix(in srgb, var(--track) 22%, black));
   font-family: var(--mono);
   font-weight: 800;
   box-shadow: inset 0 -3px 0 rgb(0 0 0 / 18%);
@@ -689,14 +776,12 @@ select {
   display: inline-grid;
   place-items: center;
   flex: none;
-}
-
-.ring {
   width: var(--ring);
   height: var(--ring);
 }
 
-.ring svg {
+/* Solo el anillo: el ícono de adentro (.ring-label) conserva su tamaño y no gira. */
+.ring > svg {
   width: 100%;
   height: 100%;
   transform: rotate(-90deg);
@@ -711,13 +796,19 @@ select {
   fill: none;
   stroke: var(--gold);
   stroke-linecap: round;
-  transition: stroke-dashoffset 600ms ease;
+  transition: stroke-dashoffset var(--dur-slow) var(--ease-out);
 }
 
 .ring-label {
   position: absolute;
   display: grid;
   place-items: center;
+}
+
+/* El rayo del anillo de XP pesa como la llama de la racha, que va al lado. */
+.ring-label .bolt {
+  width: 30px;
+  height: 30px;
 }
 
 .bolt {
@@ -741,9 +832,9 @@ select {
 .pill {
   display: inline-block;
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-2);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -751,7 +842,7 @@ select {
 
 .pill.done {
   background: var(--good-soft);
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .banner {
@@ -760,24 +851,24 @@ select {
   justify-content: center;
   gap: 8px;
   padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   font-weight: 700;
   margin: 8px 0;
 }
 
 .banner.level-up {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .banner.streak {
   background: color-mix(in srgb, var(--fire) 15%, var(--surface));
-  color: var(--fire);
+  color: var(--fire-text);
 }
 
 .banner.goal {
   background: var(--good-soft);
-  color: var(--good);
+  color: var(--good-text);
 }
 
 /* ── Inicio ─────────────────────────────────────────────────────────────────── */
@@ -792,7 +883,7 @@ select {
 
 .hero-text p {
   max-width: 52ch;
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
 }
 
 .hero-stats {
@@ -808,7 +899,7 @@ select {
   padding: 14px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
   font-variant-numeric: tabular-nums;
 }
@@ -841,19 +932,19 @@ select {
   flex: none;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: 28%;
   background: var(--accent-fill);
   color: var(--accent-ink);
   font-weight: 800;
-  font-size: 1.2rem;
+  font-size: var(--text-xl);
   font-variant-numeric: tabular-nums;
 }
 
 .lvl-badge.big {
   width: 72px;
   height: 72px;
-  font-size: 2rem;
-  border-radius: 18px;
+  font-size: var(--text-3xl);
+  border-radius: 28%;
 }
 
 .stat .progress {
@@ -910,12 +1001,12 @@ select {
   padding: 16px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
   color: var(--text);
   text-decoration: none;
   transition-property: transform, border-color, box-shadow;
-  transition-duration: 160ms;
+  transition-duration: var(--dur-base);
   transition-timing-function: var(--ease-out);
   position: relative;
   overflow: hidden;
@@ -954,7 +1045,7 @@ select {
   align-items: center;
   gap: 8px;
   font-weight: 800;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 
 .track-card .progress {
@@ -965,7 +1056,7 @@ select {
 .dojo-card .track-badge {
   width: 44px;
   height: 44px;
-  font-size: 1.3rem;
+  font-size: var(--text-xl);
 }
 
 /* ── Mapa de la pista ───────────────────────────────────────────────────────── */
@@ -980,7 +1071,7 @@ select {
   /* 28 px de insignia: el relleno lleva el área táctil a 44 y el margen negativo deja todo donde estaba. */
   padding-block: 8px;
   margin-block: -8px 8px;
-  transition: color 120ms ease-out;
+  transition: color var(--dur-fast) var(--ease-out);
 }
 
 .crumbs a:hover,
@@ -1017,7 +1108,7 @@ select {
 
 .world-head {
   padding: 16px 18px;
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--track) 14%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--track) 35%, var(--border));
 }
@@ -1031,15 +1122,11 @@ select {
 }
 
 .world-num {
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: color-mix(in srgb, var(--track) 40%, var(--text));
 }
 
 .world-done {
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .path {
@@ -1062,12 +1149,12 @@ select {
   align-items: center;
   gap: 12px;
   padding: 6px 14px 6px 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--text);
   text-decoration: none;
   position: relative;
   max-width: 100%;
-  transition: background-color 120ms ease-out;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
 a.path-link:hover {
@@ -1084,14 +1171,14 @@ a.path-link:hover {
   height: 62px;
   border-radius: 50%;
   font-weight: 800;
-  font-size: 1.2rem;
+  font-size: var(--text-xl);
   font-variant-numeric: tabular-nums;
   background: var(--surface-2);
   color: var(--muted);
   border: 3px solid var(--border);
   box-shadow: 0 4px 0 var(--ledge);
   transition-property: transform, box-shadow;
-  transition-duration: 150ms;
+  transition-duration: var(--dur-base);
   transition-timing-function: var(--ease-out);
 }
 
@@ -1150,10 +1237,10 @@ a.path-link:hover {
   top: -10px;
   left: 0;
   padding: 1px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--text);
   color: var(--bg);
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   font-weight: 800;
 }
 
@@ -1184,7 +1271,7 @@ a.path-link:hover {
 .md h2,
 .md h3 {
   margin-top: 1.2rem;
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
 }
 
 .md ul {
@@ -1199,7 +1286,7 @@ a.path-link:hover {
   font-family: var(--mono);
   font-size: 0.9em;
   padding: 0.1em 0.35em;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: var(--code-bg);
   border: 1px solid var(--border);
 }
@@ -1207,7 +1294,7 @@ a.path-link:hover {
 .tip {
   margin: 1rem 0;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--accent-soft);
   border-left: 4px solid var(--accent);
 }
@@ -1218,10 +1305,6 @@ a.path-link:hover {
 
 .tip-label {
   display: block;
-  font-size: 0.75rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--accent-text);
 }
 
@@ -1238,10 +1321,10 @@ a.path-link:hover {
 .code-block {
   margin: 0.8rem 0;
   padding: 14px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--code-bg);
   border: 1px solid var(--border);
-  font: 0.92rem/1.6 var(--mono);
+  font: var(--text-code)/1.6 var(--mono);
   overflow-x: auto;
   tab-size: 4;
 }
@@ -1286,7 +1369,7 @@ a.path-link:hover {
   border-bottom: 2px dashed var(--accent);
   color: transparent;
   background: var(--accent-soft);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
 }
 
 /* ── Partida ────────────────────────────────────────────────────────────────── */
@@ -1307,10 +1390,10 @@ a.path-link:hover {
 }
 
 .combo {
-  font-weight: 900;
-  color: var(--fire);
+  font-weight: 800;
+  color: var(--fire-text);
   font-variant-numeric: tabular-nums;
-  animation: pop-in 240ms var(--ease-out) both;
+  animation: pop-in var(--dur-enter) var(--ease-out) both;
 }
 
 /* Un número que aparece: crece desde un poco más chico, sin girar (el giro queda para las estrellas). */
@@ -1322,22 +1405,11 @@ a.path-link:hover {
 }
 
 .exercise {
-  animation: slide-in 260ms var(--ease-out) both;
-}
-
-@keyframes slide-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  animation: rise-in var(--dur-enter) var(--ease-out) both;
 }
 
 .prompt {
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   font-weight: 700;
   margin-bottom: 14px;
 }
@@ -1345,9 +1417,9 @@ a.path-link:hover {
 .hint {
   margin-top: 12px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
-  animation: rise-in 200ms var(--ease-out);
+  animation: rise-in var(--dur-enter) var(--ease-out);
 }
 
 .options {
@@ -1362,13 +1434,13 @@ a.path-link:hover {
   width: 100%;
   padding: 12px 14px;
   text-align: left;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   border: 2px solid var(--border);
   border-bottom-width: 4px;
   background: var(--surface);
   cursor: pointer;
   transition-property: transform, border-color, background-color;
-  transition-duration: 120ms;
+  transition-duration: var(--dur-fast);
   transition-timing-function: var(--ease-out);
 }
 
@@ -1402,9 +1474,9 @@ a.path-link:hover {
   flex: none;
   width: 26px;
   height: 26px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  font: 700 0.8rem var(--mono);
+  font: 700 var(--text-xs) var(--mono);
   color: var(--muted);
 }
 
@@ -1418,21 +1490,36 @@ a.path-link:hover {
   text-wrap-style: pretty;
 }
 
+/* Los campos (respuestas, cuenta, ajustes, texto propio y código) comparten el borde: 2 px de un tono con 3:1
+   contra la superficie y el fondo, porque es lo único que dice dónde se escribe (WCAG 1.4.11). Con el foco, el
+   borde pasa al acento y crece 1 px hacia afuera: un anillo de 3 px sin mover nada. */
+.answer-input,
+.account-form input,
+.setting select,
+.typing-custom textarea,
+.codelab-editor {
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  transition-property: border-color, background-color, box-shadow;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
+}
+
+.answer-input:focus,
+.account-form input:focus,
+.setting select:focus,
+.typing-custom textarea:focus,
+.codelab-editor:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
 .answer-input {
   width: 100%;
   padding: 14px 16px;
-  border-radius: 12px;
-  border: 2px solid var(--border);
   background: var(--surface);
-  font: 1.05rem var(--mono);
-  transition-property: border-color, background-color;
-  transition-duration: 120ms;
-  transition-timing-function: ease-out;
-}
-
-.answer-input:focus {
-  outline: none;
-  border-color: var(--accent);
+  font: var(--text-lg) var(--mono);
 }
 
 .order-answer {
@@ -1440,7 +1527,7 @@ a.path-link:hover {
   margin: 0 0 12px;
   padding: 10px;
   min-height: 60px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   border: 2px dashed var(--border);
   display: flex;
   flex-direction: column;
@@ -1449,7 +1536,7 @@ a.path-link:hover {
 
 .order-empty {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   padding: 8px;
 }
 
@@ -1459,23 +1546,31 @@ a.path-link:hover {
   gap: 6px;
 }
 
+/* El botón es flex solo para alinear el texto con el ícono del veredicto. El código va entero en .code-line-text:
+   como hijo directo de un flex, los espacios entre los tramos resaltados no se dibujarían (ni con pre). */
 .code-line {
-  display: block;
+  display: flex;
+  align-items: center;
   width: 100%;
   text-align: left;
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border);
   border-bottom-width: 3px;
   background: var(--code-bg);
-  font: 0.92rem var(--mono);
-  white-space: pre;
+  font: var(--text-code) var(--mono);
   overflow-x: auto;
   cursor: pointer;
   min-height: 40px;
   transition-property: transform, border-color, background-color;
-  transition-duration: 120ms;
+  transition-duration: var(--dur-fast);
   transition-timing-function: var(--ease-out);
+}
+
+.code-line-text {
+  flex: 1;
+  min-width: 0;
+  white-space: pre;
 }
 
 .code-line:hover:not(:disabled),
@@ -1496,7 +1591,7 @@ a.path-link:hover {
 .bug {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   overflow: hidden;
   border: 1px solid var(--border);
   background: var(--code-bg);
@@ -1514,10 +1609,10 @@ a.path-link:hover {
   background: transparent;
   text-align: left;
   cursor: pointer;
-  font: 0.92rem var(--mono);
+  font: var(--text-code) var(--mono);
   transition-property: background-color, border-color;
-  transition-duration: 120ms;
-  transition-timing-function: ease-out;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
 }
 
 .bug-line code {
@@ -1571,13 +1666,13 @@ a.path-link:hover {
 .feedback.is-right {
   background: var(--good-soft);
   border-color: var(--good);
-  animation: slide-up 220ms var(--ease-out) both;
+  animation: slide-up var(--dur-enter) var(--ease-out) both;
 }
 
 .feedback.is-wrong {
   background: var(--bad-soft);
   border-color: var(--bad);
-  animation: slide-up 220ms var(--ease-out) both;
+  animation: slide-up var(--dur-enter) var(--ease-out) both;
 }
 
 @keyframes slide-up {
@@ -1604,16 +1699,16 @@ a.path-link:hover {
 
 .feedback-title {
   display: block;
-  font-size: 1.2rem;
+  font-size: var(--text-xl);
   margin-bottom: 4px;
 }
 
 .is-right .feedback-title {
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .is-wrong .feedback-title {
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .correct-answer {
@@ -1623,6 +1718,7 @@ a.path-link:hover {
 .correct-answer .code-block {
   margin: 4px 0 8px;
   background: var(--surface);
+  border-style: dashed;
 }
 
 .explain {
@@ -1648,7 +1744,7 @@ a.path-link:hover {
   max-width: 520px;
   text-align: center;
   padding: 32px 24px;
-  animation: rise-in 280ms var(--ease-out);
+  animation: rise-in var(--dur-emph) var(--ease-out);
 }
 
 .xp-gain {
@@ -1656,9 +1752,9 @@ a.path-link:hover {
   justify-content: center;
   align-items: center;
   gap: 4px;
-  font-size: 1.4rem;
-  font-weight: 900;
-  color: var(--gold);
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  color: var(--gold-text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1686,6 +1782,12 @@ a.path-link:hover {
 .new-achievements {
   margin-top: 14px;
   text-align: left;
+}
+
+/* El espacio entre logros va aquí, en la lista del resultado: en la grilla del perfil ya lo pone el gap, y un
+   margen de más dejaba las filas más separadas que las columnas. */
+.new-achievements .achievement + .achievement {
+  margin-top: 6px;
 }
 
 .confetti {
@@ -1718,18 +1820,12 @@ a.path-link:hover {
 /* ── Editor Vim ─────────────────────────────────────────────────────────────── */
 
 .vim {
-  --vim-bg: #0f1226;
-  --vim-fg: #e3e6ff;
-  --vim-muted: #8088b8;
-  --vim-cur: #f0b429;
-  --vim-sel: #3a3478;
-  --vim-line: #171b38;
   border-radius: 12px;
   overflow: hidden;
   border: 2px solid var(--border);
   background: var(--vim-bg);
   color: var(--vim-fg);
-  transition: border-color 120ms ease;
+  transition: border-color var(--dur-fast) var(--ease-out);
 }
 
 .vim.is-focused {
@@ -1793,7 +1889,7 @@ a.path-link:hover {
 
 .ch.cur {
   background: var(--vim-cur);
-  color: #1a1400;
+  color: var(--vim-yellow-ink);
   border-radius: 2px;
 }
 
@@ -1819,11 +1915,11 @@ a.path-link:hover {
 
 .ch.sel.cur {
   background: var(--vim-cur);
-  color: #1a1400;
+  color: var(--vim-yellow-ink);
 }
 
 .ch.goal {
-  outline: 2px dashed #3fb950;
+  outline: 2px dashed var(--vim-green);
   outline-offset: -1px;
   border-radius: 2px;
 }
@@ -1832,19 +1928,10 @@ a.path-link:hover {
   outline-style: solid;
 }
 
-.vim-hint {
-  position: absolute;
-  right: 10px;
-  bottom: 6px;
-  font: 0.75rem var(--font);
-  color: var(--vim-muted);
-  pointer-events: none;
-}
-
 .vim-cmdline {
   padding: 4px 10px;
   font: 0.95rem var(--mono);
-  border-top: 1px solid #262b52;
+  border-top: 1px solid var(--vim-rule);
 }
 
 .cmd-cursor {
@@ -1861,10 +1948,10 @@ a.path-link:hover {
   align-items: center;
   gap: 10px;
   padding: 5px 10px;
-  background: #0a0c1c;
+  background: var(--vim-bar);
   font: 0.8rem var(--mono);
-  color: #aab0dd;
-  border-top: 1px solid #262b52;
+  color: var(--vim-bar-fg);
+  border-top: 1px solid var(--vim-rule);
   min-height: 30px;
 }
 
@@ -1872,28 +1959,28 @@ a.path-link:hover {
   padding: 1px 8px;
   border-radius: 4px;
   font-weight: 800;
-  background: #3fb950;
-  color: #08140b;
+  background: var(--vim-green);
+  color: var(--vim-green-ink);
 }
 
 .vim-mode.m-insert {
-  background: #58a6ff;
-  color: #04121f;
+  background: var(--vim-blue);
+  color: var(--vim-blue-ink);
 }
 
 .vim-mode.m-visual,
 .vim-mode.m-visual-line {
-  background: #c297ff;
-  color: #170830;
+  background: var(--vim-violet);
+  color: var(--vim-violet-ink);
 }
 
 .vim-mode.m-cmdline {
-  background: #f0b429;
-  color: #1f1500;
+  background: var(--vim-yellow);
+  color: var(--vim-yellow-ink);
 }
 
 .vim-rec {
-  color: #ff6b6b;
+  color: var(--vim-red);
   font-weight: 700;
 }
 
@@ -1903,22 +1990,22 @@ a.path-link:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #ffd27a;
+  color: var(--vim-amber);
 }
 
 .vim-showcmd {
-  color: #e3e6ff;
+  color: var(--vim-fg);
 }
 
 .vim-keys {
   font-weight: 800;
-  color: #e3e6ff;
+  color: var(--vim-fg);
   white-space: nowrap;
 }
 
 .vim-par {
   font-weight: 400;
-  color: #8b91c0;
+  color: var(--vim-muted);
 }
 
 .vim-touch {
@@ -1926,8 +2013,8 @@ a.path-link:hover {
   flex-wrap: wrap;
   gap: 4px;
   padding: 6px;
-  background: #0a0c1c;
-  border-top: 1px solid #262b52;
+  background: var(--vim-bar);
+  border-top: 1px solid var(--vim-rule);
 }
 
 @media (pointer: coarse) {
@@ -1942,17 +2029,17 @@ a.path-link:hover {
   min-height: 44px;
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1px solid #2c3260;
-  background: #181c3a;
-  color: #e3e6ff;
+  border: 1px solid var(--vim-key-edge);
+  background: var(--vim-key);
+  color: var(--vim-fg);
   font: 700 0.85rem var(--mono);
   -webkit-tap-highlight-color: transparent;
 }
 
 /* Solo color al tocar: la geometría del teclado táctil del editor no se mueve. */
 .touch-key:active {
-  background: #232852;
-  border-color: #3a4070;
+  background: var(--vim-key-down);
+  border-color: var(--vim-edge);
 }
 
 .vim-panes {
@@ -1984,10 +2071,6 @@ a.path-link:hover {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--muted);
   margin-bottom: 6px;
 }
@@ -1996,9 +2079,9 @@ a.path-link:hover {
   margin: 0;
   padding: 10px 0;
   border-radius: 12px;
-  border: 2px dashed #3a4070;
-  background: #0f1226;
-  color: #e3e6ff;
+  border: 2px dashed var(--vim-edge);
+  background: var(--vim-bg);
+  color: var(--vim-fg);
   font: 0.95rem/1.55 var(--mono);
   overflow-x: auto;
 }
@@ -2018,7 +2101,7 @@ a.path-link:hover {
 }
 
 .vim-target .vim-num {
-  color: #8088b8;
+  color: var(--vim-muted);
 }
 
 .goal-note,
@@ -2027,16 +2110,21 @@ a.path-link:hover {
   align-items: center;
   gap: 8px;
   margin: 10px 0 0;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
 .goal-swatch {
   display: inline-block;
-  width: 14px;
-  height: 18px;
-  outline: 2px dashed #3fb950;
+  width: 16px;
+  height: 20px;
+  /* La casilla meta tal como se ve en el editor: borde verde sobre su fondo oscuro (sobre el fondo claro de la
+     página, el verde no llegaba a 3:1). */
+  background: var(--vim-bg);
+  outline: 2px dashed var(--vim-green);
+  outline-offset: -4px;
   border-radius: 2px;
+  vertical-align: -4px;
 }
 
 .vim-actions {
@@ -2048,13 +2136,13 @@ a.path-link:hover {
 .solution-box {
   margin-top: 10px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  animation: rise-in 200ms var(--ease-out);
+  animation: rise-in var(--dur-enter) var(--ease-out);
 }
 
 /* ── Dojo ───────────────────────────────────────────────────────────────────── */
@@ -2087,9 +2175,6 @@ a.path-link:hover {
 }
 
 .cheat-group h2 {
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--muted);
   margin: 0 0 6px;
 }
@@ -2105,7 +2190,7 @@ a.path-link:hover {
   grid-template-columns: 9.5rem 1fr;
   gap: 8px;
   align-items: baseline;
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
 }
 
 .cheat-row dd {
@@ -2148,7 +2233,7 @@ a.path-link:hover {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 1.4rem;
+  font-size: var(--text-2xl);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2163,10 +2248,9 @@ a.path-link:hover {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--surface);
-  margin-bottom: 6px;
 }
 
 .achievement.locked {
@@ -2183,11 +2267,11 @@ a.path-link:hover {
 
 /* Un logro nuevo entra como una tarjeta: sube y se aclara. Girar y crecer desde cero es para las estrellas. */
 .achievement.pop {
-  animation: rise-in 320ms var(--ease-out) both;
+  animation: rise-in var(--dur-emph) var(--ease-out) both;
 }
 
 .ach-icon {
-  font-size: 1.6rem;
+  font-size: var(--text-2xl);
   flex: none;
 }
 
@@ -2204,10 +2288,10 @@ a.path-link:hover {
   align-items: center;
   gap: 12px;
   padding: 8px;
-  border-radius: 6px;
+  border-radius: calc(var(--radius-lg) - 8px);
   color: var(--text);
   text-decoration: none;
-  transition: background-color 120ms ease-out;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
 .track-row:hover,
@@ -2241,8 +2325,6 @@ a.path-link:hover {
 
 .setting select {
   padding: 8px 10px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
   background: var(--surface);
 }
 
@@ -2277,11 +2359,11 @@ a.path-link:hover {
   gap: 10px;
   margin: 0 0 16px;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--bad);
   background: var(--bad-soft);
   font-weight: 600;
-  animation: rise-in 180ms var(--ease-out);
+  animation: rise-in var(--dur-enter) var(--ease-out);
 }
 
 .confirm-actions {
@@ -2306,7 +2388,7 @@ body::before {
 }
 
 .account h2 {
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
 }
 
 .account-form {
@@ -2318,14 +2400,12 @@ body::before {
 
 .account-form label {
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   margin-top: 4px;
 }
 
 .account-form input {
   padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
   background: var(--surface);
 }
 
@@ -2339,11 +2419,11 @@ body::before {
 .form-errors {
   margin: 4px 0 0;
   padding: 8px 12px 8px 28px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--bad-soft);
-  color: var(--bad);
-  font-size: 0.9rem;
-  animation: rise-in 180ms var(--ease-out);
+  color: var(--bad-text);
+  font-size: var(--text-sm);
+  animation: rise-in var(--dur-enter) var(--ease-out);
 }
 
 .sync {
@@ -2353,18 +2433,18 @@ body::before {
 
 .sync-saved,
 .sync-idle {
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .sync-error {
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .tabs {
   display: inline-flex;
   gap: 4px;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
   margin-bottom: 14px;
 }
@@ -2373,14 +2453,14 @@ body::before {
 .tab {
   min-height: 40px;
   border: 0;
-  border-radius: 8px;
+  border-radius: calc(var(--radius-md) - 4px);
   padding: 7px 14px;
   background: transparent;
   font-weight: 700;
   color: var(--muted);
   cursor: pointer;
   transition-property: transform, color, background-color, box-shadow;
-  transition-duration: 150ms;
+  transition-duration: var(--dur-base);
   transition-timing-function: var(--ease-out);
 }
 
@@ -2418,7 +2498,7 @@ body::before {
   gap: 10px;
   padding: 10px 12px;
   /* Concéntrico con la tabla: 14 px de la tarjeta menos 6 px de relleno. */
-  border-radius: 8px;
+  border-radius: calc(var(--radius-lg) - 6px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2483,15 +2563,6 @@ body::before {
 
 /* ── Mecanografía ───────────────────────────────────────────────────────────── */
 
-:root {
-  --f-pinky: #a78bfa;
-  --f-ring: #60a5fa;
-  --f-middle: #34d399;
-  --f-index-l: #fb923c;
-  --f-index-r: #fbbf24;
-  --f-thumb: #94a3b8;
-}
-
 .typing-stats {
   display: flex;
   flex-wrap: wrap;
@@ -2502,27 +2573,27 @@ body::before {
 }
 
 .typing-stats strong {
-  font-size: 1.3rem;
+  font-size: var(--text-xl);
 }
 
 .typing-stats .ok strong {
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .typing-stats .low strong {
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .typing-text {
   position: relative;
   padding: 18px 20px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   border: 2px solid var(--border);
   background: var(--code-bg);
   font: 1.35rem/1.9 var(--mono);
   overflow-wrap: anywhere;
   cursor: text;
-  transition: border-color 120ms ease-out;
+  transition: border-color var(--dur-fast) var(--ease-out);
 }
 
 .typing.is-focused .typing-text {
@@ -2547,11 +2618,11 @@ body::before {
 
 .tc {
   white-space: pre;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
 }
 
 .tc.done {
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .tc.todo {
@@ -2566,9 +2637,9 @@ body::before {
 .tc.cur.err {
   background: var(--bad-soft);
   box-shadow: inset 0 -3px 0 var(--bad);
-  color: var(--bad);
+  color: var(--bad-text);
   text-decoration: underline wavy var(--bad);
-  animation: shake 180ms ease;
+  animation: shake var(--dur-base) var(--ease-out);
 }
 
 .tc.nl {
@@ -2589,7 +2660,7 @@ body::before {
   position: absolute;
   right: 12px;
   bottom: 6px;
-  font: 0.75rem var(--font);
+  font: var(--text-xs) var(--font);
   color: var(--muted);
   pointer-events: none;
 }
@@ -2597,7 +2668,7 @@ body::before {
 .typing-progress {
   height: 4px;
   margin: 8px 2px 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-2);
   overflow: hidden;
 }
@@ -2608,7 +2679,7 @@ body::before {
   background: var(--accent);
   /* Escala en vez de ancho: avanza en cada tecla y así no obliga a recalcular el diseño de la página. */
   transform-origin: left;
-  transition: transform 120ms linear;
+  transition: transform var(--dur-fast) linear;
 }
 
 .keyboard {
@@ -2686,14 +2757,14 @@ body::before {
 .kb-key.on {
   background: var(--tone);
   border-color: color-mix(in srgb, var(--tone) 60%, black);
-  color: #10121f;
+  color: var(--kb-ink);
   transform: translateY(-1px);
   outline: 3px solid var(--accent);
   outline-offset: 1px;
 }
 
 .kb-key.on .kb-shift {
-  color: #10121f;
+  color: var(--kb-ink);
 }
 
 .kb-hint {
@@ -2730,24 +2801,19 @@ body::before {
 .verdict-icon {
   margin-left: auto;
   padding-left: 8px;
-  font-weight: 900;
+  font-weight: 800;
 }
 
 .option.right .verdict-icon,
 .bug-line.right .verdict-icon,
 .code-line.right .verdict-icon {
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .option.wrong .verdict-icon,
 .bug-line.wrong .verdict-icon,
 .code-line.wrong .verdict-icon {
-  color: var(--bad);
-}
-
-.code-line {
-  display: flex;
-  align-items: center;
+  color: var(--bad-text);
 }
 
 .answer-input.wrong {
@@ -2760,8 +2826,12 @@ body::before {
   background: var(--good-soft);
 }
 
-.correct-answer .code-block {
-  border-style: dashed;
+/* Va antes del @media que la muestra: con la misma especificidad, gana la regla que viene después. */
+.typing-coarse-note {
+  display: none;
+  margin: 8px 0 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
 }
 
 /* En pantallas táctiles no hay teclado físico: fuera los atajos de teclado y el teclado dibujado. */
@@ -2780,17 +2850,10 @@ body::before {
   }
 }
 
-.typing-coarse-note {
-  display: none;
-  margin: 8px 0 0;
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-
 .allowed-note.flash {
-  color: var(--bad);
+  color: var(--bad-text);
   font-weight: 700;
-  animation: shake 220ms ease;
+  animation: shake var(--dur-enter) var(--ease-out);
 }
 
 .result-chips {
@@ -2804,17 +2867,13 @@ body::before {
 .result-chips .banner {
   margin: 0;
   padding: 6px 12px;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .stars-why {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.home .chips {
-  display: none;
+  font-size: var(--text-sm);
 }
 
 .option-text.is-code {
@@ -2832,7 +2891,7 @@ body::before {
 .small-btn {
   min-height: 40px;
   padding: 6px 10px;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 .lesson-drawer {
@@ -2842,8 +2901,8 @@ body::before {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgb(10 12 28 / 55%);
-  animation: fade-in 160ms ease-out;
+  background: var(--scrim);
+  animation: fade-in var(--dur-base) var(--ease-out);
 }
 
 /* Un diálogo flota sobre todo: la sombra de las tarjetas no alcanza para despegarlo del velo. */
@@ -2852,12 +2911,12 @@ body::before {
   max-height: 85vh;
   overflow-y: auto;
   box-shadow: var(--shadow-lg);
-  animation: rise-in 220ms var(--ease-out);
+  animation: rise-in var(--dur-enter) var(--ease-out);
 }
 
 .session-tag {
   margin: -6px 0 12px;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 
@@ -2874,15 +2933,15 @@ body::before {
   min-width: 1.5em;
   margin-left: 6px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent-fill);
   color: var(--accent-ink);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
 
 .practice-card h2 {
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
 }
 
 .practice-tracks {
@@ -2918,10 +2977,8 @@ body::before {
   flex: 1;
   min-width: 0;
   padding: 10px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
   background: var(--surface);
-  font: 0.95rem var(--mono);
+  font: var(--text-code) var(--mono);
 }
 
 .codelab {
@@ -2933,19 +2990,11 @@ body::before {
 .codelab-editor {
   min-height: 220px;
   padding: 14px;
-  border-radius: 12px;
-  border: 2px solid var(--border);
   background: var(--code-bg);
   color: var(--text);
-  font: 0.92rem/1.6 var(--mono);
+  font: var(--text-code)/1.6 var(--mono);
   tab-size: 2;
   resize: vertical;
-  transition: border-color 120ms ease-out;
-}
-
-.codelab-editor:focus {
-  outline: none;
-  border-color: var(--accent);
 }
 
 .codelab-actions {
@@ -2959,24 +3008,24 @@ body::before {
   min-height: 90px;
   margin: 0;
   padding: 12px 14px;
-  border-radius: 12px;
-  background: #0f1226;
-  color: #e3e6ff;
-  font: 0.9rem/1.5 var(--mono);
+  border-radius: var(--radius-md);
+  background: var(--vim-bg);
+  color: var(--vim-fg);
+  font: var(--text-code)/1.5 var(--mono);
   overflow-x: auto;
   white-space: pre-wrap;
 }
 
 .codelab-out .muted {
-  color: #8088b8;
+  color: var(--vim-muted);
 }
 
 .out-error {
-  color: #ff8f8f;
+  color: var(--vim-red);
 }
 
 .out-info {
-  color: #ffd27a;
+  color: var(--vim-amber);
 }
 
 .hero-actions {
@@ -2991,9 +3040,9 @@ body::before {
   display: inline-block;
   margin-top: 8px;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   color: var(--accent-text);
-  transition: opacity 120ms ease-out;
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
 
 /* Una línea de enlace mide 22 px: el área táctil llega a 40 dentro del relleno de la cabecera del mundo. */
@@ -3012,7 +3061,7 @@ body::before {
 }
 
 .welcome h2 {
-  font-size: 1.2rem;
+  font-size: var(--text-xl);
 }
 
 /* Casillas con la insignia arriba y el nombre debajo: al lado de la insignia, «Mecanografía» (109 px) necesitaba
@@ -3031,13 +3080,13 @@ body::before {
   text-align: center;
   gap: 6px;
   padding: 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   border: 2px solid var(--border);
   background: var(--surface);
   font-weight: 700;
   cursor: pointer;
   transition-property: transform, border-color;
-  transition-duration: 150ms;
+  transition-duration: var(--dur-base);
   transition-timing-function: var(--ease-out);
 }
 
@@ -3055,7 +3104,7 @@ body::before {
 
 .welcome-tracks,
 .welcome-next {
-  animation: rise-in 200ms var(--ease-out);
+  animation: rise-in var(--dur-enter) var(--ease-out);
 }
 
 .welcome-next {

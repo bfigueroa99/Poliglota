@@ -72,7 +72,7 @@ function fail(status: number, data: unknown): ApiResult<never> {
     fieldErrors = d.errors;
     errors.push(...Object.values(d.errors).flat());
   }
-  if (errors.length === 0) errors.push(`El servidor respondió ${status}.`);
+  if (errors.length === 0) errors.push(`El servidor tuvo un problema (código ${status}). Prueba de nuevo en un rato.`);
   return { ok: false, offline: false, status, errors, fieldErrors };
 }
 

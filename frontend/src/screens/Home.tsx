@@ -38,12 +38,15 @@ export function Home() {
             )}
             {resume && lastTrack && !welcome && (
               <a className={`btn big ${due > 0 ? 'ghost' : 'primary'}`} href={hrefFor({ name: 'level', trackId: lastTrack.id, levelId: resume.id })}>
-                Continuar: {resume.title}
+                {/* Con comillas: los títulos de los jefes ya llevan dos puntos («Jefe: el primer día»). */}
+                Continuar con «{resume.title}»
               </a>
             )}
           </div>
           {protectors > 0 && (
-            <p className="muted small">Tienes {plural(protectors, 'protector', 'protectores')} de racha: cubren un día sin jugar.</p>
+            <p className="muted small">
+              Tienes {plural(protectors, 'protector', 'protectores')} de racha: {protectors === 1 ? 'cubre' : 'cada uno cubre'} un día sin jugar.
+            </p>
           )}
         </div>
         <div className="hero-stats">
@@ -81,7 +84,7 @@ export function Home() {
               <span className="track-card-body">
                 <span className="track-card-title">
                   {t.name}
-                  {finished ? <span className="pill done">Completa</span> : started ? <span className="pill">{Math.round((s.done / s.total) * 100)}%</span> : null}
+                  {finished ? <span className="pill done">Terminada</span> : started ? <span className="pill">{Math.round((s.done / s.total) * 100)} %</span> : null}
                 </span>
                 <span className="muted small">{t.tagline}</span>
                 <ProgressBar value={s.done} max={s.total} color={t.color} label={`Avance en ${t.name}`} />
@@ -93,7 +96,7 @@ export function Home() {
           );
         })}
         <a className="track-card dojo-card" href={hrefFor({ name: 'dojo' })}>
-          <span className="track-badge" style={{ '--track': '#7c5cff' } as CSSProperties} aria-hidden>⌨</span>
+          <span className="track-badge" style={{ '--track': 'var(--accent)' } as CSSProperties} aria-hidden>⌨</span>
           <span className="track-card-body">
             <span className="track-card-title">Práctica</span>
             <span className="muted small">El repaso del día, práctica por pista, Vim y mecanografía libres, y JavaScript que corre de verdad.</span>
@@ -143,10 +146,12 @@ function Welcome() {
                 aria-pressed={progress.dailyGoal === g}
                 onClick={() => setProgress((p) => ({ ...p, dailyGoal: g }))}
               >
-                {g === 20 ? 'Un rato · 20 XP' : g === 50 ? 'Normal · 50 XP' : 'Mucho · 100 XP'}
+                {/* Los mismos nombres que en Ajustes, en el perfil. */}
+                {g === 20 ? 'Relajada · 20 XP' : g === 50 ? 'Normal · 50 XP' : 'Seria · 100 XP'}
               </button>
             ))}
           </div>
+          <p className="muted small">Un nivel nuevo da unos 50 a 100 XP. Puedes cambiar la meta en tu perfil.</p>
           <div className="hero-actions">
             <button className="btn primary big" type="button" onClick={() => done(hrefFor({ name: 'level', trackId: track.id, levelId: track.worlds[0].levels[0].id }))}>
               Empezar desde cero

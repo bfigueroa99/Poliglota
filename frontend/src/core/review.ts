@@ -1,5 +1,5 @@
-// El repaso espaciado: lo que costó (un error, una pista, ver la solución, pasarse del par) vuelve días
-// después, con intervalos que crecen mientras se acierte (cajas de Leitner). Puro y con tests.
+// El repaso espaciado: lo que costó (un error, pedir ayuda, ver la solución, pasarse del par) vuelve al día
+// siguiente, con intervalos que crecen mientras se acierte (cajas de Leitner). Puro y con tests.
 
 import type { Exercise, Track } from './types';
 

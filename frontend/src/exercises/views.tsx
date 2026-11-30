@@ -168,7 +168,7 @@ export function OrderView({ ex, value, onChange, revealed, syntax, seed }: ViewP
   return (
     <div className="order">
       <ol className="order-answer" aria-label="Tu orden">
-        {value.picked.length === 0 && <li className="order-empty">Toca las líneas en el orden correcto</li>}
+        {value.picked.length === 0 && <li className="order-empty">Elige las líneas en el orden correcto</li>}
         {value.picked.map((idx, pos) => (
           <li key={idx}>
             <button
@@ -178,14 +178,14 @@ export function OrderView({ ex, value, onChange, revealed, syntax, seed }: ViewP
               onClick={() => onChange({ kind: 'order', picked: value.picked.filter((x) => x !== idx) })}
               aria-label={revealed ? undefined : `Quitar: ${ex.lines[idx].trim()}`}
             >
-              <Highlighted code={ex.lines[idx]} syntax={syntax} />
+              <span className="code-line-text"><Highlighted code={ex.lines[idx]} syntax={syntax} /></span>
               {revealed && <Verdict state={idx === pos ? 'right' : 'wrong'} />}
             </button>
           </li>
         ))}
       </ol>
       {remaining.length > 0 && (
-        <div className="order-pool" aria-label="Líneas por ubicar">
+        <div className="order-pool" role="group" aria-label="Líneas por ubicar">
           {remaining.map((idx) => (
             <button
               key={idx}
@@ -194,7 +194,7 @@ export function OrderView({ ex, value, onChange, revealed, syntax, seed }: ViewP
               disabled={revealed}
               onClick={() => onChange({ kind: 'order', picked: [...value.picked, idx] })}
             >
-              <Highlighted code={ex.lines[idx]} syntax={syntax} />
+              <span className="code-line-text"><Highlighted code={ex.lines[idx]} syntax={syntax} /></span>
             </button>
           ))}
         </div>

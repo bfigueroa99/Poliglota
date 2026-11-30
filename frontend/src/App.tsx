@@ -7,7 +7,8 @@ import { Profile } from './screens/Profile';
 import { Ranking } from './screens/Ranking';
 import { PlacementSession, PracticeSession, ReviewSession } from './screens/Sessions';
 import { TrackMap } from './screens/TrackMap';
-import { hrefFor, useGame, useRoute } from './state';
+import type { TrackSummary } from './core/types';
+import { hrefFor, useGame, useRoute, type Route } from './state';
 import { Bolt, Flame } from './ui/common';
 
 const TITLES: Record<string, string> = {
@@ -22,14 +23,35 @@ const TITLES: Record<string, string> = {
   placement: 'Prueba',
 };
 
+/** El nombre de la pantalla para la pestaña: el de la pista o el nivel cuando se conoce, si no el genérico. */
+function screenTitle(route: Route, tracks: TrackSummary[]): string {
+  const generic = TITLES[route.name] ?? 'Inicio';
+  if (!('trackId' in route)) return generic;
+  const track = tracks.find((t) => t.id === route.trackId);
+  if (!track) return generic;
+  if (route.name === 'level') {
+    const level = track.worlds.flatMap((w) => w.levels).find((l) => l.id === route.levelId);
+    return level ? `${level.title} · ${track.name}` : track.name;
+  }
+  if (route.name === 'practice') return `Práctica de ${track.name}`;
+  if (route.name === 'placement') return `Prueba · ${track.name}`;
+  return track.name;
+}
+
 export function App() {
   const route = useRoute();
+  const { tracks } = useGame();
   const playing = route.name === 'level' || route.name === 'review' || route.name === 'practice' || route.name === 'placement';
 
-  // Al cambiar de pantalla: el título de la pestaña la nombra y el foco va a su encabezado, para que un lector
-  // de pantalla anuncie dónde se está (si no, el foco queda perdido en el <body>).
+  // El título de la pestaña nombra la pantalla. Va aparte del foco: cuando llega el índice de pistas del servidor
+  // el título se actualiza, pero el foco no debe volver a saltar al encabezado.
   useEffect(() => {
-    document.title = `${TITLES[route.name] ?? 'Inicio'} · Políglota`;
+    document.title = `${screenTitle(route, tracks)} · Políglota`;
+  }, [route, tracks]);
+
+  // Al cambiar de pantalla, el foco va a su encabezado, para que un lector de pantalla anuncie dónde se está (si
+  // no, el foco queda perdido en el <body>).
+  useEffect(() => {
     const id = window.requestAnimationFrame(() => {
       const h1 = document.querySelector<HTMLElement>('main h1');
       if (h1 && route.name !== 'home') {

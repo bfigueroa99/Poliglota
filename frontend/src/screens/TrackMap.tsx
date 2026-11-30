@@ -1,7 +1,7 @@
 // El mapa de una pista: sus mundos y, en cada uno, el camino de niveles con su estado y sus estrellas.
 
 import type { CSSProperties } from 'react';
-import { allLevels, isCompleted, isUnlocked, levelKey, nextLevel, trackStats } from '../core/game';
+import { allLevels, isCompleted, isUnlocked, levelKey, nextLevel, PLACEMENT_MAX_MISTAKES, trackStats } from '../core/game';
 import { Inline } from '../ui/Markdown';
 import { plural } from '../ui/plural';
 import { hrefFor, useGame, useTrack } from '../state';
@@ -45,11 +45,12 @@ export function TrackMap({ trackId }: { trackId: string }) {
           <section key={world.id} className="world">
             <div className="world-head">
               <span className="world-num">Mundo {wi + 1}</span>
-              <h2>{world.title} {worldDone && <span className="world-done" title="Mundo completo">✓</span>}</h2>
+              <h2>{world.title} {worldDone && <span className="world-done" title="Mundo terminado"><span aria-hidden="true">✓</span><span className="sr-only"> (terminado)</span></span>}</h2>
               <p className="muted"><Inline text={world.description} /></p>
               {!worldDone && (
                 <a className="placement-link" href={hrefFor({ name: 'placement', trackId: track.id, worldIndex: wi })}>
-                  ¿Ya sabes esto? Pasa la prueba del jefe y salta {wi === 0 ? 'este mundo' : `hasta este mundo`}
+                  {/* Aprobar da por sabido este mundo y los anteriores (applyPlacement); la regla se dice antes de empezar. */}
+                  ¿Ya sabes esto? Haz la prueba (el jefe, con {plural(PLACEMENT_MAX_MISTAKES, 'error', 'errores')} como máximo) y salta {wi === 0 ? 'este mundo' : 'este mundo y los anteriores'}
                 </a>
               )}
             </div>
@@ -63,7 +64,7 @@ export function TrackMap({ trackId }: { trackId: string }) {
                 // Un zigzag suave: cada nodo se corre a un lado según su posición en la pista.
                 const offset = Math.round(Math.sin(i * 1.1) * 28);
                 const state = done ? 'done' : isCurrent ? 'current' : open ? 'open' : 'locked';
-                const stateText = done ? 'completado' : isCurrent ? 'siguiente' : open ? 'abierto' : 'bloqueado';
+                const stateText = done ? 'terminado' : isCurrent ? 'siguiente' : open ? 'abierto' : 'bloqueado';
                 const previous = i > 0 ? allLevelsList[i - 1] : undefined;
                 const body = (
                   <>
@@ -72,7 +73,7 @@ export function TrackMap({ trackId }: { trackId: string }) {
                     </span>
                     <span className="node-label">
                       <span className="node-title">{level.title}<span className="sr-only"> ({stateText})</span></span>
-                      {rec ? <Stars count={rec.stars} size="sm" /> : <span className="muted small">{level.boss ? 'Jefe' : plural(level.exerciseCount, 'ejercicio')}</span>}
+                      {rec ? <Stars count={rec.stars} size="sm" /> : <span className="muted small">{level.boss ? `Jefe · ${plural(level.exerciseCount, 'ejercicio')}` : plural(level.exerciseCount, 'ejercicio')}</span>}
                     </span>
                   </>
                 );

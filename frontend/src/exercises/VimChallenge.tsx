@@ -4,6 +4,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { VimExercise } from '../core/types';
 import { KeySequence } from '../ui/common';
+import { plural } from '../ui/plural';
 import type { Vim } from '../vim/engine';
 import { keyAllowed, vimGoalReached } from '../vim/goal';
 import { parseKeys } from '../vim/keys';
@@ -22,6 +23,14 @@ interface Props {
   /** Lo que cuesta ver la solución, para decirlo en el botón (sin vidas, no cuesta nada). */
   giveUpCost?: string;
   showSolution: boolean;
+}
+
+/** El veredicto de un reto resuelto, contra su par: lo dicen el nivel y la práctica libre con las mismas palabras. */
+export function vimVerdict(keys: number, ex: VimExercise, gaveUp: boolean): string {
+  if (gaveUp) return `Resuelto tras ver la solución (${plural(keys, 'tecla')})`;
+  if (keys < ex.par) return `¡Bajo par! ${plural(keys, 'tecla')} (par ${ex.par}) ⛳`;
+  if (keys === ex.par) return `¡En el par! ${plural(keys, 'tecla')}`;
+  return `Resuelto en ${plural(keys, 'tecla')}; el par es ${ex.par}: ¿ves un camino más corto?`;
 }
 
 export function VimChallenge({ ex, locked, onSolved, onGiveUp, giveUpCost, showSolution }: Props) {

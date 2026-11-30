@@ -3,11 +3,11 @@
 // vidas). Lo que cambia entre modos está en `PlaySpec`; las reglas, en src/core.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { applyOutcome, applyPlacement, applySession, playerLevel, type AppliedResult } from '../core/game';
+import { applyOutcome, applyPlacement, applySession, PLACEMENT_MAX_MISTAKES, playerLevel, type AppliedResult } from '../core/game';
 import type { Exercise, SyntaxId, TrackLike } from '../core/types';
 import { DEFAULT_MIN_ACCURACY, typingVerdict, type TypingStats } from '../core/typing';
 import { TypingChallenge } from '../exercises/TypingChallenge';
-import { VimChallenge, type VimSolved } from '../exercises/VimChallenge';
+import { VimChallenge, vimVerdict, type VimSolved } from '../exercises/VimChallenge';
 import {
   BugView,
   ChoiceView,
@@ -19,7 +19,7 @@ import {
   isAnswered,
   type AnswerValue,
 } from '../exercises/views';
-import { useGame } from '../state';
+import { hrefFor, useGame } from '../state';
 import { CodeBlock } from '../ui/Code';
 import { Bolt, Confetti, Flame, Hearts, ProgressBar, Stars, TrackBadge } from '../ui/common';
 import { Inline, Markdown } from '../ui/Markdown';
@@ -78,6 +78,14 @@ const KIND_LABEL: Record<Exercise['kind'], string> = {
   typing: 'Mecanografía',
 };
 
+/** Salir a medias: el nombre del botón (y de la pregunta) y qué se pierde, según la sesión. */
+const LEAVE: Record<PlaySpec['mode'], { label: string; what: string }> = {
+  level: { label: 'Salir del nivel', what: 'partida' },
+  review: { label: 'Salir del repaso', what: 'sesión' },
+  practice: { label: 'Salir de la práctica', what: 'ronda' },
+  placement: { label: 'Salir de la prueba', what: 'partida' },
+};
+
 export function Player({ spec }: { spec: PlaySpec }) {
   const { progress, setProgress, tracks } = useGame();
   const items = spec.items;
@@ -93,6 +101,9 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const [mistakes, setMistakes] = useState(0);
   const [overPar, setOverPar] = useState(0);
   const [underPar, setUnderPar] = useState(0);
+  // De los de `overPar`, cuántos son textos de mecanografía que no llegaron a la meta: el resultado los nombra
+  // aparte de los retos de Vim sobre el par.
+  const [belowGoal, setBelowGoal] = useState(0);
   const [combo, setCombo] = useState(0);
   const [maxCombo, setMaxCombo] = useState(0);
   const [result, setResult] = useState<(AppliedResult & { passed?: boolean }) | null>(null);
@@ -188,7 +199,10 @@ export function Player({ spec }: { spec: PlaySpec }) {
       noteResult(turn.index, verdict !== 'over' && !turn.hint, true);
       setTurn((t) => ({ ...t, revealed: true, correct: true, typing: stats }));
       setSolved((s) => s + 1);
-      if (verdict === 'over') setOverPar((n) => n + 1);
+      if (verdict === 'over') {
+        setOverPar((n) => n + 1);
+        setBelowGoal((n) => n + 1);
+      }
       if (verdict === 'under') setUnderPar((n) => n + 1);
       gainCombo();
     },
@@ -231,7 +245,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
         now,
       );
     } else if (spec.mode === 'placement' && spec.placement) {
-      // Los que costaron (un error, una pista, ver la solución) van al repaso para mañana, como en un nivel.
+      // Los que costaron (un error, pedir ayuda, ver la solución) van al repaso para mañana, como en un nivel.
       r = applyPlacement(progress, spec.placement.track, spec.placement.worldIndex, mistakes, items.map((it) => it.key), tracks, now, [...costly.current].map(keyOf));
     } else {
       const results = items.map((it, i) => ({ key: it.key, correct: firstTry.includes(i), trackId: it.trackId }));
@@ -333,6 +347,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
       setMistakes(0);
       setOverPar(0);
       setUnderPar(0);
+      setBelowGoal(0);
       setMaxCombo(0);
     }
     setQueue(order);
@@ -359,7 +374,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
             <TrackBadge track={{ glyph: spec.lesson.glyph, color: spec.color }} size={28} /> {spec.lesson.trackName}
           </a>
         </div>
-        <p className="eyebrow">{spec.level?.boss ? 'Nivel jefe · repaso' : 'Lección'}</p>
+        <p className="eyebrow">{spec.level?.boss ? 'Jefe del mundo' : 'Lección'}</p>
         <h1>{spec.title}</h1>
         <article className="card lesson">
           <Markdown source={spec.lesson.markdown} syntax={spec.lesson.syntax} />
@@ -382,7 +397,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
           <Hearts left={0} max={maxHearts} />
           <h1>Te quedaste sin vidas</h1>
           <p className="muted">
-            Resolviste {solved} de {total}. Cada error enseña algo: repasa las explicaciones y sigue con {plural(pending, 'el que falta', 'los que faltan')}.
+            Resolviste {solved} de {total}. Sigue con {pending === 1 ? 'el que falta' : `los ${pending} que faltan`}, con todas tus vidas.
           </p>
           <div className="result-actions">
             <button className="btn primary big" type="button" autoFocus onClick={() => restart(true)}>
@@ -400,14 +415,14 @@ export function Player({ spec }: { spec: PlaySpec }) {
 
   if (phase === 'done' && result) {
     if (spec.mode === 'level') {
-      return <Results spec={spec} result={result} stats={{ solved, mistakes, maxCombo, underPar, overPar }} onRetry={() => restart(false)} />;
+      return <Results spec={spec} result={result} stats={{ solved, mistakes, maxCombo, underPar, overPar, belowGoal }} onRetry={() => restart(false)} />;
     }
     const firstTryRight = [...firstTryOk.current].filter((i) => !costly.current.has(i)).length;
     return <SessionResults spec={spec} result={result} firstTryRight={firstTryRight} total={total} passed={result.passed} onAgain={spec.onAgain} />;
   }
 
   const answered = isAnswered(ex, turn.value);
-  const leaveLabel = spec.mode === 'level' ? 'Salir del nivel' : 'Salir';
+  const leaveLabel = LEAVE[spec.mode].label;
   return (
     <main className="page narrow play-page">
       <h1 className="sr-only">{spec.title}</h1>
@@ -426,11 +441,13 @@ export function Player({ spec }: { spec: PlaySpec }) {
         <p className="session-tag">
           {spec.title}
           {item.trackId && <span className="muted"> · {tracks.find((t) => t.id === item.trackId)?.name}</span>}
+          {/* La prueba no tiene lección: la regla para pasarla se dice antes de empezar, no al final. */}
+          {spec.mode === 'placement' && <span className="muted"> · {plural(PLACEMENT_MAX_MISTAKES, 'error', 'errores')} como máximo</span>}
         </p>
       )}
       {askLeave && (
         <div className="confirm-bar" role="alertdialog" aria-label={leaveLabel} aria-describedby="confirmar-salida">
-          <span id="confirmar-salida">¿Salir? Se pierde el avance de esta partida.</span>
+          <span id="confirmar-salida">¿{leaveLabel}? Perderás lo que llevas de esta {LEAVE[spec.mode].what}.</span>
           <span className="confirm-actions">
             <button className="btn ghost" type="button" autoFocus onClick={closeAskLeave}>Seguir jugando</button>
             <button className="btn danger" type="button" onClick={() => (window.location.hash = spec.backHref)}>Salir</button>
@@ -465,7 +482,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
         />
         {ex.hint && !turn.revealed && (
           turn.hint ? (
-            <p className="hint"><strong>Pista:</strong> <Inline text={ex.hint} /></p>
+            <p className="hint"><strong>Ayuda:</strong> <Inline text={ex.hint} /></p>
           ) : (
             <button
               className="link-btn"
@@ -475,7 +492,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
                 setTurn((t) => ({ ...t, hint: true }));
               }}
             >
-              ¿Una pista? <span className="muted small">(vuelve luego al repaso)</span>
+              ¿Necesitas ayuda? <span className="muted small">(este ejercicio volverá en el repaso)</span>
             </button>
           )
         )}
@@ -488,13 +505,16 @@ export function Player({ spec }: { spec: PlaySpec }) {
               <strong className="feedback-title">
                 {turn.correct
                   ? turn.vimKeys !== null
-                    ? vimVerdict(turn.vimKeys, ex, turn.gaveUp)
+                    ? ex.kind === 'vim' ? vimVerdict(turn.vimKeys, ex, turn.gaveUp) : '¡Bien!'
                     : turn.typing !== null
                       ? typingText(turn.typing, ex)
                       : pick(RIGHT, turn.attempt)
-                  : pick(WRONG, turn.attempt)}
+                  : turn.gaveUp
+                    ? 'Viste la solución'
+                    : pick(WRONG, turn.attempt)}
               </strong>
-              {!turn.correct && (
+              {/* En Vim, la solución ya está arriba, dibujada en teclas: la notación cruda (`iw<Esc>`) sobraría. */}
+              {!turn.correct && ex.kind !== 'vim' && (
                 <div className="correct-answer">
                   <span>Respuesta correcta:</span>
                   {ex.kind === 'order' || ex.kind === 'input' ? (
@@ -516,7 +536,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
         ) : ex.kind === 'typing' ? (
           <div className="feedback-inner">
             <span className="muted small">
-              Se comprueba automáticamente al tipear el último carácter. Meta: {ex.targetWpm} <abbr title="palabras por minuto">PPM</abbr> con {Math.round((ex.minAccuracy ?? DEFAULT_MIN_ACCURACY) * 100)} % de precisión.
+              Se corrige solo al escribir el último carácter. Meta:{ex.targetWpm} <abbr title="palabras por minuto">PPM</abbr> con {Math.round((ex.minAccuracy ?? DEFAULT_MIN_ACCURACY) * 100)} % de precisión.
             </span>
           </div>
         ) : ex.kind !== 'vim' ? (
@@ -529,7 +549,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
         ) : (
           <div className="feedback-inner">
             <span className="muted small">
-              Se comprueba automáticamente al llegar a la meta. Par: {plural(ex.par, 'tecla')}, las que usaría alguien con práctica.
+              Se corrige solo al llegar a la meta. Par: {plural(ex.par, 'tecla')} (lo que usaría alguien con práctica).
             </span>
           </div>
         )}
@@ -590,7 +610,7 @@ function chosenFeedback(ex: Exercise, v: AnswerValue | null): string | undefined
 }
 
 const RIGHT = ['¡Bien!', '¡Exacto!', '¡Eso es!', '¡Perfecto!', '¡Muy bien!'];
-const WRONG = ['Esa no', 'No es esa', 'Incorrecta', 'Todavía no'];
+const WRONG = ['Esa no', 'No es esa', 'Uy, no', 'Todavía no'];
 const pick = (list: string[], n: number) => list[n % list.length];
 
 function typingText(st: TypingStats, ex: Exercise): string {
@@ -599,52 +619,58 @@ function typingText(st: TypingStats, ex: Exercise): string {
   const verdict = typingVerdict(st, ex);
   if (verdict === 'under') return `¡Superaste la meta! ${head}`;
   if (verdict === 'par') return `¡Meta cumplida! ${head}`;
-  return `${head}: a la meta le faltó ${st.wpm < ex.targetWpm ? 'velocidad' : 'precisión'}`;
+  return `${head}: te faltó ${st.wpm < ex.targetWpm ? 'velocidad' : 'precisión'} para la meta`;
 }
 
-function vimVerdict(keys: number, ex: Exercise, gaveUp: boolean): string {
-  if (ex.kind !== 'vim') return '¡Bien!';
-  if (gaveUp) return `Resuelto con ayuda, en ${plural(keys, 'tecla')}`;
-  if (keys < ex.par) return `¡Bajo par! ${plural(keys, 'tecla')} (par ${ex.par}) ⛳`;
-  if (keys === ex.par) return `¡En el par! ${plural(keys, 'tecla')}`;
-  return `Resuelto en ${plural(keys, 'tecla')} (par ${ex.par})`;
-}
+/** «a», «a y b», «a, b y c». */
+const listOf = (parts: string[]) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}`);
 
 function Results({ spec, result, stats, onRetry }: {
   spec: PlaySpec;
   result: AppliedResult;
-  stats: { solved: number; mistakes: number; maxCombo: number; underPar: number; overPar: number };
+  stats: { solved: number; mistakes: number; maxCombo: number; underPar: number; overPar: number; belowGoal: number };
   onRetry: () => void;
 }) {
-  const rank = playerLevel(result.progress.xp);
-  // Por qué esas estrellas: 3 menos un error o un reto sobre el par cada uno.
-  const lost = [stats.mistakes > 0 ? plural(stats.mistakes, 'error', 'errores') : '', stats.overPar > 0 ? plural(stats.overPar, 'reto sobre el par', 'retos sobre el par') : '']
-    .filter(Boolean)
-    .join(' y ');
-  const why = result.stars === 3 ? 'Tres estrellas: sin errores y dentro del par.' : `Te costaron estrellas ${lost}.`;
+  // Por qué esas estrellas: 3 menos un error, un reto de Vim sobre el par o un texto bajo la meta cada uno.
+  const overVim = stats.overPar - stats.belowGoal;
+  const lost = listOf([
+    stats.mistakes > 0 ? plural(stats.mistakes, 'error', 'errores') : '',
+    overVim > 0 ? plural(overVim, 'reto sobre el par', 'retos sobre el par') : '',
+    stats.belowGoal > 0 ? plural(stats.belowGoal, 'texto bajo la meta', 'textos bajo la meta') : '',
+  ].filter(Boolean));
+  // Las tres estrellas nombran solo lo que el nivel tenía: en uno sin Vim no hay par que cumplir.
+  const kinds = new Set(spec.items.map((it) => it.exercise.kind));
+  const clean = listOf([
+    'sin errores',
+    kinds.has('vim') ? 'sin retos sobre el par' : '',
+    kinds.has('typing') ? 'sin textos bajo la meta' : '',
+  ].filter(Boolean));
+  const why = result.stars === 3 ? `Tres estrellas: ${clean}.` : `Perdiste ${plural(3 - result.stars, 'estrella')} por ${lost}.`;
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   return (
     <main className="page narrow center-page">
       {!reduced && <Confetti />}
       <div className="card result-card">
-        <p className="eyebrow">{spec.level?.boss ? 'Jefe derrotado' : 'Nivel completado'}</p>
+        <p className="eyebrow">{spec.level?.boss ? '¡Jefe vencido!' : 'Nivel terminado'}</p>
         <h1>{spec.title}</h1>
         <Stars count={result.stars} size="lg" />
         <p className="stars-why">{why}</p>
         <p className="xp-gain"><Bolt /> +{result.xp} XP</p>
+        {/* Repetir un nivel el mismo día no da XP (core/game.ts, xpFor): un cero sin explicación parece un error. */}
+        {result.xp === 0 && <p className="muted small">Hoy ya lo jugaste: mejora tus estrellas para volver a ganar XP.</p>}
         <div className="result-stats">
-          <span><strong>{stats.solved}</strong> {stats.solved === 1 ? 'acierto' : 'aciertos'}</span>
+          <span><strong>{stats.solved}</strong> {stats.solved === 1 ? 'resuelto' : 'resueltos'}</span>
           <span><strong>{stats.mistakes}</strong> {stats.mistakes === 1 ? 'error' : 'errores'}</span>
           <span><strong>×{stats.maxCombo}</strong> mejor combo</span>
-          {stats.underPar > 0 && <span><strong>{stats.underPar}</strong> bajo par</span>}
+          {stats.underPar > 0 && <span><strong>{stats.underPar}</strong> bajo el par</span>}
         </div>
-        <DayChips result={result} rankTitle={`${rank.level}: ${rank.title}`} />
+        <DayChips result={result} />
         <NewAchievements result={result} />
         <div className="result-actions">
           {spec.nextHref ? (
             <a className="btn primary big" href={spec.nextHref}>Siguiente nivel</a>
           ) : (
-            <a className="btn primary big" href={spec.backHref}>¡Pista completa! Ver el mapa</a>
+            <a className="btn primary big" href={hrefFor({ name: 'home' })}>¡Pista terminada! Elegir otra</a>
           )}
           <button className="btn ghost" type="button" onClick={onRetry}>Repetir</button>
           <a className="btn ghost" href={spec.backHref}>{spec.backLabel}</a>
@@ -654,15 +680,20 @@ function Results({ spec, result, stats, onRetry }: {
   );
 }
 
-function DayChips({ result, rankTitle }: { result: AppliedResult; rankTitle: string }) {
+function DayChips({ result }: { result: AppliedResult }) {
   if (!result.leveledUp && !result.streakExtended && !result.dailyGoalReached && !result.earnedFreeze && !result.usedFreezes) return null;
+  // El título cambia cada dos rangos (core/game.ts, playerLevel): solo se celebra cuando de verdad hay uno nuevo.
+  const rank = playerLevel(result.progress.xp);
+  const newTitle = rank.title !== playerLevel(result.progress.xp - result.xp).title;
   return (
     <div className="result-chips">
-      {result.leveledUp && <p className="banner level-up">Subiste a rango {rankTitle}</p>}
-      {result.streakExtended && <p className="banner streak"><Flame lit /> Racha de {plural(result.streak, 'día')}</p>}
+      {result.leveledUp && <p className="banner level-up">Subiste a rango {rank.level}{newTitle ? `: ${rank.title}` : ''}</p>}
+      {result.streakExtended && (
+        <p className="banner streak"><Flame lit /> {result.streak === 1 ? '¡Empezaste una racha!' : `Racha de ${plural(result.streak, 'día')}`}</p>
+      )}
       {result.usedFreezes > 0 && <p className="banner streak">Un protector cubrió {plural(result.usedFreezes, 'día')} sin jugar</p>}
       {result.earnedFreeze && <p className="banner goal">Ganaste un protector de racha</p>}
-      {result.dailyGoalReached && <p className="banner goal">Meta del día cumplida</p>}
+      {result.dailyGoalReached && <p className="banner goal">Meta de hoy cumplida</p>}
     </div>
   );
 }
@@ -691,21 +722,24 @@ function SessionResults({ spec, result, firstTryRight, total, passed, onAgain }:
   passed?: boolean;
   onAgain?: () => void;
 }) {
-  const rank = playerLevel(result.progress.xp);
   const wrong = total - firstTryRight;
+  const world = spec.placement ? `«${spec.placement.worldTitle}»` : '';
+  // Aprobar la prueba da por sabido ese mundo y los anteriores (core/game.ts, applyPlacement): decirlo así, no
+  // «hasta ese mundo», que se lee como llegar a él.
+  const skipped = spec.placement && spec.placement.worldIndex > 0 ? `${world} y los mundos anteriores quedan como sabidos` : `${world} queda como sabido`;
   const head =
     spec.mode === 'placement'
       ? passed
-        ? `Saltaste hasta «${spec.placement!.worldTitle}»`
-        : 'Mejor juega estos niveles'
+        ? '¡Prueba superada!'
+        : `Todavía no: juega los niveles de ${world}`
       : spec.mode === 'review'
         ? 'Repaso terminado'
         : 'Práctica terminada';
   const sub =
     spec.mode === 'placement'
       ? passed
-        ? 'Esos niveles quedan como sabidos (con una estrella). Puedes jugarlos igual cuando quieras, para ganar sus estrellas.'
-        : 'Hubo más de un error en el jefe: te conviene hacer los niveles del mundo. Nada de lo que tenías cambió.'
+        ? `${skipped}, con 1 estrella en cada nivel. Juégalos cuando quieras para ganar las otras dos (y los logros de terminar un mundo o una pista, que piden jugarlos).`
+        : `Tuviste más de ${plural(PLACEMENT_MAX_MISTAKES, 'error', 'errores')}, así que no se saltó nada: tu progreso no cambió.`
       : wrong === 0
         ? 'Todo bien a la primera.'
         : `${plural(wrong, 'ejercicio')} ${wrong === 1 ? 'vuelve' : 'vuelven'} mañana al repaso.`;
@@ -721,7 +755,7 @@ function SessionResults({ spec, result, firstTryRight, total, passed, onAgain }:
           </div>
         )}
         {result.xp > 0 && <p className="xp-gain"><Bolt /> +{result.xp} XP</p>}
-        <DayChips result={result} rankTitle={`${rank.level}: ${rank.title}`} />
+        <DayChips result={result} />
         <NewAchievements result={result} />
         <div className="result-actions">
           {onAgain && <button className="btn primary big" type="button" onClick={onAgain}>Otra ronda</button>}

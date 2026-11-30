@@ -3,7 +3,7 @@
 Una app para aprender **Vim**, **mecanografía**, **IA y agentes**, y lenguajes de programación (**Rust**,
 **Python**, **JavaScript**, **TypeScript**, **Go**, **C**, **SQL** y **Bash**) jugando. Cada pista se divide en
 mundos; cada mundo, en niveles con una lección corta y sus ejercicios; y cada mundo termina con un **jefe** que
-repasa todo. Hay XP, rangos, estrellas, vidas, combos, una racha diaria con protectores, una meta diaria, logros,
+mezcla todo lo del mundo. Hay XP, rangos, estrellas, vidas, combos, una racha diaria con protectores, una meta diaria, logros,
 un repaso espaciado de lo que costó, cuentas y un ranking semanal.
 
 Contenido: 11 pistas, 55 mundos, 202 niveles y 1523 ejercicios, con más de 1500 explicaciones para las respuestas equivocadas típicas.
@@ -15,14 +15,16 @@ Contenido: 11 pistas, 55 mundos, 202 niveles y 1523 ejercicios, con más de 1500
   con el error, **retos en un editor Vim de verdad** dentro de la app (con el par de teclas, como en el golf) y
   **mecanografía** con un teclado en pantalla que muestra qué dedo usar.
 - **Vidas**: 3 por nivel (4 en los jefes). Un error cuesta una vida y el ejercicio vuelve al final de la cola.
-- **Estrellas**: 3 sin errores; cada error, o cada reto resuelto por sobre el par, quita una.
-- **Repaso**: lo que costó (un error, una pista, ver la solución) vuelve días después, con intervalos que crecen.
+- **Estrellas**: 3 sin errores; cada error, cada reto de Vim sobre el par o cada texto de mecanografía bajo la meta
+  quita una.
+- **Repaso**: lo que costó (un error, pedir ayuda, ver la solución) vuelve al día siguiente, y después con
+  intervalos que crecen.
 - **Racha**: avanza con algo nuevo (un nivel, mejores estrellas, un repaso o una práctica de 5 ejercicios). Cada
   7 días seguidos se gana un protector, que cubre un día sin jugar.
-- **Práctica**: el repaso del día, práctica libre de cada pista (sin vidas), un editor Vim libre con chuleta y retos
+- **Práctica**: el repaso del día, práctica libre de cada pista (sin vidas), un editor Vim libre con guía rápida y retos
   al azar, mecanografía libre (con tus propios textos) y una zona de código donde JavaScript corre de verdad.
-- **Saltar lo que ya sabes**: en el mapa, cada mundo tiene una prueba (su jefe, con dos vidas); con a lo más un
-  error, el mundo queda como sabido.
+- **Saltar lo que ya sabes**: en el mapa, cada mundo tiene una prueba para saltarlo (su jefe, con dos vidas); con
+  un error como máximo, ese mundo y los anteriores quedan como sabidos.
 
 ## Estructura
 
@@ -90,6 +92,41 @@ con `verificar: VERDE` o `verificar: ROJO (…)`. Los tests del frontend validan
 pasa por `validateTrack`, que ejecuta la solución de cada reto de Vim en el editor y comprueba que llegue a la
 meta dentro del par. Además juegan las pantallas como un jugador (Testing Library: botones, teclas, vidas, la
 cuenta con un servidor simulado) y pasan [axe](https://github.com/dequelabs/axe-core) en cada una.
+
+## Pruebas en el navegador
+
+Lo que jsdom no ve se prueba en Chromium con [Playwright](https://playwright.dev) (`frontend/e2e/`): el build de
+producción con la CSP de nginx, el teclado de verdad en el editor Vim y en la mecanografía, el Web Worker de la zona
+de código, el diseño a 390 px y las cuentas, el progreso y el ranking contra Django. No entran a la puerta, porque
+necesitan un navegador y el backend:
+
+```bash
+npm run e2e
+```
+
+Tarda alrededor de un minuto. Levanta sus servidores y los apaga al terminar (puertos 5205, 5206 y 8005):
+
+- **`estatico`**: `vite preview` del build (en `frontend/e2e/dist`) sin backend, con las cabeceras de
+  `frontend/nginx.conf`. La app tiene que funcionar sola.
+- **`django`**: el mismo build con `/api` derivado a un Django con `runserver`, sobre una base SQLite nueva en una
+  carpeta temporal (`migrate` e `import_content` en cada corrida; nunca toca `backend/db.sqlite3`). Necesita
+  `backend/.venv`.
+
+Necesita Chromium para Playwright 1.63.0 (en una máquina nueva, desde `frontend/`: `npx playwright install chromium`).
+Algunas variantes:
+
+- Un proyecto o un archivo: `npm run e2e -- --project=estatico`, `npm run e2e -- e2e/django/ranking.e2e.ts`.
+- Para depurar: `npm run e2e -- --trace on` y después `npx playwright show-report`, en `frontend/`. Cada falla deja
+  una captura en `frontend/test-results/`.
+
+Cada prueba falla además si la página escribe un error o un aviso en la consola, lanza una excepción o viola la CSP
+(`frontend/e2e/fixtures/prueba.ts`).
+
+**Pruebas inestables.** No hay reintentos: una prueba que falla a veces se arregla, no se repite hasta que pase.
+Para encontrarla: `npm run e2e -- --project=estatico --repeat-each=10`. Las de Django se repiten corriendo la suite
+entera varias veces, porque cada corrida levanta un Django nuevo y el backend no deja crear más de 10 cuentas por
+hora desde la misma IP. Si no se puede arreglar enseguida, se pone en cuarentena con
+`test.fixme(true, 'inestable: …')` y el motivo.
 
 ## Contenido
 

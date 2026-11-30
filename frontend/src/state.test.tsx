@@ -45,7 +45,7 @@ describe('sincronizar con el servidor', () => {
     await user.type(screen.getByLabelText('Contraseña'), 'clave-larga-123');
     await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
 
-    expect(await screen.findByText(/Conectado como/)).toHaveTextContent('Conectado como ana');
+    expect(await screen.findByText(/Sesión iniciada como/)).toHaveTextContent('Sesión iniciada como ana');
     await waitFor(() => expect(uploaded?.xp).toBe(40), { timeout: 3000 });
     expect(screen.getByText('guardado en el servidor')).toBeInTheDocument();
     expect(network.unhandled).toEqual([]);

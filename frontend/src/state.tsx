@@ -157,7 +157,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     async (kind: 'register' | 'login', username: string, password: string): Promise<string[] | null> => {
       await api.csrf();
       const res = kind === 'register' ? await api.register(username, password) : await api.login(username, password);
-      if (!res.ok) return res.offline ? ['No hay conexión con el servidor.'] : res.errors;
+      if (!res.ok) return res.offline ? ['No hay conexión con el servidor. Prueba de nuevo en un rato.'] : res.errors;
       setUser(res.data.user);
       await pullAndMerge();
       return null;

@@ -75,11 +75,39 @@ export function Hearts({ left, max }: { left: number; max: number }) {
   );
 }
 
+/** Luminancia relativa (WCAG 2) de un color en [r, g, b], de 0 a 255. */
+function luminance(rgb: number[]): number {
+  const [r, g, b] = rgb.map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+const contrast = (a: number[], b: number[]) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+/**
+ * La tinta del glifo de una insignia de pista. Por omisión la pone el CSS: el mismo tono casi negro (22 % del color
+ * de la pista). En los colores de marca oscuros (el azul de Python, el de TypeScript) esa tinta no llega a 4.5:1:
+ * entonces, blanco, si con blanco se lee mejor. Devuelve undefined para dejar la del CSS.
+ */
+export function badgeInk(color: string): string | undefined {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
+  if (!m) return undefined;
+  const rgb = m.slice(1).map((h) => parseInt(h, 16));
+  const dark = contrast(rgb, rgb.map((v) => v * 0.22));
+  if (dark >= 4.5) return undefined;
+  return contrast(rgb, [255, 255, 255]) > dark ? '#ffffff' : undefined;
+}
+
 export function TrackBadge({ track, size = 44 }: { track: Pick<Track, 'glyph' | 'color'>; size?: number }) {
   return (
     <span
       className="track-badge"
-      style={{ '--track': track.color, width: size, height: size, fontSize: size * 0.4 } as CSSProperties}
+      style={{ '--track': track.color, '--track-ink': badgeInk(track.color), width: size, height: size, fontSize: size * 0.4 } as CSSProperties}
       aria-hidden
     >
       {track.glyph}
@@ -138,7 +166,8 @@ export function Bolt() {
 
 /** Confeti al terminar un nivel. Con "reducir movimiento" activado no se dibuja. */
 export function Confetti() {
-  const colors = ['#7c5cff', '#3fb950', '#f0b429', '#f85149', '#38bdf8', '#f472b6'];
+  // El primero es el acento de la app (sigue al tema); los demás, colores de fiesta que se ven en los dos temas.
+  const colors = ['var(--accent)', '#3fb950', '#f0b429', '#f85149', '#38bdf8', '#f472b6'];
   return (
     <div className="confetti" aria-hidden>
       {Array.from({ length: 48 }, (_, i) => {

@@ -8,7 +8,7 @@ import { emptyProgress } from '../core/game';
 import { axeViolations, renderApp, savedProgress, seedProgress } from '../test/utils';
 
 describe('los datos del perfil', () => {
-  it('borrar pregunta antes; Cancelar no borra y devuelve el foco al botón', async () => {
+  it('borrar pregunta antes; «No, conservarlo» no borra y devuelve el foco al botón', async () => {
     seedProgress({ xp: 300 });
     const user = userEvent.setup();
     renderApp('#perfil');
@@ -17,10 +17,10 @@ describe('los datos del perfil', () => {
 
     const confirm = screen.getByRole('alertdialog', { name: 'Borrar progreso' });
     expect(confirm).toHaveAccessibleDescription('¿Borrar todo tu progreso? No se puede deshacer.');
-    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'No, conservarlo' })).toHaveFocus();
     expect(await axeViolations()).toEqual([]);
 
-    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await user.click(screen.getByRole('button', { name: 'No, conservarlo' }));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(borrar).toHaveFocus();
     expect(savedProgress().xp).toBe(300);
@@ -56,7 +56,7 @@ describe('los datos del perfil', () => {
     const user = userEvent.setup();
     renderApp('#perfil');
     await user.upload(document.querySelector<HTMLInputElement>('input[type=file]')!, new File(['hola'], 'x.json', { type: 'application/json' }));
-    expect(await screen.findByText('Ese archivo no es un progreso de Políglota.')).toBeInTheDocument();
+    expect(await screen.findByText('Ese archivo no es un progreso de Políglota. Elige el .json que descargaste con «Exportar».')).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(savedProgress().xp).toBe(10);
   });

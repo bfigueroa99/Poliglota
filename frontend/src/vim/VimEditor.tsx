@@ -160,6 +160,10 @@ export function VimEditor(props: VimEditorProps) {
   const [cr, cc] = vim.cursor;
   const showCursor = vim.mode !== 'cmdline';
   const pending = vim.pendingKeys.map(formatKey).join('');
+  // En una pantalla táctil no hay Tab que pulsar: ahí la barra no lo menciona (la descripción para lectores sí), y
+  // la invitación a escribir es corta, para que quepa junto al contador en un teléfono.
+  const coarse = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+  const idleHint = coarse ? '' : vim.mode === 'insert' ? 'Esc y luego Tab para salir del editor' : 'Tab para salir del editor';
 
   return (
     <div className={`vim ${focused ? 'is-focused' : ''} ${locked ? 'is-locked' : ''} mode-${vim.mode}`}>
@@ -222,7 +226,7 @@ export function VimEditor(props: VimEditorProps) {
         <span className="vim-msg" role="status">
           {warn ||
             vim.message ||
-            (locked ? '' : focused ? (vim.mode === 'insert' ? 'Esc y luego Tab para salir del editor' : 'Tab para salir del editor') : 'Toca o haz clic en el texto para escribir')}
+            (locked ? '' : focused ? idleHint : coarse ? 'Toca para escribir' : 'Haz clic en el texto para escribir')}
         </span>
         <span className="vim-showcmd">{pending}</span>
         {extra}
@@ -232,7 +236,7 @@ export function VimEditor(props: VimEditorProps) {
           <span className="sr-only"> teclas</span>
         </span>
       </div>
-      <div className="vim-touch" aria-label="Teclas especiales">
+      <div className="vim-touch" role="group" aria-label="Teclas especiales">
         {(touchKeys ? touchKeys.map((k) => ({ key: k, label: k === 'Esc' ? 'Esc' : k })) : TOUCH_KEYS).map((t) => (
           <button
             key={t.key}

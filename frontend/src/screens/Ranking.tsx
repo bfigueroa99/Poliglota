@@ -36,7 +36,7 @@ export function Ranking() {
   return (
     <main className="page narrow">
       <h1>Ranking</h1>
-      <p className="muted">La XP que se juntó jugando. La semana empieza el lunes.</p>
+      <p className="muted">Quién ganó más XP. La semana empieza el lunes.</p>
 
       {state !== 'offline' && (
       <div className="tabs" role="group" aria-label="Período">
@@ -51,19 +51,19 @@ export function Ranking() {
 
       {state === 'offline' && (
         <div className="card empty-state">
-          <p><strong>El ranking no está disponible en esta versión.</strong></p>
+          <p><strong>El ranking necesita conexión con el servidor.</strong></p>
           <p className="muted">Tu progreso se guarda en este navegador: llevas {progress.xp} XP.</p>
           <a className="btn primary" href={hrefFor({ name: 'home' })}>Seguir jugando</a>
         </div>
       )}
       {state === 'error' && <div className="card empty-state"><p>No se pudo cargar el ranking. Prueba de nuevo en un rato.</p></div>}
-      {state === 'loading' && <div className="card empty-state"><p className="muted">Cargando…</p></div>}
+      {state === 'loading' && <div className="card empty-state"><p className="muted">Cargando el ranking…</p></div>}
       {state === 'ready' && board && (
         <>
           {board.entries.length === 0 ? (
             <div className="card empty-state">
-              <p><strong>Todavía no hay nadie {period === 'week' ? 'esta semana' : ''}.</strong></p>
-              <p className="muted">Termina un nivel con tu cuenta abierta y estrenas la tabla.</p>
+              <p><strong>{period === 'week' ? 'Nadie ganó XP esta semana todavía.' : 'Todavía no hay nadie en el ranking.'}</strong></p>
+              <p className="muted">Termina un nivel con tu sesión iniciada y estrena la tabla.</p>
             </div>
           ) : (
             <ol className="card leaderboard">
@@ -81,7 +81,7 @@ export function Ranking() {
           )}
           {!user && (
             <p className="muted">
-              Para aparecer aquí, <a href={hrefFor({ name: 'profile' })}>crea una cuenta en tu perfil</a>: tu progreso de este navegador se sube con ella.
+              Para aparecer aquí, <a href={hrefFor({ name: 'profile' })}>entra o crea una cuenta en tu perfil</a>: tu progreso de este navegador se sube con ella.
             </p>
           )}
         </>

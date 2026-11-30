@@ -82,7 +82,7 @@ describe('flujos del reproductor', () => {
   it('en la prueba para saltar mundos, el ejercicio del jefe que se falló vuelve mañana al repaso', async () => {
     const user = setup({
       mode: 'placement',
-      title: 'Prueba: Mundo 1',
+      title: 'Prueba para saltar «Mundo 1»',
       items: [suma, guardar].map((exercise, i) => ({ exercise, key: `vim/jefe/${i}`, trackId: 'vim', levelId: 'jefe', syntax: 'plain' as const })),
       hearts: 2,
       lesson: undefined,
@@ -98,7 +98,8 @@ describe('flujos del reproductor', () => {
     await user.click(button('Comprobar'));
     await user.click(button('Continuar'));
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Saltaste hasta «Mundo 1»' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: '¡Prueba superada!' })).toBeInTheDocument();
+    expect(screen.getByText(/^«Mundo 1» queda como sabido, con 1 estrella en cada nivel\./)).toBeInTheDocument();
     const today = dayOf(new Date());
     const review = savedProgress().review ?? {};
     // El que costó un error, a la caja 1 (mañana); el que salió bien, a la caja 2.

@@ -24,8 +24,9 @@ Level    id, title, lesson, boss?, exercises    ← una lección corta + sus eje
 - **Ids**: kebab-case, sin tildes ni `--` (el doble guion separa pista y nivel en la URL). El id de un nivel es
   parte de la clave del progreso guardado: una vez publicado, no se renombra. Los ids de nivel no se repiten
   dentro de la pista.
-- **Mundos**: capítulos temáticos. El último nivel de cada mundo es un **jefe** (`"boss": true`): un repaso que
-  mezcla todo lo del mundo, más largo (8 a 10 ejercicios) y algo más difícil. El jefe repasa: no estrena temas.
+- **Mundos**: capítulos temáticos. El último nivel de cada mundo es un **jefe** (`"boss": true`): un nivel que
+  mezcla todo lo del mundo, más largo (8 a 10 ejercicios) y algo más difícil. El jefe vuelve sobre lo visto: no
+  estrena temas. (En la app, «repaso» es solo el repaso espaciado: no lo uses para el jefe.)
 - **Niveles**: una idea por nivel. 5 a 7 ejercicios (al menos 3). Empiezan fácil y suben.
 - **Idioma**: todo en español neutro, tuteando. El código y los nombres en el código, como se escriben de verdad
   en ese lenguaje (en inglés si es lo idiomático).
@@ -51,8 +52,8 @@ con un ejemplo y deja algo para que el jugador descubra en los ejercicios. Usa e
 ## Los ejercicios
 
 Todos llevan `prompt` (la consigna) y `explain` (por qué la respuesta es esa: se muestra siempre después de
-responder, así que enseña, no solo confirma). `hint` es opcional y se ve si el jugador la pide (usarla manda el
-ejercicio al repaso).
+responder, así que enseña, no solo confirma). `hint` es opcional: en la app se llama «ayuda» (no «pista»,
+que es el nombre de cada lenguaje o herramienta) y se ve si el jugador la pide; pedirla manda el ejercicio al repaso.
 
 - **`choice`**: `options` y `answer` (índice). Opcional `code`. Opciones creíbles: los errores típicos, no relleno.
   Las opciones se muestran como texto plano (sin markdown). Opcional **`feedback`**: un objeto que a una opción
@@ -72,7 +73,7 @@ ejercicio al repaso).
   `allowed` (opcional) restringe las teclas en modo normal y visual: útil en los primeros niveles para que se
   practique lo que se enseña (los dígitos de un conteo también son teclas: si el reto los permite, inclúyelos). En
   los jefes, que el cursor empiece donde lo dejaría alguien que llega al texto (no ya sobre la palabra).
-- **`typing`**: mecanografía. `text` es lo que hay que tipear (1 a 400 caracteres; los saltos de línea se tipean
+- **`typing`**: mecanografía. `text` es lo que hay que escribir (1 a 400 caracteres; los saltos de línea se escriben
   con Enter; sin tabulaciones ni espacios al final de una línea). `targetWpm` (palabras por minuto, de 5
   caracteres) y `minAccuracy` (opcional, de 0 a 1; por omisión 0.95) son la meta para las 3 estrellas. Cada
   carácter tiene que poder escribirse en el teclado de la pantalla (Español, Latinoamérica).
@@ -90,7 +91,7 @@ con su test.
 ## La puerta
 
 `npm run verificar` en la raíz. Los tests del frontend (`frontend/src/content/content.test.ts`) corren
-`validateTrack` sobre cada semilla: ids únicos, respuestas que existen, mecanografía tipeable, y cada reto de Vim
+`validateTrack` sobre cada semilla: ids únicos, respuestas que existen, textos de mecanografía que se pueden escribir, y cada reto de Vim
 ejecutado con su `solution`, que tiene que llegar a la meta dentro del par y sin usar teclas fuera de `allowed`. Los
 del backend comprueban que las semillas se importen y se exporten idénticas. Para revisar una sola pista:
 

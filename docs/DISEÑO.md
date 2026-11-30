@@ -37,12 +37,12 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   los tests con el mismo motor que usa la app (la `solution` de cada reto se ejecuta), se cuentan las teclas exactas
   y se pueden restringir teclas por reto. El costo es mantener la fidelidad con Vim: cada comportamiento tiene un
   test comparado con Vim real.
-- **Estructura de Vim**: capítulos temáticos que cierran con un repaso (el jefe), los modos presentados contrastando
+- **Estructura de Vim**: capítulos temáticos que cierran con un jefe que mezcla todo el capítulo, los modos presentados contrastando
   la misma tecla en modo normal y en insertar, y los comandos enseñados como gramática (operador + movimiento u
   objeto). Ideas tomadas de cursos interactivos de Vim como Vim Hero; el texto y los ejercicios son propios.
 - **Vidas y cola de reintentos**: un error cuesta una vida y el ejercicio vuelve al final, para que nadie termine
   un nivel sin haber acertado todo al menos una vez.
-- **Estrellas**: 3 − errores − retos sobre el par (mínimo 1). Repetir un nivel ya dominado da la mitad de XP la
+- **Estrellas**: 3 − errores − retos de Vim sobre el par − textos de mecanografía bajo la meta (mínimo 1). Repetir un nivel ya dominado da la mitad de XP la
   primera vez del día y nada después, salvo que se mejoren las estrellas.
 - **Racha** por días del calendario local; **meta diaria** de XP configurable.
 - **Navegación por hash** con nombres simples (`#pista-rust`, `#nivel-rust--hola-mundo`): el build funciona abierto desde cualquier carpeta o servidor estático, y los enlaces a una pista o a un nivel se pueden compartir.
@@ -58,7 +58,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   frontend valida los retos de Vim (solo el motor en TypeScript puede ejecutarlos).
 - **Carga por pista**: la app arranca con un índice liviano (ids, títulos y cuántos ejercicios hay) y baja cada
   pista al jugarla. El JavaScript inicial no crece con el contenido (de unos 330 KB comprimidos a 115).
-- **Repaso espaciado** (cajas de Leitner, 1-3-7-21-60 días): lo que costó vuelve días después; sin esto, lo
+- **Repaso espaciado** (cajas de Leitner, 1-3-7-21-60 días): lo que costó vuelve al día siguiente y después cada vez más espaciado; sin esto, lo
   aprendido en un mundo no volvía nunca.
 - **La racha pide aprender**: avanza con un nivel nuevo, mejores estrellas, o un repaso o práctica de 5
   ejercicios; repetir lo dominado no la sostiene y da poca XP. Los protectores de racha se ganan (uno cada 7 días,
