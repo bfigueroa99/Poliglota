@@ -11,9 +11,10 @@ import { go } from './go';
 import { c } from './c';
 import { sql } from './sql';
 import { bash } from './bash';
+import { ia } from './ia';
 import { mecanografia } from './mecanografia';
 
-export const TRACKS: Track[] = [vim, mecanografia, rust, python, javascript, typescript, go, c, sql, bash].filter((t) => t.worlds.length > 0);
+export const TRACKS: Track[] = [vim, mecanografia, rust, python, javascript, typescript, go, c, sql, bash, ia].filter((t) => t.worlds.length > 0);
 
 export function findTrack(id: string): Track | undefined {
   return TRACKS.find((t) => t.id === id);

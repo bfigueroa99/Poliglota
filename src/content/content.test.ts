@@ -4,7 +4,7 @@ import { validateTrack } from './validate';
 
 // Cada pista se importa en su propio test: un archivo roto no tumba la revisión de las demás.
 // Para revisar una sola: `npx vitest run src/content -t rust`.
-const IDS = ['vim', 'rust', 'python', 'javascript', 'typescript', 'go', 'c', 'sql', 'bash', 'mecanografia'];
+const IDS = ['vim', 'rust', 'python', 'javascript', 'typescript', 'go', 'c', 'sql', 'bash', 'mecanografia', 'ia'];
 
 describe('contenido', () => {
   for (const id of IDS) {
