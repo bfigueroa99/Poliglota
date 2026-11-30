@@ -989,7 +989,7 @@ function DailyResults({ spec, daily, result, outcome }: { spec: PlaySpec; daily:
           ))}
         </ul>
         {rows.some((r) => !r.ok) && <p className="muted small">Lo que no salió vuelve mañana al repaso.</p>}
-        {result.xp > 0 && <p className="xp-gain"><Bolt /> +{result.xp} XP</p>}
+        <XpGain result={result} />
         <DayChips result={result} />
         <NewAchievements result={result} />
         <ShareBox text={dailyShareText(daily, outcome)} />

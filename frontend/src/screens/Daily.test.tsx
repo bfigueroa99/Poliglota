@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BUNDLED_TRACKS, loadBundledTrack } from '../content';
 import { dailyChallenge, dailyShareText, dailyTrackIds, type DailyChallenge } from '../core/daily';
 import { addDays, DAILY_XP, emptyProgress } from '../core/game';
+import { QUEST_XP } from '../core/quests';
 import { saveDailyShare } from '../core/storage';
 import type { Track } from '../core/types';
 import { keyCount } from '../vim/keys';
@@ -111,6 +112,30 @@ describe('el reto del día', () => {
     const next = screen.getByRole('region', { name: 'Reto del día' });
     expect(within(next).getByRole('link', { name: 'Jugar el reto' })).toHaveAttribute('href', '#reto');
     expect(within(next).queryByText(expected)).not.toBeInTheDocument();
+  });
+
+  it('si con el reto se cumple una misión del día, el resultado suma su XP aparte', async () => {
+    const { day, c } = await dayWithInput();
+    today(day);
+    seedProgress({ quests: { day, list: [{ metric: 'right', target: 2 }, { metric: 'levels', target: 3 }], counts: {}, done: [] } });
+    const user = userEvent.setup();
+    renderApp('#reto');
+    await screen.findByRole('textbox', { name: /Editor Vim/ });
+    await user.keyboard(vimTyped(c.vim!.exercise.solution));
+    await user.click(continuar());
+    await user.keyboard(typed(c.typing!.exercise.text));
+    await user.click(continuar());
+    await user.click(screen.getByRole('textbox', { name: 'Tu respuesta' }));
+    await user.paste(c.track!.exercise.kind === 'input' ? c.track!.exercise.answers[0] : '');
+    await user.keyboard('{Enter}');
+    await user.click(continuar());
+
+    // Dos partes bien: dos aciertos a la primera cumplen la misión, y su XP se nombra aparte de la del reto.
+    expect(screen.getByText(/Misión cumplida: Acierta 2 ejercicios a la primera$/)).toBeInTheDocument();
+    expect(screen.getByText(`+${2 * DAILY_XP + QUEST_XP} XP`)).toBeInTheDocument();
+    expect(screen.getByText(`${2 * DAILY_XP} XP de la sesión y ${QUEST_XP} XP de misiones`)).toBeInTheDocument();
+    expect(savedProgress().xp).toBe(2 * DAILY_XP + QUEST_XP);
+    expect(await axeViolations()).toEqual([]);
   });
 
   it('si hoy ya se hizo, el enlace directo lo dice y deja copiar lo guardado en este dispositivo', async () => {
