@@ -1,0 +1,531 @@
+/* Tuberías de Bash. Solo tokens de styles.css (:root): los dos temas salen solos. Las salidas son una terminal,
+   oscura en los dos temas como el editor Vim (--vim-*). En el teléfono nada empuja el ancho de la página: los <pre>
+   se desplazan dentro de su caja y los comandos largos se cortan. */
+
+.tub {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  container: tub / inline-size;
+}
+
+.tub-story {
+  margin: 0;
+  font-size: var(--text-lg);
+  text-wrap: pretty;
+}
+
+.tub-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+/* Con espacio, el objetivo queda a la derecha y acompaña al bajar: siempre a la vista mientras se arma. Se mide el
+   ancho que le da la sección (un contenedor), no la ventana. */
+@container tub (min-width: 680px) {
+  .tub-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
+    grid-template-areas: 'build goal';
+  }
+
+  .tub-build {
+    grid-area: build;
+  }
+
+  .tub-goal {
+    grid-area: goal;
+    position: sticky;
+    top: 16px;
+  }
+}
+
+.tub-goal,
+.tub-build,
+.tub-result {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tub-goal {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.tub-h {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.tub-h4 {
+  margin: 6px 0 0;
+  font-size: var(--text-base);
+}
+
+.tub-par {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.tub-par strong {
+  color: var(--text);
+}
+
+/* ── Salidas ────────────────────────────────────────────────────────────────── */
+
+.tub-out {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tub-out figcaption {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.tub-out-count {
+  font-weight: 400;
+}
+
+.tub-pre,
+.tub-shell-line {
+  margin: 0;
+  padding: 10px 12px;
+  /* El borde separa la terminal de la tarjeta en el tema oscuro, donde los dos fondos se parecen. */
+  border: 1px solid var(--vim-rule);
+  border-radius: var(--radius-md);
+  background: var(--vim-bg);
+  color: var(--vim-fg);
+  font: var(--text-code) / 1.5 var(--mono);
+  tab-size: 8;
+}
+
+/* Unas diez líneas a la vista; el resto, desplazando dentro de la caja (también de lado). */
+.tub-pre {
+  max-height: 15.5em;
+  overflow: auto;
+  white-space: pre;
+}
+
+.tub-out-empty {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-style: italic;
+}
+
+/* ── Los pasos ──────────────────────────────────────────────────────────────── */
+
+.tub-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 30px;
+}
+
+.tub-step {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.tub-source {
+  background: var(--surface-2);
+  box-shadow: none;
+}
+
+/* El | que une un paso con el anterior, en el hueco entre las dos tarjetas. */
+.tub-pipe {
+  position: absolute;
+  top: -27px;
+  left: 22px;
+  width: 24px;
+  text-align: center;
+  font: 800 var(--text-lg) / 1.4 var(--mono);
+  color: var(--accent-text);
+}
+
+.tub-step-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tub-step-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  min-height: 40px;
+  font-size: var(--text-base);
+}
+
+.tub-step-title:focus-visible {
+  border-radius: var(--radius-sm);
+}
+
+.tub-step-num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font: 800 var(--text-sm) / 1 var(--mono);
+}
+
+.tub-cmd {
+  min-width: 0;
+  font: 700 var(--text-code) / 1.4 var(--mono);
+}
+
+.tub-step-actions {
+  flex: none;
+  display: flex;
+  gap: 4px;
+}
+
+.tub-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-lg);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.tub-icon:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.tub-remove {
+  color: var(--bad-text);
+}
+
+@media (hover: hover) {
+  .tub-icon:hover:not(:disabled) {
+    background: var(--surface-2);
+  }
+}
+
+.tub-icon:active:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.tub-explain {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-wrap: pretty;
+}
+
+/* ── Opciones: casillas y grupos que se ven como fichas ─────────────────────── */
+
+.tub-step-fields,
+.tub-field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tub-opts {
+  display: grid;
+  gap: 10px;
+}
+
+.tub-field legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.tub-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tub-chip {
+  position: relative;
+  display: inline-flex;
+}
+
+/* La casilla de verdad queda encima de la ficha, invisible: recibe el toque, el foco y las flechas del grupo. */
+.tub-chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.tub-chip-face {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+  transition-property: background-color, border-color, color;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
+}
+
+.tub-chip-face code {
+  font: 700 var(--text-code) / 1.2 var(--mono);
+  white-space: pre;
+}
+
+.tub-chip-face small {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+/* Elegida: tono de acento y una marca, para que no se distinga solo por el color. */
+.tub-chip input:checked + .tub-chip-face {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.tub-chip input:checked + .tub-chip-face::before {
+  content: '✓';
+  font-weight: 800;
+}
+
+.tub-chip input:checked + .tub-chip-face small {
+  color: inherit;
+}
+
+.tub-chip input:focus-visible + .tub-chip-face {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tub-chip input:disabled {
+  cursor: default;
+}
+
+.tub-chip input:disabled + .tub-chip-face {
+  opacity: 0.75;
+}
+
+.tub-chip input:disabled:not(:checked) + .tub-chip-face {
+  opacity: 0.45;
+}
+
+@media (hover: hover) {
+  .tub-chip input:not(:disabled):hover + .tub-chip-face {
+    border-color: var(--accent);
+  }
+}
+
+/* ── Estado, caja de herramientas y acciones ────────────────────────────────── */
+
+.tub-status {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 4px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-weight: 600;
+  text-wrap: pretty;
+}
+
+.tub-status.is-match {
+  border-left-color: var(--good);
+  background: var(--good-soft);
+  color: var(--good-text);
+}
+
+.tub-status-icon {
+  font-weight: 800;
+}
+
+.tub-tools {
+  padding: 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+}
+
+.tub-tools-title {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.tub-tools-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tub-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--accent-text);
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+.tub-tool code {
+  font: 700 var(--text-code) / 1 var(--mono);
+}
+
+@media (hover: hover) {
+  .tub-tool:hover {
+    background: var(--accent-soft);
+  }
+}
+
+.tub-tool:active {
+  background: var(--accent-soft);
+  transform: translateY(1px);
+}
+
+.tub-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ── Resuelto ───────────────────────────────────────────────────────────────── */
+
+.tub-result {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--good);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.tub-result-title {
+  font-size: var(--text-xl);
+}
+
+.tub-result-title:focus-visible {
+  border-radius: var(--radius-sm);
+}
+
+.tub-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.tub-score p,
+.tub-shell-label,
+.tub-copy-note,
+.tub-par-hint {
+  margin: 0;
+}
+
+.tub-copy-note:empty {
+  display: none;
+}
+
+.tub-shell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* La línea de shell se corta entre palabras para verse entera en el teléfono; al copiarla sigue siendo una sola. */
+.tub-shell-line {
+  flex: 1 1 16rem;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+/* Una palabra de un comando no se corta (ni después de su guion); si no cabe en el renglón, pasa entera al siguiente. */
+.tub-word {
+  white-space: pre;
+}
+
+.tub-explained {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 6px;
+}
+
+.tub-explained > li > code,
+.tub-par-hint > code {
+  padding: 1px 5px;
+  border-radius: var(--radius-xs);
+  background: var(--code-bg);
+  font: 700 var(--text-code) / 1.4 var(--mono);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tub-step:not(.tub-source) {
+    animation: tub-in var(--dur-enter) var(--ease-out);
+  }
+
+  .tub-status.is-match {
+    animation: tub-in var(--dur-emph) var(--ease-spring);
+  }
+}
+
+@keyframes tub-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}

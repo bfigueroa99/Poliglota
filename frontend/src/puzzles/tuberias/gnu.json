@@ -1,0 +1,714 @@
+{
+  "generatedWith": {
+    "LC_ALL": "C",
+    "bash": "GNU bash, version 5.2.21(1)-release (x86_64-pc-linux-gnu)",
+    "coreutils": "sort (GNU coreutils) 9.4",
+    "grep": "grep (GNU grep) 3.11",
+    "awk": "mawk 1.3.4 20240123",
+    "rev": "rev from util-linux 2.39.3"
+  },
+  "cases": [
+    {
+      "name": "cat sin salto final",
+      "shell": "cat entrada.txt",
+      "output": "uno\ndos\ntres\ndos"
+    },
+    {
+      "name": "cat con línea final vacía",
+      "shell": "cat entrada.txt",
+      "output": "pera\nManzana\npera\npera\nuva\nmanzana\nUva\nuva\nkiwi\npera\nbanana\nkiwi\n\n"
+    },
+    {
+      "name": "grep literal",
+      "shell": "cat entrada.txt | grep 404",
+      "output": "10.0.0.5 GET /favicon.ico 404\n10.0.0.12 GET /wp-admin 404\n10.0.0.7 GET /blog/404-no-encontrado 200\n10.0.0.12 GET /a+b 404\n"
+    },
+    {
+      "name": "grep -v",
+      "shell": "cat entrada.txt | grep -v 404",
+      "output": "10.0.0.5 GET /index.html 200\n10.0.0.7 get /blog 200\n10.0.0.9 POST /login 200\n10.0.0.9 Post /logout 500\n10.0.0.5 GET /aab|x 200\n"
+    },
+    {
+      "name": "grep -i",
+      "shell": "cat entrada.txt | grep -i get",
+      "output": "10.0.0.5 GET /index.html 200\n10.0.0.7 get /blog 200\n10.0.0.5 GET /favicon.ico 404\n10.0.0.12 GET /wp-admin 404\n10.0.0.7 GET /blog/404-no-encontrado 200\n10.0.0.12 GET /a+b 404\n10.0.0.5 GET /aab|x 200\n"
+    },
+    {
+      "name": "grep sin -i distingue mayúsculas",
+      "shell": "cat entrada.txt | grep get",
+      "output": "10.0.0.7 get /blog 200\n"
+    },
+    {
+      "name": "grep -c",
+      "shell": "cat entrada.txt | grep -c GET",
+      "output": "6\n"
+    },
+    {
+      "name": "grep -vc",
+      "shell": "cat entrada.txt | grep -vc GET",
+      "output": "3\n"
+    },
+    {
+      "name": "grep -ic",
+      "shell": "cat entrada.txt | grep -ic post",
+      "output": "2\n"
+    },
+    {
+      "name": "grep -vi",
+      "shell": "cat entrada.txt | grep -vi get",
+      "output": "10.0.0.9 POST /login 200\n10.0.0.9 Post /logout 500\n"
+    },
+    {
+      "name": "grep -E alternativa",
+      "shell": "cat entrada.txt | grep -E 'POST|500'",
+      "output": "10.0.0.9 POST /login 200\n10.0.0.9 Post /logout 500\n"
+    },
+    {
+      "name": "grep sin -E la barra es literal",
+      "shell": "cat entrada.txt | grep 'aab|x'",
+      "output": "10.0.0.5 GET /aab|x 200\n"
+    },
+    {
+      "name": "grep barra invertida | de GNU",
+      "shell": "cat entrada.txt | grep 'POST\\|500'",
+      "output": "10.0.0.9 POST /login 200\n10.0.0.9 Post /logout 500\n"
+    },
+    {
+      "name": "grep + es literal sin -E",
+      "shell": "cat entrada.txt | grep a+b",
+      "output": "10.0.0.12 GET /a+b 404\n"
+    },
+    {
+      "name": "grep -E con +",
+      "shell": "cat entrada.txt | grep -E a+b",
+      "output": "10.0.0.5 GET /aab|x 200\n"
+    },
+    {
+      "name": "grep -E con grupo y ancla",
+      "shell": "cat entrada.txt | grep -E '^10\\.0\\.0\\.(5|9) '",
+      "output": "10.0.0.5 GET /index.html 200\n10.0.0.5 GET /favicon.ico 404\n10.0.0.9 POST /login 200\n10.0.0.9 Post /logout 500\n10.0.0.5 GET /aab|x 200\n"
+    },
+    {
+      "name": "grep ancla al final",
+      "shell": "cat entrada.txt | grep '404$'",
+      "output": "10.0.0.5 GET /favicon.ico 404\n10.0.0.12 GET /wp-admin 404\n10.0.0.12 GET /a+b 404\n"
+    },
+    {
+      "name": "grep ancla al comienzo",
+      "shell": "cat entrada.txt | grep '^#'",
+      "output": "# ajustes\n# letra\n"
+    },
+    {
+      "name": "grep -v ancla al comienzo",
+      "shell": "cat entrada.txt | grep -v '^#'",
+      "output": "tema = oscuro\n\nletra = 14\ncolor = #ffcc00\n   # con espacios\n"
+    },
+    {
+      "name": "grep -v # sin ancla",
+      "shell": "cat entrada.txt | grep -v '#'",
+      "output": "tema = oscuro\n\nletra = 14\n"
+    },
+    {
+      "name": "grep líneas vacías",
+      "shell": "cat entrada.txt | grep -c '^$'",
+      "output": "1\n"
+    },
+    {
+      "name": "grep punto",
+      "shell": "cat entrada.txt | grep P.st",
+      "output": "10.0.0.9 Post /logout 500\n"
+    },
+    {
+      "name": "grep corchetes",
+      "shell": "cat entrada.txt | grep ' [45]0[04]$'",
+      "output": "10.0.0.5 GET /favicon.ico 404\n10.0.0.12 GET /wp-admin 404\n10.0.0.9 Post /logout 500\n10.0.0.12 GET /a+b 404\n"
+    },
+    {
+      "name": "grep clase POSIX",
+      "shell": "cat entrada.txt | grep '^[[:upper:]]'",
+      "output": "Manzana\nUva\n"
+    },
+    {
+      "name": "grep corchete negado",
+      "shell": "cat entrada.txt | grep '^[^pk]'",
+      "output": "Manzana\nuva\nmanzana\nUva\nuva\nbanana\n"
+    },
+    {
+      "name": "grep -i con corchetes",
+      "shell": "cat entrada.txt | grep -i '^[m-u]'",
+      "output": "pera\nManzana\npera\npera\nuva\nmanzana\nUva\nuva\npera\n"
+    },
+    {
+      "name": "grep intervalo básico",
+      "shell": "cat entrada.txt | grep 'a\\{2\\}'",
+      "output": "10.0.0.5 GET /aab|x 200\n"
+    },
+    {
+      "name": "grep -E intervalo",
+      "shell": "cat entrada.txt | grep -E '0{2}'",
+      "output": "10.0.0.5 GET /index.html 200\n10.0.0.7 get /blog 200\n10.0.0.9 POST /login 200\n10.0.0.7 GET /blog/404-no-encontrado 200\n10.0.0.9 Post /logout 500\n10.0.0.5 GET /aab|x 200\n"
+    },
+    {
+      "name": "grep asterisco",
+      "shell": "cat entrada.txt | grep 'pe*ra'",
+      "output": "pera\npera\npera\npera\n"
+    },
+    {
+      "name": "grep asterisco inicial es literal",
+      "shell": "cat entrada.txt | grep '*b'",
+      "output": ""
+    },
+    {
+      "name": "grep -v con línea final vacía",
+      "shell": "cat entrada.txt | grep -v pera",
+      "output": "Manzana\nuva\nmanzana\nUva\nuva\nkiwi\nbanana\nkiwi\n\n"
+    },
+    {
+      "name": "grep sin salto final",
+      "shell": "cat entrada.txt | grep do",
+      "output": "dos\ndos\n"
+    },
+    {
+      "name": "grep -c sin coincidencias",
+      "shell": "cat entrada.txt | grep -c DELETE",
+      "output": "0\n"
+    },
+    {
+      "name": "grep sin coincidencias",
+      "shell": "cat entrada.txt | grep DELETE",
+      "output": ""
+    },
+    {
+      "name": "grep -c entrada vacía",
+      "shell": "cat entrada.txt | grep -c x",
+      "output": "0\n"
+    },
+    {
+      "name": "sort",
+      "shell": "cat entrada.txt | sort",
+      "output": "\nManzana\nUva\nbanana\nkiwi\nkiwi\nmanzana\npera\npera\npera\npera\nuva\nuva\n"
+    },
+    {
+      "name": "sort -r",
+      "shell": "cat entrada.txt | sort -r",
+      "output": "uva\nuva\npera\npera\npera\npera\nmanzana\nkiwi\nkiwi\nbanana\nUva\nManzana\n\n"
+    },
+    {
+      "name": "sort -u",
+      "shell": "cat entrada.txt | sort -u",
+      "output": "\nManzana\nUva\nbanana\nkiwi\nmanzana\npera\nuva\n"
+    },
+    {
+      "name": "sort -ru",
+      "shell": "cat entrada.txt | sort -ru",
+      "output": "uva\npera\nmanzana\nkiwi\nbanana\nUva\nManzana\n\n"
+    },
+    {
+      "name": "sort -n",
+      "shell": "cat entrada.txt | sort -n",
+      "output": "-2.5\n-1\n\n+3\n-0\n0\nabc\nb\n.5\n1,000\n1.\n007\n9\n9\n9.10\n9.9\n10\n  12\n100\n"
+    },
+    {
+      "name": "sort -rn",
+      "shell": "cat entrada.txt | sort -rn",
+      "output": "100\n  12\n10\n9.9\n9.10\n9\n9\n007\n1.\n1,000\n.5\nb\nabc\n0\n-0\n+3\n\n-1\n-2.5\n"
+    },
+    {
+      "name": "sort -nu",
+      "shell": "cat entrada.txt | sort -nu",
+      "output": "-2.5\n-1\nabc\n.5\n1,000\n007\n9\n9.10\n9.9\n10\n  12\n100\n"
+    },
+    {
+      "name": "sort -rnu",
+      "shell": "cat entrada.txt | sort -rnu",
+      "output": "100\n  12\n10\n9.9\n9.10\n9\n007\n1,000\n.5\nabc\n-1\n-2.5\n"
+    },
+    {
+      "name": "sort de números sin -n",
+      "shell": "cat entrada.txt | sort",
+      "output": "\n  12\n+3\n-0\n-1\n-2.5\n.5\n0\n007\n1,000\n1.\n10\n100\n9\n9\n9.10\n9.9\nabc\nb\n"
+    },
+    {
+      "name": "sort -k2 con blancos",
+      "shell": "cat entrada.txt | sort -k2",
+      "output": " a   1 w\n  b   2 x\na 1\nb 10 v\na 10 y\n\tc 2  z\n"
+    },
+    {
+      "name": "sort -k2,2 con blancos",
+      "shell": "cat entrada.txt | sort -k2,2",
+      "output": " a   1 w\n  b   2 x\na 1\na 10 y\nb 10 v\n\tc 2  z\n"
+    },
+    {
+      "name": "sort -n -k2",
+      "shell": "cat entrada.txt | sort -n -k2",
+      "output": " a   1 w\na 1\n\tc 2  z\n  b   2 x\na 10 y\nb 10 v\n"
+    },
+    {
+      "name": "sort -rn -k2,2",
+      "shell": "cat entrada.txt | sort -rn -k2,2",
+      "output": "b 10 v\na 10 y\n  b   2 x\n\tc 2  z\na 1\n a   1 w\n"
+    },
+    {
+      "name": "sort -u -k1,1",
+      "shell": "cat entrada.txt | sort -u -k1,1",
+      "output": "\tc 2  z\n  b   2 x\n a   1 w\na 10 y\nb 10 v\n"
+    },
+    {
+      "name": "sort -k3 campo que falta",
+      "shell": "cat entrada.txt | sort -k3",
+      "output": "a 1\n\tc 2  z\nb 10 v\n a   1 w\n  b   2 x\na 10 y\n"
+    },
+    {
+      "name": "sort -t, -k2",
+      "shell": "cat entrada.txt | sort -t, -k2",
+      "output": "sin coma\nbeto,,12\nfede,Bogota,9\ndani,Lima,100,extra\nana,Lima,30\neli,Quito\ncaro,Quito,9\n,vacio,1\n"
+    },
+    {
+      "name": "sort -t, -k2,2",
+      "shell": "cat entrada.txt | sort -t, -k2,2",
+      "output": "beto,,12\nsin coma\nfede,Bogota,9\nana,Lima,30\ndani,Lima,100,extra\ncaro,Quito,9\neli,Quito\n,vacio,1\n"
+    },
+    {
+      "name": "sort -n -t, -k3,3",
+      "shell": "cat entrada.txt | sort -n -t, -k3,3",
+      "output": "eli,Quito\nsin coma\n,vacio,1\ncaro,Quito,9\nfede,Bogota,9\nbeto,,12\nana,Lima,30\ndani,Lima,100,extra\n"
+    },
+    {
+      "name": "sort -rn -t, -k3,3",
+      "shell": "cat entrada.txt | sort -rn -t, -k3,3",
+      "output": "dani,Lima,100,extra\nana,Lima,30\nbeto,,12\nfede,Bogota,9\ncaro,Quito,9\n,vacio,1\nsin coma\neli,Quito\n"
+    },
+    {
+      "name": "sort -nu -t, -k3,3",
+      "shell": "cat entrada.txt | sort -nu -t, -k3,3",
+      "output": "sin coma\n,vacio,1\ncaro,Quito,9\nbeto,,12\nana,Lima,30\ndani,Lima,100,extra\n"
+    },
+    {
+      "name": "sort -n -t, -k3",
+      "shell": "cat entrada.txt | sort -n -t, -k3",
+      "output": "eli,Quito\nsin coma\n,vacio,1\ncaro,Quito,9\nfede,Bogota,9\nbeto,,12\nana,Lima,30\ndani,Lima,100,extra\n"
+    },
+    {
+      "name": "sort -r -t, -k1,1",
+      "shell": "cat entrada.txt | sort -r -t, -k1,1",
+      "output": "sin coma\nfede,Bogota,9\neli,Quito\ndani,Lima,100,extra\ncaro,Quito,9\nbeto,,12\nana,Lima,30\n,vacio,1\n"
+    },
+    {
+      "name": "sort -t, sin -k",
+      "shell": "cat entrada.txt | sort -t,",
+      "output": ",vacio,1\nana,Lima,30\nbeto,,12\ncaro,Quito,9\ndani,Lima,100,extra\neli,Quito\nfede,Bogota,9\nsin coma\n"
+    },
+    {
+      "name": "sort sin salto final",
+      "shell": "cat entrada.txt | sort",
+      "output": "dos\ndos\ntres\nuno\n"
+    },
+    {
+      "name": "sort -u solo líneas vacías",
+      "shell": "cat entrada.txt | sort -u",
+      "output": "\n"
+    },
+    {
+      "name": "sort entrada vacía",
+      "shell": "cat entrada.txt | sort",
+      "output": ""
+    },
+    {
+      "name": "uniq solo junta las seguidas",
+      "shell": "cat entrada.txt | uniq",
+      "output": "pera\nManzana\npera\nuva\nmanzana\nUva\nuva\nkiwi\npera\nbanana\nkiwi\n\n"
+    },
+    {
+      "name": "uniq -c",
+      "shell": "cat entrada.txt | uniq -c",
+      "output": "      1 pera\n      1 Manzana\n      2 pera\n      1 uva\n      1 manzana\n      1 Uva\n      1 uva\n      1 kiwi\n      1 pera\n      1 banana\n      1 kiwi\n      1 \n"
+    },
+    {
+      "name": "sort | uniq",
+      "shell": "cat entrada.txt | sort | uniq",
+      "output": "\nManzana\nUva\nbanana\nkiwi\nmanzana\npera\nuva\n"
+    },
+    {
+      "name": "sort | uniq -c",
+      "shell": "cat entrada.txt | sort | uniq -c",
+      "output": "      1 \n      1 Manzana\n      1 Uva\n      1 banana\n      2 kiwi\n      1 manzana\n      4 pera\n      2 uva\n"
+    },
+    {
+      "name": "uniq -c con dos cifras",
+      "shell": "cat entrada.txt | uniq -c",
+      "output": "     12 x\n      1 y\n      3 z\n"
+    },
+    {
+      "name": "uniq -c líneas vacías",
+      "shell": "cat entrada.txt | uniq -c",
+      "output": "      3 \n"
+    },
+    {
+      "name": "uniq sin salto final",
+      "shell": "cat entrada.txt | uniq -c",
+      "output": "      1 a\n      2 b\n"
+    },
+    {
+      "name": "uniq entrada vacía",
+      "shell": "cat entrada.txt | uniq -c",
+      "output": ""
+    },
+    {
+      "name": "head -n 3",
+      "shell": "cat entrada.txt | head -n 3",
+      "output": "pera\nManzana\npera\n"
+    },
+    {
+      "name": "head -n más que las líneas",
+      "shell": "cat entrada.txt | head -n 100",
+      "output": "pera\nManzana\npera\npera\nuva\nmanzana\nUva\nuva\nkiwi\npera\nbanana\nkiwi\n\n"
+    },
+    {
+      "name": "head -n 1",
+      "shell": "cat entrada.txt | head -n 1",
+      "output": "10\n"
+    },
+    {
+      "name": "head sin salto final",
+      "shell": "cat entrada.txt | head -n 10",
+      "output": "uno\ndos\ntres\ndos"
+    },
+    {
+      "name": "head entrada vacía",
+      "shell": "cat entrada.txt | head -n 5",
+      "output": ""
+    },
+    {
+      "name": "tail -n 2",
+      "shell": "cat entrada.txt | tail -n 2",
+      "output": "9.10\n9.9\n"
+    },
+    {
+      "name": "tail -n 1 con línea final vacía",
+      "shell": "cat entrada.txt | tail -n 1",
+      "output": "\n"
+    },
+    {
+      "name": "tail -n 3 con línea final vacía",
+      "shell": "cat entrada.txt | tail -n 3",
+      "output": "banana\nkiwi\n\n"
+    },
+    {
+      "name": "tail sin salto final",
+      "shell": "cat entrada.txt | tail -n 2",
+      "output": "tres\ndos"
+    },
+    {
+      "name": "tail -n más que las líneas",
+      "shell": "cat entrada.txt | tail -n 10",
+      "output": "uno\ndos\ntres\ndos"
+    },
+    {
+      "name": "tail entrada vacía",
+      "shell": "cat entrada.txt | tail -n 3",
+      "output": ""
+    },
+    {
+      "name": "wc -l",
+      "shell": "cat entrada.txt | wc -l",
+      "output": "9\n"
+    },
+    {
+      "name": "wc -l sin salto final",
+      "shell": "cat entrada.txt | wc -l",
+      "output": "3\n"
+    },
+    {
+      "name": "wc -l entrada vacía",
+      "shell": "cat entrada.txt | wc -l",
+      "output": "0\n"
+    },
+    {
+      "name": "wc -l líneas vacías",
+      "shell": "cat entrada.txt | wc -l",
+      "output": "3\n"
+    },
+    {
+      "name": "cut -d, -f2",
+      "shell": "cat entrada.txt | cut -d, -f2",
+      "output": "Lima\n\nQuito\nsin coma\nLima\nQuito\nBogota\nvacio\n"
+    },
+    {
+      "name": "cut -d, -f1,3",
+      "shell": "cat entrada.txt | cut -d, -f1,3",
+      "output": "ana,30\nbeto,12\ncaro,9\nsin coma\ndani,100\neli\nfede,9\n,1\n"
+    },
+    {
+      "name": "cut -d, -f3,1 sale en orden",
+      "shell": "cat entrada.txt | cut -d, -f3,1",
+      "output": "ana,30\nbeto,12\ncaro,9\nsin coma\ndani,100\neli\nfede,9\n,1\n"
+    },
+    {
+      "name": "cut -d, -f2-",
+      "shell": "cat entrada.txt | cut -d, -f2-",
+      "output": "Lima,30\n,12\nQuito,9\nsin coma\nLima,100,extra\nQuito\nBogota,9\nvacio,1\n"
+    },
+    {
+      "name": "cut -d, -f-2",
+      "shell": "cat entrada.txt | cut -d, -f-2",
+      "output": "ana,Lima\nbeto,\ncaro,Quito\nsin coma\ndani,Lima\neli,Quito\nfede,Bogota\n,vacio\n"
+    },
+    {
+      "name": "cut -d, -f2-3",
+      "shell": "cat entrada.txt | cut -d, -f2-3",
+      "output": "Lima,30\n,12\nQuito,9\nsin coma\nLima,100\nQuito\nBogota,9\nvacio,1\n"
+    },
+    {
+      "name": "cut -d, -f5 que no existe",
+      "shell": "cat entrada.txt | cut -d, -f5",
+      "output": "\n\n\nsin coma\n\n\n\n\n"
+    },
+    {
+      "name": "cut -d espacio con varios seguidos",
+      "shell": "cat entrada.txt | cut -d' ' -f2",
+      "output": "\n10\n2\na\n10\n1\n"
+    },
+    {
+      "name": "cut -d espacio -f1",
+      "shell": "cat entrada.txt | cut -d' ' -f1",
+      "output": "10.0.0.5\n10.0.0.7\n10.0.0.5\n10.0.0.9\n10.0.0.12\n10.0.0.7\n10.0.0.9\n10.0.0.12\n10.0.0.5\n"
+    },
+    {
+      "name": "cut -d:",
+      "shell": "cat entrada.txt | cut -d: -f1,3",
+      "output": "root:0\nana:1000\nsin dos puntos\n"
+    },
+    {
+      "name": "cut -d;",
+      "shell": "cat entrada.txt | cut -d';' -f2",
+      "output": "leche\n2,beto,cafe\ncafe\npan\n"
+    },
+    {
+      "name": "cut con línea final vacía",
+      "shell": "cat entrada.txt | cut -d, -f1",
+      "output": "pera\nManzana\npera\npera\nuva\nmanzana\nUva\nuva\nkiwi\npera\nbanana\nkiwi\n\n"
+    },
+    {
+      "name": "cut sin salto final",
+      "shell": "cat entrada.txt | cut -do -f1",
+      "output": "un\nd\ntres\nd\n"
+    },
+    {
+      "name": "tr a-z A-Z",
+      "shell": "cat entrada.txt | tr 'a-z' 'A-Z'",
+      "output": "PERA\nMANZANA\nPERA\nPERA\nUVA\nMANZANA\nUVA\nUVA\nKIWI\nPERA\nBANANA\nKIWI\n\n"
+    },
+    {
+      "name": "tr A-Z a-z",
+      "shell": "cat entrada.txt | tr 'A-Z' 'a-z'",
+      "output": "10.0.0.5 get /index.html 200\n10.0.0.7 get /blog 200\n10.0.0.5 get /favicon.ico 404\n10.0.0.9 post /login 200\n10.0.0.12 get /wp-admin 404\n10.0.0.7 get /blog/404-no-encontrado 200\n10.0.0.9 post /logout 500\n10.0.0.12 get /a+b 404\n10.0.0.5 get /aab|x 200\n"
+    },
+    {
+      "name": "tr con clases",
+      "shell": "cat entrada.txt | tr '[:lower:]' '[:upper:]'",
+      "output": "PERA\nMANZANA\nPERA\nPERA\nUVA\nMANZANA\nUVA\nUVA\nKIWI\nPERA\nBANANA\nKIWI\n\n"
+    },
+    {
+      "name": "tr coma por salto",
+      "shell": "cat entrada.txt | tr ',' '\\n'",
+      "output": "ana\nLima\n30\nbeto\n\n12\ncaro\nQuito\n9\nsin coma\ndani\nLima\n100\nextra\neli\nQuito\nfede\nBogota\n9\n\nvacio\n1\n"
+    },
+    {
+      "name": "tr punto y coma por salto",
+      "shell": "cat entrada.txt | tr ';' '\\n'",
+      "output": "1,ana,pan\nleche\n2,beto,cafe\n3,caro,pan\ncafe\nqueso\n4,dani,leche\npan\n"
+    },
+    {
+      "name": "tr salto por espacio",
+      "shell": "cat entrada.txt | tr '\\n' ' '",
+      "output": "uno dos tres dos"
+    },
+    {
+      "name": "tr espacio por salto",
+      "shell": "cat entrada.txt | tr ' ' '\\n'",
+      "output": "10.0.0.5\nGET\n/index.html\n200\n10.0.0.7\nget\n/blog\n200\n10.0.0.5\nGET\n/favicon.ico\n404\n10.0.0.9\nPOST\n/login\n200\n10.0.0.12\nGET\n/wp-admin\n404\n10.0.0.7\nGET\n/blog/404-no-encontrado\n200\n10.0.0.9\nPost\n/logout\n500\n10.0.0.12\nGET\n/a+b\n404\n10.0.0.5\nGET\n/aab|x\n200\n"
+    },
+    {
+      "name": "tr SET2 más corto",
+      "shell": "cat entrada.txt | tr 'aeiou' 'x'",
+      "output": "pxrx\nMxnzxnx\npxrx\npxrx\nxvx\nmxnzxnx\nUvx\nxvx\nkxwx\npxrx\nbxnxnx\nkxwx\n\n"
+    },
+    {
+      "name": "tr letra repetida en SET1",
+      "shell": "cat entrada.txt | tr 'aa' 'xy'",
+      "output": "pery\nMynzyny\npery\npery\nuvy\nmynzyny\nUvy\nuvy\nkiwi\npery\nbynyny\nkiwi\n\n"
+    },
+    {
+      "name": "tr dos conjuntos",
+      "shell": "cat entrada.txt | tr ',;' ' \\n'",
+      "output": "1 ana pan\nleche\n2 beto cafe\n3 caro pan\ncafe\nqueso\n4 dani leche\npan\n"
+    },
+    {
+      "name": "tr -d coma",
+      "shell": "cat entrada.txt | tr -d ','",
+      "output": "anaLima30\nbeto12\ncaroQuito9\nsin coma\ndaniLima100extra\neliQuito\nfedeBogota9\nvacio1\n"
+    },
+    {
+      "name": "tr -d saltos",
+      "shell": "cat entrada.txt | tr -d '\\n'",
+      "output": "unodostresdos"
+    },
+    {
+      "name": "tr -d dígitos",
+      "shell": "cat entrada.txt | tr -d '[:digit:]'",
+      "output": "... GET /index.html \n... get /blog \n... GET /favicon.ico \n... POST /login \n... GET /wp-admin \n... GET /blog/-no-encontrado \n... Post /logout \n... GET /a+b \n... GET /aab|x \n"
+    },
+    {
+      "name": "tr -d rango",
+      "shell": "cat entrada.txt | tr -d 'a-m'",
+      "output": "pr\nMnzn\npr\npr\nuv\nnzn\nUv\nuv\nw\npr\nnn\nw\n\n"
+    },
+    {
+      "name": "tr -d comillas",
+      "shell": "cat entrada.txt | tr -d '\"'",
+      "output": "dijo hola\nchao\n"
+    },
+    {
+      "name": "rev",
+      "shell": "cat entrada.txt | rev",
+      "output": "arep\nanaznaM\narep\narep\navu\nanaznam\navU\navu\niwik\narep\nananab\niwik\n\n"
+    },
+    {
+      "name": "rev sin salto final",
+      "shell": "cat entrada.txt | rev",
+      "output": "onu\nsod\nsert\nsod"
+    },
+    {
+      "name": "nl",
+      "shell": "cat entrada.txt | nl",
+      "output": "     1\tpera\n     2\tManzana\n     3\tpera\n     4\tpera\n     5\tuva\n     6\tmanzana\n     7\tUva\n     8\tuva\n     9\tkiwi\n    10\tpera\n    11\tbanana\n    12\tkiwi\n       \n"
+    },
+    {
+      "name": "nl con espacios y líneas vacías",
+      "shell": "cat entrada.txt | nl",
+      "output": "     1\t# ajustes\n     2\ttema = oscuro\n       \n     3\t# letra\n     4\tletra = 14\n     5\tcolor = #ffcc00\n     6\t   # con espacios\n"
+    },
+    {
+      "name": "nl sin salto final",
+      "shell": "cat entrada.txt | nl",
+      "output": "     1\tuno\n     2\tdos\n     3\ttres\n     4\tdos\n"
+    },
+    {
+      "name": "awk $1",
+      "shell": "cat entrada.txt | awk '{print $1}'",
+      "output": "10.0.0.5\n10.0.0.7\n10.0.0.5\n10.0.0.9\n10.0.0.12\n10.0.0.7\n10.0.0.9\n10.0.0.12\n10.0.0.5\n"
+    },
+    {
+      "name": "awk $2 con blancos al comienzo",
+      "shell": "cat entrada.txt | awk '{print $2}'",
+      "output": "2\n10\n2\n1\n10\n1\n"
+    },
+    {
+      "name": "awk $3 que a veces falta",
+      "shell": "cat entrada.txt | awk '{print $3}'",
+      "output": "x\ny\nz\nw\nv\n\n"
+    },
+    {
+      "name": "awk $0",
+      "shell": "cat entrada.txt | awk '{print $0}'",
+      "output": "  b   2 x\na 10 y\n\tc 2  z\n a   1 w\nb 10 v\na 1\n"
+    },
+    {
+      "name": "awk con línea final vacía",
+      "shell": "cat entrada.txt | awk '{print $1}'",
+      "output": "pera\nManzana\npera\npera\nuva\nmanzana\nUva\nuva\nkiwi\npera\nbanana\nkiwi\n\n"
+    },
+    {
+      "name": "top 3 con empates",
+      "shell": "cat entrada.txt | sort | uniq -c | sort -rn | head -n 3",
+      "output": "      3 c\n      3 b\n      3 a\n"
+    },
+    {
+      "name": "sort -n de uniq -c con empates",
+      "shell": "cat entrada.txt | sort | uniq -c | sort -n",
+      "output": "      1 d\n      1 e\n      1 f\n      3 a\n      3 b\n      3 c\n"
+    },
+    {
+      "name": "top de IPs",
+      "shell": "cat entrada.txt | cut -d' ' -f1 | sort | uniq -c | sort -rn",
+      "output": "      3 10.0.0.5\n      2 10.0.0.9\n      2 10.0.0.7\n      2 10.0.0.12\n"
+    },
+    {
+      "name": "top de IPs con awk",
+      "shell": "cat entrada.txt | awk '{print $1}' | sort | uniq -c | sort -rn | head -n 2",
+      "output": "      3 10.0.0.5\n      2 10.0.0.9\n"
+    },
+    {
+      "name": "productos de los pedidos",
+      "shell": "cat entrada.txt | cut -d, -f3 | tr ';' '\\n' | sort | uniq -c | sort -rn",
+      "output": "      3 pan\n      2 leche\n      2 cafe\n      1 queso\n"
+    },
+    {
+      "name": "comentarios fuera y contar",
+      "shell": "cat entrada.txt | grep -v '^#' | wc -l",
+      "output": "5\n"
+    },
+    {
+      "name": "ciudades sin repetir",
+      "shell": "cat entrada.txt | cut -d, -f2 | sort -u",
+      "output": "\nBogota\nLima\nQuito\nsin coma\nvacio\n"
+    },
+    {
+      "name": "los dos últimos números",
+      "shell": "cat entrada.txt | sort -n | tail -n 2",
+      "output": "  12\n100\n"
+    },
+    {
+      "name": "numerar los primeros",
+      "shell": "cat entrada.txt | sort -u | nl | head -n 3",
+      "output": "       \n     1\tManzana\n     2\tUva\n"
+    },
+    {
+      "name": "palabras de atrás para adelante",
+      "shell": "cat entrada.txt | rev | sort | rev",
+      "output": "\nbanana\nManzana\nmanzana\npera\npera\npera\npera\nUva\nuva\nuva\nkiwi\nkiwi\n"
+    }
+  ],
+  "puzzles": [
+    {
+      "id": "paginas-perdidas",
+      "shell": "cat access.log | grep 404 | wc -l",
+      "output": "4\n"
+    },
+    {
+      "id": "ajustes-de-verdad",
+      "shell": "cat ajustes.conf | grep -v '^#' | wc -l",
+      "output": "6\n"
+    },
+    {
+      "id": "el-podio",
+      "shell": "cat puntajes.txt | sort -rn | head -n 3",
+      "output": "120 eli\n102 beto\n99 gabi\n"
+    },
+    {
+      "id": "ciudades",
+      "shell": "cat clientes.csv | cut -d, -f2 | sort -u",
+      "output": "Caracas\nLima\nMontevideo\nQuito\nSantiago\n"
+    },
+    {
+      "id": "la-vitrina",
+      "shell": "cat productos.csv | sort -rn -t, -k2,2 | cut -d, -f1",
+      "output": "notebook\nmonitor\nparlante\nsilla\nteclado\nwebcam\nmouse\n"
+    },
+    {
+      "id": "ventas-del-mes",
+      "shell": "cat ventas.csv | cut -d, -f1 | sort | uniq -c",
+      "output": "      4 ana\n      2 beto\n      2 caro\n      1 dani\n"
+    },
+    {
+      "id": "la-ip-insistente",
+      "shell": "cat access.log | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 3",
+      "output": "      6 10.0.0.7\n      5 10.0.0.12\n      4 10.0.0.5\n"
+    },
+    {
+      "id": "lo-mas-pedido",
+      "shell": "cat pedidos.csv | cut -d, -f3 | tr ';' '\\n' | sort | uniq -c | sort -rn | head -n 3",
+      "output": "      6 pan\n      5 cafe\n      3 leche\n"
+    }
+  ]
+}
