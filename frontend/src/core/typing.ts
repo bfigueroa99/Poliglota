@@ -1,6 +1,26 @@
-// Mecanografía: el avance de quien tipea y sus números (palabras por minuto y precisión). Puro, sin DOM.
+// Mecanografía: el avance de quien tipea y sus números (palabras por minuto y precisión), y por cada tecla sus
+// aciertos, errores y tiempo, para encontrar las teclas débiles y practicarlas (como Keybr). Puro, sin DOM.
 
-import type { TypingExercise } from './types';
+import { seededRandom } from './answers';
+import type { Track, TypingExercise } from './types';
+
+/** Lo acumulado de una tecla (un carácter esperado). Los números pueden tener decimales: lo viejo pesa menos. */
+export interface KeyStat {
+  /** Veces que se pulsó bien. */
+  hits: number;
+  /** Teclas equivocadas cuando tocaba esta. */
+  misses: number;
+  /** Tiempo total, en ms, de los aciertos cronometrados. */
+  ms: number;
+  /** Aciertos cronometrados: los que siguen a otro acierto (la primera tecla y la que corrige un error, no). */
+  timed: number;
+}
+
+/** Clave: el carácter esperado. Sin espacios ni saltos de línea. */
+export type KeyStats = Record<string, KeyStat>;
+
+/** Una pausa larga (leer, distraerse) no es lentitud: cada tecla cuenta a lo más esto. */
+export const MAX_KEY_MS = 2000;
 
 export interface TypingState {
   /** Cuántos caracteres del texto ya están bien tipeados. */
@@ -11,20 +31,31 @@ export interface TypingState {
   lastError: boolean;
   startedAt: number | null;
   finishedAt: number | null;
+  /** Cuándo fue la tecla anterior, para medir cuánto tardó la siguiente. */
+  lastAt: number | null;
+  /** Lo de este texto, por tecla (ver `addKeyStats` para acumularlo). */
+  keys: KeyStats;
 }
 
 export const DEFAULT_MIN_ACCURACY = 0.95;
 
 export function startTyping(): TypingState {
-  return { pos: 0, keystrokes: 0, errors: 0, lastError: false, startedAt: null, finishedAt: null };
+  return { pos: 0, keystrokes: 0, errors: 0, lastError: false, startedAt: null, finishedAt: null, lastAt: null, keys: {} };
 }
 
-/** Una tecla: si es el carácter que sigue, avanza; si no, cuenta un error y se queda ahí. */
+/**
+ * Una tecla: si es el carácter que sigue, avanza; si no, cuenta un error y se queda ahí. En los dos casos lo anota en
+ * las estadísticas del carácter esperado (salvo espacios y saltos de línea).
+ */
 export function typeKey(state: TypingState, text: string, ch: string, now: number): TypingState {
   if (state.finishedAt !== null || state.pos >= text.length) return state;
   const startedAt = state.startedAt ?? now;
-  const ok = ch === text[state.pos];
+  const expected = text[state.pos];
+  const ok = ch === expected;
   const pos = ok ? state.pos + 1 : state.pos;
+  // Se cronometra un acierto que sigue a otro: el que corrige un error mide la corrección, no la velocidad.
+  const timed = state.lastAt !== null && !state.lastError;
+  const keys = /\s/.test(expected) ? state.keys : { ...state.keys, [expected]: countKey(state.keys[expected], ok, timed, now - (state.lastAt ?? now)) };
   return {
     pos,
     keystrokes: state.keystrokes + 1,
@@ -32,7 +63,16 @@ export function typeKey(state: TypingState, text: string, ch: string, now: numbe
     lastError: !ok,
     startedAt,
     finishedAt: pos === text.length ? now : null,
+    lastAt: now,
+    keys,
   };
+}
+
+function countKey(prev: KeyStat | undefined, ok: boolean, timed: boolean, elapsed: number): KeyStat {
+  const s = prev ?? { hits: 0, misses: 0, ms: 0, timed: 0 };
+  if (!ok) return { ...s, misses: s.misses + 1 };
+  if (!timed) return { ...s, hits: s.hits + 1 };
+  return { hits: s.hits + 1, misses: s.misses, ms: s.ms + Math.min(MAX_KEY_MS, Math.max(0, elapsed)), timed: s.timed + 1 };
 }
 
 export interface TypingStats {
@@ -61,4 +101,138 @@ export function typingVerdict(stats: Pick<TypingStats, 'wpm' | 'accuracy'>, ex: 
   if (stats.wpm < ex.targetWpm || stats.accuracy < minAcc) return 'over';
   if (stats.wpm >= ex.targetWpm * 1.3 && stats.accuracy >= Math.max(minAcc, 0.98)) return 'under';
   return 'par';
+}
+
+// ── Teclas débiles ────────────────────────────────────────────────────────────
+
+/** Lo guardado de una tecla pesa esto cada vez que se vuelve a escribir: lo viejo pesa menos que lo nuevo. */
+export const KEY_DECAY = 0.9;
+/** Muestras (aciertos + errores) que guarda a lo más cada tecla: pasado esto, se escala todo hacia abajo. */
+export const KEY_SAMPLES_CAP = 200;
+/** Teclas que se guardan a lo más (los textos propios pueden traer cualquier carácter). */
+export const MAX_STORED_KEYS = 150;
+
+const samples = (s: KeyStat) => s.hits + s.misses;
+const round2 = (x: number) => Math.round(x * 100) / 100;
+const scale = (s: KeyStat, f: number): KeyStat => ({ hits: round2(s.hits * f), misses: round2(s.misses * f), ms: round2(s.ms * f), timed: round2(s.timed * f) });
+
+/** Se queda con las `MAX_STORED_KEYS` teclas de más muestras. */
+export function capKeyStats(stats: KeyStats): KeyStats {
+  const entries = Object.entries(stats);
+  if (entries.length <= MAX_STORED_KEYS) return stats;
+  return Object.fromEntries(entries.sort(([, a], [, b]) => samples(b) - samples(a)).slice(0, MAX_STORED_KEYS));
+}
+
+/**
+ * Suma lo de un texto a lo guardado. Por cada tecla que se escribió, lo guardado se multiplica por `KEY_DECAY` antes
+ * de sumar; si pasa de `KEY_SAMPLES_CAP` muestras, se escala todo (los promedios no cambian). Las teclas que no se
+ * escribieron quedan igual: no hay nada más nuevo que diga cómo van.
+ */
+export function addKeyStats(stored: KeyStats, session: KeyStats): KeyStats {
+  const out: KeyStats = { ...stored };
+  for (const [key, s] of Object.entries(session)) {
+    const old = stored[key] ? scale(stored[key], KEY_DECAY) : { hits: 0, misses: 0, ms: 0, timed: 0 };
+    const sum = { hits: old.hits + s.hits, misses: old.misses + s.misses, ms: old.ms + s.ms, timed: old.timed + s.timed };
+    const n = samples(sum);
+    out[key] = n > KEY_SAMPLES_CAP ? scale(sum, KEY_SAMPLES_CAP / n) : scale(sum, 1);
+  }
+  return capKeyStats(out);
+}
+
+/** Muestras que necesita una tecla para compararla con las demás. */
+export const MIN_KEY_SAMPLES = 10;
+/** Cuánto pesa un error: como esta cantidad de teclas a tu ritmo promedio. */
+export const ERROR_WEIGHT = 5;
+/** Una tecla es débil si cuesta esto veces el promedio (un 20 % más). */
+export const WEAK_THRESHOLD = 1.2;
+export const WEAK_MIN = 3;
+export const WEAK_MAX = 5;
+
+export interface WeakKey {
+  key: string;
+  /** Su costo dividido por el de una tecla promedio: 1 es lo normal; más, peor. */
+  score: number;
+  errorRate: number;
+  /** Tiempo medio de un acierto, en ms; null si no hay aciertos cronometrados. */
+  meanMs: number | null;
+  samples: number;
+}
+
+/**
+ * Las teclas débiles, la peor primero. Entran las que tienen `MIN_KEY_SAMPLES` muestras (sin espacios ni saltos de
+ * línea). El costo de una tecla es su tiempo medio comparado con el de todas, más `ERROR_WEIGHT` veces su tasa de
+ * error (un error cuesta como cinco teclas a tu ritmo); se divide por el de una tecla promedio. Salen hasta
+ * `WEAK_MAX` que cuesten más de `WEAK_THRESHOLD`; si son menos de `WEAK_MIN`, se completa con las que siguen
+ * (siempre hay algo que practicar). Con menos de `WEAK_MIN` teclas para comparar, todavía no hay débiles.
+ */
+export function weakKeys(stats: KeyStats): WeakKey[] {
+  const eligible = Object.entries(stats).filter(([key, s]) => !/\s/.test(key) && samples(s) >= MIN_KEY_SAMPLES);
+  if (eligible.length < WEAK_MIN) return [];
+  let ms = 0;
+  let timed = 0;
+  let misses = 0;
+  let total = 0;
+  for (const [, s] of eligible) {
+    ms += s.ms;
+    timed += s.timed;
+    misses += s.misses;
+    total += samples(s);
+  }
+  const avgMs = timed > 0 ? ms / timed : 0;
+  const avgCost = 1 + ERROR_WEIGHT * (misses / total);
+  const ranked = eligible
+    .map(([key, s]): WeakKey => {
+      const meanMs = s.timed > 0 ? s.ms / s.timed : null;
+      const errorRate = s.misses / samples(s);
+      const slowness = meanMs !== null && avgMs > 0 ? meanMs / avgMs : 1;
+      return { key, score: (slowness + ERROR_WEIGHT * errorRate) / avgCost, errorRate, meanMs, samples: samples(s) };
+    })
+    .sort((a, b) => b.score - a.score || (a.key < b.key ? -1 : 1));
+  const weak = ranked.filter((w) => w.score > WEAK_THRESHOLD).slice(0, WEAK_MAX);
+  return weak.length >= WEAK_MIN ? weak : ranked.slice(0, WEAK_MIN);
+}
+
+/** Los textos de los ejercicios de mecanografía de una pista, en orden. */
+export function typingTexts(track: Track): string[] {
+  return track.worlds.flatMap((w) => w.levels.flatMap((l) => l.exercises.flatMap((e) => (e.kind === 'typing' ? [e.text] : []))));
+}
+
+/** Palabras de un texto de práctica, y el largo máximo: como un ejercicio corto de la pista. */
+export const PRACTICE_WORDS = 12;
+export const PRACTICE_MAX_CHARS = 150;
+
+/**
+ * Las palabras para practicar una tecla. Para una letra o un número, palabras limpias (sin la puntuación de
+ * alrededor) que la tengan; si no hay, o para un signo, las palabras tal como están en el texto. Así todo lo que
+ * sale ya está en un texto validado de la pista y se puede escribir en el teclado de la pantalla.
+ */
+function wordsFor(key: string, tokens: string[]): string[] {
+  const clean = /^[\p{L}\p{N}]$/u.test(key)
+    ? [...new Set(tokens.map((t) => t.replace(/^\p{P}+|\p{P}+$/gu, '')).filter((w) => /^[\p{L}\p{N}]+$/u.test(w) && w.includes(key)))]
+    : [];
+  return clean.length > 0 ? clean : [...new Set(tokens.filter((t) => t.includes(key)))];
+}
+
+/**
+ * Un texto para practicar las teclas débiles: hasta `PRACTICE_WORDS` palabras de los textos dados, turnándose las
+ * teclas (cada palabra tiene la que le toca), sin repetir la anterior y sin pasar de `PRACTICE_MAX_CHARS`. La misma
+ * semilla da el mismo texto. null si ninguna tecla aparece en los textos.
+ */
+export function weakKeyText(keys: readonly string[], texts: readonly string[], seed: number): string | null {
+  const tokens = texts.flatMap((t) => t.split(/\s+/)).filter(Boolean);
+  const pools = keys.map((k) => wordsFor(k, tokens)).filter((p) => p.length > 0);
+  if (pools.length === 0) return null;
+  const rand = seededRandom(seed);
+  const words: string[] = [];
+  let length = 0;
+  for (let i = 0; words.length < PRACTICE_WORDS; i++) {
+    const pool = pools[i % pools.length];
+    let word = pool[Math.floor(rand() * pool.length)];
+    if (word === words[words.length - 1] && pool.length > 1) word = pool[(pool.indexOf(word) + 1) % pool.length];
+    const added = (words.length > 0 ? 1 : 0) + word.length;
+    if (words.length > 0 && length + added > PRACTICE_MAX_CHARS) break;
+    words.push(word);
+    length += added;
+  }
+  return words.join(' ');
 }

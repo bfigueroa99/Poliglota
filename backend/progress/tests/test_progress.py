@@ -112,6 +112,7 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
             },
             freezes=2,
             onboarded=True,
+            challengeDay="2026-11-29",
         )
         progress["levels"]["vim/modos"]["skipped"] = True
         response = self.api.put(URL, {"progress": progress})
@@ -141,6 +142,10 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
         for changes, expected in [
             ({"freezes": 3}, "«freezes» tiene que ser un entero entre 0 y 2."),
             ({"onboarded": 1}, "«onboarded» tiene que ser true o false."),
+            ({"challengeDay": "30/11/2026"}, "«challengeDay» tiene que ser una fecha AAAA-MM-DD."),
+            ({"challengeDay": "2026-02-30"}, "«challengeDay» tiene que ser una fecha AAAA-MM-DD."),
+            ({"challengeDay": None}, "«challengeDay» tiene que ser una fecha AAAA-MM-DD."),
+            ({"challengeDay": 20261130}, "«challengeDay» tiene que ser una fecha AAAA-MM-DD."),
         ]:
             with self.subTest(expected=expected):
                 response = self.api.put(URL, {"progress": sample_progress(**changes)})

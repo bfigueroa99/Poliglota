@@ -1,5 +1,6 @@
 """Revisa que un progreso tenga exactamente la forma de `Progress` en `src/core/game.ts` (version 1), con sus campos
-opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), `onboarded` y `skipped` en cada nivel.
+opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), `onboarded`, el día del último reto del
+día terminado (`challengeDay`) y `skipped` en cada nivel.
 
 Es estricta a propósito: lo que se guarda aquí vuelve a todos los dispositivos del jugador, así que un campo de más o
 un tipo cambiado se rechaza con un mensaje que diga dónde, en vez de propagarse.
@@ -19,7 +20,7 @@ REVIEW_KEY = re.compile(rf"{KEBAB}/{KEBAB}/[0-9a-f]{{8}}")
 DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 TOP_LEVEL = ("version", "xp", "levels", "streak", "daily", "dailyGoal", "achievements", "stats", "lastTrack")
-TOP_LEVEL_OPTIONAL = ("review", "freezes", "onboarded")
+TOP_LEVEL_OPTIONAL = ("review", "freezes", "onboarded", "challengeDay")
 LEVEL_RECORD = ("stars", "completions", "firstAt", "lastAt")
 LEVEL_RECORD_OPTIONAL = ("skipped",)
 REVIEW_ITEM = ("box", "due", "misses")
@@ -139,6 +140,8 @@ def validate_progress(progress) -> list[str]:
         c.integer(p["freezes"], "freezes", 0, 2)
     if "onboarded" in p:
         c.boolean(p["onboarded"], "onboarded")
+    if "challengeDay" in p:
+        c.day(p["challengeDay"], "challengeDay")
 
     if len(c.errors) > MAX_ERRORS:
         hidden = len(c.errors) - MAX_ERRORS

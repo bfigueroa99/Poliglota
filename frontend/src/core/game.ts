@@ -31,6 +31,8 @@ export interface Progress {
   freezes?: number;
   /** Ya vio la bienvenida. */
   onboarded?: boolean;
+  /** El último día (`AAAA-MM-DD`) en que se terminó el reto del día: así se sabe si hoy ya se hizo. */
+  challengeDay?: string;
 }
 
 export const MAX_FREEZES = 2;
@@ -95,7 +97,8 @@ export function dayOf(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-function daysBetween(from: string, to: string): number {
+/** Días del calendario entre dos fechas `AAAA-MM-DD` (negativo si `to` va antes). */
+export function daysBetween(from: string, to: string): number {
   const [y1, m1, d1] = from.split('-').map(Number);
   const [y2, m2, d2] = to.split('-').map(Number);
   return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000);
@@ -404,6 +407,45 @@ export function applySession(
   return finish(prev, next, xp, counts, tracks, now, { stars: 0, improved: false });
 }
 
+/** XP por cada parte del reto del día que salió bien: lo de un ejercicio de repaso (ver `applyDaily`). */
+export const DAILY_XP = REVIEW_XP;
+
+/** Una parte jugada del reto del día, ya calificada (`gradeDaily` en daily.ts). */
+export interface DailyPartResult {
+  /** La clave del ejercicio en el repaso. */
+  key: string;
+  trackId: string;
+  /** Salió bien: Vim dentro del par, mecanografía en la meta, el ejercicio de la pista al primer intento. */
+  ok: boolean;
+  /** Vim bajo el par o mecanografía muy sobre la meta (cuenta para «Golfista»). */
+  underPar: boolean;
+}
+
+/**
+ * Cierra el reto del día. Solo cuenta la primera vez del día (después no cambia nada): da `DAILY_XP` por parte que
+ * salió bien y sostiene la racha, aunque sean tres ejercicios, porque mezcla lo que se está aprendiendo en tres
+ * pistas. Lo que salió mal entra al repaso para mañana; lo que salió bien no mueve el repaso (es una práctica, no un
+ * repaso). No cambia la pista para seguir: la del reto la eligió el día, no el jugador.
+ */
+export function applyDaily(prev: Progress, parts: DailyPartResult[], tracks: TrackLike[], now: Date): AppliedResult {
+  const today = dayOf(now);
+  if (parts.length === 0 || prev.challengeDay === today) return finish(prev, prev, 0, false, tracks, now, { stars: 0, improved: false });
+  let review = prev.review ?? {};
+  for (const r of parts) if (!r.ok) review = markMissed(review, r.key, today);
+  const right = parts.filter((r) => r.ok).length;
+  const next: Progress = {
+    ...prev,
+    review,
+    stats: {
+      ...prev.stats,
+      correct: prev.stats.correct + right,
+      underPar: prev.stats.underPar + parts.filter((r) => r.underPar).length,
+    },
+    challengeDay: today,
+  };
+  return finish(prev, next, right * DAILY_XP, true, tracks, now, { stars: 0, improved: false });
+}
+
 /**
  * La prueba para saltar mundos: con a lo más un error en el jefe de un mundo, ese mundo y los anteriores se dan
  * por sabidos (una estrella, marcados como saltados). Los ejercicios del jefe quedan en el repaso: en la caja 2
@@ -506,5 +548,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
       ? { freezes: sameDay ? Math.max(a.freezes ?? 0, b.freezes ?? 0) : (streakSrc.freezes ?? 0) }
       : {}),
     ...(a.onboarded || b.onboarded ? { onboarded: true } : {}),
+    // Del reto del día, el día más reciente: si se hizo hoy en cualquiera de los dos, hoy ya está hecho.
+    ...(a.challengeDay || b.challengeDay ? { challengeDay: (a.challengeDay ?? '') > (b.challengeDay ?? '') ? a.challengeDay : b.challengeDay } : {}),
   };
 }

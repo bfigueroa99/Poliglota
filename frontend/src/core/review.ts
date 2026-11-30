@@ -15,14 +15,22 @@ export interface ReviewItem {
 export const INTERVALS = [1, 3, 7, 21, 60];
 export const MAX_BOX = INTERVALS.length;
 
-/** FNV-1a de 32 bits, en 8 caracteres hexadecimales: corto, estable y sin dependencias. */
-function hash8(s: string): string {
+/**
+ * FNV-1a de 32 bits sobre las unidades UTF-16 del texto: corto, estable y sin dependencias. Con él se arman las
+ * claves del repaso (ya guardadas en el progreso de cada jugador: no se cambia) y se elige el reto del día.
+ */
+export function fnv1a(s: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
     h = Math.imul(h, 0x01000193) >>> 0;
   }
-  return h.toString(16).padStart(8, '0');
+  return h;
+}
+
+/** El hash en 8 caracteres hexadecimales. */
+function hash8(s: string): string {
+  return fnv1a(s).toString(16).padStart(8, '0');
 }
 
 /** Lo que identifica a un ejercicio aunque se reordenen los del nivel: su tipo, su consigna y su material. */
@@ -87,12 +95,8 @@ export interface DueExercise {
   exercise: Exercise;
 }
 
-/**
- * Lo que toca repasar hoy: primero lo más atrasado y lo de cajas más bajas. Se ignoran las claves de
- * ejercicios que ya no existen (el contenido cambió).
- */
-export function dueExercises(review: Record<string, ReviewItem> | undefined, tracks: Track[], today: string, trackId?: string): DueExercise[] {
-  if (!review) return [];
+/** Los ejercicios del contenido que están en el repaso, por clave. Las claves sin ejercicio (el contenido cambió) no están. */
+function reviewIndex(review: Record<string, ReviewItem>, tracks: Track[], trackId?: string): Map<string, DueExercise> {
   const byKey = new Map<string, DueExercise>();
   for (const t of tracks) {
     if (trackId && t.id !== trackId) continue;
@@ -105,9 +109,41 @@ export function dueExercises(review: Record<string, ReviewItem> | undefined, tra
       }
     }
   }
+  return byKey;
+}
+
+/** Primero la fecha más cercana y, a igual fecha, la caja más baja (lo más frágil). */
+const byDueThenBox = ([, a]: [string, ReviewItem], [, b]: [string, ReviewItem]) => (a.due === b.due ? a.box - b.box : a.due < b.due ? -1 : 1);
+
+/**
+ * Lo que toca repasar hoy: primero lo más atrasado y lo de cajas más bajas. Se ignoran las claves de
+ * ejercicios que ya no existen (el contenido cambió).
+ */
+export function dueExercises(review: Record<string, ReviewItem> | undefined, tracks: Track[], today: string, trackId?: string): DueExercise[] {
+  if (!review) return [];
+  const byKey = reviewIndex(review, tracks, trackId);
   return Object.entries(review)
     .filter(([key, item]) => item.due <= today && byKey.has(key))
-    .sort(([, a], [, b]) => (a.due === b.due ? a.box - b.box : a.due < b.due ? -1 : 1))
+    .sort(byDueThenBox)
+    .map(([key]) => byKey.get(key)!);
+}
+
+/** Cuántos ejercicios ofrece repasar por adelantado. */
+export const AHEAD_SIZE = 10;
+
+/**
+ * Repasar por adelantado, para cuando el repaso de hoy está vacío: los `n` ejercicios que vencen antes (los de hoy o
+ * atrasados no, que son del repaso normal), en el mismo orden que el repaso. Se juegan como práctica
+ * (`applySession` con `'practice'`): acertar no los sube de caja, para no romper los intervalos; fallar los
+ * devuelve a la caja 1.
+ */
+export function upcomingExercises(review: Record<string, ReviewItem> | undefined, tracks: Track[], today: string, n: number): DueExercise[] {
+  if (!review || n <= 0) return [];
+  const byKey = reviewIndex(review, tracks);
+  return Object.entries(review)
+    .filter(([key, item]) => item.due > today && byKey.has(key))
+    .sort(byDueThenBox)
+    .slice(0, n)
     .map(([key]) => byKey.get(key)!);
 }
 

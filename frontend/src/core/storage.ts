@@ -2,8 +2,10 @@
 // entonces el juego sigue andando, solo que no recuerda nada al recargar.
 
 import { emptyProgress, type Progress } from './game';
+import { capKeyStats, type KeyStat, type KeyStats } from './typing';
 
 const KEY = 'poliglota:progreso:v1';
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export function loadProgress(): Progress {
   try {
@@ -35,7 +37,7 @@ export function parseProgress(raw: string): Progress | null {
     const data = JSON.parse(raw);
     if (!data || typeof data !== 'object' || data.version !== 1 || typeof data.xp !== 'number') return null;
     const base = emptyProgress();
-    return {
+    const progress: Progress = {
       ...base,
       ...data,
       streak: { ...base.streak, ...data.streak },
@@ -44,7 +46,54 @@ export function parseProgress(raw: string): Progress | null {
       levels: typeof data.levels === 'object' && data.levels ? data.levels : {},
       achievements: typeof data.achievements === 'object' && data.achievements ? data.achievements : {},
     };
+    // Un día del reto que no es una fecha haría que el servidor rechazara todo el progreso: mejor olvidarlo (a lo
+    // más, el reto de hoy se puede volver a jugar).
+    if ('challengeDay' in progress && !(typeof progress.challengeDay === 'string' && DAY.test(progress.challengeDay))) delete progress.challengeDay;
+    return progress;
   } catch {
     return null;
   }
+}
+
+// ── Estadísticas de teclas (mecanografía) ─────────────────────────────────────
+// Por dispositivo y aparte del progreso: dependen del teclado de cada uno y no viajan al servidor, así que no tocan
+// el contrato con el backend.
+
+const KEYS_KEY = 'poliglota:teclas:v1';
+
+export function loadKeyStats(): KeyStats {
+  try {
+    const raw = localStorage.getItem(KEYS_KEY);
+    return raw ? parseKeyStats(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveKeyStats(stats: KeyStats): void {
+  try {
+    localStorage.setItem(KEYS_KEY, JSON.stringify(stats));
+  } catch {
+    // Sin almacenamiento: se juega igual, solo que no se recuerdan las teclas débiles.
+  }
+}
+
+const count = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0;
+
+/** Lee las estadísticas guardadas. Tolerante: lo que no entiende (otra forma, una tecla rara) lo descarta. */
+export function parseKeyStats(raw: string): KeyStats {
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+  const out: KeyStats = {};
+  for (const [key, v] of Object.entries(data as Record<string, unknown>)) {
+    if ([...key].length !== 1 || /\s/.test(key) || !v || typeof v !== 'object') continue;
+    const { hits, misses, ms, timed } = v as Record<string, unknown>;
+    if (count(hits) && count(misses) && count(ms) && count(timed)) out[key] = { hits, misses, ms, timed } satisfies KeyStat;
+  }
+  return capKeyStats(out);
 }
