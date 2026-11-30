@@ -1,14 +1,15 @@
 """Revisa que un progreso tenga exactamente la forma de `Progress` en `src/core/game.ts` (version 1), con sus campos
 opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), `onboarded`, el día del último reto del
 día terminado (`challengeDay`), las misiones del día (`quests`), el desafío de cada mes (`monthly`), las partidas con XP
-doble (`boosts`), el historial (`history` y `frozenDays`), y `skipped` y `legendary` en cada nivel.
+doble (`boosts`), el historial (`history` y `frozenDays`), los puzzles resueltos (`puzzles`), y `skipped` y
+`legendary` en cada nivel.
 
 Es estricta a propósito: lo que se guarda aquí vuelve a todos los dispositivos del jugador, así que un campo de más o
 un tipo cambiado se rechaza con un mensaje que diga dónde, en vez de propagarse.
 """
 
 import re
-from datetime import date
+from datetime import date, datetime
 
 MAX_XP = 10_000_000
 MAX_ERRORS = 20
@@ -31,9 +32,28 @@ MAX_MONTH_QUESTS = 93
 MAX_MONTHS = 600
 # Partidas con XP doble guardadas: 3 por cada día con las tres misiones (BOOST_SESSIONS en src/core/quests.ts).
 MAX_BOOSTS = 30
+# Los puzzles (src/puzzles/catalog.ts): `tipo/id`, de estos tipos. Hay 32; el tope deja lugar para muchos más sin
+# que el progreso crezca sin fin.
+PUZZLE_KINDS = ("laberinto", "regex", "tuberias", "fantasma")
+PUZZLE_KEY = re.compile(rf"(?:{'|'.join(PUZZLE_KINDS)})/{KEBAB}")
+MAX_PUZZLES = 500
+MAX_PUZZLE_KEY = 100
+# Una fecha ISO con hora, como la escribe `toISOString()` en el navegador.
+ISO_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?(?:Z|[+-][0-9]{2}:[0-9]{2})")
 
 TOP_LEVEL = ("version", "xp", "levels", "streak", "daily", "dailyGoal", "achievements", "stats", "lastTrack")
-TOP_LEVEL_OPTIONAL = ("review", "freezes", "onboarded", "challengeDay", "quests", "monthly", "boosts", "history", "frozenDays")
+TOP_LEVEL_OPTIONAL = (
+    "review",
+    "freezes",
+    "onboarded",
+    "challengeDay",
+    "quests",
+    "monthly",
+    "boosts",
+    "history",
+    "frozenDays",
+    "puzzles",
+)
 LEVEL_RECORD = ("stars", "completions", "firstAt", "lastAt")
 LEVEL_RECORD_OPTIONAL = ("skipped", "legendary")
 QUESTS = ("day", "list", "counts", "done")
@@ -41,6 +61,7 @@ QUEST = ("metric", "target")
 MONTH_RECORD = ("quests",)
 MONTH_RECORD_OPTIONAL = ("badge",)
 REVIEW_ITEM = ("box", "due", "misses")
+PUZZLE_RECORD = ("stars", "at")
 STREAK = ("count", "best", "lastDay")
 DAILY = ("day", "xp")
 STATS = ("perfectLevels", "underPar", "correct", "bosses")
@@ -101,6 +122,16 @@ class _Checker:
             except ValueError:
                 pass
         self.error(f"«{path}» tiene que ser una fecha AAAA-MM-DD.")
+
+    def instant(self, value, path: str) -> None:
+        """Una fecha y hora ISO 8601 que exista, como `2026-11-30T14:05:00.000Z`."""
+        if isinstance(value, str) and ISO_TIME.fullmatch(value):
+            try:
+                datetime.fromisoformat(value)
+                return
+            except ValueError:
+                pass
+        self.error(f"«{path}» tiene que ser una fecha y hora ISO, como 2026-11-30T14:05:00.000Z.")
 
 
 def validate_progress(progress) -> list[str]:
@@ -170,6 +201,8 @@ def validate_progress(progress) -> list[str]:
         _check_history(c, p["history"])
     if "frozenDays" in p:
         _check_days(c, p["frozenDays"], "frozenDays")
+    if "puzzles" in p:
+        _check_puzzles(c, p["puzzles"])
 
     if len(c.errors) > MAX_ERRORS:
         hidden = len(c.errors) - MAX_ERRORS
@@ -276,3 +309,24 @@ def _check_days(c: _Checker, days, path: str) -> None:
         return
     for i, day in enumerate(days):
         c.day(day, f"{path}.{i}")
+
+
+def _check_puzzles(c: _Checker, puzzles) -> None:
+    """Los puzzles resueltos: `tipo/id` -> {stars 1..3, at: fecha y hora ISO de la primera vez}."""
+    if not isinstance(puzzles, dict):
+        c.error("«puzzles» tiene que ser un objeto.")
+        return
+    if len(puzzles) > MAX_PUZZLES:
+        c.error(f"«puzzles» tiene {format_int(len(puzzles))} entradas y el máximo es {format_int(MAX_PUZZLES)}.")
+        return
+    for key, record in puzzles.items():
+        if len(key) > MAX_PUZZLE_KEY or not PUZZLE_KEY.fullmatch(key):
+            shown = key if len(key) <= 60 else key[:59] + "…"
+            c.error(
+                f"La clave «{shown}» de «puzzles» no tiene la forma tipo/id (tipo: {', '.join(PUZZLE_KINDS)}; id en "
+                f"kebab-case; hasta {MAX_PUZZLE_KEY} caracteres)."
+            )
+        path = f"puzzles.{key}"
+        if c.obj(record, PUZZLE_RECORD, path):
+            c.integer(record["stars"], f"{path}.stars", 1, 3)
+            c.instant(record["at"], f"{path}.at")

@@ -1,6 +1,7 @@
 // Las reglas del juego, sin React ni almacenamiento: XP, niveles del jugador, estrellas, rachas, desbloqueos
 // y logros. Todo es puro (recibe el progreso y devuelve uno nuevo) para poder probarlo sin navegador.
 
+import { ALL_PUZZLE_KEYS, PUZZLE_KIND_IDS } from '../puzzles/catalog';
 import { addFrozenDays, addToHistory, gapDays, mergeFrozenDays, mergeHistory } from './history';
 import {
   advanceQuests,
@@ -13,6 +14,7 @@ import {
   NO_ACTIVITY,
   QUEST_XP,
   questsFor,
+  sessionSeconds,
   type Activity,
   type MonthRecord,
   type Quest,
@@ -62,6 +64,14 @@ export interface Progress {
   history?: Record<string, number>;
   /** Días del último año que cubrió un protector de racha, `AAAA-MM-DD`. */
   frozenDays?: string[];
+  /** Los puzzles resueltos. Clave: `tipo/id` (puzzles/catalog.ts). Solo están los resueltos al menos una vez. */
+  puzzles?: Record<string, PuzzleRecord>;
+}
+
+/** Un puzzle resuelto: sus mejores estrellas y cuándo se resolvió la primera vez (fecha ISO). */
+export interface PuzzleRecord {
+  stars: 1 | 2 | 3;
+  at: string;
 }
 
 export const MAX_FREEZES = 2;
@@ -299,6 +309,21 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'dia-redondo', icon: '🎁', title: 'Día redondo', description: 'Cumple las tres misiones de un día.', check: (p) => !!p.quests && p.quests.list.length > 0 && p.quests.done.length >= p.quests.list.length },
   { id: 'insignia', icon: '🏅', title: 'Constancia', description: `Cumple ${MONTHLY_TARGET} misiones en un mes y gana su insignia.`, check: (p) => Object.values(p.monthly ?? {}).some((m) => !!m.badge) },
   { id: 'leyenda', icon: '💎', title: 'Leyenda', description: 'Supera un nivel en modo legendario.', check: (p) => Object.values(p.levels).some((l) => l.legendary) },
+  { id: 'primer-puzzle', icon: '🧩', title: 'Primer puzzle', description: 'Resuelve tu primer puzzle.', check: (p) => Object.keys(p.puzzles ?? {}).length >= 1 },
+  {
+    id: 'todo-terreno',
+    icon: '🧭',
+    title: 'Todo terreno',
+    description: `Resuelve un puzzle de cada tipo (son ${PUZZLE_KIND_IDS.length}).`,
+    check: (p) => PUZZLE_KIND_IDS.every((kind) => Object.keys(p.puzzles ?? {}).some((k) => k.startsWith(`${kind}/`))),
+  },
+  {
+    id: 'mente-maestra',
+    icon: '💡',
+    title: 'Mente maestra',
+    description: `Resuelve los ${ALL_PUZZLE_KEYS.length} puzzles con 3 estrellas.`,
+    check: (p) => ALL_PUZZLE_KEYS.every((k) => p.puzzles?.[k]?.stars === 3),
+  },
 ];
 
 // ── Aplicar el resultado de una partida ───────────────────────────────────────
@@ -598,6 +623,90 @@ export function applyDaily(
   return finish(prev, next, right * DAILY_XP, true, tracks, now, { stars: 0, improved: false }, activity);
 }
 
+// ── Puzzles ───────────────────────────────────────────────────────────────────
+
+/** Un puzzle resuelto en la sección Puzzles (puzzles/types.ts, `PuzzleResult`), con lo que la sección sabe de él. */
+export interface PuzzleOutcome {
+  /** El tipo (`laberinto`, `regex`…) y el id del puzzle: la clave del progreso es `tipo/id`. */
+  kind: string;
+  puzzleId: string;
+  difficulty: 1 | 2 | 3;
+  stars: 1 | 2 | 3;
+  /** Segundos de la partida, con tope (`puzzleSeconds`): para la misión de tiempo. */
+  seconds?: number;
+}
+
+/**
+ * Lo que vale un puzzle según sus mejores estrellas: 10 × dificultad + 10 por cada estrella después de la primera
+ * (fácil: 10, 20 o 30; medio: 20, 30 o 40; difícil: 30, 40 o 50). Lo ganado con un puzzle siempre suma esto, se
+ * resuelva perfecto a la primera o mejorando de a poco: así no conviene resolverlo mal para después mejorarlo.
+ */
+export const puzzleValue = (difficulty: 1 | 2 | 3, stars: 0 | 1 | 2 | 3) => (stars === 0 ? 0 : 10 * difficulty + 10 * (stars - 1));
+/** XP por cada estrella nueva al mejorar un puzzle ya resuelto (la diferencia de `puzzleValue`). */
+export const PUZZLE_STAR_XP = 10;
+
+/**
+ * XP de un puzzle resuelto: lo que sube su valor (`puzzleValue`). La primera vez, su valor entero; después, solo lo
+ * que suman las estrellas nuevas. Repetirlo sin mejorar no da nada (se puede jugar cuanto se quiera, pero no
+ * conviene repetir para juntar XP).
+ */
+export function puzzleXp(o: Pick<PuzzleOutcome, 'difficulty' | 'stars'>, before: PuzzleRecord | undefined): number {
+  return Math.max(0, puzzleValue(o.difficulty, o.stars) - puzzleValue(o.difficulty, before?.stars ?? 0));
+}
+
+/**
+ * Los segundos que cuenta un puzzle para la misión de tiempo (`sessionSeconds`): para el tope, un puzzle vale por
+ * dos ejercicios por punto de dificultad (4, 8 o 12 minutos). Uno difícil puede tomar sus diez minutos pensando, pero
+ * una pestaña olvidada no es estudiar.
+ */
+export function puzzleSeconds(startedAt: number, endedAt: number, difficulty: 1 | 2 | 3): number {
+  return sessionSeconds(startedAt, endedAt, 2 * difficulty);
+}
+
+/**
+ * Cierra un puzzle resuelto. Guarda las mejores estrellas y la fecha de la primera vez. La racha avanza solo si se
+ * aprendió algo (resolverlo por primera vez o mejorar sus estrellas); repetirlo no la sostiene. Para las misiones
+ * cuenta como un acierto y su tiempo, como en el resto de la app.
+ */
+export function applyPuzzle(prev: Progress, o: PuzzleOutcome, tracks: TrackLike[], now: Date): AppliedResult {
+  const key = `${o.kind}/${o.puzzleId}`;
+  const before = prev.puzzles?.[key];
+  const improved = !before || o.stars > before.stars;
+  const xp = puzzleXp(o, before);
+  const next: Progress = improved ? { ...prev, puzzles: { ...prev.puzzles, [key]: { stars: o.stars, at: before?.at ?? now.toISOString() } } } : prev;
+  const activity = { ...NO_ACTIVITY, right: 1, seconds: o.seconds ?? 0 };
+  return finish(prev, next, xp, improved, tracks, now, { stars: o.stars, improved }, activity);
+}
+
+/** Estrellas y resueltos de una lista de puzzles de un tipo, como `trackStats` para una pista. */
+export function puzzleStats(p: Progress, kind: string, ids: readonly string[]): { solved: number; total: number; stars: number; maxStars: number } {
+  let solved = 0;
+  let stars = 0;
+  for (const id of ids) {
+    const rec = p.puzzles?.[`${kind}/${id}`];
+    if (rec) {
+      solved++;
+      stars += rec.stars;
+    }
+  }
+  return { solved, total: ids.length, stars, maxStars: ids.length * 3 };
+}
+
+/** El puzzle recomendado de un tipo: el primero sin resolver, en orden de dificultad; null si están todos. */
+export function nextPuzzle<P extends { id: string }>(p: Progress, kind: string, puzzles: readonly P[]): P | null {
+  return puzzles.find((pz) => !p.puzzles?.[`${kind}/${pz.id}`]) ?? null;
+}
+
+/** Junta los puzzles de dos dispositivos: de cada uno, las mejores estrellas y la primera vez que se resolvió. */
+export function mergePuzzles(a: Progress['puzzles'], b: Progress['puzzles']): Record<string, PuzzleRecord> {
+  const out: Record<string, PuzzleRecord> = { ...b };
+  for (const [key, ra] of Object.entries(a ?? {})) {
+    const rb = out[key];
+    out[key] = rb ? { stars: ra.stars > rb.stars ? ra.stars : rb.stars, at: ra.at < rb.at ? ra.at : rb.at } : ra;
+  }
+  return out;
+}
+
 /**
  * La prueba para saltar mundos: con a lo más un error en el jefe de un mundo, ese mundo y los anteriores se dan
  * por sabidos (una estrella, marcados como saltados). Los ejercicios del jefe quedan en el repaso: en la caja 2
@@ -711,5 +820,6 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.boosts !== undefined || b.boosts !== undefined ? { boosts: Math.max(a.boosts ?? 0, b.boosts ?? 0) } : {}),
     ...(a.history || b.history ? { history: mergeHistory(a.history, b.history) } : {}),
     ...(a.frozenDays || b.frozenDays ? { frozenDays: mergeFrozenDays(a.frozenDays, b.frozenDays) } : {}),
+    ...(a.puzzles || b.puzzles ? { puzzles: mergePuzzles(a.puzzles, b.puzzles) } : {}),
   };
 }

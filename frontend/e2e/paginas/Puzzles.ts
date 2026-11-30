@@ -1,0 +1,87 @@
+// La sección Puzzles: el índice (un apartado por tipo, con su recomendado) y la pantalla de un puzzle, con el aviso
+// de resuelto. Cada tipo se resuelve como lo haría alguien con el teclado, con la solución de sus propios datos.
+
+import { expect, type Page } from '@playwright/test';
+import type { LaberintoDef } from '../../src/puzzles/laberinto/logic';
+import type { RegexPuzzle } from '../../src/puzzles/regex/logic';
+import type { GhostPuzzle } from '../../src/puzzles/fantasma/puzzles';
+import type { TuberiasPuzzle } from '../../src/puzzles/tuberias/model';
+import { teclear } from './teclado';
+
+export class Puzzles {
+  constructor(readonly page: Page) {}
+
+  async abrir(): Promise<void> {
+    await this.page.goto('/#puzzles');
+    await expect(this.page.getByRole('heading', { level: 1, name: 'Puzzles' })).toBeVisible();
+  }
+
+  /** El apartado de un tipo en el índice («Laberinto Vim», «Crucigrama de regex»…). */
+  seccion(tipo: string) {
+    return this.page.getByRole('region', { name: tipo });
+  }
+
+  /** Del índice al recomendado de un tipo: el siguiente sin resolver. */
+  async jugarRecomendado(tipo: string, titulo: string): Promise<void> {
+    await this.seccion(tipo).getByRole('link', { name: `Recomendado: ${titulo}` }).click();
+    await expect(this.page.getByRole('heading', { level: 1, name: tipo })).toBeVisible();
+    await expect(this.page.getByRole('heading', { level: 2, name: titulo })).toBeVisible();
+  }
+
+  /** El aviso que aparece debajo del puzzle al resolverlo. */
+  get aviso() {
+    return this.page.getByRole('region', { name: /^(¡Puzzle resuelto!|¡Mejoraste tus estrellas!|Resuelto otra vez)$/ });
+  }
+
+  /** La XP que dio, del «+N XP» del aviso. */
+  async xpGanada(): Promise<number> {
+    const texto = await this.aviso.getByText(/^\s*\+\d+ XP\s*$/).textContent();
+    return Number(/\+(\d+)/.exec(texto ?? '')?.[1]);
+  }
+
+  async volver(): Promise<void> {
+    await this.aviso.getByRole('link', { name: 'Volver a Puzzles' }).click();
+    await expect(this.page.getByRole('heading', { level: 1, name: 'Puzzles' })).toBeVisible();
+  }
+
+  // ── Cada tipo, con el teclado ──────────────────────────────────────────────
+
+  /** El laberinto: el editor tiene el foco al entrar; se teclea la solución. */
+  async laberinto(p: LaberintoDef): Promise<void> {
+    await expect(this.page.getByRole('textbox', { name: /^Laberinto Vim/ })).toBeFocused();
+    await teclear(this.page, p.solution);
+  }
+
+  /** El crucigrama: desde la primera casilla, cada letra pasa a la siguiente. */
+  async crucigrama(p: RegexPuzzle): Promise<void> {
+    const primera = this.page.getByRole('textbox', { name: 'Fila 1, columna 1' });
+    await primera.focus();
+    await this.page.keyboard.type(p.solution.join(''));
+  }
+
+  /**
+   * Las tuberías: cada comando de la solución con «Agregar» y Enter, y el patrón de grep con la barra espaciadora.
+   * Solo sabe de comandos sin opciones o de grep con su patrón (lo que pide el primer puzzle).
+   */
+  async tuberia(p: TuberiasPuzzle): Promise<void> {
+    for (const [i, cmd] of p.solution.entries()) {
+      const agregar = this.page.getByRole('button', { name: `Agregar ${cmd.name}` });
+      await agregar.focus();
+      await this.page.keyboard.press('Enter');
+      if (cmd.name === 'grep') {
+        if (cmd.v || cmd.i || cmd.c || cmd.E) throw new Error('La prueba no sabe marcar banderas de grep');
+        const opciones = this.page.getByRole('group', { name: `Opciones de grep (paso ${i + 1})` });
+        await opciones.getByRole('radio', { name: cmd.pattern, exact: true }).focus();
+        await this.page.keyboard.press('Space');
+      } else if (Object.keys(cmd).length > 1) {
+        throw new Error(`La prueba no sabe elegir las opciones de ${cmd.name}`);
+      }
+    }
+  }
+
+  /** El fantasma: el texto entero, a un ritmo rápido de persona (le gana al rival de la primera vez). */
+  async carrera(p: GhostPuzzle): Promise<void> {
+    await expect(this.page.getByRole('textbox', { name: 'Escribe el texto' })).toBeFocused();
+    await this.page.keyboard.type(p.text, { delay: 25 });
+  }
+}

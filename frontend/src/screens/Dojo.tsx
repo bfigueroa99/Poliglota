@@ -9,6 +9,7 @@ import { MIN_KEY_SAMPLES, typingTexts, weakKeys, weakKeyText, type KeyStats } fr
 import { TypingChallenge } from '../exercises/TypingChallenge';
 import { CodeLab } from '../practice/CodeLab';
 import { TrackBadge } from '../ui/common';
+import { Medal } from '../ui/Icons';
 import { plural } from '../ui/plural';
 import { VimChallenge, vimVerdict } from '../exercises/VimChallenge';
 import { hrefFor, useFullTrack, useGame } from '../state';
@@ -65,6 +66,7 @@ export function Dojo() {
       <h1>Práctica</h1>
       <p className="muted">Lo que no se repasa se olvida. Aquí no hay vidas: equivócate sin miedo.</p>
       <DailyCard />
+      <PuzzlesLink />
       <div className="tabs practice-tabs" role="tablist" aria-label="Tipo de práctica">
         {TABS.map((t) => (
           <button
@@ -98,6 +100,22 @@ export function Dojo() {
         )}
       </section>
     </main>
+  );
+}
+
+/** Un enlace a la sección Puzzles: otra forma de practicar, también sin vidas. */
+function PuzzlesLink() {
+  return (
+    <a className="card puzzles-link" href={hrefFor({ name: 'puzzles' })}>
+      <Medal glyph="puzzle" kind="reto" size={44} />
+      <span className="grow puzzles-link-text">
+        <strong>Puzzles</strong>
+        <span className="muted small">Laberintos de Vim, crucigramas de regex, tuberías de Bash y carreras contra el fantasma. Sin vidas.</span>
+      </span>
+      <span className="puzzles-link-go" aria-hidden="true">
+        →
+      </span>
+    </a>
   );
 }
 

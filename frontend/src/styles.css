@@ -648,7 +648,7 @@ html:has(.topbar) {
     bottom: 0;
     z-index: 10;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
     padding-top: 6px;
     padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
@@ -659,10 +659,12 @@ html:has(.topbar) {
     box-shadow: var(--shadow-up);
   }
 
+  /* Cuatro destinos en 360 px: cada uno mide unos 80 px, así que la letra baja un punto y el relleno se angosta. */
   .topnav a {
     justify-content: center;
     min-height: 48px;
-    padding: 6px 8px;
+    padding: 6px 2px;
+    font-size: var(--text-sm);
   }
 
   .topnav a.active {
@@ -1270,7 +1272,8 @@ html:has(.topbar) {
   height: 8px;
 }
 
-.dojo-card .track-badge {
+.dojo-card .track-badge,
+.puzzles-card .track-badge {
   width: 44px;
   height: 44px;
   font-size: var(--text-xl);
@@ -4477,5 +4480,380 @@ h2[tabindex='-1']:focus {
   .mascot-bubble {
     padding: 8px 12px;
     font-size: var(--text-sm);
+  }
+}
+
+/* ── Puzzles (screens/Puzzles.tsx y screens/PuzzlePlay.tsx) ──────────────────────
+   Juego libre: todos los puzzles abiertos. Cada tipo es una tarjeta con su medallón; cada puzzle, una ficha con su
+   número de archivo, su dificultad (palabra y barras) y sus estrellas. El recomendado lleva el resaltador, como el
+   «¡Aquí!» del mapa. Solo tokens: los dos temas salen solos. */
+
+.puzzles-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 24px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.puzzles-hero-text > .muted {
+  max-width: 60ch;
+  font-size: var(--text-lg);
+}
+
+.puzzles-total {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.puzzles-mascot {
+  margin: 0;
+}
+
+.puzzle-kind + .puzzle-kind {
+  margin-top: 18px;
+}
+
+.puzzle-kind-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.puzzle-kind-head h2 {
+  margin: 2px 0 4px;
+}
+
+.puzzle-kind-head p {
+  margin: 0;
+}
+
+.puzzle-kind-progress {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.puzzle-kind-progress p {
+  margin: 0;
+}
+
+.puzzle-kind-progress .progress {
+  --bar: var(--gold);
+  height: 8px;
+}
+
+/* «Cómo se juega»: plegable, con el triángulo del navegador y un rótulo en tinta. */
+.puzzle-howto {
+  margin: 0 0 14px;
+  border-top: 1px dashed var(--border);
+  border-bottom: 1px dashed var(--border);
+}
+
+.puzzle-howto summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.puzzle-howto-body {
+  padding: 0 0 12px;
+}
+
+.puzzle-howto-body .md > :last-child {
+  margin-bottom: 0;
+}
+
+.puzzle-next {
+  margin: 0 0 14px;
+}
+
+.puzzle-next .pill {
+  font-size: var(--text-sm);
+  padding: 4px 12px;
+}
+
+.puzzle-tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+}
+
+.puzzle-tiles > li {
+  display: flex;
+  min-width: 0;
+}
+
+/* Una ficha: un archivo del cuaderno, con su número en monoespaciada arriba. */
+.puzzle-tile {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 112px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 3px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition-property: transform, border-color, background-color;
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-out);
+}
+
+@media (hover: hover) {
+  .puzzle-tile:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface));
+  }
+}
+
+.puzzle-tile.is-solved {
+  background: color-mix(in srgb, var(--surface-2) 45%, var(--surface));
+}
+
+/* El recomendado: borde de tinta y el rótulo con resaltador (el texto lo dice; el color acompaña). */
+.puzzle-tile.is-next {
+  border-color: var(--accent);
+  border-width: 2px 2px 4px;
+}
+
+.puzzle-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.puzzle-tile-num {
+  font: 500 var(--text-xs) var(--mono);
+  color: var(--muted);
+}
+
+.puzzle-tile-tag {
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--marker);
+  color: var(--marker-ink);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.puzzle-tile-title {
+  flex: 1;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.puzzle-tile-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+.puzzle-tile-todo {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+/* La dificultad: tres barras que suben, llenas hasta su nivel y las demás solo con borde, y la palabra al lado. */
+.diff {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.diff-meter {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.diff-meter > span {
+  width: 4px;
+  border: 1.5px solid var(--muted);
+  border-radius: 1px;
+}
+
+.diff-meter > span:nth-child(1) {
+  height: 6px;
+}
+
+.diff-meter > span:nth-child(2) {
+  height: 9px;
+}
+
+.diff-meter > span:nth-child(3) {
+  height: 12px;
+}
+
+.diff-meter > span.on {
+  background: var(--muted);
+}
+
+/* El enlace de Práctica a Puzzles: una fila que se toca entera. */
+.puzzles-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 8px 0 16px;
+  padding: 14px 16px;
+  color: var(--text);
+  text-decoration: none;
+  transition-property: border-color, box-shadow;
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-out);
+}
+
+@media (hover: hover) {
+  .puzzles-link:hover {
+    border-color: var(--accent);
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+.puzzles-link-text {
+  display: grid;
+  gap: 2px;
+}
+
+.puzzles-link-go {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+/* ── La pantalla de un puzzle ── */
+
+.puzzle-page {
+  padding-top: 12px;
+}
+
+.puzzle-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+}
+
+.puzzle-bar-pos {
+  font-variant-numeric: tabular-nums;
+}
+
+.puzzle-bar-best {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.puzzle-head {
+  margin-bottom: 12px;
+}
+
+/* El h1 es el tipo (un rótulo con su medallón) y el h2, el puzzle: el título que se lee primero. */
+.puzzle-kind-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.puzzle-title {
+  margin: 0 0 6px;
+  font-size: clamp(1.6rem, 4vw, 2.1rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.puzzle-head .diff {
+  font-size: var(--text-sm);
+}
+
+/* El aviso de resuelto: debajo del puzzle, que queda montado arriba con lo suyo. */
+.puzzle-solved {
+  margin-top: 20px;
+  text-align: center;
+  animation: rise-in var(--dur-emph) var(--ease-out);
+}
+
+.puzzle-solved .mascot-says {
+  justify-content: center;
+}
+
+.puzzle-solved h2 {
+  font-size: var(--text-2xl);
+}
+
+.puzzle-solved-score {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.puzzle-solved-score p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.puzzle-solved .new-achievements,
+.puzzle-solved .result-chips {
+  text-align: left;
+}
+
+@media (max-width: 560px) {
+  .puzzles-hero {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .puzzles-hero-text > .muted {
+    font-size: var(--text-base);
+  }
+
+  .puzzle-kind {
+    padding: 16px;
+  }
+
+  .puzzle-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .puzzle-tile {
+    min-height: 104px;
+    padding: 8px 10px 10px;
+  }
+
+  .puzzle-solved {
+    padding: 20px 16px;
+  }
+
+  /* «Jugar de nuevo» y «Volver a Puzzles» no caben lado a lado sin partirse: uno sobre otro. */
+  .puzzle-solved .result-secondary {
+    grid-template-columns: 1fr;
   }
 }

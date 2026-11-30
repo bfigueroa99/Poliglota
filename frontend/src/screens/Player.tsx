@@ -844,7 +844,7 @@ function Results({ spec, result, stats, onRetry }: {
 }
 
 /** La XP ganada: la de la sesión (con la XP doble, si estaba activa) y, aparte, la de las misiones cumplidas. */
-function XpGain({ result }: { result: AppliedResult }) {
+export function XpGain({ result }: { result: AppliedResult }) {
   if (result.xp === 0 && result.questXp === 0) return null;
   return (
     <>
@@ -861,7 +861,7 @@ function XpGain({ result }: { result: AppliedResult }) {
   );
 }
 
-function DayChips({ result }: { result: AppliedResult }) {
+export function DayChips({ result }: { result: AppliedResult }) {
   const quests = result.questsCompleted.length > 0 || result.boostEarned || result.monthlyBadge !== null;
   if (!quests && !result.leveledUp && !result.streakExtended && !result.dailyGoalReached && !result.earnedFreeze && !result.usedFreezes) return null;
   // El título cambia cada dos rangos (core/game.ts, playerLevel): solo se celebra cuando de verdad hay uno nuevo.
@@ -885,7 +885,7 @@ function DayChips({ result }: { result: AppliedResult }) {
   );
 }
 
-function NewAchievements({ result }: { result: AppliedResult }) {
+export function NewAchievements({ result }: { result: AppliedResult }) {
   if (result.newAchievements.length === 0) return null;
   return (
     <div className="new-achievements">

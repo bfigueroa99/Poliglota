@@ -145,6 +145,41 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     antes de los títulos de sección, los rótulos en monoespaciada como el nombre de un archivo, el consejo de la
     lección como nota adhesiva, el reto del día como cupón recortable, la selección pintada con resaltador, todos los
     botones con canto y el ícono de la pestaña con la cara de Cursi.
+- **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): cuatro juegos que usan
+  lo aprendido en las pistas de otra forma, ocho puzzles cada uno: el Laberinto Vim, el Crucigrama de regex, las
+  Tuberías de Bash y la Carrera contra el fantasma.
+  - *Un contrato para todos* (`puzzles/types.ts`): cada tipo trae sus puzzles (id, título, dificultad de 1 a 3) y un
+    componente que juega uno y avisa con `onSolved({ stars, detail })`. La sección los muestra todos igual: el
+    índice, el «Cómo se juega» (el `howTo` del tipo, plegable; abierto la primera vez que se juega ese tipo, y una sola
+    vez por pantalla: por eso el laberinto ya no trae el suyo), la pantalla de un puzzle (el tipo en el h1, el puzzle
+    en un h2) y el aviso de resuelto. Si un tipo deja volver a jugar sin desmontarse (la revancha del fantasma, el
+    «Reiniciar» del laberinto), avisa otra vez en cada vuelta; la sección se queda con lo mejor. «Jugar de nuevo»
+    remonta el componente con otra `key`.
+  - *Sin bloqueo*: todos los puzzles están abiertos desde el comienzo. Los niveles se abren en orden porque cada uno
+    enseña lo que pide el siguiente; los puzzles no enseñan, practican, y un puzzle que se resiste no debería tapar
+    a los demás. En vez de un candado hay un «recomendado» por tipo, el siguiente sin resolver, que sugiere sin
+    obligar. Tampoco hay vidas ni nada que se pierda al salir («Salir» está siempre arriba, sin preguntar).
+  - *XP* (`applyPuzzle` y `puzzleValue` en `core/game.ts`): un puzzle vale 10 × dificultad más 10 por cada estrella
+    después de la primera (fácil 10–30, medio 20–40, difícil 30–50), bastante menos que un nivel nuevo, para que no
+    reemplace aprender. La primera vez da su valor y mejorar da la diferencia: lo ganado con un puzzle es siempre su
+    valor con las mejores estrellas, así que no conviene resolverlo mal a propósito para después mejorarlo (con la
+    regla anterior, 1 estrella y después 3 daba más que 3 a la primera). Repetir sin mejorar no da nada. La XP doble y las misiones funcionan como en el resto: el puzzle cuenta como un acierto y su tiempo,
+    con tope de dos ejercicios por punto de dificultad (4, 8 o 12 minutos).
+  - *Racha*: la sostiene resolver un puzzle por primera vez o mejorar sus estrellas, porque eso es aprender; repetirlo
+    no, como repetir un nivel dominado.
+  - *Logros*: «Primer puzzle», «Todo terreno» (uno de cada tipo; el pedido decía «Puzzlero», que no es neutro en
+    género) y «Mente maestra» (los 32 con 3 estrellas).
+  - *En el progreso*: `puzzles`, con clave `tipo/id` y valor `{ stars, at }` (las mejores estrellas y la fecha de la
+    primera vez). La fusión entre dispositivos se queda con las mejores estrellas y la fecha más vieja; el servidor
+    la valida estricta (tipos conocidos, ids en kebab-case, hasta 500 entradas) y `parseProgress` descarta solo las
+    entradas que el servidor rechazaría. El récord del fantasma (la carrera tecla por tecla) se queda en el
+    dispositivo, fuera del progreso, como las teclas débiles.
+  - *Carga aparte*: la sección (los cuatro componentes, el simulador de coreutils y sus estilos) se baja al entrar con
+    `React.lazy`: sumaba 28 KB comprimidos (un 20 %) al JavaScript inicial. En el inicial queda solo el catálogo de
+    datos (`puzzles/catalog.ts`), que usan los logros, el inicio y la lectura del progreso: crece unos 8 KB.
+  - *En la app*: «Puzzles» en la navegación principal (en el teléfono, la barra de abajo pasa a cuatro destinos, con
+    la letra un punto más chica para que quepan en 360 px), una tarjeta en el inicio junto a Práctica y un enlace en
+    Práctica. Cursi acompaña el índice con una frase del día.
 - **Pruebas de pantallas con Testing Library, no instantáneas**: cada pantalla se juega en jsdom como la juega
   alguien (por rol y nombre, con teclas de verdad) y pasa axe. Lo que jsdom no ve (contraste, diseño, scroll) se
   revisa en un navegador. Las instantáneas del DOM se descartaron: se rompen con cada cambio de estilo y no dicen

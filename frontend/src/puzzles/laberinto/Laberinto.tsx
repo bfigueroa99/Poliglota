@@ -1,14 +1,14 @@
 // El Laberinto Vim en pantalla: el editor de la app hace de tablero. Las reglas están en `logic.ts`; aquí se le
 // pasan al editor (cada tecla se prueba antes en una copia del motor, con `press`) y se muestra cómo va la partida.
+// El «Cómo se juega» (HOW_TO, en data.ts) no va aquí: la sección Puzzles lo muestra para todos los tipos por igual.
 
 import { Fragment, useCallback, useMemo, useRef, useState } from 'react';
 import { Keycap, Stars } from '../../ui/common';
-import { Inline, Markdown } from '../../ui/Markdown';
+import { Inline } from '../../ui/Markdown';
 import { plural } from '../../ui/plural';
 import type { Vim } from '../../vim/engine';
 import { VimEditor, type CellMark } from '../../vim/VimEditor';
 import type { PuzzleProps, PuzzleResult } from '../types';
-import { HOW_TO } from './data';
 import {
   allCoins,
   coinsLeft,
@@ -136,6 +136,9 @@ function Board({ puzzle, onSolved }: PuzzleProps<LaberintoDef>) {
   const restart = () => {
     runRef.current = startRun(maze);
     outcomeRef.current = null;
+    // Una vuelta nueva: si se vuelve a salir, se avisa otra vez (ver `onSolved` en ../types.ts). La sección se queda
+    // con las mejores estrellas.
+    solvedRef.current = false;
     setRun(runRef.current);
     setReset((n) => n + 1);
     setResult(null);
@@ -244,10 +247,6 @@ function Board({ puzzle, onSolved }: PuzzleProps<LaberintoDef>) {
           Reiniciar
         </button>
       </div>
-      <details className="lab-howto">
-        <summary>Cómo se juega</summary>
-        <Markdown source={HOW_TO} syntax="vim" />
-      </details>
     </div>
   );
 }

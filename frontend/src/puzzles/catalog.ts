@@ -1,0 +1,31 @@
+// El catálogo de los puzzles, sin sus componentes: qué tipos hay, en el orden de la sección, y los puzzles de cada
+// uno (id, título y dificultad, más los datos de su tipo). Lo usan las reglas del juego (core/game.ts, los logros) y
+// la lectura del progreso (core/storage.ts), que no cargan React. Las pantallas usan ./index.ts, que agrega el
+// componente de cada tipo.
+
+import { GHOST_PUZZLES } from './fantasma/puzzles';
+import { LABERINTOS } from './laberinto/data';
+import { REGEX_PUZZLES } from './regex/puzzles';
+import { PUZZLES as TUBERIAS } from './tuberias/puzzles';
+import type { PuzzleDef, PuzzleKindId } from './types';
+
+/** Los tipos, en el orden en que los muestra la sección. Son parte de la clave del progreso: no se renombran. */
+export const PUZZLE_KIND_IDS: readonly PuzzleKindId[] = ['laberinto', 'regex', 'tuberias', 'fantasma'];
+
+/** Los puzzles de cada tipo, de fácil a difícil. */
+export const PUZZLE_CATALOG: Readonly<Record<PuzzleKindId, readonly PuzzleDef[]>> = {
+  laberinto: LABERINTOS,
+  regex: REGEX_PUZZLES,
+  tuberias: TUBERIAS,
+  fantasma: GHOST_PUZZLES,
+};
+
+export function isPuzzleKindId(id: string): id is PuzzleKindId {
+  return (PUZZLE_KIND_IDS as readonly string[]).includes(id);
+}
+
+/** La clave de un puzzle en el progreso guardado: `tipo/id`. */
+export const puzzleKey = (kind: PuzzleKindId, id: string) => `${kind}/${id}`;
+
+/** Las claves de todos los puzzles, en el orden de la sección. */
+export const ALL_PUZZLE_KEYS: readonly string[] = PUZZLE_KIND_IDS.flatMap((kind) => PUZZLE_CATALOG[kind].map((p) => puzzleKey(kind, p.id)));

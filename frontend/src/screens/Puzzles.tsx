@@ -1,0 +1,147 @@
+// La sección Puzzles: el índice. Un apartado por tipo (laberinto Vim, crucigrama de regex, tuberías de Bash, carrera
+// contra el fantasma) con su frase, su avance en estrellas, su «Cómo se juega» y sus puzzles. Es juego libre: todos
+// están abiertos desde el comienzo, sin bloqueos ni vidas, y el «recomendado» solo sugiere el siguiente sin resolver.
+
+import { useId } from 'react';
+import { dayOf, nextPuzzle, puzzleStats } from '../core/game';
+import type { SyntaxId } from '../core/types';
+import { PUZZLE_KINDS } from '../puzzles';
+import type { PuzzleDef, PuzzleKind, PuzzleKindId } from '../puzzles/types';
+import { hrefFor, useGame } from '../state';
+import { ProgressBar, Stars } from '../ui/common';
+import { Medal, type GlyphName, type MedalKind } from '../ui/Icons';
+import { useFocusTitleOnMount } from '../ui/focus';
+import { Markdown } from '../ui/Markdown';
+import { MASCOT_LINES, MascotSays, pickLine } from '../ui/Mascot';
+import { plural } from '../ui/plural';
+
+/** El ícono y el tono de cada tipo (sus medallones), y con qué resaltar el código de su «Cómo se juega». */
+export const KIND_LOOK: Record<PuzzleKindId, { glyph: GlyphName; tone: MedalKind; syntax: SyntaxId }> = {
+  laberinto: { glyph: 'maze', tone: 'avance', syntax: 'vim' },
+  regex: { glyph: 'regex', tone: 'reto', syntax: 'plain' },
+  tuberias: { glyph: 'pipe', tone: 'precision', syntax: 'bash' },
+  fantasma: { glyph: 'ghost', tone: 'constancia', syntax: 'plain' },
+};
+
+const DIFFICULTY: Record<PuzzleDef['difficulty'], string> = { 1: 'Fácil', 2: 'Media', 3: 'Difícil' };
+
+/** La dificultad en palabras y con tres barras (llenas hasta su nivel, las demás solo con borde): no solo color. */
+export function DifficultyTag({ level }: { level: PuzzleDef['difficulty'] }) {
+  return (
+    <span className={`diff diff-${level}`}>
+      <span className="diff-meter" aria-hidden="true">
+        {[1, 2, 3].map((n) => (
+          <span key={n} className={n <= level ? 'on' : undefined} />
+        ))}
+      </span>
+      {DIFFICULTY[level]}
+    </span>
+  );
+}
+
+/** El «Cómo se juega» de un tipo, plegable. */
+export function HowTo({ kind, open = false }: { kind: PuzzleKind; open?: boolean }) {
+  return (
+    <details className="puzzle-howto" open={open}>
+      <summary>Cómo se juega</summary>
+      <div className="puzzle-howto-body">
+        <Markdown source={kind.howTo} syntax={KIND_LOOK[kind.id].syntax} />
+      </div>
+    </details>
+  );
+}
+
+export function Puzzles() {
+  const { progress } = useGame();
+  useFocusTitleOnMount();
+  const totals = PUZZLE_KINDS.map((k) => puzzleStats(progress, k.id, k.puzzles.map((p) => p.id))).reduce(
+    (a, s) => ({ solved: a.solved + s.solved, total: a.total + s.total, stars: a.stars + s.stars, maxStars: a.maxStars + s.maxStars }),
+    { solved: 0, total: 0, stars: 0, maxStars: 0 },
+  );
+  return (
+    <main className="page puzzles">
+      <section className="puzzles-hero">
+        <div className="puzzles-hero-text">
+          <h1>Puzzles</h1>
+          <p className="muted">
+            Cuatro juegos para usar lo que aprendes de otra forma: Vim, expresiones regulares, Bash y mecanografía. Todos
+            están abiertos: juega el que quieras, en el orden que quieras, y vuelve a cualquiera para mejorar sus estrellas.
+          </p>
+          <p className="puzzles-total">
+            <strong>{totals.solved}</strong> de {plural(totals.total, 'puzzle')} resueltos · <strong>{totals.stars}</strong> de{' '}
+            {totals.maxStars} estrellas
+          </p>
+        </div>
+        {/* La frase cambia con el día, no en cada visita. */}
+        <MascotSays className="puzzles-mascot" mood="pensando" size={88} line={pickLine(MASCOT_LINES.puzzles, `puzzles|${dayOf(new Date())}`)} />
+      </section>
+      {PUZZLE_KINDS.map((kind) => (
+        <KindSection key={kind.id} kind={kind} />
+      ))}
+    </main>
+  );
+}
+
+function KindSection({ kind }: { kind: PuzzleKind }) {
+  const { progress } = useGame();
+  const titleId = useId();
+  const s = puzzleStats(progress, kind.id, kind.puzzles.map((p) => p.id));
+  const next = nextPuzzle(progress, kind.id, kind.puzzles);
+  const look = KIND_LOOK[kind.id];
+  return (
+    <section className="card puzzle-kind" aria-labelledby={titleId}>
+      <div className="puzzle-kind-head">
+        <Medal glyph={look.glyph} kind={look.tone} size={48} />
+        <div className="grow">
+          <h2 id={titleId}>{kind.name}</h2>
+          <p className="muted">{kind.tagline}</p>
+        </div>
+      </div>
+      <div className="puzzle-kind-progress">
+        <p className="small">
+          <strong>{s.stars}</strong> de {s.maxStars} estrellas · {s.solved} de {plural(s.total, 'puzzle')} resueltos
+        </p>
+        <ProgressBar value={s.stars} max={s.maxStars} label={`Estrellas en ${kind.name}`} valueText={`${s.stars} de ${s.maxStars} estrellas`} />
+      </div>
+      <HowTo kind={kind} />
+      <div className="puzzle-next">
+        {next ? (
+          <a className="btn primary" href={hrefFor({ name: 'puzzle', kind: kind.id, puzzleId: next.id })}>
+            Recomendado: {next.title}
+          </a>
+        ) : (
+          <p className="pill done">Resolviste todos</p>
+        )}
+      </div>
+      <ul className="puzzle-tiles" aria-label={`Puzzles de ${kind.name}`}>
+        {kind.puzzles.map((p, i) => (
+          <li key={p.id}>
+            <PuzzleTile kind={kind} puzzle={p} n={i + 1} recommended={next?.id === p.id} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function PuzzleTile({ kind, puzzle, n, recommended }: { kind: PuzzleKind; puzzle: PuzzleDef; n: number; recommended: boolean }) {
+  const { progress } = useGame();
+  const record = progress.puzzles?.[`${kind.id}/${puzzle.id}`];
+  const cls = ['puzzle-tile', record ? 'is-solved' : '', recommended ? 'is-next' : ''].filter(Boolean).join(' ');
+  // Los espacios entre las partes son para el nombre del enlace: «Recomendado Salta el muro Fácil Sin resolver».
+  return (
+    <a className={cls} href={hrefFor({ name: 'puzzle', kind: kind.id, puzzleId: puzzle.id })}>
+      <span className="puzzle-tile-top">
+        <span className="puzzle-tile-num" aria-hidden="true">
+          {String(n).padStart(2, '0')}
+        </span>
+        {recommended && <span className="puzzle-tile-tag">Recomendado</span>}
+      </span>{' '}
+      <span className="puzzle-tile-title">{puzzle.title}</span>{' '}
+      <span className="puzzle-tile-foot">
+        <DifficultyTag level={puzzle.difficulty} />{' '}
+        {record ? <Stars count={record.stars} size="sm" /> : <span className="puzzle-tile-todo">Sin resolver</span>}
+      </span>
+    </a>
+  );
+}

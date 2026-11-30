@@ -202,13 +202,3 @@
   font-size: var(--text-sm);
   color: var(--muted);
 }
-
-.lab-howto summary {
-  cursor: pointer;
-  font-weight: 700;
-  color: var(--accent-text);
-}
-
-.lab-howto[open] summary {
-  margin-bottom: 6px;
-}

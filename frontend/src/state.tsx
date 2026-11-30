@@ -251,12 +251,14 @@ export type Route =
   | { name: 'daily' }
   | { name: 'ahead' }
   | { name: 'legendary'; trackId: string; levelId: string }
-  | { name: 'guide'; trackId: string; worldIndex: number };
+  | { name: 'guide'; trackId: string; worldIndex: number }
+  | { name: 'puzzles' }
+  | { name: 'puzzle'; kind: string; puzzleId: string };
 
 // Las rutas son nombres simples (letras, dígitos y guiones), que también viajan en el enlace de un artefacto:
 // `#pista-rust`, `#nivel-rust--hola-mundo`, `#perfil`, `#ranking`, `#practica`, `#repaso`, `#practica-rust`,
-// `#prueba-rust--2`, `#reto`, `#repaso-adelantado`, `#leyenda-rust--hola-mundo`, `#guia-rust--2`. Los ids no llevan
-// `--` (lo revisa el validador).
+// `#prueba-rust--2`, `#reto`, `#repaso-adelantado`, `#leyenda-rust--hola-mundo`, `#guia-rust--2`, `#puzzles`,
+// `#puzzle-laberinto--primeros-pasos`. Los ids no llevan `--` (lo revisan el validador y las pruebas de los puzzles).
 export function parseRoute(hash: string): Route {
   const h = decodeURIComponent(hash.replace(/^#\/?/, ''));
   if (h === 'perfil') return { name: 'profile' };
@@ -277,6 +279,12 @@ export function parseRoute(hash: string): Route {
     const rest = h.slice(8);
     const sep = rest.indexOf('--');
     if (sep > 0 && sep + 2 < rest.length) return { name: 'legendary', trackId: rest.slice(0, sep), levelId: rest.slice(sep + 2) };
+  }
+  if (h === 'puzzles') return { name: 'puzzles' };
+  if (h.startsWith('puzzle-')) {
+    const rest = h.slice(7);
+    const sep = rest.indexOf('--');
+    if (sep > 0 && sep + 2 < rest.length) return { name: 'puzzle', kind: rest.slice(0, sep), puzzleId: rest.slice(sep + 2) };
   }
   if (h === 'ranking') return { name: 'ranking' };
   if (h.startsWith('pista-') && h.length > 6) return { name: 'track', trackId: h.slice(6) };
@@ -314,6 +322,10 @@ export function hrefFor(r: Route): string {
       return '#reto';
     case 'ahead':
       return '#repaso-adelantado';
+    case 'puzzles':
+      return '#puzzles';
+    case 'puzzle':
+      return `#puzzle-${r.kind}--${r.puzzleId}`;
     default:
       return '#';
   }

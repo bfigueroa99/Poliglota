@@ -6,7 +6,7 @@ import type { Progress } from '../../src/core/game';
 /** La clave del progreso en localStorage (src/core/storage.ts). */
 const CLAVE_PROGRESO = 'poliglota:progreso:v1';
 
-export type Seccion = 'Práctica' | 'Ranking' | 'Perfil';
+export type Seccion = 'Práctica' | 'Puzzles' | 'Ranking' | 'Perfil';
 
 export class App {
   constructor(readonly page: Page) {}

@@ -26,7 +26,11 @@ export interface PuzzleResult {
 
 export interface PuzzleProps<P extends PuzzleDef> {
   puzzle: P;
-  /** Se llama una sola vez, al resolverlo. */
+  /**
+   * Se llama al resolverlo. Si el componente deja volver a jugarlo sin desmontarse (una revancha, un reinicio), puede
+   * llamarse otra vez cada vez que se vuelve a resolver, con el resultado de esa vuelta: la sección se queda con las
+   * mejores estrellas y no da XP dos veces por lo mismo. Nunca se llama más de una vez por la misma vuelta.
+   */
   onSolved: (result: PuzzleResult) => void;
 }
 

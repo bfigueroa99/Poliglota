@@ -14,7 +14,8 @@ import type { ReactNode } from 'react';
 export type GlyphName =
   | 'prompt' | 'star' | 'stars' | 'flag' | 'flag-down' | 'chat' | 'globe' | 'flame' | 'calendar' | 'calendar-check'
   | 'trophy' | 'medal' | 'badge' | 'crown' | 'map' | 'check' | 'check-double' | 'bolt' | 'rocket' | 'terminal'
-  | 'crab' | 'target' | 'gift' | 'gem' | 'lock' | 'book' | 'link' | 'clock' | 'loop' | 'keyboard' | 'sparkle';
+  | 'crab' | 'target' | 'gift' | 'gem' | 'lock' | 'book' | 'link' | 'clock' | 'loop' | 'keyboard' | 'sparkle'
+  | 'puzzle' | 'compass' | 'bulb' | 'maze' | 'regex' | 'pipe' | 'ghost';
 
 const P = (d: string) => <path d={d} />;
 
@@ -86,6 +87,26 @@ const GLYPHS: Record<GlyphName, ReactNode> = {
   loop: <>{P('M19.5 12a7.5 7.5 0 0 1-12.8 5.3')}{P('M4.5 12a7.5 7.5 0 0 1 12.8-5.3')}{P('M17.5 3.5V7H14M6.5 20.5V17H10')}</>,
   keyboard: <>{P('M4 6h16a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 18H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 6z')}{P('M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8')}</>,
   sparkle: P('M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z'),
+  // Los puzzles: una pieza con dos encastres.
+  puzzle: P('M4.25 6.75h5a2 2 0 1 1 4 0h4.5v4a2 2 0 1 1 0 4v4.5H4.25z'),
+  // Una brújula: para «Todo terreno», un puzzle de cada tipo.
+  compass: <>{P('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z')}{P('M15.5 8.5l-2 5-5 2 2-5z')}</>,
+  // Una ampolleta: «Mente maestra».
+  bulb: <>{P('M12 3.5a5.75 5.75 0 0 0-3.4 10.4c.6.45.9 1.1.9 1.85v1.75h5v-1.75c0-.75.3-1.4.9-1.85A5.75 5.75 0 0 0 12 3.5z')}{P('M10 20.5h4')}</>,
+  // Un laberinto en espiral: el Laberinto Vim.
+  maze: <>{P('M3.5 3.5h17v17h-17z')}{P('M8 7.5h8.5v9H8v-5h4.5')}</>,
+  // «/.*», lo más reconocible de una expresión regular: el Crucigrama de regex.
+  regex: <>{P('M4 19.5l6-15')}<circle cx="12.5" cy="18" r="1.6" fill="currentColor" stroke="none" />{P('M17.5 5v8M14.05 7l6.9 4M20.95 7l-6.9 4')}</>,
+  // Un codo de cañería con sus bridas: las Tuberías de Bash.
+  pipe: <>{P('M3.5 6.5h9a6 6 0 0 1 6 6v8')}{P('M3.5 11.5H12a1.5 1.5 0 0 1 1.5 1.5v7.5')}{P('M3.5 5v8M12 20.5h8')}</>,
+  // Un fantasma: la Carrera contra el fantasma.
+  ghost: (
+    <>
+      {P('M6 20.5V11a6 6 0 0 1 12 0v9.5l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5z')}
+      <circle cx="10" cy="11" r="1.3" fill="currentColor" stroke="none" />
+      <circle cx="14" cy="11" r="1.3" fill="currentColor" stroke="none" />
+    </>
+  ),
 };
 
 /** Un ícono de línea. Decorativo: lleva aria-hidden y el texto de al lado dice lo que es. */
@@ -140,6 +161,9 @@ export const ACHIEVEMENT_ICONS: Record<string, { glyph: GlyphName; kind: MedalKi
   'dia-redondo': { glyph: 'gift', kind: 'reto' },
   insignia: { glyph: 'badge', kind: 'reto' },
   leyenda: { glyph: 'gem', kind: 'reto' },
+  'primer-puzzle': { glyph: 'puzzle', kind: 'reto' },
+  'todo-terreno': { glyph: 'compass', kind: 'avance' },
+  'mente-maestra': { glyph: 'bulb', kind: 'precision' },
 };
 
 /** El ícono de un logro que no está en la tabla: por el comienzo de su id, y si no, una estrella de reto. */

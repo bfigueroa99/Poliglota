@@ -1,0 +1,270 @@
+// Las reglas de los puzzles (core/game.ts): XP de la primera vez y de mejorar, racha, misiones, XP doble, logros,
+// fusión entre dispositivos y lectura tolerante del progreso. Más el catálogo que usan (puzzles/catalog.ts).
+
+import { describe, expect, it } from 'vitest';
+import { ALL_PUZZLE_KEYS, PUZZLE_CATALOG, PUZZLE_KIND_IDS } from '../puzzles/catalog';
+import { ALL_PUZZLES, findPuzzle, PUZZLE_KINDS, puzzleAfter } from '../puzzles';
+import {
+  ACHIEVEMENTS,
+  applyPuzzle,
+  emptyProgress,
+  mergeProgress,
+  nextPuzzle,
+  PUZZLE_STAR_XP,
+  puzzleSeconds,
+  puzzleStats,
+  puzzleValue,
+  puzzleXp,
+  type Progress,
+  type PuzzleOutcome,
+} from './game';
+import { QUEST_XP } from './quests';
+import { parseProgress } from './storage';
+
+const day = (s: string) => new Date(`${s}T12:00:00`);
+const NOON = day('2026-11-30');
+
+/** Sin misiones ese día: así la XP de la partida es toda la XP ganada (las misiones tienen sus propias pruebas). */
+const calm = (p: Partial<Progress> = {}, today = '2026-11-30'): Progress => ({
+  ...emptyProgress(),
+  quests: { day: today, list: [], counts: {}, done: [] },
+  ...p,
+});
+
+const solve = (over: Partial<PuzzleOutcome> = {}): PuzzleOutcome => ({
+  kind: 'laberinto',
+  puzzleId: 'primeros-pasos',
+  difficulty: 1,
+  stars: 3,
+  seconds: 60,
+  ...over,
+});
+
+describe('el catálogo de los puzzles', () => {
+  it('son 32, ocho por tipo, en el orden de la sección y con el componente de cada tipo', () => {
+    expect(PUZZLE_KIND_IDS).toEqual(['laberinto', 'regex', 'tuberias', 'fantasma']);
+    expect(PUZZLE_KINDS.map((k) => k.id)).toEqual(PUZZLE_KIND_IDS);
+    for (const kind of PUZZLE_KINDS) expect(kind.puzzles).toBe(PUZZLE_CATALOG[kind.id]);
+    expect(ALL_PUZZLE_KEYS).toHaveLength(32);
+    expect(ALL_PUZZLES).toHaveLength(32);
+  });
+
+  it('cada id es kebab-case, único en su tipo y sin `--` (separa el tipo del id en la ruta)', () => {
+    for (const kind of PUZZLE_KIND_IDS) {
+      const ids = PUZZLE_CATALOG[kind].map((p) => p.id);
+      expect(new Set(ids).size, kind).toBe(ids.length);
+      for (const id of ids) expect(id, `${kind}/${id}`).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    }
+  });
+
+  it('encuentra un puzzle por su ruta y sabe cuál sigue, también de un tipo al siguiente', () => {
+    expect(findPuzzle('regex', 'ecos')?.puzzle.title).toBe('Ecos');
+    expect(findPuzzle('regex', 'no-existe')).toBeNull();
+    expect(findPuzzle('sudoku', 'ecos')).toBeNull();
+    expect(puzzleAfter('laberinto', 'primeros-pasos')?.puzzle.id).toBe('cuenta-los-pasos');
+    expect(puzzleAfter('laberinto', 'portales')?.kind.id).toBe('regex');
+    const last = ALL_PUZZLES[ALL_PUZZLES.length - 1];
+    expect(puzzleAfter(last.kind.id, last.puzzle.id)).toBeNull();
+  });
+});
+
+describe('XP de un puzzle', () => {
+  it('vale 10 × dificultad más 10 por cada estrella después de la primera', () => {
+    expect([1, 2, 3].map((d) => [1, 2, 3].map((s) => puzzleValue(d as 1 | 2 | 3, s as 1 | 2 | 3)))).toEqual([
+      [10, 20, 30],
+      [20, 30, 40],
+      [30, 40, 50],
+    ]);
+  });
+
+  it('la primera vez da su valor; mejorar, la diferencia; repetir o empeorar, nada', () => {
+    const at = NOON.toISOString();
+    expect(puzzleXp({ difficulty: 2, stars: 3 }, undefined)).toBe(40);
+    expect(puzzleXp({ difficulty: 3, stars: 3 }, { stars: 1, at })).toBe(2 * PUZZLE_STAR_XP);
+    expect(puzzleXp({ difficulty: 3, stars: 2 }, { stars: 1, at })).toBe(PUZZLE_STAR_XP);
+    expect(puzzleXp({ difficulty: 3, stars: 2 }, { stars: 2, at })).toBe(0);
+    expect(puzzleXp({ difficulty: 3, stars: 1 }, { stars: 3, at })).toBe(0);
+  });
+
+  it('no conviene resolverlo mal para mejorarlo después: el total es el mismo que perfecto a la primera', () => {
+    const at = NOON.toISOString();
+    for (const d of [1, 2, 3] as const) {
+      const deAPoco = puzzleXp({ difficulty: d, stars: 1 }, undefined) + puzzleXp({ difficulty: d, stars: 2 }, { stars: 1, at }) + puzzleXp({ difficulty: d, stars: 3 }, { stars: 2, at });
+      expect(deAPoco).toBe(puzzleXp({ difficulty: d, stars: 3 }, undefined));
+    }
+  });
+});
+
+describe('cerrar un puzzle resuelto', () => {
+  it('la primera vez: guarda estrellas y fecha, da la XP y empieza la racha', () => {
+    const r = applyPuzzle(calm(), solve({ kind: 'tuberias', puzzleId: 'la-ip-insistente', difficulty: 3, stars: 2 }), [], NOON);
+    expect(r.xp).toBe(40);
+    expect(r.progress.xp).toBe(40);
+    expect(r.progress.puzzles).toEqual({ 'tuberias/la-ip-insistente': { stars: 2, at: NOON.toISOString() } });
+    expect(r.improved).toBe(true);
+    expect(r.stars).toBe(2);
+    expect(r.streakExtended).toBe(true);
+    expect(r.progress.streak).toMatchObject({ count: 1, lastDay: '2026-11-30' });
+    expect(r.progress.daily).toEqual({ day: '2026-11-30', xp: 40 });
+    expect(r.progress.history).toEqual({ '2026-11-30': 40 });
+  });
+
+  it('mejorar las estrellas da XP, sostiene la racha y conserva la fecha de la primera vez', () => {
+    const first = applyPuzzle(calm({}, '2026-11-29'), solve({ stars: 1 }), [], day('2026-11-29')).progress;
+    const r = applyPuzzle({ ...first, quests: calm().quests }, solve({ stars: 3 }), [], NOON);
+    expect(r.xp).toBe(20);
+    expect(r.improved).toBe(true);
+    expect(r.progress.puzzles?.['laberinto/primeros-pasos']).toEqual({ stars: 3, at: day('2026-11-29').toISOString() });
+    expect(r.progress.streak).toMatchObject({ count: 2, lastDay: '2026-11-30' });
+  });
+
+  it('repetir no da XP ni sostiene la racha; peor no baja las estrellas guardadas', () => {
+    const first = applyPuzzle(calm({}, '2026-11-29'), solve({ stars: 2 }), [], day('2026-11-29')).progress;
+    for (const stars of [2, 1] as const) {
+      const r = applyPuzzle({ ...first, quests: calm().quests }, solve({ stars }), [], NOON);
+      expect(r.xp).toBe(0);
+      expect(r.improved).toBe(false);
+      expect(r.streakExtended).toBe(false);
+      expect(r.progress.streak).toEqual(first.streak);
+      expect(r.progress.puzzles).toEqual(first.puzzles);
+      expect(r.progress.xp).toBe(first.xp);
+    }
+  });
+
+  it('para las misiones cuenta un acierto y los segundos de la partida', () => {
+    const r = applyPuzzle(calm(), solve({ seconds: 95 }), [], NOON);
+    expect(r.progress.quests?.counts).toMatchObject({ right: 1, time: 95, xp: 30 });
+    // Repetirlo también cuenta como práctica para las misiones (igual que repetir un nivel), aunque no dé XP.
+    const again = applyPuzzle(r.progress, solve({ seconds: 40 }), [], NOON);
+    expect(again.progress.quests?.counts).toMatchObject({ right: 2, time: 135, xp: 30 });
+  });
+
+  it('una misión cumplida con un puzzle suma su XP aparte', () => {
+    const p = calm({ quests: { day: '2026-11-30', list: [{ metric: 'right', target: 1 }], counts: {}, done: [] } });
+    const r = applyPuzzle(p, solve(), [], NOON);
+    expect(r.xp).toBe(30);
+    expect(r.questXp).toBe(QUEST_XP);
+    expect(r.progress.xp).toBe(30 + QUEST_XP);
+  });
+
+  it('con XP doble, la XP sale doble y gasta una partida; repetir (0 XP) no la gasta', () => {
+    const r = applyPuzzle(calm({ boosts: 2 }), solve({ difficulty: 2, kind: 'regex', puzzleId: 'repeticiones' }), [], NOON);
+    expect(r.boosted).toBe(true);
+    expect(r.xp).toBe(80);
+    expect(r.progress.boosts).toBe(1);
+    const again = applyPuzzle(r.progress, solve({ difficulty: 2, kind: 'regex', puzzleId: 'repeticiones' }), [], NOON);
+    expect(again.boosted).toBe(false);
+    expect(again.xp).toBe(0);
+    expect(again.progress.boosts).toBe(1);
+  });
+
+  it('los segundos tienen tope: dos ejercicios por punto de dificultad (4, 8 o 12 minutos)', () => {
+    expect(puzzleSeconds(0, 90_000, 1)).toBe(90);
+    expect(puzzleSeconds(0, 3_600_000, 1)).toBe(240);
+    expect(puzzleSeconds(0, 3_600_000, 2)).toBe(480);
+    expect(puzzleSeconds(0, 3_600_000, 3)).toBe(720);
+    expect(puzzleSeconds(5_000, 1_000, 3)).toBe(0);
+  });
+});
+
+describe('logros de los puzzles', () => {
+  const unlocked = (r: ReturnType<typeof applyPuzzle>) => r.newAchievements.map((a) => a.id);
+
+  it('tienen títulos neutros en género', () => {
+    const byId = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a.title]));
+    expect([byId['primer-puzzle'], byId['todo-terreno'], byId['mente-maestra']]).toEqual(['Primer puzzle', 'Todo terreno', 'Mente maestra']);
+  });
+
+  it('«Primer puzzle» con el primero; «Todo terreno» con uno de cada tipo', () => {
+    let p = calm();
+    const kinds = PUZZLE_KIND_IDS.map((kind) => ({ kind, puzzleId: PUZZLE_CATALOG[kind][0].id }));
+    const r1 = applyPuzzle(p, solve(kinds[0]), [], NOON);
+    expect(unlocked(r1)).toEqual(['primer-puzzle']);
+    p = r1.progress;
+    for (const k of kinds.slice(1, -1)) {
+      const r = applyPuzzle(p, solve(k), [], NOON);
+      expect(unlocked(r)).toEqual([]);
+      p = r.progress;
+    }
+    // Dos del mismo tipo no son «de cada tipo».
+    p = applyPuzzle(p, solve({ kind: 'regex', puzzleId: 'ecos' }), [], NOON).progress;
+    expect(p.achievements).not.toHaveProperty('todo-terreno');
+    const last = applyPuzzle(p, solve(kinds[kinds.length - 1]), [], NOON);
+    expect(unlocked(last)).toEqual(['todo-terreno']);
+  });
+
+  it('«Mente maestra» con los 32 en 3 estrellas, no antes', () => {
+    const at = NOON.toISOString();
+    const [lastKey, ...rest] = [...ALL_PUZZLE_KEYS].reverse();
+    const puzzles = Object.fromEntries(rest.map((k) => [k, { stars: 3 as const, at }]));
+    // El último, con 2 estrellas: falta uno.
+    const p = calm({ puzzles: { ...puzzles, [lastKey]: { stars: 2, at } }, achievements: { 'primer-puzzle': at, 'todo-terreno': at } });
+    const [kind, puzzleId] = lastKey.split('/');
+    expect(unlocked(applyPuzzle(p, solve({ kind, puzzleId, stars: 2 }), [], NOON))).toEqual([]);
+    const r = applyPuzzle(p, solve({ kind, puzzleId, stars: 3 }), [], NOON);
+    expect(unlocked(r)).toEqual(['mente-maestra']);
+    expect(ACHIEVEMENTS.find((a) => a.id === 'mente-maestra')?.description).toBe('Resuelve los 32 puzzles con 3 estrellas.');
+  });
+});
+
+describe('avance y recomendado de un tipo', () => {
+  it('cuenta estrellas y resueltos, y recomienda el primero sin resolver', () => {
+    const at = NOON.toISOString();
+    const lab = PUZZLE_CATALOG.laberinto;
+    const p = calm({ puzzles: { [`laberinto/${lab[0].id}`]: { stars: 3, at }, [`laberinto/${lab[2].id}`]: { stars: 1, at }, 'regex/ecos': { stars: 3, at } } });
+    expect(puzzleStats(p, 'laberinto', lab.map((x) => x.id))).toEqual({ solved: 2, total: 8, stars: 4, maxStars: 24 });
+    expect(nextPuzzle(p, 'laberinto', lab)?.id).toBe(lab[1].id);
+    const all = calm({ puzzles: Object.fromEntries(lab.map((x) => [`laberinto/${x.id}`, { stars: 1 as const, at }])) });
+    expect(nextPuzzle(all, 'laberinto', lab)).toBeNull();
+  });
+});
+
+describe('los puzzles entre dispositivos', () => {
+  it('la fusión se queda con las mejores estrellas y la primera vez más antigua', () => {
+    const a = calm({
+      puzzles: {
+        'laberinto/primeros-pasos': { stars: 3, at: '2026-11-29T10:00:00.000Z' },
+        'regex/ecos': { stars: 1, at: '2026-11-20T10:00:00.000Z' },
+      },
+    });
+    const b = calm({
+      puzzles: {
+        'laberinto/primeros-pasos': { stars: 1, at: '2026-11-25T10:00:00.000Z' },
+        'fantasma/el-podio': { stars: 2, at: '2026-11-28T10:00:00.000Z' },
+      },
+    });
+    const expected = {
+      'laberinto/primeros-pasos': { stars: 3, at: '2026-11-25T10:00:00.000Z' },
+      'regex/ecos': { stars: 1, at: '2026-11-20T10:00:00.000Z' },
+      'fantasma/el-podio': { stars: 2, at: '2026-11-28T10:00:00.000Z' },
+    };
+    expect(mergeProgress(a, b).puzzles).toEqual(expected);
+    expect(mergeProgress(b, a).puzzles).toEqual(expected);
+    expect(mergeProgress(emptyProgress(), emptyProgress())).not.toHaveProperty('puzzles');
+  });
+
+  it('al leer un progreso, descarta solo las entradas que el servidor rechazaría', () => {
+    const at = '2026-11-30T14:05:00.000Z';
+    const raw = {
+      version: 1,
+      xp: 10,
+      puzzles: {
+        'laberinto/primeros-pasos': { stars: 3, at },
+        'regex/ecos': { stars: 2, at, sobra: true }, // un campo de más: se queda lo que vale
+        'sudoku/uno': { stars: 3, at }, // tipo desconocido
+        'laberinto/Mal_Id': { stars: 3, at },
+        'tuberias/el-podio': { stars: 4, at },
+        'fantasma/el-podio': { stars: 2, at: '30/11/2026' },
+        'fantasma/haiku-del-bug': { stars: 1, at: '2026-02-30T10:00:00Z' }, // no es una fecha
+        'fantasma/pato-de-goma': 'tres',
+      },
+    };
+    expect(parseProgress(JSON.stringify(raw))?.puzzles).toEqual({
+      'laberinto/primeros-pasos': { stars: 3, at },
+      'regex/ecos': { stars: 2, at },
+    });
+    for (const puzzles of [[], 'x', null, { 'sudoku/uno': { stars: 3, at } }]) {
+      expect(parseProgress(JSON.stringify({ version: 1, xp: 0, puzzles }))).not.toHaveProperty('puzzles');
+    }
+  });
+});

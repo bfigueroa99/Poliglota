@@ -1,7 +1,8 @@
 // El inicio: cómo vas hoy, por dónde seguir y todas las pistas.
 
 import { useState, type CSSProperties } from 'react';
-import { currentStreak, dailyXp, dayOf, isCompleted, nextLevel, playerLevel, trackStats } from '../core/game';
+import { currentStreak, dailyXp, dayOf, isCompleted, nextLevel, playerLevel, puzzleStats, trackStats } from '../core/game';
+import { PUZZLE_CATALOG, PUZZLE_KIND_IDS } from '../puzzles/catalog';
 import { hrefFor, useGame } from '../state';
 import { Bolt, Flame, ProgressBar, Ring, TrackBadge } from '../ui/common';
 import { Glyph } from '../ui/Icons';
@@ -90,9 +91,13 @@ export function Home() {
   );
 }
 
-/** Las pistas con su avance, y la práctica al final. */
+/** Las pistas con su avance, y la práctica y los puzzles al final. */
 function TrackGrid() {
   const { progress, tracks } = useGame();
+  const puzzles = PUZZLE_KIND_IDS.map((k) => puzzleStats(progress, k, PUZZLE_CATALOG[k].map((p) => p.id))).reduce(
+    (a, s) => ({ solved: a.solved + s.solved, total: a.total + s.total, stars: a.stars + s.stars }),
+    { solved: 0, total: 0, stars: 0 },
+  );
   return (
     <>
       <h2 className="section-title">Pistas</h2>
@@ -123,6 +128,18 @@ function TrackGrid() {
           <span className="track-card-body">
             <span className="track-card-title">Práctica</span>
             <span className="muted small">El repaso del día, práctica por pista, Vim y mecanografía libres, y JavaScript que corre de verdad.</span>
+          </span>
+        </a>
+        <a className="track-card puzzles-card" href={hrefFor({ name: 'puzzles' })}>
+          <span className="track-badge" style={{ '--track': 'var(--marker)', '--track-ink': 'var(--marker-ink)' } as CSSProperties} aria-hidden><Glyph name="puzzle" size={24} /></span>
+          <span className="track-card-body">
+            <span className="track-card-title">Puzzles</span>
+            <span className="muted small">Laberintos de Vim, crucigramas de regex, tuberías de Bash y carreras contra el fantasma. Todos abiertos.</span>
+            {puzzles.solved > 0 && (
+              <span className="muted small">
+                {puzzles.solved} de {plural(puzzles.total, 'puzzle')} resueltos · {puzzles.stars} ★
+              </span>
+            )}
           </span>
         </a>
       </div>

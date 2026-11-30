@@ -1,10 +1,10 @@
 // El diseño en un teléfono de 390 px (pantalla táctil, sin mouse): ninguna pantalla se desborda a lo ancho. jsdom
 // no calcula diseño; esto solo se ve en un navegador.
 
-import type { Page } from '@playwright/test';
 import { nivel } from '../fixtures/contenido';
 import { expect, test } from '../fixtures/prueba';
 import { App } from '../paginas/App';
+import { sinScrollHorizontal } from '../paginas/diseno';
 import { Inicio } from '../paginas/Inicio';
 import { Nivel } from '../paginas/Nivel';
 import { Practica, type Pestana } from '../paginas/Practica';
@@ -12,31 +12,6 @@ import { Practica, type Pestana } from '../paginas/Practica';
 const ANCHO = 390;
 
 test.use({ viewport: { width: ANCHO, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-
-/**
- * Que la página no tenga scroll horizontal. Si lo tiene, el mensaje nombra los elementos que se salen por la derecha
- * y no están dentro de algo que se desplaza solo (un bloque de código puede ser más ancho: se desplaza adentro).
- */
-async function sinScrollHorizontal(page: Page, pantalla: string): Promise<void> {
-  const { ancho, culpables } = await page.evaluate(() => {
-    const vista = document.documentElement.clientWidth;
-    const desplazable = (el: Element | null): boolean => {
-      for (let p = el?.parentElement; p && p !== document.body; p = p.parentElement) {
-        if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(p).overflowX)) return true;
-      }
-      return false;
-    };
-    const culpables = [...document.body.querySelectorAll('*')]
-      .filter((el) => {
-        const r = el.getBoundingClientRect();
-        return r.width > 0 && r.height > 0 && r.right > vista + 0.5 && !desplazable(el);
-      })
-      .slice(0, 6)
-      .map((el) => `<${el.tagName.toLowerCase()} class="${el.className}"> llega a ${Math.round(el.getBoundingClientRect().right)} px`);
-    return { ancho: document.documentElement.scrollWidth, culpables };
-  });
-  expect(ancho, `${pantalla}: la página mide ${ancho} px de ancho en una pantalla de ${ANCHO} px. ${culpables.join('; ')}`).toBeLessThanOrEqual(ANCHO);
-}
 
 test('la primera vez y un nivel entero de Rust (lección, código, cada tipo de ejercicio y el resultado)', async ({ page }) => {
   const rust = nivel('rust');

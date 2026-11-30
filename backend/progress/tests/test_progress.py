@@ -123,6 +123,12 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
             boosts=3,
             history={"2026-11-28": 60, "2026-11-29": 40},
             frozenDays=["2026-11-20"],
+            puzzles={
+                "laberinto/primeros-pasos": {"stars": 3, "at": "2026-11-29T12:00:00.000Z"},
+                "regex/dos-lenguajes": {"stars": 1, "at": "2026-11-29T12:05:30.250Z"},
+                "tuberias/paginas-perdidas": {"stars": 2, "at": "2026-11-29T12:10:00Z"},
+                "fantasma/haiku-del-bug": {"stars": 3, "at": "2026-11-29T09:10:00.000-03:00"},
+            },
         )
         progress["levels"]["vim/modos"]["skipped"] = True
         progress["levels"]["rust/hola-mundo"]["legendary"] = True
@@ -203,6 +209,36 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
         response = self.api.put(URL, {"progress": sample_progress(history=too_long)})
         self.assertIn("«history» tiene 420 días y el máximo es 400.", response.json()["errors"])
         self.assertFalse(Progress.objects.exists())
+
+    def test_bad_puzzles(self):
+        record = {"stars": 3, "at": "2026-11-29T12:00:00.000Z"}
+        cases = [
+            ({"laberinto/primeros-pasos": {**record, "stars": 0}}, "«puzzles.laberinto/primeros-pasos.stars» tiene que ser un entero entre 1 y 3."),
+            ({"laberinto/primeros-pasos": {**record, "stars": 4}}, "«puzzles.laberinto/primeros-pasos.stars» tiene que ser un entero entre 1 y 3."),
+            ({"laberinto/primeros-pasos": {**record, "stars": True}}, "«puzzles.laberinto/primeros-pasos.stars» tiene que ser un entero entre 1 y 3."),
+            ({"regex/ecos": {**record, "at": "2026-11-29"}}, "«puzzles.regex/ecos.at» tiene que ser una fecha y hora ISO"),
+            ({"regex/ecos": {**record, "at": "2026-02-30T12:00:00Z"}}, "«puzzles.regex/ecos.at» tiene que ser una fecha y hora ISO"),
+            ({"regex/ecos": {**record, "at": None}}, "«puzzles.regex/ecos.at» tiene que ser una fecha y hora ISO"),
+            ({"regex/ecos": {"stars": 2}}, "Falta el campo «puzzles.regex/ecos.at»."),
+            ({"regex/ecos": {**record, "tiempo": 30}}, "Campo desconocido: «puzzles.regex/ecos.tiempo»."),
+            ({"sudoku/uno": record}, "La clave «sudoku/uno» de «puzzles» no tiene la forma tipo/id"),
+            ({"laberinto": record}, "La clave «laberinto» de «puzzles» no tiene la forma tipo/id"),
+            ({"laberinto/Primeros_Pasos": record}, "no tiene la forma tipo/id"),
+            ({f"laberinto/{'a' * 100}": record}, "no tiene la forma tipo/id"),
+            ({f"laberinto/p{i}": record for i in range(501)}, "«puzzles» tiene 501 entradas y el máximo es 500."),
+            ([], "«puzzles» tiene que ser un objeto."),
+        ]
+        for puzzles, expected in cases:
+            with self.subTest(expected=expected):
+                cache.clear()  # cada caso es un guardado aparte: el tope de guardados seguidos tiene sus pruebas
+                response = self.api.put(URL, {"progress": sample_progress(puzzles=puzzles)})
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(expected, " | ".join(response.json()["errors"]))
+        self.assertFalse(Progress.objects.exists())
+        # Justo en el tope, vale.
+        cache.clear()
+        at_cap = {f"laberinto/p{i}": record for i in range(500)}
+        self.assertEqual(self.api.put(URL, {"progress": sample_progress(puzzles=at_cap)}).status_code, 200)
 
     def test_null_last_values_are_valid(self):
         progress = sample_progress(lastTrack=None, streak={"count": 0, "best": 0, "lastDay": None}, daily={"day": "", "xp": 0})

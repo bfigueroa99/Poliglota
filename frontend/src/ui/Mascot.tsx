@@ -231,4 +231,10 @@ export const MASCOT_LINES = {
     'Sin servidor no hay tabla. Mientras tanto, descanso.',
     'El servidor duerme. Lo entiendo perfectamente.',
   ],
+  puzzles: [
+    'Aquí no hay vidas ni reloj: se piensa con calma.',
+    'Todos están abiertos. Empieza por el que te llame.',
+    'Un buen puzzle es un bug que alguien dejó a propósito.',
+    'Si uno se resiste, prueba otro y vuelve después.',
+  ],
 } as const satisfies Record<string, readonly string[]>;

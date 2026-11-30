@@ -1,0 +1,85 @@
+// La sección Puzzles en el build de producción, sin servidor y con el teclado de verdad: el primer puzzle de cada
+// tipo resuelto desde el índice (con su XP, sus estrellas guardadas y los logros), y el diseño en 360 y 390 px, con
+// los cuatro destinos de la barra de abajo.
+
+import { puzzleValue } from '../../src/core/game';
+import { QUEST_XP } from '../../src/core/quests';
+import { GHOST_PUZZLES } from '../../src/puzzles/fantasma/puzzles';
+import { LABERINTOS } from '../../src/puzzles/laberinto/data';
+import { REGEX_PUZZLES } from '../../src/puzzles/regex/puzzles';
+import { PUZZLES as TUBERIAS } from '../../src/puzzles/tuberias/puzzles';
+import { expect, test } from '../fixtures/prueba';
+import { App } from '../paginas/App';
+import { sinScrollHorizontal } from '../paginas/diseno';
+import { Puzzles } from '../paginas/Puzzles';
+
+/** Los primeros puzzles de cada tipo, con cómo se resuelven. */
+const PRIMEROS = [
+  { tipo: 'Laberinto Vim', clave: `laberinto/${LABERINTOS[0].id}`, titulo: LABERINTOS[0].title, xp: puzzleValue(LABERINTOS[0].difficulty, 3), resolver: (s: Puzzles) => s.laberinto(LABERINTOS[0]) },
+  { tipo: 'Crucigrama de regex', clave: `regex/${REGEX_PUZZLES[0].id}`, titulo: REGEX_PUZZLES[0].title, xp: puzzleValue(REGEX_PUZZLES[0].difficulty, 3), resolver: (s: Puzzles) => s.crucigrama(REGEX_PUZZLES[0]) },
+  { tipo: 'Tuberías de Bash', clave: `tuberias/${TUBERIAS[0].id}`, titulo: TUBERIAS[0].title, xp: puzzleValue(TUBERIAS[0].difficulty, 3), resolver: (s: Puzzles) => s.tuberia(TUBERIAS[0]) },
+  { tipo: 'Carrera contra el fantasma', clave: `fantasma/${GHOST_PUZZLES[0].id}`, titulo: GHOST_PUZZLES[0].title, xp: puzzleValue(GHOST_PUZZLES[0].difficulty, 3), resolver: (s: Puzzles) => s.carrera(GHOST_PUZZLES[0]) },
+];
+
+test('el primer puzzle de cada tipo se resuelve con el teclado de verdad y guarda su XP, sus estrellas y los logros', async ({ page }) => {
+  const app = new App(page);
+  const seccion = new Puzzles(page);
+  await app.abrir();
+  await app.ir('Puzzles');
+  await expect(app.titulo).toHaveText('Puzzles');
+
+  for (const [i, p] of PRIMEROS.entries()) {
+    await seccion.jugarRecomendado(p.tipo, p.titulo);
+    await p.resolver(seccion);
+    await expect(seccion.aviso).toBeVisible();
+    await expect(seccion.aviso).toHaveAccessibleName('¡Puzzle resuelto!');
+    await expect(seccion.aviso.getByRole('img', { name: '3 de 3 estrellas' })).toBeVisible();
+    // La XP del puzzle, más la de una misión del día si esta partida cumplió alguna.
+    expect((await seccion.xpGanada()) % QUEST_XP).toBe(0);
+    expect(await seccion.xpGanada()).toBeGreaterThanOrEqual(p.xp);
+    if (i === 0) await expect(seccion.aviso.getByText('Primer puzzle', { exact: true })).toBeVisible();
+    if (i === PRIMEROS.length - 1) await expect(seccion.aviso.getByText('Todo terreno', { exact: true })).toBeVisible();
+    await seccion.volver();
+    await expect(seccion.seccion(p.tipo).getByRole('link', { name: new RegExp(`${p.titulo}.*3 de 3 estrellas`) })).toBeVisible();
+  }
+
+  const progreso = await app.progreso();
+  for (const p of PRIMEROS) expect(progreso?.puzzles?.[p.clave]?.stars, p.clave).toBe(3);
+  const misiones = progreso?.quests?.done.length ?? 0;
+  expect(progreso?.xp).toBe(PRIMEROS.reduce((n, p) => n + p.xp, 0) + misiones * QUEST_XP);
+  expect(Object.keys(progreso?.achievements ?? {})).toEqual(expect.arrayContaining(['primer-puzzle', 'todo-terreno']));
+  await expect(page.getByText(/de 32 puzzles resueltos/)).toContainText('4 de 32 puzzles resueltos');
+});
+
+for (const ancho of [360, 390]) {
+  test.describe(`en un teléfono de ${ancho} px`, () => {
+    test.use({ viewport: { width: ancho, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+
+    test('el índice y un puzzle de cada tipo no se desbordan, y la barra de abajo trae los cuatro destinos', async ({ page }) => {
+      const seccion = new Puzzles(page);
+      await seccion.abrir();
+      await sinScrollHorizontal(page, 'índice de Puzzles');
+      // Los cuatro destinos caben enteros, cada uno en una línea.
+      const nav = page.getByRole('navigation', { name: 'Principal' });
+      const destinos = nav.getByRole('link');
+      await expect(destinos).toHaveText(['Práctica', 'Puzzles', 'Ranking', 'Perfil']);
+      for (const destino of await destinos.all()) {
+        const caja = await destino.boundingBox();
+        expect(caja!.x).toBeGreaterThanOrEqual(0);
+        expect(caja!.x + caja!.width).toBeLessThanOrEqual(ancho);
+        expect(await destino.evaluate((el) => el.scrollWidth <= el.clientWidth && el.getClientRects().length === 1)).toBe(true);
+      }
+      await seccion.seccion('Laberinto Vim').getByText('Cómo se juega').click();
+      await sinScrollHorizontal(page, 'índice con el cómo se juega abierto');
+
+      for (const p of PRIMEROS) {
+        await seccion.abrir();
+        await seccion.jugarRecomendado(p.tipo, p.titulo);
+        await sinScrollHorizontal(page, p.tipo);
+        await p.resolver(seccion);
+        await expect(seccion.aviso).toBeVisible();
+        await sinScrollHorizontal(page, `${p.tipo} resuelto`);
+      }
+    });
+  });
+}

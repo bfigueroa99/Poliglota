@@ -44,7 +44,7 @@ function nextGhost(puzzle: GhostPuzzle): Ghost {
 
 const keyName = (ch: string | undefined) => (ch === ' ' ? 'espacio' : ch === '\n' ? 'Enter' : `«${ch}»`);
 
-/** Un puzzle de otro texto empieza de cero: la carrera, el fantasma y el aviso de `onSolved`. */
+/** Un puzzle de otro texto empieza de cero: la carrera y el fantasma. */
 export function GhostRace(props: PuzzleProps<GhostPuzzle>) {
   return <Race key={props.puzzle.id} {...props} />;
 }
@@ -71,7 +71,6 @@ function Race({ puzzle, onSolved }: PuzzleProps<GhostPuzzle>) {
   const [end, setEnd] = useState<End | null>(null);
   const [say, setSay] = useState('');
   const [focused, setFocused] = useState(false);
-  const solved = useRef(false);
   const announcedAt = useRef(0);
   const ghostArrived = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -133,10 +132,10 @@ function Race({ puzzle, onSolved }: PuzzleProps<GhostPuzzle>) {
     const saved = saveGhostIfBetter(puzzle.id, r.times);
     setEnd({ outcome, saved, first: ghost.kind === 'rival', next: nextGhost(puzzle) });
     setSay(`${outcomeTitle(outcome)} ${Math.round(outcome.wpm)} PPM y ${fmtPct(outcome.accuracy)} de precisión: ${outcome.stars} de 3 estrellas.`);
-    if (!solved.current) {
-      solved.current = true;
-      onSolved({ stars: outcome.stars, detail: outcomeDetail(outcome) });
-    }
+    // Cada carrera terminada avisa, también las revanchas: una revancha que sube las estrellas tiene que contar. La
+    // sección se queda con lo mejor (core/game.ts, applyPuzzle). `press` no deja pasar teclas después de la meta, así
+    // que una misma carrera avisa una sola vez.
+    onSolved({ stars: outcome.stars, detail: outcomeDetail(outcome) });
   }
 
   function press(ch: string) {

@@ -1,11 +1,16 @@
 // El progreso se guarda en el navegador (localStorage). Puede no estar disponible (modo privado, vista previa):
 // entonces el juego sigue andando, solo que no recuerda nada al recargar.
 
-import { emptyProgress, type Progress } from './game';
+import { isPuzzleKindId } from '../puzzles/catalog';
+import { emptyProgress, type Progress, type PuzzleRecord } from './game';
 import { addKeyStats, capKeyStats, type KeyStat, type KeyStats } from './typing';
 
 const KEY = 'poliglota:progreso:v1';
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** Una fecha ISO con hora, como la escribe `toISOString()`: lo mismo que pide el backend (progress/validation.py). */
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
+/** La clave de un puzzle: `tipo/id`, con el id en kebab-case. */
+const PUZZLE_KEY = /^([a-z]+)\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export function loadProgress(): Progress {
   try {
@@ -49,10 +54,44 @@ export function parseProgress(raw: string): Progress | null {
     // Un día del reto que no es una fecha haría que el servidor rechazara todo el progreso: mejor olvidarlo (a lo
     // más, el reto de hoy se puede volver a jugar).
     if ('challengeDay' in progress && !(typeof progress.challengeDay === 'string' && DAY.test(progress.challengeDay))) delete progress.challengeDay;
+    // Lo mismo con los puzzles: lo que no tiene la forma que pide el servidor se descarta entrada por entrada, para
+    // no perder el resto.
+    if ('puzzles' in progress) {
+      const puzzles = parsePuzzles(progress.puzzles);
+      if (puzzles) progress.puzzles = puzzles;
+      else delete progress.puzzles;
+    }
     return progress;
   } catch {
     return null;
   }
+}
+
+/**
+ * Los puzzles de un progreso leído: solo las entradas con una clave `tipo/id` de un tipo conocido, estrellas de 1 a 3
+ * y una fecha ISO, y en cada una solo esos dos campos. Undefined si no hay nada que valga.
+ */
+function parsePuzzles(data: unknown): Record<string, PuzzleRecord> | undefined {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return undefined;
+  const out: Record<string, PuzzleRecord> = {};
+  for (const [key, v] of Object.entries(data as Record<string, unknown>)) {
+    const kind = PUZZLE_KEY.exec(key)?.[1];
+    if (!kind || !isPuzzleKindId(kind) || !v || typeof v !== 'object') continue;
+    const { stars, at } = v as Record<string, unknown>;
+    if ((stars === 1 || stars === 2 || stars === 3) && typeof at === 'string' && isInstant(at)) out[key] = { stars, at };
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/**
+ * Una fecha y hora ISO que existe en el calendario. `Date.parse` sola no alcanza: acepta el 30 de febrero (lo pasa al
+ * 2 de marzo) y las 24:00, que el servidor rechaza.
+ */
+function isInstant(at: string): boolean {
+  if (!ISO_TIME.test(at)) return false;
+  const [y, mo, d, h, mi, s] = at.split(/[-T:.Z+]/).slice(0, 6).map(Number);
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  return date.getUTCMonth() === mo - 1 && date.getUTCDate() === d && h < 24 && mi < 60 && s < 60;
 }
 
 // ── Estadísticas de teclas (mecanografía) ─────────────────────────────────────

@@ -94,11 +94,12 @@ describe('el Laberinto Vim', () => {
     best.onSolved.mockClear();
 
     await best.user.click(screen.getByRole('button', { name: 'Reiniciar' }));
-    // Ya resuelto una vez: otra vuelta se muestra, pero no se vuelve a avisar.
+    // Otra vuelta después de reiniciar también avisa, con su resultado: la sección se queda con el mejor.
     await best.user.keyboard('lhll2ll');
     expect(screen.getByRole('img', { name: '1 de 3 estrellas' })).toBeInTheDocument();
     expect(screen.getByText('7 teclas (par 4), sin choques')).toBeInTheDocument();
-    expect(best.onSolved).not.toHaveBeenCalled();
+    expect(best.onSolved).toHaveBeenCalledTimes(1);
+    expect(best.onSolved).toHaveBeenCalledWith({ stars: 1, detail: '7 teclas (par 4), sin choques' });
   });
 
   it('la salida sin todas las monedas sigue cerrada', async () => {
@@ -141,13 +142,14 @@ describe('el Laberinto Vim', () => {
     expect(screen.getByRole('img', { name: '3 de 3 estrellas' })).toBeInTheDocument();
   });
 
-  it('muestra las teclas que valen y el cómo se juega', () => {
+  it('muestra las teclas que valen; el cómo se juega lo pone la sección, una sola vez', () => {
     setup(LABERINTOS.find((p) => p.id === 'portales'));
     const allowed = screen.getByText('Valen:').parentElement!;
     expect(within(allowed).getAllByText('g')).toHaveLength(2);
     expect(within(allowed).getByText('%')).toBeInTheDocument();
-    expect(screen.getByText('Cómo se juega')).toBeInTheDocument();
-    expect(screen.getByText(/Solo cuenta dónde queda el cursor/)).toBeInTheDocument();
+    // La sección Puzzles muestra el `howTo` de cada tipo (screens/PuzzlePlay.tsx): aquí se repetiría.
+    expect(screen.queryByText('Cómo se juega')).not.toBeInTheDocument();
+    expect(laberinto.howTo).toMatch(/Solo cuenta dónde queda el cursor/);
   });
 
   it.each(LABERINTOS.map((p) => [p.title, p] as const))(

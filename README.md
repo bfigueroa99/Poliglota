@@ -5,7 +5,7 @@ Una app para aprender **Vim**, **mecanografía**, **IA y agentes**, y lenguajes 
 mundos; cada mundo, en niveles con una lección corta y sus ejercicios; y cada mundo termina con un **jefe** que
 mezcla todo lo del mundo. Hay XP, rangos, estrellas, vidas, combos, una racha diaria con protectores, una meta diaria,
 misiones del día, un desafío del mes, un modo legendario, logros, un reto del día, un repaso espaciado de lo que
-costó, práctica de tus teclas débiles en mecanografía, cuentas y un ranking semanal.
+costó, práctica de tus teclas débiles en mecanografía, 32 puzzles de juego libre, cuentas y un ranking semanal.
 
 Contenido: 11 pistas, 55 mundos, 202 niveles y 1523 ejercicios, con más de 1500 explicaciones para las respuestas equivocadas típicas.
 
@@ -37,6 +37,15 @@ Contenido: 11 pistas, 55 mundos, 202 niveles y 1523 ejercicios, con más de 1500
   acertar no cambia su fecha y fallar los trae mañana), práctica libre de cada pista (sin vidas), un editor Vim libre
   con guía rápida y retos al azar, mecanografía libre (con tus propios textos y con tus teclas débiles: las que más
   errores y lentitud te dan, con palabras para practicarlas) y una zona de código donde JavaScript corre de verdad.
+- **Puzzles** (`#puzzles`): cuatro juegos para usar lo aprendido de otra forma, con ocho puzzles cada uno, de fácil
+  a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
+  regex** (llenar una cuadrícula para que cada fila y columna calce con su expresión regular), las **Tuberías de
+  Bash** (encadenar `grep`, `sort`, `cut`, `uniq` y compañía hasta que la salida calce) y la **Carrera contra el
+  fantasma** (escribir un texto antes que el fantasma, que después es tu mejor carrera). Es juego libre: todos están
+  abiertos, sin vidas, y cada tipo recomienda el siguiente sin resolver. Un puzzle vale según su dificultad y sus
+  mejores estrellas (de 10 a 50 XP): la primera vez da su valor y mejorar las estrellas da la diferencia, así que
+  resolverlo perfecto a la primera rinde lo mismo que mejorar de a poco; repetirlo no da nada. Resolver por primera vez
+  o mejorar suma a la racha.
 - **Saltar lo que ya sabes**: en el mapa, cada mundo tiene una prueba para saltarlo (su jefe, con dos vidas); con
   un error como máximo, ese mundo y los anteriores quedan como sabidos.
 

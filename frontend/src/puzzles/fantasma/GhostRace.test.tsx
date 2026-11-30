@@ -57,7 +57,7 @@ function setup(puzzle: GhostPuzzle = corto) {
 const status = () => screen.getByRole('status');
 
 describe('la carrera contra el fantasma', () => {
-  it('una carrera completa le gana a un fantasma lento: lo dice, guarda la carrera y llama a onSolved una vez', async () => {
+  it('una carrera completa le gana a un fantasma lento: lo dice, guarda la carrera y llama a onSolved una vez por la carrera', async () => {
     const { user, onSolved } = setup();
     expect(screen.getByText(/Primera carrera: el fantasma corre a/)).toHaveTextContent('25 PPM');
     const input = screen.getByRole('textbox', { name: 'Escribe el texto' });
@@ -167,14 +167,16 @@ describe('la carrera contra el fantasma', () => {
     expect(screen.getByRole('img', { name: '1 de 3 estrellas' })).toBeInTheDocument();
     expect(screen.getByText('Tu récord sigue en 1,4 s: la revancha es contra él.')).toBeInTheDocument();
     expect(loadGhost('prueba', corto.text.length)).toEqual([0, 150, 300, 450, 600, 750, 900, 1050, 1200, 1350]);
-    // onSolved se llamó una vez, al resolverlo: las revanchas no lo repiten.
-    expect(onSolved).toHaveBeenCalledTimes(1);
+    // Cada carrera terminada avisa con su resultado, también una revancha que sale peor: la sección decide.
+    expect(onSolved).toHaveBeenCalledTimes(2);
+    expect(onSolved).toHaveBeenLastCalledWith({ stars: 1, detail: '44 PPM y 100 %: el fantasma ganó por 1,4 s' });
 
     // Por un pelo: 1,395 s contra 1,35 (a menos de un 10 %).
     await user.click(screen.getByRole('button', { name: 'Revancha' }));
     await race(user, corto.text, 155);
     expect(screen.getByRole('heading', { name: 'El fantasma te ganó por menos de una décima' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '2 de 3 estrellas' })).toBeInTheDocument();
+    expect(onSolved).toHaveBeenCalledTimes(3);
 
     // Más rápido: le gana a su propio fantasma, que pasa a ser esta carrera.
     await user.click(screen.getByRole('button', { name: 'Revancha' }));
@@ -182,6 +184,27 @@ describe('la carrera contra el fantasma', () => {
     expect(screen.getByRole('heading', { name: '¡Le ganaste al fantasma por 0,3 s!' })).toBeInTheDocument();
     expect(screen.getByText('Mejoraste tu tiempo: esta carrera es el nuevo fantasma.')).toBeInTheDocument();
     expect(loadGhost('prueba', corto.text.length)).toEqual([0, 120, 240, 360, 480, 600, 720, 840, 960, 1080]);
+    expect(onSolved).toHaveBeenCalledTimes(4);
     expect(await axeViolations()).toEqual([]);
+  });
+
+  it('una revancha que sube las estrellas avisa otra vez, una sola vez por carrera', async () => {
+    const { user, onSolved } = setup();
+    // Primera carrera, perdida por mucho contra el rival (9 × 900 = 8,1 s contra 4,8): una estrella.
+    await race(user, corto.text, 900);
+    expect(onSolved).toHaveBeenCalledTimes(1);
+    expect(onSolved).toHaveBeenLastCalledWith(expect.objectContaining({ stars: 1 }));
+
+    // La revancha es contra esa carrera (8,1 s): ganarle con todo bien da tres estrellas, y se avisa.
+    await user.click(screen.getByRole('button', { name: 'Revancha' }));
+    await race(user, corto.text, 150);
+    expect(screen.getByRole('img', { name: '3 de 3 estrellas' })).toBeInTheDocument();
+    expect(onSolved).toHaveBeenCalledTimes(2);
+    expect(onSolved).toHaveBeenLastCalledWith(expect.objectContaining({ stars: 3 }));
+
+    // Después de la meta, las teclas no hacen nada: la misma carrera no vuelve a avisar.
+    await user.keyboard('xyz');
+    wait(1000);
+    expect(onSolved).toHaveBeenCalledTimes(2);
   });
 });

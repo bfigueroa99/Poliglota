@@ -1,0 +1,35 @@
+// Los cuatro tipos de puzzle con su componente, en el orden de la sección (el de ./catalog.ts). Las pantallas de la
+// sección (screens/Puzzles.tsx y screens/PuzzlePlay.tsx) los muestran todos igual, a través del contrato de ./types.ts.
+
+import { PUZZLE_KIND_IDS } from './catalog';
+import { fantasma } from './fantasma';
+import { laberinto } from './laberinto';
+import { regex } from './regex';
+import { tuberias } from './tuberias';
+import type { PuzzleDef, PuzzleKind, PuzzleKindId } from './types';
+
+const BY_ID: Record<PuzzleKindId, PuzzleKind> = { laberinto, regex, tuberias, fantasma };
+
+export const PUZZLE_KINDS: readonly PuzzleKind[] = PUZZLE_KIND_IDS.map((id) => BY_ID[id]);
+
+/** Un puzzle de la sección, con su tipo y dónde está. */
+export interface PuzzleRef {
+  kind: PuzzleKind;
+  puzzle: PuzzleDef;
+}
+
+/** El puzzle de una ruta (`#puzzle-tipo--id`), o null si no existe. */
+export function findPuzzle(kindId: string, puzzleId: string): PuzzleRef | null {
+  const kind = PUZZLE_KINDS.find((k) => k.id === kindId);
+  const puzzle = kind?.puzzles.find((p) => p.id === puzzleId);
+  return kind && puzzle ? { kind, puzzle } : null;
+}
+
+/** Todos los puzzles en el orden de la sección: cada tipo, de fácil a difícil. */
+export const ALL_PUZZLES: readonly PuzzleRef[] = PUZZLE_KINDS.flatMap((kind) => kind.puzzles.map((puzzle) => ({ kind, puzzle })));
+
+/** El que sigue en el orden de la sección (al terminar un tipo, el primero del siguiente), o null después del último. */
+export function puzzleAfter(kindId: string, puzzleId: string): PuzzleRef | null {
+  const i = ALL_PUZZLES.findIndex((r) => r.kind.id === kindId && r.puzzle.id === puzzleId);
+  return i >= 0 ? (ALL_PUZZLES[i + 1] ?? null) : null;
+}

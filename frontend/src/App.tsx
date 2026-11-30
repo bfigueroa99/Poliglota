@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { currentStreak, dailyXp, playerLevel } from './core/game';
 import { boostsLeft } from './core/quests';
 import { Dojo } from './screens/Dojo';
@@ -10,8 +10,17 @@ import { Ranking } from './screens/Ranking';
 import { AheadSession, DailySession, PlacementSession, PracticeSession, ReviewSession } from './screens/Sessions';
 import { TrackMap } from './screens/TrackMap';
 import type { TrackSummary } from './core/types';
+import { isPuzzleKindId, PUZZLE_CATALOG } from './puzzles/catalog';
 import { hrefFor, useGame, useRoute, type Route } from './state';
 import { Bolt, Flame } from './ui/common';
+import { focusScreenTitle } from './ui/focus';
+import { Mascot } from './ui/Mascot';
+
+// La sección Puzzles se baja al entrar: sus cuatro tipos (el simulador de Bash, el crucigrama, el laberinto, la
+// carrera) con sus estilos sumaban un 20 % al JavaScript inicial, y no todos los juegan. Con el índice y la pantalla
+// de un puzzle en el mismo pedazo, pasar de uno a otro no vuelve a cargar nada.
+const Puzzles = lazy(() => import('./screens/Puzzles').then((m) => ({ default: m.Puzzles })));
+const PuzzlePlay = lazy(() => import('./screens/PuzzlePlay').then((m) => ({ default: m.PuzzlePlay })));
 
 const TITLES: Record<string, string> = {
   home: 'Inicio',
@@ -27,11 +36,17 @@ const TITLES: Record<string, string> = {
   ahead: 'Repaso por adelantado',
   legendary: 'Legendario',
   guide: 'Guía',
+  puzzles: 'Puzzles',
+  puzzle: 'Puzzle',
 };
 
 /** El nombre de la pantalla para la pestaña: el de la pista o el nivel cuando se conoce, si no el genérico. */
 function screenTitle(route: Route, tracks: TrackSummary[]): string {
   const generic = TITLES[route.name] ?? 'Inicio';
+  if (route.name === 'puzzle') {
+    const puzzle = isPuzzleKindId(route.kind) ? PUZZLE_CATALOG[route.kind].find((p) => p.id === route.puzzleId) : undefined;
+    return puzzle ? `${puzzle.title} · Puzzles` : generic;
+  }
   if (!('trackId' in route)) return generic;
   const track = tracks.find((t) => t.id === route.trackId);
   if (!track) return generic;
@@ -55,7 +70,7 @@ function screenTitle(route: Route, tracks: TrackSummary[]): string {
 export function App() {
   const route = useRoute();
   const { tracks } = useGame();
-  const playing = ['level', 'legendary', 'review', 'practice', 'placement', 'daily', 'ahead'].includes(route.name);
+  const playing = ['level', 'legendary', 'review', 'practice', 'placement', 'daily', 'ahead', 'puzzle'].includes(route.name);
 
   // El título de la pestaña nombra la pantalla. Va aparte del foco: cuando llega el índice de pistas del servidor
   // el título se actualiza, pero el foco no debe volver a saltar al encabezado.
@@ -63,19 +78,10 @@ export function App() {
     document.title = `${screenTitle(route, tracks)} · Políglota`;
   }, [route, tracks]);
 
-  // Al cambiar de pantalla, el foco va a su encabezado, para que un lector de pantalla anuncie dónde se está (si
-  // no, el foco queda perdido en el <body>). Salvo que la pantalla ya lo haya puesto donde se escribe (el editor
-  // Vim, la mecanografía, una respuesta) o en el ejercicio: quitárselo haría que las primeras teclas no llegaran.
+  // Al cambiar de pantalla, el foco va a su encabezado (ui/focus.ts), salvo en el inicio.
   useEffect(() => {
-    const id = window.requestAnimationFrame(() => {
-      const h1 = document.querySelector<HTMLElement>('main h1');
-      const active = document.activeElement;
-      const placed = active instanceof HTMLElement && active.closest('main') && active.matches('textarea, input, .exercise, .exercise *');
-      if (h1 && route.name !== 'home' && !placed) {
-        h1.tabIndex = -1;
-        h1.focus({ preventScroll: true });
-      }
-    });
+    if (route.name === 'home') return;
+    const id = window.requestAnimationFrame(focusScreenTitle);
     return () => window.cancelAnimationFrame(id);
   }, [route]);
   return (
@@ -94,7 +100,24 @@ export function App() {
       {route.name === 'placement' && <PlacementSession trackId={route.trackId} worldIndex={route.worldIndex} />}
       {route.name === 'daily' && <DailySession />}
       {route.name === 'ahead' && <AheadSession />}
+      {(route.name === 'puzzles' || route.name === 'puzzle') && (
+        <Suspense fallback={<LoadingPuzzles />}>
+          {route.name === 'puzzles' ? <Puzzles /> : <PuzzlePlay kind={route.kind} puzzleId={route.puzzleId} />}
+        </Suspense>
+      )}
     </>
+  );
+}
+
+/** Mientras llega la sección Puzzles (la primera vez que se abre). */
+function LoadingPuzzles() {
+  return (
+    <main className="page narrow">
+      <div className="loading-note">
+        <Mascot mood="pensando" size={64} />
+        <p className="muted" role="status">Cargando los puzzles…</p>
+      </div>
+    </main>
   );
 }
 
@@ -113,6 +136,7 @@ function TopBar({ active }: { active: string }) {
       </a>
       <nav className="topnav" aria-label="Principal">
         <a className={active === 'dojo' ? 'active' : ''} aria-current={active === 'dojo' ? 'page' : undefined} href={hrefFor({ name: 'dojo' })}>Práctica</a>
+        <a className={active === 'puzzles' ? 'active' : ''} aria-current={active === 'puzzles' ? 'page' : undefined} href={hrefFor({ name: 'puzzles' })}>Puzzles</a>
         <a className={active === 'ranking' ? 'active' : ''} aria-current={active === 'ranking' ? 'page' : undefined} href={hrefFor({ name: 'ranking' })}>Ranking</a>
         <a className={active === 'profile' ? 'active' : ''} aria-current={active === 'profile' ? 'page' : undefined} href={hrefFor({ name: 'profile' })}>Perfil</a>
       </nav>

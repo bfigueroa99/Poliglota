@@ -73,6 +73,9 @@ describe('rutas', () => {
       { name: 'placement', trackId: 'vim', worldIndex: 2 },
       { name: 'daily' },
       { name: 'ahead' },
+      { name: 'puzzles' },
+      { name: 'puzzle', kind: 'laberinto', puzzleId: 'primeros-pasos' },
+      { name: 'puzzle', kind: 'regex', puzzleId: 'dos-lenguajes' },
     ] as const;
     for (const r of routes) expect(parseRoute(hrefFor(r))).toEqual(r);
     expect(parseRoute('#algo-raro')).toEqual({ name: 'home' });
@@ -81,5 +84,15 @@ describe('rutas', () => {
     expect(parseRoute('#dojo')).toEqual({ name: 'dojo' });
     expect(hrefFor({ name: 'daily' })).toBe('#reto');
     expect(hrefFor({ name: 'ahead' })).toBe('#repaso-adelantado');
+  });
+
+  it('los puzzles: el índice y uno por tipo e id, separados por `--`', () => {
+    expect(hrefFor({ name: 'puzzles' })).toBe('#puzzles');
+    expect(hrefFor({ name: 'puzzle', kind: 'tuberias', puzzleId: 'la-ip-insistente' })).toBe('#puzzle-tuberias--la-ip-insistente');
+    expect(parseRoute('#puzzle-fantasma--haiku-del-bug')).toEqual({ name: 'puzzle', kind: 'fantasma', puzzleId: 'haiku-del-bug' });
+    // Sin tipo o sin id no es un puzzle: vuelve al inicio, como un nivel mal escrito.
+    for (const hash of ['#puzzle-', '#puzzle-laberinto', '#puzzle-laberinto--', '#puzzle---uno']) expect(parseRoute(hash)).toEqual({ name: 'home' });
+    // `#puzzles` es el índice, aunque empiece igual que un puzzle.
+    expect(parseRoute('#puzzles')).toEqual({ name: 'puzzles' });
   });
 });
