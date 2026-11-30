@@ -49,6 +49,8 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    # Primero: /api/health/ se responde sin mirar el Host (ALLOWED_HOSTS), ni sesiones ni cookies.
+    "config.middleware.HealthCheckMiddleware",
     "django.middleware.security.SecurityMiddleware",
     # Justo después de SecurityMiddleware, como pide WhiteNoise: los archivos estáticos salen antes de tocar
     # sesiones o la base de datos.
@@ -80,6 +82,8 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
+STATEMENT_TIMEOUT_MS = 10_000
+
 if os.environ.get("POSTGRES_HOST"):
     DATABASES = {
         "default": {
@@ -93,6 +97,10 @@ if os.environ.get("POSTGRES_HOST"):
             # usar una conexión que la base cerró mientras tanto.
             "CONN_MAX_AGE": 60,
             "CONN_HEALTH_CHECKS": True,
+            # Una base colgada no traba al worker hasta que gunicorn lo mate: conectar tiene 5 s y cada consulta
+            # 10 s. Las migraciones largas (un índice sobre una tabla grande) pueden pasar de 10 s: `migrate_locked`
+            # le quita el tope a su propia sesión.
+            "OPTIONS": {"connect_timeout": 5, "options": f"-c statement_timeout={STATEMENT_TIMEOUT_MS}"},
         }
     }
 else:
@@ -100,12 +108,18 @@ else:
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
             "NAME": BASE_DIR / "db.sqlite3",
+            # SQLite no bloquea filas (select_for_update no hace nada): dos guardados a la vez leen, y el segundo en
+            # escribir falla con «database is locked». Con IMMEDIATE cada transacción toma el candado de escritura al
+            # empezar, así que la segunda espera a la primera (hasta 5 s) en vez de fallar.
+            "OPTIONS": {"transaction_mode": "IMMEDIATE"},
         }
     }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# La caché guarda los contadores de intentos (login por usuario, registros por IP) y el ranking de los últimos 30 s.
+# La caché guarda los contadores de intentos (login por usuario, registros por IP, guardados del progreso por
+# usuario), el ranking de los últimos 30 s y las respuestas del contenido (válidas mientras no cambie su versión, que
+# vive en la base: ver content/version.py).
 # Es memoria de cada proceso: con varios workers de gunicorn (WEB_CONCURRENCY) cada uno lleva su propia cuenta, así
 # que el límite real es el de abajo multiplicado por los workers, y se pierde al reiniciar. Para un límite exacto
 # habría que pasar a una caché compartida (Redis o la base de datos).
@@ -168,7 +182,10 @@ if env_bool("DJANGO_BEHIND_HTTPS_PROXY", False):
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    # Con nivel y logger en cada línea: en `docker compose logs backend` se filtra por ERROR o por django.security
+    # sin adivinar de dónde salió cada mensaje.
+    "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
     "root": {"handlers": ["console"], "level": "WARNING"},
     # Los 4xx ya quedan en el log de acceso de nginx; aquí solo los errores del servidor, con su traza.
     "loggers": {"django.request": {"level": "ERROR"}},

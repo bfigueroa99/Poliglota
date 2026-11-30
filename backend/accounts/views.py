@@ -5,12 +5,13 @@ import hashlib
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.core.cache import cache
+from django.db import IntegrityError, transaction
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import ensure_csrf_cookie
 
-from config.api import InvalidJSON, allow, read_json
+from config.api import InvalidJSON, allow, count_attempt, read_json, too_many
 
-from .forms import MAX_PASSWORD_LENGTH, RegisterForm
+from .forms import MAX_PASSWORD_LENGTH, USERNAME_TAKEN, RegisterForm
 
 BAD_CREDENTIALS = "Usuario o contraseña incorrectos."
 BAD_BODY = "El cuerpo tiene que ser un objeto JSON con «username» y «password»."
@@ -65,20 +66,8 @@ def _register_key(request) -> str:
     return "registrations:" + client_ip(request)
 
 
-def _count(key: str, window_seconds: int) -> None:
-    # add solo crea la clave si no existe e incr no le cambia el vencimiento: la ventana corre desde el primer intento.
-    cache.add(key, 0, window_seconds)
-    try:
-        cache.incr(key)
-    except ValueError:
-        # Venció justo entre add e incr: este intento abre una ventana nueva.
-        cache.set(key, 1, window_seconds)
-
-
 def _too_many(message: str, retry_after: int) -> JsonResponse:
-    response = JsonResponse({"errors": {"__all__": [message]}}, status=429)
-    response["Retry-After"] = str(retry_after)
-    return response
+    return too_many({"errors": {"__all__": [message]}}, retry_after)
 
 
 @allow("GET")
@@ -104,8 +93,16 @@ def register(request):
     if not form.is_valid():
         errors = {name: [e["message"] for e in errs] for name, errs in form.errors.get_json_data().items()}
         return JsonResponse({"errors": errors}, status=400)
-    user = form.save()
-    _count(key, REGISTER_WINDOW_SECONDS)
+    try:
+        # En su propio punto de guardado: si falla, la conexión sigue usable (en PostgreSQL, un error deja inservible
+        # la transacción en curso).
+        with transaction.atomic():
+            user = form.save()
+    except IntegrityError:
+        # Otro registro con el mismo nombre se guardó entre la revisión del formulario y este INSERT: la base lo frena
+        # (username es único) y se responde lo mismo que si la revisión lo hubiera visto, no un 500.
+        return JsonResponse({"errors": {"username": [USERNAME_TAKEN]}}, status=400)
+    count_attempt(key, REGISTER_WINDOW_SECONDS)
     login(request, user)
     return JsonResponse(user_payload(user), status=201)
 
@@ -126,7 +123,7 @@ def login_view(request):
     if len(data["password"]) <= MAX_PASSWORD_LENGTH:
         user = authenticate(request, username=data["username"], password=data["password"])
     if user is None:
-        _count(key, LOGIN_WINDOW_SECONDS)
+        count_attempt(key, LOGIN_WINDOW_SECONDS)
         return JsonResponse({"errors": {"__all__": [BAD_CREDENTIALS]}}, status=400)
     cache.delete(key)
     login(request, user)

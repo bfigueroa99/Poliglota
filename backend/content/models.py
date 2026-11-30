@@ -126,6 +126,25 @@ class Level(models.Model):
             )
 
 
+class ContentVersion(models.Model):
+    """Una sola fila, que cambia con cada cambio del contenido (content/version.py).
+
+    La API del contenido guarda sus respuestas en la caché junto a esta versión, y la compara en cada petición. Vive
+    en la base y no en la caché a propósito: la caché es memoria de cada worker de gunicorn, así que un cambio hecho
+    en otro worker (el que atendió el admin) o en otro proceso (`import_content`) no la podría vaciar; esta fila, en
+    cambio, la leen todos.
+    """
+
+    version = models.CharField("versión", max_length=32)
+
+    class Meta:
+        verbose_name = "versión del contenido"
+        verbose_name_plural = "versiones del contenido"
+
+    def __str__(self):
+        return self.version
+
+
 class ExerciseKind(models.TextChoices):
     CHOICE = "choice", "Elegir una opción"
     INPUT = "input", "Escribir la respuesta"

@@ -44,6 +44,11 @@ class WorldInline(admin.TabularInline):
     show_change_link = True
     formfield_overrides = {models.TextField: {"widget": small_textarea(2)}}
 
+    def get_queryset(self, request):
+        # La tabla muestra cada mundo con su nombre, que lleva el de la pista (World.__str__), y el formset solo le
+        # pone track_id: sin esto, una consulta por mundo.
+        return super().get_queryset(request).select_related("track")
+
 
 @admin.register(Track)
 class TrackAdmin(admin.ModelAdmin):
@@ -86,6 +91,10 @@ class LevelInline(admin.TabularInline):
     extra = 0
     show_change_link = True
     formfield_overrides = {models.TextField: {"widget": small_textarea(3, mono=True)}}
+
+    def get_queryset(self, request):
+        # Como en WorldInline: Level.__str__ lleva el nombre de la pista, a dos saltos (mundo y pista) por nivel.
+        return super().get_queryset(request).select_related("world__track")
 
 
 @admin.register(World)

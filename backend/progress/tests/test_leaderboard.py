@@ -2,11 +2,13 @@
 
 import time
 from datetime import datetime, timedelta, timezone as dt_timezone
-from unittest import mock
+from unittest import mock, skipUnless
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.db import connection
+from django.db.models import Sum
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
@@ -146,6 +148,62 @@ class LeaderboardCacheTests(TestCase):
                 body = self.get(period)
                 self.assertEqual(body["entries"], before[period]["entries"])
                 self.assertEqual(body["me"], {"rank": 1, "xp": 500})
+
+
+class LeaderboardQueryCountTests(TestCase):
+    """Cuántas consultas hace el ranking: no crecen con los jugadores (25 aquí, más que el top 20)."""
+
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        for i in range(25):
+            player(f"jugador{i:02}", 100 + i, week=[(1, 10 + i), (2, 5)], before_week=[(1, 90)])
+
+    def get(self, period):
+        self.assertEqual(self.client.get(URL, {"period": period}).status_code, 200)
+
+    def test_without_a_session(self):
+        for period in PERIODS:
+            with self.subTest(period=period):
+                with self.assertNumQueries(1):  # los 20 primeros, con su nombre en la misma consulta
+                    self.get(period)
+                with self.assertNumQueries(0):  # desde la caché
+                    self.get(period)
+
+    def test_with_a_session(self):
+        self.client.force_login(User.objects.get(username="jugador03"))
+        for period in PERIODS:
+            with self.subTest(period=period):
+                # sesión, usuario, los 20 primeros, mi XP y cuántos van delante
+                with self.assertNumQueries(5):
+                    self.get(period)
+                with self.assertNumQueries(4):  # la lista sale de la caché; `me`, siempre de la base
+                    self.get(period)
+
+
+class XpEventIndexTests(TestCase):
+    """Los índices que usan el ranking semanal y el tope por hora (progress/models.py, migración 0003)."""
+
+    def test_the_indexes_cover_the_week_sum_and_the_per_player_time_range(self):
+        with connection.cursor() as cursor:
+            constraints = connection.introspection.get_constraints(cursor, XpEvent._meta.db_table)
+        indexes = [c["columns"] for c in constraints.values() if c["index"] and not c["primary_key"]]
+        self.assertIn(["user_id", "created_at"], indexes)
+        self.assertIn(["created_at", "user_id", "amount"], indexes)
+        # Los de una columna sobran: los compuestos empiezan por ellas, y cada índice cuesta en cada subida de XP.
+        self.assertNotIn(["user_id"], indexes)
+        self.assertNotIn(["created_at"], indexes)
+
+    @skipUnless(connection.vendor == "sqlite", "el plan se lee con EXPLAIN QUERY PLAN de SQLite")
+    def test_the_hourly_cap_reads_only_the_last_hour_of_the_player(self):
+        user = User.objects.create_user("ana", password="x")
+        since = timezone.now() - timedelta(hours=1)
+        query = XpEvent.objects.filter(user=user, initial=False, created_at__gt=since).values("user")
+        sql, params = query.annotate(total=Sum("amount")).query.sql_with_params()
+        with connection.cursor() as cursor:
+            cursor.execute("EXPLAIN QUERY PLAN " + sql, params)
+            plan = " | ".join(row[-1] for row in cursor.fetchall())
+        self.assertIn("xpevent_user_time_idx (user_id=? AND created_at>?)", plan)
 
 
 class WeekStartTests(TestCase):

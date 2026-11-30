@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.utils import timezone
 
@@ -32,22 +32,47 @@ def save_progress(user, data: dict) -> Progress:
     """
     now = timezone.now()
     with transaction.atomic():
-        row = Progress.objects.select_for_update().filter(user=user).first()
-        created = row is None
-        if created:
-            gain = min(data["xp"], MAX_FIRST_XP)
-            row = Progress(user=user, xp=0, xp_changed_at=now)
-        else:
-            wanted = data["xp"] - row.xp
-            gain = _allowed_gain(user, wanted, now) if wanted > 0 else wanted
-        stored = {**data, "xp": row.xp + gain if not created else gain}
-        row.data = stored
-        if gain != 0 or created:
-            row.xp = stored["xp"]
+        row = _locked_row(user)
+        if row is None:
+            created = _create_first(user, data, now)
+            if created is not None:
+                return created
+            # Otro dispositivo guardó el primer progreso de la cuenta entre nuestra lectura y nuestra escritura (no
+            # había fila que bloquear). Su fila ya está confirmada: se bloquea y se sigue como un guardado más, así
+            # que su subida no se anota dos veces y este dispositivo no recibe un error.
+            row = _locked_row(user)
+        wanted = data["xp"] - row.xp
+        gain = _allowed_gain(user, wanted, now) if wanted > 0 else wanted
+        row.data = {**data, "xp": row.xp + gain}
+        if gain != 0:
+            row.xp = row.data["xp"]
             row.xp_changed_at = now
         row.save()
         if gain > 0:
-            XpEvent.objects.create(user=user, amount=gain, created_at=now, initial=created)
+            XpEvent.objects.create(user=user, amount=gain, created_at=now)
+    return row
+
+
+def _locked_row(user) -> Progress | None:
+    # Sin el JSON guardado: se reemplaza entero, y leerlo sería traer y decodificar hasta 512 KB para nada.
+    return Progress.objects.select_for_update().defer("data").filter(user=user).first()
+
+
+def _create_first(user, data: dict, now) -> Progress | None:
+    """El primer guardado de la cuenta, con su tope propio. None si otro guardado creó la fila antes."""
+    gain = min(data["xp"], MAX_FIRST_XP)
+    row = Progress(user=user, data={**data, "xp": gain}, xp=gain, xp_changed_at=now)
+    try:
+        # En su propio punto de guardado: si la fila ya existe, se deshace solo el INSERT, no lo que va de la
+        # transacción (en PostgreSQL, después de un error la transacción entera queda inservible).
+        with transaction.atomic():
+            row.save(force_insert=True)
+    except IntegrityError:
+        if not Progress.objects.filter(user=user).exists():
+            raise  # No era la fila repetida (por ejemplo, el usuario ya no existe): el error es otro.
+        return None
+    if gain > 0:
+        XpEvent.objects.create(user=user, amount=gain, created_at=now, initial=True)
     return row
 
 

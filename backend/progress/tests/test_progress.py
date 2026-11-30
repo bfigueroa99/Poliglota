@@ -1,14 +1,21 @@
 """GET y PUT /api/progress/: sesión obligatoria, validación estricta, límite de tamaño, XP ganada y sus topes."""
 
 import json
+import threading
+import time
 from datetime import timedelta
+from unittest import mock, skipUnless
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.core.cache import cache
+from django.db import connection
+from django.test import TestCase, TransactionTestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from progress.models import Progress, XpEvent
+from progress.store import save_progress
 from progress.validation import validate_progress
 
 from .helpers import ApiClient, sample_progress
@@ -17,8 +24,18 @@ User = get_user_model()
 URL = "/api/progress/"
 
 
-class ProgressApiTests(TestCase):
+class FreshCountersMixin:
+    """El tope de guardados seguidos se cuenta en la caché del proceso, que sobrevive entre tests."""
+
     def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+
+class ProgressApiTests(FreshCountersMixin, TestCase):
+    def setUp(self):
+        super().setUp()
         self.user = User.objects.create_user("ana", password="x")
         self.api = ApiClient(self.user)
 
@@ -81,6 +98,7 @@ class ProgressApiTests(TestCase):
         ]
         for progress, expected in cases:
             with self.subTest(expected=expected, progress=progress if not isinstance(progress, dict) else None):
+                cache.clear()  # cada caso es un guardado aparte: el tope de guardados seguidos tiene sus pruebas
                 response = self.api.put(URL, {"progress": progress})
                 self.assertEqual(response.status_code, 400)
                 self.assertIn(expected, " | ".join(response.json()["errors"]))
@@ -116,6 +134,7 @@ class ProgressApiTests(TestCase):
         ]
         for review, expected in cases:
             with self.subTest(expected=expected):
+                cache.clear()  # cada caso es un guardado aparte: el tope de guardados seguidos tiene sus pruebas
                 response = self.api.put(URL, {"progress": sample_progress(review=review)})
                 self.assertEqual(response.status_code, 400)
                 self.assertIn(expected, " | ".join(response.json()["errors"]))
@@ -179,11 +198,12 @@ class ProgressApiTests(TestCase):
         self.assertGreater(Progress.objects.get().xp_changed_at, reached)
 
 
-class XpLimitTests(TestCase):
+class XpLimitTests(FreshCountersMixin, TestCase):
     """Los topes de XP ganada (progress/store.py): 3.000 por guardado, 6.000 por hora, 20.000 en la primera subida.
     Lo que pasa un tope no se rechaza: se guarda recortado, y el resto entra en los guardados siguientes."""
 
     def setUp(self):
+        super().setUp()
         self.user = User.objects.create_user("ana", password="x")
         self.api = ApiClient(self.user)
 
@@ -241,6 +261,136 @@ class XpLimitTests(TestCase):
         self.assertStored(self.put(9_000), 9_000)
 
 
+class SaveRateTests(FreshCountersMixin, TestCase):
+    """El tope de guardados seguidos (progress/views.py): 20 PUT cada 10 s por jugador."""
+
+    def setUp(self):
+        super().setUp()
+        self.user = User.objects.create_user("ana", password="x")
+        self.api = ApiClient(self.user)
+        # La caché en memoria mira time.time() para saber si una clave venció: este reloj lo maneja la prueba.
+        self.now = time.time()
+        clock = mock.patch("django.core.cache.backends.locmem.time.time", side_effect=lambda: self.now)
+        clock.start()
+        self.addCleanup(clock.stop)
+
+    def put(self, **changes):
+        return self.api.put(URL, {"progress": sample_progress(**changes)})
+
+    def test_the_21st_save_in_10_seconds_is_429_and_saves_nothing(self):
+        for _ in range(20):
+            self.assertEqual(self.put().status_code, 200)
+        response = self.put(dailyGoal=80)
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.json(), {"error": "Demasiados guardados seguidos. Espera unos segundos."})
+        self.assertEqual(response["Retry-After"], "10")
+        self.assertEqual(Progress.objects.get().data["dailyGoal"], 50)
+        # Pasada la ventana, vuelve a guardar.
+        self.now += 10.5
+        self.assertEqual(self.put(dailyGoal=80).status_code, 200)
+        self.assertEqual(Progress.objects.get().data["dailyGoal"], 80)
+
+    def test_the_app_saving_every_800_ms_for_a_minute_is_never_limited(self):
+        # El ritmo más rápido de la app: sube 800 ms después de cada cambio (frontend/src/state.tsx).
+        for i in range(75):
+            with self.subTest(save=i):
+                self.assertEqual(self.put(xp=120 + i).status_code, 200)
+            self.now += 0.8
+
+    def test_each_player_has_their_own_count(self):
+        for _ in range(20):
+            self.put()
+        self.assertEqual(self.put().status_code, 429)
+        other = ApiClient(User.objects.create_user("bruno", password="x"))
+        self.assertEqual(other.put(URL, {"progress": sample_progress()}).status_code, 200)
+
+
+class SimultaneousSavesTests(FreshCountersMixin, TestCase):
+    """Dos dispositivos que guardan a la vez el primer progreso de una cuenta (todavía sin fila que bloquear)."""
+
+    def setUp(self):
+        super().setUp()
+        self.user = User.objects.create_user("ana", password="x")
+        self.api = ApiClient(self.user)
+
+    def test_the_other_device_commits_the_first_row_between_our_read_and_our_write(self):
+        # La carrera, sin hilos: justo después de que este guardado busca la fila (y no la encuentra), el otro
+        # dispositivo confirma la suya y su primera subida, como pasaría con dos peticiones en paralelo.
+        pending = [True]
+
+        def other_device_saves_first(execute, sql, params, many, context):
+            result = execute(sql, params, many, context)
+            if pending and sql.startswith("SELECT") and 'FROM "progress_progress"' in sql:
+                pending.clear()
+                Progress.objects.create(user=self.user, data=sample_progress(xp=500), xp=500)
+                XpEvent.objects.create(user=self.user, amount=500, initial=True)
+            return result
+
+        with connection.execute_wrapper(other_device_saves_first):
+            response = self.api.put(URL, {"progress": sample_progress(xp=500, dailyGoal=80)})
+        self.assertFalse(pending, "la prueba no llegó a simular al otro dispositivo")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["progress"]["dailyGoal"], 80)
+        # La misma XP de los dos dispositivos se anota una sola vez.
+        self.assertEqual(list(XpEvent.objects.values_list("amount", "initial")), [(500, True)])
+        row = Progress.objects.get()
+        self.assertEqual((row.xp, row.data["xp"], row.data["dailyGoal"]), (500, 500, 80))
+
+    def test_a_save_reads_the_row_without_its_json(self):
+        # El progreso guardado se reemplaza entero: leer su JSON (hasta 512 KB) en cada PUT no sirve de nada.
+        Progress.objects.create(user=self.user, data=sample_progress(xp=100), xp=100)
+        with CaptureQueriesContext(connection) as queries:
+            self.assertEqual(self.api.put(URL, {"progress": sample_progress(xp=150)}).status_code, 200)
+        reads = [q["sql"] for q in queries if q["sql"].startswith("SELECT") and 'FROM "progress_progress"' in q["sql"]]
+        self.assertEqual(len(reads), 1)
+        self.assertNotIn('"progress_progress"."data"', reads[0])
+        self.assertEqual(Progress.objects.get().data, sample_progress(xp=150))
+
+
+@skipUnless(connection.vendor == "postgresql", "necesita PostgreSQL: SQLite no bloquea filas (POSTGRES_HOST=…)")
+class SimultaneousSavesOnPostgresTests(TransactionTestCase):
+    """Lo mismo con hilos y conexiones de verdad. Corre con `POSTGRES_HOST` apuntando a un PostgreSQL."""
+
+    def save_at_once(self, user, *xps):
+        barrier, errors = threading.Barrier(len(xps)), []
+
+        def widen_the_window(execute, sql, params, many, context):
+            result = execute(sql, params, many, context)
+            if sql.startswith("SELECT") and 'FROM "progress_progress"' in sql:
+                time.sleep(0.2)  # entre leer la fila y escribirla, para que los dos lleguen a leer
+            return result
+
+        def device(xp):
+            try:
+                barrier.wait()
+                with connection.execute_wrapper(widen_the_window):
+                    save_progress(user, sample_progress(xp=xp))
+            except Exception as exc:  # noqa: BLE001 - se informa abajo
+                errors.append(repr(exc))
+            finally:
+                connection.close()
+
+        threads = [threading.Thread(target=device, args=(xp,)) for xp in xps]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(errors, [])
+
+    def test_two_first_saves_at_once(self):
+        user = User.objects.create_user("ana", password="x")
+        self.save_at_once(user, 500, 500)
+        self.assertEqual(list(XpEvent.objects.values_list("amount", "initial")), [(500, True)])
+        self.assertEqual(Progress.objects.get().xp, 500)
+
+    def test_two_saves_at_once_do_not_count_the_same_gain_twice(self):
+        user = User.objects.create_user("ana", password="x")
+        Progress.objects.create(user=user, data=sample_progress(xp=100), xp=100)
+        self.save_at_once(user, 600, 600)
+        self.assertEqual(list(XpEvent.objects.values_list("amount", flat=True)), [500])
+        self.assertEqual(Progress.objects.get().xp, 600)
+
+
 class ValidatorTests(TestCase):
     def test_sample_is_valid(self):
         self.assertEqual(validate_progress(sample_progress()), [])
@@ -255,3 +405,32 @@ class ValidatorTests(TestCase):
         # NaN e Infinity los acepta json.loads de Python; nunca son un entero válido.
         progress = json.loads(json.dumps(sample_progress()).replace('"xp": 120', '"xp": NaN'))
         self.assertIn("«xp» tiene que ser un entero entre 0 y 10.000.000.", validate_progress(progress))
+
+
+class ProgressQueryCountTests(FreshCountersMixin, TestCase):
+    """Cuántas consultas hace cada pedido del progreso. Las dos primeras son siempre la sesión y el usuario."""
+
+    def setUp(self):
+        super().setUp()
+        self.user = User.objects.create_user("ana", password="x")
+        self.api = ApiClient(self.user)
+
+    def test_get(self):
+        with self.assertNumQueries(3):  # sesión, usuario y progreso
+            self.api.get(URL)
+
+    def test_first_save(self):
+        # sesión, usuario, SAVEPOINT, buscar la fila, SAVEPOINT, INSERT, RELEASE, la primera subida y RELEASE
+        with self.assertNumQueries(9):
+            self.assertEqual(self.api.put(URL, {"progress": sample_progress(xp=120)}).status_code, 200)
+
+    def test_save_with_more_xp(self):
+        Progress.objects.create(user=self.user, data=sample_progress(xp=100), xp=100)
+        # sesión, usuario, SAVEPOINT, bloquear la fila, XP de la última hora, UPDATE, la subida y RELEASE
+        with self.assertNumQueries(8):
+            self.assertEqual(self.api.put(URL, {"progress": sample_progress(xp=150)}).status_code, 200)
+
+    def test_save_with_the_same_xp(self):
+        Progress.objects.create(user=self.user, data=sample_progress(xp=100), xp=100)
+        with self.assertNumQueries(6):  # sin subida: ni la XP de la última hora ni un XpEvent
+            self.assertEqual(self.api.put(URL, {"progress": sample_progress(xp=100)}).status_code, 200)

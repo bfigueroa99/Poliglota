@@ -1,7 +1,16 @@
 """Vistas que no son de ninguna app en particular."""
 
+import logging
+
+from django.db import Error as DatabaseError
+from django.db import connection
 from django.http import JsonResponse
 from django.views import csrf
+
+from .api import allow
+
+logger = logging.getLogger(__name__)
+HEALTH_PATH = "/api/health/"
 
 
 def csrf_failure(request, reason=""):
@@ -12,3 +21,20 @@ def csrf_failure(request, reason=""):
             status=403,
         )
     return csrf.csrf_failure(request, reason=reason)
+
+
+@allow("GET", "HEAD")
+def health(request):
+    """200 si la base responde a un `SELECT 1`; 503 si no. Para el chequeo de salud del contenedor o del balanceador."""
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+    except DatabaseError as exc:
+        # Sin la traza: el chequeo se repite cada pocos segundos y la llenaría de lo mismo. Basta saber qué pasó.
+        logger.warning("Chequeo de salud: la base no responde (%s: %s).", type(exc).__name__, exc)
+        response = JsonResponse({"ok": False, "error": "La base de datos no responde."}, status=503)
+    else:
+        response = JsonResponse({"ok": True})
+    response["Cache-Control"] = "no-store"
+    return response

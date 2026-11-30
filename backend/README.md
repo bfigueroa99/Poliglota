@@ -35,6 +35,10 @@ Los tests no necesitan variables de entorno ni red:
 .venv/bin/python manage.py check
 ```
 
+Con `POSTGRES_HOST` (y los demás `POSTGRES_*`) apuntando a un PostgreSQL, los tests corren sobre él y suman los que
+SQLite no puede probar: dos guardados del mismo jugador a la vez, con hilos y conexiones de verdad, y el candado de
+`migrate_locked`. El usuario tiene que poder crear la base `test_<POSTGRES_DB>`.
+
 ## La API
 
 Todo es JSON y va bajo `/api/`, con la barra final. Los `POST` y `PUT` llevan la cabecera `X-CSRFToken` con el valor
@@ -48,11 +52,12 @@ de la cookie `csrftoken` (la cookie se lee desde JavaScript).
 | `POST /api/auth/login/` `{"username", "password"}` | 200 `{"user": {…}}`; 400 `{"errors": {"__all__": ["Usuario o contraseña incorrectos."]}}`; 429 `{"errors": {"__all__": ["Demasiados intentos. Espera 10 minutos."]}}` tras 8 fallos con ese nombre en 10 minutos. |
 | `POST /api/auth/logout/` | 200 `{"user": null}`. |
 | `GET /api/progress/` | `{"progress": <Progress o null>, "updated_at": <ISO o null>}`; 401 `{"error": "Inicia sesión para guardar tu progreso."}` sin sesión. |
-| `PUT /api/progress/` `{"progress": <Progress>}` | 200 con la misma forma que el GET; 400 `{"errors": ["…"]}` si no es un `Progress` válido o si la XP sube más de lo que permiten los topes (ver «Límites»); 413 si el cuerpo pasa de 512 KB; 401 sin sesión. |
+| `PUT /api/progress/` `{"progress": <Progress>}` | 200 con la misma forma que el GET, con la XP que quedó guardada (recortada si pasaba los topes: ver «Límites»); 400 `{"errors": ["…"]}` si no es un `Progress` válido; 413 si el cuerpo pasa de 512 KB; 429 `{"error": "Demasiados guardados seguidos. Espera unos segundos."}` y `Retry-After` pasados 20 guardados en 10 s del mismo jugador; 401 sin sesión. |
 | `GET /api/leaderboard/?period=week\|all` | `{"period", "entries": [{"rank", "username", "xp"}], "me": {"rank", "xp"} \| null}`. Los 20 primeros; `week` por omisión. |
 | `GET /api/tracks/` | `{"tracks": [Track, …]}` en el orden de la app, con `ETag` (y 304 con `If-None-Match`). |
 | `GET /api/tracks/?summary=1` | `{"tracks": […]}`: las mismas pistas con sus datos y mundos, pero cada nivel es solo `{id, title, boss?, exerciseCount}` (sin lección ni ejercicios). Mismo orden; su propia `ETag` y 304. |
 | `GET /api/tracks/<id>/` | `{"track": Track}`: una pista completa, igual que en la lista, con su `ETag` y 304; 404 `{"error": "No existe esa pista."}`. |
+| `GET /api/health/` | 200 `{"ok": true}` si la base responde a un `SELECT 1`; 503 `{"ok": false, "error": "La base de datos no responde."}` si no. Para el chequeo de salud: responde con cualquier `Host` (no pasa por `ALLOWED_HOSTS`), sin sesión ni cookies, y con `Cache-Control: no-store`. |
 
 Detalles que importan al cliente:
 
@@ -63,7 +68,9 @@ Detalles que importan al cliente:
   (la cola de repaso: `pista/nivel/hash` → `{box 1..5, due "AAAA-MM-DD", misses}`, hasta 5.000), `freezes` (0 a 2),
   `onboarded` (booleano) y `skipped` (booleano) en cada nivel. Cada vez que la XP guardada sube, se anota la
   diferencia: con eso se arma el ranking semanal. La XP tiene topes de subida (ver «Límites»): un guardado que los
-  pasa responde 400 y no guarda nada.
+  pasa responde 200 y se guarda **recortado**; la respuesta trae la XP que quedó, y el resto entra en los guardados
+  siguientes. A lo más 20 guardados cada 10 s por jugador (la app sube 800 ms después del último cambio, así que
+  jugando no se acerca); el contador es de cada proceso, como los del login.
 - **Ranking**: a igual XP gana quien llegó primero (en `all`, quien alcanzó esa XP antes; en `week`, el de la
   última subida más temprana). Quien tiene 0 XP en el periodo no aparece; `me` solo viene con sesión y XP mayor que 0.
   Para sacar a alguien del ranking, se desactiva su usuario en el admin. La lista de cada periodo puede tener hasta
@@ -106,6 +113,12 @@ Para editar contenido:
 
 Los ids de pistas y niveles son parte de la clave del progreso guardado (`pista/nivel`): no se renombran.
 
+La API guarda en la caché cada respuesta del contenido ya armada, junto a la **versión del contenido**, una fila en la
+base que cambia con cada `save()` o `delete()` de una pista, mundo, nivel o ejercicio (`content/version.py`). Por eso
+lo editado en el admin o importado se ve en la petición siguiente, en todos los workers: cada uno compara la versión
+de la base con la de lo que guardó. Un cambio que no pasa por `save()` ni `delete()` (SQL a mano, `QuerySet.update()`)
+no cambia la versión: se ve recién con el cambio siguiente, o después de reiniciar el backend.
+
 ## Variables de entorno
 
 | Variable | Para qué | Por omisión |
@@ -124,20 +137,34 @@ Los ids de pistas y niveles son parte de la clave del progreso guardado (`pista/
 ## El contenedor
 
 `Dockerfile` (`python:3.13.18-slim`, versión fija; usuario sin privilegios) instala las dependencias y corre
-`collectstatic` al construirse; `entrypoint.sh` corre `migrate` (reintenta un minuto mientras PostgreSQL arranca),
+`collectstatic` al construirse; `entrypoint.sh` corre `migrate_locked` (reintenta un minuto mientras PostgreSQL arranca),
 `import_content --if-empty` y después gunicorn en el puerto 8000, con su archivo de latido en `/dev/shm`. nginx,
 delante, le pasa `/api/`, `/admin/` y `/static/`. gunicorn arranca con un worker; para más, `WEB_CONCURRENCY` (o
 `GUNICORN_CMD_ARGS`), sabiendo que los límites de intentos se cuentan por worker (ver «Límites»).
 
+Con PostgreSQL, cada conexión tiene 5 s para conectarse y cada consulta 10 s (`OPTIONS` en `config/settings.py`): una
+base colgada no traba a un worker hasta que gunicorn lo mate. `manage.py migrate_locked` es `migrate` sin ese tope
+(una migración que crea un índice sobre una tabla grande puede tardar más) y bajo un candado de PostgreSQL
+(`pg_advisory_lock`): si varias réplicas arrancan juntas, migra una, las demás esperan (hasta `--wait`, 600 s por
+omisión) y después no tienen nada que aplicar. En SQLite es un `migrate` normal.
+
 ## Despliegue en internet
 
-`compose.yaml` sirve todo por http en el puerto 8080: está pensado para correrlo en local. Para publicarlo:
+`compose.yaml` sirve todo por http en el puerto 8080, abierto solo en esta máquina (`127.0.0.1`; `POLIGLOTA_BIND`
+lo cambia): está pensado para correrlo en local o detrás de un proxy en el mismo servidor. Para publicarlo:
 
 1. **HTTPS delante.** Un proxy con TLS (Caddy, nginx, Traefik o el balanceador del proveedor) atiende el 443,
-   redirige el 80 a https y le pasa todo al nginx de la app. Ese proxy tiene que **pisar** `X-Forwarded-Proto` con el
-   esquema real, nunca dejar pasar el que mande el cliente. Si hay dos nginx en cadena, el de adentro tiene que
-   reenviar el `X-Forwarded-Proto` del de afuera: su propio `$scheme` sería `http`.
-2. **Las variables**, además de `DJANGO_SECRET_KEY` (al menos 50 caracteres al azar) y `POSTGRES_PASSWORD`:
+   redirige el 80 a https y le pasa todo a `127.0.0.1:8080`. Ese proxy tiene que **pisar** `X-Forwarded-Proto` con el
+   esquema real (nunca dejar pasar el que mande el cliente) y agregar la IP del jugador a `X-Forwarded-For` (Caddy y
+   Traefik lo hacen solos; en nginx, `proxy_set_header X-Forwarded-Proto $scheme;` y
+   `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`). El nginx de la app les cree esas dos cabeceras
+   solo a conexiones desde la misma máquina o una red privada (127/8, 10/8, 172.16/12, 192.168/16): así los límites
+   cuentan por jugador y Django sabe que el jugador entró por https. Si el proxy está en otra máquina,
+   `POLIGLOTA_BIND` con la IP privada por la que llega, nunca el 8080 abierto a internet: Docker abre sus puertos por
+   encima del firewall del sistema. Si en esa red privada hay máquinas ajenas, dejar en `set_real_ip_from` y `geo`
+   de `frontend/nginx.conf` solo la IP del proxy.
+2. **Las variables**, en `.env`, además de `DJANGO_SECRET_KEY` (al menos 50 caracteres al azar) y
+   `POSTGRES_PASSWORD`:
 
    ```bash
    DJANGO_ALLOWED_HOSTS=poliglota.example
@@ -147,15 +174,93 @@ delante, le pasa `/api/`, `/admin/` y `/static/`. gunicorn arranca con un worker
    ```
 
    HSTS no se deshace con un cambio de configuración: durante un año el navegador no vuelve a entrar por http a ese
-   dominio. Encender `DJANGO_SECURE_COOKIES` cuando el HTTPS ya funciona.
-3. **El admin** no queda abierto a internet. En el nginx, un `location /admin/` limitado a las IP de quienes editan
-   (`allow 203.0.113.7; deny all;`) o con contraseña antes de llegar a Django (`auth_basic` con un `htpasswd`). El
-   bloqueo por intentos de la API no cubre el login del admin; ahí solo frena el límite por IP de nginx.
+   dominio. Encender `DJANGO_SECURE_COOKIES` cuando el HTTPS ya funciona. Una variable nueva en `.env` llega al
+   backend solo si `compose.yaml` la nombra en `environment`.
+3. **El admin** no queda abierto a internet. En `frontend/nginx.conf`, dentro de `location ^~ /admin/` (vale también
+   para su login, que va adentro): `allow 203.0.113.7; deny all;` con las IP de quienes editan, o una contraseña
+   antes de llegar a Django (`auth_basic` con un `htpasswd`). Después, `docker compose up -d --build frontend`. Un
+   `location /admin/` aparte no sirve: las location con regex le ganan. El bloqueo por intentos de la API no cubre el
+   login del admin; ahí solo frena el límite por IP de nginx.
 4. **El superusuario**, con una contraseña larga, única y guardada en un gestor de contraseñas:
    `docker compose exec backend python manage.py createsuperuser`. Ni el usuario ni la contraseña van al repo.
 5. **Revisar** con `docker compose exec backend python manage.py check --deploy`. Quedan tres avisos esperables:
    `SECURE_SSL_REDIRECT` (la redirección la hace el proxy) y `SECURE_HSTS_INCLUDE_SUBDOMAINS` / `SECURE_HSTS_PRELOAD`
-   (los decide quien maneja el dominio entero).
+   (los decide quien maneja el dominio entero). `check --deploy` no ve el proxy: que el HTTPS llegue a Django se
+   comprueba con `curl -sI https://poliglota.example/api/csrf/`, que tiene que traer `Strict-Transport-Security`.
+6. **Respaldos** desde el primer día (abajo).
+
+### Respaldos de PostgreSQL
+
+Las cuentas, el progreso, el ranking y lo editado en el admin viven solo en el volumen `db-data`
+(`docker compose down -v` lo borra). Un respaldo diario, guardado **fuera** de ese servidor:
+
+```bash
+docker compose exec -T db pg_dump -U poliglota -Fc poliglota > poliglota-$(date +%F).dump
+```
+
+`-T` es necesario: con terminal, Docker corrompe el archivo. En `cron`, desde la carpeta del repo y con `%` escrito
+`\%`; los viejos se borran con `find … -name '*.dump' -mtime +30 -delete`. Para restaurar (pisa la base entera):
+
+```bash
+docker compose stop backend
+docker compose exec -T db pg_restore -U poliglota -d poliglota --clean --if-exists < poliglota-AAAA-MM-DD.dump
+docker compose start backend
+```
+
+Un respaldo que nunca se restauró no está probado: restaurar uno de vez en cuando en otra máquina.
+`postgres:18-alpine` recibe solas las versiones menores; para pasar a la 19 hay que respaldar, crear un volumen nuevo
+y restaurar (el formato de los datos cambia entre versiones mayores).
+
+### Actualizar y volver atrás
+
+1. Un respaldo (arriba).
+2. `git pull` y `docker compose up -d --build`. El backend migra al arrancar. Mientras se reinicia, la API responde
+   502: la app sigue funcionando sola (lo jugado se guarda en el navegador) y el progreso sube con el siguiente
+   cambio del jugador.
+3. Si la versión trae contenido nuevo, cargarlo (abajo).
+4. `docker compose ps` (el backend tiene que quedar `healthy`) y `docker compose logs --tail 50 backend`.
+
+Para volver atrás, `git checkout` de la versión anterior y `docker compose up -d --build`. Si la versión nueva
+migró, el código viejo puede no entender la base: antes de cambiar el código, deshacer la migración
+(`docker compose exec backend python manage.py migrate <app> <migración anterior>`) o, si no es reversible,
+restaurar el respaldo del paso 1 (se pierde lo guardado después). Una migración que borra o renombra columnas va en
+dos versiones: primero el código que ya no las usa, después la migración.
+
+**Varias réplicas del backend** (`docker compose up -d --scale backend=3`; nginx reparte entre ellas): el
+entrypoint migra con `migrate_locked`, así que migra una y las demás esperan el candado. Quien prefiera migrar a mano
+antes de levantarlas pone `POLIGLOTA_MIGRATE_ON_START=0` en `.env` y, en cada actualización:
+
+```bash
+docker compose run --rm backend python manage.py migrate_locked
+docker compose run --rm backend python manage.py import_content --if-empty   # solo la primera vez
+```
+
+### El contenido en producción
+
+Al arrancar, el contenedor carga las semillas solo si la base no tiene ninguna pista (`--if-empty`): las de una
+versión nueva **no llegan solas**, y con servidor la app muestra el contenido de la base (el empaquetado se usa solo
+sin servidor). Después de desplegar contenido nuevo:
+
+```bash
+docker compose exec backend python manage.py import_content
+```
+
+`import_content` sincroniza: borra lo que no está en las semillas, también lo editado en el admin de producción. Si
+se editó ahí, primero llevarlo al repo (el contenedor no puede escribir en sus propias semillas) y seguir los pasos
+de «El contenido» (revisar el diff, la puerta y commit):
+
+```bash
+docker compose exec backend python manage.py export_content --dir /tmp/semillas
+docker compose cp backend:/tmp/semillas/. backend/content/seeds/
+```
+
+### Logs y mantención
+
+- `docker compose logs -f frontend`: los accesos (nginx), con la IP de cada jugador. `docker compose logs -f
+  backend`: los errores de Django con su traza, y gunicorn. Docker guarda hasta 5 archivos de 10 MB por servicio.
+- Nadie avisa de un error 500: queda solo en el log del backend.
+- `docker compose exec backend python manage.py clearsessions` una vez por semana (en `cron`): borra de la base las
+  sesiones vencidas, que si no se acumulan.
 
 ### Límites
 
@@ -164,9 +269,15 @@ delante, le pasa `/api/`, `/admin/` y `/static/`. gunicorn arranca con un worker
   quiera puede dejar a otro jugador sin entrar 10 minutos.
 - **Registro**: 10 cuentas por hora desde una misma IP; los registros rechazados no cuentan. La IP es
   `REMOTE_ADDR`, que detrás de un proxy es la del proxy (el cupo sería de todo el sitio), salvo con
-  `DJANGO_TRUST_X_REAL_IP=1`: entonces es la de `X-Real-IP`, que pone el nginx de la app.
-- Los dos contadores viven en la memoria de cada proceso (`CACHES` en `config/settings.py`): con N workers de
+  `DJANGO_TRUST_X_REAL_IP=1`: entonces es la de `X-Real-IP`, que pone el nginx de la app (la del jugador, también
+  detrás del proxy con TLS del paso 1).
+- **Guardados**: 20 `PUT /api/progress/` cada 10 s por jugador; pasado eso, 429 con `Retry-After` (la app sube 800 ms
+  después del último cambio: jugando no se acerca).
+- Los tres contadores viven en la memoria de cada proceso (`CACHES` en `config/settings.py`): con N workers de
   gunicorn el límite real es N veces el de arriba, y se pierden al reiniciar.
+- **nginx**, por IP: el login y el registro de la API y el login del admin, 10 por minuto entre los tres (con una
+  ráfaga de 5); el resto de la API, el admin y sus archivos, 10 por segundo (ráfaga de 30). Pasado eso responde 429;
+  en `/api/`, con el mismo JSON de errores que Django.
 - **XP** (`progress/store.py`): un `PUT /api/progress/` que sube la XP más de 3.000 sobre la guardada, o más de lo
   que queda del tope de 6.000 por hora, se guarda **recortado**: entra lo permitido y el resto llega en los guardados
   siguientes (la app reenvía siempre su XP). Así nadie queda trabado por haber jugado mucho sin conexión, y el ranking

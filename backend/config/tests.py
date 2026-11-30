@@ -8,7 +8,8 @@ from unittest import mock
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
-from django.test import RequestFactory, SimpleTestCase, override_settings
+from django.db import OperationalError
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 
 from config.api import InvalidJSON, read_json
 from config.startup import require_secret_key
@@ -99,6 +100,27 @@ class EnvironmentSettingsTests(SimpleTestCase):
         loaded = self.load(DJANGO_BEHIND_HTTPS_PROXY="1")
         self.assertEqual(loaded["SECURE_PROXY_SSL_HEADER"], ("HTTP_X_FORWARDED_PROTO", "https"))
 
+    def test_sqlite_transactions_take_the_write_lock_when_they_start(self):
+        # Sin esto, dos PUT /api/progress/ a la vez en desarrollo dan un 500 «database is locked» en vez de esperar.
+        sqlite = self.load(DJANGO_DEBUG="1")["DATABASES"]["default"]
+        self.assertEqual(sqlite["ENGINE"], "django.db.backends.sqlite3")
+        self.assertEqual(sqlite["OPTIONS"]["transaction_mode"], "IMMEDIATE")
+        postgres = self.load(POSTGRES_HOST="db")["DATABASES"]["default"]
+        self.assertNotIn("transaction_mode", postgres["OPTIONS"])
+
+    def test_postgres_connections_and_queries_have_a_timeout(self):
+        # Sin topes, una base colgada traba al worker de gunicorn hasta que este lo mate.
+        options = self.load(POSTGRES_HOST="db")["DATABASES"]["default"]["OPTIONS"]
+        self.assertEqual(options["connect_timeout"], 5)
+        self.assertEqual(options["options"], "-c statement_timeout=10000")
+
+    def test_each_log_line_says_its_level_and_logger(self):
+        logging_config = self.load()["LOGGING"]
+        formatter = logging_config["handlers"]["console"]["formatter"]
+        line_format = logging_config["formatters"][formatter]["format"]
+        self.assertIn("%(levelname)s", line_format)
+        self.assertIn("%(name)s", line_format)
+
     def test_security_headers_caches_and_upload_limit(self):
         loaded = self.load()
         self.assertIs(loaded["SECURE_CONTENT_TYPE_NOSNIFF"], True)
@@ -106,3 +128,34 @@ class EnvironmentSettingsTests(SimpleTestCase):
         self.assertEqual(loaded["SECURE_REFERRER_POLICY"], "strict-origin-when-cross-origin")
         self.assertEqual(loaded["CACHES"]["default"]["BACKEND"], "django.core.cache.backends.locmem.LocMemCache")
         self.assertEqual(loaded["DATA_UPLOAD_MAX_MEMORY_SIZE"], 600 * 1024)
+
+
+class HealthCheckTests(TestCase):
+    url = "/api/health/"
+
+    def test_ok_with_one_query_and_no_cache(self):
+        with self.assertNumQueries(1):  # SELECT 1; ni sesión ni usuario
+            response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"ok": True})
+        self.assertEqual(response["Cache-Control"], "no-store")
+        self.assertEqual(self.client.head(self.url).status_code, 200)
+
+    @override_settings(ALLOWED_HOSTS=["poliglota.example"])
+    def test_answers_the_internal_check_whatever_the_host(self):
+        # El orquestador pregunta desde adentro del contenedor, con un Host que no es el del sitio.
+        self.assertEqual(self.client.get(self.url, HTTP_HOST="127.0.0.1:8000").status_code, 200)
+        self.assertEqual(self.client.get("/api/auth/me/", HTTP_HOST="127.0.0.1:8000").status_code, 400)
+
+    def test_503_when_the_database_does_not_answer(self):
+        broken = mock.patch("config.views.connection.cursor", side_effect=OperationalError("sin conexión"))
+        with broken, self.assertLogs("config.views", "WARNING") as logs:
+            response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json(), {"ok": False, "error": "La base de datos no responde."})
+        self.assertIn("OperationalError: sin conexión", logs.output[0])
+
+    def test_only_get(self):
+        response = self.client.post(self.url)
+        self.assertEqual(response.status_code, 405)
+        self.assertEqual(response["Allow"], "GET, HEAD")

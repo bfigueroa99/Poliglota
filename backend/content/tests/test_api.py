@@ -3,6 +3,7 @@ ETag."""
 
 import json
 
+from django.core.cache import cache
 from django.test import TestCase
 
 from content.models import Exercise, Track
@@ -10,7 +11,27 @@ from content.models import Exercise, Track
 from .helpers import FIXTURES, import_fixtures, make_level
 
 
-class TracksApiTests(TestCase):
+def edit_track(slug: str, **fields) -> None:
+    """Cambia una pista como el admin o la importación: con save(), que cambia la versión del contenido.
+
+    `QuerySet.update()` no pasaría por save(): la API seguiría sirviendo lo guardado en la caché (content/version.py).
+    """
+    track = Track.objects.get(slug=slug)
+    for name, value in fields.items():
+        setattr(track, name, value)
+    track.save()
+
+
+class FreshCacheMixin:
+    """Las respuestas del contenido se guardan en la caché del proceso, que sobrevive entre tests."""
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+
+class TracksApiTests(FreshCacheMixin, TestCase):
     url = "/api/tracks/"
 
     def test_empty(self):
@@ -62,7 +83,7 @@ class TracksApiTests(TestCase):
         self.assertEqual(cached.content, b"")
         self.assertEqual(cached["ETag"], etag)
 
-        Track.objects.filter(slug="rust").update(name="Rust 2024")
+        edit_track("rust", name="Rust 2024")
         changed = self.client.get(self.url, headers={"If-None-Match": etag})
         self.assertEqual(changed.status_code, 200)
         self.assertNotEqual(changed["ETag"], etag)
@@ -95,12 +116,13 @@ def summarize(track: dict) -> dict:
     return out
 
 
-class TrackSummaryApiTests(TestCase):
+class TrackSummaryApiTests(FreshCacheMixin, TestCase):
     url = "/api/tracks/?summary=1"
 
     def test_shape_and_order(self):
         import_fixtures()
-        with self.assertNumQueries(3):  # pistas, mundos y niveles con su cuenta de ejercicios
+        # La versión del contenido, y después pistas, mundos y niveles con su cuenta de ejercicios.
+        with self.assertNumQueries(4):
             response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
         tracks = response.json()["tracks"]
@@ -141,7 +163,7 @@ class TrackSummaryApiTests(TestCase):
                 self.assertEqual(self.client.get("/api/tracks/", {"summary": value}).content, full)
 
 
-class TrackDetailApiTests(TestCase):
+class TrackDetailApiTests(FreshCacheMixin, TestCase):
     def test_one_track_exactly_as_in_the_list(self):
         import_fixtures()
         listed = {track["id"]: track for track in self.client.get("/api/tracks/").json()["tracks"]}
@@ -163,9 +185,9 @@ class TrackDetailApiTests(TestCase):
         self.assertEqual(cached.status_code, 304)
         self.assertEqual(cached.content, b"")
         # Cambiar otra pista no cambia la ETag de esta; cambiar esta, sí.
-        Track.objects.filter(slug="rust").update(name="Rust 2024")
+        edit_track("rust", name="Rust 2024")
         self.assertEqual(self.client.get(url, headers={"If-None-Match": etag}).status_code, 304)
-        Track.objects.filter(slug="vim").update(tagline="Otro lema")
+        edit_track("vim", tagline="Otro lema")
         self.assertEqual(self.client.get(url, headers={"If-None-Match": etag}).status_code, 200)
 
     def test_unknown_track_is_404_in_json(self):
@@ -182,7 +204,7 @@ class TrackDetailApiTests(TestCase):
         self.assertEqual(response["Allow"], "GET")
 
 
-class FeedbackApiTests(TestCase):
+class FeedbackApiTests(FreshCacheMixin, TestCase):
     def test_feedback_is_published_after_the_answer_and_omitted_when_empty(self):
         level = make_level()
         Exercise.objects.create(

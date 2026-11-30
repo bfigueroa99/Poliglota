@@ -10,6 +10,7 @@ User = get_user_model()
 # Nadie escribe una contraseña más larga; el tope evita que los validadores y el hash trabajen con textos de
 # cientos de KB que alguien mande solo para cargar el servidor. El login aplica el mismo tope (accounts/views.py).
 MAX_PASSWORD_LENGTH = 256
+USERNAME_TAKEN = "Ya existe un usuario con ese nombre."
 
 
 class RegisterForm(forms.ModelForm):
@@ -24,7 +25,7 @@ class RegisterForm(forms.ModelForm):
         username = self.cleaned_data["username"]
         # «Ana» y «ana» se verían iguales en el ranking: no se deja registrar una variante en mayúsculas de otro.
         if User.objects.filter(username__iexact=username).exists():
-            raise ValidationError("Ya existe un usuario con ese nombre.", code="unique")
+            raise ValidationError(USERNAME_TAKEN, code="unique")
         return username
 
     def _post_clean(self):

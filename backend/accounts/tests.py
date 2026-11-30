@@ -6,6 +6,7 @@ from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.db import connection
 from django.test import Client, TestCase
 
 User = get_user_model()
@@ -286,3 +287,64 @@ class RegisterLimitTests(CacheIsolationMixin, TestCase):
         for _ in range(12):
             self.assertEqual(api.post(REGISTER, {"username": "ana", "password": "123"}).status_code, 400)
         self.assertEqual(self.register(api, "ana").status_code, 201)
+
+
+class QueryCountTests(CacheIsolationMixin, TestCase):
+    """Cuántas consultas hace cada pedido de cuentas (casi todas son de la sesión de Django)."""
+
+    def setUp(self):
+        super().setUp()
+        User.objects.create_user("ana", password=GOOD_PASSWORD)
+        self.api = ApiClient()
+        self.api.get("/api/csrf/")
+
+    def test_csrf_and_me(self):
+        with self.assertNumQueries(0):
+            self.api.get("/api/csrf/")
+        with self.assertNumQueries(0):  # sin cookie de sesión no hay nada que buscar
+            self.api.get("/api/auth/me/")
+        self.api.client.force_login(User.objects.get(username="ana"))
+        with self.assertNumQueries(2):  # sesión y usuario
+            self.api.get("/api/auth/me/")
+
+    def test_register(self):
+        # ¿existe el nombre, sin mirar mayúsculas?, ¿existe exacto? (la unicidad del modelo) e INSERT del usuario
+        # en su punto de guardado; al iniciar la sesión: una clave libre, INSERT de la sesión (BEGIN y COMMIT),
+        # last_login y UPDATE de la sesión (BEGIN y COMMIT)
+        with self.assertNumQueries(13):
+            self.assertEqual(self.api.post(REGISTER, {"username": "bruno", "password": GOOD_PASSWORD}).status_code, 201)
+
+    def test_login_and_logout(self):
+        # el usuario y, al iniciar la sesión, las mismas 8 del registro
+        with self.assertNumQueries(9):
+            self.assertEqual(self.api.post(LOGIN, {"username": "ana", "password": GOOD_PASSWORD}).status_code, 200)
+        with self.assertNumQueries(4):  # sesión, usuario, la sesión otra vez al vaciarla y su DELETE
+            self.assertEqual(self.api.post("/api/auth/logout/").status_code, 200)
+
+    def test_a_failed_login(self):
+        with self.assertNumQueries(1):  # el usuario: la contraseña no coincide
+            self.assertEqual(self.api.post(LOGIN, {"username": "ana", "password": "otra"}).status_code, 400)
+
+
+class SimultaneousRegistrationTests(CacheIsolationMixin, TestCase):
+    def test_the_same_name_registered_at_once_is_a_400_not_a_500(self):
+        # La carrera, sin hilos: justo después de que este registro revisa que «ana» está libre, otro registro con
+        # el mismo nombre se guarda. La base lo frena (username es único); la respuesta tiene que ser la de siempre.
+        pending = [True]
+
+        def other_registration_wins(execute, sql, params, many, context):
+            result = execute(sql, params, many, context)
+            if pending and sql.startswith("SELECT") and '"auth_user"."username" =' in sql:
+                pending.clear()
+                User.objects.create_user("ana", password=GOOD_PASSWORD)
+            return result
+
+        api = ApiClient()
+        api.get("/api/csrf/")
+        with connection.execute_wrapper(other_registration_wins):
+            response = api.post(REGISTER, {"username": "ana", "password": GOOD_PASSWORD})
+        self.assertFalse(pending, "la prueba no llegó a simular el otro registro")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json(), {"errors": {"username": ["Ya existe un usuario con ese nombre."]}})
+        self.assertEqual(User.objects.filter(username="ana").count(), 1)
+        self.assertEqual(api.get("/api/auth/me/").json(), {"user": None})

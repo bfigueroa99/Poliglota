@@ -3,6 +3,7 @@
 import json
 from functools import wraps
 
+from django.core.cache import cache
 from django.http import JsonResponse
 
 
@@ -35,3 +36,21 @@ def read_json(request):
         # ValueError también cubre UnicodeDecodeError y los enteros de miles de dígitos que Python se niega a leer.
         # RecursionError es un `[[[[…` anidado miles de veces: cabe en pocos KB y sin esto sería un 500.
         raise InvalidJSON from None
+
+
+def count_attempt(key: str, window_seconds: int) -> None:
+    """Suma un intento en la caché. La ventana corre desde el primer intento: `add` solo crea la clave si no existe e
+    `incr` no le cambia el vencimiento. Los contadores son de cada proceso (ver CACHES en settings.py)."""
+    cache.add(key, 0, window_seconds)
+    try:
+        cache.incr(key)
+    except ValueError:
+        # Venció justo entre add e incr: este intento abre una ventana nueva.
+        cache.set(key, 1, window_seconds)
+
+
+def too_many(body: dict, retry_after: int) -> JsonResponse:
+    """Un 429 con `Retry-After`, en segundos."""
+    response = JsonResponse(body, status=429)
+    response["Retry-After"] = str(retry_after)
+    return response

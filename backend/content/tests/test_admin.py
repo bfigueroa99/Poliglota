@@ -2,7 +2,9 @@
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 
 from content.models import Exercise, Level, Track, World
 
@@ -108,3 +110,31 @@ class LevelUniquenessTests(TestCase):
         level.lesson = "corta"
         with self.assertRaisesMessage(ValidationError, "La lección es demasiado corta"):
             level.full_clean()
+
+
+class AdminQueryCountTests(TestCase):
+    """Las páginas de una pista o un mundo no hacen una consulta más por cada mundo o nivel de sus tablas."""
+
+    def setUp(self):
+        self.client.force_login(get_user_model().objects.create_superuser("admin", password="x"))
+        self.level = make_level()
+        self.world = self.level.world
+
+    def queries(self, url) -> int:
+        with CaptureQueriesContext(connection) as queries:
+            self.assertEqual(self.client.get(url).status_code, 200)
+        return len(queries)
+
+    def test_the_page_of_a_track_does_not_grow_with_its_worlds(self):
+        url = f"/admin/content/track/{self.world.track_id}/change/"
+        before = self.queries(url)
+        for i in range(3):
+            World.objects.create(track=self.world.track, slug=f"otro-{i}", title="Otro", description="D", order=i + 1)
+        self.assertEqual(self.queries(url), before)
+
+    def test_the_page_of_a_world_does_not_grow_with_its_levels(self):
+        url = f"/admin/content/world/{self.world.pk}/change/"
+        before = self.queries(url)
+        for i in range(3):
+            make_level(level_slug=f"otro-{i}")
+        self.assertEqual(self.queries(url), before)

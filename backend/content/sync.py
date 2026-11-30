@@ -13,6 +13,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
+from . import version
 from .models import Exercise, Level, Track, World
 from .serializers import all_tracks, track_to_dict
 
@@ -197,7 +198,9 @@ def import_seeds(directory: Path) -> ImportSummary:
     """Deja la base igual a las semillas, en una transacción: si algo no valida, no cambia nada."""
     tracks = read_seeds(directory)
     importer = _Importer()
-    with transaction.atomic():
+    # Cada fila guardada cambiaría la versión del contenido (content/version.py): una importación son miles. Se
+    # cambia una vez, al final y en la misma transacción; si algo no valida, ni eso.
+    with transaction.atomic(), version.one_change():
         importer.run(tracks)
         if importer.errors:
             raise SeedError(importer.errors)  # Sale de la transacción y la deshace.

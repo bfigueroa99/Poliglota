@@ -1,9 +1,10 @@
 """La API del progreso y del ranking."""
 
+from django.core.cache import cache
 from django.core.exceptions import RequestDataTooBig
 from django.http import JsonResponse
 
-from config.api import InvalidJSON, allow, read_json
+from config.api import InvalidJSON, allow, count_attempt, read_json, too_many
 
 from .leaderboard import PERIODS, leaderboard
 from .models import Progress
@@ -13,6 +14,13 @@ from .validation import validate_progress
 MAX_BODY_BYTES = 512 * 1024
 LOGIN_REQUIRED = "Inicia sesión para guardar tu progreso."
 TOO_BIG = "El progreso pesa más de 512 KB: no se puede guardar."
+# Guardados seguidos de un mismo jugador. La app sube 800 ms después del último cambio (frontend/src/state.tsx), así
+# que una pestaña jugando sin parar hace a lo más unos 13 PUT en 10 s; y si uno falla no lo reintenta hasta el
+# cambio siguiente, así que el tope no puede rozar ese ritmo. Deja 20 en 10 s (dos pestañas o dispositivos de sobra)
+# y frena a un script que mande cientos: cada guardado lee y valida hasta 512 KB y escribe en la base.
+SAVES_PER_WINDOW = 20
+SAVE_WINDOW_SECONDS = 10
+TOO_MANY_SAVES = "Demasiados guardados seguidos. Espera unos segundos."
 
 
 def _payload(row: Progress | None) -> dict:
@@ -32,6 +40,12 @@ def progress(request):
         return JsonResponse({"error": LOGIN_REQUIRED}, status=401)
     if request.method == "GET":
         return JsonResponse(_payload(Progress.objects.filter(user=request.user).first()))
+
+    # Antes de leer el cuerpo: pasado el tope, ni se lee. Cuentan todos los PUT, también los que no validan.
+    key = f"progress-saves:{request.user.pk}"
+    if cache.get(key, 0) >= SAVES_PER_WINDOW:
+        return too_many({"error": TOO_MANY_SAVES}, SAVE_WINDOW_SECONDS)
+    count_attempt(key, SAVE_WINDOW_SECONDS)
 
     # Se mira el largo declarado antes de leer el cuerpo; el largo real, después, por si no venía declarado.
     try:
