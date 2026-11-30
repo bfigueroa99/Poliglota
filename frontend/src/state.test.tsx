@@ -1,0 +1,128 @@
+// @vitest-environment jsdom
+// Auditoría de flujos del estado: la cuenta y la sincronización del progreso con el servidor.
+
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { loadBundledTrack } from './content';
+import { dayOf, emptyProgress } from './core/game';
+import { exerciseKey } from './core/review';
+import { network, renderApp, savedProgress, seedProgress } from './test/utils';
+
+/**
+ * Como en una red de verdad, el progreso del servidor tarda en llegar: React alcanza a dibujar la sesión antes.
+ * (El servidor falso de las pruebas responde en el mismo turno, y eso esconde las carreras con el render.)
+ */
+function slowProgressGet() {
+  const fetchStub = globalThis.fetch;
+  vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+    if (String(input).endsWith('progress/') && (init?.method ?? 'GET') === 'GET') await new Promise((r) => setTimeout(r, 50));
+    return fetchStub(input, init);
+  });
+}
+
+describe('sincronizar con el servidor', () => {
+  it('crear una cuenta sube el progreso que ya había en el navegador, aunque no se juegue nada después', async () => {
+    seedProgress({ xp: 40 });
+    let uploaded: { xp: number } | null = null;
+    network.routes = {
+      'GET auth/me/': () => ({ status: 200, json: { user: null } }),
+      'GET csrf/': () => ({ status: 204 }),
+      'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
+      'POST auth/register/': () => ({ status: 201, json: { user: { username: 'ana' } } }),
+      // Una cuenta nueva no tiene progreso guardado.
+      'GET progress/': () => ({ status: 200, json: { progress: null, updated_at: null } }),
+      'PUT progress/': (body) => {
+        uploaded = (body as { progress: { xp: number } }).progress;
+        return { status: 200, json: { progress: uploaded, updated_at: '2026-11-30T12:00:00Z' } };
+      },
+    };
+    slowProgressGet();
+    const user = userEvent.setup();
+    renderApp('#perfil');
+
+    await user.type(await screen.findByLabelText('Usuario'), 'ana');
+    await user.type(screen.getByLabelText('Contraseña'), 'clave-larga-123');
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }));
+
+    expect(await screen.findByText(/Conectado como/)).toHaveTextContent('Conectado como ana');
+    await waitFor(() => expect(uploaded?.xp).toBe(40), { timeout: 3000 });
+    expect(screen.getByText('guardado en el servidor')).toBeInTheDocument();
+    expect(network.unhandled).toEqual([]);
+  });
+
+  it('el repaso abierto antes de que llegue el progreso del servidor muestra lo que trae la fusión', async () => {
+    const vim = (await loadBundledTrack('vim'))!;
+    const level = vim.worlds[0].levels[0];
+    const key = exerciseKey('vim', level.id, level.exercises[0]);
+    // En este navegador no hay nada para repasar; en la cuenta, un ejercicio para hoy (de otro dispositivo).
+    seedProgress();
+    const stored = { ...emptyProgress(), onboarded: true, review: { [key]: { box: 1, due: dayOf(new Date()), misses: 1 } } };
+    network.routes = {
+      'GET auth/me/': () => ({ status: 200, json: { user: { username: 'ana' } } }),
+      'GET csrf/': () => ({ status: 204 }),
+      'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
+      'GET tracks/vim/': () => ({ status: 404, json: { error: 'No existe.' } }),
+      'GET progress/': () => ({ status: 200, json: { progress: stored, updated_at: '2026-11-29T12:00:00Z' } }),
+      'PUT progress/': (body) => ({ status: 200, json: { progress: (body as { progress: unknown }).progress, updated_at: '2026-11-30T12:00:00Z' } }),
+    };
+    slowProgressGet();
+    renderApp('#repaso');
+    expect(await screen.findByText('Nada que repasar hoy')).toBeInTheDocument();
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Repaso del día' }, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.queryByText('Nada que repasar hoy')).not.toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuetext', '0 de 1 ejercicios');
+  });
+
+  it('si traer el progreso al entrar falla, se reintenta con el próximo cambio, como dice el perfil', async () => {
+    seedProgress({ xp: 40 });
+    const stored = { ...emptyProgress(), onboarded: true, xp: 500 };
+    let gets = 0;
+    let uploaded: { xp: number } | null = null;
+    network.routes = {
+      'GET auth/me/': () => ({ status: 200, json: { user: null } }),
+      'GET csrf/': () => ({ status: 204 }),
+      'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
+      'POST auth/login/': () => ({ status: 200, json: { user: { username: 'ana' } } }),
+      // La primera vez el servidor falla; después responde.
+      'GET progress/': () => (++gets === 1 ? { status: 500, json: { error: 'Algo falló.' } } : { status: 200, json: { progress: stored, updated_at: '2026-11-29T12:00:00Z' } }),
+      'PUT progress/': (body) => {
+        uploaded = (body as { progress: { xp: number } }).progress;
+        return { status: 200, json: { progress: uploaded, updated_at: '2026-11-30T12:00:00Z' } };
+      },
+    };
+    slowProgressGet();
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    await user.type(await screen.findByLabelText('Usuario'), 'ana');
+    await user.type(screen.getByLabelText('Contraseña'), 'clave-larga-123');
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(await screen.findByText('no se pudo guardar; se reintenta con el próximo cambio')).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Meta diaria'), '100');
+    await waitFor(() => expect(uploaded?.xp).toBe(500), { timeout: 3000 });
+    expect(savedProgress()).toMatchObject({ xp: 500, dailyGoal: 100 });
+    expect(screen.getByText('guardado en el servidor')).toBeInTheDocument();
+  });
+});
+
+describe('la app abierta en dos pestañas', () => {
+  it('lo que otra pestaña importa no se pisa con el próximo cambio de esta', async () => {
+    seedProgress({ xp: 40 });
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    expect(await screen.findByLabelText('Meta diaria')).toHaveValue('50');
+
+    // En otra pestaña se importa un progreso: el navegador lo guarda y avisa a esta con un evento `storage`.
+    const imported = JSON.stringify({ ...emptyProgress(), onboarded: true, xp: 900 });
+    const before = localStorage.getItem('poliglota:progreso:v1');
+    localStorage.setItem('poliglota:progreso:v1', imported);
+    window.dispatchEvent(new StorageEvent('storage', { key: 'poliglota:progreso:v1', oldValue: before, newValue: imported, storageArea: localStorage }));
+
+    // Aquí se cambia la meta: lo importado sigue.
+    await user.selectOptions(screen.getByLabelText('Meta diaria'), '100');
+    expect(savedProgress().dailyGoal).toBe(100);
+    expect(savedProgress().xp).toBe(900);
+  });
+});

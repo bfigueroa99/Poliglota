@@ -1,7 +1,7 @@
 // Las sesiones que no son un nivel: el repaso del día, la práctica libre de una pista y la prueba para saltar un
 // mundo. Cada una arma su lista de ejercicios y se la pasa al reproductor.
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { allLevels, dayOf, isCompleted } from '../core/game';
 import { dueExercises, exerciseKey } from '../core/review';
 import type { Track } from '../core/types';
@@ -53,23 +53,23 @@ function Nothing({ title, text }: { title: string; text: string }) {
 export function ReviewSession() {
   const { progress } = useGame();
   const today = dayOf(new Date());
-  const [round] = useState(0);
-  // Solo se cargan las pistas que tienen algo para hoy.
-  const trackIds = useMemo(
-    () => [...new Set(Object.entries(progress.review ?? {}).filter(([, it]) => it.due <= today).map(([k]) => k.split('/')[0]))].sort(),
-    // Se fija al entrar: mientras se repasa, el progreso cambia y la lista no debe moverse.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [round],
-  );
+  // Solo se cargan las pistas que tienen algo para hoy. Hasta que empieza el repaso, la lista sigue al progreso:
+  // la fusión con el servidor, al abrir la app, puede traer lo que tocaba en otro dispositivo.
+  const trackIds = [...new Set(Object.entries(progress.review ?? {}).filter(([, it]) => it.due <= today).map(([k]) => k.split('/')[0]))].sort();
   const tracks = useFullTracks(trackIds);
-  const items = useMemo(() => {
+  const live = useMemo(() => {
     if (!tracks) return null;
     const syntaxOf = new Map(tracks.map((t) => [t.id, t.syntax]));
     return dueExercises(progress.review, tracks, today)
       .slice(0, SESSION_SIZE)
       .map((d) => ({ exercise: d.exercise, key: d.key, trackId: d.trackId, levelId: d.levelId, syntax: syntaxOf.get(d.trackId) ?? 'plain' }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tracks]);
+  }, [tracks, progress.review, today]);
+  // Al empezar, la lista se fija: mientras se repasa, el progreso cambia y la sesión no debe moverse.
+  const [session, setSession] = useState<SessionItem[] | null>(null);
+  useEffect(() => {
+    if (!session && live && live.length > 0) setSession(live);
+  }, [session, live]);
+  const items = session ?? live;
 
   if (!items) return <Loading text="Preparando el repaso…" />;
   if (items.length === 0) {
@@ -77,7 +77,7 @@ export function ReviewSession() {
   }
   return (
     <Player
-      key={`repaso-${round}`}
+      key="repaso"
       spec={{
         mode: 'review',
         title: 'Repaso del día',

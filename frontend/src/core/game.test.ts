@@ -298,10 +298,15 @@ describe('repaso espaciado', () => {
     expect(dueExercises(review, [track], '2026-11-01').map((d) => d.key)).toEqual([kb]);
   });
 
-  it('al fusionar dos dispositivos queda la caja más alta y la fecha más cercana', () => {
+  it('al fusionar dos dispositivos queda el repaso más reciente de cada ejercicio', () => {
+    // Caja 3 hasta el 10 se programó el 3; caja 2 hasta el 5, el 2: queda la primera, con el mayor conteo de errores.
     expect(
       mergeReview({ k: { box: 3, due: '2026-11-10', misses: 0 } }, { k: { box: 2, due: '2026-11-05', misses: 2 } }),
-    ).toEqual({ k: { box: 3, due: '2026-11-05', misses: 2 } });
+    ).toEqual({ k: { box: 3, due: '2026-11-10', misses: 2 } });
+    // Programados el mismo día con resultados distintos: queda la caja más baja (lo que costó vuelve antes).
+    expect(
+      mergeReview({ k: { box: 3, due: '2026-11-08', misses: 0 } }, { k: { box: 1, due: '2026-11-02', misses: 1 } }),
+    ).toEqual({ k: { box: 1, due: '2026-11-02', misses: 1 } });
   });
 });
 

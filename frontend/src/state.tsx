@@ -8,7 +8,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, type User } from './api';
 import { mergeProgress, type Progress } from './core/game';
-import { loadProgress, saveProgress } from './core/storage';
+import { loadProgress, progressFromStorageEvent, saveProgress } from './core/storage';
 import type { Track, TrackSummary } from './core/types';
 import { BUNDLED_TRACKS, loadBundledTrack } from './content';
 import { toSummary } from './content/summary';
@@ -68,23 +68,44 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [checking, setChecking] = useState(true);
   const [user, setUser] = useState<User | null>(null);
   const [sync, setSync] = useState<SyncState>('offline');
-  // Lo último que se subió, para no repetir subidas iguales; y si ya se fusionó con el servidor.
+  // Lo último que se subió, para no repetir subidas iguales; y si ya se fusionó con el servidor. `merged` es
+  // estado, no una ref: al fusionar tiene que volver a correr la subida aunque el progreso no cambie (una cuenta
+  // nueva, sin nada guardado, igual tiene que recibir lo que ya había en el navegador).
   const lastSynced = useRef<string>('');
-  const merged = useRef(false);
+  const [merged, setMerged] = useState(false);
 
   useEffect(() => saveProgress(progress), [progress]);
 
-  // Al entrar a la cuenta: trae el progreso del servidor, lo fusiona con el local y sube el resultado.
+  // Otra pestaña guardó el progreso (jugó, importó o borró): esta lo adopta. Si no, su próximo guardado pisaría
+  // lo de la otra con la copia vieja que tiene en memoria.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      const p = progressFromStorageEvent(e);
+      if (p) setProgress((prev) => (JSON.stringify(prev) === e.newValue ? prev : p));
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  // Al entrar a la cuenta: trae el progreso del servidor, lo fusiona con el local y sube el resultado. Una sola
+  // vez a la vez: también la llama, como reintento, el efecto que sube los cambios.
+  const pulling = useRef(false);
   const pullAndMerge = useCallback(async () => {
-    const res = await api.getProgress();
-    if (!res.ok) {
-      setSync(res.offline ? 'offline' : 'error');
-      return;
+    if (pulling.current) return;
+    pulling.current = true;
+    try {
+      const res = await api.getProgress();
+      if (!res.ok) {
+        setSync(res.offline ? 'offline' : 'error');
+        return;
+      }
+      setMerged(true);
+      setProgress((local) => (res.data.progress ? mergeProgress(local, res.data.progress) : local));
+      lastSynced.current = '';
+      setSync('idle');
+    } finally {
+      pulling.current = false;
     }
-    merged.current = true;
-    setProgress((local) => (res.data.progress ? mergeProgress(local, res.data.progress) : local));
-    lastSynced.current = '';
-    setSync('idle');
   }, []);
 
   // Al abrir la app: ¿hay servidor? ¿hay sesión? Y el contenido de la API, si responde.
@@ -111,9 +132,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
     };
   }, [pullAndMerge]);
 
-  // Con sesión, cada cambio del progreso se sube (agrupando los cambios seguidos).
+  // Con sesión, cada cambio del progreso se sube (agrupando los cambios seguidos). Si la fusión al entrar falló,
+  // un cambio la reintenta (así lo promete el perfil): sin fusionar, subir pisaría lo guardado en el servidor.
   useEffect(() => {
-    if (!user || !merged.current) return;
+    if (!user) return;
+    if (!merged) {
+      void pullAndMerge();
+      return;
+    }
     const json = JSON.stringify(progress);
     if (json === lastSynced.current) return;
     const timer = window.setTimeout(async () => {
@@ -125,7 +151,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       } else setSync(res.offline ? 'offline' : 'error');
     }, 800);
     return () => window.clearTimeout(timer);
-  }, [progress, user]);
+  }, [progress, user, merged, pullAndMerge]);
 
   const enter = useCallback(
     async (kind: 'register' | 'login', username: string, password: string): Promise<string[] | null> => {
@@ -142,7 +168,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     await api.logout();
     setUser(null);
-    merged.current = false;
+    setMerged(false);
     lastSynced.current = '';
     setSync(online ? 'idle' : 'offline');
   }, [online]);

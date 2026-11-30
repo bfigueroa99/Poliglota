@@ -406,7 +406,8 @@ export function applySession(
 
 /**
  * La prueba para saltar mundos: con a lo más un error en el jefe de un mundo, ese mundo y los anteriores se dan
- * por sabidos (una estrella, marcados como saltados). Los ejercicios del jefe quedan en el repaso, en la caja 2.
+ * por sabidos (una estrella, marcados como saltados). Los ejercicios del jefe quedan en el repaso: en la caja 2
+ * los que salieron bien y, como en un nivel, en la caja 1 los que costaron (`missedKeys`).
  */
 export const PLACEMENT_MAX_MISTAKES = 1;
 
@@ -418,6 +419,7 @@ export function applyPlacement(
   bossKeys: string[],
   tracks: TrackLike[],
   now: Date,
+  missedKeys: string[] = [],
 ): AppliedResult & { passed: boolean } {
   const passed = mistakes <= PLACEMENT_MAX_MISTAKES;
   if (!passed) return { ...finish(prev, prev, 0, false, tracks, now, { stars: 0, improved: false }), passed };
@@ -431,7 +433,8 @@ export function applyPlacement(
     }
   }
   let review = prev.review ?? {};
-  for (const k of bossKeys) review = markLearned(review, k, today);
+  const missed = new Set(missedKeys);
+  for (const k of bossKeys) review = missed.has(k) ? markMissed(review, k, today) : markLearned(review, k, today);
   const next: Progress = { ...prev, levels, review, lastTrack: track.id };
   return { ...finish(prev, next, 0, true, tracks, now, { stars: 1, improved: true }), passed };
 }
@@ -497,7 +500,11 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     },
     lastTrack: latest(a) >= latest(b) ? (a.lastTrack ?? b.lastTrack) : (b.lastTrack ?? a.lastTrack),
     ...(a.review || b.review ? { review: mergeReview(a.review, b.review) } : {}),
-    ...(a.freezes !== undefined || b.freezes !== undefined ? { freezes: Math.max(a.freezes ?? 0, b.freezes ?? 0) } : {}),
+    // Los protectores van con la racha: los de la más reciente (si se gastó uno sin conexión, la copia vieja no
+    // lo devuelve). Si las dos terminan el mismo día, las dos están al día y quedan los más.
+    ...(a.freezes !== undefined || b.freezes !== undefined
+      ? { freezes: sameDay ? Math.max(a.freezes ?? 0, b.freezes ?? 0) : (streakSrc.freezes ?? 0) }
+      : {}),
     ...(a.onboarded || b.onboarded ? { onboarded: true } : {}),
   };
 }

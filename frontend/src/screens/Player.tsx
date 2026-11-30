@@ -231,7 +231,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
         now,
       );
     } else if (spec.mode === 'placement' && spec.placement) {
-      r = applyPlacement(progress, spec.placement.track, spec.placement.worldIndex, mistakes, items.map((it) => it.key), tracks, now);
+      // Los que costaron (un error, una pista, ver la solución) van al repaso para mañana, como en un nivel.
+      r = applyPlacement(progress, spec.placement.track, spec.placement.worldIndex, mistakes, items.map((it) => it.key), tracks, now, [...costly.current].map(keyOf));
     } else {
       const results = items.map((it, i) => ({ key: it.key, correct: firstTry.includes(i), trackId: it.trackId }));
       const due = spec.mode === 'review';
@@ -315,8 +316,11 @@ export function Player({ spec }: { spec: PlaySpec }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  /** Reintentar: `onlyPending` sigue con lo que faltaba (lo ya resuelto queda); si no, todo desde cero. */
-  const restart = (onlyPending = false) => {
+  /**
+   * Reintentar: `onlyPending` sigue con lo que faltaba (lo ya resuelto queda); si no, todo desde cero. `then` es
+   * la fase con que se vuelve: la partida, o la lección para releerla antes (su «Empezar» sigue desde ahí).
+   */
+  const restart = (onlyPending = false, then: Phase = 'play') => {
     attempts.current += 1;
     const pending = items.map((_, i) => i).filter((i) => !solvedSet.current.has(i));
     const order = onlyPending && pending.length > 0 ? pending : items.map((_, i) => i);
@@ -336,7 +340,10 @@ export function Player({ spec }: { spec: PlaySpec }) {
     setHearts(maxHearts);
     setCombo(0);
     setResult(null);
-    setPhase('play');
+    // Lo que quedó abierto en la partida anterior (la pregunta de salir, la lección) no pasa a la nueva.
+    setAskLeave(false);
+    setShowLesson(false);
+    setPhase(then);
   };
 
   const leave = () => {
@@ -382,7 +389,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
               Seguir con lo que falta
             </button>
             <button className="btn ghost" type="button" onClick={() => restart(false)}>Empezar de nuevo</button>
-            {spec.lesson && <button className="btn ghost" type="button" onClick={() => setPhase('lesson')}>Releer la lección</button>}
+            {/* Sin vidas, volver a la lección a secas dejaba la partida muerta: su «Empezar» sigue con lo que falta. */}
+            {spec.lesson && <button className="btn ghost" type="button" onClick={() => restart(true, 'lesson')}>Releer la lección</button>}
             <a className="btn ghost" href={spec.backHref}>{spec.backLabel}</a>
           </div>
         </div>

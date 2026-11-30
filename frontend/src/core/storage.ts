@@ -23,6 +23,12 @@ export function saveProgress(p: Progress): void {
   }
 }
 
+/** El progreso que otra pestaña acaba de guardar (un evento `storage`); null si el evento es de otra cosa. */
+export function progressFromStorageEvent(e: Pick<StorageEvent, 'key' | 'newValue'>): Progress | null {
+  if (e.key !== KEY || e.newValue === null) return null;
+  return parseProgress(e.newValue);
+}
+
 /** Lee un progreso exportado. Completa lo que falte con los valores por omisión; null si no es un progreso. */
 export function parseProgress(raw: string): Progress | null {
   try {

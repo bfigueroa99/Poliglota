@@ -111,12 +111,34 @@ export function dueExercises(review: Record<string, ReviewItem> | undefined, tra
     .map(([key]) => byKey.get(key)!);
 }
 
-/** Une dos colas de repaso: de cada ejercicio, la caja más alta y la fecha más cercana. */
+/**
+ * El día en que se programó por última vez: su fecha menos el intervalo de su caja (así lo dejan `markMissed`,
+ * `markLearned` y `scheduleReview`). Una fecha que no se entiende cuenta como la más vieja.
+ */
+function scheduledOn(item: ReviewItem): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(item.due)) return '';
+  const box = Math.min(MAX_BOX, Math.max(1, Math.round(item.box) || 1));
+  return addDays(item.due, -INTERVALS[box - 1]);
+}
+
+/**
+ * Une dos colas de repaso. De cada ejercicio queda el estado del repaso más reciente: si un dispositivo repasó sin
+ * conexión, la copia vieja del otro no puede volver a ponerlo para hoy (la fecha más cercana) ni borrar un error
+ * (la caja más alta). Si los dos lo programaron el mismo día, queda la caja más baja: lo que costó en uno vuelve
+ * antes. De los errores queda el mayor conteo.
+ */
 export function mergeReview(a: Record<string, ReviewItem> = {}, b: Record<string, ReviewItem> = {}): Record<string, ReviewItem> {
   const out: Record<string, ReviewItem> = { ...b };
   for (const [key, ia] of Object.entries(a)) {
     const ib = out[key];
-    out[key] = ib ? { box: Math.max(ia.box, ib.box), due: ia.due < ib.due ? ia.due : ib.due, misses: Math.max(ia.misses, ib.misses) } : ia;
+    if (!ib) {
+      out[key] = ia;
+      continue;
+    }
+    const sa = scheduledOn(ia);
+    const sb = scheduledOn(ib);
+    const pick = sa > sb ? ia : sb > sa ? ib : ia.box <= ib.box ? ia : ib;
+    out[key] = { box: pick.box, due: pick.due, misses: Math.max(ia.misses, ib.misses) };
   }
   return out;
 }
