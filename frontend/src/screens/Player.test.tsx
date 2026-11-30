@@ -107,7 +107,9 @@ describe('el reproductor de un nivel', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Nivel de prueba' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '2 de 3 estrellas' })).toBeInTheDocument();
     expect(screen.getByText('Perdiste 1 estrella por 1 error.')).toBeInTheDocument();
-    expect(screen.getByText('resueltos')).toBeInTheDocument();
+    // Precisión: 2 aciertos de 3 respuestas; y cuánto duró la partida.
+    expect(screen.getByText('67 %').parentElement).toHaveTextContent('67 % de precisión');
+    expect(screen.getByText(/de tiempo$/)).toBeInTheDocument();
     // El último nivel de la pista: el botón principal lleva a elegir otra, no repite «Volver al mapa».
     expect(screen.getByRole('link', { name: '¡Pista terminada! Elegir otra' })).toHaveAttribute('href', '#');
     expect(savedProgress().levels['vim/prueba']).toMatchObject({ stars: 2, completions: 1 });

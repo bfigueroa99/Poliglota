@@ -3663,3 +3663,370 @@ h1[tabindex='-1']:focus,
 h2[tabindex='-1']:focus {
   outline: none;
 }
+
+/* ── Misiones del día, XP doble y desafío del mes ──────────────────────────── */
+
+.quests {
+  margin-top: 20px;
+}
+
+.quests-head,
+.week-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.quests-head h2,
+.week-head h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.quest-list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.quest {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.quest-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: var(--text-lg);
+}
+
+.quest.done .quest-icon {
+  background: var(--good-soft);
+  color: var(--good-text);
+  font-weight: 800;
+}
+
+.quest-title {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.quest.done .quest-title {
+  color: var(--good-text);
+}
+
+.quest.done .progress-fill {
+  background: var(--good);
+}
+
+.quest-count {
+  flex: none;
+  min-width: 4.5em;
+  text-align: right;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.monthly {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.monthly-title {
+  font-weight: 700;
+}
+
+.pill.boost {
+  background: color-mix(in srgb, var(--gold) 22%, var(--surface));
+  color: var(--gold-text);
+}
+
+.chip-boost {
+  border-color: var(--gold);
+  color: var(--gold-text);
+}
+
+.banner.quest-done {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.banner.boost {
+  background: color-mix(in srgb, var(--gold) 22%, var(--surface));
+  color: var(--gold-text);
+}
+
+/* ── Modo legendario ───────────────────────────────────────────────────────── */
+
+.legend-mark {
+  margin: 4px 0 0;
+  font-size: var(--text-3xl);
+}
+
+.legendary-rules ul {
+  padding-left: 1.2em;
+}
+
+.node.done.legendary {
+  --ledge: color-mix(in srgb, var(--accent-fill) 55%, black);
+  background: var(--accent-fill);
+  border-color: color-mix(in srgb, var(--accent-fill) 70%, black);
+  color: var(--accent-ink);
+}
+
+.path-item {
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: var(--surface);
+  color: var(--accent-text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+/* El enlace mide ~26 px de alto: el área táctil llega a 44. */
+.legend-link::after {
+  content: '';
+  position: absolute;
+  inset: -9px -4px;
+}
+
+.legend-link:hover,
+.legend-link.won {
+  background: var(--accent-soft);
+}
+
+@media (max-width: 560px) {
+  .legend-text {
+    display: none;
+  }
+}
+
+/* ── Guía del mundo ────────────────────────────────────────────────────────── */
+
+.guide-link {
+  position: relative;
+  display: inline-block;
+  margin: 8px 16px 0 0;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  color: var(--accent-text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.guide-link::after {
+  content: '';
+  position: absolute;
+  inset: -9px -4px;
+}
+
+.guide-level {
+  margin-top: 28px;
+}
+
+.guide-level h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Historial en el perfil ────────────────────────────────────────────────── */
+
+.history-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.week-chart {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  align-items: end;
+}
+
+.week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.week-xp {
+  min-height: 1.2em;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.week-bar {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 34px;
+  height: 110px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.week-bar span {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  background: color-mix(in srgb, var(--accent-fill) 70%, var(--surface));
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.week-day.met .week-bar span {
+  background: var(--gold);
+}
+
+.week-label {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.week-day.today .week-label {
+  color: var(--text);
+  font-weight: 800;
+}
+
+.calendar-nav {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.calendar {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: separate;
+  border-spacing: 4px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar caption {
+  text-align: left;
+  font-weight: 700;
+  padding: 0 4px 4px;
+}
+
+.calendar th {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.calendar abbr {
+  text-decoration: none;
+}
+
+.calendar td {
+  height: 34px;
+  border-radius: 50%;
+  font-size: var(--text-sm);
+}
+
+.cal-played {
+  background: color-mix(in srgb, var(--fire) 22%, var(--surface));
+  color: var(--fire-text);
+  font-weight: 800;
+}
+
+.cal-frozen {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.cal-missed {
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.cal-future,
+.cal-none {
+  color: var(--muted);
+}
+
+.cal-today {
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
+.calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 8px 0 0;
+}
+
+.calendar-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.badge-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.month-badge {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--border));
+  font-weight: 700;
+}
+
+.month-badge::first-letter {
+  text-transform: uppercase;
+}

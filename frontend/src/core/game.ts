@@ -1,6 +1,23 @@
 // Las reglas del juego, sin React ni almacenamiento: XP, niveles del jugador, estrellas, rachas, desbloqueos
 // y logros. Todo es puro (recibe el progreso y devuelve uno nuevo) para poder probarlo sin navegador.
 
+import { addFrozenDays, addToHistory, gapDays, mergeFrozenDays, mergeHistory } from './history';
+import {
+  advanceQuests,
+  BOOST_SESSIONS,
+  boostsLeft,
+  mergeMonthly,
+  mergeQuests,
+  MONTHLY_TARGET,
+  monthOf,
+  NO_ACTIVITY,
+  QUEST_XP,
+  questsFor,
+  type Activity,
+  type MonthRecord,
+  type Quest,
+  type QuestState,
+} from './quests';
 import { addDays, markLearned, markMissed, mergeReview, scheduleReview, type ReviewItem } from './review';
 import type { TrackLike } from './types';
 
@@ -11,6 +28,8 @@ export interface LevelRecord {
   lastAt: string;
   /** Se dio por sabido con la prueba para saltar mundos, sin jugarlo. */
   skipped?: boolean;
+  /** Se superó en modo legendario: sin lección, sin ayudas, sin errores y dentro del par. */
+  legendary?: boolean;
 }
 
 export interface Progress {
@@ -33,6 +52,16 @@ export interface Progress {
   onboarded?: boolean;
   /** El último día (`AAAA-MM-DD`) en que se terminó el reto del día: así se sabe si hoy ya se hizo. */
   challengeDay?: string;
+  /** Las misiones del día (ver quests.ts). */
+  quests?: QuestState;
+  /** El desafío de cada mes. Clave: `AAAA-MM`. */
+  monthly?: Record<string, MonthRecord>;
+  /** Partidas que quedan con XP doble, por cumplir las tres misiones de un día. */
+  boosts?: number;
+  /** XP de cada día del último año. Clave: `AAAA-MM-DD`. Un día con entrada es un día jugado. */
+  history?: Record<string, number>;
+  /** Días del último año que cubrió un protector de racha, `AAAA-MM-DD`. */
+  frozenDays?: string[];
 }
 
 export const MAX_FREEZES = 2;
@@ -165,6 +194,8 @@ export interface LevelOutcome {
   learned?: string[];
   /** Ejercicios acertados al primer intento (para las estadísticas). */
   firstTry?: number;
+  /** Segundos jugando, con tope (quests.ts, sessionSeconds): para la misión de tiempo. */
+  seconds?: number;
 }
 
 /** 3 estrellas sin errores; cada error o reto sobre el par quita una, hasta un mínimo de 1. */
@@ -255,6 +286,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'racha-3', icon: '🔥', title: 'En llamas', description: 'Juega tres días seguidos.', check: (p) => p.streak.best >= 3 },
   { id: 'racha-7', icon: '📅', title: 'Una semana', description: 'Juega siete días seguidos.', check: (p) => p.streak.best >= 7 },
   { id: 'racha-30', icon: '🗓️', title: 'Hábito', description: 'Juega treinta días seguidos.', check: (p) => p.streak.best >= 30 },
+  { id: 'racha-100', icon: '🏆', title: 'Cien días', description: 'Juega cien días seguidos.', check: (p) => p.streak.best >= 100 },
+  { id: 'racha-365', icon: '🎖️', title: 'Un año', description: 'Juega 365 días seguidos.', check: (p) => p.streak.best >= 365 },
   { id: 'jefe', icon: '👑', title: 'Cazajefes', description: 'Vence a tu primer jefe.', check: (p) => p.stats.bosses >= 1 },
   { id: 'mundo', icon: '🗺️', title: 'Explorador', description: 'Juega todos los niveles de un mundo.', check: anyWorldDone },
   { id: 'cien', icon: '💯', title: 'Cien aciertos', description: 'Acierta cien ejercicios a la primera.', check: (p) => p.stats.correct >= 100 },
@@ -262,13 +295,22 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'xp-5000', icon: '🚀', title: 'Cinco mil XP', description: 'Gana 5000 XP.', check: (p) => p.xp >= 5000 },
   { id: 'vim', icon: '⌨️', title: 'Maestro de Vim', description: 'Juega cada nivel de la pista de Vim.', check: (p, t) => trackDone(p, t, 'vim') },
   { id: 'rust', icon: '🦀', title: 'Rustáceo', description: 'Juega cada nivel de la pista de Rust.', check: (p, t) => trackDone(p, t, 'rust') },
+  { id: 'mision', icon: '🎯', title: 'Misión cumplida', description: 'Cumple una misión del día.', check: (p) => Object.values(p.monthly ?? {}).some((m) => m.quests > 0) },
+  { id: 'dia-redondo', icon: '🎁', title: 'Día redondo', description: 'Cumple las tres misiones de un día.', check: (p) => !!p.quests && p.quests.list.length > 0 && p.quests.done.length >= p.quests.list.length },
+  { id: 'insignia', icon: '🏅', title: 'Constancia', description: `Cumple ${MONTHLY_TARGET} misiones en un mes y gana su insignia.`, check: (p) => Object.values(p.monthly ?? {}).some((m) => !!m.badge) },
+  { id: 'leyenda', icon: '💎', title: 'Leyenda', description: 'Supera un nivel en modo legendario.', check: (p) => Object.values(p.levels).some((l) => l.legendary) },
 ];
 
 // ── Aplicar el resultado de una partida ───────────────────────────────────────
 
 export interface AppliedResult {
   progress: Progress;
+  /** La XP de la sesión (doble si la XP doble estaba activa), sin los premios de las misiones. */
   xp: number;
+  /** La XP de las misiones que se cumplieron con esta sesión. */
+  questXp: number;
+  /** La XP de la sesión salió doble. */
+  boosted: boolean;
   stars: number;
   improved: boolean;
   leveledUp: boolean;
@@ -280,46 +322,89 @@ export interface AppliedResult {
   earnedFreeze: boolean;
   dailyGoalReached: boolean;
   newAchievements: Achievement[];
+  /** Las misiones del día que se cumplieron con esta sesión. */
+  questsCompleted: Quest[];
+  /** Con esta sesión se cumplieron las tres misiones: empieza la XP doble. */
+  boostEarned: boolean;
+  /** El mes (`AAAA-MM`) cuya insignia se ganó con esta sesión. */
+  monthlyBadge: string | null;
 }
 
-/** Lo común a cerrar cualquier sesión: XP del día, racha (si la sesión cuenta), logros y el resultado. */
+/**
+ * Lo común a cerrar cualquier sesión: XP doble, misiones del día y desafío del mes, XP del día e historial, racha
+ * (si la sesión cuenta), logros y el resultado.
+ */
 function finish(
   prev: Progress,
   next: Progress,
-  xp: number,
+  baseXp: number,
   countsForStreak: boolean,
   tracks: TrackLike[],
   now: Date,
   extra: { stars: number; improved: boolean },
+  activity: Omit<Activity, 'xp'> = NO_ACTIVITY,
 ): AppliedResult {
   const today = dayOf(now);
   const iso = now.toISOString();
+  // La XP doble se gasta en una partida que da XP: repetir lo de hoy (0 XP) no la consume.
+  const boosted = baseXp > 0 && boostsLeft(prev) > 0;
+  const xp = boosted ? baseXp * 2 : baseXp;
+
   let streak = prev.streak;
   let freezes = prev.freezes ?? 0;
   let streakExtended = false;
   let usedFreezes = 0;
+  let frozenDays = prev.frozenDays;
   if (countsForStreak) {
     const adv = advanceStreak(prev, today);
     streak = adv.streak;
     freezes = adv.freezes;
     streakExtended = adv.extended;
     usedFreezes = adv.usedFreezes;
+    if (usedFreezes > 0 && prev.streak.lastDay) frozenDays = addFrozenDays(prev.frozenDays, gapDays(prev.streak.lastDay, today), today);
   }
+
+  // Las misiones cuentan lo que se hizo en la sesión, no sus propios premios.
+  const { state: quests, completed } = advanceQuests(questsFor(prev, today), { ...activity, xp });
+  const questXp = completed.length * QUEST_XP;
+  const boostEarned = completed.length > 0 && quests.done.length === quests.list.length;
+  const month = monthOf(today);
+  let monthly = prev.monthly;
+  let monthlyBadge: string | null = null;
+  if (completed.length > 0) {
+    const before = prev.monthly?.[month] ?? { quests: 0 };
+    const record: MonthRecord = { ...before, quests: before.quests + completed.length };
+    if (!before.badge && record.quests >= MONTHLY_TARGET) {
+      record.badge = iso;
+      monthlyBadge = month;
+    }
+    monthly = { ...prev.monthly, [month]: record };
+  }
+
+  const gained = xp + questXp;
   const dailyBefore = prev.daily.day === today ? prev.daily.xp : 0;
-  const daily = { day: today, xp: dailyBefore + xp };
+  const daily = { day: today, xp: dailyBefore + gained };
   const progress: Progress = {
     ...next,
-    xp: prev.xp + xp,
+    xp: prev.xp + gained,
     streak,
     freezes,
     daily,
     achievements: { ...prev.achievements },
+    quests,
   };
+  if (monthly) progress.monthly = monthly;
+  if (frozenDays) progress.frozenDays = frozenDays;
+  const boosts = boostsLeft(prev) - (boosted ? 1 : 0) + (boostEarned ? BOOST_SESSIONS : 0);
+  if (boosts > 0 || prev.boosts !== undefined) progress.boosts = boosts;
+  if (gained > 0 || streakExtended) progress.history = addToHistory(prev.history, today, gained);
   const newAchievements = ACHIEVEMENTS.filter((a) => !(a.id in prev.achievements) && a.check(progress, tracks));
   for (const a of newAchievements) progress.achievements[a.id] = iso;
   return {
     progress,
     xp,
+    questXp,
+    boosted,
     stars: extra.stars,
     improved: extra.improved,
     leveledUp: playerLevel(progress.xp).level > playerLevel(prev.xp).level,
@@ -329,6 +414,21 @@ function finish(
     earnedFreeze: freezes > (prev.freezes ?? 0) - usedFreezes,
     dailyGoalReached: dailyBefore < prev.dailyGoal && daily.xp >= prev.dailyGoal,
     newAchievements,
+    questsCompleted: completed,
+    boostEarned,
+    monthlyBadge,
+  };
+}
+
+/** Lo que aporta un nivel terminado a las misiones: cuenta como nivel solo si dio XP (lo nuevo o lo mejorado). */
+function levelActivity(o: LevelOutcome, stars: number, xp: number): Omit<Activity, 'xp'> {
+  return {
+    levels: xp > 0 ? 1 : 0,
+    perfect: xp > 0 && stars === 3 ? 1 : 0,
+    combo: o.maxCombo,
+    right: o.firstTry ?? o.exercises,
+    seconds: o.seconds ?? 0,
+    practice: 0,
   };
 }
 
@@ -349,17 +449,17 @@ export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: TrackLike[
   for (const k of o.missed ?? []) review = markMissed(review, k, today);
   for (const k of o.learned ?? []) review = markLearned(review, k, today);
 
+  const played = before && !before.skipped ? before : undefined;
+  const record: LevelRecord = {
+    stars: Math.max(stars, played ? played.stars : 0),
+    completions: (played ? played.completions : 0) + 1,
+    firstAt: played ? played.firstAt : iso,
+    lastAt: iso,
+  };
+  if (played?.legendary) record.legendary = true;
   const next: Progress = {
     ...prev,
-    levels: {
-      ...prev.levels,
-      [key]: {
-        stars: Math.max(stars, before && !before.skipped ? before.stars : 0),
-        completions: (before && !before.skipped ? before.completions : 0) + 1,
-        firstAt: before && !before.skipped ? before.firstAt : iso,
-        lastAt: iso,
-      },
-    },
+    levels: { ...prev.levels, [key]: record },
     stats: {
       perfectLevels: prev.stats.perfectLevels + (stars === 3 && (!before || before.skipped || before.stars < 3) ? 1 : 0),
       underPar: prev.stats.underPar + o.underPar,
@@ -369,7 +469,49 @@ export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: TrackLike[
     lastTrack: o.trackId,
     review,
   };
-  return finish(prev, next, xp, improved, tracks, now, { stars, improved });
+  return finish(prev, next, xp, improved, tracks, now, { stars, improved }, levelActivity(o, stars, xp));
+}
+
+// ── Modo legendario ───────────────────────────────────────────────────────────
+
+/** Vidas del modo legendario: ningún error. */
+export const LEGENDARY_HEARTS = 1;
+/** XP extra la primera vez que un nivel se supera en modo legendario. */
+export const LEGENDARY_BONUS = 20;
+
+/** El modo legendario se abre con las 3 estrellas de un nivel jugado (no saltado con la prueba). */
+export function canGoLegendary(p: Progress, trackId: string, levelId: string): boolean {
+  const rec = p.levels[levelKey(trackId, levelId)];
+  return rec !== undefined && !rec.skipped && rec.stars === 3;
+}
+
+/**
+ * Cierra una partida legendaria: se supera sin errores y sin pasarse del par en Vim ni quedar bajo la meta en
+ * mecanografía (lo que en un nivel normal costaría una estrella). La primera vez da la XP de un nivel nuevo más
+ * LEGENDARY_BONUS y sostiene la racha; después, como repetir un nivel. Sin superarla, no cambia nada.
+ */
+export function applyLegendary(prev: Progress, o: LevelOutcome, tracks: TrackLike[], now: Date): AppliedResult & { passed: boolean } {
+  const key = levelKey(o.trackId, o.levelId);
+  const before = prev.levels[key];
+  const passed = o.mistakes === 0 && o.overPar === 0 && canGoLegendary(prev, o.trackId, o.levelId);
+  if (!passed || !before) return { ...finish(prev, prev, 0, false, tracks, now, { stars: 0, improved: false }), passed: false };
+  const today = dayOf(now);
+  const first = !before.legendary;
+  const xp = first ? xpFor(o, 3, undefined) + LEGENDARY_BONUS : xpFor(o, 3, before, today);
+  let review = prev.review ?? {};
+  for (const k of o.learned ?? []) review = markLearned(review, k, today);
+  const next: Progress = {
+    ...prev,
+    levels: { ...prev.levels, [key]: { ...before, completions: before.completions + 1, lastAt: now.toISOString(), legendary: true } },
+    stats: {
+      ...prev.stats,
+      underPar: prev.stats.underPar + o.underPar,
+      correct: prev.stats.correct + (o.firstTry ?? o.exercises),
+    },
+    lastTrack: o.trackId,
+    review,
+  };
+  return { ...finish(prev, next, xp, first, tracks, now, { stars: 3, improved: first }, levelActivity(o, 3, xp)), passed: true };
 }
 
 /** XP por ejercicio acertado en un repaso o en una práctica libre. Nunca se reduce: repasar siempre vale. */
@@ -389,6 +531,7 @@ export function applySession(
   tracks: TrackLike[],
   now: Date,
   emptiedQueue = false,
+  extra: { combo?: number; seconds?: number } = {},
 ): AppliedResult {
   const today = dayOf(now);
   let review = prev.review ?? {};
@@ -404,7 +547,8 @@ export function applySession(
     lastTrack: results[0]?.trackId ?? prev.lastTrack,
   };
   const counts = results.length >= SESSION_MIN_FOR_STREAK || (kind === 'review' && emptiedQueue && results.length > 0);
-  return finish(prev, next, xp, counts, tracks, now, { stars: 0, improved: false });
+  const activity = { ...NO_ACTIVITY, combo: extra.combo ?? 0, right, practice: right, seconds: extra.seconds ?? 0 };
+  return finish(prev, next, xp, counts, tracks, now, { stars: 0, improved: false }, activity);
 }
 
 /** XP por cada parte del reto del día que salió bien: lo de un ejercicio de repaso (ver `applyDaily`). */
@@ -427,7 +571,13 @@ export interface DailyPartResult {
  * pistas. Lo que salió mal entra al repaso para mañana; lo que salió bien no mueve el repaso (es una práctica, no un
  * repaso). No cambia la pista para seguir: la del reto la eligió el día, no el jugador.
  */
-export function applyDaily(prev: Progress, parts: DailyPartResult[], tracks: TrackLike[], now: Date): AppliedResult {
+export function applyDaily(
+  prev: Progress,
+  parts: DailyPartResult[],
+  tracks: TrackLike[],
+  now: Date,
+  extra: { combo?: number; seconds?: number } = {},
+): AppliedResult {
   const today = dayOf(now);
   if (parts.length === 0 || prev.challengeDay === today) return finish(prev, prev, 0, false, tracks, now, { stars: 0, improved: false });
   let review = prev.review ?? {};
@@ -443,7 +593,9 @@ export function applyDaily(prev: Progress, parts: DailyPartResult[], tracks: Tra
     },
     challengeDay: today,
   };
-  return finish(prev, next, right * DAILY_XP, true, tracks, now, { stars: 0, improved: false });
+  // Para las misiones del día cuenta como una práctica: sus aciertos, su tiempo y su mejor seguidilla.
+  const activity = { ...NO_ACTIVITY, combo: extra.combo ?? 0, right, practice: right, seconds: extra.seconds ?? 0 };
+  return finish(prev, next, right * DAILY_XP, true, tracks, now, { stars: 0, improved: false }, activity);
 }
 
 /**
@@ -462,6 +614,7 @@ export function applyPlacement(
   tracks: TrackLike[],
   now: Date,
   missedKeys: string[] = [],
+  seconds = 0,
 ): AppliedResult & { passed: boolean } {
   const passed = mistakes <= PLACEMENT_MAX_MISTAKES;
   if (!passed) return { ...finish(prev, prev, 0, false, tracks, now, { stars: 0, improved: false }), passed };
@@ -478,7 +631,7 @@ export function applyPlacement(
   const missed = new Set(missedKeys);
   for (const k of bossKeys) review = missed.has(k) ? markMissed(review, k, today) : markLearned(review, k, today);
   const next: Progress = { ...prev, levels, review, lastTrack: track.id };
-  return { ...finish(prev, next, 0, true, tracks, now, { stars: 1, improved: true }), passed };
+  return { ...finish(prev, next, 0, true, tracks, now, { stars: 1, improved: true }, { ...NO_ACTIVITY, seconds }), passed };
 }
 
 export { addDays };
@@ -506,6 +659,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     };
     // Si en un dispositivo se jugó de verdad, ya no está "saltado".
     if (ra.skipped && rb.skipped) merged.skipped = true;
+    if (ra.legendary || rb.legendary) merged.legendary = true;
     levels[key] = merged;
   }
   const achievements: Record<string, string> = { ...b.achievements };
@@ -550,5 +704,12 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.onboarded || b.onboarded ? { onboarded: true } : {}),
     // Del reto del día, el día más reciente: si se hizo hoy en cualquiera de los dos, hoy ya está hecho.
     ...(a.challengeDay || b.challengeDay ? { challengeDay: (a.challengeDay ?? '') > (b.challengeDay ?? '') ? a.challengeDay : b.challengeDay } : {}),
+    ...(a.quests || b.quests ? { quests: mergeQuests(a.quests, b.quests) } : {}),
+    ...(a.monthly || b.monthly ? { monthly: mergeMonthly(a.monthly, b.monthly) } : {}),
+    // Las partidas con XP doble: las del que tiene más. Si una se gastó sin conexión, puede volver una vez; es
+    // mejor eso que perder un premio ganado en el otro dispositivo.
+    ...(a.boosts !== undefined || b.boosts !== undefined ? { boosts: Math.max(a.boosts ?? 0, b.boosts ?? 0) } : {}),
+    ...(a.history || b.history ? { history: mergeHistory(a.history, b.history) } : {}),
+    ...(a.frozenDays || b.frozenDays ? { frozenDays: mergeFrozenDays(a.frozenDays, b.frozenDays) } : {}),
   };
 }

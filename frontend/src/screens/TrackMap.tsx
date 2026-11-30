@@ -1,7 +1,8 @@
-// El mapa de una pista: sus mundos y, en cada uno, el camino de niveles con su estado y sus estrellas.
+// El mapa de una pista: sus mundos y, en cada uno, la guía y el camino de niveles con su estado y sus estrellas.
+// Un nivel con 3 estrellas abre su modo legendario; uno superado así se ve distinto.
 
 import { useEffect, type CSSProperties } from 'react';
-import { allLevels, isCompleted, isUnlocked, levelKey, nextLevel, PLACEMENT_MAX_MISTAKES, trackStats } from '../core/game';
+import { allLevels, canGoLegendary, isCompleted, isUnlocked, levelKey, nextLevel, PLACEMENT_MAX_MISTAKES, trackStats } from '../core/game';
 import { Inline } from '../ui/Markdown';
 import { plural } from '../ui/plural';
 import { hrefFor, useGame, useTrack } from '../state';
@@ -52,6 +53,9 @@ export function TrackMap({ trackId }: { trackId: string }) {
               <span className="world-num">Mundo {wi + 1}</span>
               <h2>{world.title} {worldDone && <span className="world-done" title="Mundo terminado"><span aria-hidden="true">✓</span><span className="sr-only"> (terminado)</span></span>}</h2>
               <p className="muted"><Inline text={world.description} /></p>
+              <a className="guide-link" href={hrefFor({ name: 'guide', trackId: track.id, worldIndex: wi })}>
+                Guía de «{world.title}»: todas sus lecciones
+              </a>
               {!worldDone && (
                 <a className="placement-link" href={hrefFor({ name: 'placement', trackId: track.id, worldIndex: wi })}>
                   {/* Aprobar da por sabido este mundo y los anteriores (applyPlacement); la regla se dice antes de empezar. */}
@@ -68,13 +72,14 @@ export function TrackMap({ trackId }: { trackId: string }) {
                 const rec = progress.levels[levelKey(track.id, level.id)];
                 // Un zigzag suave: cada nodo se corre a un lado según su posición en la pista.
                 const offset = Math.round(Math.sin(i * 1.1) * 28);
-                const state = done ? 'done' : isCurrent ? 'current' : open ? 'open' : 'locked';
-                const stateText = done ? 'terminado' : isCurrent ? 'siguiente' : open ? 'abierto' : 'bloqueado';
+                const legend = rec?.legendary === true;
+                const state = done ? (legend ? 'done legendary' : 'done') : isCurrent ? 'current' : open ? 'open' : 'locked';
+                const stateText = done ? (legend ? 'legendario' : 'terminado') : isCurrent ? 'siguiente' : open ? 'abierto' : 'bloqueado';
                 const previous = i > 0 ? allLevelsList[i - 1] : undefined;
                 const body = (
                   <>
                     <span className={`node ${state} ${level.boss ? 'boss' : ''}`} aria-hidden>
-                      {level.boss ? '♛' : done ? '✓' : open ? i + 1 : '🔒'}
+                      {level.boss ? '♛' : legend ? '◆' : done ? '✓' : open ? i + 1 : '🔒'}
                     </span>
                     <span className="node-label">
                       <span className="node-title">{level.title}<span className="sr-only"> ({stateText})</span></span>
@@ -93,6 +98,17 @@ export function TrackMap({ trackId }: { trackId: string }) {
                       <span className="path-link locked" aria-disabled title={previous ? `Termina «${previous.title}» para abrirlo` : undefined}>
                         {body}
                       </span>
+                    )}
+                    {canGoLegendary(progress, track.id, level.id) && (
+                      <a
+                        className={`legend-link ${legend ? 'won' : ''}`}
+                        href={hrefFor({ name: 'legendary', trackId: track.id, levelId: level.id })}
+                        aria-label={`Modo legendario de «${level.title}»${legend ? ' (superado)' : ''}`}
+                        title={legend ? 'Superado en modo legendario: juégalo otra vez' : 'Sin lección, sin ayudas y sin errores'}
+                      >
+                        <span aria-hidden="true">◆</span>
+                        <span className="legend-text" aria-hidden="true">{legend ? 'Legendario' : 'Modo legendario'}</span>
+                      </a>
                     )}
                   </li>
                 );

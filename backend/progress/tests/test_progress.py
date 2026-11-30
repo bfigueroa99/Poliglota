@@ -113,8 +113,19 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
             freezes=2,
             onboarded=True,
             challengeDay="2026-11-29",
+            quests={
+                "day": "2026-11-29",
+                "list": [{"metric": "xp", "target": 60}, {"metric": "combo", "target": 8}, {"metric": "time", "target": 300}],
+                "counts": {"xp": 75, "combo": 4, "time": 120, "levels": 1},
+                "done": ["xp"],
+            },
+            monthly={"2026-10": {"quests": 31, "badge": "2026-10-20T18:00:00.000Z"}, "2026-11": {"quests": 4}},
+            boosts=3,
+            history={"2026-11-28": 60, "2026-11-29": 40},
+            frozenDays=["2026-11-20"],
         )
         progress["levels"]["vim/modos"]["skipped"] = True
+        progress["levels"]["rust/hola-mundo"]["legendary"] = True
         response = self.api.put(URL, {"progress": progress})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.api.get(URL).json()["progress"], progress)
@@ -153,6 +164,44 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
         progress = sample_progress()
         progress["levels"]["vim/modos"]["skipped"] = "sí"
         self.assertIn("«levels.vim/modos.skipped» tiene que ser true o false.", self.api.put(URL, {"progress": progress}).json()["errors"])
+        progress = sample_progress()
+        progress["levels"]["vim/modos"]["legendary"] = 1
+        self.assertIn("«levels.vim/modos.legendary» tiene que ser true o false.", self.api.put(URL, {"progress": progress}).json()["errors"])
+        self.assertFalse(Progress.objects.exists())
+
+    def test_bad_quests_months_and_history(self):
+        quests = {"day": "2026-11-29", "list": [{"metric": "xp", "target": 60}], "counts": {"xp": 10}, "done": []}
+        cases = [
+            ({"quests": {**quests, "day": "ayer"}}, "«quests.day» tiene que ser una fecha AAAA-MM-DD."),
+            ({"quests": {**quests, "list": [{"metric": "gemas", "target": 5}]}}, "«quests.list.0.metric» tiene que ser una de:"),
+            ({"quests": {**quests, "list": [{"metric": "xp", "target": 0}]}}, "«quests.list.0.target» tiene que ser un entero entre 1"),
+            ({"quests": {**quests, "list": [{"metric": "xp", "target": 5}] * 4}}, "«quests.list» tiene que ser una lista de hasta 3 misiones."),
+            ({"quests": {**quests, "counts": {"gemas": 5}}}, "Campo desconocido: «quests.counts.gemas»."),
+            ({"quests": {**quests, "counts": {"xp": -1}}}, "«quests.counts.xp» tiene que ser un entero entre 0"),
+            ({"quests": {**quests, "done": ["xp", "nada"]}}, "«quests.done.1» tiene que ser una de:"),
+            ({"quests": {"day": "2026-11-29", "list": []}}, "Falta el campo «quests.counts»."),
+            ({"monthly": {"2026-13": {"quests": 1}}}, "La clave «2026-13» de «monthly» tiene que ser un mes AAAA-MM."),
+            ({"monthly": {"2026-11": {"quests": 94}}}, "«monthly.2026-11.quests» tiene que ser un entero entre 0 y 93."),
+            ({"monthly": {"2026-11": {"quests": 3, "badge": True}}}, "«monthly.2026-11.badge» tiene que ser texto."),
+            ({"monthly": {"2026-11": {"quests": 3, "gemas": 5}}}, "Campo desconocido: «monthly.2026-11.gemas»."),
+            ({"boosts": 31}, "«boosts» tiene que ser un entero entre 0 y 30."),
+            ({"boosts": "3"}, "«boosts» tiene que ser un entero entre 0 y 30."),
+            ({"history": {"2026-02-30": 10}}, "«history.2026-02-30» tiene que ser una fecha AAAA-MM-DD."),
+            ({"history": {"2026-11-29": -5}}, "«history.2026-11-29» tiene que ser un entero entre 0"),
+            ({"frozenDays": "2026-11-20"}, "«frozenDays» tiene que ser una lista de fechas."),
+            ({"frozenDays": ["2026-11-31"]}, "«frozenDays.0» tiene que ser una fecha AAAA-MM-DD."),
+        ]
+        for changes, expected in cases:
+            with self.subTest(expected=expected):
+                cache.clear()
+                response = self.api.put(URL, {"progress": sample_progress(**changes)})
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(expected, " | ".join(response.json()["errors"]))
+        cache.clear()
+        # Más de un año de días: el navegador guarda solo el último (src/core/history.ts).
+        too_long = {f"20{y:02d}-01-{d:02d}": 1 for y in range(10, 25) for d in range(1, 29)}
+        response = self.api.put(URL, {"progress": sample_progress(history=too_long)})
+        self.assertIn("«history» tiene 420 días y el máximo es 400.", response.json()["errors"])
         self.assertFalse(Progress.objects.exists())
 
     def test_null_last_values_are_valid(self):

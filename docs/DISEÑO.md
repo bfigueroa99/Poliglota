@@ -103,6 +103,14 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Dónde*: por dispositivo, en su propia clave de `localStorage` y fuera del progreso, porque depende del teclado
     de cada uno y así no toca el contrato con el backend. Cada vez que se vuelve a escribir una tecla, lo guardado de
     esa tecla pesa 0,9 (lo viejo pesa menos) y ninguna guarda más de 200 muestras.
+- **Mecánicas de hábito de Duolingo, sin lo que presiona** (recon y paridad en `docs/replica/`, con las skills
+  `replica-*` de skillsf99): tres **misiones del día** (siempre una de XP; la semilla es el día, así que todos los
+  dispositivos ven las mismas), un **desafío del mes** (30 misiones dan la insignia del mes), un **modo legendario**
+  por nivel (se abre con 3 estrellas: sin lección ni ayudas, una vida y dentro del par), la **guía** de cada mundo, y
+  en el perfil la XP de la semana y el **calendario de la racha** con los días que cubrió un protector. Cumplir las
+  tres misiones da **XP doble en las 3 partidas siguientes**, contadas en partidas y no en minutos: un premio con reloj
+  empieza en el acto y empuja a apurarse (una queja documentada sobre el original). Las misiones cuentan solo niveles
+  que dieron XP, para que repetir lo de hoy no las cumpla.
 - **Accesible**: el editor Vim y la mecanografía anuncian lo que pasa a un lector de pantalla; nada se comunica
   solo con color; todo se puede jugar con teclado (revisión con WCAG 2.2).
 - **Pruebas de pantallas con Testing Library, no instantáneas**: cada pantalla se juega en jsdom como la juega
@@ -113,6 +121,10 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   rechazadas, tope de XP por envío, cabeceras de seguridad en nginx; para internet, ver `backend/README.md`.
 
 ## Lo que queda abierto
+
+- Las **ligas** del original (divisiones semanales con ascensos y descensos): están en las no-metas, así que no se
+  hicieron. Si se quieren, el ranking semanal ya suma la XP por semana y es la base. Tampoco hay amigos, meta ni
+  reparación de racha, ni desafíos contra reloj (`docs/replica/parity.md`).
 
 - Ejercicios que ejecuten código de verdad (la zona de código de la Práctica ya corre JavaScript en un Web Worker): Python con Pyodide; SQL con sql.js.
 - Ejercicios de arreglar el error escribiendo la línea corregida, no solo encontrándola.

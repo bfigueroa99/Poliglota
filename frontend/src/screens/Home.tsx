@@ -6,6 +6,7 @@ import { hrefFor, useGame } from '../state';
 import { Bolt, Flame, ProgressBar, Ring, TrackBadge } from '../ui/common';
 import { plural } from '../ui/plural';
 import { DailyCard } from './DailyCard';
+import { QuestsCard } from '../ui/Quests';
 
 export function Home() {
   const { progress, tracks } = useGame();
@@ -74,8 +75,9 @@ export function Home() {
         )}
       </section>
 
-      {/* El reto del día no va en la bienvenida: el primer paso de alguien nuevo es elegir pista. */}
+      {/* El reto del día y las misiones no van en la bienvenida: el primer paso de alguien nuevo es elegir pista. */}
       {!welcome && <DailyCard />}
+      {!welcome && <QuestsCard />}
       {welcome ? <Welcome /> : <TrackGrid />}
       {tracks.length > 0 && tracks.every((t) => t.worlds.every((w) => w.levels.every((l) => isCompleted(progress, t.id, l.id)))) && (
         <p className="banner goal">Terminaste todas las pistas. Eres oficialmente políglota. 🌍</p>

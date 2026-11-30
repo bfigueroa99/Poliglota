@@ -1,6 +1,7 @@
 """Revisa que un progreso tenga exactamente la forma de `Progress` en `src/core/game.ts` (version 1), con sus campos
 opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), `onboarded`, el día del último reto del
-día terminado (`challengeDay`) y `skipped` en cada nivel.
+día terminado (`challengeDay`), las misiones del día (`quests`), el desafío de cada mes (`monthly`), las partidas con XP
+doble (`boosts`), el historial (`history` y `frozenDays`), y `skipped` y `legendary` en cada nivel.
 
 Es estricta a propósito: lo que se guarda aquí vuelve a todos los dispositivos del jugador, así que un campo de más o
 un tipo cambiado se rechaza con un mensaje que diga dónde, en vez de propagarse.
@@ -18,11 +19,27 @@ LEVEL_KEY = re.compile(rf"{KEBAB}/{KEBAB}")
 # Un ejercicio en la cola de repaso: pista/nivel/hash, con 8 dígitos hex en minúscula que identifican el ejercicio.
 REVIEW_KEY = re.compile(rf"{KEBAB}/{KEBAB}/[0-9a-f]{{8}}")
 DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+MONTH = re.compile(r"[0-9]{4}-(?:0[1-9]|1[0-2])")
+# Las misiones (src/core/quests.ts): tres al día, de estas métricas.
+QUEST_METRICS = ("xp", "levels", "perfect", "combo", "right", "time", "practice")
+MAX_QUESTS = 3
+MAX_QUEST_COUNT = 1_000_000
+# Un año de historial (HISTORY_DAYS en src/core/history.ts) más un margen por las zonas horarias y la fusión.
+MAX_HISTORY = 400
+# Un mes tiene a lo más 31 días de tres misiones.
+MAX_MONTH_QUESTS = 93
+MAX_MONTHS = 600
+# Partidas con XP doble guardadas: 3 por cada día con las tres misiones (BOOST_SESSIONS en src/core/quests.ts).
+MAX_BOOSTS = 30
 
 TOP_LEVEL = ("version", "xp", "levels", "streak", "daily", "dailyGoal", "achievements", "stats", "lastTrack")
-TOP_LEVEL_OPTIONAL = ("review", "freezes", "onboarded", "challengeDay")
+TOP_LEVEL_OPTIONAL = ("review", "freezes", "onboarded", "challengeDay", "quests", "monthly", "boosts", "history", "frozenDays")
 LEVEL_RECORD = ("stars", "completions", "firstAt", "lastAt")
-LEVEL_RECORD_OPTIONAL = ("skipped",)
+LEVEL_RECORD_OPTIONAL = ("skipped", "legendary")
+QUESTS = ("day", "list", "counts", "done")
+QUEST = ("metric", "target")
+MONTH_RECORD = ("quests",)
+MONTH_RECORD_OPTIONAL = ("badge",)
 REVIEW_ITEM = ("box", "due", "misses")
 STREAK = ("count", "best", "lastDay")
 DAILY = ("day", "xp")
@@ -112,8 +129,9 @@ def validate_progress(progress) -> list[str]:
                     c.integer(record["completions"], f"{path}.completions", 1)
                     c.text(record["firstAt"], f"{path}.firstAt")
                     c.text(record["lastAt"], f"{path}.lastAt")
-                    if "skipped" in record:
-                        c.boolean(record["skipped"], f"{path}.skipped")
+                    for flag in LEVEL_RECORD_OPTIONAL:
+                        if flag in record:
+                            c.boolean(record[flag], f"{path}.{flag}")
     if "streak" in p and c.obj(p["streak"], STREAK, "streak"):
         c.integer(p["streak"]["count"], "streak.count")
         c.integer(p["streak"]["best"], "streak.best")
@@ -142,6 +160,16 @@ def validate_progress(progress) -> list[str]:
         c.boolean(p["onboarded"], "onboarded")
     if "challengeDay" in p:
         c.day(p["challengeDay"], "challengeDay")
+    if "quests" in p:
+        _check_quests(c, p["quests"])
+    if "monthly" in p:
+        _check_monthly(c, p["monthly"])
+    if "boosts" in p:
+        c.integer(p["boosts"], "boosts", 0, MAX_BOOSTS)
+    if "history" in p:
+        _check_history(c, p["history"])
+    if "frozenDays" in p:
+        _check_days(c, p["frozenDays"], "frozenDays")
 
     if len(c.errors) > MAX_ERRORS:
         hidden = len(c.errors) - MAX_ERRORS
@@ -170,3 +198,81 @@ def _check_review(c: _Checker, review) -> None:
             c.integer(item["box"], f"{path}.box", 1, 5)
             c.day(item["due"], f"{path}.due")
             c.integer(item["misses"], f"{path}.misses")
+
+
+def _check_quests(c: _Checker, quests) -> None:
+    """Las misiones del día: {day, list: [{metric, target}] (hasta 3), counts: {métrica: n}, done: [métrica]}."""
+    if not c.obj(quests, QUESTS, "quests"):
+        return
+    c.day(quests["day"], "quests.day")
+    items = quests["list"]
+    if not isinstance(items, list) or len(items) > MAX_QUESTS:
+        c.error(f"«quests.list» tiene que ser una lista de hasta {MAX_QUESTS} misiones.")
+    else:
+        for i, quest in enumerate(items):
+            path = f"quests.list.{i}"
+            if c.obj(quest, QUEST, path):
+                _metric(c, quest["metric"], f"{path}.metric")
+                c.integer(quest["target"], f"{path}.target", 1, MAX_QUEST_COUNT)
+    counts = quests["counts"]
+    if not isinstance(counts, dict):
+        c.error("«quests.counts» tiene que ser un objeto.")
+    else:
+        for key, value in counts.items():
+            if key not in QUEST_METRICS:
+                c.error(f"Campo desconocido: «quests.counts.{key}».")
+            else:
+                c.integer(value, f"quests.counts.{key}", 0, MAX_QUEST_COUNT)
+    done = quests["done"]
+    if not isinstance(done, list) or len(done) > len(QUEST_METRICS):
+        c.error("«quests.done» tiene que ser una lista de métricas.")
+    else:
+        for i, metric in enumerate(done):
+            _metric(c, metric, f"quests.done.{i}")
+
+
+def _metric(c: _Checker, value, path: str) -> None:
+    if value not in QUEST_METRICS:
+        c.error(f"«{path}» tiene que ser una de: {', '.join(QUEST_METRICS)}.")
+
+
+def _check_monthly(c: _Checker, monthly) -> None:
+    """El desafío de cada mes: `AAAA-MM` -> {quests, badge?}."""
+    if not isinstance(monthly, dict):
+        c.error("«monthly» tiene que ser un objeto.")
+        return
+    if len(monthly) > MAX_MONTHS:
+        c.error(f"«monthly» tiene {format_int(len(monthly))} meses y el máximo es {format_int(MAX_MONTHS)}.")
+        return
+    for key, record in monthly.items():
+        if not isinstance(key, str) or not MONTH.fullmatch(key):
+            c.error(f"La clave «{key}» de «monthly» tiene que ser un mes AAAA-MM.")
+        path = f"monthly.{key}"
+        if c.obj(record, MONTH_RECORD, path, optional=MONTH_RECORD_OPTIONAL):
+            c.integer(record["quests"], f"{path}.quests", 0, MAX_MONTH_QUESTS)
+            if "badge" in record:
+                c.text(record["badge"], f"{path}.badge")
+
+
+def _check_history(c: _Checker, history) -> None:
+    """La XP de cada día del último año: `AAAA-MM-DD` -> XP."""
+    if not isinstance(history, dict):
+        c.error("«history» tiene que ser un objeto.")
+        return
+    if len(history) > MAX_HISTORY:
+        c.error(f"«history» tiene {format_int(len(history))} días y el máximo es {format_int(MAX_HISTORY)}.")
+        return
+    for day, xp in history.items():
+        c.day(day, f"history.{day}")
+        c.integer(xp, f"history.{day}", 0, MAX_XP)
+
+
+def _check_days(c: _Checker, days, path: str) -> None:
+    if not isinstance(days, list):
+        c.error(f"«{path}» tiene que ser una lista de fechas.")
+        return
+    if len(days) > MAX_HISTORY:
+        c.error(f"«{path}» tiene {format_int(len(days))} fechas y el máximo es {format_int(MAX_HISTORY)}.")
+        return
+    for i, day in enumerate(days):
+        c.day(day, f"{path}.{i}")

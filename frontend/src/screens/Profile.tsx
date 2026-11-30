@@ -1,11 +1,13 @@
-// El perfil: nivel, estadísticas, logros, avance por pista y los datos (meta diaria, sonido, exportar,
-// importar y reiniciar).
+// El perfil: nivel, estadísticas, la semana y el calendario de la racha, insignias del mes, logros, avance por
+// pista y los datos (meta diaria, sonido, exportar, importar y reiniciar).
 
 import { useRef, useState, type CSSProperties } from 'react';
-import { ACHIEVEMENTS, currentStreak, emptyProgress, playerLevel, trackStats, type Progress } from '../core/game';
+import { ACHIEVEMENTS, currentStreak, dayOf, emptyProgress, playerLevel, trackStats, type Progress } from '../core/game';
+import { MONTHLY_TARGET, monthName, monthOf } from '../core/quests';
 import { parseProgress } from '../core/storage';
 import { hrefFor, useGame, type SyncState } from '../state';
 import { Flame, ProgressBar, TrackBadge } from '../ui/common';
+import { StreakCalendar, WeekChart } from '../ui/History';
 import { plural } from '../ui/plural';
 import { setSoundEnabled, soundEnabled } from '../ui/sound';
 
@@ -27,6 +29,10 @@ export function Profile() {
   const levelsDone = Object.keys(progress.levels).length;
   const stars = Object.values(progress.levels).reduce((s, l) => s + l.stars, 0);
   const unlocked = ACHIEVEMENTS.filter((a) => a.id in progress.achievements).length;
+  const legendary = Object.values(progress.levels).filter((l) => l.legendary).length;
+  const month = monthOf(dayOf(new Date()));
+  const badges = Object.entries(progress.monthly ?? {}).filter(([, m]) => m.badge).map(([k]) => k).sort().reverse();
+  const thisMonth = progress.monthly?.[month]?.quests ?? 0;
 
   const exportData = () => {
     const blob = new Blob([JSON.stringify(progress, null, 2)], { type: 'application/json' });
@@ -78,6 +84,28 @@ export function Profile() {
         <div className="card stat-card"><strong>{progress.stats.correct}</strong><span className="muted small">Aciertos a la primera</span></div>
         <div className="card stat-card"><strong>{progress.stats.underPar}</strong><span className="muted small">Bajo el par o sobre la meta</span></div>
         <div className="card stat-card"><strong>{progress.stats.bosses}</strong><span className="muted small">Jefes vencidos</span></div>
+        <div className="card stat-card"><strong>{legendary}</strong><span className="muted small">Niveles legendarios</span></div>
+      </div>
+
+      <div className="history-grid">
+        <WeekChart progress={progress} />
+        <StreakCalendar progress={progress} />
+      </div>
+
+      <h2 className="section-title">Insignias del mes <span className="muted small">{badges.length}</span></h2>
+      <div className="card badges">
+        {badges.length > 0 && (
+          <ul className="badge-list" aria-label="Insignias ganadas">
+            {badges.map((m) => (
+              <li key={m} className="month-badge"><span aria-hidden="true">🏅</span> {monthName(m)}</li>
+            ))}
+          </ul>
+        )}
+        <p className="muted small">
+          {progress.monthly?.[month]?.badge
+            ? `Ya ganaste la de ${monthName(month)}.`
+            : `${monthName(month)[0].toUpperCase()}${monthName(month).slice(1)}: ${thisMonth}/${MONTHLY_TARGET} misiones. Con ${MONTHLY_TARGET} misiones del día cumplidas en un mes ganas su insignia.`}
+        </p>
       </div>
 
       <h2 className="section-title">Logros <span className="muted small">{unlocked}/{ACHIEVEMENTS.length}</span></h2>

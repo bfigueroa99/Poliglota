@@ -178,3 +178,21 @@ describe('reto del día: calificar y compartir', () => {
     );
   });
 });
+
+describe('reto del día y misiones', () => {
+  it('cuenta para las misiones del día: aciertos, tiempo y la mejor seguidilla', async () => {
+    const { applyDaily } = await import('./game');
+    const now = new Date(2026, 10, 30, 12);
+    const parts = [
+      { key: 'vim/modos/aaaaaaaa', trackId: 'vim', ok: true, underPar: false },
+      { key: 'mecanografia/fila-base/bbbbbbbb', trackId: 'mecanografia', ok: true, underPar: false },
+      { key: 'sql/consultas/cccccccc', trackId: 'sql', ok: false, underPar: false },
+    ];
+    const r = applyDaily(emptyProgress(), parts, [], now, { combo: 2, seconds: 95 });
+    const counts = r.progress.quests?.counts ?? {};
+    expect(counts.right).toBe(2);
+    expect(counts.time).toBe(95);
+    expect(counts.combo).toBe(2);
+    expect(counts.xp).toBe(20);
+  });
+});

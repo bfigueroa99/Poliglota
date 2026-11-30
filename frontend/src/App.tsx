@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { currentStreak, dailyXp, playerLevel } from './core/game';
+import { boostsLeft } from './core/quests';
 import { Dojo } from './screens/Dojo';
+import { Guide } from './screens/Guide';
 import { Home } from './screens/Home';
 import { LevelPlayer } from './screens/LevelPlayer';
 import { Profile } from './screens/Profile';
@@ -23,6 +25,8 @@ const TITLES: Record<string, string> = {
   placement: 'Prueba',
   daily: 'Reto del día',
   ahead: 'Repaso por adelantado',
+  legendary: 'Legendario',
+  guide: 'Guía',
 };
 
 /** El nombre de la pantalla para la pestaña: el de la pista o el nivel cuando se conoce, si no el genérico. */
@@ -37,13 +41,21 @@ function screenTitle(route: Route, tracks: TrackSummary[]): string {
   }
   if (route.name === 'practice') return `Práctica de ${track.name}`;
   if (route.name === 'placement') return `Prueba · ${track.name}`;
+  if (route.name === 'legendary') {
+    const level = track.worlds.flatMap((w) => w.levels).find((l) => l.id === route.levelId);
+    return level ? `Legendario: ${level.title} · ${track.name}` : track.name;
+  }
+  if (route.name === 'guide') {
+    const world = track.worlds[route.worldIndex];
+    return world ? `Guía de ${world.title} · ${track.name}` : track.name;
+  }
   return track.name;
 }
 
 export function App() {
   const route = useRoute();
   const { tracks } = useGame();
-  const playing = ['level', 'review', 'practice', 'placement', 'daily', 'ahead'].includes(route.name);
+  const playing = ['level', 'legendary', 'review', 'practice', 'placement', 'daily', 'ahead'].includes(route.name);
 
   // El título de la pestaña nombra la pantalla. Va aparte del foco: cuando llega el índice de pistas del servidor
   // el título se actualiza, pero el foco no debe volver a saltar al encabezado.
@@ -72,6 +84,8 @@ export function App() {
       {route.name === 'home' && <Home />}
       {route.name === 'track' && <TrackMap trackId={route.trackId} />}
       {route.name === 'level' && <LevelPlayer trackId={route.trackId} levelId={route.levelId} />}
+      {route.name === 'legendary' && <LevelPlayer key="leyenda" trackId={route.trackId} levelId={route.levelId} legendary />}
+      {route.name === 'guide' && <Guide trackId={route.trackId} worldIndex={route.worldIndex} />}
       {route.name === 'profile' && <Profile />}
       {route.name === 'ranking' && <Ranking />}
       {route.name === 'dojo' && <Dojo />}
@@ -90,6 +104,7 @@ function TopBar({ active }: { active: string }) {
   const streak = currentStreak(progress, now);
   const lvl = playerLevel(progress.xp);
   const today = dailyXp(progress, now);
+  const boost = boostsLeft(progress);
   return (
     <header className="topbar">
       <a className="brand" href={hrefFor({ name: 'home' })}>
@@ -108,6 +123,12 @@ function TopBar({ active }: { active: string }) {
             <Flame lit={streak > 0} /> {streak}
             <span className="sr-only"> días de racha</span>
           </span>
+          {boost > 0 && (
+            <span className="chip chip-boost" title="XP doble por cumplir las tres misiones de un día">
+              <span aria-hidden="true">×2 XP · {boost}</span>
+              <span className="sr-only">XP doble en {boost === 1 ? 'la próxima partida' : `las ${boost} próximas partidas`}</span>
+            </span>
+          )}
           <span className={`chip ${today >= progress.dailyGoal ? 'chip-done' : ''}`} title="XP de hoy / meta diaria">
             <Bolt /> {today}/{progress.dailyGoal}
             <span className="sr-only"> XP de hoy, de la meta diaria</span>

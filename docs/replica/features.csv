@@ -1,0 +1,42 @@
+feature,area,priority,original,clone,notes
+Camino de unidades con niveles en orden que se desbloquean,camino,must,yes,yes,mundos y niveles en TrackMap.tsx
+Lecciones cortas con ejercicios y corrección inmediata,lección,must,yes,yes,una idea por nivel con explicación de cada respuesta
+Vidas que se pierden al equivocarse,lección,must,yes,yes,por nivel (3 o 4) y el ejercicio vuelve al final; que no sean globales ni se recarguen es la fila «Vidas o energía globales» (skip)
+XP por lección y por práctica,XP,must,yes,yes,
+Meta diaria elegible,meta,must,yes,yes,20/50/100/200 XP
+Racha diaria,racha,must,yes,yes,pide aprender algo nuevo: repetir lo dominado no la sostiene
+Protectores de racha (hasta 2),racha,must,yes,yes,se ganan cada 7 días; no se compran
+Cierre de la lección con XP y precisión y tiempo,lección,must,yes,yes,nuevo: Player.tsx (Results)
+Tres misiones del día de fácil a difícil,misiones,must,yes,yes,nuevo: core/quests.ts y ui/Quests.tsx
+Repaso de los errores,práctica,must,yes,yes,repaso espaciado (cajas de Leitner) en vez de una lista de errores
+Prueba para saltar unidades,camino,must,yes,yes,el jefe del mundo con un error como máximo
+Cuentas y progreso sincronizado entre dispositivos,cuenta,must,yes,yes,Django
+Bienvenida: curso y meta y empezar de cero o con prueba,bienvenida,must,yes,yes,
+Premio por cumplir las tres misiones,misiones,should,yes,yes,nuevo: XP doble en las 3 partidas siguientes (sin reloj)
+Desafío del mes con insignia,misiones,should,yes,yes,nuevo: 30 misiones en el mes
+Nivel legendario: más difícil y sin ayudas,camino,should,yes,yes,nuevo: sin lección ni ayudas; una vida; dentro del par
+Guía de cada unidad,camino,should,yes,yes,nuevo: screens/Guide.tsx
+Bonificación por seguidilla de aciertos,lección,should,yes,yes,combo
+Logros,logros,should,yes,yes,22 logros
+Hitos de racha (7 30 100 365),racha,should,yes,yes,logros de 3 7 30 100 y 365 días
+Calendario de la racha con los días cubiertos,racha,should,yes,yes,nuevo: ui/History.tsx (confianza media: sin fuente leída en esta sesión)
+XP de la semana en el perfil,perfil,should,yes,yes,nuevo: ui/History.tsx (confianza: guess)
+Práctica personalizada por unidad,práctica,should,yes,partial,práctica libre por pista y repaso del día; no por mundo
+Ranking semanal,social,should,yes,partial,semanal y total; sin ligas por divisiones
+Ligas con ascensos y descensos,social,should,yes,no,DISEÑO.md las deja fuera (no-metas); queda a decisión de Benjamin
+Repaso rápido de un nivel terminado,camino,could,yes,partial,repetir un nivel da la mitad de XP la primera vez del día
+Meta de racha (comprometerse a 7 o 14 o 30 días),racha,could,yes,no,
+Reparar una racha perdida,racha,could,yes,no,
+Desafíos contra reloj,práctica,could,yes,no,
+Amigos: seguir y rachas y misiones con amigos,social,could,yes,no,necesita relaciones entre cuentas en el backend
+Gemas y tienda,economía,could,yes,skip,no-meta de DISEÑO.md: nada se compra; los premios se ganan jugando
+Vidas o energía globales que se recargan con el tiempo,lección,could,yes,skip,es la queja más repetida del original (fixes.md); las vidas por nivel no cortan el estudio
+Apuesta de racha con gemas,racha,could,yes,skip,depende de las gemas
+Recordatorios y notificaciones,notificaciones,could,yes,skip,no-meta de DISEÑO.md (notificaciones insistentes)
+Suscripción paga,pagos,could,yes,skip,no-meta de DISEÑO.md (pagos)
+Historias y audio y hablar y escuchar,contenido,could,yes,skip,son propios de aprender idiomas
+Puntaje y nivel MCER por sección,camino,could,yes,skip,el MCER es de idiomas
+Mascota y personajes,marca,could,yes,skip,son la marca del original
+Retos en un editor Vim de verdad,lección,must,no,yes,propio de Políglota
+Mecanografía con teclado en pantalla,lección,must,no,yes,propio de Políglota
+XP doble que no se vence con el tiempo,misiones,should,no,yes,arreglo de una queja del original (fixes.md)
