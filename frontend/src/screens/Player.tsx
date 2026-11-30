@@ -41,10 +41,8 @@ export interface SessionItem {
 }
 
 export interface PlaySpec {
-  /**
-   * `legendary`: el modo legendario de un nivel; `ahead`: repasar por adelantado (se cierra como una práctica);
-   * `daily`: el reto del día.
-   */
+  /** `ahead`: repasar por adelantado (se cierra como una práctica); `daily`: el reto del día; `legendary`: el modo
+   * legendario de un nivel. */
   mode: 'level' | 'legendary' | 'review' | 'practice' | 'placement' | 'ahead' | 'daily';
   title: string;
   color: string;
@@ -299,7 +297,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
       const trackAt = at(c.track?.key);
       if (trackAt >= 0) outcome.trackCorrect = firstTry.includes(trackAt);
       const first = progress.challengeDay !== c.day;
-      r = applyDaily(progress, gradeDaily(c, outcome), tracks, now);
+      r = applyDaily(progress, gradeDaily(c, outcome), tracks, now, { combo: maxCombo, seconds });
       // El detalle no va al progreso: queda en este dispositivo para volver a copiarlo hoy.
       if (first) saveDailyShare(c.day, dailyShareText(c, outcome));
       setDailyOutcome(outcome);

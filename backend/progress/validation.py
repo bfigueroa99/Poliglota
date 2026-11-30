@@ -1,7 +1,7 @@
 """Revisa que un progreso tenga exactamente la forma de `Progress` en `src/core/game.ts` (version 1), con sus campos
 opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), `onboarded`, el día del último reto del
-día terminado (`challengeDay`), las misiones del día (`quests`), el desafío de cada mes (`monthly`), las partidas con
-XP doble (`boosts`), el historial (`history` y `frozenDays`), y `skipped` y `legendary` en cada nivel.
+día terminado (`challengeDay`), las misiones del día (`quests`), el desafío de cada mes (`monthly`), las partidas con XP
+doble (`boosts`), el historial (`history` y `frozenDays`), y `skipped` y `legendary` en cada nivel.
 
 Es estricta a propósito: lo que se guarda aquí vuelve a todos los dispositivos del jugador, así que un campo de más o
 un tipo cambiado se rechaza con un mensaje que diga dónde, en vez de propagarse.
@@ -33,9 +33,7 @@ MAX_MONTHS = 600
 MAX_BOOSTS = 30
 
 TOP_LEVEL = ("version", "xp", "levels", "streak", "daily", "dailyGoal", "achievements", "stats", "lastTrack")
-TOP_LEVEL_OPTIONAL = (
-    "review", "freezes", "onboarded", "challengeDay", "quests", "monthly", "boosts", "history", "frozenDays",
-)
+TOP_LEVEL_OPTIONAL = ("review", "freezes", "onboarded", "challengeDay", "quests", "monthly", "boosts", "history", "frozenDays")
 LEVEL_RECORD = ("stars", "completions", "firstAt", "lastAt")
 LEVEL_RECORD_OPTIONAL = ("skipped", "legendary")
 QUESTS = ("day", "list", "counts", "done")

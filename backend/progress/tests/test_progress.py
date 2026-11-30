@@ -112,6 +112,7 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
             },
             freezes=2,
             onboarded=True,
+            challengeDay="2026-11-29",
             quests={
                 "day": "2026-11-29",
                 "list": [{"metric": "xp", "target": 60}, {"metric": "combo", "target": 8}, {"metric": "time", "target": 300}],
@@ -122,7 +123,6 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
             boosts=3,
             history={"2026-11-28": 60, "2026-11-29": 40},
             frozenDays=["2026-11-20"],
-            challengeDay="2026-11-29",
         )
         progress["levels"]["vim/modos"]["skipped"] = True
         progress["levels"]["rust/hola-mundo"]["legendary"] = True

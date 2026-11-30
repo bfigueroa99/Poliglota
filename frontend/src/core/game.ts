@@ -50,6 +50,8 @@ export interface Progress {
   freezes?: number;
   /** Ya vio la bienvenida. */
   onboarded?: boolean;
+  /** El último día (`AAAA-MM-DD`) en que se terminó el reto del día: así se sabe si hoy ya se hizo. */
+  challengeDay?: string;
   /** Las misiones del día (ver quests.ts). */
   quests?: QuestState;
   /** El desafío de cada mes. Clave: `AAAA-MM`. */
@@ -60,8 +62,6 @@ export interface Progress {
   history?: Record<string, number>;
   /** Días del último año que cubrió un protector de racha, `AAAA-MM-DD`. */
   frozenDays?: string[];
-  /** El último día (`AAAA-MM-DD`) en que se terminó el reto del día: así se sabe si hoy ya se hizo. */
-  challengeDay?: string;
 }
 
 export const MAX_FREEZES = 2;
@@ -571,7 +571,13 @@ export interface DailyPartResult {
  * pistas. Lo que salió mal entra al repaso para mañana; lo que salió bien no mueve el repaso (es una práctica, no un
  * repaso). No cambia la pista para seguir: la del reto la eligió el día, no el jugador.
  */
-export function applyDaily(prev: Progress, parts: DailyPartResult[], tracks: TrackLike[], now: Date): AppliedResult {
+export function applyDaily(
+  prev: Progress,
+  parts: DailyPartResult[],
+  tracks: TrackLike[],
+  now: Date,
+  extra: { combo?: number; seconds?: number } = {},
+): AppliedResult {
   const today = dayOf(now);
   if (parts.length === 0 || prev.challengeDay === today) return finish(prev, prev, 0, false, tracks, now, { stars: 0, improved: false });
   let review = prev.review ?? {};
@@ -587,7 +593,9 @@ export function applyDaily(prev: Progress, parts: DailyPartResult[], tracks: Tra
     },
     challengeDay: today,
   };
-  return finish(prev, next, right * DAILY_XP, true, tracks, now, { stars: 0, improved: false }, { ...NO_ACTIVITY, right });
+  // Para las misiones del día cuenta como una práctica: sus aciertos, su tiempo y su mejor seguidilla.
+  const activity = { ...NO_ACTIVITY, combo: extra.combo ?? 0, right, practice: right, seconds: extra.seconds ?? 0 };
+  return finish(prev, next, right * DAILY_XP, true, tracks, now, { stars: 0, improved: false }, activity);
 }
 
 /**
@@ -694,6 +702,8 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
       ? { freezes: sameDay ? Math.max(a.freezes ?? 0, b.freezes ?? 0) : (streakSrc.freezes ?? 0) }
       : {}),
     ...(a.onboarded || b.onboarded ? { onboarded: true } : {}),
+    // Del reto del día, el día más reciente: si se hizo hoy en cualquiera de los dos, hoy ya está hecho.
+    ...(a.challengeDay || b.challengeDay ? { challengeDay: (a.challengeDay ?? '') > (b.challengeDay ?? '') ? a.challengeDay : b.challengeDay } : {}),
     ...(a.quests || b.quests ? { quests: mergeQuests(a.quests, b.quests) } : {}),
     ...(a.monthly || b.monthly ? { monthly: mergeMonthly(a.monthly, b.monthly) } : {}),
     // Las partidas con XP doble: las del que tiene más. Si una se gastó sin conexión, puede volver una vez; es
@@ -701,7 +711,5 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.boosts !== undefined || b.boosts !== undefined ? { boosts: Math.max(a.boosts ?? 0, b.boosts ?? 0) } : {}),
     ...(a.history || b.history ? { history: mergeHistory(a.history, b.history) } : {}),
     ...(a.frozenDays || b.frozenDays ? { frozenDays: mergeFrozenDays(a.frozenDays, b.frozenDays) } : {}),
-    // Del reto del día, el día más reciente: si se hizo hoy en cualquiera de los dos, hoy ya está hecho.
-    ...(a.challengeDay || b.challengeDay ? { challengeDay: (a.challengeDay ?? '') > (b.challengeDay ?? '') ? a.challengeDay : b.challengeDay } : {}),
   };
 }

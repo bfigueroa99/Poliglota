@@ -5,8 +5,8 @@ import { currentStreak, dailyXp, dayOf, isCompleted, nextLevel, playerLevel, tra
 import { hrefFor, useGame } from '../state';
 import { Bolt, Flame, ProgressBar, Ring, TrackBadge } from '../ui/common';
 import { plural } from '../ui/plural';
-import { QuestsCard } from '../ui/Quests';
 import { DailyCard } from './DailyCard';
+import { QuestsCard } from '../ui/Quests';
 
 export function Home() {
   const { progress, tracks } = useGame();

@@ -4,8 +4,8 @@ Una app para aprender **Vim**, **mecanografía**, **IA y agentes**, y lenguajes 
 **Python**, **JavaScript**, **TypeScript**, **Go**, **C**, **SQL** y **Bash**) jugando. Cada pista se divide en
 mundos; cada mundo, en niveles con una lección corta y sus ejercicios; y cada mundo termina con un **jefe** que
 mezcla todo lo del mundo. Hay XP, rangos, estrellas, vidas, combos, una racha diaria con protectores, una meta diaria,
-misiones del día, un desafío del mes, un modo legendario, logros, un reto del día, un repaso espaciado de lo que costó,
-práctica de tus teclas débiles en mecanografía, cuentas y un ranking semanal.
+misiones del día, un desafío del mes, un modo legendario, logros, un reto del día, un repaso espaciado de lo que
+costó, práctica de tus teclas débiles en mecanografía, cuentas y un ranking semanal.
 
 Contenido: 11 pistas, 55 mundos, 202 niveles y 1523 ejercicios, con más de 1500 explicaciones para las respuestas equivocadas típicas.
 

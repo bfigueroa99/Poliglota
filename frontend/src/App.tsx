@@ -23,10 +23,10 @@ const TITLES: Record<string, string> = {
   review: 'Repaso',
   practice: 'Práctica',
   placement: 'Prueba',
-  legendary: 'Legendario',
-  guide: 'Guía',
   daily: 'Reto del día',
   ahead: 'Repaso por adelantado',
+  legendary: 'Legendario',
+  guide: 'Guía',
 };
 
 /** El nombre de la pantalla para la pestaña: el de la pista o el nivel cuando se conoce, si no el genérico. */

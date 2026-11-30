@@ -248,14 +248,14 @@ export type Route =
   | { name: 'review' }
   | { name: 'practice'; trackId: string }
   | { name: 'placement'; trackId: string; worldIndex: number }
-  | { name: 'legendary'; trackId: string; levelId: string }
-  | { name: 'guide'; trackId: string; worldIndex: number }
   | { name: 'daily' }
-  | { name: 'ahead' };
+  | { name: 'ahead' }
+  | { name: 'legendary'; trackId: string; levelId: string }
+  | { name: 'guide'; trackId: string; worldIndex: number };
 
 // Las rutas son nombres simples (letras, dígitos y guiones), que también viajan en el enlace de un artefacto:
 // `#pista-rust`, `#nivel-rust--hola-mundo`, `#perfil`, `#ranking`, `#practica`, `#repaso`, `#practica-rust`,
-// `#prueba-rust--2`, `#leyenda-rust--hola-mundo`, `#guia-rust--2`, `#reto`, `#repaso-adelantado`. Los ids no llevan
+// `#prueba-rust--2`, `#reto`, `#repaso-adelantado`, `#leyenda-rust--hola-mundo`, `#guia-rust--2`. Los ids no llevan
 // `--` (lo revisa el validador).
 export function parseRoute(hash: string): Route {
   const h = decodeURIComponent(hash.replace(/^#\/?/, ''));
