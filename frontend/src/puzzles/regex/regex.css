@@ -1,0 +1,362 @@
+/* El Crucigrama de regex (RegexCrossword.tsx). Solo usa los tokens de styles.css (:root), así el cambio de paleta
+   y el tema oscuro le llegan solos.
+
+   La cuadrícula es una grilla de CSS con cuatro tipos de piezas, ubicadas con variables que pone el componente:
+   - las casillas (--r, --c), siempre en el mismo lugar;
+   - las pistas de cada línea: con espacio, a la izquierda de su fila o arriba de su columna (--wide-row, --wide-col);
+     en un contenedor angosto, en una lista debajo, a todo el ancho (--list-row);
+   - las marcas de cada línea (número y estado), solo en el angosto, donde estaban las pistas.
+   Las columnas de los costados (1fr) centran el tablero y dan el ancho a la lista. */
+
+.rx {
+  container: rx / inline-size;
+  display: grid;
+  gap: 16px;
+}
+
+.rx-focus {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.rx-board {
+  --cell: 4.25rem;
+  --gap: 6px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto repeat(var(--cols), var(--cell)) minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: center;
+}
+
+/* ── Casillas ─────────────────────────────────────────────────────────────── */
+
+.rx-cell {
+  grid-row: var(--r);
+  grid-column: var(--c);
+  position: relative;
+  width: var(--cell);
+  height: var(--cell);
+}
+
+.rx-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 1.6rem;
+  font-weight: 800;
+  text-align: center;
+  text-transform: uppercase;
+  /* El cursor de texto en una casilla de una letra solo estorba: el foco ya se ve en el borde y el contorno. */
+  caret-color: transparent;
+  transition-property: border-color, background-color;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
+}
+
+.rx-input:focus {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Revelada: otra tinta, borde punteado y una esquina marcada (no solo el color). */
+.rx-cell.is-revealed .rx-input {
+  border-style: dashed;
+  color: var(--accent-text);
+}
+
+.rx-cell.is-revealed::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  border-style: solid;
+  border-width: 0 11px 11px 0;
+  border-color: transparent var(--accent) transparent transparent;
+  border-top-right-radius: var(--radius-xs);
+  pointer-events: none;
+}
+
+.rx.is-solved .rx-input {
+  border-color: var(--good);
+  background: var(--good-soft);
+}
+
+/* ── Pistas ───────────────────────────────────────────────────────────────── */
+
+.rx-line {
+  grid-row: var(--wide-row);
+  grid-column: var(--wide-col);
+  min-width: 0;
+}
+
+/* El nombre de la línea («Fila 2») solo se lee en voz alta mientras la pista está junto a su línea. */
+.rx-line-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.rx-clues {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.rx-clue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.rx-pattern {
+  font-family: var(--mono);
+  font-size: var(--text-code);
+  font-weight: 700;
+  color: var(--text);
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  padding: 1px 6px;
+  /* Corta entre los tramos de la pista (<wbr>); si un tramo no cabe, donde sea antes que desbordar. */
+  overflow-wrap: anywhere;
+}
+
+.rx-state {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rx-icon {
+  display: inline-block;
+  min-width: 1ch;
+  font-weight: 800;
+}
+
+.is-ok > .rx-state,
+.rx-mark.is-ok {
+  color: var(--good-text);
+}
+
+.is-bad > .rx-state,
+.rx-mark.is-bad {
+  color: var(--bad-text);
+}
+
+.is-incomplete > .rx-state,
+.rx-mark.is-incomplete {
+  color: var(--muted);
+}
+
+.is-bad > .rx-pattern {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+}
+
+.is-ok > .rx-pattern {
+  border-color: var(--good);
+  background: var(--good-soft);
+}
+
+/* Las pistas de la fila y la columna de la casilla con el foco. */
+.rx-line.is-current .rx-pattern {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+/* A la izquierda de la fila: alineadas contra la cuadrícula. */
+.rx-line-row {
+  justify-self: end;
+  text-align: right;
+}
+
+.rx-line-row .rx-clue {
+  justify-content: flex-end;
+}
+
+/* Arriba de la columna: la pista y su estado apilados, en el ancho de la casilla. */
+/* Puede tomar la mitad del espacio entre columnas a cada lado: `[^AEIOU]+` cabe entero sobre su casilla. */
+.rx-line-col {
+  align-self: end;
+  margin-inline: calc(var(--gap) / -2);
+  padding-bottom: 2px;
+  text-align: center;
+}
+
+.rx-line-col .rx-clue {
+  flex-direction: column;
+  align-items: center;
+}
+
+.rx-line-col .rx-pattern {
+  font-size: var(--text-xs);
+  padding: 1px 2px;
+}
+
+/* El ícono arriba y la palabra abajo: «no cumple» o «incompleta» no caben al lado del ícono en una casilla. */
+.rx-line-col .rx-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+  white-space: normal;
+}
+
+.rx-mark {
+  display: none;
+}
+
+/* ── Acciones y resultado ─────────────────────────────────────────────────── */
+
+.rx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+}
+
+.rx-stake {
+  margin: 0;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--muted);
+}
+
+.rx-result {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: 16px 20px;
+  animation: rise-in var(--dur-enter) var(--ease-out);
+}
+
+.rx-result-title {
+  margin: 0 0 4px;
+  color: var(--good-text);
+}
+
+.rx-result-stars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.rx-explain-title {
+  margin: 12px 0 8px;
+  font-size: var(--text-base);
+}
+
+.rx-explain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.rx-explain .rx-pattern {
+  font-size: var(--text-sm);
+}
+
+.rx-explain-line {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ── Angosto (un teléfono, o un panel chico): las pistas, en una lista debajo ─── */
+
+@container rx (max-width: 33.99rem) {
+  .rx-board {
+    --cell: 3rem;
+    grid-template-columns: minmax(0, 1fr) 2rem repeat(var(--cols), var(--cell)) minmax(0, 1fr);
+  }
+
+  .rx-input {
+    font-size: 1.35rem;
+  }
+
+  .rx-mark {
+    grid-row: var(--r);
+    grid-column: var(--c);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: var(--text-sm);
+    font-weight: 800;
+  }
+
+  .rx-mark-col {
+    flex-direction: column;
+    align-self: end;
+  }
+
+  .rx-mark-num {
+    color: var(--muted);
+  }
+
+  .rx-line {
+    grid-row: var(--list-row);
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    margin-inline: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 8px 0 2px;
+    border-top: 1px solid var(--border);
+    text-align: left;
+  }
+
+  .rx-line[data-line='row-0'] {
+    margin-top: 10px;
+  }
+
+  .rx-line-name {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    flex: 0 0 6rem;
+    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+
+  .rx-line .rx-clue {
+    flex-direction: row;
+    justify-content: flex-start;
+  }
+
+  .rx-line-col .rx-pattern {
+    font-size: var(--text-code);
+    padding: 1px 6px;
+  }
+
+  .rx-line-col .rx-state {
+    display: inline;
+    white-space: nowrap;
+  }
+}
