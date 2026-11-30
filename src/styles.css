@@ -1985,3 +1985,168 @@ body::before {
   z-index: 10;
   background: var(--bg);
 }
+
+/* ── Cuenta y ranking ───────────────────────────────────────────────────────── */
+
+.account {
+  margin-top: 14px;
+}
+
+.account h2 {
+  font-size: 1.05rem;
+}
+
+.account-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  max-width: 360px;
+}
+
+.account-form label {
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-top: 4px;
+}
+
+.account-form input {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.account-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.form-errors {
+  margin: 4px 0 0;
+  padding: 8px 12px 8px 28px;
+  border-radius: 10px;
+  background: var(--bad-soft);
+  color: var(--bad);
+  font-size: 0.9rem;
+}
+
+.sync {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sync-saved,
+.sync-idle {
+  color: var(--good);
+}
+
+.sync-error {
+  color: var(--bad);
+}
+
+.tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  margin-bottom: 14px;
+}
+
+.tab {
+  border: 0;
+  border-radius: 9px;
+  padding: 7px 14px;
+  background: transparent;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.tab.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.empty-state p:last-child {
+  margin-bottom: 0;
+}
+
+.leaderboard {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+}
+
+.lb-row {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-row + .lb-row {
+  border-top: 1px solid var(--border);
+}
+
+.lb-row.me {
+  background: var(--accent-soft);
+}
+
+.lb-rank {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.top-1 .lb-rank {
+  background: var(--gold);
+  color: color-mix(in srgb, var(--gold) 25%, black);
+}
+
+.top-2 .lb-rank {
+  background: color-mix(in srgb, var(--muted) 45%, var(--surface));
+  color: var(--text);
+}
+
+.top-3 .lb-rank {
+  background: color-mix(in srgb, var(--fire) 45%, var(--surface));
+  color: var(--text);
+}
+
+.lb-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lb-xp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 800;
+}
+
+.lb-xp .bolt {
+  width: 16px;
+  height: 16px;
+}
+
+.lb-me {
+  margin-top: 10px;
+}

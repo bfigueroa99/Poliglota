@@ -3,9 +3,8 @@
 import { useMemo, useState } from 'react';
 import { allLevels, isUnlocked } from '../core/game';
 import type { VimExercise } from '../core/types';
-import { findTrack } from '../content';
 import { VimChallenge } from '../exercises/VimChallenge';
-import { useGame } from '../state';
+import { useGame, useTrack } from '../state';
 import { Keycap } from '../ui/common';
 import { Inline } from '../ui/Markdown';
 import { play } from '../ui/sound';
@@ -36,7 +35,7 @@ export function Dojo() {
   const [reset, setReset] = useState(0);
   const [challenge, setChallenge] = useState<{ ex: VimExercise; n: number } | null>(null);
   const [solved, setSolved] = useState<number | null>(null);
-  const vim = findTrack('vim');
+  const vim = useTrack('vim');
 
   const pool = useMemo(() => {
     if (!vim) return [];

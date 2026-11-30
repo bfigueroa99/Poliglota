@@ -4,7 +4,7 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { ACHIEVEMENTS, currentStreak, emptyProgress, playerLevel, trackStats, type Progress } from '../core/game';
 import { parseProgress } from '../core/storage';
-import { hrefFor, useGame } from '../state';
+import { hrefFor, useGame, type SyncState } from '../state';
 import { Flame, ProgressBar, TrackBadge } from '../ui/common';
 import { setSoundEnabled, soundEnabled } from '../ui/sound';
 
@@ -59,6 +59,8 @@ export function Profile() {
           <ProgressBar value={lvl.into} max={lvl.needed} label="XP para el siguiente nivel" />
         </div>
       </section>
+
+      <AccountCard />
 
       <div className="stat-grid">
         <div className="card stat-card"><strong>{levelsDone}</strong><span className="muted small">niveles</span></div>
@@ -188,5 +190,84 @@ export function Profile() {
         {note && <p className="muted small" role="status">{note}</p>}
       </div>
     </main>
+  );
+}
+
+const SYNC_LABEL: Record<SyncState, string> = {
+  offline: 'sin conexión con el servidor',
+  idle: 'sincronizado',
+  saving: 'guardando…',
+  saved: 'guardado en el servidor',
+  error: 'no se pudo guardar; se reintenta con el próximo cambio',
+};
+
+/** La cuenta: entrar, crearla o cerrar sesión. Sin servidor, explica que el progreso vive en el navegador. */
+function AccountCard() {
+  const { online, user, sync, login, register, logout } = useGame();
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  if (!online) {
+    return (
+      <section className="card account">
+        <h2>Cuenta</h2>
+        <p className="muted">
+          Esta copia corre sin servidor: tu progreso se guarda solo en este navegador (puedes exportarlo abajo). Con el
+          backend (Docker Compose, ver el README) puedes crear una cuenta, sincronizar entre dispositivos y entrar al ranking.
+        </p>
+      </section>
+    );
+  }
+
+  if (user) {
+    return (
+      <section className="card account">
+        <h2>Cuenta</h2>
+        <p>
+          Conectado como <strong>{user.username}</strong> · <span className={`sync sync-${sync}`}>{SYNC_LABEL[sync]}</span>
+        </p>
+        <button className="btn ghost" type="button" onClick={() => void logout()}>Cerrar sesión</button>
+      </section>
+    );
+  }
+
+  const submit = async (kind: 'login' | 'register') => {
+    setBusy(true);
+    const errs = await (kind === 'login' ? login(username, password) : register(username, password));
+    setBusy(false);
+    setErrors(errs ?? []);
+    if (!errs) setPassword('');
+  };
+
+  return (
+    <section className="card account">
+      <h2>Cuenta</h2>
+      <p className="muted">Con una cuenta, tu progreso se guarda en el servidor, se sincroniza entre dispositivos y entras al ranking. Lo que jugaste en este navegador se suma al entrar.</p>
+      <form
+        className="account-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit('login');
+        }}
+      >
+        <label htmlFor="cuenta-usuario">Usuario</label>
+        <input id="cuenta-usuario" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required />
+        <label htmlFor="cuenta-clave">Contraseña</label>
+        <input id="cuenta-clave" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        {errors.length > 0 && (
+          <ul className="form-errors" role="alert">
+            {errors.map((e, i) => <li key={i}>{e}</li>)}
+          </ul>
+        )}
+        <div className="account-actions">
+          <button className="btn primary" type="submit" disabled={busy}>Entrar</button>
+          <button className="btn ghost" type="button" disabled={busy || !username || !password} onClick={() => void submit('register')}>
+            Crear cuenta
+          </button>
+        </div>
+      </form>
+    </section>
   );
 }

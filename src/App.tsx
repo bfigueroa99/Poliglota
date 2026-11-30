@@ -3,6 +3,7 @@ import { Dojo } from './screens/Dojo';
 import { Home } from './screens/Home';
 import { LevelPlayer } from './screens/LevelPlayer';
 import { Profile } from './screens/Profile';
+import { Ranking } from './screens/Ranking';
 import { TrackMap } from './screens/TrackMap';
 import { hrefFor, useGame, useRoute } from './state';
 import { Bolt, Flame } from './ui/common';
@@ -17,6 +18,7 @@ export function App() {
       {route.name === 'track' && <TrackMap trackId={route.trackId} />}
       {route.name === 'level' && <LevelPlayer trackId={route.trackId} levelId={route.levelId} />}
       {route.name === 'profile' && <Profile />}
+      {route.name === 'ranking' && <Ranking />}
       {route.name === 'dojo' && <Dojo />}
     </>
   );
@@ -36,6 +38,7 @@ function TopBar({ active }: { active: string }) {
       </a>
       <nav className="topnav" aria-label="Principal">
         <a className={active === 'dojo' ? 'active' : ''} href={hrefFor({ name: 'dojo' })}>Dojo</a>
+        <a className={active === 'ranking' ? 'active' : ''} href={hrefFor({ name: 'ranking' })}>Ranking</a>
         <a className={active === 'profile' ? 'active' : ''} href={hrefFor({ name: 'profile' })}>Perfil</a>
       </nav>
       <div className="chips">

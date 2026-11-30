@@ -2,13 +2,12 @@
 
 import type { CSSProperties } from 'react';
 import { isCompleted, isUnlocked, levelKey, nextLevel, trackStats } from '../core/game';
-import { findTrack } from '../content';
-import { hrefFor, useGame } from '../state';
+import { hrefFor, useGame, useTrack } from '../state';
 import { ProgressBar, Stars, TrackBadge } from '../ui/common';
 
 export function TrackMap({ trackId }: { trackId: string }) {
   const { progress } = useGame();
-  const track = findTrack(trackId);
+  const track = useTrack(trackId);
   if (!track) {
     return (
       <main className="page narrow">

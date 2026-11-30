@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { allLevels, applyOutcome, isUnlocked, type AppliedResult } from '../core/game';
 import type { Exercise, Level, Track } from '../core/types';
-import { findTrack } from '../content';
 import { VimChallenge, type VimSolved } from '../exercises/VimChallenge';
 import {
   BugView,
@@ -16,7 +15,7 @@ import {
   isAnswered,
   type AnswerValue,
 } from '../exercises/views';
-import { hrefFor, navigate, useGame } from '../state';
+import { hrefFor, navigate, useGame, useTrack } from '../state';
 import { CodeBlock } from '../ui/Code';
 import { Bolt, Confetti, Flame, Hearts, ProgressBar, Stars, TrackBadge } from '../ui/common';
 import { Inline, Markdown } from '../ui/Markdown';
@@ -46,7 +45,7 @@ const KIND_LABEL: Record<Exercise['kind'], string> = {
 
 export function LevelPlayer({ trackId, levelId }: { trackId: string; levelId: string }) {
   const { progress } = useGame();
-  const track = findTrack(trackId);
+  const track = useTrack(trackId);
   const level = track ? allLevels(track).find((l) => l.id === levelId) : undefined;
   if (!track || !level) {
     return (

@@ -1,0 +1,89 @@
+// El ranking: quién juntó más XP esta semana y en total. Necesita el servidor; para aparecer, una cuenta.
+
+import { useEffect, useState } from 'react';
+import { api, type Leaderboard } from '../api';
+import { hrefFor, useGame } from '../state';
+import { Bolt } from '../ui/common';
+
+type Period = 'week' | 'all';
+
+export function Ranking() {
+  const { online, user, sync } = useGame();
+  const [period, setPeriod] = useState<Period>('week');
+  const [board, setBoard] = useState<Leaderboard | null>(null);
+  const [state, setState] = useState<'loading' | 'ready' | 'offline' | 'error'>('loading');
+  const justSaved = sync === 'saved';
+
+  // Se vuelve a pedir al cambiar de período y cuando se termina de subir el progreso propio.
+  useEffect(() => {
+    if (!online) {
+      setState('offline');
+      return;
+    }
+    let alive = true;
+    setState('loading');
+    void api.leaderboard(period).then((res) => {
+      if (!alive) return;
+      if (res.ok) {
+        setBoard(res.data);
+        setState('ready');
+      } else setState(res.offline ? 'offline' : 'error');
+    });
+    return () => {
+      alive = false;
+    };
+  }, [online, period, justSaved]);
+
+  return (
+    <main className="page narrow">
+      <h1>Ranking</h1>
+      <p className="muted">La XP que se juntó jugando. La semana empieza el lunes.</p>
+
+      <div className="tabs" role="group" aria-label="Período">
+        <button type="button" className={period === 'week' ? 'tab active' : 'tab'} aria-pressed={period === 'week'} onClick={() => setPeriod('week')}>
+          Esta semana
+        </button>
+        <button type="button" className={period === 'all' ? 'tab active' : 'tab'} aria-pressed={period === 'all'} onClick={() => setPeriod('all')}>
+          Total
+        </button>
+      </div>
+
+      {state === 'offline' && (
+        <div className="card empty-state">
+          <p><strong>El ranking necesita el servidor.</strong></p>
+          <p className="muted">Esta copia de la app corre sin backend, así que el progreso vive solo en tu navegador. Con Docker Compose (ver el README) tienes cuentas, sincronización y ranking.</p>
+        </div>
+      )}
+      {state === 'error' && <div className="card empty-state"><p>No se pudo cargar el ranking. Prueba de nuevo en un rato.</p></div>}
+      {state === 'loading' && <div className="card empty-state"><p className="muted">Cargando…</p></div>}
+      {state === 'ready' && board && (
+        <>
+          {board.entries.length === 0 ? (
+            <div className="card empty-state">
+              <p><strong>Todavía no hay nadie {period === 'week' ? 'esta semana' : ''}.</strong></p>
+              <p className="muted">Termina un nivel con tu cuenta abierta y estrenas la tabla.</p>
+            </div>
+          ) : (
+            <ol className="card leaderboard">
+              {board.entries.map((e) => (
+                <li key={e.username} className={`lb-row ${user?.username === e.username ? 'me' : ''} ${e.rank <= 3 ? `top top-${e.rank}` : ''}`}>
+                  <span className="lb-rank">{e.rank}</span>
+                  <span className="lb-name">{e.username}{user?.username === e.username && <span className="pill">tú</span>}</span>
+                  <span className="lb-xp"><Bolt /> {e.xp.toLocaleString('es')}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {board.me && !board.entries.some((e) => e.username === user?.username) && (
+            <p className="lb-me">Tu puesto: <strong>{board.me.rank}</strong> con {board.me.xp.toLocaleString('es')} XP</p>
+          )}
+          {!user && (
+            <p className="muted">
+              Para aparecer aquí, <a href={hrefFor({ name: 'profile' })}>crea una cuenta en tu perfil</a>: tu progreso de este navegador se sube con ella.
+            </p>
+          )}
+        </>
+      )}
+    </main>
+  );
+}

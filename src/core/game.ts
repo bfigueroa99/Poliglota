@@ -277,3 +277,59 @@ export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: Track[], n
     newAchievements,
   };
 }
+
+// ── Fusionar el progreso de dos dispositivos ──────────────────────────────────
+
+/**
+ * Une el progreso de este navegador con el guardado en el servidor, sin perder lo ganado en ninguno: de cada
+ * nivel quedan las mejores estrellas, se suman los logros, y los contadores toman el mayor. La XP no se suma
+ * (los dos pueden contar la misma historia): queda la mayor.
+ */
+export function mergeProgress(a: Progress, b: Progress): Progress {
+  const levels: Record<string, LevelRecord> = { ...b.levels };
+  for (const [key, ra] of Object.entries(a.levels)) {
+    const rb = levels[key];
+    levels[key] = rb
+      ? {
+          stars: Math.max(ra.stars, rb.stars),
+          completions: Math.max(ra.completions, rb.completions),
+          firstAt: ra.firstAt < rb.firstAt ? ra.firstAt : rb.firstAt,
+          lastAt: ra.lastAt > rb.lastAt ? ra.lastAt : rb.lastAt,
+        }
+      : ra;
+  }
+  const achievements: Record<string, string> = { ...b.achievements };
+  for (const [id, at] of Object.entries(a.achievements)) {
+    if (!(id in achievements) || at < achievements[id]) achievements[id] = at;
+  }
+  const later = (x: string | null, y: string | null) => (x ?? '') >= (y ?? '');
+  const streakSrc = later(a.streak.lastDay, b.streak.lastDay) ? a : b;
+  const other = streakSrc === a ? b : a;
+  const sameDay = a.streak.lastDay === b.streak.lastDay;
+  const latest = (p: Progress) => Object.values(p.levels).reduce((m, l) => (l.lastAt > m ? l.lastAt : m), '');
+  return {
+    version: 1,
+    xp: Math.max(a.xp, b.xp),
+    levels,
+    streak: {
+      count: sameDay ? Math.max(a.streak.count, b.streak.count) : streakSrc.streak.count,
+      best: Math.max(a.streak.best, b.streak.best, streakSrc.streak.count),
+      lastDay: streakSrc.streak.lastDay ?? other.streak.lastDay,
+    },
+    daily:
+      a.daily.day === b.daily.day
+        ? { day: a.daily.day, xp: Math.max(a.daily.xp, b.daily.xp) }
+        : a.daily.day > b.daily.day
+          ? a.daily
+          : b.daily,
+    dailyGoal: a.dailyGoal,
+    achievements,
+    stats: {
+      perfectLevels: Math.max(a.stats.perfectLevels, b.stats.perfectLevels),
+      underPar: Math.max(a.stats.underPar, b.stats.underPar),
+      correct: Math.max(a.stats.correct, b.stats.correct),
+      bosses: Math.max(a.stats.bosses, b.stats.bosses),
+    },
+    lastTrack: latest(a) >= latest(b) ? (a.lastTrack ?? b.lastTrack) : (b.lastTrack ?? a.lastTrack),
+  };
+}

@@ -5,6 +5,7 @@ import {
   currentStreak,
   emptyProgress,
   isUnlocked,
+  mergeProgress,
   nextLevel,
   playerLevel,
   starsFor,
@@ -170,5 +171,33 @@ describe('guardar y cargar', () => {
     expect(p?.stats.bosses).toBe(0);
     expect(parseProgress('{"hola": 1}')).toBeNull();
     expect(parseProgress('no es json')).toBeNull();
+  });
+});
+
+describe('fusionar progreso entre dispositivos', () => {
+  it('con un progreso vacío no cambia nada', () => {
+    const p = applyOutcome(emptyProgress(), outcome(), [track], day('2026-11-30')).progress;
+    expect(mergeProgress(p, emptyProgress())).toEqual(p);
+    expect(mergeProgress(emptyProgress(), p)).toEqual({ ...p, dailyGoal: emptyProgress().dailyGoal });
+  });
+
+  it('se queda con lo mejor de cada lado', () => {
+    const a = applyOutcome(emptyProgress(), outcome({ mistakes: 2 }), [track], day('2026-11-28')).progress;
+    let b = applyOutcome(emptyProgress(), outcome(), [track], day('2026-11-29')).progress;
+    b = applyOutcome(b, outcome({ levelId: 'b', boss: true }), [track], day('2026-11-30')).progress;
+    const m = mergeProgress(a, b);
+    expect(m.levels['t/a'].stars).toBe(3);
+    expect(m.levels['t/b']).toBeDefined();
+    expect(m.xp).toBe(Math.max(a.xp, b.xp));
+    expect(m.streak.lastDay).toBe('2026-11-30');
+    expect(m.streak.count).toBe(b.streak.count);
+    expect(Object.keys(m.achievements)).toEqual(expect.arrayContaining([...Object.keys(a.achievements), ...Object.keys(b.achievements)]));
+    expect(m.stats.bosses).toBe(1);
+  });
+
+  it('de un logro conserva la fecha más antigua', () => {
+    const a = { ...emptyProgress(), achievements: { jefe: '2026-11-02T00:00:00Z' } };
+    const b = { ...emptyProgress(), achievements: { jefe: '2026-11-01T00:00:00Z', cien: '2026-11-03T00:00:00Z' } };
+    expect(mergeProgress(a, b).achievements).toEqual({ jefe: '2026-11-01T00:00:00Z', cien: '2026-11-03T00:00:00Z' });
   });
 });

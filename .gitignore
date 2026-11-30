@@ -6,3 +6,9 @@ coverage/
 .vite/
 test-results/
 playwright-report/
+.env
+backend/.venv/
+__pycache__/
+*.pyc
+backend/db.sqlite3
+backend/staticfiles/
