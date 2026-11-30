@@ -1,0 +1,141 @@
+// Un teclado en pantalla, Español (Latinoamérica), con cada tecla pintada según el dedo que la pulsa.
+// Marca la tecla que sigue (y Shift o la tilde si hacen falta), para aprender a tipear sin mirar las manos.
+
+import type { CSSProperties } from 'react';
+
+export type Finger = 'lp' | 'lr' | 'lm' | 'li' | 'ri' | 'rm' | 'rr' | 'rp' | 'th';
+
+export const FINGER_NAME: Record<Finger, string> = {
+  lp: 'meñique izquierdo',
+  lr: 'anular izquierdo',
+  lm: 'medio izquierdo',
+  li: 'índice izquierdo',
+  ri: 'índice derecho',
+  rm: 'medio derecho',
+  rr: 'anular derecho',
+  rp: 'meñique derecho',
+  th: 'pulgar',
+};
+
+interface KeyDef {
+  /** Lo que escribe la tecla sola, con Shift y con AltGr. */
+  base: string;
+  shift?: string;
+  altgr?: string;
+  finger: Finger;
+  /** Ancho relativo (1 = una tecla normal). */
+  w?: number;
+  /** Las teclas con relieve para ubicar los índices sin mirar. */
+  bump?: boolean;
+}
+
+const k = (base: string, finger: Finger, shift?: string, altgr?: string, extra: Partial<KeyDef> = {}): KeyDef => ({
+  base,
+  shift,
+  altgr,
+  finger,
+  ...extra,
+});
+
+const ROWS: KeyDef[][] = [
+  [
+    k('|', 'lp', '°', '¬'), k('1', 'lp', '!'), k('2', 'lr', '"'), k('3', 'lm', '#'), k('4', 'li', '$'), k('5', 'li', '%'),
+    k('6', 'ri', '&'), k('7', 'ri', '/'), k('8', 'rm', '('), k('9', 'rr', ')'), k('0', 'rp', '='), k("'", 'rp', '?', '\\'),
+    k('¿', 'rp', '¡'), k('Borrar', 'rp', undefined, undefined, { w: 1.8 }),
+  ],
+  [
+    k('Tab', 'lp', undefined, undefined, { w: 1.4 }), k('q', 'lp', 'Q', '@'), k('w', 'lr', 'W'), k('e', 'lm', 'E'), k('r', 'li', 'R'),
+    k('t', 'li', 'T'), k('y', 'ri', 'Y'), k('u', 'ri', 'U'), k('i', 'rm', 'I'), k('o', 'rr', 'O'), k('p', 'rp', 'P'),
+    k('´', 'rp', '¨'), k('+', 'rp', '*', '~'), k('Enter', 'rp', undefined, undefined, { w: 1.4 }),
+  ],
+  [
+    k('Mayús', 'lp', undefined, undefined, { w: 1.7 }), k('a', 'lp', 'A'), k('s', 'lr', 'S'), k('d', 'lm', 'D'),
+    k('f', 'li', 'F', undefined, { bump: true }), k('g', 'li', 'G'), k('h', 'ri', 'H'), k('j', 'ri', 'J', undefined, { bump: true }),
+    k('k', 'rm', 'K'), k('l', 'rr', 'L'), k('ñ', 'rp', 'Ñ'), k('{', 'rp', '[', '^'), k('}', 'rp', ']', '`'),
+  ],
+  [
+    k('Shift', 'lp', undefined, undefined, { w: 1.3 }), k('<', 'lp', '>'), k('z', 'lp', 'Z'), k('x', 'lr', 'X'), k('c', 'lm', 'C'),
+    k('v', 'li', 'V'), k('b', 'li', 'B'), k('n', 'ri', 'N'), k('m', 'ri', 'M'), k(',', 'rm', ';'), k('.', 'rr', ':'),
+    k('-', 'rp', '_'), k('Shift', 'rp', undefined, undefined, { w: 2.3 }),
+  ],
+  [k('AltGr', 'th', undefined, undefined, { w: 1.6 }), k('Espacio', 'th', undefined, undefined, { w: 7 }), k('AltGr', 'th', undefined, undefined, { w: 1.6 })],
+];
+
+const ACCENTS: Record<string, [string, string]> = {
+  á: ['´', 'a'], é: ['´', 'e'], í: ['´', 'i'], ó: ['´', 'o'], ú: ['´', 'u'],
+  Á: ['´', 'A'], É: ['´', 'E'], Í: ['´', 'I'], Ó: ['´', 'O'], Ú: ['´', 'U'],
+  ü: ['¨', 'u'], Ü: ['¨', 'U'],
+};
+
+export interface KeyPlan {
+  /** Las teclas a pulsar, en orden (la tilde va antes que la vocal). */
+  keys: { key: KeyDef; shift: boolean; altgr: boolean }[];
+  finger: Finger | null;
+}
+
+function findKey(ch: string): { key: KeyDef; shift: boolean; altgr: boolean } | null {
+  if (ch === ' ') return { key: ROWS[4][1], shift: false, altgr: false };
+  if (ch === '\n') return { key: ROWS[1][13], shift: false, altgr: false };
+  for (const row of ROWS) {
+    for (const key of row) {
+      if (key.base === ch && key.base.length === 1) return { key, shift: false, altgr: false };
+      if (key.shift === ch) return { key, shift: true, altgr: false };
+      if (key.altgr === ch) return { key, shift: false, altgr: true };
+    }
+  }
+  return null;
+}
+
+/** Cómo se escribe un carácter en este teclado: qué teclas, con qué dedo. */
+export function planFor(ch: string | undefined): KeyPlan {
+  if (ch === undefined) return { keys: [], finger: null };
+  const accent = ACCENTS[ch];
+  const parts = accent ? accent : [ch];
+  const keys = parts.map(findKey).filter((x): x is NonNullable<typeof x> => x !== null);
+  const last = keys[keys.length - 1];
+  return { keys, finger: last ? last.key.finger : null };
+}
+
+const isLeft = (f: Finger) => f.startsWith('l');
+
+export function Keyboard({ next }: { next: string | undefined }) {
+  const plan = planFor(next);
+  const main = plan.keys[plan.keys.length - 1];
+  const needShift = plan.keys.some((p) => p.shift);
+  const needAltGr = plan.keys.some((p) => p.altgr);
+  // Shift con la mano contraria a la de la tecla, como se enseña en mecanografía.
+  const shiftSide = main && isLeft(main.key.finger) ? 'right' : 'left';
+  const highlighted = new Set(plan.keys.map((p) => p.key));
+
+  return (
+    <div className="keyboard" aria-hidden>
+      {ROWS.map((row, r) => (
+        <div key={r} className="kb-row">
+          {row.map((key, i) => {
+            let on = highlighted.has(key);
+            if (key.base === 'Shift' && needShift) on = (i === 0 ? 'left' : 'right') === shiftSide;
+            if (key.base === 'AltGr' && needAltGr) on = i === 2;
+            const label = key.base.length === 1 && key.base >= 'a' && key.base <= 'z' ? key.base.toUpperCase() : key.base === 'ñ' ? 'Ñ' : key.base;
+            return (
+              <span
+                key={i}
+                className={`kb-key f-${key.finger} ${on ? 'on' : ''} ${key.bump ? 'bump' : ''}`}
+                style={{ '--w': key.w ?? 1 } as CSSProperties}
+              >
+                {key.shift && key.base.length === 1 && !/[a-zñ]/.test(key.base) && <span className="kb-shift">{key.shift}</span>}
+                <span>{label}</span>
+              </span>
+            );
+          })}
+        </div>
+      ))}
+      <p className="kb-hint">
+        {next === undefined
+          ? '¡Listo!'
+          : plan.finger
+            ? `${plan.keys.length > 1 ? 'Primero la tilde, luego la letra · ' : ''}${needShift ? 'Shift + ' : ''}${needAltGr ? 'AltGr + ' : ''}${FINGER_NAME[plan.finger]}`
+            : 'Esta tecla no está en el teclado de la pantalla'}
+      </p>
+    </div>
+  );
+}

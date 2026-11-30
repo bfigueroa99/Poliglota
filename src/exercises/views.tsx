@@ -64,6 +64,8 @@ export function correctAnswerText(ex: Exercise): string {
       return `Línea ${ex.answer + 1}: ${ex.code[ex.answer].trim()}`;
     case 'vim':
       return ex.solution;
+    case 'typing':
+      return ex.text;
   }
 }
 

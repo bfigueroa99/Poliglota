@@ -1,0 +1,128 @@
+// Un ejercicio de mecanografía: el texto, el teclado con la tecla que sigue y los números en vivo.
+// Termina solo al tipear el último carácter; una tecla equivocada cuenta como error y no avanza.
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { TypingExercise } from '../core/types';
+import { DEFAULT_MIN_ACCURACY, startTyping, typeKey, typingStats, type TypingState, type TypingStats } from '../core/typing';
+import { Keyboard } from '../ui/Keyboard';
+
+interface Props {
+  ex: TypingExercise;
+  locked: boolean;
+  onSolved: (stats: TypingStats) => void;
+}
+
+const fmtPct = (x: number) => `${Math.round(x * 100)} %`;
+
+export function TypingChallenge({ ex, locked, onSolved }: Props) {
+  const [state, setState] = useState<TypingState>(startTyping);
+  const [now, setNow] = useState(() => performance.now());
+  const [focused, setFocused] = useState(false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const solved = useRef(false);
+
+  useEffect(() => {
+    inputRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  // El reloj corre solo mientras se tipea, para que la cifra de PPM se mueva en vivo.
+  useEffect(() => {
+    if (state.startedAt === null || state.finishedAt !== null) return;
+    const id = window.setInterval(() => setNow(performance.now()), 250);
+    return () => window.clearInterval(id);
+  }, [state.startedAt, state.finishedAt]);
+
+  const press = useCallback(
+    (ch: string) => {
+      if (locked || solved.current) return;
+      setState((s) => {
+        const t = performance.now();
+        const next = typeKey(s, ex.text, ch, t);
+        if (next.finishedAt !== null && !solved.current) {
+          solved.current = true;
+          const stats = typingStats(next, t);
+          // Fuera del setState: avisar al reproductor es un efecto, no parte del nuevo estado.
+          queueMicrotask(() => onSolved(stats));
+        }
+        return next;
+      });
+      setNow(performance.now());
+    },
+    [ex.text, locked, onSolved],
+  );
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.nativeEvent.isComposing || e.metaKey || (e.ctrlKey && !e.altKey)) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      press('\n');
+      return;
+    }
+    // Las teclas muertas (la tilde) esperan a la letra: el navegador entrega "á" en la siguiente.
+    if ([...e.key].length === 1) {
+      e.preventDefault();
+      press(e.key);
+    }
+  };
+
+  // Teclados virtuales que no informan la tecla en keydown: se lee lo que escribieron.
+  const onInput = (e: React.FormEvent<HTMLTextAreaElement>) => {
+    const el = e.currentTarget;
+    const text = el.value;
+    el.value = '';
+    for (const ch of text) press(ch);
+  };
+
+  const stats = typingStats(state, now);
+  const minAcc = ex.minAccuracy ?? DEFAULT_MIN_ACCURACY;
+  const chars = [...ex.text];
+  const next = state.pos < chars.length ? chars[state.pos] : undefined;
+
+  return (
+    <div className={`typing ${focused ? 'is-focused' : ''} ${locked ? 'is-locked' : ''}`}>
+      <div className="typing-stats" aria-live="off">
+        <span className={stats.wpm >= ex.targetWpm ? 'ok' : ''}><strong>{Math.round(stats.wpm)}</strong> PPM</span>
+        <span className={stats.accuracy >= minAcc ? 'ok' : 'low'}><strong>{fmtPct(stats.accuracy)}</strong> precisión</span>
+        <span><strong>{state.errors}</strong> {state.errors === 1 ? 'error' : 'errores'}</span>
+        <span className="muted">Meta: {ex.targetWpm} PPM y {fmtPct(minAcc)}</span>
+      </div>
+      <div className="typing-text">
+        <textarea
+          ref={inputRef}
+          className="typing-input"
+          aria-label="Escribe el texto"
+          autoCapitalize="off"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          onKeyDown={onKeyDown}
+          onInput={onInput}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          disabled={locked}
+        />
+        {chars.map((ch, i) => {
+          const cls = i < state.pos ? 'done' : i === state.pos ? (state.lastError ? 'cur err' : 'cur') : 'todo';
+          if (ch === '\n') {
+            return (
+              <span key={i}>
+                <span className={`tc ${cls} nl`}>↵</span>
+                <br />
+              </span>
+            );
+          }
+          return (
+            <span key={i} className={`tc ${cls} ${ch === ' ' ? 'sp' : ''}`}>
+              {ch}
+            </span>
+          );
+        })}
+        {!focused && !locked && <span className="typing-hint">Toca o haz clic aquí para escribir</span>}
+      </div>
+      <div className="typing-progress" aria-hidden>
+        <span style={{ width: `${(state.pos / chars.length) * 100}%` }} />
+      </div>
+      <Keyboard next={next} />
+    </div>
+  );
+}

@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { allLevels, applyOutcome, isUnlocked, type AppliedResult } from '../core/game';
 import type { Exercise, Level, Track } from '../core/types';
+import { TypingChallenge } from '../exercises/TypingChallenge';
 import { VimChallenge, type VimSolved } from '../exercises/VimChallenge';
+import { DEFAULT_MIN_ACCURACY, typingVerdict, type TypingStats } from '../core/typing';
 import {
   BugView,
   ChoiceView,
@@ -33,6 +35,8 @@ interface Turn {
   /** Reto de Vim: se vio la solución (ya costó una vida). */
   gaveUp: boolean;
   vimKeys: number | null;
+  /** Mecanografía: los números con que se terminó. */
+  typing: TypingStats | null;
 }
 
 const KIND_LABEL: Record<Exercise['kind'], string> = {
@@ -41,6 +45,7 @@ const KIND_LABEL: Record<Exercise['kind'], string> = {
   order: 'Ordena las líneas',
   bug: 'Encuentra el error',
   vim: 'Reto de Vim',
+  typing: 'Mecanografía',
 };
 
 export function LevelPlayer({ trackId, levelId }: { trackId: string; levelId: string }) {
@@ -128,6 +133,23 @@ function Game({ track, level }: { track: Track; level: Level }) {
     [ex, turn.gaveUp],
   );
 
+  const onTypingSolved = useCallback(
+    (stats: TypingStats) => {
+      if (ex.kind !== 'typing') return;
+      const verdict = typingVerdict(stats, ex);
+      play('good');
+      setTurn((t) => ({ ...t, revealed: true, correct: true, typing: stats }));
+      setSolved((s) => s + 1);
+      if (verdict === 'over') setOverPar((n) => n + 1);
+      if (verdict === 'under') setUnderPar((n) => n + 1);
+      setCombo((c) => {
+        setMaxCombo((m) => Math.max(m, c + 1));
+        return c + 1;
+      });
+    },
+    [ex],
+  );
+
   const onGiveUp = useCallback(() => {
     play('bad');
     loseHeart();
@@ -186,7 +208,8 @@ function Game({ track, level }: { track: Track; level: Level }) {
     const onKey = (e: KeyboardEvent) => {
       const { check, next, turn, ex, phase } = live.current;
       if (phase !== 'play') return;
-      const inVim = e.target instanceof Element && e.target.closest('.vim');
+      // En el editor Vim y en la mecanografía, Enter es parte del ejercicio.
+      const inVim = e.target instanceof Element && e.target.closest('.vim, .typing');
       if (inVim && !turn.revealed) return;
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -299,6 +322,7 @@ function Game({ track, level }: { track: Track; level: Level }) {
           setValue={(v) => setTurn((t) => ({ ...t, value: v }))}
           onSubmit={check}
           onVimSolved={onVimSolved}
+          onTypingSolved={onTypingSolved}
           onGiveUp={onGiveUp}
         />
         {ex.hint && !turn.revealed && (
@@ -317,7 +341,13 @@ function Game({ track, level }: { track: Track; level: Level }) {
           <div className="feedback-inner">
             <div className="feedback-text">
               <strong className="feedback-title">
-                {turn.correct ? (turn.vimKeys !== null ? vimVerdict(turn.vimKeys, ex, turn.gaveUp) : pick(RIGHT, turn.attempt)) : pick(WRONG, turn.attempt)}
+                {turn.correct
+                  ? turn.vimKeys !== null
+                    ? vimVerdict(turn.vimKeys, ex, turn.gaveUp)
+                    : turn.typing !== null
+                      ? typingText(turn.typing, ex)
+                      : pick(RIGHT, turn.attempt)
+                  : pick(WRONG, turn.attempt)}
               </strong>
               {!turn.correct && (
                 <div className="correct-answer">
@@ -334,6 +364,10 @@ function Game({ track, level }: { track: Track; level: Level }) {
             <button className={`btn big ${turn.correct ? 'success' : 'danger'}`} type="button" autoFocus onClick={next}>
               {hearts <= 0 ? 'Ver resultado' : 'Continuar'}
             </button>
+          </div>
+        ) : ex.kind === 'typing' ? (
+          <div className="feedback-inner">
+            <span className="muted small">Termina solo al tipear el último carácter. Meta: {ex.targetWpm} PPM con {Math.round((ex.minAccuracy ?? DEFAULT_MIN_ACCURACY) * 100)} % de precisión.</span>
           </div>
         ) : ex.kind !== 'vim' ? (
           <div className="feedback-inner">
@@ -352,13 +386,14 @@ function Game({ track, level }: { track: Track; level: Level }) {
   );
 }
 
-function ExerciseBody({ ex, turn, track, setValue, onSubmit, onVimSolved, onGiveUp }: {
+function ExerciseBody({ ex, turn, track, setValue, onSubmit, onVimSolved, onTypingSolved, onGiveUp }: {
   ex: Exercise;
   turn: Turn;
   track: Track;
   setValue: (v: AnswerValue) => void;
   onSubmit: () => void;
   onVimSolved: (r: VimSolved) => void;
+  onTypingSolved: (s: TypingStats) => void;
   onGiveUp: () => void;
 }) {
   const seed = turn.index * 7919 + turn.attempt * 104729 + 1;
@@ -373,6 +408,8 @@ function ExerciseBody({ ex, turn, track, setValue, onSubmit, onVimSolved, onGive
       return v?.kind === 'order' ? <OrderView ex={ex} value={v} onChange={setValue} {...common} /> : null;
     case 'bug':
       return v?.kind === 'bug' ? <BugView ex={ex} value={v} onChange={setValue} {...common} /> : null;
+    case 'typing':
+      return <TypingChallenge ex={ex} locked={turn.revealed} onSolved={onTypingSolved} />;
     case 'vim':
       return <VimChallenge ex={ex} locked={turn.revealed} onSolved={onVimSolved} onGiveUp={onGiveUp} showSolution={turn.gaveUp || turn.revealed} />;
   }
@@ -388,12 +425,22 @@ function newTurn(level: Level, index: number, attempt: number): Turn {
     hint: false,
     gaveUp: false,
     vimKeys: null,
+    typing: null,
   };
 }
 
 const RIGHT = ['¡Bien!', '¡Exacto!', '¡Eso es!', '¡Perfecto!', '¡Muy bien!'];
 const WRONG = ['Casi…', 'No era esa', 'Uy, no', 'Todavía no'];
 const pick = (list: string[], n: number) => list[n % list.length];
+
+function typingText(st: TypingStats, ex: Exercise): string {
+  if (ex.kind !== 'typing') return '¡Bien!';
+  const head = `${Math.round(st.wpm)} PPM con ${Math.round(st.accuracy * 100)} % de precisión`;
+  const verdict = typingVerdict(st, ex);
+  if (verdict === 'under') return `¡Bajo par! ${head} ⛳`;
+  if (verdict === 'par') return `¡Meta cumplida! ${head}`;
+  return `${head}: a la meta le faltó ${st.wpm < ex.targetWpm ? 'velocidad' : 'precisión'}`;
+}
 
 function vimVerdict(keys: number, ex: Exercise, gaveUp: boolean): string {
   if (ex.kind !== 'vim') return '¡Bien!';

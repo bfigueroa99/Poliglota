@@ -58,6 +58,15 @@ export function validateExercise(ex: Exercise): string[] {
       if (!Number.isInteger(ex.answer) || ex.answer < 0 || ex.answer >= ex.code.length)
         errors.push(`la línea ${ex.answer} no existe`);
       break;
+    case 'typing': {
+      const t = ex.text;
+      if (t.length === 0 || t.length > 400) errors.push('el texto a tipear tiene que tener entre 1 y 400 caracteres');
+      if (!/^[\p{L}\p{N}\p{P}\p{S} \n]+$/u.test(t)) errors.push('el texto solo puede tener caracteres imprimibles, espacios y saltos de línea (sin tabulaciones)');
+      if (/ \n| $|^\n|\n$/.test(t)) errors.push('sin espacios al final de una línea ni saltos de línea al principio o al final: no se ven y hay que tipearlos');
+      if (!Number.isInteger(ex.targetWpm) || ex.targetWpm < 5 || ex.targetWpm > 150) errors.push('targetWpm va de 5 a 150');
+      if (ex.minAccuracy !== undefined && !(ex.minAccuracy > 0 && ex.minAccuracy <= 1)) errors.push('minAccuracy va de 0 a 1');
+      break;
+    }
     case 'vim': {
       if (ex.target === undefined && ex.targetCursor === undefined) errors.push('un reto de Vim necesita una meta');
       const solutionKeys = keyCount(ex.solution);

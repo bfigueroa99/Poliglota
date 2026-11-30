@@ -71,7 +71,21 @@ export interface VimExercise extends ExerciseBase {
   allowed?: string[];
 }
 
-export type Exercise = ChoiceExercise | InputExercise | OrderExercise | BugExercise | VimExercise;
+/**
+ * Mecanografía: tipear un texto tal cual. Una tecla equivocada cuenta como error y no avanza, así que se
+ * termina siempre con el texto correcto; las estrellas dependen de la velocidad y la precisión.
+ */
+export interface TypingExercise extends ExerciseBase {
+  kind: 'typing';
+  /** El texto a tipear (los saltos de línea se tipean con Enter). Sin tabulaciones. */
+  text: string;
+  /** Palabras por minuto (contadas como 5 caracteres) para la puntuación máxima. */
+  targetWpm: number;
+  /** Precisión mínima para la puntuación máxima, de 0 a 1. Por omisión, 0.95. */
+  minAccuracy?: number;
+}
+
+export type Exercise = ChoiceExercise | InputExercise | OrderExercise | BugExercise | VimExercise | TypingExercise;
 
 export interface Level {
   /** Único dentro de la pista. Es parte de la clave del progreso guardado: no se renombra. */
