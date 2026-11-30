@@ -1,0 +1,43 @@
+// El contrato común de los puzzles: cada tipo (laberinto Vim, crucigrama de regex, tuberías de Bash, carrera contra
+// el fantasma) trae su lista de puzzles y el componente que juega uno. La sección Puzzles los muestra todos igual y
+// guarda el resultado; cada tipo solo sabe jugar el suyo.
+
+import type { ReactElement } from 'react';
+
+/** Los tipos de puzzle. Son parte de la clave del progreso guardado: no se renombran. */
+export type PuzzleKindId = 'laberinto' | 'regex' | 'tuberias' | 'fantasma';
+
+/** Lo mínimo de un puzzle. Cada tipo agrega sus datos. */
+export interface PuzzleDef {
+  /** Único dentro de su tipo, en kebab-case. Es parte de la clave del progreso guardado: no se renombra. */
+  id: string;
+  title: string;
+  /** 1 fácil, 2 medio, 3 difícil. */
+  difficulty: 1 | 2 | 3;
+}
+
+/** Cómo salió un puzzle resuelto. */
+export interface PuzzleResult {
+  /** 3 = perfecto (dentro del par, sin errores…); cada tipo define su regla y la dice en `detail`. */
+  stars: 1 | 2 | 3;
+  /** Una línea para el jugador: «12 teclas (par 10)», «sin pistas», «41 PPM, le ganaste al fantasma». */
+  detail: string;
+}
+
+export interface PuzzleProps<P extends PuzzleDef> {
+  puzzle: P;
+  /** Se llama una sola vez, al resolverlo. */
+  onSolved: (result: PuzzleResult) => void;
+}
+
+export interface PuzzleKind<P extends PuzzleDef = PuzzleDef> {
+  id: PuzzleKindId;
+  /** «Laberinto Vim», «Crucigrama de regex»… */
+  name: string;
+  /** Una frase: qué se hace y qué se practica. */
+  tagline: string;
+  /** Cómo se juega, en mini-markdown (ver ui/Markdown.tsx): se muestra antes del primer puzzle y se puede reabrir. */
+  howTo: string;
+  puzzles: P[];
+  Component: (props: PuzzleProps<P>) => ReactElement;
+}
