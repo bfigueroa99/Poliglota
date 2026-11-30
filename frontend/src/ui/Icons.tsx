@@ -14,7 +14,7 @@ import type { ReactNode } from 'react';
 export type GlyphName =
   | 'prompt' | 'star' | 'stars' | 'flag' | 'flag-down' | 'chat' | 'globe' | 'flame' | 'calendar' | 'calendar-check'
   | 'trophy' | 'medal' | 'badge' | 'crown' | 'map' | 'check' | 'check-double' | 'bolt' | 'rocket' | 'terminal'
-  | 'crab' | 'target' | 'gift' | 'gem' | 'lock' | 'book' | 'link' | 'clock' | 'loop' | 'keyboard' | 'sparkle'
+  | 'crab' | 'target' | 'gift' | 'gem' | 'lock' | 'book' | 'link' | 'clock' | 'loop' | 'keyboard' | 'sparkle' | 'database'
   | 'puzzle' | 'compass' | 'bulb' | 'maze' | 'regex' | 'pipe' | 'ghost';
 
 const P = (d: string) => <path d={d} />;
@@ -87,6 +87,7 @@ const GLYPHS: Record<GlyphName, ReactNode> = {
   loop: <>{P('M19.5 12a7.5 7.5 0 0 1-12.8 5.3')}{P('M4.5 12a7.5 7.5 0 0 1 12.8-5.3')}{P('M17.5 3.5V7H14M6.5 20.5V17H10')}</>,
   keyboard: <>{P('M4 6h16a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 18H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 6z')}{P('M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8')}</>,
   sparkle: P('M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z'),
+  database: <>{P('M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z')}{P('M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6')}{P('M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3')}</>,
   // Los puzzles: una pieza con dos encastres.
   puzzle: P('M4.25 6.75h5a2 2 0 1 1 4 0h4.5v4a2 2 0 1 1 0 4v4.5H4.25z'),
   // Una brújula: para «Todo terreno», un puzzle de cada tipo.

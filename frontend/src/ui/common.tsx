@@ -2,6 +2,8 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 import type { Track } from '../core/types';
+import { Glyph } from './Icons';
+import { trackMark } from './TrackLogo';
 
 const KEY_LABELS: Record<string, string> = {
   esc: 'Esc',
@@ -103,14 +105,28 @@ export function badgeInk(color: string): string | undefined {
   return contrast(rgb, [255, 255, 255]) > dark ? '#ffffff' : undefined;
 }
 
-export function TrackBadge({ track, size = 44 }: { track: Pick<Track, 'glyph' | 'color'>; size?: number }) {
+/**
+ * La insignia de una pista: su color y el logo de su lenguaje (ver TrackLogo.tsx); sin `id`, o si la pista no tiene
+ * logo ni ícono propio, su `glyph` de texto. Decorativa: el nombre de la pista está siempre al lado.
+ */
+export function TrackBadge({ track, size = 44 }: { track: Pick<Track, 'glyph' | 'color'> & { id?: string }; size?: number }) {
+  const mark = trackMark(track.id);
+  const inner = Math.round(size * 0.56);
   return (
     <span
-      className="track-badge"
+      className={mark ? 'track-badge has-mark' : 'track-badge'}
       style={{ '--track': track.color, '--track-ink': badgeInk(track.color), width: size, height: size, fontSize: size * 0.4 } as CSSProperties}
       aria-hidden
     >
-      {track.glyph}
+      {mark?.kind === 'logo' ? (
+        <svg width={inner} height={inner} viewBox="0 0 24 24" focusable="false">
+          <path d={mark.path} fill="currentColor" />
+        </svg>
+      ) : mark?.kind === 'glyph' ? (
+        <Glyph name={mark.name} size={inner} />
+      ) : (
+        track.glyph
+      )}
     </span>
   );
 }

@@ -943,6 +943,10 @@ html:has(.topbar) {
   stroke: color-mix(in srgb, var(--bad) 70%, black);
 }
 
+.track-badge.has-mark svg {
+  display: block;
+}
+
 .track-badge {
   --track: var(--accent);
   display: inline-grid;

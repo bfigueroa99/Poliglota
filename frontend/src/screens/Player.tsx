@@ -434,7 +434,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
       <main className="page narrow lesson-page">
         <div className="crumbs">
           <a href={spec.backHref}>
-            <TrackBadge track={{ glyph: spec.intro.glyph, color: spec.color }} size={28} /> {spec.intro.trackName}
+            <TrackBadge track={{ id: spec.level?.trackId, glyph: spec.intro.glyph, color: spec.color }} size={28} /> {spec.intro.trackName}
           </a>
         </div>
         <p className="eyebrow">Modo legendario</p>
@@ -463,7 +463,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
       <main className="page narrow lesson-page">
         <div className="crumbs">
           <a href={spec.backHref}>
-            <TrackBadge track={{ glyph: spec.lesson.glyph, color: spec.color }} size={28} /> {spec.lesson.trackName}
+            <TrackBadge track={{ id: spec.level?.trackId, glyph: spec.lesson.glyph, color: spec.color }} size={28} /> {spec.lesson.trackName}
           </a>
         </div>
         <p className="eyebrow">{spec.level?.boss ? 'Jefe del mundo' : 'Lección'}</p>
