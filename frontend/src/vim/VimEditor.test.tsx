@@ -1,0 +1,95 @@
+// @vitest-environment jsdom
+// El editor en pantalla y sus marcas de casillas (`marks`), que usa el Laberinto Vim para dibujar paredes y monedas.
+// Son opcionales: sin ellas, el buffer se dibuja igual que antes, y con ellas el texto y el cursor no cambian.
+
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import '../test/utils';
+import { VimEditor, type CellMark } from './VimEditor';
+
+/** Los tramos de la línea `row` del buffer: su clase y su texto. */
+function runs(container: HTMLElement, row = 0): [string, string][] {
+  const line = container.querySelectorAll('.vim-line')[row];
+  return [...line.querySelectorAll('.vim-text > span')].map((s) => [s.className, s.textContent ?? '']);
+}
+
+describe('las marcas del editor', () => {
+  it('sin marcas, el buffer se dibuja como siempre: el cursor solo y el resto en un tramo', () => {
+    const { container } = render(<VimEditor start="hola mundo" />);
+    expect(runs(container)).toEqual([
+      ['ch cur', 'h'],
+      ['ch', 'ola mundo'],
+    ]);
+    expect(container.querySelector('.vim-text span:not([class])')).toBeNull();
+  });
+
+  it('agregan su clase a esas casillas y juntan las vecinas iguales, sin tocar el texto ni la descripción', () => {
+    const marks: CellMark[] = [
+      { pos: [0, 5], className: 'x-mark' },
+      { pos: [0, 6], className: 'x-mark' },
+      { pos: [0, 0], className: 'x-start' },
+      { pos: [1, 1], className: 'x-otra' },
+    ];
+    const { container } = render(<VimEditor start={'hola mundo\nchau'} marks={marks} />);
+    expect(runs(container, 0)).toEqual([
+      ['ch cur x-start', 'h'],
+      ['ch', 'ola '],
+      ['ch x-mark', 'mu'],
+      ['ch', 'ndo'],
+    ]);
+    expect(runs(container, 1)).toEqual([
+      ['ch', 'c'],
+      ['ch x-otra', 'h'],
+      ['ch', 'au'],
+    ]);
+    expect(screen.getByRole('textbox', { name: /Editor Vim/ })).toHaveAccessibleDescription(
+      /línea 1: hola mundo; línea 2: chau/,
+    );
+  });
+
+  it('dos marcas en la misma casilla suman sus clases', () => {
+    const { container } = render(
+      <VimEditor
+        start="ab"
+        marks={[
+          { pos: [0, 1], className: 'x-una' },
+          { pos: [0, 1], className: 'x-otra' },
+        ]}
+      />,
+    );
+    expect(runs(container)).toEqual([
+      ['ch cur', 'a'],
+      ['ch x-una x-otra', 'b'],
+    ]);
+  });
+
+  it('siguen al cursor y se actualizan cuando cambian', async () => {
+    const user = userEvent.setup();
+    const { container, rerender } = render(
+      <VimEditor start="hola mundo" marks={[{ pos: [0, 5], className: 'x-mark' }]} />,
+    );
+    await user.click(screen.getByRole('textbox', { name: /Editor Vim/ }));
+    await user.keyboard('w');
+    expect(runs(container)).toEqual([
+      ['ch', 'hola '],
+      ['ch cur x-mark', 'm'],
+      ['ch', 'undo'],
+    ]);
+
+    rerender(<VimEditor start="hola mundo" marks={[{ pos: [0, 0], className: 'x-nueva' }]} />);
+    expect(runs(container)).toEqual([
+      ['ch x-nueva', 'h'],
+      ['ch', 'ola '],
+      ['ch cur', 'm'],
+      ['ch', 'undo'],
+    ]);
+
+    rerender(<VimEditor start="hola mundo" />);
+    expect(runs(container)).toEqual([
+      ['ch', 'hola '],
+      ['ch cur', 'm'],
+      ['ch', 'undo'],
+    ]);
+  });
+});

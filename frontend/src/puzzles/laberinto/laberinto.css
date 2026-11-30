@@ -1,0 +1,214 @@
+/* El Laberinto Vim. Solo usa los tokens de styles.css (:root y sus temas): un cambio de paleta le llega solo. */
+
+.laberinto {
+  display: grid;
+  gap: 10px;
+}
+
+.lab-tip {
+  margin: 0;
+  color: var(--text);
+}
+
+/* ── Marcador ─────────────────────────────────────────────────────────────── */
+
+.lab-hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lab-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-stat.has-bumps {
+  color: var(--bad-text);
+}
+
+.lab-coins.is-done {
+  background: var(--good-soft);
+  color: var(--good-text);
+}
+
+/* La moneda del marcador, como se ve en el tablero: un asterisco dorado sobre el fondo del editor. */
+.lab-coin-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4em;
+  height: 1.4em;
+  border-radius: var(--radius-pill);
+  background: var(--vim-bg);
+  color: var(--vim-yellow);
+  font: 800 var(--text-sm) / 1 var(--mono);
+}
+
+/* ── Tablero: las casillas que marca el laberinto (`marks` del editor) ──────
+   El cursor manda: sobre la casilla del cursor no se pinta nada propio. */
+
+/* Las casillas ocupan todo el alto de la línea: así las paredes de filas vecinas se tocan y forman muros, sin las
+   rayas que deja la alineación por la línea base. */
+.laberinto .vim-text {
+  display: flex;
+}
+
+.vim .ch.lab-wall:not(.cur) {
+  background: var(--vim-key-edge);
+  color: var(--vim-bar-fg);
+}
+
+.vim .ch.lab-coin:not(.cur) {
+  color: var(--vim-yellow);
+  font-weight: 800;
+}
+
+/* Recogida: se apaga, pero el asterisco sigue en el texto (`f*` también la encuentra). */
+.vim .ch.lab-coin-got:not(.cur) {
+  color: var(--vim-muted);
+  font-weight: 400;
+}
+
+.vim .ch.lab-exit:not(.cur) {
+  color: var(--vim-green);
+  font-weight: 800;
+  outline: 2px dashed var(--vim-green);
+  outline-offset: -1px;
+  border-radius: 2px;
+}
+
+.vim .ch.lab-exit-open:not(.cur) {
+  background: var(--vim-green);
+  color: var(--vim-green-ink);
+  outline-style: solid;
+}
+
+/* Un choque: el borde del editor se pone rojo un momento (y, si no se pidió menos movimiento, el tablero tiembla).
+   Las clases alternan con cada choque para que la animación vuelva a empezar. */
+.lab-board.bump-a .vim {
+  animation: lab-bump-a var(--dur-emph) var(--ease-out);
+}
+
+.lab-board.bump-b .vim {
+  animation: lab-bump-b var(--dur-emph) var(--ease-out);
+}
+
+@keyframes lab-bump-a {
+  0%,
+  60% {
+    border-color: var(--vim-red);
+  }
+}
+
+@keyframes lab-bump-b {
+  0%,
+  60% {
+    border-color: var(--vim-red);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lab-board.bump-a .vim {
+    animation-name: lab-shake-a;
+  }
+
+  .lab-board.bump-b .vim {
+    animation-name: lab-shake-b;
+  }
+
+  @keyframes lab-shake-a {
+    0%,
+    60% {
+      border-color: var(--vim-red);
+    }
+    20% {
+      transform: translateX(-4px);
+    }
+    40% {
+      transform: translateX(3px);
+    }
+    60% {
+      transform: translateX(-2px);
+    }
+  }
+
+  @keyframes lab-shake-b {
+    0%,
+    60% {
+      border-color: var(--vim-red);
+    }
+    20% {
+      transform: translateX(-4px);
+    }
+    40% {
+      transform: translateX(3px);
+    }
+    60% {
+      transform: translateX(-2px);
+    }
+  }
+}
+
+/* ── Debajo del tablero ───────────────────────────────────────────────────── */
+
+/* Ocupa su renglón aunque esté vacía: el aviso que aparece no empuja lo de abajo. */
+.lab-note {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.lab-note.is-wall {
+  color: var(--bad-text);
+  font-weight: 700;
+}
+
+.lab-note.is-coin {
+  color: var(--gold-text);
+  font-weight: 700;
+}
+
+.lab-note.is-done {
+  color: var(--good-text);
+  font-weight: 700;
+}
+
+.lab-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--good-soft);
+  color: var(--good-text);
+}
+
+.lab-allowed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.lab-howto summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.lab-howto[open] summary {
+  margin-bottom: 6px;
+}

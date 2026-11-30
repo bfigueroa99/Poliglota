@@ -39,5 +39,7 @@ export interface PuzzleKind<P extends PuzzleDef = PuzzleDef> {
   /** Cómo se juega, en mini-markdown (ver ui/Markdown.tsx): se muestra antes del primer puzzle y se puede reabrir. */
   howTo: string;
   puzzles: P[];
-  Component: (props: PuzzleProps<P>) => ReactElement;
+  // Como método y no como propiedad: así un `PuzzleKind<LaberintoDef>` cabe en una lista `PuzzleKind[]` (TypeScript
+  // compara los parámetros de los métodos sin exigir que el `puzzle` sea exactamente el mismo tipo).
+  Component(props: PuzzleProps<P>): ReactElement;
 }

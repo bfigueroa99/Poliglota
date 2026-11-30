@@ -1,10 +1,16 @@
 // El editor Vim en pantalla: dibuja el buffer del motor (`engine.ts`) y le pasa las teclas.
 // Captura el teclado con un textarea invisible encima del buffer: en el celular, tocarlo abre el teclado.
 
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Pos } from '../core/types';
 import { Vim, type Mode } from './engine';
 import { formatKey, keyFromEvent } from './keys';
+
+/** Una casilla del buffer con una clase más para dibujarla distinto. */
+export interface CellMark {
+  pos: Pos;
+  className: string;
+}
 
 export interface VimEditorProps {
   start: string;
@@ -32,6 +38,11 @@ export interface VimEditorProps {
    * celular no hace falta y no se abre.
    */
   touchKeys?: string[];
+  /**
+   * Casillas para dibujar distinto, cada una con su clase (las paredes y las monedas de un laberinto, por ejemplo).
+   * Solo cambia el dibujo: el texto, el cursor y lo que oye un lector de pantalla quedan igual.
+   */
+  marks?: CellMark[];
 }
 
 /** Las teclas con Ctrl que el editor entiende; las demás (Ctrl+L, Ctrl+F…) se dejan al navegador. */
@@ -59,7 +70,7 @@ const TOUCH_KEYS: { key: string; label: string }[] = [
 ];
 
 export function VimEditor(props: VimEditorProps) {
-  const { start, cursor, targetCursor, accept, blockedMessage, locked, resetToken, onKey, autoFocus, par, label, extra, description, onReject, touchKeys } = props;
+  const { start, cursor, targetCursor, accept, blockedMessage, locked, resetToken, onKey, autoFocus, par, label, extra, description, onReject, touchKeys, marks } = props;
   const vimRef = useRef<Vim>(new Vim(start, cursor));
   const [tick, setTick] = useState(0);
   const bufferRef = useRef<HTMLDivElement>(null);
@@ -73,6 +84,17 @@ export function VimEditor(props: VimEditorProps) {
   const annTimer = useRef<number | undefined>(undefined);
   const prev = useRef({ mode: 'normal', row: -1, col: -1, text: '' });
   const descId = useId();
+  // Las marcas por fila: una línea sin marcas recibe `undefined` y no se vuelve a dibujar por ellas.
+  const marksByRow = useMemo(() => {
+    if (!marks?.length) return undefined;
+    const rows = new Map<number, Map<number, string>>();
+    for (const { pos, className } of marks) {
+      const row = rows.get(pos[0]) ?? new Map<number, string>();
+      row.set(pos[1], row.has(pos[1]) ? `${row.get(pos[1])} ${className}` : className);
+      rows.set(pos[0], row);
+    }
+    return rows;
+  }, [marks]);
 
   useEffect(() => {
     vimRef.current = new Vim(start, cursor);
@@ -203,6 +225,7 @@ export function VimEditor(props: VimEditorProps) {
               selFrom={selFrom}
               selTo={selTo}
               goalCol={targetCursor && targetCursor[0] === r ? targetCursor[1] : -1}
+              marks={marksByRow?.get(r)}
             />
           );
         })}
@@ -267,6 +290,8 @@ interface VimLineProps {
   selFrom: number;
   selTo: number;
   goalCol: number;
+  /** Las clases de más de algunas columnas de esta línea (ver `VimEditorProps.marks`). */
+  marks?: Map<number, string>;
 }
 
 /**
@@ -274,7 +299,7 @@ interface VimLineProps {
  * línea, en vez de un elemento por carácter), y la línea solo se vuelve a dibujar si algo suyo cambió: con
  * textos largos, cada tecla cuesta mucho menos.
  */
-const VimLine = memo(function VimLine({ line, num, current, cursorCol, insert, selFrom, selTo, goalCol }: VimLineProps) {
+const VimLine = memo(function VimLine({ line, num, current, cursorCol, insert, selFrom, selTo, goalCol, marks }: VimLineProps) {
   const chars = [...line];
   const cells = Math.max(chars.length, 1) + (insert && current ? 1 : 0);
   const runs: { cls: string; text: string }[] = [];
@@ -284,6 +309,8 @@ const VimLine = memo(function VimLine({ line, num, current, cursorCol, insert, s
     if (c === cursorCol) cls += insert ? ' cur-bar' : ' cur';
     if (selFrom >= 0 && c >= selFrom && c <= selTo) cls += ' sel';
     if (c === goalCol) cls += ' goal';
+    const mark = marks?.get(c);
+    if (mark) cls += ` ${mark}`;
     const text = ch === '\t' ? '    ' : ch;
     const last = runs[runs.length - 1];
     // El cursor y la meta van siempre solos: se dibujan como una celda.
