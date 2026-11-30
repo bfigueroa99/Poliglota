@@ -4,5 +4,12 @@
 **/__pycache__
 **/db.sqlite3
 **/staticfiles
+**/coverage
+**/test-results
+**/playwright-report
+**/*.log
+.vite
 .git
-.env
+# Ningún .env entra al build: `COPY frontend/ ./` metería uno de frontend/ en la etapa de Node.
+**/.env
+**/.env.*

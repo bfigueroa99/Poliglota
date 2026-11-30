@@ -2,6 +2,15 @@
 #   cp .env.example .env    # y cambia las claves
 #   docker compose up --build
 # Luego abre http://localhost:8080 (la app) y http://localhost:8080/admin/ (el admin de Django).
+# Para publicarlo en internet (HTTPS, respaldos, actualizaciones): backend/README.md, «Despliegue en internet».
+
+# Docker guarda los logs de cada contenedor sin tope: el de acceso de nginx, con el tiempo, llena el disco. Hasta
+# 5 archivos de 10 MB por servicio.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
 
 services:
   db:
@@ -17,7 +26,11 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+    # Docker espera 10 s y después mata el proceso; PostgreSQL, si le dan tiempo, cierra ordenado y no tiene que
+    # recuperarse al volver.
+    stop_grace_period: 1m
     restart: unless-stopped
+    logging: *logging
 
   backend:
     build: ./backend
@@ -28,10 +41,17 @@ services:
       DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
       # En local se entra por http: las cookies seguras (solo https) dejarían la sesión afuera.
       DJANGO_SECURE_COOKIES: ${DJANGO_SECURE_COOKIES:-0}
+      # Con un proxy con TLS delante, en 1 (ver backend/README.md). Lo que está en .env solo llega al contenedor si
+      # aparece aquí.
+      DJANGO_BEHIND_HTTPS_PROXY: ${DJANGO_BEHIND_HTTPS_PROXY:-0}
       DJANGO_TIME_ZONE: ${DJANGO_TIME_ZONE:-America/Santiago}
-      # Al backend solo se llega por el nginx de frontend, que sobrescribe X-Real-IP con la IP de la conexión:
+      # Al backend solo se llega por el nginx de frontend, que sobrescribe X-Real-IP con la IP del jugador:
       # así los límites de registro cuentan por persona y no por nginx.
       DJANGO_TRUST_X_REAL_IP: "1"
+      # Workers de gunicorn. Los límites de intentos se cuentan en cada uno (ver «Límites» en backend/README.md).
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
+      # 0 con varias réplicas del backend: entonces se migra una vez, a mano (ver backend/README.md).
+      POLIGLOTA_MIGRATE_ON_START: ${POLIGLOTA_MIGRATE_ON_START:-1}
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
       POSTGRES_DB: poliglota
@@ -40,21 +60,35 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # Solo prueba que gunicorn acepta conexiones (no que la base responda): lo muestra `docker compose ps`. El
+    # arranque puede tardar: migrate reintenta hasta un minuto mientras PostgreSQL levanta.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 3).close()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
+    logging: *logging
 
   frontend:
     build:
       context: .
       dockerfile: frontend/Dockerfile
     ports:
-      - "${POLIGLOTA_PORT:-8080}:8080"
+      # Solo en esta máquina por omisión: el proxy con TLS de delante entra por aquí, y nadie de afuera llega por
+      # http saltándoselo. Docker abre sus puertos por encima del firewall del sistema (ufw no los cierra).
+      # POLIGLOTA_BIND=0.0.0.0 lo abre a la red (por ejemplo, para probar desde el celular).
+      - "${POLIGLOTA_BIND:-127.0.0.1}:${POLIGLOTA_PORT:-8080}:8080"
+    # Solo el orden de arranque: nginx busca el backend en cada pedido y levanta aunque el backend esté caído.
     depends_on:
       - backend
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
+    logging: *logging
 
 volumes:
   db-data:
