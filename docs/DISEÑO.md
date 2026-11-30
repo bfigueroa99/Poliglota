@@ -65,12 +65,16 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   hasta 2), nunca se compran.
 - **Accesible**: el editor Vim y la mecanografía anuncian lo que pasa a un lector de pantalla; nada se comunica
   solo con color; todo se puede jugar con teclado (revisión con WCAG 2.2).
+- **Pruebas de pantallas con Testing Library, no instantáneas**: cada pantalla se juega en jsdom como la juega
+  alguien (por rol y nombre, con teclas de verdad) y pasa axe. Lo que jsdom no ve (contraste, diseño, scroll) se
+  revisa en un navegador. Las instantáneas del DOM se descartaron: se rompen con cada cambio de estilo y no dicen
+  si algo funciona.
 - **Seguridad del backend**: límites de intentos en el login y el registro (nginx y Django), claves de ejemplo
   rechazadas, tope de XP por envío, cabeceras de seguridad en nginx; para internet, ver `backend/README.md`.
 
 ## Lo que queda abierto
 
-- Ejercicios que ejecuten código de verdad: JavaScript en un Web Worker; Python con Pyodide; SQL con sql.js.
+- Ejercicios que ejecuten código de verdad (la zona de código de la Práctica ya corre JavaScript en un Web Worker): Python con Pyodide; SQL con sql.js.
 - Ejercicios de arreglar el error escribiendo la línea corregida, no solo encontrándola.
 - Más retroalimentación por opción equivocada en el contenido (el formato ya existe: `feedback`).
 - Más pistas (Java, C++, Haskell, Kotlin…) y más mundos en las que tienen tres.

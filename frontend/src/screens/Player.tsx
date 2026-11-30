@@ -453,6 +453,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
           onVimSolved={onVimSolved}
           onTypingSolved={onTypingSolved}
           onGiveUp={onGiveUp}
+          giveUpCost={withHearts ? '−1 vida' : undefined}
         />
         {ex.hint && !turn.revealed && (
           turn.hint ? (
@@ -529,7 +530,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
   );
 }
 
-function ExerciseBody({ ex, turn, syntax, setValue, onSubmit, onVimSolved, onTypingSolved, onGiveUp }: {
+function ExerciseBody({ ex, turn, syntax, setValue, onSubmit, onVimSolved, onTypingSolved, onGiveUp, giveUpCost }: {
   ex: Exercise;
   turn: Turn;
   syntax: SyntaxId;
@@ -538,6 +539,7 @@ function ExerciseBody({ ex, turn, syntax, setValue, onSubmit, onVimSolved, onTyp
   onVimSolved: (r: VimSolved) => void;
   onTypingSolved: (s: TypingStats) => void;
   onGiveUp: () => void;
+  giveUpCost?: string;
 }) {
   const seed = turn.index * 7919 + turn.attempt * 104729 + 1;
   const common = { revealed: turn.revealed, correct: turn.correct, syntax, seed, onSubmit };
@@ -554,7 +556,7 @@ function ExerciseBody({ ex, turn, syntax, setValue, onSubmit, onVimSolved, onTyp
     case 'typing':
       return <TypingChallenge ex={ex} locked={turn.revealed} onSolved={onTypingSolved} />;
     case 'vim':
-      return <VimChallenge ex={ex} locked={turn.revealed} onSolved={onVimSolved} onGiveUp={onGiveUp} showSolution={turn.gaveUp || turn.revealed} />;
+      return <VimChallenge ex={ex} locked={turn.revealed} onSolved={onVimSolved} onGiveUp={onGiveUp} giveUpCost={giveUpCost} showSolution={turn.gaveUp || turn.revealed} />;
   }
 }
 

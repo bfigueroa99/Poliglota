@@ -20,5 +20,8 @@ son las semillas JSON de `backend/content/seeds/`. Qué hace y cómo se corre: `
   comportamiento lleva un test en `engine.test.ts` que compare con lo que hace Vim de verdad.
 - **Reglas del juego** (`frontend/src/core/`): funciones puras; cambiar XP, estrellas, racha, repaso o logros
   lleva su test.
+- **Pantallas**: las pruebas de componentes (`*.test.tsx`, Testing Library en jsdom; las ayudas en
+  `frontend/src/test/utils.tsx`) prueban lo que ve y hace el jugador, con consultas por rol y teclas de verdad, y
+  pasan axe. Un cambio de comportamiento en una pantalla lleva la suya; la red se simula ahí, nunca se usa.
 - **Seguridad**: el contenido se dibuja como elementos de React (`ui/Markdown.tsx`), nunca como HTML crudo; el
   backend valida todo lo que recibe y limita intentos (ver `backend/README.md`).

@@ -15,6 +15,13 @@ export function Profile() {
   // Confirmaciones en la página (en algunos visores `window.confirm` no aparece): lo que espera un "sí".
   const [pending, setPending] = useState<{ kind: 'import'; data: Progress } | { kind: 'reset' } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Al cerrar la confirmación, el foco vuelve al botón que la abrió (si no, queda perdido en la página).
+  const importButton = useRef<HTMLButtonElement>(null);
+  const resetButton = useRef<HTMLButtonElement>(null);
+  const closePending = () => {
+    (pending?.kind === 'reset' ? resetButton : importButton).current?.focus();
+    setPending(null);
+  };
   const lvl = playerLevel(progress.xp);
   const levelsDone = Object.keys(progress.levels).length;
   const stars = Object.values(progress.levels).reduce((s, l) => s + l.stars, 0);
@@ -135,8 +142,9 @@ export function Profile() {
           <span className="setting-actions">
             <button className="btn ghost" type="button" onClick={exportData}>Exportar</button>
             <button className="btn ghost" type="button" onClick={() => void copyData()}>Copiar</button>
-            <button className="btn ghost" type="button" onClick={() => fileRef.current?.click()}>Importar</button>
+            <button ref={importButton} className="btn ghost" type="button" onClick={() => fileRef.current?.click()}>Importar</button>
             <button
+              ref={resetButton}
               className="btn ghost danger-text"
               type="button"
               onClick={() => {
@@ -160,14 +168,25 @@ export function Profile() {
           />
         </div>
         {pending && (
-          <div className="confirm-bar" role="alertdialog">
-            <span>
+          <div
+            className="confirm-bar"
+            role="alertdialog"
+            aria-label={pending.kind === 'reset' ? 'Borrar progreso' : 'Importar progreso'}
+            aria-describedby="confirmar-datos"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                closePending();
+              }
+            }}
+          >
+            <span id="confirmar-datos">
               {pending.kind === 'reset'
                 ? '¿Borrar todo tu progreso? No se puede deshacer.'
                 : `¿Reemplazar tu progreso por el del archivo (${pending.data.xp} XP, ${Object.keys(pending.data.levels).length} niveles)?`}
             </span>
             <span className="confirm-actions">
-              <button className="btn ghost" type="button" autoFocus onClick={() => setPending(null)}>Cancelar</button>
+              <button className="btn ghost" type="button" autoFocus onClick={closePending}>Cancelar</button>
               <button
                 className="btn danger"
                 type="button"
@@ -179,7 +198,7 @@ export function Profile() {
                     setProgress(pending.data);
                     setNote('Progreso importado.');
                   }
-                  setPending(null);
+                  closePending();
                 }}
               >
                 {pending.kind === 'reset' ? 'Sí, borrar todo' : 'Sí, reemplazar'}

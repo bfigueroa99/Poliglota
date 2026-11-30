@@ -19,10 +19,12 @@ interface Props {
   onSolved: (r: VimSolved) => void;
   /** Rendirse: muestra la solución. El reproductor decide cuánto cuesta. */
   onGiveUp?: () => void;
+  /** Lo que cuesta ver la solución, para decirlo en el botón (sin vidas, no cuesta nada). */
+  giveUpCost?: string;
   showSolution: boolean;
 }
 
-export function VimChallenge({ ex, locked, onSolved, onGiveUp, showSolution }: Props) {
+export function VimChallenge({ ex, locked, onSolved, onGiveUp, giveUpCost, showSolution }: Props) {
   const [reset, setReset] = useState(0);
   const [flash, setFlash] = useState(0);
   const [current, setCurrent] = useState(ex.start);
@@ -115,7 +117,7 @@ export function VimChallenge({ ex, locked, onSolved, onGiveUp, showSolution }: P
           </button>
           {onGiveUp && !showSolution && (
             <button type="button" className="btn ghost" onClick={onGiveUp}>
-              Ver solución (−1 vida)
+              {giveUpCost ? `Ver solución (${giveUpCost})` : 'Ver solución'}
             </button>
           )}
         </div>

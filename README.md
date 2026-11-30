@@ -88,7 +88,8 @@ npm run verificar
 Corre los tipos, los tests y el build del frontend, y los tests, las migraciones y el chequeo de Django. Termina
 con `verificar: VERDE` o `verificar: ROJO (…)`. Los tests del frontend validan **todo el contenido**: cada pista
 pasa por `validateTrack`, que ejecuta la solución de cada reto de Vim en el editor y comprueba que llegue a la
-meta dentro del par.
+meta dentro del par. Además juegan las pantallas como un jugador (Testing Library: botones, teclas, vidas, la
+cuenta con un servidor simulado) y pasan [axe](https://github.com/dequelabs/axe-core) en cada una.
 
 ## Contenido
 

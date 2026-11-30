@@ -1,0 +1,96 @@
+// Ayudas para las pruebas de componentes (React Testing Library sobre jsdom). Se prueba lo que el jugador ve y
+// hace: la app con los mismos proveedores que en producción, consultas por rol y por nombre, y teclas de verdad
+// con `userEvent`. Cada archivo que las usa empieza con `// @vitest-environment jsdom`.
+
+import '@testing-library/jest-dom/vitest';
+import { render } from '@testing-library/react';
+import axe from 'axe-core';
+import { StrictMode, type ReactElement } from 'react';
+import { afterEach, beforeEach, vi } from 'vitest';
+import { App } from '../App';
+import { emptyProgress, type Progress } from '../core/game';
+import { GameProvider } from '../state';
+
+// jsdom no tiene diseño ni desplazamiento: estas llamadas no hacen nada (en el navegador, mueven la vista).
+window.scrollTo = () => {};
+Element.prototype.scrollIntoView = () => {};
+
+const PROGRESS_KEY = 'poliglota:progreso:v1';
+
+/** Una ruta del servidor falso: devuelve el estado y el cuerpo JSON (o nada, para un 204). */
+type Route = (body: unknown) => { status: number; json?: unknown };
+
+/**
+ * La red de las pruebas. Por omisión no hay servidor (la app funciona sola, como abierta desde archivos
+ * estáticos). Con rutas, responde como el backend de Django; una petición sin ruta queda anotada en
+ * `unhandled` y la prueba la revisa: un pedido que nadie esperaba es un error, no algo para ignorar.
+ */
+export const network = {
+  routes: null as Record<string, Route> | null,
+  unhandled: [] as string[],
+  calls: [] as { method: string; path: string; body: unknown }[],
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  window.location.hash = '';
+  network.routes = null;
+  network.unhandled = [];
+  network.calls = [];
+  vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET';
+    const path = String(input).replace(/^\/api\//, '');
+    const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+    network.calls.push({ method, path, body });
+    // Sin servidor, `fetch` falla como falla en el navegador sin conexión.
+    if (!network.routes) throw new TypeError('Failed to fetch');
+    const route = network.routes[`${method} ${path}`];
+    if (!route) {
+      network.unhandled.push(`${method} ${path}`);
+      return new Response('{}', { status: 500, headers: { 'Content-Type': 'application/json' } });
+    }
+    const { status, json } = route(body);
+    if (status === 204) return new Response(null, { status });
+    return new Response(JSON.stringify(json ?? {}), { status, headers: { 'Content-Type': 'application/json' } });
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+/** Deja un progreso guardado, como el de alguien que ya jugó (por omisión: ya pasó la bienvenida). */
+export function seedProgress(patch: Partial<Progress> = {}): Progress {
+  const p = { ...emptyProgress(), onboarded: true, ...patch };
+  localStorage.setItem(PROGRESS_KEY, JSON.stringify(p));
+  return p;
+}
+
+/** El progreso que la app guardó en el navegador. */
+export function savedProgress(): Progress {
+  return JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? 'null') as Progress;
+}
+
+/** Monta un componente con los proveedores de producción (modo estricto y el estado del juego). */
+export function renderWithGame(ui: ReactElement) {
+  return render(
+    <StrictMode>
+      <GameProvider>{ui}</GameProvider>
+    </StrictMode>,
+  );
+}
+
+/** Abre la app completa en una ruta (`#pista-vim`, `#perfil`…). */
+export function renderApp(hash = '') {
+  window.location.hash = hash;
+  return renderWithGame(<App />);
+}
+
+/**
+ * Las faltas de accesibilidad que axe encuentra en la página. El contraste queda fuera: jsdom no calcula
+ * estilos, y ese chequeo se hizo en un navegador (ver docs/DISEÑO.md).
+ */
+export async function axeViolations(root: Element = document.body): Promise<string[]> {
+  const result = await axe.run(root, { rules: { 'color-contrast': { enabled: false } } });
+  return result.violations.map((v) => `${v.id} (${v.help}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+}
