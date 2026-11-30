@@ -1,0 +1,61 @@
+// Un nivel de punta a punta en el build de producción, sin servidor: la bienvenida, la lección, cada ejercicio
+// (con teclas de verdad en el editor Vim), el resultado, el mapa y el progreso que sobrevive a recargar.
+
+import { nivel } from '../fixtures/contenido';
+import { expect, test } from '../fixtures/prueba';
+import { App } from '../paginas/App';
+import { Inicio } from '../paginas/Inicio';
+import { Mapa } from '../paginas/Mapa';
+import { Nivel } from '../paginas/Nivel';
+import { exacto } from '../paginas/texto';
+
+const vim = nivel('vim');
+
+test('la primera vez: elige Vim, juega su primer nivel entero y el avance queda en el navegador', async ({ page }) => {
+  const inicio = new Inicio(page);
+  await inicio.abrir();
+  await inicio.elegirPista(vim.pista.name);
+  await inicio.elegirMeta('Normal · 50 XP');
+  await inicio.empezarDesdeCero();
+
+  const jugador = new Nivel(page);
+  await jugador.empezar(vim.nivel.title);
+  await jugador.jugar(vim.nivel);
+
+  await expect(page.getByRole('heading', { level: 1, name: vim.nivel.title })).toBeVisible();
+  await expect(jugador.estrellas).toHaveAccessibleName('3 de 3 estrellas');
+  const xp = await jugador.xpGanada();
+  expect(xp).toBeGreaterThan(0);
+
+  await page.getByRole('link', { name: 'Volver al mapa' }).click();
+  const mapa = new Mapa(page);
+  await expect(mapa.nivel(vim.nivel.title, 'terminado')).toBeVisible();
+  await expect(mapa.nivel(vim.nivel.title, 'terminado').getByRole('img')).toHaveAccessibleName('3 de 3 estrellas');
+  await expect(mapa.nivel(vim.siguiente!.title, 'siguiente')).toBeVisible();
+
+  // Recargar no pierde nada: el progreso vive en el navegador.
+  await page.reload();
+  await expect(mapa.nivel(vim.nivel.title, 'terminado')).toBeVisible();
+  const progreso = await new App(page).progreso();
+  expect(progreso?.levels[`vim/${vim.nivel.id}`]?.stars).toBe(3);
+  expect(progreso?.xp).toBe(xp);
+  expect(progreso?.dailyGoal).toBe(50);
+
+  // En el inicio, ya no hay bienvenida: se sigue por el nivel que viene.
+  await inicio.abrir();
+  await expect(inicio.bienvenida).toHaveCount(0);
+  await page.getByRole('main').getByRole('link', { name: new RegExp(exacto(vim.siguiente!.title)) }).click();
+  await expect(page.getByRole('heading', { level: 1, name: vim.siguiente!.title })).toBeVisible();
+});
+
+test('un error cuesta una vida y una estrella; el ejercicio vuelve al final', async ({ page }) => {
+  const app = new App(page);
+  await app.abrir(`#nivel-vim--${vim.nivel.id}`);
+  const jugador = new Nivel(page);
+  await jugador.empezar(vim.nivel.title);
+  const primero = vim.nivel.exercises.findIndex((e) => e.kind === 'choice');
+
+  await jugador.jugar(vim.nivel, { errores: [primero] });
+
+  await expect(jugador.estrellas).toHaveAccessibleName('2 de 3 estrellas');
+});

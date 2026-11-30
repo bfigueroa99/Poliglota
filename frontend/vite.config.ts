@@ -42,10 +42,12 @@ export default defineConfig({
   plugins: [react(), contentManifest()],
   server: {
     fs: { allow: ['..'] },
+    // Sin `changeOrigin` (el atajo `'/api': BACKEND` lo enciende): Django tiene que ver el mismo Host que el navegador,
+    // o rechaza por CSRF todo POST (registro, login, guardar el progreso). nginx hace lo mismo con `Host $http_host`.
     proxy: {
-      '/api': BACKEND,
-      '/admin': BACKEND,
-      '/static': BACKEND,
+      '/api': { target: BACKEND, changeOrigin: false },
+      '/admin': { target: BACKEND, changeOrigin: false },
+      '/static': { target: BACKEND, changeOrigin: false },
     },
   },
   test: {

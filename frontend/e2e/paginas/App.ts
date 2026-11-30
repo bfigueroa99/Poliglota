@@ -1,0 +1,35 @@
+// La app entera: abrir una ruta, la barra de navegación y lo que quedó guardado en el navegador.
+
+import type { Page } from '@playwright/test';
+import type { Progress } from '../../src/core/game';
+
+/** La clave del progreso en localStorage (src/core/storage.ts). */
+const CLAVE_PROGRESO = 'poliglota:progreso:v1';
+
+export type Seccion = 'Práctica' | 'Ranking' | 'Perfil';
+
+export class App {
+  constructor(readonly page: Page) {}
+
+  /** Abre la app en una ruta del hash: `''`, `'#perfil'`, `'#pista-vim'`… */
+  async abrir(ruta = ''): Promise<void> {
+    await this.page.goto(`/${ruta}`);
+  }
+
+  get navegacion() {
+    return this.page.getByRole('navigation', { name: 'Principal' });
+  }
+
+  get titulo() {
+    return this.page.getByRole('heading', { level: 1 });
+  }
+
+  async ir(seccion: Seccion): Promise<void> {
+    await this.navegacion.getByRole('link', { name: seccion, exact: true }).click();
+  }
+
+  /** El progreso que la app guardó en este navegador (o `null` si todavía no guardó nada). */
+  async progreso(): Promise<Progress | null> {
+    return this.page.evaluate((clave) => JSON.parse(localStorage.getItem(clave) ?? 'null'), CLAVE_PROGRESO);
+  }
+}
