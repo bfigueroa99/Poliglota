@@ -231,6 +231,11 @@ export class Vim {
   private lastMacro: string | null = null;
   private depth = 0;
   private budget = 0;
+  /**
+   * Un comando falló (en Vim, un pitido): un movimiento que no puede moverse, una búsqueda sin resultados.
+   * Corta la macro que se esté reproduciendo y el resto de las teclas de `:normal` en esa línea.
+   */
+  private failed = false;
   private marks: Record<string, Pos> = {};
 
   constructor(text: string, cursor: Pos = [0, 0]) {
@@ -271,6 +276,7 @@ export class Vim {
   feed(key: string): void {
     this.keyCount += 1;
     this.budget = 20000;
+    this.failed = false;
     if (this.macroRec && !(this.mode === 'normal' && this.pending.length === 0 && key === 'q')) {
       this.macroRec.keys.push(key);
     }
@@ -377,9 +383,16 @@ export class Vim {
     return firstNonBlank(this.lines[r]);
   }
 
+  private fail(): void {
+    this.failed = true;
+  }
+
   private moveBy(motion: string, arg: string | undefined, count: number | null): void {
     const res = this.evalMotion(motion, arg, count, false);
-    if (!res) return;
+    if (!res) {
+      this.fail();
+      return;
+    }
     const vertical = ['j', 'k', 'Up', 'Down'].includes(motion);
     this.setCursor(res.pos, vertical);
     if (motion === '$') this.want = Infinity;
@@ -582,6 +595,7 @@ export class Vim {
     const matches = this.allMatches(pattern);
     if (matches.length === 0) {
       this.message = `Patrón no encontrado: ${pattern}`;
+      this.fail();
       return null;
     }
     let p: Pos = [this.row, this.col];
@@ -606,7 +620,10 @@ export class Vim {
     } else if (p.motion) {
       range = this.motionRange(op, p.motion, p.arg, total);
     }
-    if (!range) return;
+    if (!range) {
+      this.fail();
+      return;
+    }
     this.applyOperator(op, range, p.reg);
   }
 
@@ -875,7 +892,10 @@ export class Vim {
       case 'r': {
         const ch = p.arg!;
         const line = this.lines[this.row];
-        if (this.col + n > line.length) return;
+        if (this.col + n > line.length) {
+          this.fail();
+          return;
+        }
         this.lines[this.row] = line.slice(0, this.col) + ch.repeat(n) + line.slice(this.col + n);
         this.setCursor([this.row, this.col + n - 1]);
         return;
@@ -905,7 +925,10 @@ export class Vim {
       case '*':
       case '#': {
         const obj = wordObject(this.lines, this.cursor, false, false);
-        if (!obj || charClass(this.lines[this.row][obj[0][1]], false) !== 2) return;
+        if (!obj || charClass(this.lines[this.row][obj[0][1]], false) !== 2) {
+          this.fail();
+          return;
+        }
         const word = this.lines[this.row].slice(obj[0][1], obj[1][1] + 1);
         const pattern = `\\<${escapeVimLiteral(word)}\\>`;
         this.lastSearch = { pattern, forward: a === '*' };
@@ -948,12 +971,14 @@ export class Vim {
   private applyMotionOp(op: string, motion: string, count: number, reg: string | null): void {
     const range = this.motionRange(op, motion, undefined, count);
     if (range) this.applyOperator(op, range, reg);
+    else this.fail();
   }
 
   private put(reg: string, n: number, before: boolean): void {
     const val = this.registers[reg];
     if (!val) {
       this.message = `El registro ${reg} está vacío`;
+      this.fail();
       return;
     }
     if (val.linewise) {
@@ -979,7 +1004,10 @@ export class Vim {
   }
 
   private join(n: number): void {
-    if (this.row >= this.last) return;
+    if (this.row >= this.last) {
+      this.fail();
+      return;
+    }
     let col = this.col;
     for (let i = 1; i < n && this.row < this.last; i++) {
       const cur = this.lines[this.row];
@@ -1013,7 +1041,10 @@ export class Vim {
     const keys = [...(lc.reg ? ['"', lc.reg] : []), ...(n !== null ? String(n).split('') : []), ...lc.keys];
     if (this.depth > 20) return;
     this.depth++;
-    for (const k of keys) this.process(k);
+    for (const k of keys) {
+      this.process(k);
+      if (this.failed) break;
+    }
     if (this.mode === 'insert') this.process('Esc');
     this.depth--;
   }
@@ -1024,7 +1055,13 @@ export class Vim {
     if (!keys || this.depth > 20) return;
     this.lastMacro = reg;
     this.depth++;
-    for (let i = 0; i < n; i++) for (const k of keys) this.process(k);
+    // Como en Vim, el primer comando que falla corta la macro: así `999@a` se detiene al final del archivo.
+    run: for (let i = 0; i < n; i++) {
+      for (const k of keys) {
+        this.process(k);
+        if (this.failed) break run;
+      }
+    }
     this.depth--;
   }
 
@@ -1501,7 +1538,11 @@ export class Vim {
         this.setCursor([r, 0]);
         this.mode = 'normal';
         this.pending = [];
-        for (const k of keys) this.process(k);
+        this.failed = false;
+        for (const k of keys) {
+          this.process(k);
+          if (this.failed) break;
+        }
         // `process` puede haber cambiado el modo: TypeScript no lo sabe.
         const mode = this.mode as Mode;
         if (mode === 'insert') this.finishInsert();
@@ -1511,6 +1552,7 @@ export class Vim {
         }
         this.pending = [];
       }
+      this.failed = false;
       return;
     }
     const sort = /^sor(?:t)?(!?)$/.exec(rest);
@@ -1566,6 +1608,7 @@ export class Vim {
     }
     if (total === 0) {
       this.message = `Patrón no encontrado: ${pat}`;
+      this.fail();
       return;
     }
     this.setCursor([changedRow, this.fnb(changedRow)]);
@@ -1580,6 +1623,7 @@ export class Vim {
     for (let r = from; r <= to; r++) if (compiled.regex.test(this.lines[r]) !== invert) rows.push(r);
     if (rows.length === 0) {
       this.message = `Patrón no encontrado: ${pat}`;
+      this.fail();
       return;
     }
     if (/^d(elete)?$/.test(command)) {
@@ -1589,13 +1633,44 @@ export class Vim {
       this.setCursor([r, this.fnb(r)]);
       return;
     }
-    // Cualquier otro comando (`s/…`, `normal …`) se corre en cada línea marcada, de abajo hacia arriba
-    // para que los números de línea no se corran.
-    for (const r of [...rows].reverse()) {
+    // Cualquier otro comando (`s/…`, `normal …`) se corre en cada línea marcada, de arriba hacia abajo como
+    // en Vim. Un comando puede agregar o borrar líneas: tras cada uno se compara el buffer de antes y el de
+    // después para saber a dónde se movieron las líneas marcadas que faltan, y saltar las que se borraron.
+    let marked = rows;
+    while (marked.length > 0) {
+      const [r, ...rest] = marked;
+      const before = [...this.lines];
       this.setCursor([r, 0]);
       this.ex(`${r + 1}${command}`);
+      marked = remapRows(before, this.lines, rest);
     }
   }
+}
+
+/**
+ * A dónde fueron a parar unas filas después de un cambio. Se busca el tramo que cambió (lo que no es prefijo
+ * ni sufijo común): las filas de antes siguen en su lugar, las de después se corren lo que creció o encogió
+ * el buffer, y las de dentro del tramo se mantienen si el tramo sigue teniendo esa fila o se dan por borradas.
+ */
+function remapRows(before: string[], after: string[], rows: number[]): number[] {
+  let prefix = 0;
+  while (prefix < before.length && prefix < after.length && before[prefix] === after[prefix]) prefix++;
+  let suffix = 0;
+  while (
+    suffix < before.length - prefix &&
+    suffix < after.length - prefix &&
+    before[before.length - 1 - suffix] === after[after.length - 1 - suffix]
+  )
+    suffix++;
+  const oldEnd = before.length - suffix;
+  const newEnd = after.length - suffix;
+  const out: number[] = [];
+  for (const r of rows) {
+    if (r < prefix) out.push(r);
+    else if (r >= oldEnd) out.push(r + (newEnd - oldEnd));
+    else if (r < newEnd) out.push(r);
+  }
+  return out;
 }
 
 function toggleCase(ch: string): string {

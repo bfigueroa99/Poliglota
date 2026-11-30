@@ -427,6 +427,16 @@ describe('línea de comandos', () => {
     expect(run('a1\nb\na2', ':g/a/s/a/z/<CR>').text).toBe('z1\nb\nz2');
   });
 
+  it(':g corre su comando de arriba hacia abajo y sigue a las líneas aunque se muevan', () => {
+    expect(run('TODO a\nx\nTODO b\ny', ':g/TODO/normal "Ayy<CR>G"ap', [3, 0]).text).toBe('TODO a\nx\nTODO b\ny\nTODO a\nTODO b');
+    expect(run('a\nb\na', ':g/a/normal o-<CR>').text).toBe('a\n-\nb\na\n-');
+    expect(run('x1\nx2\ny', ':g/^x/normal dd<CR>').text).toBe('y');
+  });
+
+  it(':normal deja de correr las teclas de una línea cuando una falla', () => {
+    expect(run('axb\nab', ':%normal fxx<CR>').text).toBe('ab\nab');
+  });
+
   it(':normal corre teclas en cada línea', () => {
     expect(run('a\nb\nc', ':%normal A;<CR>').text).toBe('a;\nb;\nc;');
     expect(run('a\nb\nc', ':%norm I- <CR>').text).toBe('- a\n- b\n- c');
@@ -461,6 +471,13 @@ describe('macros', () => {
     v.type('@@');
     expect(v.text).toBe('1.\n2.\n3.\n4.\n5');
     expect(v.recording).toBeNull();
+  });
+
+  it('una macro se detiene cuando falla un movimiento (así 999@a termina al final del archivo)', () => {
+    expect(run('a\nb', 'qaA.<Esc>jq5@a').text).toBe('a.\nb.');
+    expect(run('ax1\nax2\ny', 'qa0fxxjq9@a').text).toBe('a1\na2\ny');
+    // Al grabar, lo que sigue a la búsqueda fallida se tipea igual; al reproducir, la macro se corta ahí.
+    expect(run('uno\ndos', 'qa/zzz<CR>A!<Esc>qu@a').text).toBe('uno\ndos');
   });
 
   it('muestra que está grabando', () => {
