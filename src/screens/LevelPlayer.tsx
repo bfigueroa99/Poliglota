@@ -7,6 +7,7 @@ import type { Exercise, Level, Track } from '../core/types';
 import { TypingChallenge } from '../exercises/TypingChallenge';
 import { VimChallenge, type VimSolved } from '../exercises/VimChallenge';
 import { DEFAULT_MIN_ACCURACY, typingVerdict, type TypingStats } from '../core/typing';
+import { exerciseKey } from '../core/review';
 import {
   BugView,
   ChoiceView,
@@ -90,6 +91,10 @@ function Game({ track, level }: { track: Track; level: Level }) {
   const [maxCombo, setMaxCombo] = useState(0);
   const [result, setResult] = useState<AppliedResult | null>(null);
   const attempts = useRef(0);
+  // Para el repaso: qué ejercicios costaron algo y cuáles salieron bien a la primera, sin ayuda.
+  const costly = useRef(new Set<number>());
+  const firstTryOk = useRef(new Set<number>());
+  const seen = useRef(new Set<number>());
 
   const ex = level.exercises[turn.index];
   const promptRef = useRef<HTMLHeadingElement>(null);
@@ -113,6 +118,13 @@ function Game({ track, level }: { track: Track; level: Level }) {
     return () => ro.disconnect();
   }, [phase]);
 
+  /** Anota cómo le fue a un ejercicio: limpio a la primera, o con costo (va al repaso). */
+  const noteResult = useCallback((index: number, clean: boolean) => {
+    if (!clean) costly.current.add(index);
+    else if (!seen.current.has(index) && !costly.current.has(index)) firstTryOk.current.add(index);
+    seen.current.add(index);
+  }, []);
+
   const loseHeart = useCallback(() => {
     setHearts((h) => h - 1);
     setMistakes((m) => m + 1);
@@ -122,6 +134,7 @@ function Game({ track, level }: { track: Track; level: Level }) {
   const check = useCallback(() => {
     if (turn.revealed || ex.kind === 'vim' || !isAnswered(ex, turn.value)) return;
     const ok = grade(ex, turn.value);
+    noteResult(turn.index, ok && !turn.hint);
     setTurn((t) => ({ ...t, revealed: true, correct: ok }));
     if (ok) {
       play('good');
@@ -140,6 +153,7 @@ function Game({ track, level }: { track: Track; level: Level }) {
     ({ keys }: VimSolved) => {
       if (ex.kind !== 'vim') return;
       play('good');
+      noteResult(turn.index, !turn.gaveUp && !turn.hint && keys <= ex.par);
       setTurn((t) => ({ ...t, revealed: true, correct: true, vimKeys: keys }));
       setSolved((s) => s + 1);
       if (!turn.gaveUp) {
@@ -151,7 +165,7 @@ function Game({ track, level }: { track: Track; level: Level }) {
         });
       }
     },
-    [ex, turn.gaveUp],
+    [ex, turn.gaveUp, turn.hint, turn.index, noteResult],
   );
 
   const onTypingSolved = useCallback(
@@ -159,6 +173,7 @@ function Game({ track, level }: { track: Track; level: Level }) {
       if (ex.kind !== 'typing') return;
       const verdict = typingVerdict(stats, ex);
       play('good');
+      noteResult(turn.index, verdict !== 'over' && !turn.hint);
       setTurn((t) => ({ ...t, revealed: true, correct: true, typing: stats }));
       setSolved((s) => s + 1);
       if (verdict === 'over') setOverPar((n) => n + 1);
@@ -168,7 +183,7 @@ function Game({ track, level }: { track: Track; level: Level }) {
         return c + 1;
       });
     },
-    [ex],
+    [ex, turn.index, turn.hint, noteResult],
   );
 
   // Ver la solución cuesta una vida. Si era la última, el ejercicio se da por perdido, pero la solución se
@@ -176,9 +191,10 @@ function Game({ track, level }: { track: Track; level: Level }) {
   const onGiveUp = useCallback(() => {
     play('bad');
     const last = hearts <= 1;
+    costly.current.add(turn.index);
     loseHeart();
     setTurn((t) => ({ ...t, gaveUp: true, ...(last ? { revealed: true, correct: false } : {}) }));
-  }, [loseHeart, hearts]);
+  }, [loseHeart, hearts, turn.index]);
 
   const finish = useCallback(() => {
     const r = applyOutcome(
@@ -192,6 +208,14 @@ function Game({ track, level }: { track: Track; level: Level }) {
         overPar,
         underPar,
         maxCombo,
+        missed: [...costly.current].map((i) => exerciseKey(track.id, level.id, level.exercises[i])),
+        // Dos ejercicios bien resueltos vuelven más adelante, para que el repaso no sea solo de errores.
+        learned: [...firstTryOk.current]
+          .filter((i) => !costly.current.has(i))
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 2)
+          .map((i) => exerciseKey(track.id, level.id, level.exercises[i])),
+        firstTry: [...firstTryOk.current].filter((i) => !costly.current.has(i)).length,
       },
       tracks,
       new Date(),
@@ -271,6 +295,9 @@ function Game({ track, level }: { track: Track; level: Level }) {
 
   const restart = () => {
     attempts.current += 1;
+    costly.current = new Set();
+    firstTryOk.current = new Set();
+    seen.current = new Set();
     setQueue(level.exercises.map((_, i) => i));
     setTurn(newTurn(level, 0, attempts.current));
     setHearts(maxHearts);
@@ -370,7 +397,14 @@ function Game({ track, level }: { track: Track; level: Level }) {
           turn.hint ? (
             <p className="hint"><strong>Pista:</strong> <Inline text={ex.hint} /></p>
           ) : (
-            <button className="link-btn" type="button" onClick={() => setTurn((t) => ({ ...t, hint: true }))}>
+            <button
+              className="link-btn"
+              type="button"
+              onClick={() => {
+                costly.current.add(turn.index);
+                setTurn((t) => ({ ...t, hint: true }));
+              }}
+            >
               ¿Una pista?
             </button>
           )

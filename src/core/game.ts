@@ -1,6 +1,7 @@
 // Las reglas del juego, sin React ni almacenamiento: XP, niveles del jugador, estrellas, rachas, desbloqueos
 // y logros. Todo es puro (recibe el progreso y devuelve uno nuevo) para poder probarlo sin navegador.
 
+import { addDays, markLearned, markMissed, mergeReview, scheduleReview, type ReviewItem } from './review';
 import type { Level, Track } from './types';
 
 export interface LevelRecord {
@@ -8,6 +9,8 @@ export interface LevelRecord {
   completions: number;
   firstAt: string;
   lastAt: string;
+  /** Se dio por sabido con la prueba para saltar mundos, sin jugarlo. */
+  skipped?: boolean;
 }
 
 export interface Progress {
@@ -22,7 +25,15 @@ export interface Progress {
   achievements: Record<string, string>;
   stats: { perfectLevels: number; underPar: number; correct: number; bosses: number };
   lastTrack: string | null;
+  /** El repaso espaciado. Clave: `pista/nivel/xxxxxxxx` (ver review.ts). */
+  review?: Record<string, ReviewItem>;
+  /** Protectores de racha ganados (uno cada 7 días seguidos, hasta 2): cubren un día sin jugar. */
+  freezes?: number;
+  /** Ya vio la bienvenida. */
+  onboarded?: boolean;
 }
+
+export const MAX_FREEZES = 2;
 
 export function emptyProgress(): Progress {
   return {
@@ -84,16 +95,46 @@ export function dayOf(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-function previousDay(day: string): string {
-  const [y, m, d] = day.split('-').map(Number);
-  return dayOf(new Date(y, m - 1, d - 1));
+function daysBetween(from: string, to: string): number {
+  const [y1, m1, d1] = from.split('-').map(Number);
+  const [y2, m2, d2] = to.split('-').map(Number);
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000);
 }
 
-/** La racha vigente: si el último día jugado no es hoy ni ayer, ya se cortó. */
+/** La racha vigente: sigue viva si se jugó hoy o ayer, o si los días perdidos los cubren los protectores. */
 export function currentStreak(p: Progress, now: Date): number {
   const today = dayOf(now);
   const { lastDay, count } = p.streak;
-  return lastDay === today || lastDay === previousDay(today) ? count : 0;
+  if (!lastDay) return 0;
+  const gap = daysBetween(lastDay, today);
+  return gap <= 1 || gap - 1 <= (p.freezes ?? 0) ? count : 0;
+}
+
+/**
+ * Suma el día de hoy a la racha. Los días perdidos se cubren con protectores si alcanzan; cada 7 días seguidos
+ * se gana uno (hasta MAX_FREEZES). Nunca se compran: se ganan jugando.
+ */
+export function advanceStreak(p: Progress, today: string): { streak: Progress['streak']; freezes: number; extended: boolean; usedFreezes: number } {
+  const freezes = p.freezes ?? 0;
+  const { lastDay, count, best } = p.streak;
+  if (lastDay === today) return { streak: p.streak, freezes, extended: false, usedFreezes: 0 };
+  let next = 1;
+  let used = 0;
+  if (lastDay) {
+    const gap = daysBetween(lastDay, today);
+    if (gap === 1) next = count + 1;
+    else if (gap > 1 && gap - 1 <= freezes) {
+      used = gap - 1;
+      next = count + 1;
+    }
+  }
+  const earned = next % 7 === 0 ? 1 : 0;
+  return {
+    streak: { count: next, best: Math.max(best, next), lastDay: today },
+    freezes: Math.min(MAX_FREEZES, freezes - used + earned),
+    extended: true,
+    usedFreezes: used,
+  };
 }
 
 export function dailyXp(p: Progress, now: Date): number {
@@ -115,6 +156,12 @@ export interface LevelOutcome {
   underPar: number;
   /** La mejor seguidilla de aciertos. */
   maxCombo: number;
+  /** Ejercicios que costaron (error, pista, ver la solución, pasarse del par): van al repaso. */
+  missed?: string[];
+  /** Algunos ejercicios acertados sin ayuda, para recordarlos más adelante. */
+  learned?: string[];
+  /** Ejercicios acertados al primer intento (para las estadísticas). */
+  firstTry?: number;
 }
 
 /** 3 estrellas sin errores; cada error o reto sobre el par quita una, hasta un mínimo de 1. */
@@ -122,10 +169,14 @@ export function starsFor(o: Pick<LevelOutcome, 'mistakes' | 'overPar'>): number 
   return Math.max(1, 3 - o.mistakes - o.overPar);
 }
 
-/** XP de una partida. Repetir un nivel da la mitad, salvo que se mejoren las estrellas. */
-export function xpFor(o: LevelOutcome, stars: number, previous: LevelRecord | undefined): number {
+/**
+ * XP de una partida. Repetir un nivel da la mitad la primera vez del día y nada después, salvo que se mejoren
+ * las estrellas: se premia practicar sin que convenga repetir lo fácil para juntar XP.
+ */
+export function xpFor(o: LevelOutcome, stars: number, previous: LevelRecord | undefined, today?: string): number {
   const base = 10 * o.exercises + 5 * stars + 2 * Math.max(0, o.maxCombo - 2) + (o.boss ? 25 : 0);
-  if (!previous || stars > previous.stars) return base;
+  if (!previous || previous.skipped || stars > previous.stars) return base;
+  if (today !== undefined && previous.lastAt.slice(0, 10) === today && previous.completions > 0) return 0;
   return Math.ceil(base / 2);
 }
 
@@ -178,12 +229,17 @@ export interface Achievement {
 }
 
 const tracksStarted = (p: Progress) => new Set(Object.keys(p.levels).map((k) => k.split('/')[0])).size;
+// Para los logros, un nivel saltado con la prueba no cuenta como jugado.
+const played = (p: Progress, trackId: string, levelId: string) => {
+  const rec = p.levels[levelKey(trackId, levelId)];
+  return rec !== undefined && !rec.skipped;
+};
 const trackDone = (p: Progress, tracks: Track[], id: string) => {
   const t = tracks.find((x) => x.id === id);
-  return t !== undefined && allLevels(t).every((l) => isCompleted(p, id, l.id));
+  return t !== undefined && allLevels(t).every((l) => played(p, id, l.id));
 };
 const anyWorldDone = (p: Progress, tracks: Track[]) =>
-  tracks.some((t) => t.worlds.some((w) => w.levels.length > 0 && w.levels.every((l) => isCompleted(p, t.id, l.id))));
+  tracks.some((t) => t.worlds.some((w) => w.levels.length > 0 && w.levels.every((l) => played(p, t.id, l.id))));
 
 export const ACHIEVEMENTS: Achievement[] = [
   { id: 'primer-paso', icon: '👣', title: 'Primer paso', description: 'Termina tu primer nivel.', check: (p) => Object.keys(p.levels).length >= 1 },
@@ -215,68 +271,172 @@ export interface AppliedResult {
   leveledUp: boolean;
   streak: number;
   streakExtended: boolean;
+  /** Protectores de racha gastados para cubrir días sin jugar. */
+  usedFreezes: number;
+  /** Se ganó un protector (cada 7 días seguidos). */
+  earnedFreeze: boolean;
   dailyGoalReached: boolean;
   newAchievements: Achievement[];
 }
 
-export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: Track[], now: Date): AppliedResult {
-  const key = levelKey(o.trackId, o.levelId);
-  const before = prev.levels[key];
-  const stars = starsFor(o);
-  const xp = xpFor(o, stars, before);
+/** Lo común a cerrar cualquier sesión: XP del día, racha (si la sesión cuenta), logros y el resultado. */
+function finish(
+  prev: Progress,
+  next: Progress,
+  xp: number,
+  countsForStreak: boolean,
+  tracks: Track[],
+  now: Date,
+  extra: { stars: number; improved: boolean },
+): AppliedResult {
   const today = dayOf(now);
   const iso = now.toISOString();
-
   let streak = prev.streak;
+  let freezes = prev.freezes ?? 0;
   let streakExtended = false;
-  if (streak.lastDay !== today) {
-    const count = streak.lastDay === previousDay(today) ? streak.count + 1 : 1;
-    streak = { count, best: Math.max(streak.best, count), lastDay: today };
-    streakExtended = true;
+  let usedFreezes = 0;
+  if (countsForStreak) {
+    const adv = advanceStreak(prev, today);
+    streak = adv.streak;
+    freezes = adv.freezes;
+    streakExtended = adv.extended;
+    usedFreezes = adv.usedFreezes;
   }
-
   const dailyBefore = prev.daily.day === today ? prev.daily.xp : 0;
   const daily = { day: today, xp: dailyBefore + xp };
-
   const progress: Progress = {
-    ...prev,
+    ...next,
     xp: prev.xp + xp,
-    levels: {
-      ...prev.levels,
-      [key]: {
-        stars: Math.max(stars, before?.stars ?? 0),
-        completions: (before?.completions ?? 0) + 1,
-        firstAt: before?.firstAt ?? iso,
-        lastAt: iso,
-      },
-    },
     streak,
+    freezes,
     daily,
-    stats: {
-      perfectLevels: prev.stats.perfectLevels + (stars === 3 && (before?.stars ?? 0) < 3 ? 1 : 0),
-      underPar: prev.stats.underPar + o.underPar,
-      correct: prev.stats.correct + o.exercises,
-      bosses: prev.stats.bosses + (o.boss && !before ? 1 : 0),
-    },
-    lastTrack: o.trackId,
     achievements: { ...prev.achievements },
   };
-
   const newAchievements = ACHIEVEMENTS.filter((a) => !(a.id in prev.achievements) && a.check(progress, tracks));
   for (const a of newAchievements) progress.achievements[a.id] = iso;
-
   return {
     progress,
     xp,
-    stars,
-    improved: !before || stars > before.stars,
+    stars: extra.stars,
+    improved: extra.improved,
     leveledUp: playerLevel(progress.xp).level > playerLevel(prev.xp).level,
     streak: streak.count,
     streakExtended,
+    usedFreezes,
+    earnedFreeze: freezes > (prev.freezes ?? 0) - usedFreezes,
     dailyGoalReached: dailyBefore < prev.dailyGoal && daily.xp >= prev.dailyGoal,
     newAchievements,
   };
 }
+
+/**
+ * Cierra una partida de un nivel. La racha solo avanza si la partida enseñó algo nuevo: un nivel nuevo o
+ * mejores estrellas (repetir lo ya dominado no la sostiene; para eso está el repaso).
+ */
+export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: Track[], now: Date): AppliedResult {
+  const key = levelKey(o.trackId, o.levelId);
+  const before = prev.levels[key];
+  const stars = starsFor(o);
+  const today = dayOf(now);
+  const xp = xpFor(o, stars, before, today);
+  const iso = now.toISOString();
+  const improved = !before || before.skipped === true || stars > before.stars;
+
+  let review = prev.review ?? {};
+  for (const k of o.missed ?? []) review = markMissed(review, k, today);
+  for (const k of o.learned ?? []) review = markLearned(review, k, today);
+
+  const next: Progress = {
+    ...prev,
+    levels: {
+      ...prev.levels,
+      [key]: {
+        stars: Math.max(stars, before && !before.skipped ? before.stars : 0),
+        completions: (before && !before.skipped ? before.completions : 0) + 1,
+        firstAt: before && !before.skipped ? before.firstAt : iso,
+        lastAt: iso,
+      },
+    },
+    stats: {
+      perfectLevels: prev.stats.perfectLevels + (stars === 3 && (!before || before.skipped || before.stars < 3) ? 1 : 0),
+      underPar: prev.stats.underPar + o.underPar,
+      correct: prev.stats.correct + (o.firstTry ?? o.exercises),
+      bosses: prev.stats.bosses + (o.boss && (!before || before.skipped) ? 1 : 0),
+    },
+    lastTrack: o.trackId,
+    review,
+  };
+  return finish(prev, next, xp, improved, tracks, now, { stars, improved });
+}
+
+/** XP por ejercicio acertado en un repaso o en una práctica libre. Nunca se reduce: repasar siempre vale. */
+export const REVIEW_XP = 10;
+export const PRACTICE_XP = 5;
+/** Una sesión de repaso o práctica sostiene la racha si tuvo al menos esto, o si vació el repaso del día. */
+export const SESSION_MIN_FOR_STREAK = 5;
+
+/**
+ * Cierra una sesión de repaso o de práctica libre: cada ejercicio acertado sube de caja (o sale del repaso)
+ * y cada error vuelve a la caja 1.
+ */
+export function applySession(
+  prev: Progress,
+  results: { key: string; correct: boolean; trackId: string }[],
+  kind: 'review' | 'practice',
+  tracks: Track[],
+  now: Date,
+  emptiedQueue = false,
+): AppliedResult {
+  const today = dayOf(now);
+  let review = prev.review ?? {};
+  for (const r of results) {
+    review = kind === 'review' || !r.correct ? scheduleReview(review, r.key, r.correct, today) : review;
+  }
+  const right = results.filter((r) => r.correct).length;
+  const xp = right * (kind === 'review' ? REVIEW_XP : PRACTICE_XP);
+  const next: Progress = {
+    ...prev,
+    review,
+    stats: { ...prev.stats, correct: prev.stats.correct + right },
+    lastTrack: results[0]?.trackId ?? prev.lastTrack,
+  };
+  const counts = results.length >= SESSION_MIN_FOR_STREAK || (kind === 'review' && emptiedQueue && results.length > 0);
+  return finish(prev, next, xp, counts, tracks, now, { stars: 0, improved: false });
+}
+
+/**
+ * La prueba para saltar mundos: con a lo más un error en el jefe de un mundo, ese mundo y los anteriores se dan
+ * por sabidos (una estrella, marcados como saltados). Los ejercicios del jefe quedan en el repaso, en la caja 2.
+ */
+export const PLACEMENT_MAX_MISTAKES = 1;
+
+export function applyPlacement(
+  prev: Progress,
+  track: Track,
+  worldIndex: number,
+  mistakes: number,
+  bossKeys: string[],
+  tracks: Track[],
+  now: Date,
+): AppliedResult & { passed: boolean } {
+  const passed = mistakes <= PLACEMENT_MAX_MISTAKES;
+  if (!passed) return { ...finish(prev, prev, 0, false, tracks, now, { stars: 0, improved: false }), passed };
+  const today = dayOf(now);
+  const iso = now.toISOString();
+  const levels = { ...prev.levels };
+  for (const w of track.worlds.slice(0, worldIndex + 1)) {
+    for (const l of w.levels) {
+      const key = levelKey(track.id, l.id);
+      if (!levels[key]) levels[key] = { stars: 1, completions: 1, firstAt: iso, lastAt: iso, skipped: true };
+    }
+  }
+  let review = prev.review ?? {};
+  for (const k of bossKeys) review = markLearned(review, k, today);
+  const next: Progress = { ...prev, levels, review, lastTrack: track.id };
+  return { ...finish(prev, next, 0, true, tracks, now, { stars: 1, improved: true }), passed };
+}
+
+export { addDays };
 
 // ── Fusionar el progreso de dos dispositivos ──────────────────────────────────
 
@@ -289,14 +449,19 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
   const levels: Record<string, LevelRecord> = { ...b.levels };
   for (const [key, ra] of Object.entries(a.levels)) {
     const rb = levels[key];
-    levels[key] = rb
-      ? {
-          stars: Math.max(ra.stars, rb.stars),
-          completions: Math.max(ra.completions, rb.completions),
-          firstAt: ra.firstAt < rb.firstAt ? ra.firstAt : rb.firstAt,
-          lastAt: ra.lastAt > rb.lastAt ? ra.lastAt : rb.lastAt,
-        }
-      : ra;
+    if (!rb) {
+      levels[key] = ra;
+      continue;
+    }
+    const merged: LevelRecord = {
+      stars: Math.max(ra.stars, rb.stars),
+      completions: Math.max(ra.completions, rb.completions),
+      firstAt: ra.firstAt < rb.firstAt ? ra.firstAt : rb.firstAt,
+      lastAt: ra.lastAt > rb.lastAt ? ra.lastAt : rb.lastAt,
+    };
+    // Si en un dispositivo se jugó de verdad, ya no está "saltado".
+    if (ra.skipped && rb.skipped) merged.skipped = true;
+    levels[key] = merged;
   }
   const achievements: Record<string, string> = { ...b.achievements };
   for (const [id, at] of Object.entries(a.achievements)) {
@@ -331,5 +496,8 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
       bosses: Math.max(a.stats.bosses, b.stats.bosses),
     },
     lastTrack: latest(a) >= latest(b) ? (a.lastTrack ?? b.lastTrack) : (b.lastTrack ?? a.lastTrack),
+    ...(a.review || b.review ? { review: mergeReview(a.review, b.review) } : {}),
+    ...(a.freezes !== undefined || b.freezes !== undefined ? { freezes: Math.max(a.freezes ?? 0, b.freezes ?? 0) } : {}),
+    ...(a.onboarded || b.onboarded ? { onboarded: true } : {}),
   };
 }

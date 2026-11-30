@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { checkInput, normalizeAnswer, shuffledIndices } from './answers';
+import { dueExercises, exerciseKey, markMissed, mergeReview, scheduleReview } from './review';
 import {
+  advanceStreak,
   applyOutcome,
+  applyPlacement,
+  applySession,
   currentStreak,
   emptyProgress,
   isUnlocked,
@@ -101,6 +105,19 @@ describe('aplicar una partida', () => {
     expect(r.dailyGoalReached).toBe(true);
   });
 
+  it('repetir el mismo día da XP solo la primera vez', () => {
+    const p = applyOutcome(emptyProgress(), outcome(), [track], day('2026-11-28')).progress;
+    const otherDay = applyOutcome(p, outcome(), [track], day('2026-11-29'));
+    expect(otherDay.xp).toBeGreaterThan(0);
+    const sameDay = applyOutcome(otherDay.progress, outcome(), [track], day('2026-11-29'));
+    expect(sameDay.xp).toBe(0);
+  });
+
+  it('los aciertos cuentan solo los del primer intento', () => {
+    const p = applyOutcome(emptyProgress(), outcome({ exercises: 5, firstTry: 3 }), [track], day('2026-11-28')).progress;
+    expect(p.stats.correct).toBe(3);
+  });
+
   it('las estrellas guardadas no bajan al repetir peor', () => {
     let p = applyOutcome(emptyProgress(), outcome(), [track], day('2026-11-30')).progress;
     const r = applyOutcome(p, outcome({ mistakes: 2 }), [track], day('2026-11-30'));
@@ -111,22 +128,28 @@ describe('aplicar una partida', () => {
     expect(p.stats.perfectLevels).toBe(1);
   });
 
-  it('la racha sube con días seguidos y se corta si se salta uno', () => {
+  it('la racha sube con días seguidos de algo nuevo y se corta si se salta uno', () => {
     let p = emptyProgress();
-    p = applyOutcome(p, outcome(), [track], day('2026-11-28')).progress;
-    p = applyOutcome(p, outcome(), [track], day('2026-11-29')).progress;
-    p = applyOutcome(p, outcome(), [track], day('2026-11-29')).progress;
+    p = applyOutcome(p, outcome({ levelId: 'a' }), [track], day('2026-11-28')).progress;
+    p = applyOutcome(p, outcome({ levelId: 'b' }), [track], day('2026-11-29')).progress;
+    p = applyOutcome(p, outcome({ levelId: 'c' }), [track], day('2026-11-29')).progress;
     expect(p.streak).toMatchObject({ count: 2, best: 2 });
     expect(currentStreak(p, day('2026-11-30'))).toBe(2);
     expect(currentStreak(p, day('2026-12-01'))).toBe(0);
-    p = applyOutcome(p, outcome(), [track], day('2026-12-02')).progress;
-    expect(p.streak).toMatchObject({ count: 1, best: 2 });
+  });
+
+  it('repetir un nivel ya dominado no sostiene la racha', () => {
+    let p = applyOutcome(emptyProgress(), outcome(), [track], day('2026-11-28')).progress;
+    const r = applyOutcome(p, outcome(), [track], day('2026-11-29'));
+    expect(r.streakExtended).toBe(false);
+    p = r.progress;
+    expect(p.streak.count).toBe(1);
   });
 
   it('la racha cruza fin de mes y de año', () => {
     let p = emptyProgress();
-    p = applyOutcome(p, outcome(), [track], day('2026-12-31')).progress;
-    p = applyOutcome(p, outcome(), [track], day('2027-01-01')).progress;
+    p = applyOutcome(p, outcome({ levelId: 'a' }), [track], day('2026-12-31')).progress;
+    p = applyOutcome(p, outcome({ levelId: 'b' }), [track], day('2027-01-01')).progress;
     expect(p.streak.count).toBe(2);
   });
 
@@ -199,5 +222,112 @@ describe('fusionar progreso entre dispositivos', () => {
     const a = { ...emptyProgress(), achievements: { jefe: '2026-11-02T00:00:00Z' } };
     const b = { ...emptyProgress(), achievements: { jefe: '2026-11-01T00:00:00Z', cien: '2026-11-03T00:00:00Z' } };
     expect(mergeProgress(a, b).achievements).toEqual({ jefe: '2026-11-01T00:00:00Z', cien: '2026-11-03T00:00:00Z' });
+  });
+});
+
+describe('protectores de racha', () => {
+  it('se gana uno cada 7 días seguidos y cubre un día perdido', () => {
+    let p = emptyProgress();
+    for (let i = 0; i < 7; i++) {
+      p = applySession(p, sessionOf(5), 'practice', [track], day(`2026-11-0${i + 1}`)).progress;
+    }
+    expect(p.streak.count).toBe(7);
+    expect(p.freezes).toBe(1);
+    // Falta el 8; el 9 la racha sigue gracias al protector.
+    expect(currentStreak(p, day('2026-11-09'))).toBe(7);
+    const r = applySession(p, sessionOf(5), 'practice', [track], day('2026-11-09'));
+    expect(r.usedFreezes).toBe(1);
+    expect(r.progress.streak.count).toBe(8);
+    expect(r.progress.freezes).toBe(0);
+  });
+
+  it('sin protectores, un día perdido corta la racha', () => {
+    let p = applySession(emptyProgress(), sessionOf(5), 'practice', [track], day('2026-11-01')).progress;
+    p = applySession(p, sessionOf(5), 'practice', [track], day('2026-11-03')).progress;
+    expect(p.streak.count).toBe(1);
+  });
+
+  it('nunca se guardan más de dos', () => {
+    const p = { ...emptyProgress(), freezes: 2, streak: { count: 13, best: 13, lastDay: '2026-11-13' } };
+    expect(advanceStreak(p, '2026-11-14').freezes).toBe(2);
+  });
+});
+
+function sessionOf(n: number, correct = true) {
+  return Array.from({ length: n }, (_, i) => ({ key: `t/a/0000000${i}`, correct, trackId: 't' }));
+}
+
+describe('repaso espaciado', () => {
+  it('lo que costó en un nivel entra al repaso para mañana; lo aprendido, a la caja 2', () => {
+    const r = applyOutcome(emptyProgress(), outcome({ missed: ['t/a/aaaaaaaa'], learned: ['t/a/bbbbbbbb'] }), [track], day('2026-11-28'));
+    expect(r.progress.review).toEqual({
+      't/a/aaaaaaaa': { box: 1, due: '2026-11-29', misses: 1 },
+      't/a/bbbbbbbb': { box: 2, due: '2026-12-01', misses: 0 },
+    });
+  });
+
+  it('acertar sube de caja con intervalos crecientes y, tras la 5, sale del repaso', () => {
+    let rv = markMissed({}, 'k', '2026-11-01');
+    rv = scheduleReview(rv, 'k', true, '2026-11-02');
+    expect(rv.k).toMatchObject({ box: 2, due: '2026-11-05' });
+    rv = scheduleReview(rv, 'k', true, '2026-11-05');
+    expect(rv.k).toMatchObject({ box: 3, due: '2026-11-12' });
+    rv = scheduleReview(rv, 'k', false, '2026-11-12');
+    expect(rv.k).toMatchObject({ box: 1, due: '2026-11-13', misses: 2 });
+    rv = { k: { box: 5, due: '2026-11-01', misses: 0 } };
+    expect(scheduleReview(rv, 'k', true, '2026-11-01')).toEqual({});
+  });
+
+  it('una sesión de repaso da XP por acierto y sostiene la racha con cinco ejercicios', () => {
+    const p = { ...emptyProgress(), review: Object.fromEntries(sessionOf(5).map((r) => [r.key, { box: 1, due: '2026-11-01', misses: 1 }])) };
+    const r = applySession(p, sessionOf(5), 'review', [track], day('2026-11-01'));
+    expect(r.xp).toBe(50);
+    expect(r.streakExtended).toBe(true);
+    expect(Object.values(r.progress.review!).every((i) => i.box === 2)).toBe(true);
+    const short = applySession(p, sessionOf(2), 'review', [track], day('2026-11-01'));
+    expect(short.streakExtended).toBe(false);
+  });
+
+  it('los ejercicios que tocan hoy salen del contenido, los más atrasados primero', () => {
+    const [ea, eb] = track.worlds[0].levels[0].exercises.concat(track.worlds[0].levels[1].exercises);
+    const ka = exerciseKey('t', 'a', ea);
+    const kb = exerciseKey('t', 'b', eb);
+    expect(ka).toMatch(/^t\/a\/[0-9a-f]{8}$/);
+    const review = { [ka]: { box: 2, due: '2026-11-02', misses: 0 }, [kb]: { box: 1, due: '2026-11-01', misses: 1 }, 't/x/deadbeef': { box: 1, due: '2026-11-01', misses: 1 } };
+    expect(dueExercises(review, [track], '2026-11-02').map((d) => d.key)).toEqual([kb, ka]);
+    expect(dueExercises(review, [track], '2026-11-01').map((d) => d.key)).toEqual([kb]);
+  });
+
+  it('al fusionar dos dispositivos queda la caja más alta y la fecha más cercana', () => {
+    expect(
+      mergeReview({ k: { box: 3, due: '2026-11-10', misses: 0 } }, { k: { box: 2, due: '2026-11-05', misses: 2 } }),
+    ).toEqual({ k: { box: 3, due: '2026-11-05', misses: 2 } });
+  });
+});
+
+describe('prueba para saltar mundos', () => {
+  it('con a lo más un error da por sabidos el mundo y los anteriores, sin contar para los logros', () => {
+    const r = applyPlacement(emptyProgress(), track, 0, 1, ['t/b/cccccccc'], [track], day('2026-11-30'));
+    expect(r.passed).toBe(true);
+    expect(r.progress.levels['t/a']).toMatchObject({ stars: 1, skipped: true });
+    expect(r.progress.levels['t/b']).toMatchObject({ skipped: true });
+    expect(r.progress.levels['t/c']).toBeUndefined();
+    expect(isUnlocked(r.progress, track, 'c')).toBe(true);
+    expect(r.progress.review?.['t/b/cccccccc']?.box).toBe(2);
+    expect(r.newAchievements.map((a) => a.id)).not.toContain('mundo');
+  });
+
+  it('con dos errores no salta nada', () => {
+    const r = applyPlacement(emptyProgress(), track, 0, 2, [], [track], day('2026-11-30'));
+    expect(r.passed).toBe(false);
+    expect(r.progress.levels).toEqual({});
+  });
+
+  it('jugar después un nivel saltado lo cuenta como nuevo', () => {
+    const skipped = applyPlacement(emptyProgress(), track, 0, 0, [], [track], day('2026-11-29')).progress;
+    const r = applyOutcome(skipped, outcome({ levelId: 'a' }), [track], day('2026-11-30'));
+    expect(r.improved).toBe(true);
+    expect(r.progress.levels['t/a'].skipped).toBeUndefined();
+    expect(r.xp).toBeGreaterThan(50);
   });
 });

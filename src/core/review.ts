@@ -1,0 +1,122 @@
+// El repaso espaciado: lo que costó (un error, una pista, ver la solución, pasarse del par) vuelve días
+// después, con intervalos que crecen mientras se acierte (cajas de Leitner). Puro y con tests.
+
+import type { Exercise, Track } from './types';
+
+export interface ReviewItem {
+  /** De 1 a 5: cuántas veces seguidas se acertó, más uno. */
+  box: number;
+  /** Cuándo toca repasarlo, `AAAA-MM-DD`. */
+  due: string;
+  misses: number;
+}
+
+/** Días hasta el próximo repaso según la caja. Al acertar en la caja 5, sale del repaso: ya está aprendido. */
+export const INTERVALS = [1, 3, 7, 21, 60];
+export const MAX_BOX = INTERVALS.length;
+
+/** FNV-1a de 32 bits, en 8 caracteres hexadecimales: corto, estable y sin dependencias. */
+function hash8(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0');
+}
+
+/** Lo que identifica a un ejercicio aunque se reordenen los del nivel: su tipo, su consigna y su material. */
+function fingerprint(ex: Exercise): string {
+  switch (ex.kind) {
+    case 'choice':
+      return [ex.prompt, ex.code ?? '', ...ex.options].join('\n');
+    case 'input':
+      return [ex.prompt, ex.code ?? ''].join('\n');
+    case 'order':
+      return [ex.prompt, ...ex.lines].join('\n');
+    case 'bug':
+      return [ex.prompt, ...ex.code].join('\n');
+    case 'vim':
+      return [ex.prompt, ex.start].join('\n');
+    case 'typing':
+      return [ex.prompt, ex.text].join('\n');
+  }
+}
+
+/** `pista/nivel/xxxxxxxx`: la clave de un ejercicio en el repaso. */
+export function exerciseKey(trackId: string, levelId: string, ex: Exercise): string {
+  return `${trackId}/${levelId}/${hash8(`${ex.kind}\n${fingerprint(ex)}`)}`;
+}
+
+export function addDays(day: string, n: number): string {
+  const [y, m, d] = day.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d + n));
+  return date.toISOString().slice(0, 10);
+}
+
+/** Algo costó: entra (o vuelve) a la caja 1, para mañana. */
+export function markMissed(review: Record<string, ReviewItem>, key: string, today: string): Record<string, ReviewItem> {
+  const prev = review[key];
+  return { ...review, [key]: { box: 1, due: addDays(today, INTERVALS[0]), misses: (prev?.misses ?? 0) + 1 } };
+}
+
+/** Un acierto sin ayuda que conviene recordar más adelante: entra en la caja 2 si no estaba. */
+export function markLearned(review: Record<string, ReviewItem>, key: string, today: string): Record<string, ReviewItem> {
+  if (review[key]) return review;
+  return { ...review, [key]: { box: 2, due: addDays(today, INTERVALS[1]), misses: 0 } };
+}
+
+/** El resultado de repasar un ejercicio: acertado sube de caja (o sale del repaso), errado vuelve a la 1. */
+export function scheduleReview(review: Record<string, ReviewItem>, key: string, correct: boolean, today: string): Record<string, ReviewItem> {
+  const prev = review[key];
+  if (!correct) return markMissed(review, key, today);
+  if (!prev) return review;
+  if (prev.box >= MAX_BOX) {
+    const rest = { ...review };
+    delete rest[key];
+    return rest;
+  }
+  const box = prev.box + 1;
+  return { ...review, [key]: { ...prev, box, due: addDays(today, INTERVALS[box - 1]) } };
+}
+
+export interface DueExercise {
+  key: string;
+  trackId: string;
+  levelId: string;
+  exercise: Exercise;
+}
+
+/**
+ * Lo que toca repasar hoy: primero lo más atrasado y lo de cajas más bajas. Se ignoran las claves de
+ * ejercicios que ya no existen (el contenido cambió).
+ */
+export function dueExercises(review: Record<string, ReviewItem> | undefined, tracks: Track[], today: string, trackId?: string): DueExercise[] {
+  if (!review) return [];
+  const byKey = new Map<string, DueExercise>();
+  for (const t of tracks) {
+    if (trackId && t.id !== trackId) continue;
+    for (const w of t.worlds) {
+      for (const l of w.levels) {
+        for (const ex of l.exercises) {
+          const key = exerciseKey(t.id, l.id, ex);
+          if (key in review) byKey.set(key, { key, trackId: t.id, levelId: l.id, exercise: ex });
+        }
+      }
+    }
+  }
+  return Object.entries(review)
+    .filter(([key, item]) => item.due <= today && byKey.has(key))
+    .sort(([, a], [, b]) => (a.due === b.due ? a.box - b.box : a.due < b.due ? -1 : 1))
+    .map(([key]) => byKey.get(key)!);
+}
+
+/** Une dos colas de repaso: de cada ejercicio, la caja más alta y la fecha más cercana. */
+export function mergeReview(a: Record<string, ReviewItem> = {}, b: Record<string, ReviewItem> = {}): Record<string, ReviewItem> {
+  const out: Record<string, ReviewItem> = { ...b };
+  for (const [key, ia] of Object.entries(a)) {
+    const ib = out[key];
+    out[key] = ib ? { box: Math.max(ia.box, ib.box), due: ia.due < ib.due ? ia.due : ib.due, misses: Math.max(ia.misses, ib.misses) } : ia;
+  }
+  return out;
+}
