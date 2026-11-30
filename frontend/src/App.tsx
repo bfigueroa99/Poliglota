@@ -52,11 +52,14 @@ export function App() {
   }, [route, tracks]);
 
   // Al cambiar de pantalla, el foco va a su encabezado, para que un lector de pantalla anuncie dónde se está (si
-  // no, el foco queda perdido en el <body>).
+  // no, el foco queda perdido en el <body>). Salvo que la pantalla ya lo haya puesto donde se escribe (el editor
+  // Vim, la mecanografía, una respuesta) o en el ejercicio: quitárselo haría que las primeras teclas no llegaran.
   useEffect(() => {
     const id = window.requestAnimationFrame(() => {
       const h1 = document.querySelector<HTMLElement>('main h1');
-      if (h1 && route.name !== 'home') {
+      const active = document.activeElement;
+      const placed = active instanceof HTMLElement && active.closest('main') && active.matches('textarea, input, .exercise, .exercise *');
+      if (h1 && route.name !== 'home' && !placed) {
         h1.tabIndex = -1;
         h1.focus({ preventScroll: true });
       }

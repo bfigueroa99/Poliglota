@@ -120,6 +120,24 @@ describe('las pantallas', () => {
   });
 });
 
+describe('el foco al entrar a una partida desde la app', () => {
+  const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+  it('con el contenido ya cargado, el editor del reto conserva el foco: las teclas no se pierden', async () => {
+    seedProgress();
+    renderApp('#reto');
+    expect(await screen.findByRole('textbox', { name: /Editor Vim/ })).toBeInTheDocument();
+    // Se sale y se vuelve sin recargar: las pistas ya están en memoria y el editor aparece en el mismo cuadro.
+    window.location.hash = '#practica';
+    expect(await screen.findByRole('heading', { level: 1, name: 'Práctica' })).toBeInTheDocument();
+    window.location.hash = '#reto';
+    const editor = await screen.findByRole('textbox', { name: /Editor Vim/ });
+    await nextFrame();
+    await nextFrame();
+    expect(editor).toHaveFocus();
+  });
+});
+
 describe('con servidor', () => {
   /** Un backend de Django en miniatura: sin sesión, con un usuario «ana» que ya tenía progreso guardado. */
   function server(serverXp: number) {

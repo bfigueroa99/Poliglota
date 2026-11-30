@@ -76,7 +76,7 @@ export function Profile() {
         <div className="card stat-card"><strong>{stars} ★</strong><span className="muted small">Estrellas</span></div>
         <div className="card stat-card"><strong><Flame lit={currentStreak(progress, new Date()) > 0} /> {currentStreak(progress, new Date())}</strong><span className="muted small">Racha en días (mejor: {progress.streak.best})</span></div>
         <div className="card stat-card"><strong>{progress.stats.correct}</strong><span className="muted small">Aciertos a la primera</span></div>
-        <div className="card stat-card"><strong>{progress.stats.underPar}</strong><span className="muted small">Retos bajo el par</span></div>
+        <div className="card stat-card"><strong>{progress.stats.underPar}</strong><span className="muted small">Bajo el par o sobre la meta</span></div>
         <div className="card stat-card"><strong>{progress.stats.bosses}</strong><span className="muted small">Jefes vencidos</span></div>
       </div>
 
