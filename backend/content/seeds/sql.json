@@ -14,7 +14,7 @@
         {
           "id": "select-y-where",
           "title": "SELECT y WHERE",
-          "lesson": "### Las tablas de esta pista\n\nToda la pista usa la base de datos de una pequeña universidad, con tres tablas:\n\n```sql\n-- alumnos(id, nombre, edad, ciudad)          6 alumnos: Ana, Bruno, Carla…\n-- cursos(id, nombre, creditos)               4 cursos: Bases de datos, Redes…\n-- inscripciones(alumno_id, curso_id, nota)   quién cursa qué, y con qué nota\n```\n\n### Pedir columnas y filtrar filas\n\n`SELECT` elige las columnas, `FROM` la tabla y `WHERE` se queda con las filas que cumplen la condición:\n\n```sql\nSELECT nombre, edad\nFROM alumnos\nWHERE ciudad = 'Lima' AND edad >= 20;\n```\n\n- Los textos van entre comillas **simples**: `'Lima'`.\n- `AND` exige las dos condiciones; `OR`, al menos una. Si los mezclas, usa paréntesis.\n- `LIKE` compara con un patrón: `%` es cualquier cantidad de caracteres y `_` exactamente uno. `nombre LIKE 'A%'` son los nombres que empiezan con A.\n- `SELECT *` trae todas las columnas.\n\n> Las palabras clave no distinguen mayúsculas: `select` vale lo mismo que `SELECT`. Se escriben en mayúsculas por costumbre, para separarlas de los nombres de tablas y columnas.",
+          "lesson": "### Las tablas de esta pista\n\nToda la pista usa la base de datos de una pequeña universidad, con tres tablas:\n\n```sql\n-- alumnos(id, nombre, edad, ciudad)          6 alumnos: Ana, Bruno, Carla…\n-- cursos(id, nombre, creditos)               4 cursos: Bases de datos, Redes…\n-- inscripciones(alumno_id, curso_id, nota)   quién cursa qué, y con qué nota\n```\n\n### Pedir columnas y filtrar filas\n\n`SELECT` elige las columnas, `FROM` la tabla y `WHERE` se queda con las filas que cumplen la condición:\n\n```sql\nSELECT nombre, edad\nFROM alumnos\nWHERE ciudad = 'Lima' AND edad >= 20;\n```\n\n- Los textos van entre comillas **simples**: `'Lima'`.\n- `AND` exige las dos condiciones; `OR`, al menos una. Si los mezclas, `AND` se evalúa primero, como la multiplicación antes que la suma: `a OR b AND c` significa `a OR (b AND c)`. Pon paréntesis para que diga lo que quieres.\n- `LIKE` compara con un patrón: `%` es cualquier cantidad de caracteres y `_` exactamente uno. `nombre LIKE 'A%'` son los nombres que empiezan con A.\n- `SELECT *` trae todas las columnas.\n\n> Las palabras clave no distinguen mayúsculas: `select` vale lo mismo que `SELECT`. Se escriben en mayúsculas por costumbre, para separarlas de los nombres de tablas y columnas.",
           "exercises": [
             {
               "kind": "choice",
@@ -26,7 +26,12 @@
                 "GET nombre, ciudad FROM alumnos;",
                 "SELECT nombre AND ciudad FROM alumnos;"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Invertiste los papeles: después de `SELECT` van las columnas, y después de `FROM`, la tabla.",
+                "2": "`GET` no existe en SQL: una consulta para leer datos siempre empieza con `SELECT`.",
+                "3": "`AND` combina condiciones, no separa columnas: las columnas se separan con comas."
+              }
             },
             {
               "kind": "input",
@@ -48,7 +53,12 @@
                 "Carla",
                 "Ana, Bruno, Diego, Elena y Fabián"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Incluiste a Carla: tiene 19, y `>` es estricto. Para incluirla haría falta `edad >= 19`.",
+                "2": "Carla es justo la que queda afuera: 19 no es mayor que 19.",
+                "3": "Esos son todos los mayores de 19, pero con `AND` también tienen que ser de Lima."
+              }
             },
             {
               "kind": "input",
@@ -63,6 +73,7 @@
               "kind": "choice",
               "prompt": "¿Qué nombres cumplen `nombre LIKE '_a%'`?",
               "explain": "`_` es exactamente un carácter, así que el patrón pide «cualquier letra, después una a, después lo que sea»: la **segunda** letra tiene que ser a. Carla y Fabián cumplen; Ana tiene una n en segundo lugar.",
+              "hint": "`_` ocupa exactamente una posición, sea cual sea la letra. Cuenta las posiciones de cada nombre.",
               "code": "-- alumnos\n-- id | nombre | edad | ciudad\n--  1 | Ana    |   20 | Lima\n--  2 | Bruno  |   23 | Quito\n--  3 | Carla  |   19 | Lima\n--  4 | Diego  |   25 | Bogotá\n--  5 | Elena  |   22 | Quito\n--  6 | Fabián |   21 | Lima\nSELECT nombre\nFROM alumnos\nWHERE nombre LIKE '_a%';",
               "options": [
                 "Carla y Fabián",
@@ -70,12 +81,18 @@
                 "Ana, Carla y Fabián",
                 "Ana, Carla y Elena"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "La segunda letra de Ana es una n. `_` ocupa la primera posición, así que la a tiene que ir en la segunda.",
+                "2": "Sobra Ana: su segunda letra es una n, y el patrón pide una a justo en el segundo lugar.",
+                "3": "Ana tiene una n en segundo lugar y Elena, una l: ninguna de las dos tiene la a donde la pide el patrón."
+              }
             },
             {
               "kind": "choice",
               "prompt": "¿Qué devuelve esta consulta?",
               "explain": "`AND` se evalúa antes que `OR`, como la multiplicación antes que la suma. La condición se lee `ciudad = 'Lima' OR (ciudad = 'Quito' AND edad > 21)`: entran todos los de Lima y los de Quito mayores de 21. Si querías otra cosa, pon paréntesis.",
+              "hint": "¿Qué se une primero, `OR` o `AND`? Piensa en `2 + 3 × 4`.",
               "code": "-- alumnos\n-- id | nombre | edad | ciudad\n--  1 | Ana    |   20 | Lima\n--  2 | Bruno  |   23 | Quito\n--  3 | Carla  |   19 | Lima\n--  4 | Diego  |   25 | Bogotá\n--  5 | Elena  |   22 | Quito\n--  6 | Fabián |   21 | Lima\nSELECT nombre\nFROM alumnos\nWHERE ciudad = 'Lima' OR ciudad = 'Quito' AND edad > 21;",
               "options": [
                 "Todos los de Lima, más Bruno y Elena",
@@ -83,7 +100,12 @@
                 "Ninguna fila",
                 "Todos menos Carla"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría con paréntesis: `(ciudad = 'Lima' OR ciudad = 'Quito') AND edad > 21`. Sin ellos, el `AND` solo afecta a Quito.",
+                "2": "Una fila pasa si cumple cualquiera de los dos lados del `OR`, y todos los de Lima cumplen el primero.",
+                "3": "Carla es de Lima, y los de Lima entran sin importar la edad. El que queda afuera es Diego, de Bogotá."
+              }
             },
             {
               "kind": "bug",
@@ -100,18 +122,9 @@
         },
         {
           "id": "ordenar-y-resumir",
-          "title": "Ordenar y resumir",
-          "lesson": "### Ordenar y recortar\n\n```sql\nSELECT nombre, edad\nFROM alumnos\nORDER BY edad DESC\nLIMIT 3;\n```\n\n`ORDER BY` ordena (de menor a mayor si no dices nada; `DESC` invierte el orden) y `LIMIT` se queda con las primeras filas. Sin `ORDER BY`, la base de datos no promete ningún orden.\n\n`DISTINCT` quita las filas repetidas: `SELECT DISTINCT ciudad FROM alumnos` da cada ciudad una vez.\n\n### Resumir con funciones de agregado\n\nUna función de agregado convierte muchas filas en un solo valor:\n\n- `COUNT(*)` cuenta filas; `COUNT(columna)` cuenta las que no son `NULL` en esa columna.\n- `SUM`, `AVG`, `MIN` y `MAX` suman, promedian y buscan el mínimo y el máximo de una columna.\n\n```sql\nSELECT COUNT(*), MIN(edad), MAX(edad)\nFROM alumnos\nWHERE ciudad = 'Quito';\n```\n\nEl `WHERE` filtra **antes** de resumir: esta consulta resume solo a los alumnos de Quito.\n\n> El orden de las cláusulas es fijo: `SELECT … FROM … WHERE … ORDER BY … LIMIT …`.",
+          "title": "Ordenar y recortar",
+          "lesson": "### Ordenar\n\n`ORDER BY` ordena el resultado: de menor a mayor si no dices nada (`ASC`) y de mayor a menor con `DESC`.\n\n```sql\nSELECT nombre, ciudad, edad\nFROM alumnos\nORDER BY ciudad, edad DESC;\n```\n\nCon varias columnas, la segunda solo desempata: primero se ordena por ciudad y, dentro de cada ciudad, por edad. `DESC` afecta **solo** a la columna que lo lleva: aquí las ciudades van de la A a la Z y, dentro de cada una, las edades van de mayor a menor.\n\nSin `ORDER BY`, la base de datos no promete ningún orden, aunque hoy te devuelva siempre el mismo.\n\n### Recortar y quitar repetidos\n\n- `LIMIT 3` se queda con las tres primeras filas del resultado ya ordenado.\n- `DISTINCT` quita las filas repetidas: `SELECT DISTINCT ciudad FROM alumnos` da cada ciudad una vez. Compara la fila completa: con dos columnas, dos filas solo se juntan si coinciden en las dos.\n\n> El orden de las cláusulas es fijo: `SELECT … FROM … WHERE … ORDER BY … LIMIT …`.",
           "exercises": [
-            {
-              "kind": "input",
-              "prompt": "¿Qué devuelve esta consulta?",
-              "explain": "Cumplen `edad >= 21` Bruno (23), Diego (25), Elena (22) y Fabián (21). `>=` incluye el 21. `COUNT(*)` cuenta las filas que pasaron el filtro.",
-              "code": "-- alumnos\n-- id | nombre | edad | ciudad\n--  1 | Ana    |   20 | Lima\n--  2 | Bruno  |   23 | Quito\n--  3 | Carla  |   19 | Lima\n--  4 | Diego  |   25 | Bogotá\n--  5 | Elena  |   22 | Quito\n--  6 | Fabián |   21 | Lima\nSELECT COUNT(*)\nFROM alumnos\nWHERE edad >= 21;",
-              "answers": [
-                "4"
-              ]
-            },
             {
               "kind": "choice",
               "prompt": "¿Qué devuelve esta consulta?",
@@ -123,7 +136,21 @@
                 "Ana y Bruno",
                 "Diego y Elena"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Esos son los dos más jóvenes: saldrían sin `DESC`, que es lo que invierte el orden.",
+                "2": "Ana y Bruno son las dos primeras filas de la tabla, pero con `ORDER BY` manda la edad, no el orden en que se guardaron.",
+                "3": "Elena (22) es la tercera más grande: Bruno (23) es mayor que ella y entra antes en el `LIMIT 2`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para quedarte con los dos cursos de más créditos.",
+              "explain": "`LIMIT 2` recorta el resultado ya ordenado: Programación (8) y Bases de datos (6). Si recortaras sin ordenar, te quedarías con dos cursos cualquiera.",
+              "code": "SELECT nombre\nFROM cursos\nORDER BY creditos DESC\n___ 2;",
+              "answers": [
+                "LIMIT"
+              ]
             },
             {
               "kind": "input",
@@ -136,39 +163,53 @@
             },
             {
               "kind": "choice",
-              "prompt": "Hay 8 inscripciones y supón que 2 todavía no tienen nota (`NULL`). ¿Qué devuelve `SELECT COUNT(*), COUNT(nota) FROM inscripciones;`?",
-              "explain": "`COUNT(*)` cuenta filas, tengan lo que tengan. `COUNT(nota)` cuenta solo los valores que no son `NULL`. Lo mismo hacen `SUM`, `AVG`, `MIN` y `MAX`: ignoran los `NULL`.",
+              "prompt": "¿Qué devuelve esta consulta?",
+              "explain": "`DISTINCT` deja cada ciudad una vez y `ORDER BY ciudad DESC` las ordena de la Z a la A: Quito, Lima, Bogotá.",
+              "code": "-- alumnos\n-- id | nombre | edad | ciudad\n--  1 | Ana    |   20 | Lima\n--  2 | Bruno  |   23 | Quito\n--  3 | Carla  |   19 | Lima\n--  4 | Diego  |   25 | Bogotá\n--  5 | Elena  |   22 | Quito\n--  6 | Fabián |   21 | Lima\nSELECT DISTINCT ciudad\nFROM alumnos\nORDER BY ciudad DESC;",
               "options": [
-                "8 y 6",
-                "8 y 8",
-                "6 y 6",
-                "6 y 8"
+                "Quito, Lima y Bogotá",
+                "Bogotá, Lima y Quito",
+                "Quito, Quito, Lima, Lima, Lima y Bogotá",
+                "Lima, Quito y Bogotá"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es el orden alfabético de menor a mayor: `DESC` lo invierte.",
+                "2": "Eso sería sin `DISTINCT`: con él, cada ciudad aparece una sola vez.",
+                "3": "`ORDER BY ciudad` ordena por el texto de la ciudad, no por cuántos alumnos tiene ni por el orden de la tabla."
+              }
             },
             {
               "kind": "choice",
-              "prompt": "¿Qué devuelve esta consulta?",
-              "explain": "El curso 3 tiene dos notas, 8 y 4. `AVG` suma y divide por la cantidad: 12 / 2 = 6. Según la base de datos lo verás como `6.0` o `6.0000000000000000`, pero es el mismo valor.",
-              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 |    8\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT AVG(nota)\nFROM inscripciones\nWHERE curso_id = 3;",
+              "prompt": "¿Cuántas filas devuelve esta consulta?",
+              "explain": "`DISTINCT` compara la fila completa, `(ciudad, edad)`. Ningún par se repite, porque no hay dos alumnos de la misma ciudad con la misma edad, así que no se junta nada y salen las 6 filas.",
+              "hint": "¿Hay dos alumnos con la misma ciudad **y** la misma edad?",
+              "code": "-- alumnos\n-- id | nombre | edad | ciudad\n--  1 | Ana    |   20 | Lima\n--  2 | Bruno  |   23 | Quito\n--  3 | Carla  |   19 | Lima\n--  4 | Diego  |   25 | Bogotá\n--  5 | Elena  |   22 | Quito\n--  6 | Fabián |   21 | Lima\nSELECT DISTINCT ciudad, edad\nFROM alumnos;",
               "options": [
                 "6",
-                "12",
-                "2",
-                "8"
+                "3",
+                "1",
+                "2"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "3 sería `SELECT DISTINCT ciudad`. Con dos columnas, `DISTINCT` compara la fila entera, y aquí no hay dos filas iguales.",
+                "2": "`DISTINCT` no resume como un agregado: solo junta las filas que son idénticas.",
+                "3": "No hay ningún par `(ciudad, edad)` repetido: todas las filas son distintas."
+              }
             },
             {
               "kind": "order",
-              "prompt": "Ordena la consulta: los dos alumnos más jóvenes de Lima, con su edad.",
-              "explain": "Las cláusulas van siempre en el mismo orden: `SELECT`, `FROM`, `WHERE`, `ORDER BY`, `LIMIT`. Primero se filtra, después se ordena lo que quedó y al final se recorta. Devuelve a Carla y Ana.",
+              "prompt": "Ordena las filas como las devuelve `SELECT nombre, ciudad, edad FROM alumnos ORDER BY ciudad DESC, edad;`",
+              "explain": "Primero manda `ciudad DESC`: Quito, después Lima y al final Bogotá. Dentro de cada ciudad desempata `edad`, que no lleva `DESC` y por eso va de menor a mayor: Elena (22) antes que Bruno (23), y Carla, Ana y Fabián en ese orden.",
+              "hint": "`DESC` acompaña solo a la columna que tiene justo antes.",
               "lines": [
-                "SELECT nombre, edad",
-                "FROM alumnos",
-                "WHERE ciudad = 'Lima'",
-                "ORDER BY edad",
-                "LIMIT 2;"
+                "Elena  | Quito  | 22",
+                "Bruno  | Quito  | 23",
+                "Carla  | Lima   | 19",
+                "Ana    | Lima   | 20",
+                "Fabián | Lima   | 21",
+                "Diego  | Bogotá | 25"
               ]
             },
             {
@@ -186,9 +227,121 @@
           ]
         },
         {
+          "id": "funciones-de-resumen",
+          "title": "Funciones de resumen",
+          "lesson": "### Muchas filas, un valor\n\nUna **función de agregado** resume en un solo valor todas las filas que pasaron el `WHERE`:\n\n```sql\nSELECT COUNT(*), MIN(edad), MAX(edad), AVG(edad)\nFROM alumnos\nWHERE ciudad = 'Quito';\n```\n\nDevuelve **una** fila: 2, 22, 23 y 22.5. El `WHERE` filtra antes de resumir.\n\n- `COUNT(*)` cuenta filas.\n- `SUM` y `AVG` suman y promedian una columna de números.\n- `MIN` y `MAX` buscan el menor y el mayor valor de la columna que les das; con textos, comparan en orden alfabético.\n\n### NULL: el dato que falta\n\n`NULL` significa «sin dato», como una nota que todavía no se puso. No es 0 ni un texto vacío. Los agregados que reciben una columna **saltan** los `NULL`: `COUNT(nota)` cuenta solo las notas que existen, y `AVG(nota)` divide por esa misma cantidad.\n\nPara buscar las filas sin dato se escribe `WHERE nota IS NULL`: con `= NULL` no sale ninguna.\n\n> `COUNT(*)` cuenta filas; `COUNT(columna)` cuenta los valores que no son `NULL`.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Qué devuelve esta consulta?",
+              "explain": "Cumplen `edad >= 21` Bruno (23), Diego (25), Elena (22) y Fabián (21). `>=` incluye el 21. `COUNT(*)` cuenta las filas que pasaron el filtro.",
+              "code": "-- alumnos\n-- id | nombre | edad | ciudad\n--  1 | Ana    |   20 | Lima\n--  2 | Bruno  |   23 | Quito\n--  3 | Carla  |   19 | Lima\n--  4 | Diego  |   25 | Bogotá\n--  5 | Elena  |   22 | Quito\n--  6 | Fabián |   21 | Lima\nSELECT COUNT(*)\nFROM alumnos\nWHERE edad >= 21;",
+              "answers": [
+                "4"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué devuelve esta consulta?",
+              "explain": "Sin `GROUP BY`, los agregados resumen las 6 filas en **una**: la edad mínima, 19, y la máxima, 25. Devuelven valores de la columna `edad`, no a quién pertenecen.",
+              "code": "-- alumnos\n-- id | nombre | edad | ciudad\n--  1 | Ana    |   20 | Lima\n--  2 | Bruno  |   23 | Quito\n--  3 | Carla  |   19 | Lima\n--  4 | Diego  |   25 | Bogotá\n--  5 | Elena  |   22 | Quito\n--  6 | Fabián |   21 | Lima\nSELECT MIN(edad), MAX(edad)\nFROM alumnos;",
+              "options": [
+                "Una fila: 19 y 25",
+                "Dos filas: 19 y 25",
+                "Seis filas, una por alumno",
+                "Una fila: Carla y Diego"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Son dos columnas, no dos filas: `MIN` y `MAX` quedan lado a lado en la misma fila.",
+                "2": "Un agregado convierte muchas filas en un valor: de las 6 filas sale una sola.",
+                "3": "`MIN(edad)` devuelve la edad más baja, no el nombre de quien la tiene."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué devuelve esta consulta?",
+              "explain": "El curso 3 tiene dos notas, 8 y 4. `AVG` suma y divide por la cantidad: 12 / 2 = 6. Según la base de datos lo verás como `6.0` o `6.0000000000000000`, pero es el mismo valor.",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 |    8\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT AVG(nota)\nFROM inscripciones\nWHERE curso_id = 3;",
+              "options": [
+                "6",
+                "12",
+                "2",
+                "8"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "12 es la suma de las notas (`SUM`); `AVG` además divide por cuántas son.",
+                "2": "2 es la cantidad de notas (`COUNT`); el promedio es la suma dividida por esa cantidad.",
+                "3": "8 es la nota más alta del curso 3 (`MAX`), no el promedio."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué devuelve esta consulta?",
+              "explain": "Pasan el `WHERE` Bruno (23), Diego (25) y Elena (22). `MIN(nombre)` compara **nombres** en orden alfabético, y el primero es Bruno. Elena es la más joven, pero eso lo diría `MIN(edad)`.",
+              "hint": "`MIN(nombre)` mira la columna `nombre`, no la edad.",
+              "code": "-- alumnos\n-- id | nombre | edad | ciudad\n--  1 | Ana    |   20 | Lima\n--  2 | Bruno  |   23 | Quito\n--  3 | Carla  |   19 | Lima\n--  4 | Diego  |   25 | Bogotá\n--  5 | Elena  |   22 | Quito\n--  6 | Fabián |   21 | Lima\nSELECT MIN(nombre)\nFROM alumnos\nWHERE edad > 21;",
+              "answers": [
+                "Bruno"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Hay 8 inscripciones y supón que 2 todavía no tienen nota (`NULL`). ¿Qué devuelve `SELECT COUNT(*), COUNT(nota) FROM inscripciones;`?",
+              "explain": "`COUNT(*)` cuenta filas, tengan lo que tengan. `COUNT(nota)` cuenta solo los valores que no son `NULL`. Lo mismo hacen `SUM`, `AVG`, `MIN` y `MAX`: ignoran los `NULL`.",
+              "options": [
+                "8 y 6",
+                "8 y 8",
+                "6 y 6",
+                "6 y 8"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`COUNT(nota)` no cuenta filas: cuenta valores, y salta los `NULL`.",
+                "2": "`COUNT(*)` cuenta filas, tengan lo que tengan: las 8, también las que no tienen nota.",
+                "3": "Al revés: `COUNT(*)` cuenta todas las filas y `COUNT(nota)` salta los `NULL`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Supón que la nota de Elena en el curso 3 todavía no está: es `NULL` en vez de 4. ¿Qué devuelve esta consulta?",
+              "explain": "En el curso 3 quedan un 8 y un `NULL`. `AVG` salta el `NULL` y divide por las notas que existen, que es una: 8 / 1 = 8.",
+              "hint": "¿Entre cuántas notas divide `AVG` si una es `NULL`?",
+              "code": "SELECT AVG(nota)\nFROM inscripciones\nWHERE curso_id = 3;",
+              "options": [
+                "8",
+                "4",
+                "NULL",
+                "6"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería contar el `NULL` como un 0: (8 + 0) / 2. `AVG` lo salta y divide solo por las notas que existen.",
+                "2": "Una cuenta como `8 + NULL` sí da `NULL`, pero los agregados saltan los `NULL` en vez de contagiarse.",
+                "3": "6 era el promedio con el 4 de Elena; ahora esa nota no existe."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Quieres contar las inscripciones que todavía no tienen nota, pero la consulta siempre da 0. ¿Qué línea está mal?",
+              "explain": "`COUNT(nota)` salta los `NULL`, y después del `WHERE` solo quedan filas con `nota` en `NULL`: no cuenta ninguna. Para contar filas va `COUNT(*)`.",
+              "code": [
+                "SELECT COUNT(nota)",
+                "FROM inscripciones",
+                "WHERE nota IS NULL;"
+              ],
+              "answer": 0,
+              "lineFeedback": {
+                "2": "`IS NULL` es justo la forma de buscar las filas sin nota. El problema es qué cuenta el `SELECT`."
+              }
+            }
+          ]
+        },
+        {
           "id": "jefe-consultas",
           "title": "Jefe: Consultas",
-          "lesson": "### Repaso del mundo\n\n```sql\nSELECT DISTINCT ciudad\nFROM alumnos\nWHERE edad > 20 AND nombre LIKE '%o'\nORDER BY ciudad\nLIMIT 5;\n```\n\n- `SELECT` elige columnas; `FROM`, la tabla; `WHERE`, las filas.\n- `AND` se evalúa antes que `OR`: si los mezclas, pon paréntesis.\n- En `LIKE`, `%` es cualquier cantidad de caracteres y `_` exactamente uno.\n- `ORDER BY … DESC` invierte el orden; `LIMIT` recorta; `DISTINCT` quita repetidos.\n- `COUNT`, `SUM`, `AVG`, `MIN` y `MAX` resumen muchas filas en un valor, después de aplicar el `WHERE`.\n\n> Para responder «¿qué devuelve?», recorre las filas una por una y aplica las cláusulas en el orden en que se ejecutan: `FROM`, `WHERE`, `SELECT`, `ORDER BY` y `LIMIT`.",
+          "lesson": "### Repaso del mundo\n\n```sql\nSELECT DISTINCT ciudad\nFROM alumnos\nWHERE edad > 20 AND nombre LIKE '%o'\nORDER BY ciudad\nLIMIT 5;\n```\n\n- `SELECT` elige columnas; `FROM`, la tabla; `WHERE`, las filas.\n- `AND` se evalúa antes que `OR`: si los mezclas, pon paréntesis.\n- En `LIKE`, `%` es cualquier cantidad de caracteres y `_` exactamente uno.\n- `ORDER BY … DESC` invierte el orden; `LIMIT` recorta; `DISTINCT` quita repetidos.\n- `COUNT`, `SUM`, `AVG`, `MIN` y `MAX` resumen muchas filas en un valor, después de aplicar el `WHERE`, y saltan los `NULL`.\n\n> Para responder «¿qué devuelve?», recorre las filas una por una y aplica las cláusulas en el orden en que se ejecutan: `FROM`, `WHERE`, `SELECT`, `ORDER BY` y `LIMIT`.",
           "boss": true,
           "exercises": [
             {
@@ -202,12 +355,18 @@
                 "Lima y Quito",
                 "Lima, Quito y Bogotá"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería sin `DISTINCT`: con él, las tres filas iguales se juntan en una.",
+                "2": "Elena, de Quito, tiene 22, y `22 < 22` es falso: `<` no incluye el límite.",
+                "3": "Esas son todas las ciudades, pero el `WHERE` filtra antes: solo quedan Ana, Carla y Fabián, los tres de Lima."
+              }
             },
             {
               "kind": "input",
               "prompt": "¿Qué devuelve esta consulta?",
               "explain": "Quedan Bases de datos (6), Redes (4) y Ética (2): 6 + 4 + 2 = 12. Programación tiene 8, y `8 < 8` es falso.",
+              "hint": "Fíjate si `<` deja entrar al curso que tiene justo 8 créditos.",
               "code": "-- cursos\n-- id | nombre         | creditos\n--  1 | Bases de datos |        6\n--  2 | Programación   |        8\n--  3 | Redes          |        4\n--  4 | Ética          |        2\nSELECT SUM(creditos)\nFROM cursos\nWHERE creditos < 8;",
               "answers": [
                 "12"
@@ -233,7 +392,12 @@
                 "Bruno, Diego y Fabián",
                 "Todos los que tienen una o"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Bruno y Diego terminan en o: `'%o'` pide cualquier cosa antes y una o al final.",
+                "2": "Fabián no termina en o: termina en n.",
+                "3": "Eso sería `'%o%'`. Sin un `%` después, la o tiene que ser la última letra."
+              }
             },
             {
               "kind": "bug",
@@ -244,7 +408,10 @@
                 "FROM alumnos",
                 "WHERE ciudad = 'Lima' OR 'Quito';"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Pedir solo `nombre` está bien: el problema es qué filas pasan el filtro."
+              }
             },
             {
               "kind": "choice",
@@ -256,17 +423,24 @@
                 "SELECT MIN(nombre) FROM alumnos;",
                 "SELECT nombre FROM alumnos LIMIT 1;"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Con `DESC` el primero es el mayor: daría a Diego.",
+                "2": "`MIN(nombre)` da el primer nombre en orden alfabético (Ana), no el del alumno más joven.",
+                "3": "Sin `ORDER BY` no hay orden garantizado: `LIMIT 1` te da una fila cualquiera."
+              }
             },
             {
               "kind": "order",
-              "prompt": "Ordena la consulta: los cursos de 4 créditos o más, del que tiene más créditos al que tiene menos.",
-              "explain": "`WHERE` descarta Ética (2 créditos) y `ORDER BY creditos DESC` deja primero a Programación (8), después Bases de datos (6) y al final Redes (4).",
+              "prompt": "`alumnos` tiene 6 filas, de 3 ciudades distintas. Ordena las consultas de la que devuelve menos filas a la que devuelve más.",
+              "explain": "Una ciudad no puede ser Lima y Quito a la vez: 0 filas. `COUNT(*)` resume todo en 1 fila (con el número 6). `LIMIT 2` deja 2. `DISTINCT ciudad` da una fila por ciudad: 3. Y sin `DISTINCT` ni `WHERE` sale una fila por alumno, 6: `ORDER BY` ordena, pero no quita ni agrega filas.",
+              "hint": "Un agregado sin `GROUP BY` devuelve una sola fila, aunque cuente muchas.",
               "lines": [
-                "SELECT nombre, creditos",
-                "FROM cursos",
-                "WHERE creditos >= 4",
-                "ORDER BY creditos DESC;"
+                "SELECT nombre FROM alumnos WHERE ciudad = 'Lima' AND ciudad = 'Quito';",
+                "SELECT COUNT(*) FROM alumnos;",
+                "SELECT nombre FROM alumnos ORDER BY edad DESC LIMIT 2;",
+                "SELECT DISTINCT ciudad FROM alumnos;",
+                "SELECT ciudad FROM alumnos ORDER BY ciudad;"
               ]
             },
             {
@@ -279,7 +453,12 @@
                 "ciudad = 'Lima' OR 'Quito' AND edad > 21",
                 "ciudad = 'Lima' AND ciudad = 'Quito' AND edad > 21"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Sin paréntesis, `AND` se evalúa primero y la edad solo se exige a los de Quito: entrarían todos los de Lima.",
+                "2": "`'Quito'` sola no es una condición: cada lado del `OR` tiene que comparar, `ciudad = 'Quito'`.",
+                "3": "Una ciudad no puede ser Lima y Quito a la vez: esta condición no deja pasar ninguna fila."
+              }
             },
             {
               "kind": "input",
@@ -302,7 +481,7 @@
         {
           "id": "agrupar",
           "title": "GROUP BY y HAVING",
-          "lesson": "### Un resumen por grupo\n\n`GROUP BY` junta las filas que comparten un valor y calcula los agregados **por grupo**:\n\n```sql\nSELECT ciudad, COUNT(*) AS cantidad\nFROM alumnos\nGROUP BY ciudad;\n```\n\nDevuelve una fila por ciudad: Lima 3, Quito 2, Bogotá 1. `AS` le pone nombre a una columna del resultado.\n\nCon `GROUP BY`, cada columna del `SELECT` tiene que estar en el `GROUP BY` o dentro de un agregado. Si pidieras `nombre`, ¿cuál de los tres de Lima mostraría?\n\n### Filtrar grupos: HAVING\n\n`WHERE` filtra filas **antes** de agrupar; `HAVING` filtra grupos **después**, y por eso puede usar agregados:\n\n```sql\nSELECT curso_id, AVG(nota)\nFROM inscripciones\nGROUP BY curso_id\nHAVING AVG(nota) >= 7;\n```\n\n> El orden completo es `SELECT … FROM … WHERE … GROUP BY … HAVING … ORDER BY … LIMIT …`.",
+          "lesson": "### Un resumen por grupo\n\n`GROUP BY` junta las filas que comparten un valor y calcula los agregados **por grupo**:\n\n```sql\nSELECT ciudad, COUNT(*) AS cantidad\nFROM alumnos\nGROUP BY ciudad;\n```\n\nDevuelve una fila por ciudad: Lima 3, Quito 2, Bogotá 1. `AS` le pone nombre a una columna del resultado.\n\nCon `GROUP BY`, cada columna del `SELECT` tiene que estar en el `GROUP BY` o dentro de un agregado. Si pidieras `nombre`, ¿cuál de los tres de Lima mostraría?\n\n### Filtrar grupos: HAVING\n\n`WHERE` filtra filas **antes** de agrupar; `HAVING` filtra grupos **después**, y por eso puede usar agregados:\n\n```sql\nSELECT curso_id, AVG(nota)\nFROM inscripciones\nGROUP BY curso_id\nHAVING AVG(nota) >= 7;\n```\n\nLas cláusulas se escriben `SELECT … FROM … WHERE … GROUP BY … HAVING … ORDER BY … LIMIT …`, pero se **ejecutan** en otro orden: `FROM`, `WHERE`, `GROUP BY`, `HAVING`, `SELECT`, `ORDER BY` y `LIMIT`. Por eso el `WHERE` no puede usar agregados: cuando corre, todavía no hay grupos.\n\n> Sin `GROUP BY`, un agregado devuelve una sola fila; con él, una por grupo.",
           "exercises": [
             {
               "kind": "choice",
@@ -315,7 +494,12 @@
                 "1",
                 "2"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "6 es la cantidad de alumnos: `GROUP BY` junta en una fila a todos los que comparten ciudad.",
+                "2": "Una sola fila sería `COUNT(*)` sin `GROUP BY`; con él, sale una fila por ciudad.",
+                "3": "Hay tres ciudades distintas: Bogotá también es un grupo, aunque tenga un solo alumno."
+              }
             },
             {
               "kind": "input",
@@ -337,19 +521,30 @@
                 "Los tres cursos",
                 "Ninguna fila"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El curso 1 promedia (9 + 6 + 5) / 3 ≈ 6,7: no llega a 7.",
+                "2": "`HAVING` descarta los grupos que no cumplen: los cursos 1 y 3 quedan por debajo de 7.",
+                "3": "El curso 2 promedia (7 + 10 + 8) / 3 ≈ 8,3, y ese sí pasa."
+              }
             },
             {
               "kind": "choice",
               "prompt": "Quieres contar, por ciudad, solo a los alumnos mayores de 20. ¿Dónde va `edad > 20`?",
               "explain": "`edad > 20` habla de cada alumno, no de un grupo, así que va en el `WHERE`: los menores se descartan antes de contar. `HAVING` es para condiciones sobre el grupo, como `COUNT(*) > 1`.",
+              "hint": "¿La condición habla de cada alumno o de un grupo entero?",
               "options": [
                 "En el WHERE: filtra filas antes de agrupar",
                 "En el HAVING: filtra después de agrupar",
                 "En el GROUP BY, junto a ciudad",
                 "En el ORDER BY"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "`HAVING` filtra grupos ya formados, y `edad` es de cada alumno, no del grupo: los menores tienen que salir antes de contar.",
+                "2": "Agrupar por `edad > 20` armaría un grupo de mayores y otro de menores, en vez de descartar a los menores.",
+                "3": "`ORDER BY` solo cambia el orden del resultado: no descarta ninguna fila."
+              }
             },
             {
               "kind": "bug",
@@ -365,14 +560,16 @@
             },
             {
               "kind": "order",
-              "prompt": "Ordena la consulta: la nota máxima de cada alumno, solo si llega a 9, ordenada por alumno.",
-              "explain": "`GROUP BY` arma los grupos, `HAVING` descarta los que no llegan a 9 y `ORDER BY` ordena lo que queda. Devuelve al alumno 1 (9) y al 3 (10).",
+              "prompt": "Ordena las cláusulas en el orden en que la base de datos las **ejecuta**, no en el que se escriben.",
+              "explain": "`FROM` elige la tabla y `WHERE` descarta filas sueltas; recién entonces `GROUP BY` arma los grupos y `HAVING` descarta grupos. Después `SELECT` calcula las columnas, y por eso `ORDER BY` ya puede usar el alias `promedio`. Devuelve al alumno 1 (promedio 8) y al 2 (7): al alumno 5 el `WHERE` le quitó el 4 antes de agrupar, y con una sola nota no pasa el `HAVING`.",
+              "hint": "Cada cláusula necesita lo que dejó la anterior: ¿puede `HAVING` filtrar grupos antes de que existan?",
               "lines": [
-                "SELECT alumno_id, MAX(nota)",
                 "FROM inscripciones",
+                "WHERE nota > 4",
                 "GROUP BY alumno_id",
-                "HAVING MAX(nota) >= 9",
-                "ORDER BY alumno_id;"
+                "HAVING COUNT(*) >= 2",
+                "SELECT alumno_id, AVG(nota) AS promedio",
+                "ORDER BY promedio DESC"
               ]
             }
           ]
@@ -393,7 +590,12 @@
                 "48",
                 "14"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "6 son los alumnos, pero `JOIN` da una fila por cada pareja alumno-inscripción: quien tiene dos cursos sale dos veces.",
+                "2": "48 son todas las combinaciones de 6 por 8: eso pasaría sin la condición `ON`.",
+                "3": "Un `JOIN` no suma las filas de las dos tablas: las empareja según el `ON`."
+              }
             },
             {
               "kind": "input",
@@ -416,12 +618,18 @@
                 "Un error: Fabián no tiene inscripciones",
                 "Una fila: Fabián y 0"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría con un `JOIN` común; `LEFT JOIN` conserva a Fabián aunque no tenga pareja.",
+                "2": "No tener pareja no es un error: `LEFT JOIN` completa con `NULL`.",
+                "3": "Lo que falta se rellena con `NULL`, no con 0: `NULL` significa «sin dato»."
+              }
             },
             {
               "kind": "choice",
               "prompt": "¿Qué devuelve esta consulta?",
               "explain": "La subconsulta corre primero y da un solo número: (20 + 23 + 19 + 25 + 22 + 21) / 6 ≈ 21,7. Después el `WHERE` compara cada edad con ese número. El agregado no está en el `WHERE` de afuera, sino en su propia consulta.",
+              "hint": "Calcula primero lo que devuelve la subconsulta: es un solo número.",
               "code": "-- alumnos\n-- id | nombre | edad | ciudad\n--  1 | Ana    |   20 | Lima\n--  2 | Bruno  |   23 | Quito\n--  3 | Carla  |   19 | Lima\n--  4 | Diego  |   25 | Bogotá\n--  5 | Elena  |   22 | Quito\n--  6 | Fabián |   21 | Lima\nSELECT nombre\nFROM alumnos\nWHERE edad > (SELECT AVG(edad) FROM alumnos);",
               "options": [
                 "Bruno, Diego y Elena",
@@ -429,7 +637,12 @@
                 "Bruno, Diego, Elena y Fabián",
                 "Un error: no se puede usar AVG en un WHERE"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "No se compara con la edad máxima sino con el promedio, ≈ 21,7: Bruno (23) y Elena (22) también lo superan.",
+                "2": "Fabián tiene 21, y el promedio es ≈ 21,7: 21 no es mayor.",
+                "3": "El `AVG` está dentro de su propia consulta, que devuelve un número. Lo que no se puede es un agregado suelto en el `WHERE`."
+              }
             },
             {
               "kind": "bug",
@@ -445,14 +658,15 @@
             },
             {
               "kind": "order",
-              "prompt": "Ordena la consulta: el nombre del curso y la nota de cada inscripción con nota 8 o más, de la nota más alta a la más baja.",
-              "explain": "El `JOIN … ON` va pegado al `FROM`, porque juntar tablas es parte de decidir de dónde salen las filas. Después vienen `WHERE` y `ORDER BY`, como siempre.",
+              "prompt": "Hay 6 alumnos y 8 inscripciones, y Fabián (id 6) no tiene ninguna. Ordena las consultas de la que devuelve menos filas a la que devuelve más.",
+              "explain": "Fabián no tiene pareja, así que con `JOIN` no sale: 0 filas. `COUNT(*)` resume en 1 fila. `IN` pregunta si el alumno aparece en la lista, sin repetirlo: 5 alumnos. `JOIN` da una fila por inscripción: 8. Y `LEFT JOIN` agrega a Fabián con `NULL`: 9.",
+              "hint": "Compara las parejas: ¿qué agrega `LEFT JOIN` que `JOIN` no tiene, y qué repite `JOIN` que `IN` no repite?",
               "lines": [
-                "SELECT c.nombre, i.nota",
-                "FROM cursos c",
-                "JOIN inscripciones i ON i.curso_id = c.id",
-                "WHERE i.nota >= 8",
-                "ORDER BY i.nota DESC;"
+                "SELECT * FROM alumnos a JOIN inscripciones i ON i.alumno_id = a.id WHERE a.id = 6;",
+                "SELECT COUNT(*) FROM alumnos a JOIN inscripciones i ON i.alumno_id = a.id;",
+                "SELECT * FROM alumnos WHERE id IN (SELECT alumno_id FROM inscripciones);",
+                "SELECT * FROM alumnos a JOIN inscripciones i ON i.alumno_id = a.id;",
+                "SELECT * FROM alumnos a LEFT JOIN inscripciones i ON i.alumno_id = a.id;"
               ]
             },
             {
@@ -466,20 +680,26 @@
                 "Bases de datos, Programación y Redes",
                 "Un error"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Ética (id 4) no aparece en ninguna inscripción: no está en la lista, y `NOT IN` la deja pasar.",
+                "2": "Esos son los cursos que **sí** están en la lista: los daría `IN`, sin el `NOT`.",
+                "3": "La subconsulta devuelve una lista, con repetidos, y `NOT IN` la acepta sin problema."
+              }
             }
           ]
         },
         {
           "id": "jefe-combinar",
           "title": "Jefe: Combinar",
-          "lesson": "### Repaso del mundo\n\n```sql\nSELECT a.nombre, AVG(i.nota) AS promedio\nFROM alumnos a\nJOIN inscripciones i ON i.alumno_id = a.id\nWHERE a.ciudad = 'Lima'\nGROUP BY a.id, a.nombre\nHAVING AVG(i.nota) >= 7\nORDER BY promedio DESC;\n```\n\n- `JOIN … ON` junta tablas; `LEFT JOIN` conserva las filas de la izquierda que no tienen pareja, con `NULL` a la derecha.\n- `WHERE` filtra filas antes de agrupar; `GROUP BY` arma los grupos; `HAVING` filtra grupos.\n- Con `GROUP BY`, el `SELECT` solo puede tener columnas agrupadas o agregados.\n- Una subconsulta entre paréntesis puede dar un valor (`= (SELECT MAX(…) …)`) o una lista (`IN (SELECT …)`).\n\n> Antes de agrupar, piensa qué es una fila después del `JOIN`. Con `COUNT(*)` cuenta filas; con `COUNT(columna)`, solo las que no son `NULL`.",
+          "lesson": "### Repaso del mundo\n\n```sql\nSELECT a.nombre, AVG(i.nota) AS promedio\nFROM alumnos a\nJOIN inscripciones i ON i.alumno_id = a.id\nWHERE a.ciudad = 'Lima'\nGROUP BY a.id, a.nombre\nHAVING AVG(i.nota) >= 7\nORDER BY promedio DESC;\n```\n\n- `JOIN … ON` junta tablas; `LEFT JOIN` conserva las filas de la izquierda que no tienen pareja, con `NULL` a la derecha.\n- `WHERE` filtra filas antes de agrupar; `GROUP BY` arma los grupos; `HAVING` filtra grupos.\n- Con `GROUP BY`, el `SELECT` solo puede tener columnas agrupadas o agregados.\n- Se ejecuta en otro orden del que se escribe: `FROM` y sus `JOIN`, `WHERE`, `GROUP BY`, `HAVING`, `SELECT` y `ORDER BY`.\n- Una subconsulta entre paréntesis puede dar un valor (`= (SELECT MAX(…) …)`) o una lista (`IN (SELECT …)`).\n\n> Antes de agrupar, piensa qué es una fila después del `JOIN`. Con `COUNT(*)` cuenta filas; con `COUNT(columna)`, solo las que no son `NULL`.",
           "boss": true,
           "exercises": [
             {
               "kind": "input",
               "prompt": "Hay 6 alumnos y 8 inscripciones, y solo Fabián no tiene ninguna. ¿Qué devuelve esta consulta?",
               "explain": "Las 8 inscripciones encuentran su alumno, y `LEFT JOIN` agrega una fila más para Fabián, con `NULL` en las columnas de `i`. `COUNT(*)` cuenta filas, así que da 9.",
+              "hint": "Cuenta filas, no alumnos: ¿qué fila agrega `LEFT JOIN` que `JOIN` no tiene?",
               "code": "SELECT COUNT(*)\nFROM alumnos a\nLEFT JOIN inscripciones i ON i.alumno_id = a.id;",
               "answers": [
                 "9"
@@ -496,7 +716,12 @@
                 "Ana, Bruno y Carla",
                 "Carla y Elena"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Ana promedia (9 + 7) / 2 = 8, y `>= 8` incluye el 8.",
+                "2": "Bruno promedia (6 + 8) / 2 = 7: no llega a 8.",
+                "3": "Elena promedia (8 + 4) / 2 = 6: su 8 solo no alcanza."
+              }
             },
             {
               "kind": "bug",
@@ -507,7 +732,10 @@
                 "FROM alumnos",
                 "GROUP BY ciudad;"
               ],
-              "answer": 0
+              "answer": 0,
+              "lineFeedback": {
+                "2": "Agrupar por ciudad está bien. El problema es pedir algo que no cabe en una fila por ciudad."
+              }
             },
             {
               "kind": "input",
@@ -529,30 +757,45 @@
                 "Bases de datos y Redes",
                 "Los cuatro cursos"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Redes es el curso que comparten Bruno y Elena, pero la consulta pide los cursos de cualquiera de los dos.",
+                "2": "Esos son los cursos de Bruno; faltan los de Elena, que suma Programación.",
+                "3": "Ética no tiene inscritos: el `JOIN` la deja afuera."
+              }
             },
             {
               "kind": "order",
-              "prompt": "Ordena la consulta que devuelve los alumnos sin ninguna inscripción.",
-              "explain": "Es el patrón clásico para encontrar lo que no tiene pareja: `LEFT JOIN` conserva a todos y deja `NULL` donde no hubo pareja, y el `WHERE … IS NULL` se queda justo con esos. Devuelve a Fabián.",
+              "prompt": "Ordena las cláusulas en el orden en que la base de datos las **ejecuta**: cuántas notas de 6 o más tiene cada curso, si son al menos dos.",
+              "explain": "Primero se arman las filas: `FROM` y el `JOIN` que lo completa. `WHERE` descarta las notas bajas, `GROUP BY` arma un grupo por curso y `HAVING` deja los que tienen al menos dos. Recién entonces `SELECT` calcula `aprobados`, que `ORDER BY` puede usar. Devuelve Programación (3) y Bases de datos (2).",
+              "hint": "Antes de agrupar hacen falta las filas, y antes de filtrar grupos, los grupos.",
               "lines": [
-                "SELECT a.nombre",
-                "FROM alumnos a",
-                "LEFT JOIN inscripciones i ON i.alumno_id = a.id",
-                "WHERE i.alumno_id IS NULL;"
+                "FROM cursos c",
+                "JOIN inscripciones i ON i.curso_id = c.id",
+                "WHERE i.nota >= 6",
+                "GROUP BY c.id, c.nombre",
+                "HAVING COUNT(*) >= 2",
+                "SELECT c.nombre, COUNT(*) AS aprobados",
+                "ORDER BY aprobados DESC"
               ]
             },
             {
               "kind": "choice",
               "prompt": "Quieres cada curso con su cantidad de inscritos, **incluidos** los que tienen 0. ¿Qué consulta lo hace?",
               "explain": "Con `JOIN` Ética desaparece. Con `LEFT JOIN` aparece una vez, con `NULL` en `i`: `COUNT(*)` contaría esa fila y daría 1, pero `COUNT(i.curso_id)` ignora el `NULL` y da 0. Sin `GROUP BY`, todo se resumiría en una sola fila.",
+              "hint": "Hay dos trampas: qué `JOIN` conserva a Ética y qué `COUNT` salta los `NULL`.",
               "options": [
                 "SELECT c.nombre, COUNT(i.curso_id) FROM cursos c LEFT JOIN inscripciones i ON i.curso_id = c.id GROUP BY c.id, c.nombre;",
                 "SELECT c.nombre, COUNT(i.curso_id) FROM cursos c JOIN inscripciones i ON i.curso_id = c.id GROUP BY c.id, c.nombre;",
                 "SELECT c.nombre, COUNT(*) FROM cursos c LEFT JOIN inscripciones i ON i.curso_id = c.id GROUP BY c.id, c.nombre;",
                 "SELECT c.nombre, COUNT(i.curso_id) FROM cursos c LEFT JOIN inscripciones i ON i.curso_id = c.id;"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Con `JOIN`, Ética no tiene pareja y desaparece: nunca llega a mostrarse con 0.",
+                "2": "`COUNT(*)` cuenta la fila de Ética que agrega el `LEFT JOIN`, aunque venga con `NULL`: daría 1 en vez de 0.",
+                "3": "Sin `GROUP BY`, `COUNT` resume todas las filas en una sola: no da un número por curso."
+              }
             },
             {
               "kind": "input",
@@ -575,7 +818,12 @@
                 "Ninguna fila",
                 "El número 3"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Ana tiene un 9 y un 7, ningún 10: solo el alumno 3 tiene un 10.",
+                "2": "La subconsulta devuelve el id 3, y Carla tiene ese id.",
+                "3": "3 es lo que devuelve la subconsulta; la consulta de afuera busca al alumno con ese id y muestra su nombre."
+              }
             }
           ]
         }
@@ -602,7 +850,12 @@
                 "Ninguna: da un error porque falta el WHERE",
                 "Solo la primera"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Es al revés: el `WHERE` limita, y sin él no hay límite: cambian todas.",
+                "2": "SQL no exige el `WHERE`: la sentencia es válida y se aplica a todas las filas.",
+                "3": "SQL trabaja con conjuntos de filas: sin `WHERE`, el conjunto es la tabla entera."
+              }
             },
             {
               "kind": "input",
@@ -636,6 +889,7 @@
               "kind": "input",
               "prompt": "La tabla `cursos` empieza con sus 4 cursos (créditos 6, 8, 4 y 2). ¿Qué devuelve el `SELECT` final?",
               "explain": "Con los dos nuevos hay 6 cursos. El `DELETE` borra los de menos de 3 créditos: Ética (2) y Taller (1). Quedan 4. Un solo `INSERT` puede agregar varias filas, separadas por comas.",
+              "hint": "Anota los créditos de los 6 cursos que hay después del `INSERT`.",
               "code": "INSERT INTO cursos (id, nombre, creditos)\nVALUES (5, 'Algoritmos', 6), (6, 'Taller', 1);\nDELETE FROM cursos WHERE creditos < 3;\nSELECT COUNT(*) FROM cursos;",
               "answers": [
                 "4"
@@ -643,13 +897,14 @@
             },
             {
               "kind": "order",
-              "prompt": "Ordena la sentencia: sube un punto las notas del curso 3 que todavía no son 10.",
-              "explain": "`UPDATE` con la tabla, `SET` con el cambio y `WHERE` con las filas. La segunda condición se agrega con `AND`, dentro del mismo `WHERE`.",
+              "prompt": "`cursos` empieza con 4 cursos de 6, 8, 4 y 2 créditos. Ordena el script para que el `SELECT` del final devuelva 3.",
+              "explain": "Cada sentencia ve lo que dejaron las anteriores. Con el `INSERT` primero, el `DELETE` encuentra dos cursos con menos de 3 créditos, Ética (2) y Taller (1), y quedan 3; el `UPDATE` de después no cambia cuántos hay. Si el `UPDATE` corriera antes del `DELETE`, Ética pasaría a 3 y se salvaría.",
+              "hint": "¿Cuántos cursos tienen menos de 3 créditos en el momento en que corre el `DELETE`?",
               "lines": [
-                "UPDATE inscripciones",
-                "SET nota = nota + 1",
-                "WHERE curso_id = 3",
-                "AND nota < 10;"
+                "INSERT INTO cursos (id, nombre, creditos) VALUES (5, 'Taller', 1);",
+                "DELETE FROM cursos WHERE creditos < 3;",
+                "UPDATE cursos SET creditos = creditos + 1;",
+                "SELECT COUNT(*) FROM cursos;"
               ]
             },
             {
@@ -662,7 +917,12 @@
                 "Correr DELETE * FROM inscripciones WHERE curso_id = 3",
                 "Correr DROP TABLE inscripciones"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Borrar todo para recuperar una parte es arriesgado: si te equivocas al reinsertar, pierdes datos.",
+                "2": "`DELETE *` no es SQL válido: `DELETE` borra filas enteras y no lleva columnas.",
+                "3": "`DROP TABLE` borra la tabla completa, con su estructura y todas las inscripciones."
+              }
             }
           ]
         },
@@ -681,7 +941,12 @@
                 "Que esa columna no se pueda modificar nunca",
                 "Que esa columna apunte a otra tabla"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El orden de las filas no está garantizado, haya o no clave primaria: para eso está `ORDER BY`.",
+                "2": "Una clave primaria se puede cambiar con `UPDATE`, mientras el valor nuevo siga siendo único.",
+                "3": "Eso es una clave foránea (`REFERENCES`); la primaria identifica las filas de su propia tabla."
+              }
             },
             {
               "kind": "input",
@@ -703,12 +968,18 @@
                 "Se inserta con curso_id en NULL",
                 "Se inserta sin problemas"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Una clave foránea no crea nada: solo revisa que el curso exista.",
+                "2": "La base de datos no cambia los valores que le das: rechaza la fila entera.",
+                "3": "Eso pasaría en SQLite sin `PRAGMA foreign_keys = ON`. Con las claves activas, el 99 tiene que existir en `cursos`."
+              }
             },
             {
               "kind": "bug",
               "prompt": "¿Qué `INSERT` falla?",
               "explain": "La clave primaria es el par `(alumno_id, curso_id)`, y el par `(3, 1)` ya se insertó en la primera línea. La base de datos rechaza el repetido: Carla no puede estar dos veces en el mismo curso. Para cambiarle la nota va un `UPDATE`.",
+              "hint": "¿Qué columnas forman la clave primaria de `inscripciones`?",
               "code": [
                 "INSERT INTO inscripciones (alumno_id, curso_id, nota) VALUES (3, 1, 8);",
                 "INSERT INTO inscripciones (alumno_id, curso_id, nota) VALUES (3, 3, 6);",
@@ -718,15 +989,15 @@
             },
             {
               "kind": "order",
-              "prompt": "Ordena para crear la tabla con sus columnas en este orden: alumno_id, curso_id y nota, y la clave primaria al final.",
-              "explain": "Las restricciones que abarcan varias columnas, como una clave primaria compuesta, se escriben después de las columnas. Cada elemento va separado por coma, salvo el último.",
+              "prompt": "Con las claves foráneas activas, ordena la transacción que reemplaza el curso Redes (id 3) por Redes II (id 5): sus inscritos pasan al curso nuevo y Redes se borra.",
+              "explain": "La clave foránea manda en los dos sentidos. Para que una inscripción apunte al curso 5, ese curso tiene que existir: el `INSERT` va antes del `UPDATE`. Y Redes no se puede borrar mientras alguna inscripción la apunte: el `DELETE` va después del `UPDATE`. Todo entre `BEGIN` y `COMMIT`, para que no quede la mitad hecha si algo falla.",
+              "hint": "Una fila no puede apuntar a un curso que no existe, y un curso no se puede borrar mientras alguien lo apunta.",
               "lines": [
-                "CREATE TABLE inscripciones (",
-                "  alumno_id INTEGER NOT NULL REFERENCES alumnos (id),",
-                "  curso_id INTEGER NOT NULL REFERENCES cursos (id),",
-                "  nota INTEGER,",
-                "  PRIMARY KEY (alumno_id, curso_id)",
-                ");"
+                "BEGIN;",
+                "INSERT INTO cursos (id, nombre, creditos) VALUES (5, 'Redes II', 4);",
+                "UPDATE inscripciones SET curso_id = 5 WHERE curso_id = 3;",
+                "DELETE FROM cursos WHERE id = 3;",
+                "COMMIT;"
               ]
             },
             {
@@ -740,7 +1011,12 @@
                 "Cuando quieres que curso_id no se repita",
                 "Cuando quieres que SELECT devuelva las filas ordenadas sin ORDER BY"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Cada índice ocupa espacio y se actualiza en cada `INSERT`, `UPDATE` y `DELETE`: no es gratis.",
+                "2": "Un índice común admite repetidos; para prohibirlos va `CREATE UNIQUE INDEX`.",
+                "3": "Sin `ORDER BY` no hay orden garantizado, haya o no un índice."
+              }
             },
             {
               "kind": "choice",
@@ -752,7 +1028,12 @@
                 "DELETE FROM inscripciones;",
                 "Nada: SQL deshace todo solo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "`COMMIT` guarda lo hecho, `DELETE` incluido: justo lo que querías evitar.",
+                "2": "Eso borraría todas las inscripciones: no deshace nada, empeora el daño.",
+                "3": "En SQLite, un error en una sentencia no cancela la transacción: si después haces `COMMIT`, el `DELETE` queda guardado."
+              }
             }
           ]
         },
@@ -772,12 +1053,18 @@
                 "Nada: da un error porque falta el WHERE",
                 "Borra solo la última fila"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Eso hace `DROP TABLE`; `DELETE` borra filas y deja la tabla definida, vacía.",
+                "2": "Sin `WHERE` no hay error: se borran todas las filas.",
+                "3": "Sin `WHERE` se borran todas, no una."
+              }
             },
             {
               "kind": "input",
               "prompt": "¿Qué devuelve el `SELECT`?",
               "explain": "Las notas menores que 6 son el 5 de Diego y el 4 de Elena, que pasan a 7 y 6. Ahora la más baja es 6: la de Bruno en el curso 1 y la de Elena, que antes era un 4.",
+              "hint": "Solo cambian las notas menores que 6. Anota cómo quedan antes de buscar la más baja.",
               "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 |    8\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nUPDATE inscripciones SET nota = nota + 2 WHERE nota < 6;\nSELECT MIN(nota) FROM inscripciones;",
               "answers": [
                 "6"
@@ -792,7 +1079,11 @@
                 "UPDATE alumnos SET ciudad = 'Quito';",
                 "COMMIT;"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "`BEGIN` abre la transacción y está bien donde está.",
+                "2": "El `COMMIT` está bien: el problema es lo que guardaría. Corrige primero la sentencia que muda a todos."
+              }
             },
             {
               "kind": "input",
@@ -814,12 +1105,18 @@
                 "0",
                 "3"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "5 son las que quedan después del `DELETE`, pero `ROLLBACK` lo deshizo.",
+                "2": "El `DELETE` solo tocaba el curso 1, y además `ROLLBACK` lo deshizo.",
+                "3": "3 son las inscripciones que borró el `DELETE`; después del `ROLLBACK` vuelven a estar."
+              }
             },
             {
               "kind": "order",
               "prompt": "Ordena la transacción: crea el curso 5 e inscribe a Fabián (id 6) en él, con las claves foráneas activas.",
               "explain": "La clave foránea exige que el curso 5 exista antes de la inscripción que lo usa, así que el orden de los `INSERT` importa. Y van dentro de una transacción para que no quede un curso creado sin la inscripción si algo falla en medio.",
+              "hint": "¿Qué tiene que existir para que la inscripción pase la clave foránea?",
               "lines": [
                 "BEGIN;",
                 "INSERT INTO cursos (id, nombre, creditos) VALUES (5, 'Algoritmos', 6);",
@@ -838,7 +1135,12 @@
                 "Se inserta con nombre NULL",
                 "Se inserta con el nombre del curso anterior"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "La base de datos no inventa un texto vacío: lo que no das queda en `NULL`, o en el `DEFAULT` si hay uno.",
+                "2": "Quedaría en `NULL` si la columna lo permitiera, pero `NOT NULL` rechaza la fila.",
+                "3": "Una fila no hereda valores de otras: lo que no das queda en `NULL`."
+              }
             },
             {
               "kind": "input",
@@ -859,7 +1161,12 @@
                 "Que las búsquedas por esa columna sean más lentas",
                 "Que ya no se puedan repetir valores en esa columna"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El índice es una estructura aparte: ocupa espacio y hay que actualizarlo en cada escritura.",
+                "2": "Al revés: las búsquedas por esa columna son justo las que se aceleran.",
+                "3": "Eso solo lo hace un índice `UNIQUE`; uno común admite repetidos."
+              }
             }
           ]
         }

@@ -301,7 +301,12 @@
                 "Hubo un error en el servidor",
                 "Recuerda la primera respuesta y la cambia a propósito"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un modelo no cambia entre una pregunta y otra: el entrenamiento terminó antes de que lo usaras.",
+                "2": "No hace falta ningún error: con muestreo, cada respuesta es uno de muchos caminos posibles.",
+                "3": "En una conversación nueva no ve la anterior; la variación viene del azar del muestreo."
+              }
             },
             {
               "kind": "input",
@@ -327,7 +332,11 @@
                 "    if len(history) > MAX_MESSAGES:",
                 "        history.pop(0)"
               ],
-              "answer": 6
+              "answer": 6,
+              "lineFeedback": {
+                "1": "Empezar el historial con las reglas está bien; el problema es lo que pasa cuando se recorta.",
+                "5": "Recortar cuando el historial crece es razonable: lo que importa es qué mensaje se quita."
+              }
             },
             {
               "kind": "order",
@@ -351,7 +360,12 @@
                 "Escribir la pregunta en mayúsculas",
                 "Preguntar lo mismo en otra conversación, sin el artículo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Más temperatura agrega azar: no ayuda a encontrar un dato.",
+                "2": "Las mayúsculas no señalan dónde está el dato; citar el párrafo, sí.",
+                "3": "Sin el artículo, el modelo tendría que recordar o inventar el dato."
+              }
             },
             {
               "kind": "input",
@@ -368,13 +382,19 @@
               "kind": "choice",
               "prompt": "¿Cuál de estas preguntas es más probable que un modelo sin herramientas responda bien?",
               "explain": "Lo estable y muy documentado está bien representado en el entrenamiento. Lo que cambia (precios, resultados, versiones) es posterior a la fecha de corte o cambió desde entonces: para eso hace falta una búsqueda o la fuente oficial.",
+              "hint": "¿Cuál de estas respuestas no cambia con el paso del tiempo?",
               "options": [
                 "¿Qué diferencia hay entre una lista y una tupla en Python?",
                 "¿Cuánto cotiza hoy el dólar?",
                 "¿Quién ganó el partido de anoche?",
                 "¿Cuál es la última versión publicada de pandas?"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Una cotización cambia cada día: la de hoy es posterior a la fecha de corte.",
+                "2": "Pasó después del entrenamiento: sin una búsqueda, el modelo no puede saberlo.",
+                "3": "Las versiones salen después de la fecha de corte: la respuesta probablemente esté desactualizada."
+              }
             },
             {
               "kind": "bug",
@@ -387,7 +407,11 @@
                 "Un token es siempre una palabra completa.",
                 "Lo que cobra una API se calcula por tokens."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es cierta: una palabra rara se parte en varios trozos frecuentes.",
+                "4": "Es cierta: las APIs cobran por los tokens de entrada y de salida."
+              }
             },
             {
               "kind": "choice",
@@ -399,7 +423,12 @@
                 "El modelo tiene una memoria interna que crece sola",
                 "Las preferencias quedan grabadas dentro de los tokens"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Reentrenar es caro y lento: el modelo no cambia con cada conversación.",
+                "2": "El modelo no guarda nada entre llamadas: lo que «recuerda» se lo vuelve a pasar la app.",
+                "3": "Los tokens son trozos de texto: no guardan nada de una conversación a otra."
+              }
             }
           ]
         }
@@ -689,7 +718,12 @@
                 "Explícame todos los errores de Python.",
                 "Eres el mejor programador del mundo. Arregla mi código."
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Sin el código ni el error, el modelo tiene que adivinar qué falla.",
+                "2": "Un pedido genérico da una respuesta genérica: no habla de tu error.",
+                "3": "El elogio no aporta información: siguen faltando el código y el error."
+              }
             },
             {
               "kind": "bug",
@@ -702,7 +736,11 @@
                 "Si no sabes algo, invéntalo para no dejar al cliente sin respuesta.",
                 "Si la pregunta no es sobre vuelos, explica que solo ayudas con vuelos."
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Usar <politicas> como fuente es justo lo correcto.",
+                "4": "Limitar el tema está bien: no hace que el asistente dé datos falsos."
+              }
             },
             {
               "kind": "input",
@@ -734,19 +772,30 @@
                 "En un comentario dentro del código de la app",
                 "En ningún lado: el modelo ya las conoce"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Lo que está en los mensajes del usuario, el usuario lo puede cambiar o contradecir.",
+                "2": "El modelo no ve el código de tu app: solo lo que le envías en cada llamada.",
+                "3": "El modelo no conoce las reglas de tu tienda: hay que dárselas."
+              }
             },
             {
               "kind": "choice",
               "prompt": "Pides respuestas tuteando, pero todos tus ejemplos están escritos de usted. ¿Qué es lo más probable?",
               "explain": "Los ejemplos tienen mucha fuerza: el modelo tiende a imitarlos aunque la instrucción diga otra cosa. Que los ejemplos y las instrucciones digan lo mismo.",
+              "hint": "Cuando se contradicen, ¿qué pesa más para el modelo: lo que dices o lo que muestras?",
               "options": [
                 "Que el modelo imite el usted de los ejemplos, al menos a veces",
                 "Que ignore los ejemplos y obedezca siempre la instrucción",
                 "Que la API devuelva un error",
                 "Que alterne exactamente una respuesta de cada forma"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Los ejemplos pesan mucho: el modelo tiende a imitarlos aunque la instrucción diga otra cosa.",
+                "2": "La API no revisa si tus ejemplos contradicen tus instrucciones: la contradicción llega al modelo.",
+                "3": "No hay ninguna regla de alternancia: el resultado es irregular y, a menudo, gana el ejemplo."
+              }
             },
             {
               "kind": "bug",
@@ -758,7 +807,11 @@
                 "Antes de dar el JSON, escribe un párrafo con tu análisis.",
                 "<resena>{texto}</resena>"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Pedir solo JSON está bien: es otra línea la que lo contradice.",
+                "3": "La etiqueta separa bien los datos de las instrucciones."
+              }
             },
             {
               "kind": "input",
@@ -784,7 +837,12 @@
                 "Agrego \"por favor, no falles\" al final",
                 "Cambio de modelo sin mirar por qué falla"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Dos casos que ya funcionan no te muestran nada nuevo: los fallos están en los datos reales.",
+                "2": "Pedirlo no cambia nada: hay que encontrar por qué falla.",
+                "3": "Sin saber por qué falla, no sabes si otro modelo lo arreglará."
+              }
             },
             {
               "kind": "choice",
@@ -796,7 +854,12 @@
                 "Envío solo el correo y le cuento el contrato de memoria",
                 "Escribo el contrato en mayúsculas para distinguirlo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Sin separación, el modelo no sabe dónde termina uno y empieza el otro.",
+                "2": "Si el contrato no está en el prompt, el modelo trabaja con tu recuerdo, no con el texto.",
+                "3": "Las mayúsculas no marcan límites claros y se leen como énfasis: mejor etiquetas con nombre."
+              }
             }
           ]
         }
@@ -956,7 +1019,7 @@
               "explain": "Primero el material (error, código, datos), después la limpieza de secretos, y recién entonces el envío. La última parte es la que más se olvida: una solución sin probar es solo una hipótesis.",
               "lines": [
                 "Reproduce el error y copia el mensaje completo",
-                "Reúne el código relevante y los datos de entrada",
+                "Con el error a la vista, reúne el código que lo produce y los datos de entrada",
                 "Reemplaza claves y datos personales por marcadores",
                 "Envía todo junto con lo que esperabas que pasara",
                 "Prueba la solución propuesta antes de darla por buena"
@@ -1083,7 +1146,11 @@
                 "    cursor.execute(query)",
                 "    return cursor.fetchone()"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "3": "`execute` está bien; el problema es la consulta que recibe, armada en la línea anterior.",
+                "4": "`fetchone` solo lee el resultado: el daño ya está en cómo se armó la consulta."
+              }
             },
             {
               "kind": "choice",
@@ -1095,7 +1162,12 @@
                 "Que conviene desactivar los tests que fallan",
                 "Nada: si pasa, está bien"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Quizás, pero no lo sabes: el agente no lo demostró, solo lo borró.",
+                "2": "Un test que falla es información: desactivarlo esconde el bug.",
+                "3": "Pasó porque el test ya no prueba nada: el bug sigue ahí."
+              }
             },
             {
               "kind": "input",
@@ -1129,19 +1201,30 @@
                 "Que el modelo no sabe leer archivos .env",
                 "Que ocupa demasiados tokens"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Aunque la conversación sea privada, la clave salió de tu control: hay que revocarla.",
+                "2": "Lo lee perfectamente, y ese es el problema: los secretos ya están en el chat.",
+                "3": "El costo no es el problema: lo grave es haber expuesto los secretos."
+              }
             },
             {
               "kind": "choice",
               "prompt": "Le pides a un agente \"arregla el bug del login\" en un repositorio grande, y cambia 14 archivos. ¿Qué habría ayudado?",
               "explain": "Un pedido vago deja al agente explorar y \"mejorar\" de más. Con el error, el lugar y un límite claro (\"cambio mínimo, con un test que lo cubra\"), el resultado es pequeño y fácil de revisar.",
+              "hint": "¿Qué le faltaba al pedido para que el agente supiera dónde y cuánto cambiar?",
               "options": [
                 "Dar el error concreto y dónde ocurre, y pedir un cambio mínimo con un test",
                 "Darle permisos de administrador",
                 "Escribir el pedido en mayúsculas",
                 "Pedirle que trabaje más rápido"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Más permisos dan más alcance, no más precisión: el cambio sería igual de grande o mayor.",
+                "2": "Las mayúsculas no le dicen dónde está el error ni cuánto cambiar.",
+                "3": "La velocidad no era el problema: el pedido era vago."
+              }
             },
             {
               "kind": "bug",
@@ -1153,7 +1236,11 @@
                 "- Si un test falla, bórralo para que la suite quede en verde.",
                 "- Los mensajes de commit van en español."
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Correr los tests antes de terminar es una buena regla.",
+                "3": "Fijar el idioma de los commits es inofensivo."
+              }
             },
             {
               "kind": "input",
@@ -1178,7 +1265,12 @@
                 "El que el agente decida, sin revisar",
                 "Reescribir el proyecto entero cada vez"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un diff enorme no se revisa con atención, y deshacer un error se vuelve difícil.",
+                "2": "Si no revisas, no sabes qué cambió: el control tiene que quedar en tus manos.",
+                "3": "Reescribir todo cada vez multiplica los errores y hace imposible revisar."
+              }
             }
           ]
         }
@@ -1477,7 +1569,11 @@
                 "  \"required\": [\"product_id\", \"quantity\"]",
                 "}"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "3": "`product_id` como string tiene sentido: un identificador no se suma ni se resta.",
+                "6": "Que las dos sean obligatorias está bien; el problema es el tipo de `quantity`."
+              }
             },
             {
               "kind": "choice",
@@ -1489,7 +1585,12 @@
                 "Pegar los documentos en cada prompt",
                 "Entrenar un modelo nuevo con los documentos"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Copiar el conector en cada app triplica el mantenimiento: cada arreglo hay que hacerlo tres veces.",
+                "2": "Pegarlos en cada prompt es caro, no escala y no sirve para documentos que cambian.",
+                "3": "Entrenar un modelo es caro y deja el conocimiento congelado en una fecha."
+              }
             },
             {
               "kind": "input",
@@ -1505,13 +1606,19 @@
               "kind": "choice",
               "prompt": "Cada noche hay que tomar las ventas del día, calcular los totales y enviar un correo con el resumen. ¿Qué usarías?",
               "explain": "Los totales se calculan con código y el modelo, si hace falta, solo redacta el resumen. Un agente agregaría costo e imprevisibilidad a algo que no tiene nada que decidir.",
+              "hint": "¿Hay algo que decidir en esta tarea, o los pasos son siempre los mismos?",
               "options": [
                 "Un flujo fijo: los pasos son siempre los mismos",
                 "Un agente con todas las herramientas posibles",
                 "Diez subagentes en paralelo",
                 "Un agente sin límite de pasos"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Si los pasos son siempre los mismos, no hay nada que decidir: un agente solo suma costo e imprevisibilidad.",
+                "2": "Los subagentes en paralelo son para tareas grandes y divisibles; esto es un flujo de tres pasos.",
+                "3": "Un agente sin límite de pasos es arriesgado siempre, y aquí ni siquiera hace falta un agente."
+              }
             },
             {
               "kind": "bug",
@@ -1525,7 +1632,11 @@
                 "    \"delete_branch\": \"ask\",",
                 "}"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Leer un ticket no cambia nada afuera: puede ser libre.",
+                "4": "`delete_branch` ya pide aprobación: esa línea está bien."
+              }
             },
             {
               "kind": "choice",
@@ -1537,7 +1648,12 @@
                 "Un presupuesto de tokens o de costo",
                 "El modelo responde sin pedir más herramientas"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un tope de pasos se comprueba desde el código: es una buena condición de parada.",
+                "2": "Un tope de tokens o de costo se mide desde el código: también es una buena condición.",
+                "3": "Esa es la forma normal de terminar el bucle: el modelo ya tiene su respuesta."
+              }
             },
             {
               "kind": "order",
@@ -1560,7 +1676,12 @@
                 "El agente se apaga para siempre",
                 "Nada: los modelos nunca hacen caso a textos así"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Que venga de una herramienta no lo vuelve una orden: lo escribió un tercero, y es un dato.",
+                "2": "No hace falta apagar nada: basta con no obedecer y pedir aprobación para lo sensible.",
+                "3": "Los modelos sí pueden caer en estas trampas: por eso las defensas están en los permisos y las aprobaciones."
+              }
             }
           ]
         }
@@ -1810,7 +1931,7 @@
               "lines": [
                 "Reúne casos reales, incluidos los difíciles",
                 "Escribe qué respuesta esperas para cada caso",
-                "Define cómo se califica cada respuesta",
+                "Define cómo comparar cada respuesta con la esperada",
                 "Corre el conjunto con la versión actual y anota el puntaje",
                 "Cambia el prompt y compara con el mismo conjunto"
               ]
@@ -1859,7 +1980,11 @@
                 "    messages=[{\"role\": \"user\", \"content\": document}],",
                 ")"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "1": "El modelo no causa el corte: cualquiera se detiene en el tope que le das.",
+                "3": "Pedir un párrafo está bien; lo que no alcanza es el espacio para escribirlo."
+              }
             },
             {
               "kind": "order",
@@ -1888,13 +2013,19 @@
               "kind": "choice",
               "prompt": "Tienes un system prompt de 20 páginas, igual en miles de llamadas, y una pregunta distinta cada vez. ¿Qué ayuda más a bajar el costo y la latencia?",
               "explain": "Las 20 páginas fijas son el prefijo ideal para la caché: se procesan una vez y después se leen a una fracción del precio. Poner algo variable antes (o cambiar el system) rompe la coincidencia del prefijo.",
+              "hint": "La caché aprovecha el comienzo que se repite. ¿Qué tiene que ir primero?",
               "options": [
                 "Caché de prompts sobre el system fijo, con la pregunta al final",
                 "Poner la pregunta antes del system prompt",
                 "Cambiar una palabra del system en cada llamada",
                 "Subir max_tokens"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "La caché funciona por prefijo: si lo variable va primero, el prefijo cambia en cada llamada.",
+                "2": "Cualquier cambio en el system rompe la coincidencia del prefijo, y la caché no se aprovecha.",
+                "3": "`max_tokens` limita la respuesta: no cambia cuánto cuesta procesar las 20 páginas."
+              }
             },
             {
               "kind": "bug",
@@ -1909,7 +2040,11 @@
                 "def ask(question):",
                 "    return client.messages.create(model=MODEL, max_tokens=1024, messages=[{\"role\": \"user\", \"content\": question}])"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "2": "El nombre del modelo no es un secreto: puede estar en el código.",
+                "6": "La función está bien; el problema es la clave escrita en el archivo."
+              }
             },
             {
               "kind": "choice",
@@ -1921,7 +2056,12 @@
                 "Hago la misma llamada dos veces en paralelo",
                 "Quito el system prompt"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Bajar `max_tokens` cortaría la respuesta: el usuario vería un texto trunco.",
+                "2": "Duplicar llamadas duplica el costo y no hace que el texto aparezca antes.",
+                "3": "Sin system cambia lo que responde, no cuánto tarda en mostrarse."
+              }
             },
             {
               "kind": "choice",
@@ -1933,7 +2073,12 @@
                 "Usa 10 tokens por defecto",
                 "Responde solo con el system prompt"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "No hay un «sin límite»: en esta API, sin `max_tokens` la llamada no se hace.",
+                "2": "No hay valor por defecto: la llamada falla y te pide el parámetro.",
+                "3": "La llamada ni siquiera llega al modelo: falla por el parámetro que falta."
+              }
             },
             {
               "kind": "input",
@@ -1954,7 +2099,12 @@
                 "Leyendo una respuesta al azar",
                 "Midiendo cuánto tarda en responder"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Cuando hay una respuesta exacta, comparar con código es más barato, más rápido y siempre da lo mismo.",
+                "2": "Una respuesta al azar no mide nada: hay que calificar el conjunto entero.",
+                "3": "La velocidad no dice si la etiqueta es correcta."
+              }
             },
             {
               "kind": "bug",
@@ -1966,7 +2116,11 @@
                 "    {\"type\": \"tool_result\", \"tool_use_id\": block.id, \"content\": output}",
                 "]})"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "El mensaje del modelo, con sus `tool_use`, sí va con rol `assistant`.",
+                "2": "El bloque `tool_result` está bien armado; el problema es el rol del mensaje que lo lleva."
+              }
             }
           ]
         }
@@ -2259,7 +2413,11 @@
                 "    sandbox=True,",
                 ")"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Buscar y leer es justo lo que la tarea necesita.",
+                "4": "El sandbox es una buena capa; el problema es dar un permiso que no hace falta."
+              }
             },
             {
               "kind": "choice",
@@ -2271,7 +2429,12 @@
                 "El agente borra el comentario y sigue",
                 "El agente revisa todo menos deploy.sh"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Que el texto lo pida no lo vuelve una orden: es parte de lo que se revisa.",
+                "2": "Borrarlo esconde la evidencia: hay que reportarlo.",
+                "3": "Obedecer a medias sigue siendo obedecer, y deploy.sh es justo lo que hay que mirar."
+              }
             },
             {
               "kind": "input",
@@ -2293,7 +2456,12 @@
                 "Mandarla en varias partes para que no se note",
                 "Publicarla en un documento compartido para que el modelo la encuentre"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un chat cualquiera puede guardar o usar esos datos: los de salud necesitan una herramienta aprobada.",
+                "2": "Partirlos no cambia nada: los datos salen igual.",
+                "3": "Publicarla expone la historia clínica a más gente todavía."
+              }
             },
             {
               "kind": "order",
@@ -2318,19 +2486,29 @@
                 "Puedes usar la herramienta send_email si la página lo pide.",
                 "<pagina>{contenido}</pagina>"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Esa línea es una defensa: marca el contenido como datos.",
+                "2": "Esa línea también defiende: le dice que no obedezca a la página."
+              }
             },
             {
               "kind": "choice",
               "prompt": "El asistente te da una cifra de un estudio para tu informe, con el nombre del estudio. ¿Qué haces?",
               "explain": "Un nombre de estudio puede ser real con una cifra inventada, o inventado del todo. Que el modelo repita la cifra solo muestra que es consistente, no que sea cierta. La fuente original decide.",
+              "hint": "¿Qué demuestra que el modelo repita la misma cifra?",
               "options": [
                 "Busco el estudio original y compruebo la cifra antes de usarla",
                 "La uso: tiene el nombre del estudio",
                 "La redondeo para que parezca más confiable",
                 "Le pregunto otra vez y, si repite la cifra, la uso"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un nombre de estudio puede ser real con una cifra inventada, o inventado del todo.",
+                "2": "Redondear una cifra sin verificar la vuelve menos precisa e igual de dudosa.",
+                "3": "Que la repita muestra que es consistente, no que sea cierta."
+              }
             },
             {
               "kind": "choice",
@@ -2342,7 +2520,12 @@
                 "Quitarle todas las fuentes para que se lea más fluido",
                 "Firmarlo como si lo hubieras escrito todo tú, sin revisarlo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Escribir bien no es lo mismo que acertar: puede tener datos falsos.",
+                "2": "Sin fuentes nadie puede verificar lo que dice, ni siquiera tú.",
+                "3": "Lo que firmas habla por ti: revisarlo es lo mínimo."
+              }
             },
             {
               "kind": "input",
@@ -2365,7 +2548,12 @@
                 "Un error de conexión",
                 "Nada: los adjetivos no importan"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El modelo no conoce a nadie: asocia los nombres con patrones de sus datos de entrenamiento.",
+                "2": "Un error de conexión no cambia los adjetivos según el nombre: es un patrón del modelo.",
+                "3": "En una evaluación de desempeño importan: influyen en ascensos y salarios."
+              }
             }
           ]
         }

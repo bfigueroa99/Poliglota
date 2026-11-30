@@ -26,7 +26,12 @@
                 "G y H",
                 "D y K"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "En la A y la Ñ descansan los meñiques, en los extremos de la fila base.",
+                "2": "La G y la H quedan libres en el medio: los índices se estiran hacia ellas y vuelven.",
+                "3": "En la D y la K van los dedos medios, al lado de los índices."
+              }
             },
             {
               "kind": "typing",
@@ -75,7 +80,12 @@
                 "Pulso cualquier tecla y sigo",
                 "Levanto las manos para ver mejor"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Sirve hoy, pero frena el aprendizaje: la cabeza nunca llega a guardar dónde está cada tecla.",
+                "2": "Un error a propósito no te enseña nada: busca la tecla en el teclado de la pantalla.",
+                "3": "Levantar las manos te saca de la posición base, y después tienes que volver a ubicarte."
+              }
             },
             {
               "kind": "typing",
@@ -256,7 +266,12 @@
                 "Dobladas hacia arriba, con los dedos en garra",
                 "Giradas hacia afuera"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Apoyarlas obliga a doblarlas hacia arriba para llegar a las teclas, y tras horas de trabajo eso termina en dolor.",
+                "2": "Doblar la muñeca carga los tendones: la idea es una línea recta del antebrazo a los dedos.",
+                "3": "Giradas, los dedos llegan torcidos a las teclas: las muñecas van rectas, alineadas con el antebrazo."
+              }
             },
             {
               "kind": "typing",
@@ -278,6 +293,7 @@
               "kind": "input",
               "prompt": "¿Sobre qué tecla descansa el índice izquierdo?",
               "explain": "El índice izquierdo descansa en la F y el derecho en la J, las dos teclas con relieve. Todo lo demás se ubica a partir de ellas.",
+              "hint": "Es una de las dos teclas que tienen un relieve.",
               "answers": [
                 "f",
                 "la f"
@@ -519,13 +535,19 @@
               "kind": "choice",
               "prompt": "¿Qué dedo pulsa la Y?",
               "explain": "La Y queda a la izquierda de la U y la pulsa el índice derecho, estirándose hacia el centro. La T, su vecina, es del índice izquierdo: entre las dos pasa la línea que divide el trabajo de cada mano.",
+              "hint": "La T es del índice izquierdo. ¿Y su vecina de la derecha?",
               "options": [
                 "Índice derecho",
                 "Índice izquierdo",
                 "Medio derecho",
                 "Meñique derecho"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El índice izquierdo llega hasta la T; la Y, a su derecha, ya es de la otra mano.",
+                "2": "El medio derecho sube a la I, sobre la K; la Y queda más cerca del centro.",
+                "3": "El meñique derecho está en el otro extremo: se ocupa de la P y de lo que queda a su derecha."
+              }
             },
             {
               "kind": "typing",
@@ -616,7 +638,12 @@
                 "Medio izquierdo",
                 "Pulgar"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Es el error más común: la B queda a la izquierda de la N y es del índice izquierdo, como la G y la T.",
+                "2": "El medio izquierdo baja a la C, bajo la D; la B está más cerca del centro.",
+                "3": "El pulgar solo pulsa la barra espaciadora."
+              }
             },
             {
               "kind": "typing",
@@ -736,13 +763,19 @@
               "kind": "choice",
               "prompt": "Vas a escribir una L mayúscula. ¿Qué Shift usas?",
               "explain": "La L es de la mano derecha (anular), así que Shift va con la izquierda. Con el Shift derecho, el meñique y el anular de la misma mano tendrían que trabajar a la vez, y la mano se tuerce.",
+              "hint": "¿Con qué mano se pulsa la L?",
               "options": [
                 "El izquierdo, con el meñique izquierdo",
                 "El derecho, con el meñique derecho",
                 "Cualquiera, da lo mismo",
                 "Ninguno: activo Bloq Mayús"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "La L es de la mano derecha: con el Shift derecho, esa misma mano tendría que hacer las dos cosas y se tuerce.",
+                "2": "No da lo mismo: Shift va con la mano contraria a la de la letra, para que una sostenga y la otra pulse.",
+                "3": "Para una sola mayúscula, Bloq Mayús son dos teclas de más: activarlo y apagarlo."
+              }
             },
             {
               "kind": "typing",
@@ -829,7 +862,12 @@
                 "Anular izquierdo",
                 "Índice derecho"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El índice izquierdo baja a la V, que está bajo la F; la C es la columna de al lado.",
+                "2": "El anular izquierdo baja a la X, bajo la S; la C está bajo la D.",
+                "3": "La C es de la mano izquierda: está bajo la D."
+              }
             },
             {
               "kind": "typing",
@@ -857,7 +895,12 @@
                 "Para los nombres propios",
                 "Nunca: el teclado latinoamericano no lo tiene"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Para una sola letra, Shift es más rápido: Bloq Mayús son dos teclas de más, activarlo y apagarlo.",
+                "2": "Un nombre propio lleva una sola mayúscula: con Shift alcanza.",
+                "3": "Sí lo tiene: es la tecla a la izquierda de la A, en la columna del meñique izquierdo."
+              }
             },
             {
               "kind": "typing",
@@ -915,7 +958,12 @@
                 "Medio derecho",
                 "Anular derecho"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El índice izquierdo llega hasta el 5; el 6 y el 7 ya son del índice derecho.",
+                "2": "El medio derecho pulsa el 8, que queda sobre la I y la K.",
+                "3": "El anular derecho pulsa el 9, que queda sobre la O y la L."
+              }
             },
             {
               "kind": "typing",
@@ -991,7 +1039,12 @@
                 "Shift + e",
                 "AltGr + e"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Al revés no funciona: la e sale sola, y la tilde queda esperando a la letra siguiente.",
+                "2": "Shift + e da la E mayúscula, sin tilde.",
+                "3": "AltGr no pone tildes: la tilde tiene su propia tecla, a la derecha de la P."
+              }
             },
             {
               "kind": "typing",
@@ -1050,7 +1103,12 @@
                 "AltGr + 1",
                 "Tiene su propia tecla"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Shift + 1 da el signo de cierre, !. El de apertura vive en otra tecla.",
+                "2": "El ¡ no necesita AltGr: es la segunda función de la tecla del ¿, con Shift.",
+                "3": "Comparte tecla con el ¿: con Shift sale el ¡."
+              }
             },
             {
               "kind": "typing",
@@ -1120,13 +1178,19 @@
               "kind": "choice",
               "prompt": "¿Cómo se escribe la Ú, mayúscula y con tilde?",
               "explain": "La tilde primero, sin Shift; la mayúscula, en la vocal. Shift sobre la tecla de la tilde da otra cosa: la diéresis, la de la ü.",
+              "hint": "¿Qué da la tecla de la tilde cuando la pulsas con Shift?",
               "options": [
                 "La tecla de la tilde y después Shift + u",
                 "Shift + la tecla de la tilde y después u",
                 "Shift + u y después la tecla de la tilde",
                 "AltGr + u"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Shift sobre la tecla de la tilde da la diéresis, ¨: saldría una ü.",
+                "2": "Al revés no funciona: la U sale sola, y la tilde queda esperando a la letra siguiente.",
+                "3": "AltGr no pone tildes: la tilde tiene su propia tecla muerta, a la derecha de la P."
+              }
             },
             {
               "kind": "typing",
@@ -1156,6 +1220,7 @@
               "kind": "input",
               "prompt": "Con Shift, ¿qué tecla da los dos puntos (:)?",
               "explain": "Los dos puntos comparten tecla con el punto, y el punto y coma con la coma. Por eso : y ; son del anular y del medio derechos, con Shift en el meñique izquierdo.",
+              "hint": "Busca en la fila de abajo, a la derecha de la coma.",
               "answers": [
                 ".",
                 "punto",
@@ -1220,7 +1285,12 @@
                 "Shift + 8",
                 "Tiene su propia tecla"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "AltGr + { da el ^. El corchete es la segunda función de esa tecla, con Shift.",
+                "2": "Shift + 8 da el paréntesis, (.",
+                "3": "Comparte tecla con la llave {: con Shift sale el [."
+              }
             },
             {
               "kind": "typing",
@@ -1250,6 +1320,7 @@
               "kind": "input",
               "prompt": "¿Qué tecla, junto con Shift, da el signo = ?",
               "explain": "El = es Shift + 0: meñique derecho en el 0 y meñique izquierdo en el Shift. Con lo seguido que aparece en el código, es de las combinaciones que más vale automatizar.",
+              "hint": "Está en la fila de los números, del lado del meñique derecho.",
               "answers": [
                 "0",
                 "cero",
@@ -1374,7 +1445,12 @@
                 "Shift + +",
                 "Shift + ¿"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Shift + 7 da la barra /, la de las rutas.",
+                "2": "Shift + + da el asterisco, *.",
+                "3": "Shift + ¿ da el ¡."
+              }
             },
             {
               "kind": "typing",
@@ -1442,12 +1518,18 @@
                 "AltGr + -",
                 "Tiene su propia tecla"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Shift + 0 da el =, no el guion bajo.",
+                "2": "AltGr da el tercer símbolo de algunas teclas, como la @ con la Q; el guion bajo es el segundo de la tecla del guion, con Shift.",
+                "3": "Comparte tecla con el guion: con Shift sale el _."
+              }
             },
             {
               "kind": "typing",
               "prompt": "Rust: un programa entero, con sangría de cuatro espacios.",
               "explain": "Cuatro líneas, dos con sangría. `{name}` dentro del texto pone el valor de la variable: las llaves aparecen dos veces con significados distintos, bloque y formato.",
+              "hint": "Al final de cada línea, Enter; la sangría son cuatro espacios con el pulgar, sin Tab.",
               "text": "fn main() {\n    let name = \"Ada\";\n    println!(\"Hola, {name}!\");\n}",
               "targetWpm": 16,
               "minAccuracy": 0.94

@@ -6,7 +6,7 @@ mundos; cada mundo, en niveles con una lección corta y sus ejercicios; y cada m
 repasa todo. Hay XP, rangos, estrellas, vidas, combos, una racha diaria con protectores, una meta diaria, logros,
 un repaso espaciado de lo que costó, cuentas y un ranking semanal.
 
-Contenido: 11 pistas, 55 mundos, 200 niveles y 1509 ejercicios.
+Contenido: 11 pistas, 55 mundos, 202 niveles y 1523 ejercicios, con más de 1500 explicaciones para las respuestas equivocadas típicas.
 
 ## Cómo se juega
 

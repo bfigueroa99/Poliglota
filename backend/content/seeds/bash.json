@@ -26,7 +26,12 @@
                 "cd",
                 "whoami"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "`ls` muestra lo que hay en la carpeta, no cuál es.",
+                "2": "`cd` te mueve de carpeta; no dice dónde estás.",
+                "3": "`whoami` dice tu nombre de usuario, no tu carpeta."
+              }
             },
             {
               "kind": "input",
@@ -48,7 +53,12 @@
                 "./fotos/viaje",
                 "../ana/fotos/viaje"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Es relativa: solo funciona si estás en `/home/ana`.",
+                "2": "`./` es el directorio actual: la ruta sigue dependiendo de dónde estés.",
+                "3": "Empieza subiendo desde donde estés: solo funciona desde una carpeta que esté dentro de `/home`."
+              }
             },
             {
               "kind": "input",
@@ -64,6 +74,7 @@
               "kind": "input",
               "prompt": "Estás en `/home/ana/fotos/viaje`. ¿En qué carpeta quedas después de `cd ../../documentos`?",
               "explain": "Cada `..` sube un nivel: el primero lleva a `/home/ana/fotos` y el segundo a `/home/ana`. Desde ahí se entra en `documentos`.",
+              "hint": "Cada `..` sube un nivel: anota en qué carpeta quedas después de cada uno.",
               "answers": [
                 "/home/ana/documentos",
                 "/home/ana/documentos/"
@@ -80,7 +91,12 @@
                 "ls no muestra archivos de configuración",
                 "Está en otra carpeta"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Los archivos ocultos no tienen que ver con permisos: es por el punto inicial.",
+                "2": "`ls` no sabe qué es un archivo de configuración: oculta lo que empieza con un punto.",
+                "3": "Está ahí mismo: `ls -a` lo muestra."
+              }
             },
             {
               "kind": "bug",
@@ -112,7 +128,12 @@
                 "cp final.txt borrador.txt",
                 "mv final.txt borrador.txt"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "`ren` es de la consola de Windows; en Bash, renombrar es mover a otro nombre.",
+                "2": "`cp` copia y deja el original; además, el orden está al revés: primero va el archivo que existe.",
+                "3": "El orden importa: primero el origen, el archivo que existe, y después el nombre nuevo."
+              }
             },
             {
               "kind": "input",
@@ -136,12 +157,18 @@
                 "Crea una sola carpeta llamada a/b/c",
                 "Crea solo la carpeta c"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría sin `-p`. Con `-p`, crea las carpetas intermedias que falten.",
+                "2": "La `/` separa carpetas: un nombre de carpeta no puede contenerla.",
+                "3": "`c` necesita dónde vivir: `-p` crea también `a` y `a/b`."
+              }
             },
             {
               "kind": "bug",
               "prompt": "¿Qué línea falla?",
               "explain": "`fotos` es una carpeta, y `cp` sin `-r` no copia carpetas: dice `-r not specified; omitting directory 'fotos'`. Con `cp -r fotos respaldo/` copia la carpeta y todo lo que tiene adentro.",
+              "hint": "¿Qué es `fotos`: un archivo o una carpeta?",
               "code": [
                 "mkdir -p respaldo",
                 "cp notas.txt respaldo/",
@@ -164,6 +191,7 @@
               "kind": "order",
               "prompt": "Ordena los comandos: crea la carpeta `informes`, copia `datos.csv` adentro y renombra la copia a `enero.csv`.",
               "explain": "La carpeta tiene que existir antes de copiar en ella. El `cd` va después del `cp`: si entraras antes, `datos.csv` ya no estaría en el directorio actual. Y el `mv` renombra la copia, la que está dentro de `informes`.",
+              "hint": "¿Dónde está `datos.csv` en cada momento, y en qué carpeta estás tú?",
               "lines": [
                 "mkdir informes",
                 "cp datos.csv informes/",
@@ -181,7 +209,12 @@
                 "Falla porque fotos ya existe",
                 "Reemplaza la carpeta fotos por el archivo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Como `fotos` es una carpeta que existe, `mv` deja el archivo adentro en vez de renombrarlo.",
+                "2": "Que el destino exista no es un error: si es una carpeta, el archivo va adentro.",
+                "3": "`mv` no reemplaza una carpeta por un archivo: lo deja adentro."
+              }
             }
           ]
         },
@@ -211,7 +244,12 @@
                 "cd ./fotos",
                 "cd ~/fotos"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Desde `/home/ana`, `fotos` es relativa y llega a `/home/ana/fotos`.",
+                "2": "`./fotos` es lo mismo que `fotos`: llega bien.",
+                "3": "`~` es `/home/ana`, así que `~/fotos` llega bien desde cualquier lugar."
+              }
             },
             {
               "kind": "input",
@@ -235,19 +273,29 @@
                 "Borra solo los archivos de viejo, pero deja la carpeta",
                 "Falla si la carpeta tiene archivos"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "`rm` no usa papelera: lo que borra no se recupera.",
+                "2": "`-r` borra también la carpeta, no solo lo que contiene.",
+                "3": "Eso pasaría con `rmdir`, que solo borra carpetas vacías. `rm -r` borra todo."
+              }
             },
             {
               "kind": "bug",
               "prompt": "¿Qué línea falla?",
               "explain": "`web` todavía no existe, y `mkdir` sin `-p` no crea carpetas intermedias: `cannot create directory 'web/css': No such file or directory`. Con `mkdir -p web/css` se crean las dos.",
+              "hint": "¿Existe `web` cuando se ejecuta la última línea?",
               "code": [
                 "cd ~",
                 "mkdir proyectos",
                 "cd proyectos",
                 "mkdir web/css"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "1": "`mkdir proyectos` funciona: crea una carpeta dentro de `~`.",
+                "2": "Entrar en `proyectos` está bien: existe desde la línea anterior."
+              }
             },
             {
               "kind": "input",
@@ -280,7 +328,12 @@
                 "200",
                 "1"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Sin `-n` son 10 líneas, no 5.",
+                "2": "Eso haría `cat`: `head` solo muestra el principio.",
+                "3": "Sin `-n`, `head` muestra 10 líneas."
+              }
             },
             {
               "kind": "choice",
@@ -292,7 +345,12 @@
                 "Compara los dos archivos",
                 "Falla: cat recibe un solo archivo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería `cp enero.txt febrero.txt`. `cat` solo muestra.",
+                "2": "Para comparar está `diff`; `cat` los muestra uno detrás del otro.",
+                "3": "`cat` acepta varios archivos: de ahí su nombre, *concatenate*."
+              }
             }
           ]
         }
@@ -328,7 +386,12 @@
                 "3 lista.txt",
                 "0"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "`>>` agrega al final: los dos últimos `echo` suman líneas en vez de reemplazar.",
+                "2": "Con `<`, `wc` lee por su entrada y no conoce el nombre del archivo: imprime solo el número.",
+                "3": "El archivo tiene las 3 líneas que escribieron los `echo`."
+              }
             },
             {
               "kind": "input",
@@ -343,6 +406,7 @@
               "kind": "bug",
               "prompt": "Al final, `nombres.txt` quedó vacío. ¿Qué línea lo vació?",
               "explain": "Bash prepara las redirecciones **antes** de correr el comando: `> nombres.txt` vacía el archivo, y solo después `sort` lo lee, ya vacío. Se escribe a otro archivo (`sort nombres.txt > ordenados.txt`) o se usa `sort -o nombres.txt nombres.txt`.",
+              "hint": "¿En qué momento prepara Bash las redirecciones: antes o después de correr el comando?",
               "code": [
                 "echo \"carla\" > nombres.txt",
                 "echo \"ana\" >> nombres.txt",
@@ -355,13 +419,19 @@
               "kind": "choice",
               "prompt": "¿Qué hace `./instalar.sh > registro.txt 2>&1`?",
               "explain": "Primero `> registro.txt` manda la salida al archivo, y después `2>&1` manda los errores adonde apunta la salida: el mismo archivo. Así queda todo junto y en orden.",
+              "hint": "Lee las redirecciones de izquierda a derecha: ¿adónde apunta la salida cuando llega `2>&1`?",
               "options": [
                 "Guarda la salida y los errores en registro.txt",
                 "Guarda solo los errores en registro.txt",
                 "Guarda la salida en registro.txt y muestra los errores en pantalla",
                 "Guarda la salida en un archivo llamado 2"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "`> registro.txt` manda la salida al archivo, y `2>&1` suma los errores al mismo lugar.",
+                "2": "Eso pasaría con `2>&1 > registro.txt`, en el otro orden. Así escrito, los errores siguen a la salida hasta el archivo.",
+                "3": "`2>&1` no es un nombre de archivo: el `&` indica que el 1 es un canal, la salida estándar."
+              }
             },
             {
               "kind": "choice",
@@ -373,7 +443,12 @@
                 "Se guardan en /dev/null para verlos después",
                 "Se muestran dos veces"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "`2>` redirige solo el canal de errores: los resultados siguen saliendo.",
+                "2": "`/dev/null` no guarda nada: lo que recibe desaparece.",
+                "3": "Los errores no se duplican: van a `/dev/null` y ahí desaparecen."
+              }
             },
             {
               "kind": "order",
@@ -397,6 +472,7 @@
               "kind": "input",
               "prompt": "¿Qué imprime?",
               "explain": "`sort` deja juntas las dos `ana`, `uniq` las une en una y quedan tres nombres distintos: `ana`, `beto` y `carla`. `wc -l` cuenta esas tres líneas.",
+              "hint": "¿Qué hace `uniq` con dos líneas iguales que `sort` dejó juntas?",
               "code": "printf \"ana\\nbeto\\nana\\ncarla\\n\" | sort | uniq | wc -l",
               "answers": [
                 "3"
@@ -413,7 +489,12 @@
                 "azul y rojo",
                 "rojo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "`uniq` solo compara cada línea con la anterior, y los dos `rojo` no están juntos.",
+                "2": "`uniq` no ordena: deja las líneas en el orden en que llegan.",
+                "3": "`uniq` no borra `azul`: solo junta líneas iguales consecutivas."
+              }
             },
             {
               "kind": "input",
@@ -444,12 +525,18 @@
                 "100, 10 y 9",
                 "9, 100 y 10"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Ese sería el orden de `sort -n`. Sin opciones, `sort` compara como texto, y `1` va antes que `9`.",
+                "2": "Como texto, `10` es el comienzo de `100`, así que va antes.",
+                "3": "Como texto, el `9` va después de todo lo que empieza con `1`."
+              }
             },
             {
               "kind": "bug",
               "prompt": "El objetivo es guardar en `disco.txt` las líneas que dicen «error de disco». ¿Qué línea falla?",
               "explain": "Sin comillas, Bash separa por espacios: `grep` recibe el patrón `error` y trata `de`, `disco` y `sistema.log` como archivos donde buscar. Un patrón con espacios va entre comillas: `grep \"error de disco\" sistema.log`.",
+              "hint": "¿Cuántos argumentos recibe `grep` en esa línea?",
               "code": [
                 "cd /var/log",
                 "grep error de disco sistema.log > disco.txt",
@@ -481,6 +568,7 @@
               "kind": "input",
               "prompt": "¿Qué imprime? (Escribe la línea tal como sale, sin preocuparte por los espacios del principio.)",
               "explain": "`sort | uniq -c` da `1 a`, `3 b` y `1 c`; `sort -rn` ordena por ese número de mayor a menor y `head -n 1` deja la primera línea. Es la receta clásica para encontrar lo más repetido.",
+              "hint": "Haz cada paso en papel: ¿qué deja `sort | uniq -c`?",
               "code": "printf \"b\\na\\nb\\nc\\nb\\n\" | sort | uniq -c | sort -rn | head -n 1",
               "answers": [
                 "3 b"
@@ -496,7 +584,12 @@
                 "date < historial.log",
                 "date 2> historial.log"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "`>` vacía el archivo cada vez: quedaría solo la última fecha.",
+                "2": "`<` hace que `date` lea el archivo: no escribe nada en él.",
+                "3": "`2>` guarda solo los errores, y `date` normalmente no da ninguno."
+              }
             },
             {
               "kind": "input",
@@ -516,7 +609,11 @@
                 "./compilar.sh 2>&1 > build.log",
                 "grep -c warning build.log"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Es un comentario: Bash lo ignora.",
+                "2": "`grep -c warning build.log` está bien; el problema es lo que llegó al archivo."
+              }
             },
             {
               "kind": "choice",
@@ -528,7 +625,12 @@
                 "notas.txt: 3",
                 "3 líneas"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Eso da `wc -l < notas.txt`. Con el nombre como argumento, `wc` también lo muestra.",
+                "2": "`wc` pone primero el número y después el nombre, sin dos puntos.",
+                "3": "`wc` no agrega palabras: muestra el número y el nombre del archivo."
+              }
             },
             {
               "kind": "order",
@@ -555,13 +657,19 @@
               "kind": "choice",
               "prompt": "`existe.txt` está y `noexiste.txt` no. ¿Qué ves en pantalla con `cat existe.txt noexiste.txt > salida.txt`?",
               "explain": "`>` redirige solo la salida estándar. El mensaje de error sale por el canal 2, que sigue conectado a la pantalla. Por eso los errores se ven aunque redirijas la salida.",
+              "hint": "¿Por qué canal sale un mensaje de error?",
               "options": [
                 "Solo el error sobre noexiste.txt: el contenido de existe.txt fue al archivo",
                 "Nada: todo fue a salida.txt",
                 "El contenido de existe.txt y el error",
                 "Solo el contenido de existe.txt"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "`>` redirige solo la salida estándar: el error sale por el canal 2, que sigue en la pantalla.",
+                "2": "El contenido de `existe.txt` fue a `salida.txt`: en pantalla solo queda el error.",
+                "3": "Al revés: el contenido fue al archivo y lo que queda en pantalla es el error."
+              }
             },
             {
               "kind": "choice",
@@ -574,7 +682,12 @@
                 "fallo",
                 "4"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "3 son las líneas que **sí** dicen `ok`; `-v` invierte el filtro.",
+                "2": "Con `-c`, `grep` imprime cuántas líneas coinciden en vez de mostrarlas.",
+                "3": "`-v` deja fuera las líneas con `ok`: queda una sola."
+              }
             }
           ]
         }
@@ -600,7 +713,12 @@
                 "Le da permiso de ejecución al archivo",
                 "Carga las funciones de Bash"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Para Bash es un comentario, pero el sistema operativo lo lee al ejecutar `./script.sh`.",
+                "2": "El permiso se da con `chmod +x`; el shebang solo dice qué intérprete usar.",
+                "3": "No carga nada: indica qué programa interpreta el archivo."
+              }
             },
             {
               "kind": "input",
@@ -615,6 +733,7 @@
               "kind": "bug",
               "prompt": "¿Qué línea da el error `saludo: command not found`?",
               "explain": "Con espacios alrededor del `=`, Bash lee `saludo` como un comando y `=` y `\"hola\"` como sus argumentos. Una asignación va pegada: `saludo=\"hola\"`.",
+              "hint": "¿Qué cree Bash que es la primera palabra de cada línea?",
               "code": [
                 "#!/usr/bin/env bash",
                 "saludo = \"hola\"",
@@ -648,12 +767,18 @@
                 "3 Luis",
                 "1 Ana"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "`$2` es el segundo argumento, `Luis`; `Ana` es `$1`.",
+                "2": "El nombre del script no cuenta en `$#`: está aparte, en `$0`.",
+                "3": "`$#` cuenta todos los argumentos: son 2."
+              }
             },
             {
               "kind": "input",
               "prompt": "¿Qué imprime?",
               "explain": "`$(…)` corre el comando y pone su salida en ese lugar, sin el salto de línea final. Así se guarda en una variable el resultado de una tubería.",
+              "hint": "`$(…)` pone en su lugar la salida del comando. ¿Qué imprime ahí `wc -l`?",
               "code": "cantidad=$(printf \"a\\nb\\nc\\n\" | wc -l)\necho \"Hay $cantidad archivos\"",
               "answers": [
                 "Hay 3 archivos"
@@ -682,6 +807,7 @@
               "kind": "input",
               "prompt": "¿Qué imprime?",
               "explain": "`grep` termina con `1` cuando no encuentra el patrón (y `-q` hace que no imprima nada). Así un `if grep -q …` decide sin mirar la salida: solo el código de salida.",
+              "hint": "¿Encuentra `grep` el patrón? ¿Con qué código termina un comando que no logró lo que buscaba?",
               "code": "echo \"verde azul\" | grep -q rojo\necho $?",
               "answers": [
                 "1"
@@ -703,6 +829,7 @@
               "kind": "choice",
               "prompt": "¿Qué imprime?",
               "explain": "Dentro de `[[ ]]`, `>` compara **textos** en orden alfabético, y `\"10\"` va antes que `\"9\"` porque `1` va antes que `9`. Para números se usa `-gt`: `[[ $a -gt $b ]]`. (Con un solo corchete, `[ $a > $b ]` crearía un archivo llamado `9`.)",
+              "hint": "Dentro de `[[ ]]`, ¿`>` compara números o textos?",
               "code": "a=10\nb=9\nif [[ $a > $b ]]; then\n    echo \"mayor\"\nelse\n    echo \"menor\"\nfi",
               "options": [
                 "menor",
@@ -710,7 +837,12 @@
                 "Un error de sintaxis",
                 "Nada: crea un archivo llamado 9"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Dentro de `[[ ]]`, `>` compara textos, y `\"10\"` va antes que `\"9\"`. Para números va `-gt`.",
+                "2": "`>` es válido dentro de `[[ ]]`: compara textos.",
+                "3": "Eso pasaría con un solo corchete, `[ $a > $b ]`. Dentro de `[[ ]]`, `>` compara textos."
+              }
             },
             {
               "kind": "input",
@@ -756,7 +888,12 @@
                 "Una línea: [hola mundo adiós]",
                 "Una línea: [$@]"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría sin comillas, con `$@` solo. `\"$@\"` entrega cada argumento tal como llegó.",
+                "2": "Eso haría `\"$*\"`, que junta todo en un solo texto. `\"$@\"` los entrega por separado.",
+                "3": "Entre comillas dobles, `$@` se expande: no queda literal."
+              }
             }
           ]
         },
@@ -770,6 +907,7 @@
               "kind": "input",
               "prompt": "¿Qué imprime?",
               "explain": "`n` pasa por 5, 3 y 1. Con 1, `1 -gt 1` es falso y el `while` termina. La condición se revisa antes de cada vuelta.",
+              "hint": "Anota el valor de `n` antes de cada vuelta.",
               "code": "n=5\nwhile [[ $n -gt 1 ]]; do\n    n=$((n - 2))\ndone\necho \"$n\"",
               "answers": [
                 "1"
@@ -786,7 +924,12 @@
                 "Total: 2 + 3",
                 "Un error de sintaxis"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría con comillas dobles. Entre simples, ni `$((…))` se expande.",
+                "2": "Entre comillas simples no se expande nada, ni siquiera a medias: `$((` y `))` quedan tal cual.",
+                "3": "Entre comillas simples cualquier texto es válido: sale tal cual."
+              }
             },
             {
               "kind": "bug",
@@ -798,7 +941,11 @@
                 "}",
                 "saludar(\"Ana\")"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Así se define una función: el nombre con `()` y el cuerpo entre llaves.",
+                "1": "`$1` dentro de la función es su primer argumento: está bien."
+              }
             },
             {
               "kind": "input",
@@ -814,6 +961,7 @@
               "kind": "choice",
               "prompt": "¿Qué imprime?",
               "explain": "La carpeta no existe, así que `[[ -d … ]]` falla, el `&&` no ejecuta el `return 0` y se llega a `return 3`. `$?` muestra el código con que terminó la función.",
+              "hint": "¿Existe `/no/existe`? Sigue el `&&` con ese resultado.",
               "code": "verificar() {\n    [[ -d \"$1\" ]] && return 0\n    return 3\n}\nverificar /no/existe\necho $?",
               "options": [
                 "3",
@@ -821,7 +969,12 @@
                 "1",
                 "Nada"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "La carpeta no existe: `[[ -d … ]]` falla y el `&&` no deja llegar al `return 0`.",
+                "2": "1 es el código de `[[ … ]]` al fallar, pero la función sigue y termina con `return 3`.",
+                "3": "`echo $?` siempre imprime algo: el código de salida del último comando, la función."
+              }
             },
             {
               "kind": "order",
@@ -857,7 +1010,12 @@
                 "(( -d fotos ))",
                 "[[ fotos == -d ]]"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El operador va antes del archivo: `test fotos -d` da un error de sintaxis.",
+                "2": "`(( … ))` es para cuentas con enteros, no para preguntar por archivos.",
+                "3": "Eso compara el texto `fotos` con el texto `-d`: no pregunta nada sobre carpetas."
+              }
             },
             {
               "kind": "bug",
@@ -868,7 +1026,11 @@
                 "touch \"$archivo\"",
                 "rm $archivo"
               ],
-              "answer": 2
+              "answer": 2,
+              "lineFeedback": {
+                "0": "La asignación está bien: las comillas guardan el nombre completo, con el espacio.",
+                "1": "`touch \"$archivo\"` usa comillas: crea un solo archivo, `mi informe.txt`."
+              }
             }
           ]
         }
