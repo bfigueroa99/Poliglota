@@ -26,7 +26,12 @@
                 "Se guarda el archivo (w de write)",
                 "Nada: Vim espera a que elijas un modo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría en modo insertar. Vim arranca en modo normal, donde [[w]] es una orden y no una letra.",
+                "2": "Guardar es `:w` y [[Enter]], desde la línea de comandos. La [[w]] sola, en modo normal, es un movimiento.",
+                "3": "Vim ya está en un modo al arrancar: el normal. Ahí cada tecla hace algo enseguida."
+              }
             },
             {
               "kind": "vim",
@@ -70,12 +75,18 @@
                 "Enter",
                 "q"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "En modo insertar, [[i]] es una letra más: escribiría una i.",
+                "2": "[[Enter]] parte la línea, pero te deja en modo insertar.",
+                "3": "En modo insertar, [[q]] escribe una q. Para salir, siempre [[Esc]]."
+              }
             },
             {
               "kind": "vim",
               "prompt": "Escribe `hola ` al comienzo para que quede `hola mundo`, y termina en modo normal.",
               "explain": "[[i]] entra a insertar justo antes del cursor, escribes `hola ` (con su espacio, que también es una tecla) y [[Esc]] vuelve a modo normal. Siete teclas en total.",
+              "hint": "Entra a insertar, escribe la palabra con su espacio y no olvides salir.",
               "start": "mundo",
               "cursor": [
                 0,
@@ -200,7 +211,12 @@
                 "h",
                 "l"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "[[j]] baja: piensa en su cola, que cuelga hacia abajo.",
+                "2": "[[h]] va a la izquierda: es la de más a la izquierda de las cuatro.",
+                "3": "[[l]] va a la derecha: es la de más a la derecha de las cuatro."
+              }
             },
             {
               "kind": "vim",
@@ -273,15 +289,15 @@
             {
               "kind": "vim",
               "prompt": "Corrige la errata con un solo reemplazo: `geto` tiene que decir `gato`.",
-              "explain": "[[r]][[a]] cambia la `e` por una `a` y te deja en modo normal. Con [[x]] e [[i]] habrías gastado cuatro teclas.",
-              "start": "el geto duerme",
+              "explain": "[[l]] te pone sobre la `e` y [[r]][[a]] la cambia por una `a`, sin salir del modo normal. Con [[x]] e [[i]] habrías gastado más teclas.",
+              "start": "geto duerme",
               "cursor": [
                 0,
-                4
+                0
               ],
-              "target": "el gato duerme",
-              "par": 2,
-              "solution": "ra"
+              "target": "gato duerme",
+              "par": 3,
+              "solution": "lra"
             },
             {
               "kind": "choice",
@@ -293,20 +309,26 @@
                 "i entra a insertar; a reemplaza el carácter",
                 "Ninguna: son sinónimos"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Esos son [[I]] y [[A]], en mayúscula. En minúscula trabajan junto al cursor.",
+                "2": "Las dos entran a modo insertar. Reemplazar un carácter sin entrar es [[r]].",
+                "3": "No son sinónimos: con el cursor sobre la `l` de `hol`, [[a]] escribe después de ella e [[i]], antes."
+              }
             },
             {
               "kind": "vim",
               "prompt": "Al código le falta el paréntesis que cierra. Agrégalo.",
-              "explain": "El cursor está sobre la última comilla y el paréntesis va después: [[a]], `)` y [[Esc]].",
-              "start": "print(\"hola\"",
+              "explain": "Cuatro [[l]] te dejan sobre la `s`, el último carácter, y el paréntesis va después: [[a]], `)` y [[Esc]]. En el próximo mundo verás [[A]], que escribe al final de la línea esté donde esté el cursor.",
+              "hint": "El paréntesis va a la derecha del último carácter: ¿te conviene [[i]] o [[a]]?",
+              "start": "len(s",
               "cursor": [
                 0,
-                11
+                0
               ],
-              "target": "print(\"hola\")",
-              "par": 3,
-              "solution": "a)<Esc>"
+              "target": "len(s)",
+              "par": 7,
+              "solution": "lllla)<Esc>"
             }
           ]
         },
@@ -340,55 +362,58 @@
             },
             {
               "kind": "vim",
-              "prompt": "Agrega `muy ` para que diga `Vim es muy rápido`. El cursor ya está sobre la `r`.",
-              "explain": "El texto nuevo va antes del cursor, así que [[i]]. No olvides el espacio después de `muy`.",
-              "start": "Vim es rápido",
+              "prompt": "Agrega `muy` para que la frase diga `es muy rápido`.",
+              "explain": "[[l]] te deja sobre la `s` y [[a]] escribe después de ella: ` muy`, con el espacio adelante, y [[Esc]]. Ir hasta la `r` para usar [[i]] te habría costado dos teclas más.",
+              "hint": "Fíjate dónde termina `es`: ¿escribes antes o después de ese carácter?",
+              "start": "es rápido",
               "cursor": [
                 0,
-                7
+                0
               ],
-              "target": "Vim es muy rápido",
-              "par": 6,
-              "solution": "imuy <Esc>"
+              "target": "es muy rápido",
+              "par": 7,
+              "solution": "la muy<Esc>"
             },
             {
               "kind": "vim",
               "prompt": "Termina la frase con un punto.",
-              "explain": "El cursor está sobre la última letra y el punto va después: [[a]], `.` y [[Esc]].",
+              "explain": "[[l]][[l]] llega a la última letra y el punto va después: [[a]], `.` y [[Esc]]. Con [[i]], el punto habría quedado antes de la `n`.",
               "start": "fin",
               "cursor": [
                 0,
-                2
+                0
               ],
               "target": "fin.",
-              "par": 3,
-              "solution": "a.<Esc>"
+              "par": 5,
+              "solution": "lla.<Esc>"
             },
             {
               "kind": "vim",
               "prompt": "Sobran una `a` y un `!`. Deja `hola!`.",
-              "explain": "Después de [[x]], el texto de la derecha se corre y el cursor queda sobre el carácter siguiente: el segundo [[x]] ya tiene el `!` sobrante debajo.",
+              "explain": "Cuatro [[l]] te dejan sobre la segunda `a`. Después de [[x]], el texto de la derecha se corre y el cursor queda sobre el primer `!`: el segundo [[x]] ya lo tiene debajo.",
+              "hint": "Ponte sobre la `a` que sobra: después de borrar, lo de la derecha se corre hacia el cursor.",
               "start": "holaa!!",
               "cursor": [
                 0,
-                4
+                0
               ],
               "target": "hola!",
-              "par": 2,
-              "solution": "xx"
+              "par": 6,
+              "solution": "llllxx"
             },
             {
               "kind": "vim",
               "prompt": "El valor tiene que ser `2`, no `4`.",
-              "explain": "[[r]][[2]] reemplaza el carácter bajo el cursor. Para cambiar un solo carácter, [[r]] es lo más corto.",
-              "start": "let x = 4;",
+              "explain": "Cuatro [[l]] te dejan sobre el `4` (los espacios también cuentan) y [[r]][[2]] lo reemplaza. Para cambiar un solo carácter, [[r]] es lo más corto.",
+              "hint": "Llega al número y cámbialo sin entrar a modo insertar.",
+              "start": "x = 4",
               "cursor": [
                 0,
-                8
+                0
               ],
-              "target": "let x = 2;",
-              "par": 2,
-              "solution": "r2"
+              "target": "x = 2",
+              "par": 6,
+              "solution": "llllr2"
             },
             {
               "kind": "choice",
@@ -400,7 +425,12 @@
                 "Entra a modo insertar y escribe una x",
                 "Borra la x más cercana"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Eso hace [[x]] sola. Después de [[r]], la x no es un comando: es el carácter nuevo.",
+                "2": "[[r]] no entra a modo insertar: cambia un carácter y te deja en modo normal.",
+                "3": "[[r]] trabaja sobre el carácter que está bajo el cursor; no busca nada."
+              }
             },
             {
               "kind": "input",
@@ -416,6 +446,7 @@
               "kind": "vim",
               "prompt": "A `verdee` le sobra una `e`. Corrígelo.",
               "explain": "Bajas con [[j]], avanzas hasta una de las dos `e` del final con [[l]] y la borras con [[x]].",
+              "hint": "Baja a la línea de `verdee` y camina hasta una de las `e` del final.",
               "start": "rojo\nverdee\nazul",
               "cursor": [
                 0,
@@ -495,6 +526,7 @@
               "kind": "vim",
               "prompt": "Completa el saludo: tiene que decir `Hola, ¿cómo estás?`.",
               "explain": "[[A]] te pone al final aunque el cursor esté al comienzo. Lo demás es escribir: cada carácter, espacios incluidos, es una tecla.",
+              "hint": "Hay una tecla que entra a insertar al final de la línea, esté donde esté el cursor.",
               "start": "Hola",
               "cursor": [
                 0,
@@ -514,29 +546,35 @@
                 "Antes del carácter que está bajo el cursor",
                 "Al final de la línea"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Eso haría [[0]] seguido de [[i]]. [[I]] salta la sangría para no romperla.",
+                "2": "Esa es [[i]], en minúscula. La mayúscula no depende de dónde esté el cursor.",
+                "3": "Al final escribe [[A]], su pareja del otro extremo."
+              }
             },
             {
               "kind": "vim",
               "prompt": "Al JSON le falta la coma después de `\"Ana\"`. Agrégala.",
-              "explain": "El cursor ya está en la línea correcta: [[A]] va directo al final para poner la coma.",
+              "explain": "[[j]] baja a la línea de `\"Ana\"` y [[A]] va directo al final para poner la coma, sin caminar por la línea.",
               "start": "{\n    \"nombre\": \"Ana\"\n    \"edad\": 30\n}",
               "cursor": [
-                1,
-                4
+                0,
+                0
               ],
               "target": "{\n    \"nombre\": \"Ana\",\n    \"edad\": 30\n}",
-              "par": 3,
-              "solution": "A,<Esc>"
+              "par": 4,
+              "solution": "jA,<Esc>"
             },
             {
               "kind": "vim",
               "prompt": "Abre y cierra la exclamación: tiene que quedar `¡hola mundo!`.",
               "explain": "Dos inserciones en los dos bordes: [[I]] para el `¡` y [[A]] para el `!`, cada una con su [[Esc]]. El cursor no tuvo que caminar nada.",
+              "hint": "Una tecla escribe al comienzo de la línea y otra, al final.",
               "start": "hola mundo",
               "cursor": [
                 0,
-                3
+                0
               ],
               "target": "¡hola mundo!",
               "par": 6,
@@ -563,6 +601,7 @@
               "kind": "vim",
               "prompt": "Agrega `- huevos` como un ítem nuevo al final de la lista.",
               "explain": "[[o]] abre una línea debajo de `- leche` y ya estás escribiendo. Después, [[Esc]].",
+              "hint": "Hay una tecla que abre una línea nueva debajo de la actual y te deja escribiendo.",
               "start": "- pan\n- leche",
               "cursor": [
                 1,
@@ -575,11 +614,12 @@
             {
               "kind": "vim",
               "prompt": "Falta `- pan` al comienzo de la lista. Agrégalo arriba de todo.",
-              "explain": "[[O]] abre la línea arriba de la actual. Como el cursor ya estaba en la primera línea, la nueva queda primera.",
+              "explain": "[[O]] abre la línea arriba de la actual. Como el cursor está en la primera línea, la nueva queda primera.",
+              "hint": "La mayúscula de la tecla que abre líneas abre hacia arriba.",
               "start": "- leche\n- huevos",
               "cursor": [
                 0,
-                3
+                0
               ],
               "target": "- pan\n- leche\n- huevos",
               "par": 7,
@@ -588,15 +628,16 @@
             {
               "kind": "vim",
               "prompt": "Agrega `return True` al final de la función, con la misma sangría que `print`.",
-              "explain": "La línea que abre [[o]] copia la sangría de la actual: solo escribes `return True`, sin los cuatro espacios.",
+              "explain": "[[j]] baja a la línea de `print` y [[o]] abre otra debajo con la misma sangría: solo escribes `return True`, sin los cuatro espacios.",
+              "hint": "Ponte en la línea de `print` y abre una nueva debajo: la sangría viene sola.",
               "start": "def saludar():\n    print(\"hola\")",
               "cursor": [
-                1,
-                6
+                0,
+                0
               ],
               "target": "def saludar():\n    print(\"hola\")\n    return True",
-              "par": 13,
-              "solution": "oreturn True<Esc>"
+              "par": 14,
+              "solution": "joreturn True<Esc>"
             },
             {
               "kind": "choice",
@@ -608,29 +649,36 @@
                 "Inserta al comienzo de la línea",
                 "Vuelve al modo normal"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Esa es [[o]], en minúscula. La mayúscula abre hacia el otro lado: arriba.",
+                "2": "Insertar al comienzo de la línea es [[I]]. [[O]] no toca la línea actual: abre otra.",
+                "3": "Volver al modo normal es [[Esc]]. [[O]] hace lo contrario: te deja escribiendo."
+              }
             },
             {
               "kind": "vim",
               "prompt": "Declara `let y = 2;` en una línea nueva, debajo de `let x = 1;`.",
-              "explain": "Igual que en Python: [[o]] abre la línea con la sangría del bloque y escribes solo el código.",
+              "explain": "[[j]] baja a `let x = 1;` y [[o]] abre la línea con la sangría del bloque: escribes solo el código, igual que en Python.",
+              "hint": "Ponte en la línea de `let x` y abre una línea debajo.",
               "start": "fn main() {\n    let x = 1;\n}",
               "cursor": [
-                1,
-                4
+                0,
+                0
               ],
               "target": "fn main() {\n    let x = 1;\n    let y = 2;\n}",
-              "par": 12,
-              "solution": "olet y = 2;<Esc>"
+              "par": 13,
+              "solution": "jolet y = 2;<Esc>"
             },
             {
               "kind": "vim",
               "prompt": "Agrega el comentario `# respuesta` en una línea arriba de la asignación.",
-              "explain": "[[O]] abre arriba sin importar dónde esté el cursor dentro de la línea.",
+              "explain": "[[O]] abre la línea arriba de la actual, sin importar en qué columna esté el cursor, y la asignación baja un lugar.",
+              "hint": "Hay una tecla que abre una línea arriba de la actual.",
               "start": "x = 42",
               "cursor": [
                 0,
-                3
+                0
               ],
               "target": "# respuesta\nx = 42",
               "par": 13,
@@ -673,6 +721,7 @@
               "kind": "vim",
               "prompt": "Reescribe el cuerpo de la función: en lugar de `pass`, `return 42`.",
               "explain": "[[S]] borra todo el texto de la línea pero deja la sangría: escribes directo `return 42`.",
+              "hint": "Hay una tecla que vacía la línea entera, conserva la sangría y te deja escribiendo.",
               "start": "def f():\n    pass",
               "cursor": [
                 1,
@@ -698,15 +747,16 @@
             {
               "kind": "vim",
               "prompt": "Termina la frase con ` ja ja ja`, usando un conteo.",
-              "explain": "El conteo también funciona con [[a]]: `3a ja` y [[Esc]] escribe ` ja` tres veces. El espacio va al comienzo de lo repetido para que las risas queden separadas.",
+              "explain": "El conteo también funciona con [[A]]: `3A ja` y [[Esc]] escriben ` ja` tres veces al final de la línea, estés donde estés. El espacio va al comienzo de lo repetido para que las risas queden separadas.",
+              "hint": "Los conteos también funcionan con la tecla que escribe al final de la línea.",
               "start": "Me dio risa:",
               "cursor": [
                 0,
-                11
+                0
               ],
               "target": "Me dio risa: ja ja ja",
               "par": 6,
-              "solution": "3a ja<Esc>"
+              "solution": "3A ja<Esc>"
             },
             {
               "kind": "choice",
@@ -718,25 +768,32 @@
                 "Borra la línea entera y entra a insertar",
                 "Guarda el archivo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es [[r]]: cambia un carácter y se queda en modo normal. [[s]] te deja escribiendo.",
+                "2": "Ese es [[S]], en mayúscula. La minúscula borra un solo carácter.",
+                "3": "En Vim se guarda con `:w`. [[s]] es *substitute*: sustituir."
+              }
             },
             {
               "kind": "vim",
-              "prompt": "Cambia `red` por `blue` con [[s]] y un conteo.",
-              "explain": "`3s` borra los tres caracteres de `red` y entra a insertar. En el mundo de los operadores vas a ver [[c]][[w]], que cuenta las letras por ti.",
-              "start": "color: red;",
+              "prompt": "Moderniza la declaración: cambia `var` por `let` con [[s]] y un conteo.",
+              "explain": "`3s` borra los tres caracteres de `var` y entra a insertar: escribes `let` y [[Esc]]. En el mundo de los operadores vas a ver [[c]][[w]], que cuenta las letras por ti.",
+              "hint": "Un número delante de [[s]] dice cuántos caracteres borra.",
+              "start": "var total = 0;",
               "cursor": [
                 0,
-                7
+                0
               ],
-              "target": "color: blue;",
-              "par": 7,
-              "solution": "3sblue<Esc>"
+              "target": "let total = 0;",
+              "par": 6,
+              "solution": "3slet<Esc>"
             },
             {
               "kind": "vim",
               "prompt": "Agrega tres casillas `- [ ]` debajo del título.",
               "explain": "Con un conteo, [[o]] abre una línea por cada repetición: `3o`, el texto una vez y [[Esc]].",
+              "hint": "Un conteo delante de la tecla que abre líneas repite la línea que escribas.",
               "start": "Pendientes:",
               "cursor": [
                 0,
@@ -758,6 +815,7 @@
               "kind": "vim",
               "prompt": "Termina las dos líneas con `;`.",
               "explain": "[[A]] en cada línea, sin importar la columna. Más adelante verás [[.]], que repite el cambio con una tecla.",
+              "hint": "Termina una línea y haz lo mismo en la otra: la columna no importa.",
               "start": "let a = 1\nlet b = 2",
               "cursor": [
                 0,
@@ -770,11 +828,11 @@
             {
               "kind": "vim",
               "prompt": "Comenta la línea de JavaScript con `// `, respetando la sangría.",
-              "explain": "[[I]] salta la sangría y escribe antes de la `x`.",
+              "explain": "[[I]] salta la sangría y escribe antes de la `x`, esté donde esté el cursor.",
               "start": "    x += 1",
               "cursor": [
                 0,
-                6
+                0
               ],
               "target": "    // x += 1",
               "par": 5,
@@ -783,24 +841,26 @@
             {
               "kind": "vim",
               "prompt": "Agrega `registrar()` como segunda instrucción del `if`.",
-              "explain": "[[o]] abre la línea debajo con la sangría de `enviar()`: solo falta escribir la llamada.",
+              "explain": "[[j]] baja a `enviar()` y [[o]] abre la línea debajo con su sangría: solo falta escribir la llamada.",
+              "hint": "Ponte en la línea de `enviar()` y abre una nueva debajo.",
               "start": "if listo:\n    enviar()",
               "cursor": [
-                1,
-                4
+                0,
+                0
               ],
               "target": "if listo:\n    enviar()\n    registrar()",
-              "par": 13,
-              "solution": "oregistrar()<Esc>"
+              "par": 14,
+              "solution": "joregistrar()<Esc>"
             },
             {
               "kind": "vim",
               "prompt": "Reemplaza la primera línea completa por `# hecho`.",
-              "explain": "[[S]] vacía la línea donde esté el cursor y te deja escribiendo desde el comienzo.",
+              "explain": "[[S]] vacía la línea donde está el cursor y te deja escribiendo desde el comienzo.",
+              "hint": "Una sola tecla vacía la línea y te deja escribiendo.",
               "start": "TODO: borrar esto\nlisto = True",
               "cursor": [
                 0,
-                4
+                0
               ],
               "target": "# hecho\nlisto = True",
               "par": 9,
@@ -830,7 +890,12 @@
                 "o",
                 "a"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Funciona, pero son dos teclas: [[A]] hace lo mismo con una.",
+                "2": "[[o]] abre una línea nueva debajo: lo que escribas no queda en esta línea.",
+                "3": "[[a]] escribe después del cursor, que no tiene por qué estar al final."
+              }
             },
             {
               "kind": "input",
@@ -846,15 +911,15 @@
             {
               "kind": "vim",
               "prompt": "Pon `mundo` con minúscula.",
-              "explain": "Ojo con la tentación: es un solo carácter, así que [[r]][[m]] basta. [[s]] funcionaría, pero te obliga a salir con [[Esc]].",
-              "start": "Hola Mundo",
+              "explain": "Tres [[l]] te dejan sobre la `M`. Ojo con la tentación: es un solo carácter, así que [[r]][[m]] basta. [[s]] funcionaría, pero te obliga a salir con [[Esc]].",
+              "start": "el Mundo entero",
               "cursor": [
                 0,
-                5
+                0
               ],
-              "target": "Hola mundo",
-              "par": 2,
-              "solution": "rm"
+              "target": "el mundo entero",
+              "par": 5,
+              "solution": "lllrm"
             },
             {
               "kind": "vim",
@@ -966,23 +1031,28 @@
                 "2",
                 "8"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Una [[w]] te deja en el `.`: los signos de puntuación también son palabras.",
+                "2": "Dos [[w]] te dejan en `bar`. Faltan el `(` y `baz`: la puntuación cuenta como palabra.",
+                "3": "No se cuenta cada carácter: `foo`, `bar` y `baz` son una palabra cada una, y cada signo es otra."
+              }
             },
             {
               "kind": "vim",
-              "prompt": "Salta al `+` de un golpe: toda la llamada es una sola PALABRA.",
-              "explain": "Con [[w]] necesitarías seis saltos, porque se detiene en cada pieza de `obj.metodo(arg)`. [[W]] solo mira los espacios.",
+              "prompt": "Salta al `+` con [[W]]: para ella, toda la llamada es una sola PALABRA.",
+              "explain": "Desde el comienzo, [[W]] se detiene en `=`, en `obj.metodo(arg)` y en el `+`: tres saltos. Con [[w]] serían ocho, porque se detiene en cada pieza de `obj.metodo(arg)`.",
               "start": "x = obj.metodo(arg) + 1",
               "cursor": [
                 0,
-                4
+                0
               ],
               "targetCursor": [
                 0,
                 20
               ],
-              "par": 1,
-              "solution": "W",
+              "par": 3,
+              "solution": "WWW",
               "allowed": [
                 "w",
                 "b",
@@ -1120,7 +1190,12 @@
                 "$",
                 "I"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "[[0]] va a la columna 0: te dejaría sobre el primer espacio de la sangría.",
+                "2": "[[$]] va al final de la línea, a los dos puntos.",
+                "3": "[[I]] llega a la `i`, pero además entra a modo insertar. El movimiento puro es [[^]]."
+              }
             },
             {
               "kind": "vim",
@@ -1333,7 +1408,12 @@
                 "F",
                 "u"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "[[;]] repite en la misma dirección: te alejaría todavía más de la coma.",
+                "2": "[[F]] busca hacia atrás, pero tendrías que escribir la coma de nuevo. [[,]] la recuerda por ti.",
+                "3": "[[u]] deshace cambios del texto. Un salto no cambia nada, así que no hay qué deshacer."
+              }
             }
           ]
         },
@@ -1412,7 +1492,12 @@
                 "f busca en todo el archivo; t, solo en la línea",
                 "Ninguna: t es un alias de f"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Los dos buscan hacia adelante. Hacia atrás están [[F]] y [[T]], en mayúscula.",
+                "2": "Los dos buscan solo en la línea actual. Para buscar en todo el archivo está [[/]].",
+                "3": "No son iguales: con [[t]], el cursor queda un carácter antes del que buscas."
+              }
             },
             {
               "kind": "vim",
@@ -1511,41 +1596,42 @@
             {
               "kind": "vim",
               "prompt": "Cambia `lenta` por `rápida`.",
-              "explain": "[[c]][[w]] borra la palabra y te deja escribiendo en su lugar. Es como [[d]][[e]] seguido de [[i]], pero en un solo cambio.",
+              "explain": "[[w]][[w]] pasa por el `=` y llega a `lenta`. Ahí [[c]][[w]] borra la palabra y te deja escribiendo en su lugar: es como [[d]][[e]] seguido de [[i]], pero en un solo cambio.",
+              "hint": "Primero llega al comienzo de `lenta` saltando palabras; después, un verbo y un sustantivo.",
               "start": "velocidad = lenta",
               "cursor": [
                 0,
-                12
+                0
               ],
               "target": "velocidad = rápida",
-              "par": 9,
-              "solution": "cwrápida<Esc>"
+              "par": 11,
+              "solution": "wwcwrápida<Esc>"
             },
             {
               "kind": "vim",
               "prompt": "Borra `negro y` de una vez, con un conteo.",
-              "explain": "[[d]][[2]][[w]]: «borra dos palabras». [[2]][[d]][[w]] da lo mismo; elige la que se te haga más fácil de leer.",
+              "explain": "[[w]][[w]] te deja sobre `negro` y [[d]][[2]][[w]] dice «borra dos palabras». [[2]][[d]][[w]] da lo mismo; elige la que se te haga más fácil de leer.",
               "start": "un gato negro y gordo",
               "cursor": [
                 0,
-                8
+                0
               ],
               "target": "un gato gordo",
-              "par": 3,
-              "solution": "d2w"
+              "par": 5,
+              "solution": "wwd2w"
             },
             {
               "kind": "vim",
               "prompt": "Vacía los argumentos: deja `foo()`.",
-              "explain": "Cualquier movimiento sirve de sustantivo, también [[t]]: [[d]][[t]][[)]] es «borra hasta el paréntesis», sin llevárselo.",
+              "explain": "[[f]][[b]] te pone sobre `bar`. Desde ahí, cualquier movimiento sirve de sustantivo, también [[t]]: [[d]][[t]][[)]] es «borra hasta el paréntesis», sin llevárselo.",
               "start": "foo(bar, baz)",
               "cursor": [
                 0,
-                4
+                0
               ],
               "target": "foo()",
-              "par": 3,
-              "solution": "dt)"
+              "par": 5,
+              "solution": "fbdt)"
             },
             {
               "kind": "choice",
@@ -1557,7 +1643,12 @@
                 "Borra hasta la segunda w",
                 "Cambia la palabra dos veces"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Copiar es [[y]], de *yank*. [[c]] es *change*: cambiar.",
+                "2": "Después del número, [[w]] es el movimiento «palabra», no una letra que se busque.",
+                "3": "El 2 cuenta palabras, no veces: es un solo cambio que abarca dos palabras."
+              }
             },
             {
               "kind": "input",
@@ -1606,54 +1697,56 @@
             {
               "kind": "vim",
               "prompt": "Reemplaza la línea del medio por `país: Perú`.",
-              "explain": "[[c]][[c]] vacía la línea entera y te deja escribiendo, sin importar en qué columna estaba el cursor.",
+              "explain": "[[j]] baja a `edad: 30` y [[c]][[c]] vacía la línea entera y te deja escribiendo, sin importar en qué columna estaba el cursor.",
+              "hint": "Baja a la línea y usa el operador de cambiar, repetido.",
               "start": "nombre: Ana\nedad: 30\nciudad: Lima",
               "cursor": [
-                1,
-                2
+                0,
+                0
               ],
               "target": "nombre: Ana\npaís: Perú\nciudad: Lima",
-              "par": 13,
-              "solution": "ccpaís: Perú<Esc>"
+              "par": 14,
+              "solution": "jccpaís: Perú<Esc>"
             },
             {
               "kind": "vim",
               "prompt": "Cambia todo lo que sigue al `=` por `250`.",
-              "explain": "[[C]] borra hasta el final (el número y el comentario) y entra a insertar. Es [[c]][[$]] abreviado.",
+              "explain": "[[w]][[w]] pasa por el `=` y llega al `100`. [[C]] borra hasta el final (el número y el comentario) y entra a insertar: es [[c]][[$]] abreviado.",
+              "hint": "Llega al número; desde ahí, una mayúscula cambia hasta el final de la línea.",
               "start": "precio = 100 # en dólares",
               "cursor": [
                 0,
-                9
+                0
               ],
               "target": "precio = 250",
-              "par": 5,
-              "solution": "C250<Esc>"
+              "par": 7,
+              "solution": "wwC250<Esc>"
             },
             {
               "kind": "vim",
               "prompt": "Borra las dos líneas de comentarios con un solo comando.",
-              "explain": "[[d]][[j]]: «borra hasta la línea de abajo». Como [[j]] va por líneas, se lleva las dos completas.",
+              "explain": "[[j]] baja al primer comentario y [[d]][[j]], «borra hasta la línea de abajo», se lleva las dos completas, porque [[j]] va por líneas.",
               "start": "a = 1\n# borrar\n# borrar también\nb = 2",
               "cursor": [
-                1,
+                0,
                 0
               ],
               "target": "a = 1\nb = 2",
-              "par": 2,
-              "solution": "dj"
+              "par": 3,
+              "solution": "jdj"
             },
             {
               "kind": "vim",
-              "prompt": "Borra las dos líneas malas. El cursor está en la segunda.",
-              "explain": "[[d]][[k]] borra la línea actual y la de arriba. La columna da igual.",
+              "prompt": "Estás en la última línea, `fin`. Borra las dos líneas malas con un solo comando.",
+              "explain": "[[k]] sube a la segunda línea mala y [[d]][[k]] borra la actual y la de arriba. La columna da igual.",
               "start": "inicio\nlínea mala 1\nlínea mala 2\nfin",
               "cursor": [
-                2,
-                3
+                3,
+                0
               ],
               "target": "inicio\nfin",
-              "par": 2,
-              "solution": "dk"
+              "par": 3,
+              "solution": "kdk"
             },
             {
               "kind": "input",
@@ -1702,15 +1795,15 @@
             {
               "kind": "vim",
               "prompt": "Corrige la letra cambiada de lugar: `lso` tiene que decir `los`.",
-              "explain": "[[x]] borra la `s` y el cursor queda sobre la `o`; [[p]] pega la `s` después. Dos teclas para intercambiar letras.",
+              "explain": "[[l]] llega a la `s`. [[x]] la borra y el cursor queda sobre la `o`; [[p]] pega la `s` después. Dos teclas para intercambiar letras.",
               "start": "lso",
               "cursor": [
                 0,
-                1
+                0
               ],
               "target": "los",
-              "par": 2,
-              "solution": "xp"
+              "par": 3,
+              "solution": "lxp"
             },
             {
               "kind": "vim",
@@ -1748,21 +1841,26 @@
                 "Al final del archivo",
                 "En medio de la línea, donde está el cursor"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Eso hace [[p]], en minúscula. La mayúscula pega del otro lado: arriba.",
+                "2": "[[P]] pega junto al cursor, no al final del archivo.",
+                "3": "Copiaste una línea completa, así que se pega como línea: arriba de la actual, no en medio del texto."
+              }
             },
             {
               "kind": "vim",
               "prompt": "Copia la URL con sus comillas y pégala dentro de `fetch()`.",
-              "explain": "[[y]][[t]][[;]] copia hasta antes del `;`. Al bajar con [[j]], la línea de abajo es más corta y el cursor cae sobre el `)`; [[P]] pega justo antes de él.",
+              "explain": "[[f]][[\"]] llega a la comilla que abre y [[y]][[t]][[;]] copia hasta antes del `;`, comillas incluidas. Al bajar con [[j]], la línea de abajo es más corta y el cursor cae sobre el `)`: [[P]] pega justo antes de él.",
               "hint": "y también acepta t como movimiento.",
               "start": "const url = \"https://api.ejemplo.com\";\nfetch()",
               "cursor": [
                 0,
-                12
+                0
               ],
               "target": "const url = \"https://api.ejemplo.com\";\nfetch(\"https://api.ejemplo.com\")",
-              "par": 6,
-              "solution": "yt;jP"
+              "par": 7,
+              "solution": "f\"yt;jP"
             }
           ]
         },
@@ -1781,7 +1879,12 @@
                 ".",
                 "p"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "[[C-r]] rehace lo que deshiciste. Primero hay que deshacer, con [[u]].",
+                "2": "[[.]] repetiría el último cambio: borraría otra línea.",
+                "3": "[[p]] pega la línea debajo del cursor: vuelve, pero no a su lugar."
+              }
             },
             {
               "kind": "input",
@@ -1801,6 +1904,7 @@
               "kind": "vim",
               "prompt": "Termina las tres líneas con `;`. Haz el primer cambio y repítelo con [[.]].",
               "explain": "[[A]][[;]][[Esc]] es un cambio que no depende de la columna, así que [[j]][[.]] lo repite tal cual en la línea siguiente. Siete teclas en lugar de once.",
+              "hint": "Haz el cambio una vez, de forma que no dependa de la columna, y repítelo.",
               "start": "a = 1\nb = 2\nc = 3",
               "cursor": [
                 0,
@@ -1814,6 +1918,7 @@
               "kind": "vim",
               "prompt": "Quita el `TODO ` de las tres líneas.",
               "explain": "[[d]][[w]] una vez, y después [[j]][[.]] por cada línea. El cursor queda en la columna 0, justo donde hace falta.",
+              "hint": "Borra la primera palabra una vez y repite el cambio en las otras líneas.",
               "start": "TODO arreglar\nTODO probar\nTODO publicar",
               "cursor": [
                 0,
@@ -1841,6 +1946,7 @@
               "kind": "vim",
               "prompt": "Cambia los tres `0` por `1`.",
               "explain": "[[r]] también se repite con [[.]]. La pareja [[;]][[.]] es un ritmo que vas a usar mucho: buscar, repetir, buscar, repetir.",
+              "hint": "Salta al primer `0`, reemplázalo y alterna el salto repetido con el cambio repetido.",
               "start": "let a = 0, b = 0, c = 0;",
               "cursor": [
                 0,
@@ -1860,7 +1966,12 @@
                 "La última tecla que pulsaste",
                 "El último salto de f o t"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Los movimientos no son cambios: [[.]] los ignora.",
+                "2": "[[.]] repite el último cambio completo, aunque haya tomado muchas teclas.",
+                "3": "Para repetir un salto de [[f]] o [[t]] está [[;]]."
+              }
             }
           ]
         },
@@ -1874,6 +1985,7 @@
               "kind": "vim",
               "prompt": "Renombra la llamada: tiene que quedar `sumar(items)`.",
               "explain": "[[f]][[c]] llega a la primera `c` de la línea, que es la de `calcular`. [[c]][[t]][[(]] cambia todo el nombre hasta el paréntesis, guiones bajos incluidos.",
+              "hint": "Llega al comienzo del nombre y cambia hasta el paréntesis.",
               "start": "let total = calcular_total(items);",
               "cursor": [
                 0,
@@ -1899,15 +2011,15 @@
             {
               "kind": "vim",
               "prompt": "Ordena los imports: `import os` va primero.",
-              "explain": "Al borrar la última línea, el cursor sube a la anterior; [[P]] pega arriba de ella. Tres teclas para mover una línea hacia arriba.",
+              "explain": "[[d]][[d]] corta `import sys` y el cursor queda sobre `import os`; [[p]] pega la línea cortada debajo. Es el clásico [[d]][[d]][[p]] para intercambiar dos líneas.",
               "start": "import sys\nimport os",
               "cursor": [
-                1,
+                0,
                 0
               ],
               "target": "import os\nimport sys",
               "par": 3,
-              "solution": "ddP"
+              "solution": "ddp"
             },
             {
               "kind": "vim",
@@ -1926,6 +2038,7 @@
               "kind": "vim",
               "prompt": "Cambia `pendiente` por `listo`.",
               "explain": "`estado:` es una PALABRA, así que [[W]] salta directo a `pendiente`; [[C]] cambia hasta el final.",
+              "hint": "Salta a `pendiente` de un golpe y cambia hasta el final de la línea.",
               "start": "estado: pendiente",
               "cursor": [
                 0,
@@ -1939,6 +2052,7 @@
               "kind": "vim",
               "prompt": "Agrega una coma al final de todas las líneas menos la última.",
               "explain": "Un cambio, y [[j]][[.]] para repetirlo. En la última línea simplemente no lo repites.",
+              "hint": "Un cambio que no depende de la columna se puede repetir con el punto.",
               "start": "uno\ndos\ntres\ncuatro",
               "cursor": [
                 0,
@@ -1951,15 +2065,15 @@
             {
               "kind": "vim",
               "prompt": "Borra las tres líneas `borrar`.",
-              "explain": "[[3]][[d]][[d]] borra tres líneas desde la actual. [[d]][[2]][[j]] también funciona, con las mismas teclas.",
+              "explain": "[[j]] baja a la primera línea `borrar` y [[3]][[d]][[d]] borra tres líneas desde ahí. [[d]][[2]][[j]] también funciona, con las mismas teclas.",
               "start": "inicio\nborrar\nborrar\nborrar\nfin",
               "cursor": [
-                1,
+                0,
                 0
               ],
               "target": "inicio\nfin",
-              "par": 3,
-              "solution": "3dd"
+              "par": 4,
+              "solution": "j3dd"
             },
             {
               "kind": "choice",
@@ -1971,7 +2085,12 @@
                 "S",
                 "c0"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "[[c]][[c]] cambia la línea entera, también lo que está antes del cursor.",
+                "2": "[[S]] es lo mismo que [[c]][[c]]: vacía la línea entera.",
+                "3": "[[c]][[0]] cambia hacia el otro lado: desde el cursor hasta el comienzo de la línea."
+              }
             },
             {
               "kind": "input",
@@ -1987,16 +2106,16 @@
             {
               "kind": "vim",
               "prompt": "Cambia los dos `red` por `blue`.",
-              "explain": "[[c]][[w]] hace el primer cambio. Para el segundo: [[j]] baja, [[$]] va al `;` y [[b]] vuelve al comienzo de `red`. Ahí, [[.]] repite el cambio entero.",
+              "explain": "[[W]] salta a `red;` y [[c]][[w]] hace el primer cambio. Para el segundo: [[j]] baja, [[$]] va al `;` y [[b]] vuelve al comienzo de `red`. Ahí, [[.]] repite el cambio entero.",
               "hint": "Haz el cambio una vez y busca cómo llegar al comienzo del otro red.",
               "start": "color: red;\nborder: 1px solid red;",
               "cursor": [
                 0,
-                7
+                0
               ],
               "target": "color: blue;\nborder: 1px solid blue;",
-              "par": 11,
-              "solution": "cwblue<Esc>j$b."
+              "par": 12,
+              "solution": "Wcwblue<Esc>j$b."
             }
           ]
         }
@@ -2156,15 +2275,15 @@
             {
               "kind": "vim",
               "prompt": "Borra desde la línea de `--- basura ---` hasta el final del archivo.",
-              "explain": "[[d]][[G]]: «borra hasta la última línea». Como [[G]] va por líneas, se lleva todas las líneas completas.",
+              "explain": "[[2]][[j]] baja a la línea de `--- basura ---` y [[d]][[G]], «borra hasta la última línea», se lleva todas las líneas completas, porque [[G]] va por líneas.",
               "start": "datos útiles\nmás datos\n--- basura ---\nbasura\nbasura",
               "cursor": [
-                2,
+                0,
                 0
               ],
               "target": "datos útiles\nmás datos",
-              "par": 2,
-              "solution": "dG"
+              "par": 4,
+              "solution": "2jdG"
             },
             {
               "kind": "input",
@@ -2229,11 +2348,11 @@
             {
               "kind": "vim",
               "prompt": "Salta al paréntesis que cierra la condición entera.",
-              "explain": "[[%]] cuenta los paréntesis anidados: el `)` de `(y + 1)` no lo engaña y llega al que cierra el primero.",
+              "explain": "El cursor no está sobre un paréntesis, así que [[%]] busca el primero de la línea, el que abre la condición, y salta a su pareja. Cuenta los anidados: el `)` de `(y + 1)` no lo engaña.",
               "start": "if (x > (y + 1)) {",
               "cursor": [
                 0,
-                3
+                0
               ],
               "targetCursor": [
                 0,
@@ -2267,15 +2386,15 @@
             {
               "kind": "vim",
               "prompt": "Borra el comentario entre paréntesis y el espacio que sobra.",
-              "explain": "[[d]][[%]] borra desde un paréntesis hasta su pareja, ambos incluidos. Quedan dos espacios seguidos: [[x]] se lleva uno.",
+              "explain": "[[f]][[(]] te pone sobre el paréntesis y [[d]][[%]] borra desde ahí hasta su pareja, ambos incluidos. Quedan dos espacios seguidos: [[x]] se lleva uno.",
               "start": "La reunión (que estaba prevista para el lunes) se suspende.",
               "cursor": [
                 0,
-                11
+                0
               ],
               "target": "La reunión se suspende.",
-              "par": 3,
-              "solution": "d%x"
+              "par": 5,
+              "solution": "f(d%x"
             },
             {
               "kind": "vim",
@@ -2300,7 +2419,12 @@
                 "Salta al paréntesis que abre f(",
                 "Salta al final de la línea"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "[[%]] no se rinde: si no está sobre un par, busca el primero que venga en la línea.",
+                "2": "El `(` de `f(` está antes del cursor, y [[%]] busca hacia adelante.",
+                "3": "[[%]] salta entre pares; para el final de la línea está [[$]]."
+              }
             }
           ]
         },
@@ -2313,6 +2437,7 @@
               "kind": "vim",
               "prompt": "Busca `cueva` y deja el cursor al comienzo de la palabra.",
               "explain": "[[/]], el patrón y [[Enter]]. Con `/cu` también llegas, porque es la primera aparición de `cu` desde el cursor.",
+              "hint": "Hay una tecla que abre la búsqueda hacia adelante.",
               "start": "Había una vez un dragón\nque guardaba un tesoro\nen una cueva muy oscura.",
               "cursor": [
                 0,
@@ -2335,6 +2460,7 @@
               "kind": "vim",
               "prompt": "Lleva el cursor al tercer `TODO`.",
               "explain": "La búsqueda empieza después del cursor, así que `/TODO` llega al segundo. [[n]] repite la búsqueda y llega al tercero.",
+              "hint": "Busca una vez y repite la búsqueda con la tecla de «siguiente».",
               "start": "TODO: tests\nlisto\nTODO: docs\nlisto\nTODO: deploy\nlisto",
               "cursor": [
                 0,
@@ -2385,24 +2511,30 @@
                 "?",
                 "b"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "[[u]] deshace cambios del texto, y un salto no lo es.",
+                "2": "[[?]] empezaría una búsqueda nueva hacia atrás: tendrías que escribir el patrón otra vez.",
+                "3": "[[b]] retrocede una palabra, no una coincidencia."
+              }
             },
             {
               "kind": "vim",
-              "prompt": "Con el cursor sobre `total`, salta a su última aparición, la del `println!`.",
-              "explain": "El primer [[*]] busca `total` y llega a la del bucle; el segundo, a la del `println!`. [[*]][[n]] también sirve.",
+              "prompt": "Lleva el cursor a la última aparición de `total`, la del `println!`, sin escribir la palabra.",
+              "explain": "[[w]] te pone sobre `total`. El primer [[*]] busca esa palabra y llega a la del bucle; el segundo, a la del `println!`. [[*]][[n]] también sirve.",
               "start": "let total = 0;\nfor x in items {\n    total += x;\n}\nprintln!(\"{}\", total);",
               "cursor": [
                 0,
-                4
+                0
               ],
               "targetCursor": [
                 4,
                 15
               ],
-              "par": 2,
-              "solution": "**",
+              "par": 3,
+              "solution": "w**",
               "allowed": [
+                "w",
                 "*",
                 "#",
                 "n",
@@ -2411,20 +2543,21 @@
             },
             {
               "kind": "vim",
-              "prompt": "El cursor está sobre `saludo`. Salta hacia atrás a donde se define.",
-              "explain": "[[#]] es [[*]] hacia atrás: busca la palabra del cursor hacia arriba.",
+              "prompt": "Desde `print(saludo)`, salta hacia atrás a donde se define `saludo`, sin escribir la palabra.",
+              "explain": "[[w]][[w]] pasa por el `(` y llega a `saludo`. [[#]] es [[*]] hacia atrás: busca la palabra del cursor hacia arriba.",
               "start": "nombre = input()\nsaludo = 'hola ' + nombre\nprint(saludo)",
               "cursor": [
                 2,
-                6
+                0
               ],
               "targetCursor": [
                 1,
                 0
               ],
-              "par": 1,
-              "solution": "#",
+              "par": 3,
+              "solution": "ww#",
               "allowed": [
+                "w",
                 "*",
                 "#",
                 "n",
@@ -2433,17 +2566,17 @@
             },
             {
               "kind": "vim",
-              "prompt": "Cambia cada `rojo` por `verde`, menos el que no es `rojo`. El cursor está sobre el primero.",
-              "explain": "[[*]] busca `rojo` y salta al segundo; ahí cambias con [[c]][[w]]. Después, [[n]][[.]] dos veces: el tercero y, dando la vuelta al archivo, el primero.",
-              "hint": "Busca primero con *, cambia una vez y repite con n y el punto.",
+              "prompt": "Cambia cada `rojo` por `verde`.",
+              "explain": "[[$]] te deja sobre el primer `rojo` (en su última letra, pero a [[*]] le basta con estar en la palabra). [[*]] salta al segundo, a su comienzo, y ahí cambias con [[c]][[w]]. Después, [[n]][[.]] dos veces: el tercero y, dando la vuelta al archivo, el primero.",
+              "hint": "Llega al primer `rojo`, búscalo con [[*]] y alterna [[n]] con el punto.",
               "start": "color = rojo\nfondo = rojo\nborde = azul\ntexto = rojo",
               "cursor": [
                 0,
-                8
+                0
               ],
               "target": "color = verde\nfondo = verde\nborde = azul\ntexto = verde",
-              "par": 13,
-              "solution": "*cwverde<Esc>n.n."
+              "par": 14,
+              "solution": "$*cwverde<Esc>n.n."
             }
           ]
         },
@@ -2483,11 +2616,11 @@
             {
               "kind": "vim",
               "prompt": "Borra `* (c - d)`: deja solo `valor = (a + b)`.",
-              "explain": "[[%]] salta al `)` que cierra el primer grupo, [[l]] avanza al espacio y [[D]] borra hasta el final.",
+              "explain": "El cursor no está sobre un paréntesis: [[%]] busca el primero de la línea y salta a su pareja, el `)` que cierra `(a + b)`. [[l]] avanza al espacio y [[D]] borra hasta el final.",
               "start": "valor = (a + b) * (c - d)",
               "cursor": [
                 0,
-                8
+                0
               ],
               "target": "valor = (a + b)",
               "par": 3,
@@ -2497,6 +2630,7 @@
               "kind": "vim",
               "prompt": "Borra las dos líneas con `ERROR`, buscándolas.",
               "explain": "`/ERROR` llega a la primera y [[d]][[d]] la borra. [[n]] busca la siguiente y [[.]] repite el borrado. Con cien errores sería lo mismo: [[n]][[.]], [[n]][[.]]…",
+              "hint": "Busca la primera, bórrala y repite: siguiente coincidencia, mismo cambio.",
               "start": "paso 1\npaso 2\nERROR grave\npaso 3\nERROR leve\npaso 4",
               "cursor": [
                 0,
@@ -2517,15 +2651,15 @@
             {
               "kind": "vim",
               "prompt": "Borra el párrafo que sobra y deja una sola línea vacía entre el título y `Párrafo bueno.`.",
-              "explain": "[[d]][[}]] borra las dos líneas del párrafo y deja el cursor sobre una de las dos líneas vacías que quedaron juntas. [[d]][[d]] se lleva una. En el próximo mundo verás [[d]][[a]][[p]], que lo hace de una vez.",
+              "explain": "[[}]] baja a la línea vacía que sigue al título. Desde ahí, [[d]][[}]] borra hasta la próxima línea vacía, sin incluirla: se lleva esa primera línea vacía y las dos del párrafo, y la otra queda separando el título de `Párrafo bueno.`.",
               "start": "# Título\n\nPárrafo viejo que sobra.\nOtra línea que sobra.\n\nPárrafo bueno.",
               "cursor": [
-                2,
+                0,
                 0
               ],
               "target": "# Título\n\nPárrafo bueno.",
-              "par": 4,
-              "solution": "d}dd"
+              "par": 3,
+              "solution": "}d}"
             },
             {
               "kind": "choice",
@@ -2537,7 +2671,12 @@
                 "120k",
                 "G120"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "[[j]] cuenta desde donde estás: bajarías 120 líneas, hasta la 150.",
+                "2": "[[k]] sube, y desde la línea 30 no hay 120 líneas hacia arriba.",
+                "3": "El número va antes: [[G]] solo saltaría a la última línea y el 120 quedaría a medias."
+              }
             },
             {
               "kind": "input",
@@ -2552,15 +2691,16 @@
             {
               "kind": "vim",
               "prompt": "Renombra la función `f` como `h` en sus dos llamadas, sin tocar `g`.",
-              "explain": "[[*]] busca `f` como palabra completa y salta a la de la línea 3. La cambias con [[c]][[w]], y [[n]] da la vuelta hasta la primera, donde [[.]] repite el cambio.",
+              "explain": "[[f]][[f]] llega a la `f` de la primera línea y [[*]] la busca como palabra completa: salta a la de la línea 3. La cambias con [[c]][[w]], y [[n]] da la vuelta hasta la primera, donde [[.]] repite el cambio. La `g` nunca se toca.",
+              "hint": "Llega a la `f`, búscala como palabra completa y repite el cambio donde haga falta.",
               "start": "a = f(x)\nb = g(x)\nc = f(b)",
               "cursor": [
                 0,
-                4
+                0
               ],
               "target": "a = h(x)\nb = g(x)\nc = h(b)",
-              "par": 7,
-              "solution": "*cwh<Esc>n."
+              "par": 9,
+              "solution": "ff*cwh<Esc>n."
             },
             {
               "kind": "vim",
@@ -2593,6 +2733,7 @@
               "kind": "vim",
               "prompt": "Cambia `gato` por `perro`. El cursor está en el medio de la palabra.",
               "explain": "[[c]][[i]][[w]] cambia la palabra entera aunque el cursor esté en la `t`. Con [[c]][[w]] habría quedado `gaperro`.",
+              "hint": "Hay un objeto de texto que nombra la palabra entera, estés donde estés dentro de ella.",
               "start": "el gato duerme",
               "cursor": [
                 0,
@@ -2625,42 +2766,49 @@
                 "uno, sin nada después",
                 "dos, sin nada alrededor"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es el resultado de [[d]][[a]][[w]], que se lleva también un espacio.",
+                "2": "[[i]][[w]] es solo la palabra `dos`: `tres` no se toca.",
+                "3": "Al revés: [[d]] borra el objeto, y el objeto es `dos`."
+              }
             },
             {
               "kind": "vim",
-              "prompt": "Renombra la variable `contador` como `total`.",
-              "explain": "No importa en qué letra de `contador` esté el cursor: [[c]][[i]][[w]] la reemplaza entera.",
-              "start": "let contador = 0;",
+              "prompt": "Renombra la lista: tiene que decir `for item in items`.",
+              "explain": "[[$]] te deja sobre la última letra de `lista`, y desde ahí [[c]][[i]][[w]] toma la palabra entera: no hace falta volver a su comienzo.",
+              "hint": "Llega a cualquier letra de `lista` y cambia la palabra entera.",
+              "start": "for item in lista",
               "cursor": [
                 0,
-                8
+                0
               ],
-              "target": "let total = 0;",
-              "par": 9,
-              "solution": "ciwtotal<Esc>"
+              "target": "for item in items",
+              "par": 10,
+              "solution": "$ciwitems<Esc>"
             },
             {
               "kind": "vim",
               "prompt": "Borra `frescos`, pero deja el punto final.",
-              "explain": "Después de `frescos` viene el punto, no un espacio. Entonces [[a]][[w]] toma el espacio de **antes** de la palabra, y el punto queda pegado a `huevos`.",
+              "explain": "[[f]][[f]] llega a `frescos`, que tiene la única `f` de la línea. Después de `frescos` viene el punto, no un espacio: entonces [[a]][[w]] toma el espacio de **antes** de la palabra, y el punto queda pegado a `huevos`.",
               "start": "Compra pan, leche y huevos frescos.",
               "cursor": [
                 0,
-                29
+                0
               ],
               "target": "Compra pan, leche y huevos.",
-              "par": 3,
-              "solution": "daw"
+              "par": 5,
+              "solution": "ffdaw"
             },
             {
               "kind": "vim",
               "prompt": "Cambia los dos `rojo` por `azul`. Usa [[.]] para el segundo.",
-              "explain": "[[$]] te deja sobre la última letra del segundo `rojo`. Con [[c]][[w]] el punto no serviría desde ahí, pero [[c]][[i]][[w]] toma la palabra entera desde cualquier letra.",
+              "explain": "[[c]][[i]][[w]] cambia el primer `rojo` y [[$]] te deja sobre la última letra del segundo. Con [[c]][[w]] el punto no serviría desde ahí, pero [[c]][[i]][[w]] toma la palabra entera desde cualquier letra.",
+              "hint": "Cambia el primero con un objeto de texto; así el punto funciona desde cualquier letra del segundo.",
               "start": "rojo verde rojo",
               "cursor": [
                 0,
-                1
+                0
               ],
               "target": "azul verde azul",
               "par": 10,
@@ -2687,6 +2835,7 @@
               "kind": "vim",
               "prompt": "Cambia el texto entre comillas por `chao`.",
               "explain": "[[c]][[i]][[\"]] borra todo lo que hay entre las comillas, las dos palabras, y deja las comillas en su lugar.",
+              "hint": "Hay un objeto de texto para lo que está entre comillas dobles.",
               "start": "print(\"hola mundo\")",
               "cursor": [
                 0,
@@ -2700,6 +2849,7 @@
               "kind": "vim",
               "prompt": "Cambia `Ana` por `Eva`. El cursor está al comienzo de la línea.",
               "explain": "Si el cursor está antes de las comillas, [[c]][[i]][[\"]] busca el primer par de la línea. No hace falta caminar hasta ahí.",
+              "hint": "Ese objeto busca las comillas hacia adelante en la línea.",
               "start": "nombre = \"Ana\"",
               "cursor": [
                 0,
@@ -2712,11 +2862,11 @@
             {
               "kind": "vim",
               "prompt": "Vacía el texto entre comillas simples.",
-              "explain": "[[d]][[i]][[']] borra lo de adentro de las comillas simples y deja las comillas.",
+              "explain": "Igual que con las dobles, [[d]][[i]][[']] busca las comillas simples hacia adelante en la línea: borra lo de adentro y deja las comillas, sin que tengas que caminar.",
               "start": "nombre = 'Ana'",
               "cursor": [
                 0,
-                11
+                0
               ],
               "target": "nombre = ''",
               "par": 3,
@@ -2725,41 +2875,41 @@
             {
               "kind": "vim",
               "prompt": "Borra todos los argumentos de la llamada.",
-              "explain": "[[d]][[i]][[(]] vacía los paréntesis con todo lo que tengan adentro, comas incluidas.",
+              "explain": "Con los paréntesis, el cursor tiene que estar adentro o encima de uno: [[f]][[(]] te pone sobre el que abre. Después, [[d]][[i]][[(]] vacía los paréntesis con todo lo que tengan adentro, comas incluidas.",
               "start": "calcular(precio, cantidad, descuento)",
               "cursor": [
                 0,
-                12
+                0
               ],
               "target": "calcular()",
-              "par": 3,
-              "solution": "di("
+              "par": 5,
+              "solution": "f(di("
             },
             {
               "kind": "vim",
               "prompt": "Deja la lista vacía.",
-              "explain": "[[d]][[i]][[[]] hace con los corchetes lo mismo que [[d]][[i]][[(]] con los paréntesis.",
+              "explain": "[[f]][[[]] te pone sobre el corchete y [[d]][[i]][[[]] hace con los corchetes lo mismo que [[d]][[i]][[(]] con los paréntesis.",
               "start": "let numeros = [1, 2, 3];",
               "cursor": [
                 0,
-                16
+                0
               ],
               "target": "let numeros = [];",
-              "par": 3,
-              "solution": "di["
+              "par": 5,
+              "solution": "f[di["
             },
             {
               "kind": "vim",
               "prompt": "Que `onclick` reciba la función, no su resultado: borra `(evento)`.",
-              "explain": "[[d]][[a]][[(]] borra los paréntesis junto con lo de adentro. [[d]][[i]][[(]] habría dejado `manejar()`.",
+              "explain": "[[f]][[(]] te pone sobre el paréntesis y [[d]][[a]][[(]] lo borra junto con lo de adentro y su pareja. [[d]][[i]][[(]] habría dejado `manejar()`.",
               "start": "boton.onclick = manejar(evento);",
               "cursor": [
                 0,
-                25
+                0
               ],
               "target": "boton.onclick = manejar;",
-              "par": 3,
-              "solution": "da("
+              "par": 5,
+              "solution": "f(da("
             },
             {
               "kind": "choice",
@@ -2771,7 +2921,12 @@
                 "Los dos dejan f()",
                 "di( borra solo la a"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Al revés: [[i]] es lo de adentro, así que [[d]][[i]][[(]] deja los paréntesis.",
+                "2": "[[a]][[(]] incluye los paréntesis, así que [[d]][[a]][[(]] también se los lleva.",
+                "3": "[[i]][[(]] es todo lo de adentro, no solo la letra del cursor: se lleva `a, b`."
+              }
             }
           ]
         },
@@ -2797,6 +2952,7 @@
               "kind": "vim",
               "prompt": "Reemplaza el cuerpo del `if` por una sola línea: `return;`.",
               "explain": "[[c]][[i]][[{]] borra las dos líneas y te deja escribiendo en una línea con la sangría del bloque.",
+              "hint": "Hay un objeto para lo que está entre llaves, también en varias líneas.",
               "start": "if (error) {\n    console.log(error);\n    throw error;\n}",
               "cursor": [
                 1,
@@ -2809,15 +2965,15 @@
             {
               "kind": "vim",
               "prompt": "Borra el párrafo del medio, sin dejar dos líneas vacías juntas.",
-              "explain": "[[d]][[a]][[p]] se lleva el párrafo y la línea vacía que lo sigue, así queda una sola línea vacía entre los otros dos.",
+              "explain": "[[}]] baja a la línea vacía y [[j]] entra al párrafo del medio. [[d]][[a]][[p]] se lleva el párrafo y la línea vacía que lo sigue, así queda una sola línea vacía entre los otros dos.",
               "start": "Primer párrafo.\nSigue.\n\nPárrafo a borrar.\nTambién esto.\n\nÚltimo párrafo.",
               "cursor": [
-                3,
-                5
+                0,
+                0
               ],
               "target": "Primer párrafo.\nSigue.\n\nÚltimo párrafo.",
-              "par": 3,
-              "solution": "dap"
+              "par": 5,
+              "solution": "}jdap"
             },
             {
               "kind": "vim",
@@ -2835,15 +2991,15 @@
             {
               "kind": "vim",
               "prompt": "Vacía el bloque del medio, pero deja las líneas vacías que lo rodean.",
-              "explain": "[[d]][[i]][[p]] borra solo las líneas del párrafo. Las líneas vacías de los lados quedan, ahora juntas.",
+              "explain": "[[}]][[j]] te deja en el bloque del medio y [[d]][[i]][[p]] borra solo sus líneas. Las líneas vacías de los lados quedan, ahora juntas.",
               "start": "a = 1\nb = 2\n\nx = 9\ny = 9\nz = 9\n\nc = 3",
               "cursor": [
-                4,
+                0,
                 0
               ],
               "target": "a = 1\nb = 2\n\n\nc = 3",
-              "par": 3,
-              "solution": "dip"
+              "par": 5,
+              "solution": "}jdip"
             },
             {
               "kind": "choice",
@@ -2855,20 +3011,25 @@
                 "dap borra todos los párrafos del archivo",
                 "Ninguna"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "[[d]][[i]][[p]] borra el párrafo entero, todas sus líneas, no solo la del cursor.",
+                "2": "Un objeto de texto es una sola cosa: el párrafo donde está el cursor.",
+                "3": "Sí la hay: [[a]] incluye lo de alrededor, que en un párrafo es la línea vacía."
+              }
             },
             {
               "kind": "vim",
               "prompt": "Vacía la lista de colores, que ocupa varias líneas.",
-              "explain": "[[d]][[i]][[[]] funciona entre líneas igual que [[d]][[i]][[{]]: se lleva las líneas de adentro y deja los corchetes.",
+              "explain": "[[j]] entra a la lista y [[d]][[i]][[[]] funciona entre líneas igual que [[d]][[i]][[{]]: se lleva las líneas de adentro y deja los corchetes.",
               "start": "const colores = [\n    'rojo',\n    'verde',\n];",
               "cursor": [
-                1,
-                6
+                0,
+                0
               ],
               "target": "const colores = [\n];",
-              "par": 3,
-              "solution": "di["
+              "par": 4,
+              "solution": "jdi["
             }
           ]
         },
@@ -2881,34 +3042,36 @@
             {
               "kind": "vim",
               "prompt": "Cambia la ciudad por `Quito`.",
-              "explain": "Con el cursor al comienzo, [[c]][[i]][[\"]] tomaría `\"ciudad\"`, el primer par de comillas. [[$]] te deja sobre la comilla final del valor, y desde ahí el objeto es `\"Lima\"`.",
+              "explain": "[[j]][[j]] baja a la línea de la ciudad. Desde el comienzo de esa línea, [[c]][[i]][[\"]] tomaría `\"ciudad\"`, el primer par de comillas; [[$]] te deja sobre la comilla final del valor, y desde ahí el objeto es `\"Lima\"`.",
               "hint": "ci\" toma las comillas que rodean al cursor o, si no hay, las primeras que encuentra.",
               "start": "{\n    \"nombre\": \"Ana\",\n    \"ciudad\": \"Lima\"\n}",
               "cursor": [
-                2,
-                4
+                0,
+                0
               ],
               "target": "{\n    \"nombre\": \"Ana\",\n    \"ciudad\": \"Quito\"\n}",
-              "par": 10,
-              "solution": "$ci\"Quito<Esc>"
+              "par": 12,
+              "solution": "jj$ci\"Quito<Esc>"
             },
             {
               "kind": "vim",
               "prompt": "Sobran un `es` y un `un`. Deja `Esto es un texto`.",
-              "explain": "[[d]][[a]][[w]] borra el primer `es` repetido, [[w]] salta al primer `un` y [[.]] repite el borrado.",
+              "explain": "[[w]] llega al primer `es` repetido y [[d]][[a]][[w]] lo borra con su espacio. [[w]] salta al primer `un` y [[.]] repite el borrado.",
+              "hint": "Borra una palabra con su espacio y repite el borrado con el punto.",
               "start": "Esto es es un un texto",
               "cursor": [
                 0,
-                5
+                0
               ],
               "target": "Esto es un texto",
-              "par": 5,
-              "solution": "daww."
+              "par": 6,
+              "solution": "wdaww."
             },
             {
               "kind": "vim",
               "prompt": "Reemplaza la condición entera por `listo`.",
               "explain": "El cursor tiene que estar dentro de los paréntesis (o sobre uno): [[f]][[(]] te pone encima y [[c]][[i]][[(]] cambia todo lo de adentro.",
+              "hint": "Con los paréntesis, el cursor tiene que estar adentro o encima de uno.",
               "start": "if (x > 10 && y < 5) {",
               "cursor": [
                 0,
@@ -2934,11 +3097,11 @@
             {
               "kind": "vim",
               "prompt": "Copia `clave` dentro de las comillas vacías de `b`.",
-              "explain": "[[y]][[i]][[\"]] copia lo de adentro de las comillas y deja el cursor al comienzo de lo copiado. Al bajar con [[j]], la línea es más corta y caes sobre la comilla que cierra: [[P]] pega justo antes.",
+              "explain": "Como las comillas se buscan hacia adelante, [[y]][[i]][[\"]] copia `clave` desde el comienzo de la línea y deja el cursor al comienzo de lo copiado. Al bajar con [[j]], la línea es más corta y caes sobre la comilla que cierra: [[P]] pega justo antes.",
               "start": "a = \"clave\"\nb = \"\"",
               "cursor": [
                 0,
-                5
+                0
               ],
               "target": "a = \"clave\"\nb = \"clave\"",
               "par": 5,
@@ -2948,6 +3111,7 @@
               "kind": "vim",
               "prompt": "Renombra `user` como `cliente` en los dos lugares.",
               "explain": "[[c]][[i]][[w]] cambia el primero. [[f]][[u]] salta a la `u` del segundo y [[.]] lo repite: con [[i]][[w]], da igual en qué letra caigas.",
+              "hint": "Cambia el primero con un objeto de texto y repite el cambio en el segundo con el punto.",
               "start": "user.name = user.email",
               "cursor": [
                 0,
@@ -2967,7 +3131,12 @@
                 "print(\"\")",
                 "(\"hola\")"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Eso dejaría [[d]][[i]][[(]]: [[a]][[(]] se lleva también los paréntesis.",
+                "2": "Eso dejaría [[d]][[i]][[\"]], que vacía las comillas. Aquí el objeto son los paréntesis.",
+                "3": "Es al revés: eso es lo que se borra, no lo que queda."
+              }
             },
             {
               "kind": "input",
@@ -2982,29 +3151,31 @@
             },
             {
               "kind": "vim",
-              "prompt": "Cambia `mundo` por `Vim`. El cursor está al comienzo de la línea.",
-              "explain": "Igual que con las dobles, [[c]][[i]][[']] busca hacia adelante el primer par de comillas simples de la línea.",
+              "prompt": "Cambia `mundo` por `Vim`.",
+              "explain": "[[j]] baja a la línea de `nombre` y [[c]][[i]][[']] busca hacia adelante el primer par de comillas simples, igual que con las dobles.",
+              "hint": "Las comillas simples también tienen su objeto de texto.",
               "start": "saludo = 'hola'\nnombre = 'mundo'",
               "cursor": [
-                1,
+                0,
                 0
               ],
               "target": "saludo = 'hola'\nnombre = 'Vim'",
-              "par": 7,
-              "solution": "ci'Vim<Esc>"
+              "par": 8,
+              "solution": "jci'Vim<Esc>"
             },
             {
               "kind": "vim",
               "prompt": "Cambia el tipo del vector: de `i32` a `String`.",
-              "explain": "Los signos de menor y mayor también forman pares: [[c]][[i]][[<]] cambia lo que hay entre ellos, como los genéricos de Rust.",
+              "explain": "[[f]][[<]] te pone sobre el signo que abre: como con los paréntesis, hay que estar adentro o encima. Después, [[c]][[i]][[<]] cambia lo que hay entre ellos, como los genéricos de Rust.",
+              "hint": "Los signos de menor y mayor también forman un par.",
               "start": "let v: Vec<i32> = Vec::new();",
               "cursor": [
                 0,
-                11
+                0
               ],
               "target": "let v: Vec<String> = Vec::new();",
-              "par": 10,
-              "solution": "ci<String<Esc>"
+              "par": 12,
+              "solution": "f<ci<String<Esc>"
             }
           ]
         }
@@ -3035,34 +3206,9 @@
             },
             {
               "kind": "vim",
-              "prompt": "Copia el nombre `Ana` y pégalo antes del `!` del saludo.",
-              "explain": "[[v]][[e]] selecciona `Ana` y [[y]] la copia. Después [[j]], [[f]][[!]] y [[P]] para pegar antes del signo.",
-              "start": "Ana López\nHola !",
-              "cursor": [
-                0,
-                0
-              ],
-              "target": "Ana López\nHola Ana!",
-              "par": 7,
-              "solution": "veyjf!P"
-            },
-            {
-              "kind": "vim",
-              "prompt": "La reunión cambió: deja `La reunión es el martes.` usando una selección.",
-              "explain": "[[v]][[t]][[.]] selecciona hasta antes del punto y [[c]] la cambia. En modo normal, [[c]][[t]][[.]] lo haría con una tecla menos: el visual te deja ver antes de actuar.",
-              "start": "La reunión es el lunes a las 10.",
-              "cursor": [
-                0,
-                17
-              ],
-              "target": "La reunión es el martes.",
-              "par": 11,
-              "solution": "vt.cmartes<Esc>"
-            },
-            {
-              "kind": "vim",
               "prompt": "Borra `veloz` junto con el espacio que lo precede. Selecciona la palabra, cambia de extremo y estira la selección.",
               "explain": "[[v]][[i]][[w]] selecciona la palabra, [[o]] pasa el cursor al comienzo de la selección y [[h]] la estira un carácter hacia atrás, hasta el espacio. [[d]][[a]][[w]] haría lo mismo en modo normal.",
+              "hint": "En visual, una tecla lleva el cursor al otro extremo de la selección.",
               "start": "un zorro veloz",
               "cursor": [
                 0,
@@ -3071,6 +3217,34 @@
               "target": "un zorro",
               "par": 6,
               "solution": "viwohd"
+            },
+            {
+              "kind": "vim",
+              "prompt": "La reunión cambió: deja `La reunión es el martes.` usando una selección.",
+              "explain": "[[4]][[w]] llega a `lunes`. [[v]][[t]][[.]] selecciona hasta antes del punto y [[c]] la cambia. En modo normal, [[c]][[t]][[.]] lo haría con una tecla menos: el visual te deja ver antes de actuar.",
+              "hint": "Llega a `lunes` y selecciona hasta antes del punto.",
+              "start": "La reunión es el lunes a las 10.",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "La reunión es el martes.",
+              "par": 13,
+              "solution": "4wvt.cmartes<Esc>"
+            },
+            {
+              "kind": "vim",
+              "prompt": "Copia el nombre `Ana` y pégalo antes del `!` del saludo.",
+              "explain": "[[v]][[e]] selecciona `Ana` y [[y]] la copia. Después [[j]], [[f]][[!]] y [[P]] para pegar antes del signo.",
+              "hint": "Selecciona la palabra, cópiala y pégala antes del signo.",
+              "start": "Ana López\nHola !",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "Ana López\nHola Ana!",
+              "par": 7,
+              "solution": "veyjf!P"
             },
             {
               "kind": "choice",
@@ -3082,21 +3256,26 @@
                 "Sale del modo visual",
                 "Selecciona la palabra entera"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "En modo normal sí, pero en visual [[o]] cambia de extremo la selección.",
+                "2": "Para salir del modo visual está [[Esc]].",
+                "3": "La palabra entera se selecciona con [[i]][[w]]."
+              }
             },
             {
               "kind": "vim",
               "prompt": "Reemplaza `(c + d)` por una copia de `(a + b)`.",
-              "explain": "[[v]][[%]] selecciona el primer grupo de paréntesis a paréntesis y [[y]] lo copia. [[f]][[(]] va al segundo grupo, [[v]][[%]] lo selecciona y [[p]] lo reemplaza por lo copiado.",
+              "explain": "[[f]][[(]] llega al primer grupo y [[v]][[%]] lo selecciona de paréntesis a paréntesis; [[y]] lo copia y deja el cursor al comienzo. [[f]][[(]] va al segundo grupo, [[v]][[%]] lo selecciona y [[p]] lo reemplaza por lo copiado.",
               "hint": "En visual, p reemplaza la selección.",
               "start": "resultado = (a + b) * (c + d)",
               "cursor": [
                 0,
-                12
+                0
               ],
               "target": "resultado = (a + b) * (a + b)",
-              "par": 8,
-              "solution": "v%yf(v%p"
+              "par": 10,
+              "solution": "f(v%yf(v%p"
             }
           ]
         },
@@ -3134,15 +3313,15 @@
             {
               "kind": "vim",
               "prompt": "Las líneas tienen sangría de más. Quítales un nivel.",
-              "explain": "[[<]] quita un nivel de sangría (cuatro espacios) a cada línea seleccionada.",
+              "explain": "[[j]] baja a la primera línea con sangría, [[V]][[j]] selecciona las dos y [[<]] les quita un nivel (cuatro espacios) a cada una.",
               "start": "if True:\n        x = 1\n        y = 2",
               "cursor": [
-                1,
-                8
+                0,
+                0
               ],
               "target": "if True:\n    x = 1\n    y = 2",
-              "par": 3,
-              "solution": "Vj<"
+              "par": 4,
+              "solution": "jVj<"
             },
             {
               "kind": "vim",
@@ -3174,6 +3353,7 @@
               "kind": "vim",
               "prompt": "Reemplaza las dos líneas de comentario por una sola: `# nuevo`.",
               "explain": "Con líneas seleccionadas, [[c]] las borra todas y te deja escribiendo en una sola línea.",
+              "hint": "Selecciona las dos líneas enteras y cámbialas de una vez.",
               "start": "# viejo\n# comentario\ncodigo()",
               "cursor": [
                 0,
@@ -3193,7 +3373,12 @@
                 "Copia las líneas",
                 "Le agrega sangría solo a la primera"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "[[>]] mueve el texto hacia la derecha, no hacia abajo: le agrega sangría.",
+                "2": "Copiar es [[y]].",
+                "3": "[[>]] trabaja sobre toda la selección, no solo sobre la primera línea."
+              }
             }
           ]
         },
@@ -3270,15 +3455,15 @@
             {
               "kind": "vim",
               "prompt": "Sangra el cuerpo de la función seleccionándolo con un objeto de texto.",
-              "explain": "[[v]][[i]][[{]] selecciona las líneas de adentro de las llaves (el visual pasa a ser por líneas) y [[>]] las sangra. En modo normal, [[>]][[i]][[{]] también funciona.",
+              "explain": "[[j]] entra al bloque. [[v]][[i]][[{]] selecciona las líneas de adentro de las llaves (el visual pasa a ser por líneas) y [[>]] las sangra. En modo normal, [[>]][[i]][[{]] también funciona.",
               "start": "fn main() {\nlet a = 1;\nlet b = 2;\n}",
               "cursor": [
-                1,
+                0,
                 0
               ],
               "target": "fn main() {\n    let a = 1;\n    let b = 2;\n}",
-              "par": 4,
-              "solution": "vi{>"
+              "par": 5,
+              "solution": "jvi{>"
             },
             {
               "kind": "choice",
@@ -3290,7 +3475,12 @@
                 "Selecciona la palabra",
                 "Busca la palabra hacia atrás"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es [[g]][[u]][[i]][[w]]: la [[U]] mayúscula es la de las mayúsculas.",
+                "2": "[[g]][[U]] es un operador, como [[d]]: actúa sobre la palabra, no la selecciona.",
+                "3": "Buscar la palabra hacia atrás es [[#]]."
+              }
             }
           ]
         },
@@ -3303,20 +3493,22 @@
             {
               "kind": "vim",
               "prompt": "Corrige la sangría: el `if` va un nivel adentro del `for` y el `print`, dos.",
-              "explain": "[[V]][[j]][[>]] sangra las dos líneas una vez. Después [[j]] baja al `print` y [[>]][[>]] le agrega el segundo nivel.",
+              "explain": "[[j]] baja al `if`, y [[V]][[j]][[>]] sangra las dos líneas una vez y deja el cursor en el `if`. Después [[j]] baja al `print` y [[>]][[>]] le agrega el segundo nivel.",
+              "hint": "Primero un nivel de sangría para las dos líneas; después, otro solo para la última.",
               "start": "for x in datos:\nif x > 0:\nprint(x)",
               "cursor": [
-                1,
+                0,
                 0
               ],
               "target": "for x in datos:\n    if x > 0:\n        print(x)",
-              "par": 6,
-              "solution": "Vj>j>>"
+              "par": 7,
+              "solution": "jVj>j>>"
             },
             {
               "kind": "vim",
               "prompt": "Cambia `borrador` por `final` seleccionando lo que hay entre las comillas.",
               "explain": "[[v]][[i]][[']] selecciona lo de adentro de las comillas y [[c]] lo cambia. Es [[c]][[i]][[']] con una tecla más, pero viendo la selección.",
+              "hint": "Selecciona lo de adentro de las comillas simples y cámbialo.",
               "start": "titulo = 'borrador'",
               "cursor": [
                 0,
@@ -3328,16 +3520,16 @@
             },
             {
               "kind": "vim",
-              "prompt": "Pon `resultado final` en mayúsculas. El cursor está en `final`.",
-              "explain": "[[v]][[i]][[w]] toma `final`, [[o]] lleva el cursor al comienzo de la selección y [[b]] la estira hasta `resultado`. [[U]] y listo.",
+              "prompt": "Pon `resultado final` en mayúsculas.",
+              "explain": "[[w]] llega a `resultado`, [[v]] empieza la selección y [[e]][[e]] la estira hasta el final de `final`. [[U]] la pasa a mayúsculas. Si hubieras empezado en `final`, [[v]][[i]][[w]][[o]][[b]] habría estirado la selección hacia atrás.",
               "start": "El resultado final es 42.",
               "cursor": [
                 0,
-                13
+                0
               ],
               "target": "El RESULTADO FINAL es 42.",
-              "par": 6,
-              "solution": "viwobU"
+              "par": 5,
+              "solution": "wveeU"
             },
             {
               "kind": "vim",
@@ -3368,15 +3560,16 @@
             {
               "kind": "vim",
               "prompt": "Copia los argumentos de `max` dentro de los paréntesis de `min`.",
-              "explain": "[[v]][[i]][[(]][[y]] copia `a, b` y deja el cursor al comienzo de lo copiado. Al bajar con [[j]], la línea es más corta y el cursor cae sobre el `)`: [[P]] pega antes.",
+              "explain": "[[f]][[(]] te pone sobre el paréntesis y [[v]][[i]][[(]][[y]] copia `a, b`, con el cursor al comienzo de lo copiado. Al bajar con [[j]], la línea es más corta y el cursor cae sobre el `)`: [[P]] pega antes.",
+              "hint": "Entra a los paréntesis antes de seleccionar lo de adentro.",
               "start": "max(a, b)\nmin()",
               "cursor": [
                 0,
-                4
+                0
               ],
               "target": "max(a, b)\nmin(a, b)",
-              "par": 6,
-              "solution": "vi(yjP"
+              "par": 8,
+              "solution": "f(vi(yjP"
             },
             {
               "kind": "choice",
@@ -3388,7 +3581,12 @@
                 "~",
                 "x"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "[[U]], en mayúscula, pasa a mayúsculas: lo contrario de lo que quieres.",
+                "2": "[[~]] invierte: lo que ya está en minúsculas quedaría en mayúsculas.",
+                "3": "[[x]] borra las líneas seleccionadas."
+              }
             },
             {
               "kind": "input",
@@ -3403,15 +3601,16 @@
             {
               "kind": "vim",
               "prompt": "Haz que `valor` también valga `100`: copia el número de abajo y reemplaza el `0` con él.",
-              "explain": "[[y]][[i]][[w]] copia `100`. [[k]] sube y el cursor cae sobre el `0`, porque la línea es más corta. [[v]] selecciona ese carácter y [[p]] lo reemplaza por lo copiado.",
+              "explain": "[[j]][[$]] te deja sobre el `100` y [[y]][[i]][[w]] lo copia, con el cursor al comienzo del número. [[k]] sube y el cursor cae sobre el `0`, porque la línea es más corta. [[v]] selecciona ese carácter y [[p]] lo reemplaza por lo copiado.",
+              "hint": "Copia el número de abajo como palabra; después, reemplaza el `0` con una selección de un carácter.",
               "start": "valor = 0\nlimite = 100",
               "cursor": [
-                1,
-                9
+                0,
+                0
               ],
               "target": "valor = 100\nlimite = 100",
-              "par": 7,
-              "solution": "yiwkvp"
+              "par": 8,
+              "solution": "j$yiwkvp"
             }
           ]
         }
@@ -3431,6 +3630,7 @@
               "kind": "vim",
               "prompt": "Copia `importante`, borra `basura` sin perder lo copiado y pega la copia en su lugar.",
               "explain": "[[\"]][[_]][[d]][[d]] borra en el agujero negro, así el registro sin nombre sigue teniendo `importante` y [[P]] lo pega arriba de `hueco`.",
+              "hint": "Hay un registro donde lo que borras desaparece sin pisar lo copiado.",
               "start": "importante\nbasura\nhueco",
               "cursor": [
                 0,
@@ -3444,6 +3644,7 @@
               "kind": "vim",
               "prompt": "Copia la primera línea, borra el comentario de forma normal y pega la copia en su lugar.",
               "explain": "Después de [[d]][[d]], el registro sin nombre tiene el comentario. Pero [[\"]][[0]] guarda lo último que copiaste: [[\"]][[0]][[P]] pega `const API = 1;`.",
+              "hint": "Un registro guarda siempre lo último que copiaste, aunque después borres.",
               "start": "const API = 1;\n// línea vieja\nfin",
               "cursor": [
                 0,
@@ -3471,6 +3672,7 @@
               "kind": "vim",
               "prompt": "Marca la posición, ve a agregar ` * 2` al final del `return` y vuelve exactamente a donde estabas.",
               "explain": "[[m]][[a]] guarda la posición, [[G]][[A]] edita la última línea y [[`]][[a]] te trae de vuelta a la línea y la columna exactas.",
+              "hint": "Deja una marca antes de irte y vuelve a ella con el acento grave.",
               "start": "def main():\n    x = 1\n    return x",
               "cursor": [
                 1,
@@ -3494,7 +3696,12 @@
                 "Son iguales",
                 "' borra la marca"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Las dos van a la línea de la marca; la diferencia es la columna: [[`]] respeta la de la marca y [[']] va al comienzo.",
+                "2": "No son iguales: [[`]] respeta la columna de la marca y [[']] no.",
+                "3": "[[']] no borra nada: es un salto, como [[`]], pero al comienzo de la línea."
+              }
             },
             {
               "kind": "input",
@@ -3517,6 +3724,7 @@
               "kind": "vim",
               "prompt": "Convierte cada color en un texto entre comillas seguido de coma, con una macro.",
               "explain": "La macro abre la comilla con [[I]], la cierra con la coma usando [[A]] y baja con [[j]]. Grabarla ya arregla la primera línea; [[3]][[@]][[a]] hace las otras tres.",
+              "hint": "Graba el arreglo de una línea, terminando con el cursor en la siguiente, y repítelo.",
               "start": "rojo\nverde\nazul\nnegro",
               "cursor": [
                 0,
@@ -3530,6 +3738,7 @@
               "kind": "vim",
               "prompt": "Haz una lista del `paso 1` al `paso 5`.",
               "explain": "La macro duplica la línea y suma 1 a la copia con [[C-a]]. Cada vuelta parte de la línea nueva, así que [[3]][[@]][[a]] sigue la cuenta sola.",
+              "hint": "La macro duplica la línea y le suma 1 a la copia.",
               "start": "paso 1",
               "cursor": [
                 0,
@@ -3589,7 +3798,12 @@
                 "q5",
                 "5qq"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El conteo va antes del comando, como en [[5]][[j]]: después, el 5 quedaría esperando otra orden.",
+                "2": "[[q]] graba, no reproduce. Para ejecutar una macro se usa [[@]].",
+                "3": "[[q]][[q]] empezaría a grabar de nuevo en el registro `q`, y la macro se perdería."
+              }
             },
             {
               "kind": "vim",
@@ -3609,13 +3823,14 @@
         },
         {
           "id": "linea-de-comandos",
-          "title": ":s, :g y :normal",
-          "lesson": "### Sustituir\n\n`:s/viejo/nuevo/` cambia la primera aparición de `viejo` en la línea actual. Las variantes:\n\n- `:s/viejo/nuevo/g` cambia todas las de la línea (g de *global*).\n- `:%s/viejo/nuevo/g` lo hace en todo el archivo: `%` es el rango «todas las líneas».\n- `:2,4s/viejo/nuevo/g` solo de la línea 2 a la 4. Con una selección de [[V]], [[:]] escribe el rango `:'<,'>` por ti.\n\nEl patrón es una expresión regular: `^` es el comienzo de la línea, `\\<` y `\\>` los bordes de una palabra, y `\\(` `\\)` capturan un trozo que en el reemplazo se usa como `\\1`.\n\n### Filtrar líneas\n\n`:g/patrón/d` borra las líneas que tienen el patrón y `:v/patrón/d` las que **no** lo tienen.\n\n### Teclas en cada línea\n\n`:normal` ejecuta teclas de modo normal en cada línea del rango: `:%normal A;` agrega un `;` al final de todas. Se puede abreviar `:norm`, y se combina con `:g`: `:g/let/norm A;` solo toca las líneas con `let`.\n\n> Si el patrón no aparece, Vim te avisa y no cambia nada. Y el comando entero se deshace con un solo [[u]].",
+          "title": "Sustituir con :s",
+          "lesson": "### Sustituir\n\n`:s/viejo/nuevo/` cambia la **primera** aparición de `viejo` en la línea del cursor. Al final van las banderas: con `g` (de *global*) cambia todas las de la línea.\n\n### Rangos\n\nDelante de la `s` va un rango, que dice en qué líneas trabajar:\n\n- `%` es todo el archivo.\n- `2,4` va de la línea 2 a la 4.\n- Con líneas seleccionadas con [[V]], [[:]] escribe solo el rango `'<,'>`: la selección.\n\n```\n:s/a/b/       la primera a de la línea\n:s/a/b/g      todas las a de la línea\n:%s/a/b/g     todas las a del archivo\n:2,4s/a/b/g   todas las a de las líneas 2 a 4\n```\n\n### Anclas\n\nEl patrón es una expresión regular: `^` es el comienzo de la línea y `$`, el final. No son caracteres, son lugares: `:%s/^/# /` comenta todas las líneas.\n\n> Si el patrón no aparece, Vim te avisa y no cambia nada. Y la sustitución entera se deshace con un solo [[u]].",
           "exercises": [
             {
               "kind": "vim",
               "prompt": "Cambia los dos `mundo` de la línea por `Vim`.",
               "explain": "Sin la `g` solo cambiaría el primero. Con ella, todas las apariciones de la línea.",
+              "hint": "Sin una bandera al final, `:s` cambia solo la primera aparición de la línea.",
               "start": "Hola mundo, mundo cruel",
               "cursor": [
                 0,
@@ -3626,9 +3841,27 @@
               "solution": ":s/mundo/Vim/g<CR>"
             },
             {
+              "kind": "choice",
+              "prompt": "En la línea `casa blanca`, ¿qué deja `:s/a/o/`?",
+              "explain": "Sin banderas, `:s` cambia solo la primera aparición del patrón en la línea: la primera `a` de `casa`. Para cambiarlas todas hace falta la `g`: `:s/a/o/g`.",
+              "options": [
+                "cosa blanca",
+                "coso blonco",
+                "casa blanco",
+                "Nada: falta la g"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso haría `:s/a/o/g`. Sin la `g`, solo cambia la primera `a` de la línea.",
+                "2": "`:s` busca de izquierda a derecha: cambia la primera aparición, no la última.",
+                "3": "La `g` es opcional: sin ella `:s` cambia igual, pero solo la primera aparición de la línea."
+              }
+            },
+            {
               "kind": "vim",
               "prompt": "Cambia `let` por `const` en todo el archivo.",
               "explain": "`%` aplica la sustitución a todas las líneas. Como hay un solo `let` por línea, no hace falta la `g`.",
+              "hint": "Hay un rango de un solo carácter que significa «todas las líneas».",
               "start": "let x = 1;\nlet y = x + 1;\nconsole.log(x, y);",
               "cursor": [
                 0,
@@ -3642,6 +3875,7 @@
               "kind": "vim",
               "prompt": "Cambia el `0` por `1` solo en las líneas 2 y 3.",
               "explain": "Un rango `N,M` delante de `s` limita la sustitución a esas líneas.",
+              "hint": "Escribe la línea de comienzo y la de fin, separadas por una coma, antes de la `s`.",
               "start": "a = 0\nb = 0\nc = 0\nd = 0",
               "cursor": [
                 0,
@@ -3653,21 +3887,113 @@
             },
             {
               "kind": "vim",
-              "prompt": "Borra todas las líneas de comentario.",
-              "explain": "`:g/^#/d` borra cada línea que empieza con `#`. El `^` evita borrar líneas que solo tienen un `#` en el medio.",
-              "start": "import os\n# comentario\nprint(os.getcwd())\n# otro comentario\nprint('fin')",
+              "prompt": "Cambia la coma por punto y coma solo en las dos primeras líneas, seleccionándolas.",
+              "explain": "Con las líneas seleccionadas, [[:]] escribe `:'<,'>` solo: el rango es la selección.",
+              "hint": "Selecciona las líneas con [[V]] y pulsa [[:]]: el rango se escribe solo.",
+              "start": "a,b\nc,d\ne,f",
               "cursor": [
                 0,
                 0
               ],
-              "target": "import os\nprint(os.getcwd())\nprint('fin')",
+              "target": "a;b\nc;d\ne,f",
+              "par": 10,
+              "solution": "Vj:s/,/;/<CR>"
+            },
+            {
+              "kind": "vim",
+              "prompt": "Agrega `;` al final de todas las líneas con una sola sustitución.",
+              "explain": "`$` es el final de la línea: no es un carácter, es un lugar, y `:%s/$/;/` pone un `;` ahí en cada línea. Con `^` harías lo mismo al comienzo: `:%s/^/# /` comenta un archivo entero.",
+              "hint": "No hace falta buscar texto: hay un patrón que significa «el final de la línea».",
+              "start": "let a = 1\nlet b = 2\nlet c = 3",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "let a = 1;\nlet b = 2;\nlet c = 3;",
+              "par": 9,
+              "solution": ":%s/$/;/<CR>"
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que cambia todas las apariciones de `foo` por `bar`, pero solo de la línea 5 a la 10.",
+              "explain": "`:5,10s/foo/bar/g`: el rango `5,10` delante de la `s` y la bandera `g` al final, para todas las apariciones de cada línea.",
+              "answers": [
+                ":5,10s/foo/bar/g",
+                "5,10s/foo/bar/g",
+                ":5,10s/foo/bar/g<CR>",
+                ":5,10s/foo/bar/g<cr>"
+              ],
+              "placeholder": ":…",
+              "caseSensitive": true
+            }
+          ]
+        },
+        {
+          "id": "comandos-avanzados",
+          "title": "Patrones, :g y :normal",
+          "lesson": "### Patrones más finos\n\n- `\\<` y `\\>` marcan el borde de una palabra: `:%s/\\<i\\>/n/g` cambia la variable `i` sin tocar `if` ni `items`. [[*]] busca así, como palabra completa. Y si después dejas vacío el patrón de `:s`, Vim usa el último que buscaste: [[*]] y `:%s//nuevo/g` renombran sin escribir el nombre viejo.\n- `\\(` y `\\)` capturan un trozo, y en el reemplazo `\\1` lo vuelve a escribir (`\\2`, el segundo grupo). Con `.*`, «cualquier cosa», sirven para reordenar: `:%s/\\(.*\\) = \\(.*\\)/\\2 = \\1/` da vuelta una asignación.\n\n### Línea por línea\n\n- `:g/patrón/d` borra las líneas que tienen el patrón y `:v/patrón/d`, las que **no** lo tienen.\n- `:normal` (o `:norm`) ejecuta teclas de modo normal en cada línea del rango: `:%norm A;` agrega un `;` a todas. Se combina con `:g`: `:g/let/norm A;` solo toca las líneas que tienen `let`.\n\n> Cada uno de estos comandos se deshace con un solo [[u]]: prueba sin miedo.",
+          "exercises": [
+            {
+              "kind": "vim",
+              "prompt": "Renombra la variable `i` como `n` en todo el archivo, sin tocar `while` ni `items`.",
+              "explain": "`\\<i\\>` solo encuentra una `i` que sea una palabra entera: la de `while` y la de `items` no cuentan. Sin los bordes, `:%s/i/n/g` habría dejado `whnle` y `ntems`. La `g` hace falta por la última línea, que tiene dos.",
+              "hint": "Sin bordes de palabra, el patrón `i` también encuentra la i de `while` y la de `items`.",
+              "start": "i = 0\nwhile i < len(items):\n    i = i + 1",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "n = 0\nwhile n < len(items):\n    n = n + 1",
+              "par": 14,
+              "solution": ":%s/\\<i\\>/n/g<CR>"
+            },
+            {
+              "kind": "vim",
+              "prompt": "Renombra `suma` como `total` en todo el archivo, sin tocar `sumas`. El cursor está sobre `suma`: no la escribas.",
+              "explain": "[[*]] busca `\\<suma\\>`, la palabra completa, y `:%s//total/g` reusa ese patrón: con el patrón vacío, `:s` toma el último que buscaste. `sumas` no cambia gracias a los bordes de palabra que puso [[*]].",
+              "hint": "[[*]] deja guardado un patrón de búsqueda que `:s` puede reusar.",
+              "start": "suma = 0\nfor x in sumas:\n    suma = suma + x\nprint(suma)",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "total = 0\nfor x in sumas:\n    total = total + x\nprint(total)",
+              "par": 14,
+              "solution": "*:%s//total/g<CR>"
+            },
+            {
+              "kind": "vim",
+              "prompt": "Da vuelta las dos asignaciones: lo que está a la derecha del `=` pasa a la izquierda.",
+              "explain": "Cada `\\(.*\\)` captura un lado: el primero, lo que está antes de ` = `; el segundo, lo que está después. En el reemplazo, `\\2 = \\1` los escribe en el orden contrario. El mismo comando sirve para dos líneas o para dos mil.",
+              "hint": "Captura cada lado con `\\(.*\\)` y escríbelos al revés con `\\2` y `\\1`.",
+              "start": "respaldo = config\nviejo = nuevo",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "config = respaldo\nnuevo = viejo",
+              "par": 29,
+              "solution": ":%s/\\(.*\\) = \\(.*\\)/\\2 = \\1/<CR>"
+            },
+            {
+              "kind": "vim",
+              "prompt": "Borra todas las líneas vacías.",
+              "explain": "`^$` solo encuentra las líneas donde el comienzo y el final están pegados: las vacías. `:g` las busca todas y `d` las borra, aunque haya varias seguidas.",
+              "hint": "Una línea vacía es una donde el comienzo y el final están pegados.",
+              "start": "uno\n\ndos\n\n\ntres",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "uno\ndos\ntres",
               "par": 8,
-              "solution": ":g/^#/d<CR>"
+              "solution": ":g/^$/d<CR>"
             },
             {
               "kind": "vim",
               "prompt": "Del registro, quédate solo con las líneas de `ERROR`.",
-              "explain": "`:v` es el `:g` invertido: borra las líneas que **no** tienen el patrón.",
+              "explain": "`:v` es el `:g` invertido: borra las líneas que **no** tienen el patrón. Para quedarte con lo que te interesa, borra todo lo demás.",
+              "hint": "Hay una versión de `:g` que actúa sobre las líneas que **no** tienen el patrón.",
               "start": "ERROR disco lleno\nINFO todo bien\nERROR sin red\nDEBUG x=1",
               "cursor": [
                 0,
@@ -3679,36 +4005,38 @@
             },
             {
               "kind": "vim",
-              "prompt": "Convierte las tres líneas en una lista con `- ` adelante.",
-              "explain": "`:%norm` ejecuta [[I]], `- ` en cada línea, como si lo teclearas en todas. El espacio del final es parte de lo que se escribe.",
-              "start": "uno\ndos\ntres",
+              "prompt": "Convierte en lista solo los tres ítems, sin tocar el título.",
+              "explain": "`:2,4norm` ejecuta [[I]] y `- ` en las líneas 2 a 4, como si lo teclearas en cada una. El espacio del final es parte de lo que se escribe. Con `%` en lugar de `2,4`, también habría tocado el título.",
+              "hint": "`:normal` acepta los mismos rangos que `:s`.",
+              "start": "Compras:\nleche\npan\nhuevos",
               "cursor": [
                 0,
                 0
               ],
-              "target": "- uno\n- dos\n- tres",
-              "par": 11,
-              "solution": ":%norm I- <CR>"
+              "target": "Compras:\n- leche\n- pan\n- huevos",
+              "par": 13,
+              "solution": ":2,4norm I- <CR>"
             },
             {
               "kind": "vim",
-              "prompt": "Cambia la coma por punto y coma solo en las dos primeras líneas, seleccionándolas.",
-              "explain": "Con las líneas seleccionadas, [[:]] escribe `:'<,'>` solo: el rango es la selección.",
-              "start": "a,b\nc,d\ne,f",
+              "prompt": "A las llamadas a `print` les falta el paréntesis que cierra. Agrégalo solo en esas líneas.",
+              "explain": "`:g/print/` elige las líneas que tienen `print` y `norm A)` agrega el paréntesis al final de cada una. Juntos son una macro instantánea sobre las líneas que cumplen un patrón.",
+              "hint": "`:g` elige las líneas y `:normal` las edita.",
+              "start": "x = 1\nprint(x\ny = 2\nprint(y",
               "cursor": [
                 0,
                 0
               ],
-              "target": "a;b\nc;d\ne,f",
-              "par": 10,
-              "solution": "Vj:s/,/;/<CR>"
+              "target": "x = 1\nprint(x)\ny = 2\nprint(y)",
+              "par": 17,
+              "solution": ":g/print/norm A)<CR>"
             }
           ]
         },
         {
           "id": "jefe-final",
           "title": "Jefe final: maestro de Vim",
-          "lesson": "### El último jefe\n\nLlegaste al final del camino. Repasa tus superpoderes:\n\n- Registros: [[\"]][[a]] para nombrar, [[\"]][[A]] para agregar, [[\"]][[0]] para lo último copiado y [[\"]][[_]] para borrar sin pisar nada.\n- Marcas: [[m]][[a]] para marcar; [[`]][[a]] y [[']][[a]] para volver.\n- Macros: [[q]][[a]]…[[q]] para grabar; [[@]][[a]] y [[@]][[@]] para repetir, con conteo. Y [[C-a]] y [[C-x]] para los números.\n- Línea de comandos: `:s`, `:g`, `:v` y `:normal`, con rangos.\n\nUn último truco para el camino: si dejas vacío el patrón de `:s`, Vim usa el último que buscaste. Con el cursor sobre una palabra, [[*]] y después `:%s//nuevo/g` la renombran en todo el archivo sin escribirla.\n\nEste jefe mezcla todo, desde los movimientos hasta las macros. El par es exigente, pero ya tienes las herramientas.\n\n> Cuando una tarea se repite más de tres veces, piensa en [[.]], en una macro o en `:normal`. Para eso existen.",
+          "lesson": "### El último jefe\n\nLlegaste al final del camino. Repasa tus superpoderes:\n\n- Registros: [[\"]][[a]] para nombrar, [[\"]][[A]] para agregar, [[\"]][[0]] para lo último copiado y [[\"]][[_]] para borrar sin pisar nada.\n- Marcas: [[m]][[a]] para marcar; [[`]][[a]] y [[']][[a]] para volver.\n- Macros: [[q]][[a]]…[[q]] para grabar; [[@]][[a]] y [[@]][[@]] para repetir, con conteo. Y [[C-a]] y [[C-x]] para los números.\n- Línea de comandos: `:s` con rangos y banderas, `\\(` `\\)` para reordenar, `\\<` `\\>` para palabras enteras, el patrón vacío después de [[*]], y `:g`, `:v` y `:normal` para trabajar línea por línea.\n\nEste jefe mezcla todo, desde los movimientos hasta las macros. Cada reto empieza como cuando abres el archivo, con el cursor al comienzo: llegar también es parte del trabajo. El par es exigente, pero ya tienes las herramientas.\n\n> Cuando una tarea se repite más de tres veces, piensa en [[.]], en una macro o en `:normal`. Para eso existen.",
           "boss": true,
           "exercises": [
             {
@@ -3729,6 +4057,7 @@
               "kind": "vim",
               "prompt": "Genera los ids `110`, `120` y `130`, cada uno en su línea, con una macro.",
               "explain": "La macro duplica la línea y suma 10 con [[1]][[0]][[C-a]]. Grabarla crea el `110`; [[2]][[@]][[a]], los otros dos.",
+              "hint": "Graba una macro que duplique la línea y le sume 10 a la copia.",
               "start": "id: 100",
               "cursor": [
                 0,
@@ -3742,6 +4071,7 @@
               "kind": "vim",
               "prompt": "Agrega `;` al final de las líneas con `let`, y solo de esas.",
               "explain": "`:g` elige las líneas y `norm A;` las edita. Juntos son una macro instantánea sobre las líneas que cumplen un patrón.",
+              "hint": "Combina `:g`, que elige las líneas, con `:normal`, que las edita.",
               "start": "fn a()\nlet x = 1\nfn b()\nlet y = 2",
               "cursor": [
                 0,
@@ -3755,6 +4085,7 @@
               "kind": "vim",
               "prompt": "Copia la firma, borra `borrador` y pega la firma al final.",
               "explain": "Después de [[d]][[d]], el registro sin nombre tiene `borrador`, pero [[\"]][[0]] conserva la firma. Y como el cursor quedó en la última línea, [[p]] ya pega al final.",
+              "hint": "Lo último que copiaste sobrevive en su propio registro, aunque borres algo.",
               "start": "firma: Ana\nborrador\ntexto",
               "cursor": [
                 0,
@@ -3767,15 +4098,16 @@
             {
               "kind": "vim",
               "prompt": "Marca la primera línea del bloque, baja hasta la última y copia el bloque al final del archivo usando la marca.",
-              "explain": "[[m]][[a]] marca el comienzo, [[j]][[j]] baja al final del bloque y [[y]][[']][[a]] copia desde la marca hasta aquí. [[G]][[p]] lo pega al final. Con bloques largos, marcar es más fácil que contar.",
+              "explain": "[[j]] baja a la primera línea del bloque y [[m]][[a]] la marca. [[j]][[j]] baja al final del bloque y [[y]][[']][[a]] copia desde la marca hasta aquí. [[G]][[p]] lo pega al final. Con bloques largos, marcar es más fácil que contar.",
+              "hint": "Una marca también sirve de sustantivo para copiar.",
               "start": "# inicio\nlínea 1\nlínea 2\nlínea 3\n# fin",
               "cursor": [
-                1,
+                0,
                 0
               ],
               "target": "# inicio\nlínea 1\nlínea 2\nlínea 3\n# fin\nlínea 1\nlínea 2\nlínea 3",
-              "par": 9,
-              "solution": "majjy'aGp"
+              "par": 10,
+              "solution": "jmajjy'aGp"
             },
             {
               "kind": "vim",
@@ -3795,6 +4127,7 @@
               "kind": "vim",
               "prompt": "Sube 5 a cada precio con una macro.",
               "explain": "La macro suma 5 y baja dos líneas, hasta el próximo precio. [[2]][[@]][[a]] la repite en los otros dos.",
+              "hint": "La macro suma y baja hasta el próximo precio.",
               "start": "precio: 10\nnombre: x\nprecio: 20\nnombre: y\nprecio: 30",
               "cursor": [
                 0,
@@ -3814,7 +4147,12 @@
                 "Borra todo el archivo",
                 "Borra los signos $"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "`^$` no es «la última línea»: `^` es el comienzo de una línea y `$`, su final.",
+                "2": "`:g` solo borra las líneas donde aparece el patrón, y `^$` solo aparece en las vacías.",
+                "3": "En un patrón, `$` es el final de la línea, no el signo. Para buscar el signo habría que escribir `\\$`."
+              }
             },
             {
               "kind": "input",
@@ -3832,16 +4170,16 @@
             {
               "kind": "vim",
               "prompt": "El gran final: renombra `nombre` como `persona` en todo el archivo y agrega `;` al final de las dos líneas de `console.log`.",
-              "explain": "[[*]] y `:%s//persona/g` renombran sin escribir el nombre viejo. Después, `:2,3norm A;` agrega el punto y coma en las dos líneas de una vez. Dos comandos para una refactorización: ya editas como alguien que domina Vim.",
-              "hint": "Primero busca la palabra con *; después, un :normal con rango para los punto y coma.",
+              "explain": "[[3]][[w]] llega a `nombre` (el `(` también es una palabra), [[*]] lo busca y `:%s//persona/g` reusa ese patrón para renombrarlo sin escribirlo. Después, `:2,3norm A;` agrega el punto y coma en las dos líneas de una vez. Dos comandos para una refactorización: ya editas como alguien que domina Vim.",
+              "hint": "Llega a `nombre` y búscalo con [[*]]; después, un `:normal` con rango para los punto y coma.",
               "start": "function saludar(nombre) {\n    console.log('Hola ' + nombre)\n    console.log('Chao ' + nombre)\n}",
               "cursor": [
                 0,
-                17
+                0
               ],
               "target": "function saludar(persona) {\n    console.log('Hola ' + persona);\n    console.log('Chao ' + persona);\n}",
-              "par": 28,
-              "solution": "*:%s//persona/g<CR>:2,3norm A;<CR>"
+              "par": 30,
+              "solution": "3w*:%s//persona/g<CR>:2,3norm A;<CR>"
             }
           ]
         }
