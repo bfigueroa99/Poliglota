@@ -1,0 +1,339 @@
+/* La carrera contra el fantasma. Solo los tokens de styles.css (:root), así sigue a los dos temas. Tu cursor y el del
+   fantasma se distinguen por la forma (subrayado lleno o recuadro punteado) y por su etiqueta, no solo por el
+   color. */
+
+.fg {
+  /* El fantasma usa el cian de los tipos del código: contrasta con el violeta del cursor propio, el verde de lo
+     escrito y el rojo de los errores, en los dos temas. */
+  --ghost: var(--tok-type);
+  --ghost-soft: color-mix(in srgb, var(--tok-type) 16%, transparent);
+}
+
+.fg-rival {
+  margin: 0 0 10px;
+  color: var(--muted);
+}
+
+.fg-rival strong {
+  color: var(--text);
+}
+
+.fg-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  align-items: baseline;
+  margin-bottom: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fg-stats strong {
+  font-size: var(--text-xl);
+}
+
+.fg-stats .ok strong {
+  color: var(--good-text);
+}
+
+.fg-stats .low strong {
+  color: var(--bad-text);
+}
+
+/* ── Los carriles: quién va adelante, de un vistazo ─────────────────────────── */
+
+.fg-lanes {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.fg-lane {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.fg-lane-you .fg-lane-name {
+  color: var(--accent-text);
+}
+
+.fg-lane-ghost .fg-lane-name {
+  color: var(--ghost);
+}
+
+.fg-lane-bar {
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.fg-lane-bar span {
+  display: block;
+  height: 100%;
+  /* Un recorte en vez de un ancho: se mueve veinte veces por segundo sin recalcular el diseño de la página. */
+  transition: clip-path var(--dur-fast) linear;
+}
+
+.fg-lane-you .fg-lane-bar span {
+  background: var(--accent);
+}
+
+/* El carril del fantasma va a rayas, como su cursor punteado. */
+.fg-lane-ghost .fg-lane-bar span {
+  background: repeating-linear-gradient(90deg, var(--ghost) 0 8px, transparent 8px 12px);
+}
+
+.fg-lead {
+  margin: 0 0 10px;
+  min-height: 1.5em;
+  font-weight: 700;
+}
+
+.fg-lead.is-player {
+  color: var(--good-text);
+}
+
+.fg-lead.is-ghost {
+  color: var(--ghost);
+}
+
+.fg-lead.is-tie,
+.fg-lead.is-waiting {
+  color: var(--muted);
+}
+
+/* ── El texto ───────────────────────────────────────────────────────────────── */
+
+.fg-track {
+  position: relative;
+  padding: 10px 20px;
+  border-radius: var(--radius-lg);
+  border: 2px solid var(--border);
+  background: var(--code-bg);
+  cursor: text;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+
+.fg.is-focused .fg-track {
+  border-color: var(--accent);
+}
+
+.fg-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  resize: none;
+  border: 0;
+  /* Menos de 16 px, y el iPhone acerca la página al tocar el campo. */
+  font-size: 16px;
+  color: transparent;
+  background: transparent;
+  caret-color: transparent;
+  z-index: 2;
+  cursor: text;
+}
+
+/* Renglones altos: arriba de cada uno cabe la etiqueta del fantasma y abajo la tuya. */
+.fg-text {
+  font: 1.3rem/3 var(--mono);
+  overflow-wrap: anywhere;
+  text-wrap-style: auto;
+}
+
+.fg-ch {
+  position: relative;
+  white-space: pre;
+  border-radius: var(--radius-xs);
+}
+
+/* El renglón se corta en los espacios, entre palabras; el espacio queda al final, visible para quien lo tipea. */
+.fg-ch.sp {
+  white-space: pre-wrap;
+}
+
+.fg-ch.done {
+  color: var(--good-text);
+}
+
+.fg-ch.todo {
+  color: var(--text);
+}
+
+/* Lo que el fantasma ya escribió y tú todavía no: su estela. */
+.fg-ch.trail {
+  background: var(--ghost-soft);
+}
+
+.fg-ch.nl,
+.fg-ch.finish {
+  color: var(--muted);
+  font-size: 0.8em;
+}
+
+.fg-ch.finish {
+  margin-left: 0.2em;
+}
+
+/* Tu cursor: la letra que sigue, rellena y subrayada. */
+.fg-ch.you {
+  background: var(--accent-soft);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+.fg-ch.you.err {
+  background: var(--bad-soft);
+  box-shadow: inset 0 -3px 0 var(--bad);
+  color: var(--bad-text);
+  text-decoration: underline wavy var(--bad);
+  animation: fg-shake var(--dur-base) var(--ease-out);
+}
+
+/* El cursor del fantasma: un recuadro punteado que entra deslizándose desde la letra anterior. */
+.fg-ch.ghost::after {
+  content: '';
+  position: absolute;
+  inset: -4px -2px;
+  border: 2px dashed var(--ghost);
+  border-radius: var(--radius-xs);
+  pointer-events: none;
+  animation: fg-ghost-step var(--dur-base) var(--ease-out);
+}
+
+/* Las etiquetas salen del borde izquierdo del carácter; `--fg-shift` las empuja hacia adentro al final del renglón
+   (lo calcula el componente). */
+.fg-tag {
+  position: absolute;
+  left: -2px;
+  translate: var(--fg-shift, 0px) 0;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  font: 700 0.5em/1.25 var(--font);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.fg-tag-ghost {
+  bottom: calc(100% + 5px);
+  border: 1px dashed var(--ghost);
+  background: var(--surface);
+  color: var(--ghost);
+  animation: fg-ghost-step var(--dur-base) var(--ease-out);
+}
+
+.fg-tag-you {
+  top: calc(100% + 5px);
+  border: 1px solid var(--accent-fill);
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+}
+
+.fg-hint {
+  position: absolute;
+  right: 12px;
+  bottom: 6px;
+  font: var(--text-xs) var(--font);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+@keyframes fg-ghost-step {
+  from {
+    opacity: 0.3;
+    transform: translateX(-0.6em);
+  }
+}
+
+@keyframes fg-shake {
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
+
+/* ── El resultado ───────────────────────────────────────────────────────────── */
+
+.fg-result {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 20px 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+}
+
+.fg-result h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+  text-wrap: balance;
+}
+
+.fg-result h2.won {
+  color: var(--good-text);
+}
+
+.fg-result p {
+  margin: 0;
+}
+
+.fg-result-numbers {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fg-result-next {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.fg .keyboard {
+  margin-top: 16px;
+}
+
+@media (max-width: 560px) {
+  .fg-text {
+    font-size: 1.1rem;
+  }
+
+  .fg-track {
+    padding: 8px 14px;
+  }
+
+  .fg-lane {
+    grid-template-columns: 4.5rem 1fr;
+  }
+}
+
+/* En pantallas táctiles no hay teclado físico: fuera el teclado dibujado. */
+@media (pointer: coarse) {
+  .fg .keyboard {
+    display: none;
+  }
+}
+
+/* Sin movimiento: el fantasma salta de letra en letra y los carriles cambian sin deslizarse. */
+@media (prefers-reduced-motion: reduce) {
+  .fg-ch.ghost::after,
+  .fg-tag-ghost,
+  .fg-ch.you.err {
+    animation: none;
+  }
+
+  .fg-lane-bar span,
+  .fg-track {
+    transition: none;
+  }
+}
