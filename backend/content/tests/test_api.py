@@ -110,6 +110,16 @@ class TrackSummaryApiTests(TestCase):
         self.assertNotIn(b'"lesson"', response.content)
         self.assertNotIn(b'"exercises"', response.content)
 
+    def test_levels_keep_their_order_even_if_created_in_another(self):
+        # Con el Count del resumen, Django ignora el orden de Meta: el orden tiene que pedirse explícito. Los
+        # niveles se crean al revés de su campo `order`, para que el orden de inserción no lo tape.
+        for position, slug in reversed(list(enumerate(["primero", "segundo", "tercero"]))):
+            level = make_level(level_slug=slug)
+            level.order = position
+            level.save()
+        levels = self.client.get(self.url).json()["tracks"][0]["worlds"][0]["levels"]
+        self.assertEqual([level["id"] for level in levels], ["primero", "segundo", "tercero"])
+
     def test_own_etag_and_not_modified(self):
         import_fixtures()
         full = self.client.get("/api/tracks/")

@@ -19,7 +19,9 @@ def all_tracks() -> QuerySet[Track]:
 def summary_tracks() -> QuerySet[Track]:
     """Todas las pistas en orden para el resumen, en tres consultas: los ejercicios solo se cuentan, y las lecciones
     (lo que más pesa junto con los ejercicios) ni se leen."""
-    levels = Level.objects.annotate(exercise_count=Count("exercises")).defer("lesson")
+    # Con un Count, Django ya no aplica el orden de Meta (la consulta lleva GROUP BY): hay que pedirlo. Sin esto,
+    # PostgreSQL devuelve los niveles en cualquier orden (SQLite, por casualidad, en el de inserción).
+    levels = Level.objects.annotate(exercise_count=Count("exercises")).defer("lesson").order_by("order", "id")
     return Track.objects.prefetch_related("worlds", Prefetch("worlds__levels", queryset=levels))
 
 
