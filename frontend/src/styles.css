@@ -29,6 +29,12 @@
   --tok-com: #646a88;
   --tok-fn: #1d4ed8;
   --shadow: 0 1px 2px rgb(20 22 50 / 6%), 0 4px 16px rgb(20 22 50 / 6%);
+  /* Sombras según la altura: un segmento elegido apenas se despega; lo que flota (un diálogo, el pie fijo) más. */
+  --shadow-sm: 0 1px 2px rgb(20 22 50 / 8%), 0 1px 1px rgb(20 22 50 / 4%);
+  --shadow-lg: 0 2px 4px rgb(20 22 50 / 6%), 0 12px 32px rgb(20 22 50 / 12%);
+  --shadow-up: 0 -6px 24px rgb(20 22 50 / 6%);
+  /* Salida rápida y frenado suave: el movimiento responde en el acto y se asienta sin rebotar. */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --radius: 14px;
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --mono: ui-monospace, 'JetBrains Mono', 'Cascadia Code', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
@@ -64,6 +70,9 @@
     --tok-com: #8a90b8;
     --tok-fn: #93c5fd;
     --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 24px rgb(0 0 0 / 25%);
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 35%);
+    --shadow-lg: 0 2px 4px rgb(0 0 0 / 30%), 0 16px 40px rgb(0 0 0 / 45%);
+    --shadow-up: 0 -6px 24px rgb(0 0 0 / 30%);
     color-scheme: dark;
   }
 }
@@ -96,6 +105,9 @@
   --tok-com: #8a90b8;
   --tok-fn: #93c5fd;
   --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 24px rgb(0 0 0 / 25%);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 35%);
+  --shadow-lg: 0 2px 4px rgb(0 0 0 / 30%), 0 16px 40px rgb(0 0 0 / 45%);
+  --shadow-up: 0 -6px 24px rgb(0 0 0 / 30%);
   color-scheme: dark;
 }
 
@@ -107,6 +119,9 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* El suavizado va en la raíz y para los dos motores de macOS (WebKit/Blink y Firefox). */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
@@ -114,7 +129,6 @@ body {
   background: var(--bg);
   color: var(--text);
   font: 16px/1.55 var(--font);
-  -webkit-font-smoothing: antialiased;
 }
 
 a {
@@ -127,6 +141,8 @@ h3 {
   line-height: 1.2;
   margin: 0 0 0.5rem;
   letter-spacing: -0.01em;
+  /* Títulos cortos: líneas parejas en vez de una palabra sola abajo. */
+  text-wrap: balance;
 }
 
 h1 {
@@ -139,6 +155,36 @@ h2 {
 
 p {
   margin: 0 0 0.8rem;
+}
+
+/* Textos cortos y medianos (descripciones, explicaciones, ítems): sin viudas al final del párrafo. */
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+
+/* Títulos que no son encabezados (el veredicto de la corrección, el nombre de un nivel en el mapa). */
+.feedback-title,
+.node-title {
+  text-wrap: balance;
+}
+
+/* El código, el editor Vim y el texto a tipear se cortan tal como son: nunca se reacomodan. Se usa la propiedad
+   larga para no tocar el modo de corte (pre, nowrap) que cada uno ya tiene. */
+pre,
+code,
+kbd,
+.vim,
+.vim-target,
+.typing-text,
+.code-block,
+.code-line,
+.bug-line,
+.codelab-editor,
+.codelab-out,
+.option-text.is-code {
+  text-wrap-style: auto;
 }
 
 button,
@@ -192,6 +238,23 @@ select {
   padding-block: 24px 96px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
+  /* Al cambiar de pantalla el contenido aparece en vez de saltar. Solo opacidad: un transform aquí volvería
+     a la página el marco de los hijos fijos (el pie de corrección, la lección, el confeti) mientras dura. */
+  animation: fade-in 160ms ease-out;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Entrada de lo que aparece encima o en medio (diálogos, resultados, avisos): sube un poco y se aclara. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 .page.narrow {
@@ -232,11 +295,13 @@ select {
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   background: color-mix(in srgb, var(--bg) 85%, transparent);
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
 }
 
 .brand {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -244,6 +309,13 @@ select {
   font-size: 1.1rem;
   color: var(--text);
   text-decoration: none;
+}
+
+/* El logo mide 32 px: el área que se toca crece a 44 sin mover nada (cabe en el relleno de la barra). */
+.brand::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
 }
 
 .brand-mark {
@@ -263,11 +335,17 @@ select {
 }
 
 .topnav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
   padding: 6px 10px;
   border-radius: 8px;
   color: var(--muted);
   text-decoration: none;
   font-weight: 600;
+  transition-property: color, background-color;
+  transition-duration: 120ms;
+  transition-timing-function: ease-out;
 }
 
 .topnav a:hover,
@@ -280,6 +358,8 @@ select {
   margin-left: auto;
   display: flex;
   gap: 6px;
+  /* Racha y XP del día cambian: con cifras de ancho fijo el chip no tiembla. */
+  font-variant-numeric: tabular-nums;
 }
 
 .chip {
@@ -303,9 +383,18 @@ select {
 }
 
 .chip-level {
+  position: relative;
   background: var(--accent-fill);
   border-color: var(--accent-fill);
   color: var(--accent-ink);
+}
+
+/* El chip del rango es un enlace de 34x31 px en el celular: su área táctil llega a 44x44. A la izquierda solo
+   pisa el chip de XP, que no se toca. */
+.chip-level::after {
+  content: '';
+  position: absolute;
+  inset: -7px -5px;
 }
 
 .chip-done {
@@ -364,15 +453,31 @@ select {
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 80ms ease, filter 120ms ease, background 120ms ease;
+  transition-property: transform, box-shadow, background-color, border-color, filter;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
 }
 
-.btn:hover:not(:disabled) {
-  filter: brightness(1.05);
+/* El hover solo con puntero que flota: en el celular quedaría pegado después del toque. */
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    filter: brightness(1.05);
+  }
+
+  .btn:not(.primary, .success, .danger):hover:not(:disabled) {
+    background-color: var(--surface-2);
+  }
 }
 
+/* Al apretar, la respuesta es casi inmediata; al soltar vuelve con la duración normal. Va después del hover
+   para ganarle mientras se aprieta. */
 .btn:active:not(:disabled) {
-  transform: translateY(1px);
+  transition-duration: 60ms;
+  filter: brightness(0.95);
+}
+
+.btn:not(.primary, .success, .danger):active:not(:disabled) {
+  background-color: var(--surface-2);
 }
 
 .btn:disabled {
@@ -386,25 +491,29 @@ select {
   border-radius: 14px;
 }
 
+/* Los botones de color tienen un canto abajo (--ledge): al apretarlos se hunden sobre él (ver «Presión»). */
 .btn.primary {
+  --ledge: color-mix(in srgb, var(--accent-fill) 60%, black);
   background: var(--accent-fill);
   border-color: var(--accent-fill);
   color: var(--accent-ink);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent-fill) 60%, black);
+  box-shadow: 0 3px 0 var(--ledge);
 }
 
 .btn.success {
+  --ledge: color-mix(in srgb, var(--good) 60%, black);
   background: var(--good);
   border-color: var(--good);
   color: var(--good-ink);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--good) 60%, black);
+  box-shadow: 0 3px 0 var(--ledge);
 }
 
 .btn.danger {
+  --ledge: color-mix(in srgb, var(--bad) 60%, black);
   background: var(--bad);
   border-color: var(--bad);
   color: var(--bad-ink);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--bad) 60%, black);
+  box-shadow: 0 3px 0 var(--ledge);
 }
 
 .btn.ghost {
@@ -424,19 +533,37 @@ select {
   min-width: 44px;
   min-height: 44px;
   border-radius: 10px;
+  transition-property: transform, background-color, color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
 }
 
-.icon-btn:hover {
+.icon-btn:hover,
+.icon-btn:active {
   background: var(--surface-2);
+  color: var(--text);
 }
 
 .link-btn {
+  position: relative;
   border: 0;
   background: none;
   color: var(--accent);
   font-weight: 600;
   cursor: pointer;
   padding: 4px 0;
+  transition: opacity 120ms ease-out;
+}
+
+/* Un botón con aspecto de enlace mide 33 px de alto: el área táctil llega a 44 sin cambiar el diseño. */
+.link-btn::after {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
+}
+
+.link-btn:active {
+  opacity: 0.7;
 }
 
 /* ── Piezas ─────────────────────────────────────────────────────────────────── */
@@ -612,6 +739,7 @@ select {
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .pill.done {
@@ -675,6 +803,7 @@ select {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
+  font-variant-numeric: tabular-nums;
 }
 
 .stat.wide {
@@ -710,6 +839,7 @@ select {
   color: var(--accent-ink);
   font-weight: 800;
   font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .lvl-badge.big {
@@ -746,7 +876,9 @@ select {
   box-shadow: var(--shadow);
   color: var(--text);
   text-decoration: none;
-  transition: transform 120ms ease, border-color 120ms ease;
+  transition-property: transform, border-color, box-shadow;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out);
   position: relative;
   overflow: hidden;
 }
@@ -759,9 +891,16 @@ select {
   background: var(--track);
 }
 
-.track-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--track);
+/* Al pasar el puntero la tarjeta se levanta (ver «Presión»): su sombra crece con ella, si no se ve pegada. */
+@media (hover: hover) {
+  .track-card:hover {
+    border-color: var(--track);
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+.track-card-body > .muted:last-child {
+  font-variant-numeric: tabular-nums;
 }
 
 .track-card-body {
@@ -800,7 +939,15 @@ select {
   color: var(--muted);
   text-decoration: none;
   font-weight: 600;
-  margin-bottom: 16px;
+  /* 28 px de insignia: el relleno lleva el área táctil a 44 y el margen negativo deja todo donde estaba. */
+  padding-block: 8px;
+  margin-block: -8px 8px;
+  transition: color 120ms ease-out;
+}
+
+.crumbs a:hover,
+.crumbs a:active {
+  color: var(--text);
 }
 
 .track-head {
@@ -823,6 +970,7 @@ select {
   align-items: center;
   gap: 12px;
   margin-bottom: 8px;
+  font-variant-numeric: tabular-nums;
 }
 
 .world {
@@ -881,13 +1029,16 @@ select {
   text-decoration: none;
   position: relative;
   max-width: 100%;
+  transition: background-color 120ms ease-out;
 }
 
 a.path-link:hover {
   background: var(--surface);
 }
 
+/* El nodo es una moneda con canto (--ledge): al tocarla se hunde sobre él (ver «Presión»). */
 .node {
+  --ledge: var(--border);
   display: grid;
   place-items: center;
   flex: none;
@@ -896,25 +1047,29 @@ a.path-link:hover {
   border-radius: 50%;
   font-weight: 800;
   font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
   background: var(--surface-2);
   color: var(--muted);
   border: 3px solid var(--border);
-  box-shadow: 0 4px 0 var(--border);
+  box-shadow: 0 4px 0 var(--ledge);
+  transition-property: transform, box-shadow;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
 }
 
 .node.open,
 .node.current {
+  --ledge: color-mix(in srgb, var(--track) 55%, black);
   background: var(--track);
   border-color: color-mix(in srgb, var(--track) 70%, black);
   color: color-mix(in srgb, var(--track) 20%, black);
-  box-shadow: 0 4px 0 color-mix(in srgb, var(--track) 55%, black);
 }
 
 .node.done {
+  --ledge: color-mix(in srgb, var(--gold) 55%, black);
   background: var(--gold);
   border-color: color-mix(in srgb, var(--gold) 70%, black);
   color: color-mix(in srgb, var(--gold) 25%, black);
-  box-shadow: 0 4px 0 color-mix(in srgb, var(--gold) 55%, black);
 }
 
 .node.current {
@@ -976,6 +1131,16 @@ a.path-link:hover {
 
 .lesson {
   margin: 12px 0 20px;
+}
+
+/* Dentro de la tarjeta, el relleno ya separa: sin el margen del primer título ni el del último bloque, los
+   cuatro lados quedan iguales. */
+.lesson .md > :first-child {
+  margin-top: 0;
+}
+
+.lesson .md > :last-child {
+  margin-bottom: 0;
 }
 
 .md h2,
@@ -1106,11 +1271,20 @@ a.path-link:hover {
 .combo {
   font-weight: 900;
   color: var(--fire);
-  animation: star-pop 300ms ease both;
+  font-variant-numeric: tabular-nums;
+  animation: pop-in 240ms var(--ease-out) both;
+}
+
+/* Un número que aparece: crece desde un poco más chico, sin girar (el giro queda para las estrellas). */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
 }
 
 .exercise {
-  animation: slide-in 260ms ease both;
+  animation: slide-in 260ms var(--ease-out) both;
 }
 
 @keyframes slide-in {
@@ -1135,6 +1309,7 @@ a.path-link:hover {
   padding: 10px 12px;
   border-radius: 10px;
   background: var(--surface-2);
+  animation: rise-in 200ms var(--ease-out);
 }
 
 .options {
@@ -1154,10 +1329,13 @@ a.path-link:hover {
   border-bottom-width: 4px;
   background: var(--surface);
   cursor: pointer;
-  transition: border-color 100ms ease, background 100ms ease;
+  transition-property: transform, border-color, background-color;
+  transition-duration: 120ms;
+  transition-timing-function: var(--ease-out);
 }
 
-.option:hover:not(:disabled) {
+.option:hover:not(:disabled),
+.option:active:not(:disabled) {
   border-color: var(--accent);
 }
 
@@ -1197,6 +1375,11 @@ a.path-link:hover {
   white-space: pre-wrap;
 }
 
+/* Respuestas en prosa: que la última línea no quede con una palabra. La longhand respeta el pre-wrap. */
+.option-text:not(.is-code) {
+  text-wrap-style: pretty;
+}
+
 .answer-input {
   width: 100%;
   padding: 14px 16px;
@@ -1204,6 +1387,9 @@ a.path-link:hover {
   border: 2px solid var(--border);
   background: var(--surface);
   font: 1.05rem var(--mono);
+  transition-property: border-color, background-color;
+  transition-duration: 120ms;
+  transition-timing-function: ease-out;
 }
 
 .answer-input:focus {
@@ -1248,9 +1434,14 @@ a.path-link:hover {
   white-space: pre;
   overflow-x: auto;
   cursor: pointer;
+  min-height: 40px;
+  transition-property: transform, border-color, background-color;
+  transition-duration: 120ms;
+  transition-timing-function: var(--ease-out);
 }
 
-.code-line:hover:not(:disabled) {
+.code-line:hover:not(:disabled),
+.code-line:active:not(:disabled) {
   border-color: var(--accent);
 }
 
@@ -1277,6 +1468,8 @@ a.path-link:hover {
   display: flex;
   align-items: center;
   gap: 12px;
+  /* Cada línea es un botón: 40 px de alto como mínimo (44 en pantallas táctiles, más abajo). */
+  min-height: 40px;
   padding: 6px 12px;
   border: 0;
   border-left: 4px solid transparent;
@@ -1284,6 +1477,9 @@ a.path-link:hover {
   text-align: left;
   cursor: pointer;
   font: 0.92rem var(--mono);
+  transition-property: background-color, border-color;
+  transition-duration: 120ms;
+  transition-timing-function: ease-out;
 }
 
 .bug-line code {
@@ -1291,7 +1487,8 @@ a.path-link:hover {
   font: inherit;
 }
 
-.bug-line:hover:not(:disabled) {
+.bug-line:hover:not(:disabled),
+.bug-line:active:not(:disabled) {
   background: var(--surface-2);
 }
 
@@ -1325,6 +1522,8 @@ a.path-link:hover {
   z-index: 5;
   border-top: 1px solid var(--border);
   background: var(--surface);
+  /* Flota sobre el ejercicio que pasa por debajo: el borde separa, la sombra le da altura. */
+  box-shadow: var(--shadow-up);
   padding-top: 14px;
   padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px));
@@ -1334,13 +1533,13 @@ a.path-link:hover {
 .feedback.is-right {
   background: var(--good-soft);
   border-color: var(--good);
-  animation: slide-up 220ms ease both;
+  animation: slide-up 220ms var(--ease-out) both;
 }
 
 .feedback.is-wrong {
   background: var(--bad-soft);
   border-color: var(--bad);
-  animation: slide-up 220ms ease both;
+  animation: slide-up 220ms var(--ease-out) both;
 }
 
 @keyframes slide-up {
@@ -1411,6 +1610,7 @@ a.path-link:hover {
   max-width: 520px;
   text-align: center;
   padding: 32px 24px;
+  animation: rise-in 280ms var(--ease-out);
 }
 
 .xp-gain {
@@ -1421,6 +1621,7 @@ a.path-link:hover {
   font-size: 1.4rem;
   font-weight: 900;
   color: var(--gold);
+  font-variant-numeric: tabular-nums;
 }
 
 .result-stats {
@@ -1430,6 +1631,7 @@ a.path-link:hover {
   gap: 8px 18px;
   margin: 8px 0 12px;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .result-stats strong {
@@ -1706,6 +1908,13 @@ a.path-link:hover {
   background: #181c3a;
   color: #e3e6ff;
   font: 700 0.85rem var(--mono);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Solo color al tocar: la geometría del teclado táctil del editor no se mueve. */
+.touch-key:active {
+  background: #232852;
+  border-color: #3a4070;
 }
 
 .vim-panes {
@@ -1807,6 +2016,7 @@ a.path-link:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  animation: rise-in 200ms var(--ease-out);
 }
 
 /* ── Dojo ───────────────────────────────────────────────────────────────────── */
@@ -1877,6 +2087,11 @@ a.path-link:hover {
   margin: 0;
 }
 
+.profile-card p,
+.section-title .small {
+  font-variant-numeric: tabular-nums;
+}
+
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
@@ -1896,6 +2111,7 @@ a.path-link:hover {
   align-items: center;
   gap: 4px;
   font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .achievement-grid {
@@ -1927,8 +2143,9 @@ a.path-link:hover {
   border-color: color-mix(in srgb, var(--gold) 55%, var(--border));
 }
 
+/* Un logro nuevo entra como una tarjeta: sube y se aclara. Girar y crecer desde cero es para las estrellas. */
 .achievement.pop {
-  animation: star-pop 400ms ease both;
+  animation: rise-in 320ms var(--ease-out) both;
 }
 
 .ach-icon {
@@ -1943,18 +2160,25 @@ a.path-link:hover {
   padding: 8px;
 }
 
+/* Radio concéntrico con la tarjeta que la contiene: 14 px de la tarjeta menos 8 px de relleno de la lista. */
 .track-row {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 8px;
-  border-radius: 10px;
+  border-radius: 6px;
   color: var(--text);
   text-decoration: none;
+  transition: background-color 120ms ease-out;
 }
 
-.track-row:hover {
+.track-row:hover,
+.track-row:active {
   background: var(--surface-2);
+}
+
+.track-row > .muted {
+  font-variant-numeric: tabular-nums;
 }
 
 .row-title {
@@ -2019,6 +2243,7 @@ a.path-link:hover {
   border: 1px solid var(--bad);
   background: var(--bad-soft);
   font-weight: 600;
+  animation: rise-in 180ms var(--ease-out);
 }
 
 .confirm-actions {
@@ -2080,6 +2305,7 @@ body::before {
   background: var(--bad-soft);
   color: var(--bad);
   font-size: 0.9rem;
+  animation: rise-in 180ms var(--ease-out);
 }
 
 .sync {
@@ -2105,20 +2331,34 @@ body::before {
   margin-bottom: 14px;
 }
 
+/* Radio concéntrico con el riel: 12 px del riel menos 4 px de relleno. */
 .tab {
+  min-height: 40px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   padding: 7px 14px;
   background: transparent;
   font-weight: 700;
   color: var(--muted);
   cursor: pointer;
+  transition-property: transform, color, background-color, box-shadow;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
 }
 
+.tab:hover:not(.active) {
+  color: var(--text);
+}
+
+.tab:active:not(.active) {
+  background: color-mix(in srgb, var(--surface) 50%, transparent);
+}
+
+/* El segmento elegido apenas se despega del riel: la sombra grande de las tarjetas aquí pesaba demasiado. */
 .tab.active {
   background: var(--surface);
   color: var(--text);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-sm);
 }
 
 .empty-state p:last-child {
@@ -2139,7 +2379,8 @@ body::before {
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 10px;
+  /* Concéntrico con la tabla: 14 px de la tarjeta menos 6 px de relleno. */
+  border-radius: 8px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2199,6 +2440,7 @@ body::before {
 
 .lb-me {
   margin-top: 10px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ── Mecanografía ───────────────────────────────────────────────────────────── */
@@ -2242,6 +2484,7 @@ body::before {
   font: 1.35rem/1.9 var(--mono);
   overflow-wrap: anywhere;
   cursor: text;
+  transition: border-color 120ms ease-out;
 }
 
 .typing.is-focused .typing-text {
@@ -2545,7 +2788,9 @@ body::before {
 
 /* ── Lección durante la partida y sesiones ──────────────────────────────────── */
 
+/* Botón chico de letra, no de área: 40 px de alto, lo mismo que la barra de la partida donde vive. */
 .small-btn {
+  min-height: 40px;
   padding: 6px 10px;
   font-size: 0.85rem;
 }
@@ -2558,12 +2803,16 @@ body::before {
   place-items: center;
   padding: 16px;
   background: rgb(10 12 28 / 55%);
+  animation: fade-in 160ms ease-out;
 }
 
+/* Un diálogo flota sobre todo: la sombra de las tarjetas no alcanza para despegarlo del velo. */
 .lesson-drawer-inner {
   width: min(720px, 100%);
   max-height: 85vh;
   overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+  animation: rise-in 220ms var(--ease-out);
 }
 
 .session-tag {
@@ -2589,6 +2838,7 @@ body::before {
   background: var(--accent-fill);
   color: var(--accent-ink);
   font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .practice-card h2 {
@@ -2650,6 +2900,7 @@ body::before {
   font: 0.92rem/1.6 var(--mono);
   tab-size: 2;
   resize: vertical;
+  transition: border-color 120ms ease-out;
 }
 
 .codelab-editor:focus {
@@ -2696,11 +2947,24 @@ body::before {
 }
 
 .placement-link {
+  position: relative;
   display: inline-block;
   margin-top: 8px;
   font-weight: 600;
   font-size: 0.9rem;
   color: var(--accent-text);
+  transition: opacity 120ms ease-out;
+}
+
+/* Una línea de enlace mide 22 px: el área táctil llega a 40 dentro del relleno de la cabecera del mundo. */
+.placement-link::after {
+  content: '';
+  position: absolute;
+  inset: -9px -4px;
+}
+
+.placement-link:active {
+  opacity: 0.7;
 }
 
 .welcome {
@@ -2711,28 +2975,47 @@ body::before {
   font-size: 1.2rem;
 }
 
+/* Casillas con la insignia arriba y el nombre debajo: al lado de la insignia, «Mecanografía» (109 px) necesitaba
+   una columna de 179 y se salía del botón tanto en el celular como en la computadora. */
 .welcome-tracks {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 8px;
 }
 
 .welcome-track {
   --track: var(--accent);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  text-align: center;
+  gap: 6px;
   padding: 10px;
   border-radius: 12px;
   border: 2px solid var(--border);
   background: var(--surface);
   font-weight: 700;
   cursor: pointer;
-  text-align: left;
+  transition-property: transform, border-color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
 }
 
-.welcome-track:hover {
+.welcome-track:hover,
+.welcome-track:active {
   border-color: var(--track);
+}
+
+/* En un celular de 360 px, 140 dejaría una sola columna: con 130 siguen siendo dos (y el nombre cabe). */
+@media (max-width: 440px) {
+  .welcome-tracks {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  }
+}
+
+.welcome-tracks,
+.welcome-next {
+  animation: rise-in 200ms var(--ease-out);
 }
 
 .welcome-next {
@@ -2744,6 +3027,94 @@ body::before {
 
 .welcome-next p {
   margin: 0;
+}
+
+/* ── Presión y áreas táctiles ───────────────────────────────────────────────── */
+
+/* Estos controles tienen su propio estado de presión: el destello gris del navegador al tocarlos sobra. */
+.btn,
+.option,
+.code-line,
+.bug-line,
+.tab,
+.welcome-track,
+.track-card,
+.path-link,
+.icon-btn,
+.link-btn,
+.topnav a,
+.brand,
+.chip-level,
+.track-row,
+.crumbs a,
+.placement-link {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.brand:active,
+.chip-level:active {
+  opacity: 0.8;
+}
+
+.track-card:active {
+  border-color: var(--track);
+}
+
+a.path-link:active {
+  background: var(--surface);
+}
+
+/* Con el dedo, los controles chicos llegan a 44 px (con mouse alcanza con 40). */
+@media (pointer: coarse) {
+  .tab,
+  .small-btn,
+  .code-line,
+  .bug-line {
+    min-height: 44px;
+  }
+}
+
+/* El movimiento al apretar: corto, chico y que se puede interrumpir (son transiciones, no animaciones). Con
+   «reducir movimiento» no se mueve nada: queda el cambio de color o de brillo de cada control. */
+@media (prefers-reduced-motion: no-preference) {
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  /* Los de color se hunden sobre su canto: bajan 2 px y el canto se achica lo mismo, el borde de abajo no se
+     mueve. */
+  .btn:is(.primary, .success, .danger):active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--ledge);
+  }
+
+  .icon-btn:active,
+  .tab:active:not(.active),
+  .welcome-track:active {
+    transform: scale(0.96);
+  }
+
+  /* Los anchos (opciones y líneas de código) se achican menos: el mismo porcentaje en 700 px sería un salto. */
+  .option:active:not(:disabled),
+  .code-line:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  a.path-link:active .node {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 var(--ledge);
+  }
+
+  .track-card:active {
+    transform: scale(0.99);
+  }
+}
+
+/* La tarjeta se levanta con el puntero encima y baja al apretarla. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .track-card:hover:not(:active) {
+    transform: translateY(-2px);
+  }
 }
 
 /* El foco que se pone en el título al cambiar de pantalla es para lectores de pantalla: sin marco. */
