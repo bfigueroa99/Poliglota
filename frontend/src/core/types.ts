@@ -21,6 +21,8 @@ export interface ChoiceExercise extends ExerciseBase {
   options: string[];
   /** Índice de la opción correcta. */
   answer: number;
+  /** Explicaciones propias de las opciones equivocadas (clave: el índice, como texto), para el error típico. */
+  feedback?: Record<string, string>;
 }
 
 /** Escribir la respuesta: completar un hueco, predecir la salida o nombrar un comando. */
@@ -47,6 +49,8 @@ export interface BugExercise extends ExerciseBase {
   code: string[];
   /** Índice de la línea con el error. */
   answer: number;
+  /** Explicaciones propias de las líneas equivocadas (clave: el índice, como texto). */
+  lineFeedback?: Record<string, string>;
 }
 
 /** Un reto en el editor Vim de la app: dejar el texto como `target`, el cursor en `targetCursor`, o ambos. */
@@ -131,3 +135,31 @@ export type SyntaxId =
   | 'bash'
   | 'java'
   | 'plain';
+
+// ── Índice liviano ────────────────────────────────────────────────────────────
+// Para el inicio, el mapa, el perfil y los logros alcanza con ids, títulos y cuántos ejercicios hay: la app
+// arranca con este índice y carga cada pista completa recién al jugarla.
+
+export interface LevelSummary {
+  id: string;
+  title: string;
+  boss?: boolean;
+  exerciseCount: number;
+}
+
+export interface WorldSummary {
+  id: string;
+  title: string;
+  description: string;
+  levels: LevelSummary[];
+}
+
+export interface TrackSummary extends Omit<Track, 'worlds'> {
+  worlds: WorldSummary[];
+}
+
+/** Lo mínimo para contar y desbloquear niveles: sirve tanto una pista completa como su resumen. */
+export interface TrackLike {
+  id: string;
+  worlds: { levels: { id: string; title: string }[] }[];
+}

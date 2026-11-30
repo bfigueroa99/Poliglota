@@ -1,0 +1,10 @@
+{
+  "name": "poliglota",
+  "private": true,
+  "description": "Aprende Vim, Rust, mecanografía, IA y otros lenguajes jugando. La app está en frontend/ y la API en backend/.",
+  "scripts": {
+    "dev": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "verificar": "node scripts/verificar.mjs"
+  }
+}

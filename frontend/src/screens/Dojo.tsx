@@ -1,10 +1,14 @@
-// El dojo: práctica libre de Vim. Un editor sin metas, una chuleta y retos al azar de los niveles abiertos.
+// Práctica: el repaso del día, la práctica libre de cada pista, Vim libre, mecanografía libre y código.
 
 import { useMemo, useState } from 'react';
-import { allLevels, isUnlocked } from '../core/game';
-import type { VimExercise } from '../core/types';
+import { allLevels, dayOf, isUnlocked, trackStats } from '../core/game';
+import type { TypingExercise, VimExercise } from '../core/types';
+import { TypingChallenge } from '../exercises/TypingChallenge';
+import { CodeLab } from '../practice/CodeLab';
+import { TrackBadge } from '../ui/common';
+import { plural } from '../ui/plural';
 import { VimChallenge } from '../exercises/VimChallenge';
-import { useGame, useTrack } from '../state';
+import { hrefFor, useFullTrack, useGame } from '../state';
 import { Keycap } from '../ui/common';
 import { Inline } from '../ui/Markdown';
 import { play } from '../ui/sound';
@@ -30,12 +34,110 @@ const CHEATSHEET: { title: string; rows: [string, string][] }[] = [
   { title: 'Visual, búsqueda y comandos', rows: [['v V', 'seleccionar caracteres o líneas'], ['/ ? n N', 'buscar y repetir'], ['* #', 'buscar la palabra del cursor'], [':s/a/b/g', 'reemplazar en la línea'], [':%s/a/b/g', 'reemplazar en todo el archivo'], ['qa … q @a', 'grabar y reproducir una macro']] },
 ];
 
+type Tab = 'repaso' | 'pistas' | 'vim' | 'mecanografia' | 'codigo';
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'repaso', label: 'Repaso' },
+  { id: 'pistas', label: 'Por pista' },
+  { id: 'vim', label: 'Vim libre' },
+  { id: 'mecanografia', label: 'Mecanografía' },
+  { id: 'codigo', label: 'Código' },
+];
+
 export function Dojo() {
+  const { progress } = useGame();
+  const today = dayOf(new Date());
+  const due = Object.values(progress.review ?? {}).filter((it) => it.due <= today).length;
+  const queued = Object.keys(progress.review ?? {}).length;
+  const [tab, setTab] = useState<Tab>(due > 0 ? 'repaso' : 'pistas');
+
+  return (
+    <main className="page">
+      <h1>Práctica</h1>
+      <p className="muted">Lo que no se repasa se olvida. Aquí no hay vidas: equivócate tranquilo.</p>
+      <div className="tabs practice-tabs" role="tablist" aria-label="Tipo de práctica">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            id={`tab-${t.id}`}
+            aria-selected={tab === t.id}
+            aria-controls={`panel-${t.id}`}
+            className={tab === t.id ? 'tab active' : 'tab'}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+            {t.id === 'repaso' && due > 0 && <span className="tab-count">{due}</span>}
+          </button>
+        ))}
+      </div>
+      <section role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="practice-panel">
+        {tab === 'repaso' && <ReviewPanel due={due} queued={queued} />}
+        {tab === 'pistas' && <TracksPanel />}
+        {tab === 'vim' && <VimPanel />}
+        {tab === 'mecanografia' && <TypingPanel />}
+        {tab === 'codigo' && <CodeLab />}
+      </section>
+    </main>
+  );
+}
+
+function ReviewPanel({ due, queued }: { due: number; queued: number }) {
+  return (
+    <div className="card practice-card">
+      <h2>Repaso del día</h2>
+      {due > 0 ? (
+        <>
+          <p>
+            Hoy {due === 1 ? 'toca' : 'tocan'} <strong>{plural(due, 'ejercicio')}</strong> de lo que te costó. Cada acierto lo
+            aleja en el tiempo (1, 3, 7, 21 y 60 días); cada error lo trae de vuelta mañana.
+          </p>
+          <a className="btn primary big" href={hrefFor({ name: 'review' })}>Repasar ahora</a>
+        </>
+      ) : (
+        <p className="muted">
+          {queued > 0
+            ? `Nada para hoy. Tienes ${plural(queued, 'ejercicio')} esperando su día.`
+            : 'Todavía no hay nada que repasar: lo que te cueste en los niveles (un error, una pista, ver la solución) aparecerá aquí días después.'}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function TracksPanel() {
+  const { progress, tracks } = useGame();
+  return (
+    <div className="practice-tracks">
+      {tracks.map((t) => {
+        const s = trackStats(progress, t);
+        return (
+          <div key={t.id} className="card practice-track">
+            <TrackBadge track={t} size={40} />
+            <span className="grow">
+              <strong>{t.name}</strong>
+              <br />
+              <span className="muted small">{s.done > 0 ? `${plural(s.done, 'nivel', 'niveles')} para practicar` : 'Termina un nivel para practicarlo aquí'}</span>
+            </span>
+            {s.done > 0 ? (
+              <a className="btn ghost" href={hrefFor({ name: 'practice', trackId: t.id })}>Practicar</a>
+            ) : (
+              <a className="btn ghost" href={hrefFor({ name: 'track', trackId: t.id })}>Empezar</a>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function VimPanel() {
   const { progress } = useGame();
   const [reset, setReset] = useState(0);
   const [challenge, setChallenge] = useState<{ ex: VimExercise; n: number } | null>(null);
   const [solved, setSolved] = useState<number | null>(null);
-  const vim = useTrack('vim');
+  const vim = useFullTrack('vim');
 
   const pool = useMemo(() => {
     if (!vim) return [];
@@ -53,10 +155,7 @@ export function Dojo() {
   };
 
   return (
-    <main className="page">
-      <h1>Dojo de Vim</h1>
-      <p className="muted">Sin vidas ni par: prueba comandos, equivócate y deshaz con <Keycap k="u" />. Lo que aprendes aquí no da XP, pero se nota en los niveles.</p>
-
+    <>
       <div className="dojo">
         <section className="card dojo-editor">
           <div className="pane-title">
@@ -105,12 +204,74 @@ export function Dojo() {
             />
             {solved !== null && (
               <p className="banner goal">
-                ¡Resuelto en {solved} teclas! {solved <= challenge.ex.par ? '(dentro del par)' : `(el par es ${challenge.ex.par})`}
+                ¡Resuelto en {plural(solved, 'tecla')}! {solved <= challenge.ex.par ? '(dentro del par)' : `(el par es ${challenge.ex.par})`}
               </p>
             )}
           </div>
         )}
       </section>
-    </main>
+    </>
+  );
+}
+
+function TypingPanel() {
+  const typing = useFullTrack('mecanografia');
+  const [n, setN] = useState(0);
+  const [custom, setCustom] = useState('');
+  const [current, setCurrent] = useState<TypingExercise | null>(null);
+  const [done, setDone] = useState(false);
+
+  const pool = useMemo(
+    () => (typing ? allLevels(typing).flatMap((l) => l.exercises.filter((e): e is TypingExercise => e.kind === 'typing')) : []),
+    [typing],
+  );
+
+  const start = (ex: TypingExercise) => {
+    setCurrent(ex);
+    setDone(false);
+    setN((k) => k + 1);
+  };
+  const random = () => {
+    // Los textos más largos de la pista, que son los que entrenan el ritmo.
+    const long = pool.filter((e) => e.text.length >= 60);
+    const list = long.length ? long : pool;
+    if (list.length) start(list[Math.floor(Math.random() * list.length)]);
+  };
+  const fromCustom = () => {
+    const text = custom.replace(/\t/g, '    ').replace(/[ ]+\n/g, '\n').trim().slice(0, 400);
+    if (text) start({ kind: 'typing', prompt: 'Tu texto', explain: '', text, targetWpm: 25 });
+  };
+
+  return (
+    <div className="card practice-card">
+      <h2>Mecanografía libre</h2>
+      <div className="typing-practice-actions">
+        <button className="btn primary" type="button" onClick={random} disabled={pool.length === 0}>Un texto al azar</button>
+        <span className="muted small">o pega el tuyo (hasta 400 caracteres):</span>
+      </div>
+      <div className="typing-custom">
+        <label htmlFor="texto-propio" className="sr-only">Tu texto para tipear</label>
+        <textarea id="texto-propio" value={custom} onChange={(e) => setCustom(e.target.value)} rows={3} maxLength={600} placeholder="Pega aquí un texto o un fragmento de código" />
+        <button className="btn ghost" type="button" onClick={fromCustom} disabled={!custom.trim()}>Usar mi texto</button>
+      </div>
+      {current && (
+        <div key={n} className="typing-practice">
+          <TypingChallenge
+            ex={current}
+            locked={done}
+            onSolved={(st) => {
+              play('good');
+              setDone(true);
+              void st;
+            }}
+          />
+          {done && (
+            <p className="banner goal">
+              ¡Listo! <button className="link-btn" type="button" onClick={random}>Otro texto</button>
+            </p>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

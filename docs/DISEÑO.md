@@ -16,25 +16,24 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 
 ## No-metas (por ahora)
 
-- Cuentas, sincronización entre dispositivos o rankings: el progreso vive en el navegador (se puede exportar).
 - Ejecutar código de los lenguajes: los ejercicios se corrigen sin compilar (elegir, completar, ordenar, encontrar
   el error). Ver «Lo que queda abierto».
-- Cubrir «todos» los lenguajes desde el día uno: hay nueve pistas y el formato está pensado para sumar más.
+- Cubrir «todos» los lenguajes desde el día uno: hay once pistas y el formato está pensado para sumar más.
+- Pagos, ligas, notificaciones insistentes o vidas que se compran: nada que presione a jugar por la razón equivocada.
 
 ## Enfoques considerados
 
-1. **App web estática (elegido)**: React + Vite, sin backend, progreso en `localStorage`. Corre en cualquier
-   dispositivo, se publica como archivos estáticos y permite un editor Vim interactivo. Contra: el progreso no
-   viaja entre dispositivos (mitigado con exportar/importar).
-2. **App de terminal (TUI)**: muy a tono con Vim, pero excluye el celular, complica la gamificación visual y obliga
-   a cada persona a instalar algo.
-3. **Web con backend y cuentas**: progreso sincronizado y rankings, a cambio de un servidor, autenticación y datos
-   personales que cuidar. No hace falta para empezar; el modelo de progreso (`Progress`) es JSON y se podría
-   subir a un servidor más adelante.
+1. **App web estática** (el primer paso): React + Vite, sin backend, progreso en `localStorage`. Corre en
+   cualquier dispositivo y permite un editor Vim interactivo. Contra: el progreso no viaja entre dispositivos y no
+   hay ranking.
+2. **App de terminal (TUI)**: muy a tono con Vim, pero excluye el celular y complica la gamificación visual.
+3. **Web con backend** (elegido después, a pedido): `frontend/` y `backend/` en Django, con cuentas, progreso
+   sincronizado, ranking y el contenido editable en el admin. La app sigue funcionando sola (sin servidor) con el
+   contenido empaquetado, así el primer enfoque no se pierde.
 
 ## Decisiones
 
-- **Un Vim propio** (`src/vim/engine.ts`) en vez de embeber un editor con modo Vim: así cada reto se verifica en
+- **Un Vim propio** (`frontend/src/vim/engine.ts`) en vez de embeber un editor con modo Vim: así cada reto se verifica en
   los tests con el mismo motor que usa la app (la `solution` de cada reto se ejecuta), se cuentan las teclas exactas
   y se pueden restringir teclas por reto. El costo es mantener la fidelidad con Vim: cada comportamiento tiene un
   test comparado con Vim real.
@@ -43,17 +42,35 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   objeto). Ideas tomadas de cursos interactivos de Vim como Vim Hero; el texto y los ejercicios son propios.
 - **Vidas y cola de reintentos**: un error cuesta una vida y el ejercicio vuelve al final, para que nadie termine
   un nivel sin haber acertado todo al menos una vez.
-- **Estrellas**: 3 − errores − retos sobre el par (mínimo 1). Repetir un nivel da la mitad de XP salvo que se
-  mejoren las estrellas: se premia practicar sin que convenga «farmear».
+- **Estrellas**: 3 − errores − retos sobre el par (mínimo 1). Repetir un nivel ya dominado da la mitad de XP la
+  primera vez del día y nada después, salvo que se mejoren las estrellas.
 - **Racha** por días del calendario local; **meta diaria** de XP configurable.
 - **Navegación por hash** con nombres simples (`#pista-rust`, `#nivel-rust--hola-mundo`): el build funciona abierto desde cualquier carpeta o servidor estático, y los enlaces a una pista o a un nivel se pueden compartir.
 - **Contenido como datos validados**: `validateTrack` revisa ids, respuestas y retos; los tests fallan si un nivel
   está roto.
 
+- **Django como backend**, a pedido: cuentas con sesión y CSRF, progreso como JSON validado de forma estricta
+  (el cliente fusiona dispositivos con `mergeProgress`; el servidor guarda), XP por eventos para el ranking
+  semanal, y el contenido en la base de datos con su admin. El editor Vim y la corrección de ejercicios quedan en
+  el navegador: tienen que responder a cada tecla.
+- **Las semillas JSON son la fuente del contenido** (`backend/content/seeds/`): Django las importa y exporta
+  idénticas, y la app las empaqueta. Lo que se edita en el admin vuelve al repo exportándolo, y la puerta del
+  frontend valida los retos de Vim (solo el motor en TypeScript puede ejecutarlos).
+- **Carga por pista**: la app arranca con un índice liviano (ids, títulos y cuántos ejercicios hay) y baja cada
+  pista al jugarla. El JavaScript inicial no crece con el contenido (de unos 330 KB comprimidos a 115).
+- **Repaso espaciado** (cajas de Leitner, 1-3-7-21-60 días): lo que costó vuelve días después; sin esto, lo
+  aprendido en un mundo no volvía nunca.
+- **La racha pide aprender**: avanza con un nivel nuevo, mejores estrellas, o un repaso o práctica de 5
+  ejercicios; repetir lo dominado no la sostiene y da poca XP. Los protectores de racha se ganan (uno cada 7 días,
+  hasta 2), nunca se compran.
+- **Accesible**: el editor Vim y la mecanografía anuncian lo que pasa a un lector de pantalla; nada se comunica
+  solo con color; todo se puede jugar con teclado (revisión con WCAG 2.2).
+- **Seguridad del backend**: límites de intentos en el login y el registro (nginx y Django), claves de ejemplo
+  rechazadas, tope de XP por envío, cabeceras de seguridad en nginx; para internet, ver `backend/README.md`.
+
 ## Lo que queda abierto
 
-- Ejercicios que ejecuten código de verdad: JavaScript en un Web Worker; Python con Pyodide; Rust contra el
-  Playground de Rust (necesita red).
-- Repaso espaciado: volver a mostrar ejercicios fallados días después.
-- Más pistas (Java, C++, Haskell, Kotlin…) y más mundos en las que hay.
-- Sincronizar el progreso entre dispositivos.
+- Ejercicios que ejecuten código de verdad: JavaScript en un Web Worker; Python con Pyodide; SQL con sql.js.
+- Ejercicios de arreglar el error escribiendo la línea corregida, no solo encontrándola.
+- Más retroalimentación por opción equivocada en el contenido (el formato ya existe: `feedback`).
+- Más pistas (Java, C++, Haskell, Kotlin…) y más mundos en las que tienen tres.

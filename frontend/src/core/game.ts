@@ -2,7 +2,7 @@
 // y logros. Todo es puro (recibe el progreso y devuelve uno nuevo) para poder probarlo sin navegador.
 
 import { addDays, markLearned, markMissed, mergeReview, scheduleReview, type ReviewItem } from './review';
-import type { Level, Track } from './types';
+import type { TrackLike } from './types';
 
 export interface LevelRecord {
   stars: number;
@@ -182,7 +182,7 @@ export function xpFor(o: LevelOutcome, stars: number, previous: LevelRecord | un
 
 // ── Desbloqueos ───────────────────────────────────────────────────────────────
 
-export function allLevels(track: Track): Level[] {
+export function allLevels<L extends { id: string }>(track: { worlds: { levels: L[] }[] }): L[] {
   return track.worlds.flatMap((w) => w.levels);
 }
 
@@ -191,7 +191,7 @@ export function isCompleted(p: Progress, trackId: string, levelId: string): bool
 }
 
 /** Un nivel se abre al terminar el anterior de su pista; el primero está siempre abierto. */
-export function isUnlocked(p: Progress, track: Track, levelId: string): boolean {
+export function isUnlocked(p: Progress, track: TrackLike, levelId: string): boolean {
   const levels = allLevels(track);
   const i = levels.findIndex((l) => l.id === levelId);
   if (i <= 0) return i === 0;
@@ -199,12 +199,12 @@ export function isUnlocked(p: Progress, track: Track, levelId: string): boolean 
 }
 
 /** El nivel para seguir: el primero sin terminar, o el último si ya está todo. */
-export function nextLevel(p: Progress, track: Track): Level {
+export function nextLevel<L extends { id: string }>(p: Progress, track: { id: string; worlds: { levels: L[] }[] }): L {
   const levels = allLevels(track);
   return levels.find((l) => !isCompleted(p, track.id, l.id)) ?? levels[levels.length - 1];
 }
 
-export function trackStats(p: Progress, track: Track): { done: number; total: number; stars: number; maxStars: number } {
+export function trackStats(p: Progress, track: TrackLike): { done: number; total: number; stars: number; maxStars: number } {
   const levels = allLevels(track);
   let done = 0;
   let stars = 0;
@@ -225,7 +225,7 @@ export interface Achievement {
   title: string;
   description: string;
   icon: string;
-  check: (p: Progress, tracks: Track[]) => boolean;
+  check: (p: Progress, tracks: TrackLike[]) => boolean;
 }
 
 const tracksStarted = (p: Progress) => new Set(Object.keys(p.levels).map((k) => k.split('/')[0])).size;
@@ -234,11 +234,11 @@ const played = (p: Progress, trackId: string, levelId: string) => {
   const rec = p.levels[levelKey(trackId, levelId)];
   return rec !== undefined && !rec.skipped;
 };
-const trackDone = (p: Progress, tracks: Track[], id: string) => {
+const trackDone = (p: Progress, tracks: TrackLike[], id: string) => {
   const t = tracks.find((x) => x.id === id);
   return t !== undefined && allLevels(t).every((l) => played(p, id, l.id));
 };
-const anyWorldDone = (p: Progress, tracks: Track[]) =>
+const anyWorldDone = (p: Progress, tracks: TrackLike[]) =>
   tracks.some((t) => t.worlds.some((w) => w.levels.length > 0 && w.levels.every((l) => played(p, t.id, l.id))));
 
 export const ACHIEVEMENTS: Achievement[] = [
@@ -285,7 +285,7 @@ function finish(
   next: Progress,
   xp: number,
   countsForStreak: boolean,
-  tracks: Track[],
+  tracks: TrackLike[],
   now: Date,
   extra: { stars: number; improved: boolean },
 ): AppliedResult {
@@ -333,7 +333,7 @@ function finish(
  * Cierra una partida de un nivel. La racha solo avanza si la partida enseñó algo nuevo: un nivel nuevo o
  * mejores estrellas (repetir lo ya dominado no la sostiene; para eso está el repaso).
  */
-export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: Track[], now: Date): AppliedResult {
+export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: TrackLike[], now: Date): AppliedResult {
   const key = levelKey(o.trackId, o.levelId);
   const before = prev.levels[key];
   const stars = starsFor(o);
@@ -383,7 +383,7 @@ export function applySession(
   prev: Progress,
   results: { key: string; correct: boolean; trackId: string }[],
   kind: 'review' | 'practice',
-  tracks: Track[],
+  tracks: TrackLike[],
   now: Date,
   emptiedQueue = false,
 ): AppliedResult {
@@ -412,11 +412,11 @@ export const PLACEMENT_MAX_MISTAKES = 1;
 
 export function applyPlacement(
   prev: Progress,
-  track: Track,
+  track: TrackLike,
   worldIndex: number,
   mistakes: number,
   bossKeys: string[],
-  tracks: Track[],
+  tracks: TrackLike[],
   now: Date,
 ): AppliedResult & { passed: boolean } {
   const passed = mistakes <= PLACEMENT_MAX_MISTAKES;

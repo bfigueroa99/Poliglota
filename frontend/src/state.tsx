@@ -9,8 +9,36 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { api, type User } from './api';
 import { mergeProgress, type Progress } from './core/game';
 import { loadProgress, saveProgress } from './core/storage';
-import type { Track } from './core/types';
-import { TRACKS } from './content';
+import type { Track, TrackSummary } from './core/types';
+import { BUNDLED_TRACKS, loadBundledTrack } from './content';
+import { toSummary } from './content/summary';
+
+// ¿Hay servidor? Se pregunta una vez al abrir la app. Cargar una pista espera la respuesta (como mucho un
+// momento), para preferir el contenido del servidor, que es el que se edita en el admin.
+let resolveProbe: (online: boolean) => void = () => {};
+const probe = new Promise<boolean>((r) => {
+  resolveProbe = r;
+});
+const probeOrTimeout = () => Promise.race([probe, new Promise<boolean>((r) => setTimeout(() => r(false), 1500))]);
+
+const trackCache = new Map<string, Promise<Track | null>>();
+
+/** Una pista completa: del servidor si responde; si no, la que viene con la app. Se pide una sola vez. */
+export function loadTrack(id: string): Promise<Track | null> {
+  let p = trackCache.get(id);
+  if (!p) {
+    p = (async () => {
+      if (await probeOrTimeout()) {
+        const res = await api.track(id);
+        if (res.ok) return res.data.track;
+      }
+      const bundled = loadBundledTrack(id);
+      return bundled ? await bundled : null;
+    })();
+    trackCache.set(id, p);
+  }
+  return p;
+}
 
 /** `offline`: no hay servidor; `saving`/`saved`/`error`: estado de la última subida del progreso. */
 export type SyncState = 'offline' | 'idle' | 'saving' | 'saved' | 'error';
@@ -18,7 +46,8 @@ export type SyncState = 'offline' | 'idle' | 'saving' | 'saved' | 'error';
 interface GameState {
   progress: Progress;
   setProgress: (p: Progress | ((prev: Progress) => Progress)) => void;
-  tracks: Track[];
+  /** El índice de las pistas: para jugar un nivel, la pista completa se pide con `useFullTrack`. */
+  tracks: TrackSummary[];
   /** Si hay un backend respondiendo. */
   online: boolean;
   user: User | null;
@@ -32,7 +61,7 @@ const GameContext = createContext<GameState | null>(null);
 
 export function GameProvider({ children }: { children: ReactNode }) {
   const [progress, setProgress] = useState<Progress>(loadProgress);
-  const [tracks, setTracks] = useState<Track[]>(TRACKS);
+  const [tracks, setTracks] = useState<TrackSummary[]>(BUNDLED_TRACKS);
   const [online, setOnline] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [sync, setSync] = useState<SyncState>('offline');
@@ -60,6 +89,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     let alive = true;
     void (async () => {
       const me = await api.me();
+      resolveProbe(me.ok);
       if (!alive || !me.ok) return;
       setOnline(true);
       setSync('idle');
@@ -68,8 +98,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         setUser(me.data.user);
         void pullAndMerge();
       }
-      const t = await api.tracks();
-      if (alive && t.ok && t.data.tracks.length > 0) setTracks(t.data.tracks);
+      const t = await api.trackSummaries();
+      if (alive && t.ok && t.data.tracks.length > 0) setTracks(t.data.tracks.map(toSummary));
     })();
     return () => {
       alive = false;
@@ -135,10 +165,43 @@ export function useGame(): GameState {
   return ctx;
 }
 
-/** Una pista por id, del contenido vigente (el de la API si hay servidor). */
-export function useTrack(id: string): Track | undefined {
+/** El resumen de una pista, del índice vigente (el de la API si hay servidor). */
+export function useTrack(id: string): TrackSummary | undefined {
   const { tracks } = useGame();
   return tracks.find((t) => t.id === id);
+}
+
+/** Una pista completa (lecciones y ejercicios). `undefined` mientras carga; `null` si no existe. */
+export function useFullTrack(id: string | null): Track | null | undefined {
+  const [state, setState] = useState<{ id: string | null; track: Track | null | undefined }>({ id, track: undefined });
+  useEffect(() => {
+    if (!id) return;
+    let alive = true;
+    setState({ id, track: undefined });
+    void loadTrack(id).then((track) => {
+      if (alive) setState({ id, track });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+  return state.id === id ? state.track : undefined;
+}
+
+/** Varias pistas completas a la vez (para el repaso, que mezcla ejercicios de distintas pistas). */
+export function useFullTracks(ids: string[]): Track[] | undefined {
+  const key = ids.join(',');
+  const [tracks, setTracks] = useState<{ key: string; tracks: Track[] } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void Promise.all(key ? key.split(',').map(loadTrack) : []).then((list) => {
+      if (alive) setTracks({ key, tracks: list.filter((t): t is Track => t !== null) });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+  return tracks?.key === key ? tracks.tracks : undefined;
 }
 
 // ── Rutas ─────────────────────────────────────────────────────────────────────
@@ -149,14 +212,24 @@ export type Route =
   | { name: 'level'; trackId: string; levelId: string }
   | { name: 'profile' }
   | { name: 'ranking' }
-  | { name: 'dojo' };
+  | { name: 'dojo' }
+  | { name: 'review' }
+  | { name: 'practice'; trackId: string }
+  | { name: 'placement'; trackId: string; worldIndex: number };
 
 // Las rutas son nombres simples (letras, dígitos y guiones), que también viajan en el enlace de un artefacto:
-// `#pista-rust`, `#nivel-rust--hola-mundo`, `#perfil`, `#ranking`, `#dojo`. Los ids no llevan `--` (lo revisa el validador).
+// `#pista-rust`, `#nivel-rust--hola-mundo`, `#perfil`, `#ranking`, `#practica`, `#repaso`, `#practica-rust`,
+// `#prueba-rust--2`. Los ids no llevan `--` (lo revisa el validador).
 export function parseRoute(hash: string): Route {
   const h = decodeURIComponent(hash.replace(/^#\/?/, ''));
   if (h === 'perfil') return { name: 'profile' };
-  if (h === 'dojo') return { name: 'dojo' };
+  if (h === 'practica' || h === 'dojo') return { name: 'dojo' };
+  if (h === 'repaso') return { name: 'review' };
+  if (h.startsWith('practica-') && h.length > 9) return { name: 'practice', trackId: h.slice(9) };
+  if (h.startsWith('prueba-')) {
+    const m = /^prueba-(.+)--(\d+)$/.exec(h);
+    if (m) return { name: 'placement', trackId: m[1], worldIndex: Number(m[2]) };
+  }
   if (h === 'ranking') return { name: 'ranking' };
   if (h.startsWith('pista-') && h.length > 6) return { name: 'track', trackId: h.slice(6) };
   if (h.startsWith('nivel-')) {
@@ -176,7 +249,13 @@ export function hrefFor(r: Route): string {
     case 'profile':
       return '#perfil';
     case 'dojo':
-      return '#dojo';
+      return '#practica';
+    case 'review':
+      return '#repaso';
+    case 'practice':
+      return `#practica-${r.trackId}`;
+    case 'placement':
+      return `#prueba-${r.trackId}--${r.worldIndex}`;
     case 'ranking':
       return '#ranking';
     default:

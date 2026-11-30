@@ -45,6 +45,7 @@ export function validateExercise(ex: Exercise): string[] {
       if (new Set(ex.options).size !== ex.options.length) errors.push('opciones repetidas');
       if (!Number.isInteger(ex.answer) || ex.answer < 0 || ex.answer >= ex.options.length)
         errors.push(`la respuesta ${ex.answer} no es una opción`);
+      errors.push(...checkFeedback(ex.feedback, ex.options.length, ex.answer, 'feedback'));
       break;
     case 'input':
       if (ex.answers.length === 0 || ex.answers.some((a) => !a.trim())) errors.push('faltan respuestas aceptadas');
@@ -57,6 +58,7 @@ export function validateExercise(ex: Exercise): string[] {
       if (ex.code.length < 2) errors.push('el código necesita al menos 2 líneas');
       if (!Number.isInteger(ex.answer) || ex.answer < 0 || ex.answer >= ex.code.length)
         errors.push(`la línea ${ex.answer} no existe`);
+      errors.push(...checkFeedback(ex.lineFeedback, ex.code.length, ex.answer, 'lineFeedback'));
       break;
     case 'typing': {
       const t = ex.text;
@@ -88,6 +90,19 @@ export function validateExercise(ex: Exercise): string[] {
       }
       break;
     }
+  }
+  return errors;
+}
+
+/** La retroalimentación por opción o por línea: claves que existen, que no son la respuesta, y textos no vacíos. */
+function checkFeedback(fb: Record<string, string> | undefined, size: number, answer: number, field: string): string[] {
+  if (fb === undefined) return [];
+  const errors: string[] = [];
+  for (const [key, text] of Object.entries(fb)) {
+    const i = Number(key);
+    if (!/^\d+$/.test(key) || i >= size) errors.push(`${field}: «${key}» no es un índice válido`);
+    else if (i === answer) errors.push(`${field}: «${key}» es la respuesta correcta`);
+    if (typeof text !== 'string' || !text.trim()) errors.push(`${field}: el texto de «${key}» está vacío`);
   }
   return errors;
 }

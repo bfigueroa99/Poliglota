@@ -5,6 +5,7 @@ import { Home } from './screens/Home';
 import { LevelPlayer } from './screens/LevelPlayer';
 import { Profile } from './screens/Profile';
 import { Ranking } from './screens/Ranking';
+import { PlacementSession, PracticeSession, ReviewSession } from './screens/Sessions';
 import { TrackMap } from './screens/TrackMap';
 import { hrefFor, useGame, useRoute } from './state';
 import { Bolt, Flame } from './ui/common';
@@ -16,11 +17,14 @@ const TITLES: Record<string, string> = {
   profile: 'Perfil',
   ranking: 'Ranking',
   dojo: 'Práctica',
+  review: 'Repaso',
+  practice: 'Práctica',
+  placement: 'Prueba',
 };
 
 export function App() {
   const route = useRoute();
-  const playing = route.name === 'level';
+  const playing = route.name === 'level' || route.name === 'review' || route.name === 'practice' || route.name === 'placement';
 
   // Al cambiar de pantalla: el título de la pestaña la nombra y el foco va a su encabezado, para que un lector
   // de pantalla anuncie dónde se está (si no, el foco queda perdido en el <body>).
@@ -44,6 +48,9 @@ export function App() {
       {route.name === 'profile' && <Profile />}
       {route.name === 'ranking' && <Ranking />}
       {route.name === 'dojo' && <Dojo />}
+      {route.name === 'review' && <ReviewSession />}
+      {route.name === 'practice' && <PracticeSession trackId={route.trackId} />}
+      {route.name === 'placement' && <PlacementSession trackId={route.trackId} worldIndex={route.worldIndex} />}
     </>
   );
 }

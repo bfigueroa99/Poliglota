@@ -1,7 +1,7 @@
 // El inicio: cómo vas hoy, por dónde seguir y todas las pistas.
 
-import type { CSSProperties } from 'react';
-import { currentStreak, dailyXp, isCompleted, nextLevel, playerLevel, trackStats } from '../core/game';
+import { useState, type CSSProperties } from 'react';
+import { currentStreak, dailyXp, dayOf, isCompleted, nextLevel, playerLevel, trackStats } from '../core/game';
 import { hrefFor, useGame } from '../state';
 import { Bolt, Flame, ProgressBar, Ring, TrackBadge } from '../ui/common';
 import { plural } from '../ui/plural';
@@ -16,6 +16,9 @@ export function Home() {
   const lastTrack = tracks.find((t) => t.id === progress.lastTrack) ?? tracks[0];
   const resume = lastTrack ? nextLevel(progress, lastTrack) : undefined;
   const fresh = Object.keys(progress.levels).length === 0;
+  const due = Object.values(progress.review ?? {}).filter((it) => it.due <= dayOf(now)).length;
+  const welcome = fresh && !progress.onboarded;
+  const protectors = progress.freezes ?? 0;
 
   return (
     <main className="page">
@@ -27,10 +30,20 @@ export function Home() {
               ? 'Elige una pista, lee una lección corta y supera sus retos. Cada nivel te da XP y estrellas; cada día que juegas suma a tu racha.'
               : `Rango ${lvl.level} · ${lvl.title}. ${today >= goal ? 'Ya cumpliste la meta de hoy: todo lo demás es extra.' : `Te faltan ${goal - today} XP para la meta de hoy.`}`}
           </p>
-          {resume && lastTrack && (
-            <a className="btn primary big" href={hrefFor({ name: 'level', trackId: lastTrack.id, levelId: resume.id })}>
-              {fresh ? `Empezar con ${lastTrack.name}` : `Continuar: ${resume.title}`}
-            </a>
+          <div className="hero-actions">
+            {due > 0 && (
+              <a className="btn primary big" href={hrefFor({ name: 'review' })}>
+                Repasar: {plural(due, 'ejercicio')}
+              </a>
+            )}
+            {resume && lastTrack && !welcome && (
+              <a className={`btn big ${due > 0 ? 'ghost' : 'primary'}`} href={hrefFor({ name: 'level', trackId: lastTrack.id, levelId: resume.id })}>
+                Continuar: {resume.title}
+              </a>
+            )}
+          </div>
+          {protectors > 0 && (
+            <p className="muted small">Tienes {plural(protectors, 'protector', 'protectores')} de racha: cubren un día sin jugar.</p>
           )}
         </div>
         <div className="hero-stats">
@@ -54,7 +67,9 @@ export function Home() {
         </div>
       </section>
 
-      <h2 className="section-title">Pistas</h2>
+      {welcome && <Welcome />}
+
+      <h2 className="section-title">{welcome ? 'Todas las pistas' : 'Pistas'}</h2>
       <div className="track-grid">
         {tracks.map((t) => {
           const s = trackStats(progress, t);
@@ -81,7 +96,7 @@ export function Home() {
           <span className="track-badge" style={{ '--track': '#7c5cff' } as CSSProperties} aria-hidden>⌨</span>
           <span className="track-card-body">
             <span className="track-card-title">Práctica</span>
-            <span className="muted small">Un editor Vim libre con chuleta y retos al azar de lo que ya desbloqueaste.</span>
+            <span className="muted small">El repaso del día, práctica por pista, Vim y mecanografía libres, y JavaScript que corre de verdad.</span>
           </span>
         </a>
       </div>
@@ -89,5 +104,60 @@ export function Home() {
         <p className="banner goal">Terminaste todas las pistas. Eres oficialmente políglota. 🌍</p>
       )}
     </main>
+  );
+}
+
+/** La bienvenida, la primera vez: por dónde empezar, cuánto jugar al día, y la prueba para saltar lo que ya sabes. */
+function Welcome() {
+  const { progress, setProgress, tracks } = useGame();
+  const [picked, setPicked] = useState<string | null>(null);
+  const choose = (trackId: string) => setPicked(trackId);
+  const done = (href: string) => {
+    setProgress((p) => ({ ...p, onboarded: true, lastTrack: picked ?? p.lastTrack }));
+    window.location.hash = href;
+  };
+  const track = tracks.find((t) => t.id === picked);
+  return (
+    <section className="card welcome" aria-labelledby="bienvenida">
+      <h2 id="bienvenida">¿Por dónde empiezas?</h2>
+      {!track ? (
+        <div className="welcome-tracks">
+          {tracks.map((t) => (
+            <button key={t.id} type="button" className="welcome-track" style={{ '--track': t.color } as CSSProperties} onClick={() => choose(t.id)}>
+              <TrackBadge track={t} size={36} />
+              <span>{t.name}</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="welcome-next">
+          <p>
+            <strong>{track.name}</strong>. ¿Cuánto quieres jugar al día?
+          </p>
+          <div className="tabs" role="group" aria-label="Meta diaria">
+            {[20, 50, 100].map((g) => (
+              <button
+                key={g}
+                type="button"
+                className={progress.dailyGoal === g ? 'tab active' : 'tab'}
+                aria-pressed={progress.dailyGoal === g}
+                onClick={() => setProgress((p) => ({ ...p, dailyGoal: g }))}
+              >
+                {g === 20 ? 'Un rato · 20 XP' : g === 50 ? 'Normal · 50 XP' : 'Mucho · 100 XP'}
+              </button>
+            ))}
+          </div>
+          <div className="hero-actions">
+            <button className="btn primary big" type="button" onClick={() => done(hrefFor({ name: 'level', trackId: track.id, levelId: track.worlds[0].levels[0].id }))}>
+              Empezar desde cero
+            </button>
+            <button className="btn ghost big" type="button" onClick={() => done(hrefFor({ name: 'track', trackId: track.id }))}>
+              Ya sé algo: ver el mapa y saltar con una prueba
+            </button>
+          </div>
+          <button className="link-btn" type="button" onClick={() => setPicked(null)}>Elegir otra pista</button>
+        </div>
+      )}
+    </section>
   );
 }

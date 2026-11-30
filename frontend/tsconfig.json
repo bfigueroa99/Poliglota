@@ -14,7 +14,8 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["vitest/globals"]
+    "types": ["vitest/globals", "vite/client", "node"],
+    "resolveJsonModule": true
   },
   "include": ["src", "vite.config.ts"]
 }

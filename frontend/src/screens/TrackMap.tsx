@@ -3,6 +3,7 @@
 import type { CSSProperties } from 'react';
 import { allLevels, isCompleted, isUnlocked, levelKey, nextLevel, trackStats } from '../core/game';
 import { Inline } from '../ui/Markdown';
+import { plural } from '../ui/plural';
 import { hrefFor, useGame, useTrack } from '../state';
 import { ProgressBar, Stars, TrackBadge } from '../ui/common';
 
@@ -46,6 +47,11 @@ export function TrackMap({ trackId }: { trackId: string }) {
               <span className="world-num">Mundo {wi + 1}</span>
               <h2>{world.title} {worldDone && <span className="world-done" title="Mundo completo">✓</span>}</h2>
               <p className="muted"><Inline text={world.description} /></p>
+              {!worldDone && (
+                <a className="placement-link" href={hrefFor({ name: 'placement', trackId: track.id, worldIndex: wi })}>
+                  ¿Ya sabes esto? Pasa la prueba del jefe y salta {wi === 0 ? 'este mundo' : `hasta este mundo`}
+                </a>
+              )}
             </div>
             <ol className="path">
               {world.levels.map((level) => {
@@ -66,7 +72,7 @@ export function TrackMap({ trackId }: { trackId: string }) {
                     </span>
                     <span className="node-label">
                       <span className="node-title">{level.title}<span className="sr-only"> ({stateText})</span></span>
-                      {rec ? <Stars count={rec.stars} size="sm" /> : <span className="muted small">{level.boss ? 'Jefe' : `${level.exercises.length} ejercicios`}</span>}
+                      {rec ? <Stars count={rec.stars} size="sm" /> : <span className="muted small">{level.boss ? 'Jefe' : plural(level.exerciseCount, 'ejercicio')}</span>}
                     </span>
                   </>
                 );

@@ -3,7 +3,7 @@
 // `{ ok: false, offline: true }` y la app sigue funcionando con lo que tiene en el navegador.
 
 import type { Progress } from './core/game';
-import type { Track } from './core/types';
+import type { Track, TrackSummary } from './core/types';
 
 export interface User {
   username: string;
@@ -87,5 +87,8 @@ export const api = {
   putProgress: (progress: Progress) =>
     request<{ progress: Progress; updated_at: string }>('PUT', 'progress/', { progress }),
   leaderboard: (period: 'week' | 'all') => request<Leaderboard>('GET', `leaderboard/?period=${period}`),
-  tracks: () => request<{ tracks: Track[] }>('GET', 'tracks/'),
+  /** El índice de las pistas (sin lecciones ni ejercicios). */
+  trackSummaries: () => request<{ tracks: (TrackSummary | Track)[] }>('GET', 'tracks/?summary=1'),
+  /** Una pista completa. */
+  track: (id: string) => request<{ track: Track }>('GET', `tracks/${encodeURIComponent(id)}/`),
 };

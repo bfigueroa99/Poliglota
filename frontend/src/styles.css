@@ -2538,3 +2538,216 @@ body::before {
   font-family: var(--mono);
   font-size: 0.95em;
 }
+
+.explain.chosen {
+  font-weight: 600;
+}
+
+/* ── Lección durante la partida y sesiones ──────────────────────────────────── */
+
+.small-btn {
+  padding: 6px 10px;
+  font-size: 0.85rem;
+}
+
+.lesson-drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(10 12 28 / 55%);
+}
+
+.lesson-drawer-inner {
+  width: min(720px, 100%);
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.session-tag {
+  margin: -6px 0 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* ── Práctica ───────────────────────────────────────────────────────────────── */
+
+.practice-tabs {
+  flex-wrap: wrap;
+  margin: 8px 0 16px;
+}
+
+.tab-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5em;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+  font-size: 0.75rem;
+}
+
+.practice-card h2 {
+  font-size: 1.15rem;
+}
+
+.practice-tracks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.practice-track {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+}
+
+.typing-practice-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.typing-custom {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.typing-custom textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font: 0.95rem var(--mono);
+}
+
+.codelab {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.codelab-editor {
+  min-height: 220px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: var(--code-bg);
+  color: var(--text);
+  font: 0.92rem/1.6 var(--mono);
+  tab-size: 2;
+  resize: vertical;
+}
+
+.codelab-editor:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.codelab-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.codelab-out {
+  min-height: 90px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #0f1226;
+  color: #e3e6ff;
+  font: 0.9rem/1.5 var(--mono);
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+.codelab-out .muted {
+  color: #8088b8;
+}
+
+.out-error {
+  color: #ff8f8f;
+}
+
+.out-info {
+  color: #ffd27a;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.placement-link {
+  display: inline-block;
+  margin-top: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--accent-text);
+}
+
+.welcome {
+  margin-top: 8px;
+}
+
+.welcome h2 {
+  font-size: 1.2rem;
+}
+
+.welcome-tracks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.welcome-track {
+  --track: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+.welcome-track:hover {
+  border-color: var(--track);
+}
+
+.welcome-next {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.welcome-next p {
+  margin: 0;
+}
+
+/* El foco que se pone en el título al cambiar de pantalla es para lectores de pantalla: sin marco. */
+h1[tabindex='-1']:focus,
+h2[tabindex='-1']:focus {
+  outline: none;
+}
