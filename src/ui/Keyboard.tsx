@@ -49,14 +49,14 @@ const ROWS: KeyDef[][] = [
     k('´', 'rp', '¨'), k('+', 'rp', '*', '~'), k('Enter', 'rp', undefined, undefined, { w: 1.4 }),
   ],
   [
-    k('Mayús', 'lp', undefined, undefined, { w: 1.7 }), k('a', 'lp', 'A'), k('s', 'lr', 'S'), k('d', 'lm', 'D'),
+    k('Bloq Mayús', 'lp', undefined, undefined, { w: 1.7 }), k('a', 'lp', 'A'), k('s', 'lr', 'S'), k('d', 'lm', 'D'),
     k('f', 'li', 'F', undefined, { bump: true }), k('g', 'li', 'G'), k('h', 'ri', 'H'), k('j', 'ri', 'J', undefined, { bump: true }),
     k('k', 'rm', 'K'), k('l', 'rr', 'L'), k('ñ', 'rp', 'Ñ'), k('{', 'rp', '[', '^'), k('}', 'rp', ']', '`'),
   ],
   [
-    k('Shift', 'lp', undefined, undefined, { w: 1.3 }), k('<', 'lp', '>'), k('z', 'lp', 'Z'), k('x', 'lr', 'X'), k('c', 'lm', 'C'),
+    k('Mayús', 'lp', undefined, undefined, { w: 1.3 }), k('<', 'lp', '>'), k('z', 'lp', 'Z'), k('x', 'lr', 'X'), k('c', 'lm', 'C'),
     k('v', 'li', 'V'), k('b', 'li', 'B'), k('n', 'ri', 'N'), k('m', 'ri', 'M'), k(',', 'rm', ';'), k('.', 'rr', ':'),
-    k('-', 'rp', '_'), k('Shift', 'rp', undefined, undefined, { w: 2.3 }),
+    k('-', 'rp', '_'), k('Mayús', 'rp', undefined, undefined, { w: 2.3 }),
   ],
   [k('AltGr', 'th', undefined, undefined, { w: 1.6 }), k('Espacio', 'th', undefined, undefined, { w: 7 }), k('AltGr', 'th', undefined, undefined, { w: 1.6 })],
 ];
@@ -98,7 +98,7 @@ export function planFor(ch: string | undefined): KeyPlan {
 
 const isLeft = (f: Finger) => f.startsWith('l');
 
-export function Keyboard({ next }: { next: string | undefined }) {
+export function Keyboard({ next, hintId }: { next: string | undefined; hintId?: string }) {
   const plan = planFor(next);
   const main = plan.keys[plan.keys.length - 1];
   const needShift = plan.keys.some((p) => p.shift);
@@ -108,12 +108,12 @@ export function Keyboard({ next }: { next: string | undefined }) {
   const highlighted = new Set(plan.keys.map((p) => p.key));
 
   return (
-    <div className="keyboard" aria-hidden>
+    <div className="keyboard">
       {ROWS.map((row, r) => (
-        <div key={r} className="kb-row">
+        <div key={r} className="kb-row" aria-hidden="true">
           {row.map((key, i) => {
             let on = highlighted.has(key);
-            if (key.base === 'Shift' && needShift) on = (i === 0 ? 'left' : 'right') === shiftSide;
+            if (key.base === 'Mayús' && needShift) on = (i === 0 ? 'left' : 'right') === shiftSide;
             if (key.base === 'AltGr' && needAltGr) on = i === 2;
             const label = key.base.length === 1 && key.base >= 'a' && key.base <= 'z' ? key.base.toUpperCase() : key.base === 'ñ' ? 'Ñ' : key.base;
             return (
@@ -129,11 +129,11 @@ export function Keyboard({ next }: { next: string | undefined }) {
           })}
         </div>
       ))}
-      <p className="kb-hint">
+      <p className="kb-hint" id={hintId}>
         {next === undefined
           ? '¡Listo!'
           : plan.finger
-            ? `${plan.keys.length > 1 ? 'Primero la tilde, luego la letra · ' : ''}${needShift ? 'Shift + ' : ''}${needAltGr ? 'AltGr + ' : ''}${FINGER_NAME[plan.finger]}`
+            ? `${plan.keys.length > 1 ? 'Primero la tilde, luego la letra · ' : ''}${needShift ? 'Mayús + ' : ''}${needAltGr ? 'AltGr + ' : ''}${FINGER_NAME[plan.finger]}`
             : 'Esta tecla no está en el teclado de la pantalla'}
       </p>
     </div>

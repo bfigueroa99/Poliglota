@@ -90,7 +90,7 @@ export function Markdown({ source, syntax }: { source: string; syntax: SyntaxId 
       {parseBlocks(source).map((b, i) => {
         switch (b.kind) {
           case 'h':
-            return <h3 key={i}><Inline text={b.text} /></h3>;
+            return <h2 key={i} className="md-h"><Inline text={b.text} /></h2>;
           case 'ul':
             return (
               <ul key={i}>

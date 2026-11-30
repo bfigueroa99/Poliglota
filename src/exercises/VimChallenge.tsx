@@ -24,6 +24,7 @@ interface Props {
 
 export function VimChallenge({ ex, locked, onSolved, onGiveUp, showSolution }: Props) {
   const [reset, setReset] = useState(0);
+  const [flash, setFlash] = useState(0);
   const [current, setCurrent] = useState(ex.start);
   const solvedRef = useRef(false);
 
@@ -40,6 +41,19 @@ export function VimChallenge({ ex, locked, onSolved, onGiveUp, showSolution }: P
   );
 
   const targetLines = ex.target?.split('\n');
+  const startLines = ex.start.split('\n');
+  const goalCell = ex.targetCursor
+    ? `línea ${ex.targetCursor[0] + 1}, columna ${ex.targetCursor[1] + 1}, sobre ${(() => {
+        const ch = startLines[ex.targetCursor[0]]?.[ex.targetCursor[1]];
+        return ch === undefined ? 'el final' : ch === ' ' ? 'un espacio' : `«${ch}»`;
+      })()}`
+    : '';
+  const description = [
+    ex.target !== undefined ? `Meta: que el texto quede así: ${ex.target.split('\n').map((l, i) => `línea ${i + 1}: ${l || 'vacía'}`).join('; ')}` : '',
+    goalCell ? `Meta: el cursor en ${goalCell}` : '',
+  ]
+    .filter(Boolean)
+    .join('. ');
   const currentLines = current.split('\n');
   const allowedText = ex.allowed ? `En este reto solo valen: ${ex.allowed.join(' ')}` : undefined;
   const solutionKeys = useMemo(() => parseKeys(ex.solution), [ex.solution]);
@@ -48,7 +62,7 @@ export function VimChallenge({ ex, locked, onSolved, onGiveUp, showSolution }: P
     <div className="vim-challenge">
       <div className={`vim-panes ${targetLines ? 'two' : ''}`}>
         <div className="pane">
-          <div className="pane-title">Tu buffer</div>
+          <div className="pane-title">Tu texto</div>
           <VimEditor
             start={ex.start}
             cursor={ex.cursor}
@@ -60,6 +74,9 @@ export function VimChallenge({ ex, locked, onSolved, onGiveUp, showSolution }: P
             onKey={onKey}
             autoFocus
             par={ex.par}
+            description={description}
+            onReject={() => setFlash((n) => n + 1)}
+            touchKeys={ex.allowed ? [...ex.allowed, 'Esc'] : undefined}
           />
         </div>
         {targetLines && (
@@ -77,9 +94,13 @@ export function VimChallenge({ ex, locked, onSolved, onGiveUp, showSolution }: P
         )}
       </div>
       {ex.targetCursor && !targetLines && (
-        <p className="goal-note"><span className="goal-swatch" /> Lleva el cursor a la casilla marcada.</p>
+        <p className="goal-note"><span className="goal-swatch" aria-hidden="true" /> Lleva el cursor a la casilla marcada ({goalCell}).</p>
       )}
-      {allowedText && <p className="allowed-note">{allowedText}</p>}
+      {allowedText && (
+        <p className={`allowed-note ${flash ? 'flash' : ''}`} key={flash}>
+          {allowedText}
+        </p>
+      )}
       {!locked && (
         <div className="vim-actions">
           <button
@@ -94,7 +115,7 @@ export function VimChallenge({ ex, locked, onSolved, onGiveUp, showSolution }: P
           </button>
           {onGiveUp && !showSolution && (
             <button type="button" className="btn ghost" onClick={onGiveUp}>
-              Ver una solución
+              Ver solución (−1 vida)
             </button>
           )}
         </div>

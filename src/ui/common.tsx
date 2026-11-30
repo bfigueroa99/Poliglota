@@ -33,7 +33,7 @@ export function KeySequence({ keys }: { keys: string[] }) {
   );
 }
 
-export function ProgressBar({ value, max, color, label }: { value: number; max: number; color?: string; label?: string }) {
+export function ProgressBar({ value, max, color, label, valueText }: { value: number; max: number; color?: string; label?: string; valueText?: string }) {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
   return (
     <div
@@ -43,6 +43,7 @@ export function ProgressBar({ value, max, color, label }: { value: number; max: 
       aria-valuemax={max}
       aria-valuenow={value}
       aria-label={label}
+      aria-valuetext={valueText}
       style={color ? ({ '--bar': color } as CSSProperties) : undefined}
     >
       <div className="progress-fill" style={{ width: `${pct}%` }} />
@@ -52,9 +53,9 @@ export function ProgressBar({ value, max, color, label }: { value: number; max: 
 
 export function Stars({ count, max = 3, size = 'md' }: { count: number; max?: number; size?: 'sm' | 'md' | 'lg' }) {
   return (
-    <span className={`stars stars-${size}`} aria-label={`${count} de ${max} estrellas`}>
+    <span className={`stars stars-${size}`} role="img" aria-label={`${count} de ${max} estrellas`}>
       {Array.from({ length: max }, (_, i) => (
-        <svg key={i} viewBox="0 0 24 24" className={i < count ? 'star on' : 'star'} style={{ animationDelay: `${i * 160}ms` }}>
+        <svg key={i} aria-hidden="true" viewBox="0 0 24 24" className={i < count ? 'star on' : 'star'} style={{ animationDelay: `${i * 160}ms` }}>
           <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5-4.9-4.6 6.6-.8z" />
         </svg>
       ))}
@@ -64,9 +65,9 @@ export function Stars({ count, max = 3, size = 'md' }: { count: number; max?: nu
 
 export function Hearts({ left, max }: { left: number; max: number }) {
   return (
-    <span className="hearts" aria-label={`${left} vidas`}>
+    <span className="hearts" role="img" aria-label={`${left} de ${max} vidas`}>
       {Array.from({ length: max }, (_, i) => (
-        <svg key={i} viewBox="0 0 24 24" className={i < left ? 'heart on' : 'heart'}>
+        <svg key={i} aria-hidden="true" viewBox="0 0 24 24" className={i < left ? 'heart on' : 'heart'}>
           <path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.1 1.8-1.9 3.3-3.1 5.4-3.1 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z" />
         </svg>
       ))}

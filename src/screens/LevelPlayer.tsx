@@ -1,7 +1,8 @@
 // Una partida: la lección, los ejercicios (con vidas, combo y reintentos al final de la cola) y el resultado.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { allLevels, applyOutcome, isUnlocked, type AppliedResult } from '../core/game';
+import { allLevels, applyOutcome, isUnlocked, playerLevel, type AppliedResult } from '../core/game';
+import { plural } from '../ui/plural';
 import type { Exercise, Level, Track } from '../core/types';
 import { TypingChallenge } from '../exercises/TypingChallenge';
 import { VimChallenge, type VimSolved } from '../exercises/VimChallenge';
@@ -91,6 +92,26 @@ function Game({ track, level }: { track: Track; level: Level }) {
   const attempts = useRef(0);
 
   const ex = level.exercises[turn.index];
+  const promptRef = useRef<HTMLHeadingElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
+
+  // En cada ejercicio nuevo, el foco va a la consigna (así un lector de pantalla la lee). El editor Vim, la
+  // mecanografía y los ejercicios de escribir se enfocan solos.
+  useEffect(() => {
+    if (phase === 'play' && (ex.kind === 'choice' || ex.kind === 'order' || ex.kind === 'bug')) {
+      promptRef.current?.focus({ preventScroll: true });
+    }
+  }, [phase, turn.index, turn.attempt, ex.kind]);
+
+  // El pie con la corrección es fijo: el ejercicio deja abajo tanto espacio como mide el pie, para que nada
+  // quede tapado.
+  useEffect(() => {
+    const el = footerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--footer-h', `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [phase]);
 
   const loseHeart = useCallback(() => {
     setHearts((h) => h - 1);
@@ -150,11 +171,14 @@ function Game({ track, level }: { track: Track; level: Level }) {
     [ex],
   );
 
+  // Ver la solución cuesta una vida. Si era la última, el ejercicio se da por perdido, pero la solución se
+  // muestra igual en el pie antes de pasar al resultado.
   const onGiveUp = useCallback(() => {
     play('bad');
+    const last = hearts <= 1;
     loseHeart();
-    setTurn((t) => ({ ...t, gaveUp: true }));
-  }, [loseHeart]);
+    setTurn((t) => ({ ...t, gaveUp: true, ...(last ? { revealed: true, correct: false } : {}) }));
+  }, [loseHeart, hearts]);
 
   const finish = useCallback(() => {
     const r = applyOutcome(
@@ -179,7 +203,7 @@ function Game({ track, level }: { track: Track; level: Level }) {
   }, [progress, track.id, level, total, mistakes, overPar, underPar, maxCombo, tracks, setProgress]);
 
   const next = useCallback(() => {
-    if (!turn.revealed && !(ex.kind === 'vim' && turn.gaveUp && hearts <= 0)) return;
+    if (!turn.revealed) return;
     if (hearts <= 0) {
       setPhase('failed');
       return;
@@ -195,29 +219,47 @@ function Game({ track, level }: { track: Track; level: Level }) {
     setTurn(newTurn(level, rest[0], attempts.current));
   }, [turn, ex.kind, hearts, queue, level, finish]);
 
-  // Sin vidas tras rendirse en un reto de Vim: termina ahí.
+  // Cada fase empieza arriba: si no, una lección larga abre con el título fuera de la pantalla.
+  const startButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (phase === 'play' && hearts <= 0 && turn.gaveUp) setPhase('failed');
-  }, [phase, hearts, turn.gaveUp]);
+    window.scrollTo({ top: 0 });
+    if (phase === 'lesson') startButton.current?.focus({ preventScroll: true });
+  }, [phase]);
 
-  // Enter comprueba o sigue; 1-9 eligen opción. Las teclas que van al editor Vim no se tocan mientras el reto
-  // no esté resuelto (Enter es parte de Vim).
-  const live = useRef({ check, next, turn, ex, phase });
-  live.current = { check, next, turn, ex, phase };
+  // La confirmación va en la página: en algunos visores `window.confirm` no se muestra y devuelve false.
+  const [askLeave, setAskLeave] = useState(false);
+  const leaveButton = useRef<HTMLButtonElement>(null);
+  const closeAskLeave = useCallback(() => {
+    setAskLeave(false);
+    leaveButton.current?.focus();
+  }, []);
+
+  // Atajos: Enter comprueba o sigue cuando el foco no está en un control (los botones hacen lo suyo con Enter);
+  // Esc cierra la pregunta de salir; 1-9 eligen opción mientras el foco está en el ejercicio. En el editor Vim y
+  // en la mecanografía, todas las teclas son del ejercicio hasta resolverlo.
+  const live = useRef({ check, next, turn, ex, phase, askLeave, closeAskLeave });
+  live.current = { check, next, turn, ex, phase, askLeave, closeAskLeave };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const { check, next, turn, ex, phase } = live.current;
+      const { check, next, turn, ex, phase, askLeave, closeAskLeave } = live.current;
       if (phase !== 'play') return;
-      // En el editor Vim y en la mecanografía, Enter es parte del ejercicio.
-      const inVim = e.target instanceof Element && e.target.closest('.vim, .typing');
-      if (inVim && !turn.revealed) return;
+      if (e.key === 'Escape' && askLeave) {
+        closeAskLeave();
+        return;
+      }
+      const target = e.target instanceof Element ? e.target : null;
+      const inEditor = target?.closest('.vim, .typing');
+      if (inEditor && !turn.revealed) return;
+      const onControl = !inEditor && target?.closest('button, a, input, select, textarea');
       if (e.key === 'Enter') {
+        if (onControl) return;
         e.preventDefault();
         if (turn.revealed) next();
         else check();
         return;
       }
-      if (ex.kind === 'choice' && !turn.revealed && /^[1-9]$/.test(e.key) && !(e.target instanceof HTMLInputElement)) {
+      const inExercise = !target || target === document.body || target.closest('.exercise');
+      if (ex.kind === 'choice' && !turn.revealed && /^[1-9]$/.test(e.key) && inExercise && !target?.closest('input, textarea')) {
         const pos = Number(e.key) - 1;
         const btn = document.querySelectorAll<HTMLButtonElement>('.options .option')[pos];
         btn?.click();
@@ -242,8 +284,6 @@ function Game({ track, level }: { track: Track; level: Level }) {
     setPhase('play');
   };
 
-  // La confirmación va en la página: en algunos visores `window.confirm` no se muestra y devuelve false.
-  const [askLeave, setAskLeave] = useState(false);
   const leave = () => {
     if (phase === 'play' && solved > 0) setAskLeave(true);
     else navigate({ name: 'track', trackId: track.id });
@@ -263,8 +303,8 @@ function Game({ track, level }: { track: Track; level: Level }) {
           <Markdown source={level.lesson} syntax={track.syntax} />
         </article>
         <div className="lesson-actions">
-          <span className="muted">{total} ejercicios · {maxHearts} vidas</span>
-          <button className="btn primary big" type="button" autoFocus onClick={() => setPhase('play')}>
+          <span className="muted">{plural(total, 'ejercicio')} · {plural(maxHearts, 'vida')}</span>
+          <button ref={startButton} className="btn primary big" type="button" onClick={() => setPhase('play')}>
             {level.boss ? 'Enfrentar al jefe' : 'Empezar'}
           </button>
         </div>
@@ -290,23 +330,24 @@ function Game({ track, level }: { track: Track; level: Level }) {
   }
 
   if (phase === 'done' && result) {
-    return <Results track={track} level={level} result={result} stats={{ solved, mistakes, maxCombo, underPar }} onRetry={restart} />;
+    return <Results track={track} level={level} result={result} stats={{ solved, mistakes, maxCombo, underPar, overPar }} onRetry={restart} />;
   }
 
   const answered = isAnswered(ex, turn.value);
   return (
     <main className="page narrow play-page">
+      <h1 className="sr-only">{level.title}</h1>
       <header className="play-bar">
-        <button className="icon-btn" type="button" onClick={leave} aria-label="Salir del nivel">✕</button>
-        <ProgressBar value={solved} max={total} color={track.color} label="Avance del nivel" />
+        <button ref={leaveButton} className="icon-btn" type="button" onClick={leave} aria-label="Salir del nivel">✕</button>
+        <ProgressBar value={solved} max={total} color={track.color} label="Avance del nivel" valueText={`${solved} de ${total} ejercicios`} />
         {combo >= 2 && <span className="combo" key={combo}>×{combo}</span>}
         <Hearts left={hearts} max={maxHearts} />
       </header>
       {askLeave && (
-        <div className="confirm-bar" role="alertdialog" aria-label="Salir del nivel">
-          <span>¿Salir del nivel? Se pierde el avance de esta partida.</span>
+        <div className="confirm-bar" role="alertdialog" aria-label="Salir del nivel" aria-describedby="confirmar-salida">
+          <span id="confirmar-salida">¿Salir del nivel? Se pierde el avance de esta partida.</span>
           <span className="confirm-actions">
-            <button className="btn ghost" type="button" autoFocus onClick={() => setAskLeave(false)}>Seguir jugando</button>
+            <button className="btn ghost" type="button" autoFocus onClick={closeAskLeave}>Seguir jugando</button>
             <button className="btn danger" type="button" onClick={() => navigate({ name: 'track', trackId: track.id })}>Salir</button>
           </span>
         </div>
@@ -314,7 +355,7 @@ function Game({ track, level }: { track: Track; level: Level }) {
 
       <section className={`exercise kind-${ex.kind}`} key={`${turn.index}-${turn.attempt}`}>
         <p className="eyebrow">{KIND_LABEL[ex.kind]}</p>
-        <h2 className="prompt"><Inline text={ex.prompt} /></h2>
+        <h2 className="prompt" id="consigna" tabIndex={-1} ref={promptRef}><Inline text={ex.prompt} /></h2>
         <ExerciseBody
           ex={ex}
           turn={turn}
@@ -336,10 +377,10 @@ function Game({ track, level }: { track: Track; level: Level }) {
         )}
       </section>
 
-      <footer className={`feedback ${turn.revealed ? (turn.correct ? 'is-right' : 'is-wrong') : ''}`}>
+      <footer ref={footerRef} className={`feedback ${turn.revealed ? (turn.correct ? 'is-right' : 'is-wrong') : ''}`}>
         {turn.revealed ? (
           <div className="feedback-inner">
-            <div className="feedback-text">
+            <div className="feedback-text" id="resultado">
               <strong className="feedback-title">
                 {turn.correct
                   ? turn.vimKeys !== null
@@ -361,24 +402,28 @@ function Game({ track, level }: { track: Track; level: Level }) {
               )}
               <p className="explain"><Inline text={ex.explain} /></p>
             </div>
-            <button className={`btn big ${turn.correct ? 'success' : 'danger'}`} type="button" autoFocus onClick={next}>
+            <button className={`btn big ${turn.correct ? 'success' : 'danger'}`} type="button" autoFocus aria-describedby="resultado" onClick={next}>
               {hearts <= 0 ? 'Ver resultado' : 'Continuar'}
             </button>
           </div>
         ) : ex.kind === 'typing' ? (
           <div className="feedback-inner">
-            <span className="muted small">Termina solo al tipear el último carácter. Meta: {ex.targetWpm} PPM con {Math.round((ex.minAccuracy ?? DEFAULT_MIN_ACCURACY) * 100)} % de precisión.</span>
+            <span className="muted small">
+              Se comprueba automáticamente al tipear el último carácter. Meta: {ex.targetWpm} <abbr title="palabras por minuto">PPM</abbr> con {Math.round((ex.minAccuracy ?? DEFAULT_MIN_ACCURACY) * 100)} % de precisión.
+            </span>
           </div>
         ) : ex.kind !== 'vim' ? (
           <div className="feedback-inner">
-            <span className="muted small">{answered ? 'Enter para comprobar' : ''}</span>
+            <span className="muted small kbd-hint-only">{answered ? 'Enter para comprobar' : ''}</span>
             <button className="btn primary big" type="button" disabled={!answered} onClick={check}>
               Comprobar
             </button>
           </div>
         ) : (
           <div className="feedback-inner">
-            <span className="muted small">Se comprueba solo cuando llegas a la meta. Par: {ex.par} teclas.</span>
+            <span className="muted small">
+              Se comprueba automáticamente al llegar a la meta. Par: {plural(ex.par, 'tecla')}, las que usaría alguien con práctica.
+            </span>
           </div>
         )}
       </footer>
@@ -397,7 +442,7 @@ function ExerciseBody({ ex, turn, track, setValue, onSubmit, onVimSolved, onTypi
   onGiveUp: () => void;
 }) {
   const seed = turn.index * 7919 + turn.attempt * 104729 + 1;
-  const common = { revealed: turn.revealed, syntax: track.syntax, seed, onSubmit };
+  const common = { revealed: turn.revealed, correct: turn.correct, syntax: track.syntax, seed, onSubmit };
   const v = turn.value;
   switch (ex.kind) {
     case 'choice':
@@ -430,34 +475,40 @@ function newTurn(level: Level, index: number, attempt: number): Turn {
 }
 
 const RIGHT = ['¡Bien!', '¡Exacto!', '¡Eso es!', '¡Perfecto!', '¡Muy bien!'];
-const WRONG = ['Casi…', 'No era esa', 'Uy, no', 'Todavía no'];
+const WRONG = ['Esa no', 'No es esa', 'Incorrecta', 'Todavía no'];
 const pick = (list: string[], n: number) => list[n % list.length];
 
 function typingText(st: TypingStats, ex: Exercise): string {
   if (ex.kind !== 'typing') return '¡Bien!';
   const head = `${Math.round(st.wpm)} PPM con ${Math.round(st.accuracy * 100)} % de precisión`;
   const verdict = typingVerdict(st, ex);
-  if (verdict === 'under') return `¡Bajo par! ${head} ⛳`;
+  if (verdict === 'under') return `¡Superaste la meta! ${head}`;
   if (verdict === 'par') return `¡Meta cumplida! ${head}`;
   return `${head}: a la meta le faltó ${st.wpm < ex.targetWpm ? 'velocidad' : 'precisión'}`;
 }
 
 function vimVerdict(keys: number, ex: Exercise, gaveUp: boolean): string {
   if (ex.kind !== 'vim') return '¡Bien!';
-  if (gaveUp) return `Resuelto con ayuda, en ${keys} teclas`;
-  if (keys < ex.par) return `¡Bajo par! ${keys} teclas (par ${ex.par}) ⛳`;
-  if (keys === ex.par) return `¡En el par! ${keys} teclas`;
-  return `Resuelto en ${keys} teclas (par ${ex.par})`;
+  if (gaveUp) return `Resuelto con ayuda, en ${plural(keys, 'tecla')}`;
+  if (keys < ex.par) return `¡Bajo par! ${plural(keys, 'tecla')} (par ${ex.par}) ⛳`;
+  if (keys === ex.par) return `¡En el par! ${plural(keys, 'tecla')}`;
+  return `Resuelto en ${plural(keys, 'tecla')} (par ${ex.par})`;
 }
 
 function Results({ track, level, result, stats, onRetry }: {
   track: Track;
   level: Level;
   result: AppliedResult;
-  stats: { solved: number; mistakes: number; maxCombo: number; underPar: number };
+  stats: { solved: number; mistakes: number; maxCombo: number; underPar: number; overPar: number };
   onRetry: () => void;
 }) {
   const levels = useMemo(() => allLevels(track), [track]);
+  const rank = playerLevel(result.progress.xp);
+  // Por qué esas estrellas: 3 menos un error o un reto sobre el par cada uno.
+  const lost = [stats.mistakes > 0 ? plural(stats.mistakes, 'error', 'errores') : '', stats.overPar > 0 ? plural(stats.overPar, 'reto sobre el par', 'retos sobre el par') : '']
+    .filter(Boolean)
+    .join(' y ');
+  const why = result.stars === 3 ? 'Tres estrellas: sin errores y dentro del par.' : `Te costaron estrellas ${lost}.`;
   const idx = levels.findIndex((l) => l.id === level.id);
   const nextLevel = levels[idx + 1];
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -468,6 +519,7 @@ function Results({ track, level, result, stats, onRetry }: {
         <p className="eyebrow">{level.boss ? 'Jefe derrotado' : 'Nivel completado'}</p>
         <h1>{level.title}</h1>
         <Stars count={result.stars} size="lg" />
+        <p className="stars-why">{why}</p>
         <p className="xp-gain"><Bolt /> +{result.xp} XP</p>
         <div className="result-stats">
           <span><strong>{stats.solved}</strong> {stats.solved === 1 ? 'acierto' : 'aciertos'}</span>
@@ -475,11 +527,13 @@ function Results({ track, level, result, stats, onRetry }: {
           <span><strong>×{stats.maxCombo}</strong> mejor combo</span>
           {stats.underPar > 0 && <span><strong>{stats.underPar}</strong> bajo par</span>}
         </div>
-        {result.leveledUp && <p className="banner level-up">¡Subiste de nivel!</p>}
-        {result.streakExtended && (
-          <p className="banner streak"><Flame lit /> Racha de {result.streak} {result.streak === 1 ? 'día' : 'días'}</p>
+        {(result.leveledUp || result.streakExtended || result.dailyGoalReached) && (
+          <div className="result-chips">
+            {result.leveledUp && <p className="banner level-up">Subiste a rango {rank.level}: {rank.title}</p>}
+            {result.streakExtended && <p className="banner streak"><Flame lit /> Racha de {plural(result.streak, 'día')}</p>}
+            {result.dailyGoalReached && <p className="banner goal">Meta del día cumplida</p>}
+          </div>
         )}
-        {result.dailyGoalReached && <p className="banner goal">Cumpliste la meta del día</p>}
         {result.newAchievements.length > 0 && (
           <div className="new-achievements">
             <p className="eyebrow">Logros nuevos</p>

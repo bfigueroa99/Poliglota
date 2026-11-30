@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { currentStreak, dailyXp, playerLevel } from './core/game';
 import { Dojo } from './screens/Dojo';
 import { Home } from './screens/Home';
@@ -8,9 +9,32 @@ import { TrackMap } from './screens/TrackMap';
 import { hrefFor, useGame, useRoute } from './state';
 import { Bolt, Flame } from './ui/common';
 
+const TITLES: Record<string, string> = {
+  home: 'Inicio',
+  track: 'Pista',
+  level: 'Nivel',
+  profile: 'Perfil',
+  ranking: 'Ranking',
+  dojo: 'Práctica',
+};
+
 export function App() {
   const route = useRoute();
   const playing = route.name === 'level';
+
+  // Al cambiar de pantalla: el título de la pestaña la nombra y el foco va a su encabezado, para que un lector
+  // de pantalla anuncie dónde se está (si no, el foco queda perdido en el <body>).
+  useEffect(() => {
+    document.title = `${TITLES[route.name] ?? 'Inicio'} · Políglota`;
+    const id = window.requestAnimationFrame(() => {
+      const h1 = document.querySelector<HTMLElement>('main h1');
+      if (h1 && route.name !== 'home') {
+        h1.tabIndex = -1;
+        h1.focus({ preventScroll: true });
+      }
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [route]);
   return (
     <>
       {!playing && <TopBar active={route.name} />}
@@ -37,21 +61,27 @@ function TopBar({ active }: { active: string }) {
         Políglota
       </a>
       <nav className="topnav" aria-label="Principal">
-        <a className={active === 'dojo' ? 'active' : ''} href={hrefFor({ name: 'dojo' })}>Dojo</a>
-        <a className={active === 'ranking' ? 'active' : ''} href={hrefFor({ name: 'ranking' })}>Ranking</a>
-        <a className={active === 'profile' ? 'active' : ''} href={hrefFor({ name: 'profile' })}>Perfil</a>
+        <a className={active === 'dojo' ? 'active' : ''} aria-current={active === 'dojo' ? 'page' : undefined} href={hrefFor({ name: 'dojo' })}>Práctica</a>
+        <a className={active === 'ranking' ? 'active' : ''} aria-current={active === 'ranking' ? 'page' : undefined} href={hrefFor({ name: 'ranking' })}>Ranking</a>
+        <a className={active === 'profile' ? 'active' : ''} aria-current={active === 'profile' ? 'page' : undefined} href={hrefFor({ name: 'profile' })}>Perfil</a>
       </nav>
-      <div className="chips">
-        <span className={`chip ${streak > 0 ? 'chip-fire' : ''}`} title="Días seguidos jugando">
-          <Flame lit={streak > 0} /> {streak}
-        </span>
-        <span className={`chip ${today >= progress.dailyGoal ? 'chip-done' : ''}`} title="XP de hoy / meta diaria">
-          <Bolt /> {today}/{progress.dailyGoal}
-        </span>
-        <a className="chip chip-level" href={hrefFor({ name: 'profile' })} title={`${lvl.title}: ${progress.xp} XP`}>
-          Nv {lvl.level}
-        </a>
-      </div>
+      {/* En el inicio estos números ya están, más grandes: aquí sobrarían. */}
+      {active !== 'home' && (
+        <div className="chips">
+          <span className={`chip ${streak > 0 ? 'chip-fire' : ''}`} title="Días seguidos jugando">
+            <Flame lit={streak > 0} /> {streak}
+            <span className="sr-only"> días de racha</span>
+          </span>
+          <span className={`chip ${today >= progress.dailyGoal ? 'chip-done' : ''}`} title="XP de hoy / meta diaria">
+            <Bolt /> {today}/{progress.dailyGoal}
+            <span className="sr-only"> XP de hoy, de la meta diaria</span>
+          </span>
+          <a className="chip chip-level" href={hrefFor({ name: 'profile' })} title={`${lvl.title}: ${progress.xp} XP`}>
+            <span aria-hidden="true">R{lvl.level}</span>
+            <span className="sr-only">Rango {lvl.level}, {lvl.title}</span>
+          </a>
+        </div>
+      )}
     </header>
   );
 }

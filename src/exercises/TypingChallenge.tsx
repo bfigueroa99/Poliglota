@@ -1,7 +1,7 @@
 // Un ejercicio de mecanografía: el texto, el teclado con la tecla que sigue y los números en vivo.
 // Termina solo al tipear el último carácter; una tecla equivocada cuenta como error y no avanza.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { TypingExercise } from '../core/types';
 import { DEFAULT_MIN_ACCURACY, startTyping, typeKey, typingStats, type TypingState, type TypingStats } from '../core/typing';
 import { Keyboard } from '../ui/Keyboard';
@@ -20,6 +20,10 @@ export function TypingChallenge({ ex, locked, onSolved }: Props) {
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const solved = useRef(false);
+  const textId = useId();
+  const hintId = useId();
+  // Para lectores de pantalla: tras un error, qué tecla toca; al terminar una palabra, la que sigue.
+  const [say, setSay] = useState('');
 
   useEffect(() => {
     inputRef.current?.focus({ preventScroll: true });
@@ -43,6 +47,12 @@ export function TypingChallenge({ ex, locked, onSolved }: Props) {
           const stats = typingStats(next, t);
           // Fuera del setState: avisar al reproductor es un efecto, no parte del nuevo estado.
           queueMicrotask(() => onSolved(stats));
+        }
+        if (next.lastError && next.errors > s.errors) {
+          const want = ex.text[next.pos];
+          setSay(`Error: toca ${want === ' ' ? 'espacio' : want === '\n' ? 'Enter' : `«${want}»`}`);
+        } else if (next.pos > s.pos && (ch === ' ' || ch === '\n') && next.pos < ex.text.length) {
+          setSay(ex.text.slice(next.pos).split(/[ \n]/)[0]);
         }
         return next;
       });
@@ -81,16 +91,17 @@ export function TypingChallenge({ ex, locked, onSolved }: Props) {
   return (
     <div className={`typing ${focused ? 'is-focused' : ''} ${locked ? 'is-locked' : ''}`}>
       <div className="typing-stats" aria-live="off">
-        <span className={stats.wpm >= ex.targetWpm ? 'ok' : ''}><strong>{Math.round(stats.wpm)}</strong> PPM</span>
+        <span className={stats.wpm >= ex.targetWpm ? 'ok' : ''}><strong>{Math.round(stats.wpm)}</strong> <abbr title="palabras por minuto">PPM</abbr></span>
         <span className={stats.accuracy >= minAcc ? 'ok' : 'low'}><strong>{fmtPct(stats.accuracy)}</strong> precisión</span>
         <span><strong>{state.errors}</strong> {state.errors === 1 ? 'error' : 'errores'}</span>
-        <span className="muted">Meta: {ex.targetWpm} PPM y {fmtPct(minAcc)}</span>
+        <span className="muted">Meta: {ex.targetWpm} <abbr title="palabras por minuto">PPM</abbr> y {fmtPct(minAcc)}</span>
       </div>
       <div className="typing-text">
         <textarea
           ref={inputRef}
           className="typing-input"
           aria-label="Escribe el texto"
+          aria-describedby={`${textId} ${hintId}`}
           autoCapitalize="off"
           autoComplete="off"
           autoCorrect="off"
@@ -119,10 +130,16 @@ export function TypingChallenge({ ex, locked, onSolved }: Props) {
         })}
         {!focused && !locked && <span className="typing-hint">Toca o haz clic aquí para escribir</span>}
       </div>
+      <p id={textId} className="sr-only">Texto a tipear: {ex.text}</p>
+      <p className="sr-only" role="status" aria-live="polite">{say}</p>
       <div className="typing-progress" aria-hidden>
         <span style={{ width: `${(state.pos / chars.length) * 100}%` }} />
       </div>
-      <Keyboard next={next} />
+      <Keyboard next={next} hintId={hintId} />
+      <p className="typing-coarse-note">
+        En el celular el teclado dibujado se oculta para dejar espacio al tuyo. La mecanografía se aprende mejor con un teclado
+        físico.
+      </p>
     </div>
   );
 }

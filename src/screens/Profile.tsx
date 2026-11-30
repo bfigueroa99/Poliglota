@@ -55,8 +55,8 @@ export function Profile() {
         <span className="lvl-badge big">{lvl.level}</span>
         <div className="grow">
           <h1>{lvl.title}</h1>
-          <p className="muted">{progress.xp} XP en total · {lvl.needed - lvl.into} XP para el nivel {lvl.level + 1}</p>
-          <ProgressBar value={lvl.into} max={lvl.needed} label="XP para el siguiente nivel" />
+          <p className="muted">Rango {lvl.level} · {progress.xp} XP en total · {lvl.needed - lvl.into} XP para el rango {lvl.level + 1}</p>
+          <ProgressBar value={lvl.into} max={lvl.needed} label="XP para el siguiente rango" valueText={`${lvl.into} de ${lvl.needed} XP`} />
         </div>
       </section>
 
@@ -144,7 +144,7 @@ export function Profile() {
                 setPending({ kind: 'reset' });
               }}
             >
-              Reiniciar
+              Borrar progreso
             </button>
           </span>
           <input
@@ -213,10 +213,7 @@ function AccountCard() {
     return (
       <section className="card account">
         <h2>Cuenta</h2>
-        <p className="muted">
-          Esta copia corre sin servidor: tu progreso se guarda solo en este navegador (puedes exportarlo abajo). Con el
-          backend (Docker Compose, ver el README) puedes crear una cuenta, sincronizar entre dispositivos y entrar al ranking.
-        </p>
+        <p className="muted">Tu progreso vive en este navegador. Para no perderlo, expórtalo en Ajustes.</p>
       </section>
     );
   }

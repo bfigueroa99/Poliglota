@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 import { currentStreak, dailyXp, isCompleted, nextLevel, playerLevel, trackStats } from '../core/game';
 import { hrefFor, useGame } from '../state';
 import { Bolt, Flame, ProgressBar, Ring, TrackBadge } from '../ui/common';
+import { plural } from '../ui/plural';
 
 export function Home() {
   const { progress, tracks } = useGame();
@@ -24,7 +25,7 @@ export function Home() {
           <p className="muted">
             {fresh
               ? 'Elige una pista, lee una lección corta y supera sus retos. Cada nivel te da XP y estrellas; cada día que juegas suma a tu racha.'
-              : `Nivel ${lvl.level} · ${lvl.title}. ${today >= goal ? 'Ya cumpliste la meta de hoy: todo lo demás es extra.' : `Te faltan ${goal - today} XP para la meta de hoy.`}`}
+              : `Rango ${lvl.level} · ${lvl.title}. ${today >= goal ? 'Ya cumpliste la meta de hoy: todo lo demás es extra.' : `Te faltan ${goal - today} XP para la meta de hoy.`}`}
           </p>
           {resume && lastTrack && (
             <a className="btn primary big" href={hrefFor({ name: 'level', trackId: lastTrack.id, levelId: resume.id })}>
@@ -41,13 +42,13 @@ export function Home() {
           </div>
           <div className="stat">
             <span className={`streak-badge ${streak > 0 ? 'lit' : ''}`}><Flame lit={streak > 0} /></span>
-            <span><strong>{streak} {streak === 1 ? 'día' : 'días'}</strong><br /><span className="muted small">de racha</span></span>
+            <span><strong>{plural(streak, 'día')}</strong><br /><span className="muted small">de racha</span></span>
           </div>
           <div className="stat wide">
-            <span className="lvl-badge">{lvl.level}</span>
+            <span className="lvl-badge" aria-hidden="true">{lvl.level}</span>
             <span className="grow">
-              <strong>{lvl.title}</strong> <span className="muted small">· {progress.xp} XP</span>
-              <ProgressBar value={lvl.into} max={lvl.needed} label="XP para el siguiente nivel" />
+              <strong>Rango {lvl.level}: {lvl.title}</strong> <span className="muted small">· {progress.xp} XP</span>
+              <ProgressBar value={lvl.into} max={lvl.needed} label="XP para el siguiente rango" valueText={`${lvl.into} de ${lvl.needed} XP`} />
             </span>
           </div>
         </div>
@@ -70,7 +71,7 @@ export function Home() {
                 <span className="muted small">{t.tagline}</span>
                 <ProgressBar value={s.done} max={s.total} color={t.color} label={`Avance en ${t.name}`} />
                 <span className="muted small">
-                  {s.total} niveles · {t.worlds.length} mundos{started ? ` · ${s.stars} ★` : ''}
+                  {plural(s.total, 'nivel', 'niveles')} · {plural(t.worlds.length, 'mundo')}{started ? ` · ${s.stars} ★` : ''}
                 </span>
               </span>
             </a>
@@ -79,8 +80,8 @@ export function Home() {
         <a className="track-card dojo-card" href={hrefFor({ name: 'dojo' })}>
           <span className="track-badge" style={{ '--track': '#7c5cff' } as CSSProperties} aria-hidden>⌨</span>
           <span className="track-card-body">
-            <span className="track-card-title">Dojo de Vim</span>
-            <span className="muted small">Práctica libre: un editor para probar cualquier comando, una chuleta y retos al azar de lo que ya desbloqueaste.</span>
+            <span className="track-card-title">Práctica</span>
+            <span className="muted small">Un editor Vim libre con chuleta y retos al azar de lo que ya desbloqueaste.</span>
           </span>
         </a>
       </div>

@@ -1,7 +1,8 @@
 // El mapa de una pista: sus mundos y, en cada uno, el camino de niveles con su estado y sus estrellas.
 
 import type { CSSProperties } from 'react';
-import { isCompleted, isUnlocked, levelKey, nextLevel, trackStats } from '../core/game';
+import { allLevels, isCompleted, isUnlocked, levelKey, nextLevel, trackStats } from '../core/game';
+import { Inline } from '../ui/Markdown';
 import { hrefFor, useGame, useTrack } from '../state';
 import { ProgressBar, Stars, TrackBadge } from '../ui/common';
 
@@ -17,6 +18,7 @@ export function TrackMap({ trackId }: { trackId: string }) {
     );
   }
   const stats = trackStats(progress, track);
+  const allLevelsList = allLevels(track);
   const current = nextLevel(progress, track);
   let n = 0;
 
@@ -43,7 +45,7 @@ export function TrackMap({ trackId }: { trackId: string }) {
             <div className="world-head">
               <span className="world-num">Mundo {wi + 1}</span>
               <h2>{world.title} {worldDone && <span className="world-done" title="Mundo completo">✓</span>}</h2>
-              <p className="muted">{world.description}</p>
+              <p className="muted"><Inline text={world.description} /></p>
             </div>
             <ol className="path">
               {world.levels.map((level) => {
@@ -55,13 +57,15 @@ export function TrackMap({ trackId }: { trackId: string }) {
                 // Un zigzag suave: cada nodo se corre a un lado según su posición en la pista.
                 const offset = Math.round(Math.sin(i * 1.1) * 28);
                 const state = done ? 'done' : isCurrent ? 'current' : open ? 'open' : 'locked';
+                const stateText = done ? 'completado' : isCurrent ? 'siguiente' : open ? 'abierto' : 'bloqueado';
+                const previous = i > 0 ? allLevelsList[i - 1] : undefined;
                 const body = (
                   <>
                     <span className={`node ${state} ${level.boss ? 'boss' : ''}`} aria-hidden>
                       {level.boss ? '♛' : done ? '✓' : open ? i + 1 : '🔒'}
                     </span>
                     <span className="node-label">
-                      <span className="node-title">{level.title}</span>
+                      <span className="node-title">{level.title}<span className="sr-only"> ({stateText})</span></span>
                       {rec ? <Stars count={rec.stars} size="sm" /> : <span className="muted small">{level.boss ? 'Jefe' : `${level.exercises.length} ejercicios`}</span>}
                     </span>
                   </>
@@ -74,7 +78,7 @@ export function TrackMap({ trackId }: { trackId: string }) {
                         {isCurrent && <span className="start-tag">¡Aquí!</span>}
                       </a>
                     ) : (
-                      <span className="path-link locked" aria-disabled>
+                      <span className="path-link locked" aria-disabled title={previous ? `Termina «${previous.title}» para abrirlo` : undefined}>
                         {body}
                       </span>
                     )}

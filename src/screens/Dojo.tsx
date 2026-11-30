@@ -69,7 +69,7 @@ export function Dojo() {
         <aside className="card cheatsheet" aria-label="Chuleta de Vim">
           {CHEATSHEET.map((g) => (
             <div key={g.title} className="cheat-group">
-              <h3>{g.title}</h3>
+              <h2>{g.title}</h2>
               <dl>
                 {g.rows.map(([k, d]) => (
                   <div key={k} className="cheat-row">

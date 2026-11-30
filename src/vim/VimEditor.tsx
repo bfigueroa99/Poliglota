@@ -1,7 +1,7 @@
 // El editor Vim en pantalla: dibuja el buffer del motor (`engine.ts`) y le pasa las teclas.
 // Captura el teclado con un textarea invisible encima del buffer: en el celular, tocarlo abre el teclado.
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Pos } from '../core/types';
 import { Vim, type Mode } from './engine';
 import { formatKey, keyFromEvent } from './keys';
@@ -23,7 +23,21 @@ export interface VimEditorProps {
   label?: string;
   /** Algo para mostrar a la derecha de la barra de estado. */
   extra?: ReactNode;
+  /** Para lectores de pantalla: qué hay que lograr (la meta del reto). */
+  description?: string;
+  /** Avisa cuando se rechaza una tecla (para destacar qué teclas valen). */
+  onReject?: () => void;
+  /**
+   * Las teclas de la fila táctil. Con un reto que solo acepta algunas, son esas: entonces el teclado del
+   * celular no hace falta y no se abre.
+   */
+  touchKeys?: string[];
 }
+
+/** Las teclas con Ctrl que el editor entiende; las demás (Ctrl+L, Ctrl+F…) se dejan al navegador. */
+const SUPPORTED_CTRL = new Set(['C-r', 'C-a', 'C-x', 'C-w', 'C-u', 'C-c']);
+
+const charName = (ch: string | undefined) => (ch === undefined ? 'fin de línea' : ch === ' ' ? 'espacio' : `«${ch}»`);
 
 const MODE_LABEL: Record<Mode, string> = {
   normal: 'NORMAL',
@@ -45,13 +59,20 @@ const TOUCH_KEYS: { key: string; label: string }[] = [
 ];
 
 export function VimEditor(props: VimEditorProps) {
-  const { start, cursor, targetCursor, accept, blockedMessage, locked, resetToken, onKey, autoFocus, par, label, extra } = props;
+  const { start, cursor, targetCursor, accept, blockedMessage, locked, resetToken, onKey, autoFocus, par, label, extra, description, onReject, touchKeys } = props;
   const vimRef = useRef<Vim>(new Vim(start, cursor));
-  const [, setTick] = useState(0);
+  const [tick, setTick] = useState(0);
+  const bufferRef = useRef<HTMLDivElement>(null);
   const [warn, setWarn] = useState('');
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const warnTimer = useRef<number | undefined>(undefined);
+  // Lo que oye un lector de pantalla después de cada tecla: el modo si cambió, la línea si se cambió de línea,
+  // o la columna y el carácter bajo el cursor.
+  const [announce, setAnnounce] = useState('');
+  const annTimer = useRef<number | undefined>(undefined);
+  const prev = useRef({ mode: 'normal', row: -1, col: -1, text: '' });
+  const descId = useId();
 
   useEffect(() => {
     vimRef.current = new Vim(start, cursor);
@@ -65,13 +86,38 @@ export function VimEditor(props: VimEditorProps) {
     if (autoFocus) inputRef.current?.focus({ preventScroll: true });
   }, [autoFocus, resetToken]);
 
-  useEffect(() => () => window.clearTimeout(warnTimer.current), []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(warnTimer.current);
+      window.clearTimeout(annTimer.current);
+    },
+    [],
+  );
+
+  const scheduleAnnouncement = useCallback(() => {
+    window.clearTimeout(annTimer.current);
+    annTimer.current = window.setTimeout(() => {
+      const vim = vimRef.current;
+      const p = prev.current;
+      const [r, c] = vim.cursor;
+      const line = vim.lines[r];
+      const parts: string[] = [];
+      if (vim.mode !== p.mode) parts.push(`Modo ${MODE_LABEL[vim.mode]}`);
+      if (vim.mode === 'cmdline') parts.push(`Comando: ${vim.cmdline}`);
+      else if (r !== p.row || (vim.text !== p.text && vim.mode !== 'insert')) parts.push(`Línea ${r + 1}: ${line || 'vacía'}`);
+      else if (c !== p.col && vim.mode !== 'insert') parts.push(`Columna ${c + 1}: ${charName(line[c])}`);
+      if (vim.message) parts.push(vim.message);
+      prev.current = { mode: vim.mode, row: r, col: c, text: vim.text };
+      if (parts.length) setAnnounce(parts.join('. '));
+    }, 150);
+  }, []);
 
   const feedKey = useCallback(
     (key: string) => {
       if (locked) return;
       const vim = vimRef.current;
       if (accept && !accept(vim, key)) {
+        onReject?.();
         setWarn(blockedMessage ?? 'Esa tecla no vale en este reto');
         window.clearTimeout(warnTimer.current);
         warnTimer.current = window.setTimeout(() => setWarn(''), 1800);
@@ -79,10 +125,16 @@ export function VimEditor(props: VimEditorProps) {
       }
       vim.feed(key);
       setTick((t) => t + 1);
+      scheduleAnnouncement();
       onKey?.(vim);
     },
-    [locked, accept, blockedMessage, onKey],
+    [locked, accept, blockedMessage, onKey, scheduleAnnouncement, onReject],
   );
+
+  // El buffer puede ser más ancho que la pantalla: tras cada tecla, el cursor queda a la vista.
+  useLayoutEffect(() => {
+    bufferRef.current?.querySelector('.cur, .cur-bar')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [tick]);
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.nativeEvent.isComposing || e.key === 'Unidentified' || e.key === 'Process') return;
@@ -90,6 +142,7 @@ export function VimEditor(props: VimEditorProps) {
     if (key === null) return;
     // Fuera del modo insertar, Tab no es de Vim: se deja pasar para poder salir del editor con el teclado.
     if (key === 'Tab' && vimRef.current.mode !== 'insert') return;
+    if (key.startsWith('C-') && !SUPPORTED_CTRL.has(key)) return;
     e.preventDefault();
     feedKey(key);
   };
@@ -110,20 +163,23 @@ export function VimEditor(props: VimEditorProps) {
 
   return (
     <div className={`vim ${focused ? 'is-focused' : ''} ${locked ? 'is-locked' : ''} mode-${vim.mode}`}>
-      <div className="vim-buffer">
+      <div className="vim-buffer" ref={bufferRef}>
         <textarea
           ref={inputRef}
           className="vim-input"
           aria-label={label ?? 'Editor Vim: escribe comandos de Vim'}
+          aria-describedby={descId}
           autoCapitalize="off"
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
+          inputMode={touchKeys ? 'none' : undefined}
           onKeyDown={onKeyDown}
           onInput={onInput}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
         />
+        <div aria-hidden="true">
         {vim.lines.map((line, r) => {
           const rel = r === cr ? r + 1 : Math.abs(r - cr);
           let selFrom = -1;
@@ -154,8 +210,14 @@ export function VimEditor(props: VimEditorProps) {
             </div>
           );
         })}
-        {!focused && !locked && <div className="vim-hint">Toca o haz clic aquí para escribir</div>}
+        </div>
+
       </div>
+      <div id={descId} className="sr-only">
+        {description ? `${description}. ` : ''}
+        Texto: {vim.lines.map((l, i) => `línea ${i + 1}: ${l || 'vacía'}`).join('; ')}. Tab sale del editor; en modo INSERTAR, pulsa Esc antes.
+      </div>
+      <div className="sr-only" aria-live="polite" aria-atomic="true">{announce}</div>
       {vim.mode === 'cmdline' ? (
         <div className="vim-cmdline">
           {vim.cmdline}
@@ -165,7 +227,11 @@ export function VimEditor(props: VimEditorProps) {
       <div className="vim-status">
         <span className={`vim-mode m-${vim.mode}`}>{MODE_LABEL[vim.mode]}</span>
         {vim.recording && <span className="vim-rec">● grabando @{vim.recording}</span>}
-        <span className="vim-msg" role="status">{warn || vim.message}</span>
+        <span className="vim-msg" role="status">
+          {warn ||
+            vim.message ||
+            (locked ? '' : focused ? (vim.mode === 'insert' ? 'Esc y luego Tab para salir del editor' : 'Tab para salir del editor') : 'Toca o haz clic en el texto para escribir')}
+        </span>
         <span className="vim-showcmd">{pending}</span>
         {extra}
         <span className="vim-keys">
@@ -175,7 +241,7 @@ export function VimEditor(props: VimEditorProps) {
         </span>
       </div>
       <div className="vim-touch" aria-label="Teclas especiales">
-        {TOUCH_KEYS.map((t) => (
+        {(touchKeys ? touchKeys.map((k) => ({ key: k, label: k === 'Esc' ? 'Esc' : k })) : TOUCH_KEYS).map((t) => (
           <button
             key={t.key}
             type="button"

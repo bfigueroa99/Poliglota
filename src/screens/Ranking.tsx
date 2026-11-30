@@ -8,7 +8,7 @@ import { Bolt } from '../ui/common';
 type Period = 'week' | 'all';
 
 export function Ranking() {
-  const { online, user, sync } = useGame();
+  const { online, user, sync, progress } = useGame();
   const [period, setPeriod] = useState<Period>('week');
   const [board, setBoard] = useState<Leaderboard | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'offline' | 'error'>('loading');
@@ -39,6 +39,7 @@ export function Ranking() {
       <h1>Ranking</h1>
       <p className="muted">La XP que se juntó jugando. La semana empieza el lunes.</p>
 
+      {state !== 'offline' && (
       <div className="tabs" role="group" aria-label="Período">
         <button type="button" className={period === 'week' ? 'tab active' : 'tab'} aria-pressed={period === 'week'} onClick={() => setPeriod('week')}>
           Esta semana
@@ -47,11 +48,13 @@ export function Ranking() {
           Total
         </button>
       </div>
+      )}
 
       {state === 'offline' && (
         <div className="card empty-state">
-          <p><strong>El ranking necesita el servidor.</strong></p>
-          <p className="muted">Esta copia de la app corre sin backend, así que el progreso vive solo en tu navegador. Con Docker Compose (ver el README) tienes cuentas, sincronización y ranking.</p>
+          <p><strong>El ranking no está disponible en esta versión.</strong></p>
+          <p className="muted">Tu progreso se guarda en este navegador: llevas {progress.xp} XP.</p>
+          <a className="btn primary" href={hrefFor({ name: 'home' })}>Seguir jugando</a>
         </div>
       )}
       {state === 'error' && <div className="card empty-state"><p>No se pudo cargar el ranking. Prueba de nuevo en un rato.</p></div>}

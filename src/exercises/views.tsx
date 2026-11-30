@@ -75,19 +75,30 @@ interface ViewProps<E extends Exercise, V extends AnswerValue> {
   onChange: (v: V) => void;
   /** Tras comprobar: se marcan lo correcto y lo incorrecto, y no se puede cambiar. */
   revealed: boolean;
+  /** Tras comprobar, si la respuesta fue correcta. */
+  correct?: boolean | null;
   syntax: SyntaxId;
   seed: number;
   onSubmit?: () => void;
 }
 
-export function ChoiceView({ ex, value, onChange, revealed, syntax, seed }: ViewProps<ChoiceExercise, Extract<AnswerValue, { kind: 'choice' }>>) {
+/** Tras comprobar, cada opción dice si era la correcta o la elegida por error: con ícono y con texto. */
+function Verdict({ state }: { state: string }) {
+  if (state === 'right') return <><span className="verdict-icon" aria-hidden="true">✓</span><span className="sr-only"> (correcta)</span></>;
+  if (state === 'wrong') return <><span className="verdict-icon" aria-hidden="true">✗</span><span className="sr-only"> (tu respuesta, incorrecta)</span></>;
+  return null;
+}
+
+export function ChoiceView({ ex, value, onChange, revealed, syntax, seed, onSubmit }: ViewProps<ChoiceExercise, Extract<AnswerValue, { kind: 'choice' }>>) {
   // Las opciones se muestran barajadas (con semilla: no cambian entre renders), para que la correcta no
   // quede siempre en el mismo lugar.
   const order = useMemo(() => shuffledIndices(ex.options.length, seed), [ex, seed]);
+  // Si alguna opción es código, todas se muestran como código: resaltar solo una la delataría.
+  const asCode = useMemo(() => ex.options.some(looksLikeCode), [ex]);
   return (
     <div className="choice">
       {ex.code && <CodeBlock code={ex.code} syntax={syntax} />}
-      <div className="options" role="radiogroup">
+      <div className="options" role="group" aria-labelledby="consigna">
         {order.map((idx, pos) => {
           const selected = value.index === idx;
           const state = revealed ? (idx === ex.answer ? 'right' : selected ? 'wrong' : '') : selected ? 'selected' : '';
@@ -95,14 +106,21 @@ export function ChoiceView({ ex, value, onChange, revealed, syntax, seed }: View
             <button
               key={idx}
               type="button"
-              role="radio"
-              aria-checked={selected}
+              aria-pressed={selected}
               className={`option ${state}`}
               disabled={revealed}
               onClick={() => onChange({ kind: 'choice', index: idx })}
+              onKeyDown={(e) => {
+                // Enter sobre la opción ya elegida, comprueba (la primera vez, la elige).
+                if (e.key === 'Enter' && selected) {
+                  e.preventDefault();
+                  onSubmit?.();
+                }
+              }}
             >
-              <span className="option-key">{pos + 1}</span>
-              <span className="option-text"><Highlighted code={ex.options[idx]} syntax={looksLikeCode(ex.options[idx]) ? syntax : 'plain'} /></span>
+              <span className="option-key" aria-hidden="true">{pos + 1}</span>
+              <span className={`option-text ${asCode ? 'is-code' : ''}`}><Highlighted code={ex.options[idx]} syntax={asCode ? syntax : 'plain'} /></span>
+              <Verdict state={state} />
             </button>
           );
         })}
@@ -115,12 +133,12 @@ function looksLikeCode(s: string): boolean {
   return /[(){};=<>[\]]|::|\.\w+\(/.test(s) && s.length < 80;
 }
 
-export function InputView({ ex, value, onChange, revealed, syntax, onSubmit }: ViewProps<InputExercise, Extract<AnswerValue, { kind: 'input' }>>) {
+export function InputView({ ex, value, onChange, revealed, correct, syntax, onSubmit }: ViewProps<InputExercise, Extract<AnswerValue, { kind: 'input' }>>) {
   return (
     <div className="input-ex">
       {ex.code && <CodeBlock code={ex.code} syntax={syntax} />}
       <input
-        className="answer-input"
+        className={`answer-input ${revealed ? (correct ? 'right' : 'wrong') : ''}`}
         type="text"
         value={value.text}
         placeholder={ex.placeholder ?? 'Escribe tu respuesta'}
@@ -158,9 +176,10 @@ export function OrderView({ ex, value, onChange, revealed, syntax, seed }: ViewP
               className={`code-line ${revealed ? (idx === pos ? 'right' : 'wrong') : ''}`}
               disabled={revealed}
               onClick={() => onChange({ kind: 'order', picked: value.picked.filter((x) => x !== idx) })}
-              title="Quitar"
+              aria-label={revealed ? undefined : `Quitar: ${ex.lines[idx].trim()}`}
             >
               <Highlighted code={ex.lines[idx]} syntax={syntax} />
+              {revealed && <Verdict state={idx === pos ? 'right' : 'wrong'} />}
             </button>
           </li>
         ))}
@@ -184,9 +203,9 @@ export function OrderView({ ex, value, onChange, revealed, syntax, seed }: ViewP
   );
 }
 
-export function BugView({ ex, value, onChange, revealed, syntax }: ViewProps<BugExercise, Extract<AnswerValue, { kind: 'bug' }>>) {
+export function BugView({ ex, value, onChange, revealed, syntax, onSubmit }: ViewProps<BugExercise, Extract<AnswerValue, { kind: 'bug' }>>) {
   return (
-    <div className="bug" role="radiogroup" aria-label="Líneas del programa">
+    <div className="bug" role="group" aria-labelledby="consigna">
       {ex.code.map((line, i) => {
         const selected = value.line === i;
         const state = revealed ? (i === ex.answer ? 'right' : selected ? 'wrong' : '') : selected ? 'selected' : '';
@@ -194,14 +213,20 @@ export function BugView({ ex, value, onChange, revealed, syntax }: ViewProps<Bug
           <button
             key={i}
             type="button"
-            role="radio"
-            aria-checked={selected}
+            aria-pressed={selected}
             className={`bug-line ${state}`}
             disabled={revealed}
             onClick={() => onChange({ kind: 'bug', line: i })}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && selected) {
+                e.preventDefault();
+                onSubmit?.();
+              }
+            }}
           >
-            <span className="bug-num">{i + 1}</span>
+            <span className="bug-num"><span className="sr-only">Línea </span>{i + 1}</span>
             <code><Highlighted code={line || ' '} syntax={syntax} /></code>
+            <Verdict state={state} />
           </button>
         );
       })}

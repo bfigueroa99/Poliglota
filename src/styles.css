@@ -8,20 +8,25 @@
   --text: #171a2e;
   --muted: #5d6385;
   --accent: #6545f5;
+  /* Relleno de los botones principales y su texto: contraste de al menos 4.5:1 en ambos temas. */
+  --accent-fill: #6545f5;
   --accent-ink: #ffffff;
+  --accent-text: #5b3be0;
   --accent-soft: #ece8ff;
-  --good: #1f8f3a;
+  --good: #1a7f34;
+  --good-ink: #ffffff;
+  --bad-ink: #ffffff;
   --good-soft: #e2f6e7;
   --bad: #d23a3a;
   --bad-soft: #fde8e8;
   --gold: #d99a00;
-  --fire: #f2600c;
+  --fire: #c2410c;
   --code-bg: #f3f4fa;
   --tok-kw: #7c3aed;
   --tok-type: #0e7490;
   --tok-str: #15803d;
   --tok-num: #b45309;
-  --tok-com: #8a8fae;
+  --tok-com: #646a88;
   --tok-fn: #1d4ed8;
   --shadow: 0 1px 2px rgb(20 22 50 / 6%), 0 4px 16px rgb(20 22 50 / 6%);
   --radius: 14px;
@@ -39,9 +44,13 @@
     --text: #e8eaf8;
     --muted: #9aa0c6;
     --accent: #8b6dff;
+    --accent-fill: #6d4fe8;
     --accent-ink: #ffffff;
+    --accent-text: #b39dff;
     --accent-soft: #241e4d;
     --good: #3fb950;
+    --good-ink: #08140b;
+    --bad-ink: #2a0808;
     --good-soft: #12301c;
     --bad: #ff6b6b;
     --bad-soft: #3a1620;
@@ -52,7 +61,7 @@
     --tok-type: #67e8f9;
     --tok-str: #86efac;
     --tok-num: #fcd34d;
-    --tok-com: #6b7199;
+    --tok-com: #8a90b8;
     --tok-fn: #93c5fd;
     --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 24px rgb(0 0 0 / 25%);
     color-scheme: dark;
@@ -67,9 +76,13 @@
   --text: #e8eaf8;
   --muted: #9aa0c6;
   --accent: #8b6dff;
+  --accent-fill: #6d4fe8;
   --accent-ink: #ffffff;
+  --accent-text: #b39dff;
   --accent-soft: #241e4d;
   --good: #3fb950;
+  --good-ink: #08140b;
+  --bad-ink: #2a0808;
   --good-soft: #12301c;
   --bad: #ff6b6b;
   --bad-soft: #3a1620;
@@ -80,7 +93,7 @@
   --tok-type: #67e8f9;
   --tok-str: #86efac;
   --tok-num: #fcd34d;
-  --tok-com: #6b7199;
+  --tok-com: #8a90b8;
   --tok-fn: #93c5fd;
   --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 24px rgb(0 0 0 / 25%);
   color-scheme: dark;
@@ -239,7 +252,7 @@ select {
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--accent-ink);
   font: 700 0.8rem var(--mono);
 }
@@ -290,8 +303,8 @@ select {
 }
 
 .chip-level {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
   color: var(--accent-ink);
 }
 
@@ -300,8 +313,26 @@ select {
 }
 
 @media (max-width: 560px) {
+  /* En el celular la barra baja a dos filas: así nunca empuja la página hacia el costado. */
   .topbar {
     gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .topnav {
+    order: 3;
+    width: 100%;
+    justify-content: space-around;
+  }
+
+  .topnav a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .chips {
+    flex-wrap: wrap;
   }
 
   .brand {
@@ -356,23 +387,23 @@ select {
 }
 
 .btn.primary {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
   color: var(--accent-ink);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 60%, black);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent-fill) 60%, black);
 }
 
 .btn.success {
   background: var(--good);
   border-color: var(--good);
-  color: #fff;
+  color: var(--good-ink);
   box-shadow: 0 3px 0 color-mix(in srgb, var(--good) 60%, black);
 }
 
 .btn.danger {
   background: var(--bad);
   border-color: var(--bad);
-  color: #fff;
+  color: var(--bad-ink);
   box-shadow: 0 3px 0 color-mix(in srgb, var(--bad) 60%, black);
 }
 
@@ -390,8 +421,9 @@ select {
   font-size: 1.2rem;
   color: var(--muted);
   cursor: pointer;
-  padding: 6px 8px;
-  border-radius: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
 }
 
 .icon-btn:hover {
@@ -414,6 +446,7 @@ select {
   height: 10px;
   border-radius: 999px;
   background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted) 45%, transparent);
   overflow: hidden;
   flex: 1;
   min-width: 60px;
@@ -455,9 +488,9 @@ select {
 .star {
   width: 18px;
   height: 18px;
-  fill: var(--surface-2);
-  stroke: var(--border);
-  stroke-width: 1;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
 }
 
 .star.on {
@@ -501,8 +534,9 @@ select {
 .heart {
   width: 22px;
   height: 22px;
-  fill: var(--surface-2);
-  stroke: var(--border);
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
 }
 
 .heart.on {
@@ -672,7 +706,7 @@ select {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--accent-ink);
   font-weight: 800;
   font-size: 1.2rem;
@@ -815,7 +849,7 @@ select {
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--track) 70%, var(--text));
+  color: color-mix(in srgb, var(--track) 40%, var(--text));
 }
 
 .world-done {
@@ -884,7 +918,8 @@ a.path-link:hover {
 }
 
 .node.current {
-  animation: pulse 1.8s ease-in-out infinite;
+  /* Unos pocos latidos para llamar la atención, no un movimiento sin fin (WCAG 2.2.2). */
+  animation: pulse 1.8s ease-in-out 3;
 }
 
 .node.boss {
@@ -930,8 +965,10 @@ a.path-link:hover {
 }
 
 @media (max-width: 560px) {
+  /* En pantallas angostas el zigzag empuja los niveles fuera del borde: camino recto. */
   .path-item {
-    transform: translateX(calc(var(--offset) / 3));
+    transform: none;
+    justify-content: flex-start;
   }
 }
 
@@ -941,8 +978,10 @@ a.path-link:hover {
   margin: 12px 0 20px;
 }
 
+.md h2,
 .md h3 {
   margin-top: 1.2rem;
+  font-size: 1.15rem;
 }
 
 .md ul {
@@ -980,7 +1019,7 @@ a.path-link:hover {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .lesson-actions {
@@ -1354,7 +1393,8 @@ a.path-link:hover {
 }
 
 .play-page .exercise {
-  padding-bottom: 140px;
+  /* El pie fijo mide distinto según la corrección: LevelPlayer publica su alto en --footer-h. */
+  padding-bottom: calc(var(--footer-h, 140px) + 16px);
 }
 
 @media (max-width: 560px) {
@@ -1440,7 +1480,7 @@ a.path-link:hover {
 .vim {
   --vim-bg: #0f1226;
   --vim-fg: #e3e6ff;
-  --vim-muted: #5d6390;
+  --vim-muted: #8088b8;
   --vim-cur: #f0b429;
   --vim-sel: #3a3478;
   --vim-line: #171b38;
@@ -1518,7 +1558,7 @@ a.path-link:hover {
 }
 
 .mode-normal.is-focused .ch.cur {
-  animation: blink 1.1s steps(1) infinite;
+  animation: blink 1.1s steps(1) 4;
 }
 
 @keyframes blink {
@@ -1643,11 +1683,11 @@ a.path-link:hover {
 
 .vim-touch {
   display: none;
+  flex-wrap: wrap;
   gap: 4px;
   padding: 6px;
   background: #0a0c1c;
   border-top: 1px solid #262b52;
-  overflow-x: auto;
 }
 
 @media (pointer: coarse) {
@@ -1659,6 +1699,7 @@ a.path-link:hover {
 .touch-key {
   flex: none;
   min-width: 44px;
+  min-height: 44px;
   padding: 8px 10px;
   border-radius: 8px;
   border: 1px solid #2c3260;
@@ -1679,6 +1720,11 @@ a.path-link:hover {
 @media (max-width: 700px) {
   .vim-panes.two {
     grid-template-columns: 1fr;
+  }
+
+  /* La meta arriba: el teclado del celular tapa lo que queda bajo el editor. */
+  .vim-panes.two .pane:last-child {
+    order: -1;
   }
 }
 
@@ -1703,8 +1749,9 @@ a.path-link:hover {
   margin: 0;
   padding: 10px 0;
   border-radius: 12px;
-  border: 2px dashed var(--border);
-  background: var(--code-bg);
+  border: 2px dashed #3a4070;
+  background: #0f1226;
+  color: #e3e6ff;
   font: 0.95rem/1.55 var(--mono);
   overflow-x: auto;
 }
@@ -1724,7 +1771,7 @@ a.path-link:hover {
 }
 
 .vim-target .vim-num {
-  color: var(--muted);
+  color: #8088b8;
 }
 
 .goal-note,
@@ -1791,7 +1838,7 @@ a.path-link:hover {
   gap: 14px;
 }
 
-.cheat-group h3 {
+.cheat-group h2 {
   font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1869,8 +1916,11 @@ a.path-link:hover {
 }
 
 .achievement.locked {
-  opacity: 0.55;
   filter: grayscale(1);
+}
+
+.achievement.locked strong {
+  color: var(--muted);
 }
 
 .achievement.unlocked {
@@ -2236,6 +2286,7 @@ body::before {
   background: var(--bad-soft);
   box-shadow: inset 0 -3px 0 var(--bad);
   color: var(--bad);
+  text-decoration: underline wavy var(--bad);
   animation: shake 180ms ease;
 }
 
@@ -2354,7 +2405,8 @@ body::before {
   border-color: color-mix(in srgb, var(--tone) 60%, black);
   color: #10121f;
   transform: translateY(-1px);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone) 50%, transparent);
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .kb-key.on .kb-shift {
@@ -2388,4 +2440,101 @@ body::before {
     font-size: 1.1rem;
     padding: 14px;
   }
+}
+
+/* ── Correcciones: estados que no dependen solo del color ───────────────────── */
+
+.verdict-icon {
+  margin-left: auto;
+  padding-left: 8px;
+  font-weight: 900;
+}
+
+.option.right .verdict-icon,
+.bug-line.right .verdict-icon,
+.code-line.right .verdict-icon {
+  color: var(--good);
+}
+
+.option.wrong .verdict-icon,
+.bug-line.wrong .verdict-icon,
+.code-line.wrong .verdict-icon {
+  color: var(--bad);
+}
+
+.code-line {
+  display: flex;
+  align-items: center;
+}
+
+.answer-input.wrong {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+}
+
+.answer-input.right {
+  border-color: var(--good);
+  background: var(--good-soft);
+}
+
+.correct-answer .code-block {
+  border-style: dashed;
+}
+
+/* En pantallas táctiles no hay teclado físico: fuera los atajos de teclado y el teclado dibujado. */
+@media (pointer: coarse) {
+  .option-key,
+  .kbd-hint-only {
+    display: none;
+  }
+
+  .typing .keyboard {
+    display: none;
+  }
+
+  .typing-coarse-note {
+    display: block;
+  }
+}
+
+.typing-coarse-note {
+  display: none;
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.allowed-note.flash {
+  color: var(--bad);
+  font-weight: 700;
+  animation: shake 220ms ease;
+}
+
+.result-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.result-chips .banner {
+  margin: 0;
+  padding: 6px 12px;
+  font-size: 0.9rem;
+}
+
+.stars-why {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.home .chips {
+  display: none;
+}
+
+.option-text.is-code {
+  font-family: var(--mono);
+  font-size: 0.95em;
 }
