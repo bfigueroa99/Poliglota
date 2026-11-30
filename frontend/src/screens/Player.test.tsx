@@ -84,6 +84,9 @@ describe('el reproductor de un nivel', () => {
     await user.click(screen.getByRole('button', { name: 'Comprobar' }));
     expect(screen.getByText('Te quedaste corto: eso es 2 + 1.')).toBeInTheDocument();
     expect(screen.getByText('Dos más dos son cuatro.')).toBeInTheDocument();
+    // La correcta ya queda marcada con ✓ entre las opciones; el pie no la repite a la vista, pero el botón para seguir
+    // la dice a quien usa lector de pantalla, junto con la explicación.
+    expect(screen.getByRole('button', { name: 'Continuar' })).toHaveAccessibleDescription(/Respuesta correcta: 4/);
     expect(screen.getByRole('img', { name: '2 de 3 vidas' })).toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
 

@@ -19,8 +19,9 @@ export class Inicio {
     return this.page.getByRole('link', { name: new RegExp(`^${exacto(pista)}\\b`) });
   }
 
+  /** La pista se elige en su tarjeta de la bienvenida: su nombre accesible empieza con el de la pista. */
   async elegirPista(pista: string): Promise<void> {
-    await this.bienvenida.getByRole('button', { name: pista, exact: true }).click();
+    await this.bienvenida.getByRole('button', { name: new RegExp(`^${exacto(pista)}\\b`) }).click();
   }
 
   async elegirMeta(meta: string): Promise<void> {

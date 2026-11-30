@@ -65,7 +65,11 @@ export function Dojo() {
             aria-selected={tab === t.id}
             aria-controls={`panel-${t.id}`}
             className={tab === t.id ? 'tab active' : 'tab'}
-            onClick={() => setTab(t.id)}
+            onClick={(e) => {
+              setTab(t.id);
+              // En el celular el riel de pestañas se desplaza de lado: la elegida queda entera a la vista.
+              e.currentTarget.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+            }}
           >
             {t.label}
             {t.id === 'repaso' && due > 0 && <span className="tab-count">{due}</span>}
@@ -77,7 +81,11 @@ export function Dojo() {
         {tab === 'pistas' && <TracksPanel />}
         {tab === 'vim' && <VimPanel />}
         {tab === 'mecanografia' && <TypingPanel />}
-        {tab === 'codigo' && <CodeLab />}
+        {tab === 'codigo' && (
+          <div className="card practice-card">
+            <CodeLab />
+          </div>
+        )}
       </section>
     </main>
   );
@@ -133,8 +141,46 @@ function TracksPanel() {
 }
 
 function VimPanel() {
-  const { progress } = useGame();
   const [reset, setReset] = useState(0);
+  return (
+    <div className="dojo">
+      <div className="dojo-main">
+        <section className="card dojo-editor">
+          <div className="pane-title">
+            Editor libre
+            <button className="link-btn" type="button" onClick={() => setReset((r) => r + 1)}>Reiniciar</button>
+          </div>
+          <VimEditor start={SANDBOX} resetToken={reset} label="Editor Vim de práctica libre" />
+        </section>
+
+        {/* El reto al azar, junto al editor: al final de la guía quedaba 1.300 px más abajo. */}
+        <RandomChallenge />
+      </div>
+
+      {/* En la computadora la guía se desplaza sola (styles.css, .cheatsheet): con tabIndex también se recorre con
+          las flechas del teclado, que no tiene otra forma de llegar a lo que queda abajo. */}
+      <aside className="card cheatsheet" aria-label="Guía rápida de Vim" tabIndex={0}>
+        {CHEATSHEET.map((g) => (
+          <div key={g.title} className="cheat-group">
+            <h2>{g.title}</h2>
+            <dl>
+              {g.rows.map(([k, d]) => (
+                <div key={k} className="cheat-row">
+                  <dt>{k.split(' ').map((x, i) => <Keycap key={i} k={x} />)}</dt>
+                  <dd>{d}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </aside>
+    </div>
+  );
+}
+
+/** Un reto de Vim de los niveles ya abiertos, elegido al azar. */
+function RandomChallenge() {
+  const { progress } = useGame();
   const [challenge, setChallenge] = useState<{ ex: VimExercise; n: number } | null>(null);
   const [solved, setSolved] = useState<number | null>(null);
   const vim = useFullTrack('vim');
@@ -155,60 +201,32 @@ function VimPanel() {
   };
 
   return (
-    <>
-      <div className="dojo">
-        <section className="card dojo-editor">
-          <div className="pane-title">
-            Editor libre
-            <button className="link-btn" type="button" onClick={() => setReset((r) => r + 1)}>Reiniciar</button>
-          </div>
-          <VimEditor start={SANDBOX} resetToken={reset} label="Editor Vim de práctica libre" />
-        </section>
-
-        <aside className="card cheatsheet" aria-label="Guía rápida de Vim">
-          {CHEATSHEET.map((g) => (
-            <div key={g.title} className="cheat-group">
-              <h2>{g.title}</h2>
-              <dl>
-                {g.rows.map(([k, d]) => (
-                  <div key={k} className="cheat-row">
-                    <dt>{k.split(' ').map((x, i) => <Keycap key={i} k={x} />)}</dt>
-                    <dd>{d}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          ))}
-        </aside>
+    <section className="card dojo-random">
+      <div className="pane-title">
+        Reto al azar
+        <button className="btn primary" type="button" onClick={randomChallenge} disabled={pool.length === 0}>
+          {challenge ? 'Otro reto' : 'Dame un reto'}
+        </button>
       </div>
-
-      <section className="card dojo-random">
-        <div className="pane-title">
-          Reto al azar
-          <button className="btn primary" type="button" onClick={randomChallenge} disabled={pool.length === 0}>
-            {challenge ? 'Otro reto' : 'Dame un reto'}
-          </button>
+      {pool.length === 0 && <p className="muted">Abre niveles de la pista de Vim para tener retos aquí.</p>}
+      {challenge && (
+        <div key={challenge.n}>
+          <h2 className="prompt"><Inline text={challenge.ex.prompt} /></h2>
+          <VimChallenge
+            ex={challenge.ex}
+            locked={solved !== null}
+            showSolution={solved !== null}
+            onSolved={({ keys }) => {
+              play('good');
+              setSolved(keys);
+            }}
+          />
+          {solved !== null && (
+            <p className="banner goal">{vimVerdict(solved, challenge.ex, false)}</p>
+          )}
         </div>
-        {pool.length === 0 && <p className="muted">Abre niveles de la pista de Vim para tener retos aquí.</p>}
-        {challenge && (
-          <div key={challenge.n}>
-            <h2 className="prompt"><Inline text={challenge.ex.prompt} /></h2>
-            <VimChallenge
-              ex={challenge.ex}
-              locked={solved !== null}
-              showSolution={solved !== null}
-              onSolved={({ keys }) => {
-                play('good');
-                setSolved(keys);
-              }}
-            />
-            {solved !== null && (
-              <p className="banner goal">{vimVerdict(solved, challenge.ex, false)}</p>
-            )}
-          </div>
-        )}
-      </section>
-    </>
+      )}
+    </section>
   );
 }
 

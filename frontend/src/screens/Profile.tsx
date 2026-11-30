@@ -58,7 +58,7 @@ export function Profile() {
   };
 
   return (
-    <main className="page narrow">
+    <main className="page section">
       <section className="card profile-card">
         <span className="lvl-badge big">{lvl.level}</span>
         <div className="grow">
@@ -82,7 +82,8 @@ export function Profile() {
 
       <h2 className="section-title">Logros <span className="muted small">{unlocked}/{ACHIEVEMENTS.length}</span></h2>
       <div className="achievement-grid">
-        {ACHIEVEMENTS.map((a) => {
+        {/* Los ganados primero, en su orden; después los que faltan. Mezclados, había que buscarlos. */}
+        {[...ACHIEVEMENTS].sort((a, b) => Number(b.id in progress.achievements) - Number(a.id in progress.achievements)).map((a) => {
           const got = a.id in progress.achievements;
           return (
             <div key={a.id} className={`achievement ${got ? 'unlocked' : 'locked'}`}>

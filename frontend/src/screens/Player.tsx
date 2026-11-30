@@ -513,14 +513,19 @@ export function Player({ spec }: { spec: PlaySpec }) {
                     ? 'Viste la solución'
                     : pick(WRONG, turn.attempt)}
               </strong>
-              {/* En Vim, la solución ya está arriba, dibujada en teclas: la notación cruda (`iw<Esc>`) sobraría. */}
+              {/* En Vim, la solución ya está arriba, dibujada en teclas: la notación cruda (`iw<Esc>`) sobraría. Al
+                  elegir una opción o una línea, la correcta ya queda marcada en su lugar con ✓: aquí se repetiría, así
+                  que solo la oye el lector de pantalla (este pie es la descripción del botón para seguir). */}
               {!turn.correct && ex.kind !== 'vim' && (
-                <div className="correct-answer">
+                <div className={ex.kind === 'choice' || ex.kind === 'bug' ? 'correct-answer sr-only' : 'correct-answer'}>
                   <span>Respuesta correcta:</span>
                   {ex.kind === 'order' || ex.kind === 'input' ? (
                     <CodeBlock code={correctAnswerText(ex)} syntax={ex.kind === 'input' && !ex.code ? 'plain' : item.syntax} />
                   ) : (
-                    <span className="answer-text"> {correctAnswerText(ex)}</span>
+                    <>
+                      {' '}
+                      <span className="answer-text">{ex.kind === 'choice' ? <Inline text={correctAnswerText(ex)} /> : correctAnswerText(ex)}</span>
+                    </>
                   )}
                 </div>
               )}
@@ -536,7 +541,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
         ) : ex.kind === 'typing' ? (
           <div className="feedback-inner">
             <span className="muted small">
-              Se corrige solo al escribir el último carácter. Meta:{ex.targetWpm} <abbr title="palabras por minuto">PPM</abbr> con {Math.round((ex.minAccuracy ?? DEFAULT_MIN_ACCURACY) * 100)} % de precisión.
+              Se corrige solo al escribir el último carácter. Meta: {ex.targetWpm} <abbr title="palabras por minuto">PPM</abbr> con {Math.round((ex.minAccuracy ?? DEFAULT_MIN_ACCURACY) * 100)} % de precisión.
             </span>
           </div>
         ) : ex.kind !== 'vim' ? (
@@ -657,7 +662,7 @@ function Results({ spec, result, stats, onRetry }: {
         <p className="stars-why">{why}</p>
         <p className="xp-gain"><Bolt /> +{result.xp} XP</p>
         {/* Repetir un nivel el mismo día no da XP (core/game.ts, xpFor): un cero sin explicación parece un error. */}
-        {result.xp === 0 && <p className="muted small">Hoy ya lo jugaste: mejora tus estrellas para volver a ganar XP.</p>}
+        {result.xp === 0 && <p className="muted small xp-note">Hoy ya lo jugaste: mejora tus estrellas para volver a ganar XP.</p>}
         <div className="result-stats">
           <span><strong>{stats.solved}</strong> {stats.solved === 1 ? 'resuelto' : 'resueltos'}</span>
           <span><strong>{stats.mistakes}</strong> {stats.mistakes === 1 ? 'error' : 'errores'}</span>
@@ -672,8 +677,11 @@ function Results({ spec, result, stats, onRetry }: {
           ) : (
             <a className="btn primary big" href={hrefFor({ name: 'home' })}>¡Pista terminada! Elegir otra</a>
           )}
-          <button className="btn ghost" type="button" onClick={onRetry}>Repetir</button>
-          <a className="btn ghost" href={spec.backHref}>{spec.backLabel}</a>
+          {/* Las dos salidas secundarias en una fila: el botón principal sube y no quedan tres barras iguales. */}
+          <div className="result-secondary">
+            <button className="btn ghost" type="button" onClick={onRetry}>Repetir</button>
+            <a className="btn ghost" href={spec.backHref}>{spec.backLabel}</a>
+          </div>
         </div>
       </div>
     </main>

@@ -22,7 +22,7 @@ export function Home() {
 
   return (
     <main className="page">
-      <section className="hero">
+      <section className={welcome ? 'hero hero-solo' : 'hero'}>
         <div className="hero-text">
           <h1>{fresh ? 'Aprende a programar jugando' : '¡Sigamos!'}</h1>
           <p className="muted">
@@ -49,30 +49,44 @@ export function Home() {
             </p>
           )}
         </div>
-        <div className="hero-stats">
-          <div className="stat">
-            <Ring value={today} max={goal} size={72} stroke={7}>
-              <Bolt />
-            </Ring>
-            <span><strong>{today}/{goal}</strong><br /><span className="muted small">XP de hoy</span></span>
+        {/* La primera vez, tres contadores en cero llegaban antes que el primer paso: se muestran desde que se juega. */}
+        {!welcome && (
+          <div className="hero-stats">
+            <div className="stat">
+              <Ring value={today} max={goal} size={72} stroke={7}>
+                <Bolt />
+              </Ring>
+              <span><strong>{today}/{goal}</strong><br /><span className="muted small">XP de hoy</span></span>
+            </div>
+            <div className="stat">
+              <span className={`streak-badge ${streak > 0 ? 'lit' : ''}`}><Flame lit={streak > 0} /></span>
+              <span><strong>{plural(streak, 'día')}</strong><br /><span className="muted small">de racha</span></span>
+            </div>
+            <div className="stat wide">
+              <span className="lvl-badge" aria-hidden="true">{lvl.level}</span>
+              <span className="grow">
+                <strong>Rango {lvl.level}: {lvl.title}</strong> <span className="muted small">· {progress.xp} XP</span>
+                <ProgressBar value={lvl.into} max={lvl.needed} label="XP para el siguiente rango" valueText={`${lvl.into} de ${lvl.needed} XP`} />
+              </span>
+            </div>
           </div>
-          <div className="stat">
-            <span className={`streak-badge ${streak > 0 ? 'lit' : ''}`}><Flame lit={streak > 0} /></span>
-            <span><strong>{plural(streak, 'día')}</strong><br /><span className="muted small">de racha</span></span>
-          </div>
-          <div className="stat wide">
-            <span className="lvl-badge" aria-hidden="true">{lvl.level}</span>
-            <span className="grow">
-              <strong>Rango {lvl.level}: {lvl.title}</strong> <span className="muted small">· {progress.xp} XP</span>
-              <ProgressBar value={lvl.into} max={lvl.needed} label="XP para el siguiente rango" valueText={`${lvl.into} de ${lvl.needed} XP`} />
-            </span>
-          </div>
-        </div>
+        )}
       </section>
 
-      {welcome && <Welcome />}
+      {welcome ? <Welcome /> : <TrackGrid />}
+      {tracks.length > 0 && tracks.every((t) => t.worlds.every((w) => w.levels.every((l) => isCompleted(progress, t.id, l.id)))) && (
+        <p className="banner goal">Terminaste todas las pistas. Eres oficialmente políglota. 🌍</p>
+      )}
+    </main>
+  );
+}
 
-      <h2 className="section-title">{welcome ? 'Todas las pistas' : 'Pistas'}</h2>
+/** Las pistas con su avance, y la práctica al final. */
+function TrackGrid() {
+  const { progress, tracks } = useGame();
+  return (
+    <>
+      <h2 className="section-title">Pistas</h2>
       <div className="track-grid">
         {tracks.map((t) => {
           const s = trackStats(progress, t);
@@ -103,12 +117,16 @@ export function Home() {
           </span>
         </a>
       </div>
-      {tracks.length > 0 && tracks.every((t) => t.worlds.every((w) => w.levels.every((l) => isCompleted(progress, t.id, l.id)))) && (
-        <p className="banner goal">Terminaste todas las pistas. Eres oficialmente políglota. 🌍</p>
-      )}
-    </main>
+    </>
   );
 }
+
+/** Las metas diarias de la bienvenida: los mismos nombres que en Ajustes, en el perfil. */
+const GOALS: [number, string][] = [
+  [20, 'Relajada'],
+  [50, 'Normal'],
+  [100, 'Seria'],
+];
 
 /** La bienvenida, la primera vez: por dónde empezar, cuánto jugar al día, y la prueba para saltar lo que ya sabes. */
 function Welcome() {
@@ -121,24 +139,31 @@ function Welcome() {
   };
   const track = tracks.find((t) => t.id === picked);
   return (
-    <section className="card welcome" aria-labelledby="bienvenida">
+    <section className="welcome" aria-labelledby="bienvenida">
       <h2 id="bienvenida">¿Por dónde empiezas?</h2>
       {!track ? (
-        <div className="welcome-tracks">
+        <div className="track-grid welcome-tracks">
+          {/* El nombre del botón es todo lo que muestra (como el de las tarjetas del inicio): empieza por la pista. */}
           {tracks.map((t) => (
-            <button key={t.id} type="button" className="welcome-track" style={{ '--track': t.color } as CSSProperties} onClick={() => choose(t.id)}>
-              <TrackBadge track={t} size={36} />
-              <span>{t.name}</span>
+            <button key={t.id} type="button" className="track-card" style={{ '--track': t.color } as CSSProperties} onClick={() => choose(t.id)}>
+              <TrackBadge track={t} />
+              <span className="track-card-body">
+                <span className="track-card-title">{t.name}</span>
+                <span className="muted small">{t.tagline}</span>
+                <span className="muted small">
+                  {plural(t.worlds.reduce((n, w) => n + w.levels.length, 0), 'nivel', 'niveles')} · {plural(t.worlds.length, 'mundo')}
+                </span>
+              </span>
             </button>
           ))}
         </div>
       ) : (
-        <div className="welcome-next">
+        <div className="card welcome-next">
           <p>
             <strong>{track.name}</strong>. ¿Cuánto quieres jugar al día?
           </p>
-          <div className="tabs" role="group" aria-label="Meta diaria">
-            {[20, 50, 100].map((g) => (
+          <div className="tabs goal-tabs" role="group" aria-label="Meta diaria">
+            {GOALS.map(([g, name]) => (
               <button
                 key={g}
                 type="button"
@@ -146,12 +171,12 @@ function Welcome() {
                 aria-pressed={progress.dailyGoal === g}
                 onClick={() => setProgress((p) => ({ ...p, dailyGoal: g }))}
               >
-                {/* Los mismos nombres que en Ajustes, en el perfil. */}
-                {g === 20 ? 'Relajada · 20 XP' : g === 50 ? 'Normal · 50 XP' : 'Seria · 100 XP'}
+                {/* «Normal · 50 XP»: en el celular el nombre y la XP van en dos líneas (styles.css, .goal-tabs). */}
+                <span>{name}</span> <span className="goal-sep">·</span> <span className="goal-xp">{g} XP</span>
               </button>
             ))}
           </div>
-          <p className="muted small">Un nivel nuevo da unos 50 a 100 XP. Puedes cambiar la meta en tu perfil.</p>
+          <p className="muted small goal-note">Un nivel nuevo da unos 50 a 100 XP. Puedes cambiar la meta en tu perfil.</p>
           <div className="hero-actions">
             <button className="btn primary big" type="button" onClick={() => done(hrefFor({ name: 'level', trackId: track.id, levelId: track.worlds[0].levels[0].id }))}>
               Empezar desde cero
