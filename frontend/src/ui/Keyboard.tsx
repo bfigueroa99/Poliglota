@@ -1,7 +1,7 @@
 // Un teclado en pantalla, Español (Latinoamérica), con cada tecla pintada según el dedo que la pulsa.
 // Marca la tecla que sigue (y Shift o la tilde si hacen falta), para aprender a tipear sin mirar las manos.
 
-import type { CSSProperties } from 'react';
+import { memo, type CSSProperties } from 'react';
 
 export type Finger = 'lp' | 'lr' | 'lm' | 'li' | 'ri' | 'rm' | 'rr' | 'rp' | 'th';
 
@@ -98,7 +98,9 @@ export function planFor(ch: string | undefined): KeyPlan {
 
 const isLeft = (f: Finger) => f.startsWith('l');
 
-export function Keyboard({ next, hintId }: { next: string | undefined; hintId?: string }) {
+// Memorizado: sus props son dos textos, y el reloj de la mecanografía re-renderiza al padre cuatro veces por
+// segundo sin que cambie la tecla que sigue.
+export const Keyboard = memo(function Keyboard({ next, hintId }: { next: string | undefined; hintId?: string }) {
   const plan = planFor(next);
   const main = plan.keys[plan.keys.length - 1];
   const needShift = plan.keys.some((p) => p.shift);
@@ -138,4 +140,4 @@ export function Keyboard({ next, hintId }: { next: string | undefined; hintId?: 
       </p>
     </div>
   );
-}
+});

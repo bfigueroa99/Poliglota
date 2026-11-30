@@ -1,7 +1,7 @@
 // Un ejercicio de mecanografía: el texto, el teclado con la tecla que sigue y los números en vivo.
 // Termina solo al tipear el último carácter; una tecla equivocada cuenta como error y no avanza.
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { TypingExercise } from '../core/types';
 import { DEFAULT_MIN_ACCURACY, startTyping, typeKey, typingStats, type TypingState, type TypingStats } from '../core/typing';
 import { Keyboard } from '../ui/Keyboard';
@@ -112,28 +112,13 @@ export function TypingChallenge({ ex, locked, onSolved }: Props) {
           onBlur={() => setFocused(false)}
           disabled={locked}
         />
-        {chars.map((ch, i) => {
-          const cls = i < state.pos ? 'done' : i === state.pos ? (state.lastError ? 'cur err' : 'cur') : 'todo';
-          if (ch === '\n') {
-            return (
-              <span key={i}>
-                <span className={`tc ${cls} nl`}>↵</span>
-                <br />
-              </span>
-            );
-          }
-          return (
-            <span key={i} className={`tc ${cls} ${ch === ' ' ? 'sp' : ''}`}>
-              {ch}
-            </span>
-          );
-        })}
+        <TypingText text={ex.text} pos={state.pos} lastError={state.lastError} />
         {!focused && !locked && <span className="typing-hint">Toca o haz clic aquí para escribir</span>}
       </div>
       <p id={textId} className="sr-only">Texto a tipear: {ex.text}</p>
       <p className="sr-only" role="status" aria-live="polite">{say}</p>
       <div className="typing-progress" aria-hidden>
-        <span style={{ width: `${(state.pos / chars.length) * 100}%` }} />
+        <span style={{ transform: `scaleX(${state.pos / chars.length})` }} />
       </div>
       <Keyboard next={next} hintId={hintId} />
       <p className="typing-coarse-note">
@@ -143,3 +128,31 @@ export function TypingChallenge({ ex, locked, onSolved }: Props) {
     </div>
   );
 }
+
+/**
+ * El texto a tipear, un tramo por carácter. Va aparte y memorizado porque el reloj de las PPM vuelve a dibujar el
+ * ejercicio cuatro veces por segundo: así esos ticks solo tocan los números, no los cientos de tramos del texto
+ * (ni el teclado, que también está memorizado).
+ */
+const TypingText = memo(function TypingText({ text, pos, lastError }: { text: string; pos: number; lastError: boolean }) {
+  return (
+    <>
+      {[...text].map((ch, i) => {
+        const cls = i < pos ? 'done' : i === pos ? (lastError ? 'cur err' : 'cur') : 'todo';
+        if (ch === '\n') {
+          return (
+            <span key={i}>
+              <span className={`tc ${cls} nl`}>↵</span>
+              <br />
+            </span>
+          );
+        }
+        return (
+          <span key={i} className={`tc ${cls} ${ch === ' ' ? 'sp' : ''}`}>
+            {ch}
+          </span>
+        );
+      })}
+    </>
+  );
+});

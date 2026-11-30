@@ -90,7 +90,7 @@ describe('las pantallas', () => {
     seedProgress({ xp: 120 });
     renderApp('#perfil');
     expect(screen.getByRole('heading', { level: 2, name: 'Cuenta' })).toBeInTheDocument();
-    expect(screen.getByText(/Tu progreso vive en este navegador/)).toBeInTheDocument();
+    expect(await screen.findByText(/Tu progreso vive en este navegador/)).toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
   });
 
@@ -150,6 +150,29 @@ describe('con servidor', () => {
     expect(savedProgress().xp).toBeGreaterThanOrEqual(500);
     expect(network.unhandled).toEqual([]);
     expect(await axeViolations()).toEqual([]);
+  });
+
+  it('mientras se pregunta por el servidor, el ranking no dice que no existe', async () => {
+    seedProgress();
+    server(0);
+    network.routes!['GET leaderboard/?period=week'] = () => ({
+      status: 200,
+      json: { period: 'week', entries: [{ rank: 1, username: 'bruno', xp: 420 }], me: null },
+    });
+    renderApp('#ranking');
+    // Al abrir, la app todavía no sabe si hay servidor: no puede afirmar que no lo hay.
+    expect(screen.queryByText('El ranking no está disponible en esta versión.')).not.toBeInTheDocument();
+    expect(await screen.findByText('bruno')).toBeInTheDocument();
+    expect(screen.queryByText('El ranking no está disponible en esta versión.')).not.toBeInTheDocument();
+    expect(network.unhandled).toEqual([]);
+  });
+
+  it('mientras se pregunta por el servidor, el perfil no dice que el progreso vive solo en el navegador', async () => {
+    seedProgress();
+    server(0);
+    renderApp('#perfil');
+    expect(screen.queryByText(/Tu progreso vive en este navegador/)).not.toBeInTheDocument();
+    expect(await screen.findByLabelText('Usuario')).toBeInTheDocument();
   });
 
   it('una contraseña equivocada se explica en el formulario, sin perder lo escrito', async () => {

@@ -100,7 +100,8 @@ export function Ring({ value, max, size = 56, stroke = 6, color, children }: {
   const c = 2 * Math.PI * r;
   const pct = max > 0 ? Math.min(1, value / max) : 0;
   return (
-    <span className="ring" style={{ width: size, height: size }}>
+    // El tamaño va en una variable de CSS (no en width/height en línea), para que una pantalla angosta lo achique.
+    <span className="ring" style={{ '--ring': `${size}px` } as CSSProperties}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
         <circle cx={size / 2} cy={size / 2} r={r} className="ring-track" strokeWidth={stroke} />
         <circle

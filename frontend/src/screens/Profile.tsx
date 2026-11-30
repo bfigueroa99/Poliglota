@@ -222,11 +222,20 @@ const SYNC_LABEL: Record<SyncState, string> = {
 
 /** La cuenta: entrar, crearla o cerrar sesión. Sin servidor, explica que el progreso vive en el navegador. */
 function AccountCard() {
-  const { online, user, sync, login, register, logout } = useGame();
+  const { online, checking, user, sync, login, register, logout } = useGame();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+
+  if (checking) {
+    return (
+      <section className="card account">
+        <h2>Cuenta</h2>
+        <p className="muted" role="status">Buscando el servidor…</p>
+      </section>
+    );
+  }
 
   if (!online) {
     return (

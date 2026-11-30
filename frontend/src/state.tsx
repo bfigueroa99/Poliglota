@@ -50,6 +50,8 @@ interface GameState {
   tracks: TrackSummary[];
   /** Si hay un backend respondiendo. */
   online: boolean;
+  /** Todavía no se sabe si hay backend (la primera pregunta no volvió): no hay que afirmar que no lo hay. */
+  checking: boolean;
   user: User | null;
   sync: SyncState;
   register: (username: string, password: string) => Promise<string[] | null>;
@@ -63,6 +65,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [progress, setProgress] = useState<Progress>(loadProgress);
   const [tracks, setTracks] = useState<TrackSummary[]>(BUNDLED_TRACKS);
   const [online, setOnline] = useState(false);
+  const [checking, setChecking] = useState(true);
   const [user, setUser] = useState<User | null>(null);
   const [sync, setSync] = useState<SyncState>('offline');
   // Lo último que se subió, para no repetir subidas iguales; y si ya se fusionó con el servidor.
@@ -90,7 +93,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
     void (async () => {
       const me = await api.me();
       resolveProbe(me.ok);
-      if (!alive || !me.ok) return;
+      if (!alive) return;
+      setChecking(false);
+      if (!me.ok) return;
       setOnline(true);
       setSync('idle');
       void api.csrf();
@@ -148,13 +153,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setProgress,
       tracks,
       online,
+      checking,
       user,
       sync,
       register: (u: string, p: string) => enter('register', u, p),
       login: (u: string, p: string) => enter('login', u, p),
       logout,
     }),
-    [progress, tracks, online, user, sync, enter, logout],
+    [progress, tracks, online, checking, user, sync, enter, logout],
   );
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }

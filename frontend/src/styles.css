@@ -691,7 +691,14 @@ select {
   flex: none;
 }
 
+.ring {
+  width: var(--ring);
+  height: var(--ring);
+}
+
 .ring svg {
+  width: 100%;
+  height: 100%;
   transform: rotate(-90deg);
 }
 
@@ -856,6 +863,37 @@ select {
 @media (max-width: 760px) {
   .hero {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Las dos tarjetas de la portada se achican en el celular y también en pantallas medianas, donde la portada va
+   en dos columnas: con el anillo de 72 px, «XP de hoy» no cabía en una línea. Se mide el ancho de las tarjetas,
+   no el de la pantalla. */
+.hero-stats {
+  container-type: inline-size;
+}
+
+@container (max-width: 420px) {
+  .hero-stats .stat {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .hero-stats .ring,
+  .hero-stats .streak-badge {
+    width: 56px;
+    height: 56px;
+  }
+
+  .hero-stats .stat .small {
+    white-space: nowrap;
+  }
+}
+
+/* Muy angosto (un iPhone SE de los primeros): lado a lado no caben, van una bajo la otra. */
+@container (max-width: 300px) {
+  .hero-stats .stat:not(.wide) {
+    grid-column: 1 / -1;
   }
 }
 
@@ -2568,7 +2606,9 @@ body::before {
   display: block;
   height: 100%;
   background: var(--accent);
-  transition: width 120ms linear;
+  /* Escala en vez de ancho: avanza en cada tecla y así no obliga a recalcular el diseño de la página. */
+  transform-origin: left;
+  transition: transform 120ms linear;
 }
 
 .keyboard {

@@ -8,18 +8,17 @@ import { Bolt } from '../ui/common';
 type Period = 'week' | 'all';
 
 export function Ranking() {
-  const { online, user, sync, progress } = useGame();
+  const { online, checking, user, sync, progress } = useGame();
   const [period, setPeriod] = useState<Period>('week');
   const [board, setBoard] = useState<Leaderboard | null>(null);
-  const [state, setState] = useState<'loading' | 'ready' | 'offline' | 'error'>('loading');
+  const [fetched, setState] = useState<'loading' | 'ready' | 'offline' | 'error'>('loading');
   const justSaved = sync === 'saved';
+  // Sin servidor no hay nada que pedir: se deriva al dibujar. Mientras se pregunta si hay, se espera.
+  const state = online ? fetched : checking ? 'loading' : 'offline';
 
   // Se vuelve a pedir al cambiar de período y cuando se termina de subir el progreso propio.
   useEffect(() => {
-    if (!online) {
-      setState('offline');
-      return;
-    }
+    if (!online) return;
     let alive = true;
     setState('loading');
     void api.leaderboard(period).then((res) => {
