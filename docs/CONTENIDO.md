@@ -5,6 +5,9 @@ Cada pista (un lenguaje o una herramienta) es una **semilla JSON** en `backend/c
 fuente: Django las carga en su base de datos (`python manage.py import_content`) y la app las empaqueta para
 funcionar sin servidor. El modelo completo, con comentarios, está en `frontend/src/core/types.ts`.
 
+El contenido se publica bajo CC BY-SA 4.0 (`backend/content/seeds/LICENSE`), así que todo texto es propio: nada
+copiado de libros, tutoriales, documentación o canciones. Los textos de mecanografía también.
+
 Hay dos formas de editar:
 
 - **En el admin de Django** (`/admin/`): cómodo para retocar textos y ejercicios. Después, exporta las semillas

@@ -1067,7 +1067,7 @@
               "prompt": "¿Qué imprime?",
               "explain": "Si `__init__` lanza una excepción, el objeto nunca llega a existir y `append` no se ejecuta. El `except` deja seguir el bucle: entran los dos emails válidos.",
               "hint": "¿Qué pasa con el `append` cuando `Email(raw)` lanza una excepción?",
-              "code": "class Email:\n    def __init__(self, address):\n        if \"@\" not in address:\n            raise ValueError(\"email inválido\")\n        self.address = address\n\nemails = []\nfor raw in [\"ada@mail.com\", \"sin-arroba\", \"alan@mail.com\"]:\n    try:\n        emails.append(Email(raw))\n    except ValueError:\n        pass\nprint(len(emails))",
+              "code": "class Email:\n    def __init__(self, address):\n        if \"@\" not in address:\n            raise ValueError(\"email inválido\")\n        self.address = address\n\nemails = []\nfor raw in [\"ada@example.com\", \"sin-arroba\", \"alan@example.com\"]:\n    try:\n        emails.append(Email(raw))\n    except ValueError:\n        pass\nprint(len(emails))",
               "options": [
                 "3",
                 "1",
