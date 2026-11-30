@@ -5,6 +5,7 @@ import { isCompleted, isUnlocked } from '../core/game';
 import { hrefFor, useFullTrack, useGame, useTrack } from '../state';
 import { TrackBadge } from '../ui/common';
 import { Inline, Markdown } from '../ui/Markdown';
+import { Mascot } from '../ui/Mascot';
 
 export function Guide({ trackId, worldIndex }: { trackId: string; worldIndex: number }) {
   const { progress } = useGame();
@@ -15,7 +16,10 @@ export function Guide({ trackId, worldIndex }: { trackId: string; worldIndex: nu
   if (summary && track === undefined) {
     return (
       <main className="page narrow">
-        <p className="muted" role="status">Cargando la guía…</p>
+        <div className="loading-note">
+          <Mascot mood="pensando" size={64} />
+          <p className="muted" role="status">Cargando la guía…</p>
+        </div>
       </main>
     );
   }

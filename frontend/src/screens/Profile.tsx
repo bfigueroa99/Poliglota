@@ -8,6 +8,7 @@ import { parseProgress } from '../core/storage';
 import { hrefFor, useGame, type SyncState } from '../state';
 import { Flame, ProgressBar, TrackBadge } from '../ui/common';
 import { StreakCalendar, WeekChart } from '../ui/History';
+import { AchievementIcon, Glyph } from '../ui/Icons';
 import { plural } from '../ui/plural';
 import { setSoundEnabled, soundEnabled } from '../ui/sound';
 
@@ -97,7 +98,7 @@ export function Profile() {
         {badges.length > 0 && (
           <ul className="badge-list" aria-label="Insignias ganadas">
             {badges.map((m) => (
-              <li key={m} className="month-badge"><span aria-hidden="true">🏅</span> {monthName(m)}</li>
+              <li key={m} className="month-badge"><Glyph name="badge" size={18} /> {monthName(m)}</li>
             ))}
           </ul>
         )}
@@ -115,7 +116,7 @@ export function Profile() {
           const got = a.id in progress.achievements;
           return (
             <div key={a.id} className={`achievement ${got ? 'unlocked' : 'locked'}`}>
-              <span className="ach-icon" aria-hidden>{got ? a.icon : '🔒'}</span>
+              <AchievementIcon id={a.id} locked={!got} />
               <span>
                 <strong>{a.title}</strong>
                 <br />

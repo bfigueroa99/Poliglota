@@ -1,6 +1,7 @@
 // Resaltado de sintaxis liviano: comentarios, strings, números, palabras clave, tipos y llamadas.
 // No pretende ser un parser; alcanza para que los ejemplos se lean como en un editor.
 
+import { useEffect, useRef, useState } from 'react';
 import type { SyntaxId } from '../core/types';
 
 interface LangSpec {
@@ -205,9 +206,30 @@ export function Highlighted({ code, syntax }: { code: string; syntax: SyntaxId }
   );
 }
 
+/**
+ * Si un bloque de código no cabe a lo ancho (en el celular, una línea larga), se desplaza de lado: entonces tiene
+ * que poder recibir el foco, o con teclado no se llega a ver el final (WCAG 2.1.1; axe: scrollable-region-focusable).
+ * Solo entonces: un bloque que cabe no suma una parada más al tabular.
+ */
+function useScrollsSideways(code: string) {
+  const ref = useRef<HTMLPreElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const check = () => setScrolls(el.scrollWidth > el.clientWidth + 1);
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [code]);
+  return { ref, scrolls };
+}
+
 export function CodeBlock({ code, syntax }: { code: string; syntax: SyntaxId }) {
+  const { ref, scrolls } = useScrollsSideways(code);
   return (
-    <pre className="code-block">
+    <pre ref={ref} className="code-block" tabIndex={scrolls ? 0 : undefined}>
       <code>
         <Highlighted code={code} syntax={syntax} />
       </code>

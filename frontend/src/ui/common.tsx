@@ -166,8 +166,8 @@ export function Bolt() {
 
 /** Confeti al terminar un nivel. Con "reducir movimiento" activado no se dibuja. */
 export function Confetti() {
-  // El primero es el acento de la app (sigue al tema); los demás, colores de fiesta que se ven en los dos temas.
-  const colors = ['var(--accent)', '#3fb950', '#f0b429', '#f85149', '#38bdf8', '#f472b6'];
+  // Los dos de la app (la tinta azul y el resaltador, que siguen al tema) y colores de fiesta que se ven en los dos.
+  const colors = ['var(--accent)', 'var(--marker)', '#4fbf63', '#ff7a69', '#38bdf8', '#f58fb8'];
   return (
     <div className="confetti" aria-hidden>
       {Array.from({ length: 48 }, (_, i) => {

@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react';
 import { api, type Leaderboard } from '../api';
 import { hrefFor, useGame } from '../state';
+import { dayOf } from '../core/game';
 import { Bolt } from '../ui/common';
+import { MASCOT_LINES, MascotSays, pickLine } from '../ui/Mascot';
 
 type Period = 'week' | 'all';
 
@@ -51,6 +53,7 @@ export function Ranking() {
 
       {state === 'offline' && (
         <div className="card empty-state">
+          <MascotSays mood="durmiendo" line={pickLine(MASCOT_LINES.sinServidor, dayOf(new Date()))} />
           <p><strong>El ranking necesita conexión con el servidor.</strong></p>
           <p className="muted">Tu progreso se guarda en este navegador: llevas {progress.xp} XP.</p>
           <a className="btn primary" href={hrefFor({ name: 'home' })}>Seguir jugando</a>

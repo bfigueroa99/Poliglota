@@ -14,6 +14,7 @@ import { VimChallenge, vimVerdict } from '../exercises/VimChallenge';
 import { hrefFor, useFullTrack, useGame } from '../state';
 import { Keycap } from '../ui/common';
 import { Inline } from '../ui/Markdown';
+import { MASCOT_LINES, MascotSays, pickLine } from '../ui/Mascot';
 import { play } from '../ui/sound';
 import { VimEditor } from '../vim/VimEditor';
 import { DailyCard } from './DailyCard';
@@ -114,15 +115,19 @@ function ReviewPanel({ due, queued }: { due: number; queued: number }) {
         </>
       ) : queued > 0 ? (
         <>
+          <MascotSays mood="durmiendo" line={pickLine(MASCOT_LINES.repasoVacio, `practica|${dayOf(new Date())}`)} />
           <p className="muted">Nada para hoy. Tienes {plural(queued, 'ejercicio')} esperando su día.</p>
           <a className="btn ghost" href={hrefFor({ name: 'ahead' })}>Repasar por adelantado</a>
           <p className="muted small ahead-note">{AHEAD_RULE}</p>
         </>
       ) : (
-        <p className="muted">
-          Todavía no hay nada que repasar: lo que te cueste en un nivel (un error, pedir ayuda, ver la solución) aparece aquí al
-          día siguiente.
-        </p>
+        <>
+          <MascotSays mood="durmiendo" line={pickLine(MASCOT_LINES.repasoVacio, `practica|${dayOf(new Date())}`)} />
+          <p className="muted">
+            Todavía no hay nada que repasar: lo que te cueste en un nivel (un error, pedir ayuda, ver la solución) aparece aquí al
+            día siguiente.
+          </p>
+        </>
       )}
     </div>
   );

@@ -8,6 +8,7 @@ import { AHEAD_SIZE, dueExercises, exerciseKey, upcomingExercises, type DueExerc
 import { loadDailyShare } from '../core/storage';
 import type { SyntaxId, Track } from '../core/types';
 import { hrefFor, useFullTrack, useFullTracks, useGame, useTrack } from '../state';
+import { Mascot, MASCOT_LINES, MascotSays, pickLine, type MascotMood } from '../ui/Mascot';
 import { ShareBox } from '../ui/Share';
 import { Player, type SessionItem } from './Player';
 
@@ -36,16 +37,30 @@ function itemsOf(track: Track, levelIds?: Set<string>): SessionItem[] {
 function Loading({ text }: { text: string }) {
   return (
     <main className="page narrow">
-      <p className="muted" role="status">{text}</p>
+      <div className="loading-note">
+        <Mascot mood="pensando" size={64} />
+        <p className="muted" role="status">{text}</p>
+      </div>
     </main>
   );
 }
 
-/** Un estado vacío. `action`, si está, es el paso para empezar y va primero; volver a Práctica queda detrás. */
-function Nothing({ title, text, action, note }: { title: string; text: string; action?: { href: string; label: string }; note?: string }) {
+/**
+ * Un estado vacío. `action`, si está, es el paso para empezar y va primero; volver a Práctica queda detrás. Arriba,
+ * Cursi: con `line`, dice algo; si no, solo se lo ve (pensando, por omisión).
+ */
+function Nothing({ title, text, action, note, mood = 'pensando', line }: {
+  title: string;
+  text: string;
+  action?: { href: string; label: string };
+  note?: string;
+  mood?: MascotMood;
+  line?: string;
+}) {
   return (
     <main className="page narrow center-page">
       <div className="card result-card">
+        {line ? <MascotSays mood={mood} line={line} /> : <div className="mascot-solo"><Mascot mood={mood} /></div>}
         <h1>{title}</h1>
         <p className="muted">{text}</p>
         {note && <p className="muted small">{note}</p>}
@@ -80,6 +95,8 @@ export function ReviewSession() {
     return (
       <Nothing
         title="Nada que repasar hoy"
+        mood="durmiendo"
+        line={pickLine(MASCOT_LINES.repasoVacio, today)}
         text="Lo que te cueste en un nivel vuelve aquí al día siguiente; lo que aciertes, cada vez más espaciado."
         action={ahead ? { href: hrefFor({ name: 'ahead' }), label: 'Repasar por adelantado' } : undefined}
         note={ahead ? AHEAD_RULE : undefined}
@@ -141,6 +158,8 @@ export function AheadSession() {
     return (
       <Nothing
         title="No hay nada para repasar por adelantado"
+        mood="durmiendo"
+        line={pickLine(MASCOT_LINES.repasoVacio, `adelanto|${today}`)}
         text="Lo que te cueste en un nivel entra al repaso. Cuando tengas ejercicios esperando su día, podrás adelantarlos aquí."
       />
     );

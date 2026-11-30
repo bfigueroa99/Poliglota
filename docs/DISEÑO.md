@@ -113,6 +113,38 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   que dieron XP, para que repetir lo de hoy no las cumpla.
 - **Accesible**: el editor Vim y la mecanografía anuncian lo que pasa a un lector de pantalla; nada se comunica
   solo con color; todo se puede jugar con teclado (revisión con WCAG 2.2).
+- **Identidad visual: un cuaderno de programador.** La app se veía correcta pero genérica: el violeta de acento de
+  cualquier app, solo `system-ui`, emojis que cada sistema dibuja distinto y una franja de color en cada tarjeta. La
+  dirección elegida es la de un cuaderno hecho por y para gente que programa: cálido, con humor y con guiños a la
+  terminal y al editor, sin el verde fosforito sobre negro. Lo que ya tenía carácter se quedó: los botones con canto,
+  los niveles como monedas, el camino en zigzag y las insignias de pista en monoespaciada.
+  - *Papel, tinta y resaltador* (`styles.css`, tokens en `:root`): el fondo es papel crema con una cuadrícula de 24 px
+    (dos degradados, sin imagen), el texto un grafito cálido, lo que se toca va en tinta azul de lápiz pasta
+    (`--accent`, fuera del violeta a propósito) y el resaltador amarillo (`--marker`) es el cursor del editor, la
+    mascota y el «¡Aquí!» del mapa. El tema oscuro es una pizarra de grafito cálido, no azul marino; el editor y la
+    consola siguen oscuros en los dos, en ese mismo grafito. Cada par de texto y fondo se midió: 4.5:1 el texto y 3:1
+    los bordes y gráficos de los controles, y axe sin faltas en el navegador. Los colores de las pistas no se tocaron:
+    vienen del contenido.
+  - *Letras*: Bricolage Grotesque (variable, 200 a 800) para títulos e interfaz, cálida y con trampas de tinta; DM Mono
+    (400 y 500) para el código, las teclas, el editor y la mecanografía. Las dos van empaquetadas (la CSP solo deja
+    recursos del mismo origen), con `font-display: swap`, solo latin y latin-ext: unos 109 KB en total. DM Mono mide
+    0,6 em por carácter, como la monoespaciada de antes, así que el editor Vim y el teclado no cambiaron de geometría
+    (se comparó caja por caja en el navegador). Como la mono no trae negritas, `font-synthesis-weight: none` usa su 500
+    en vez de inventar una.
+  - *Cursi* (`ui/Mascot.tsx`): la mascota es el cursor de bloque del editor, con ojos y patas, dibujado como un
+    garabato en el margen. Pocos estados (contento, celebrando, pensando, sorprendido, durmiendo) y aparece donde hace
+    compañía: la bienvenida, los resultados (celebra lo impecable, anima lo demás), «Te quedaste sin vidas», los estados
+    vacíos (repaso, ranking sin servidor, Práctica) y las pantallas de carga. Habla poco, con humor y en español
+    neutro; la frase sale de una semilla (el día, la XP), no del azar en cada render. Es decorativa (`aria-hidden`) y
+    nunca dice sola algo importante. Se mueve menos de 5 segundos (dos parpadeos, un salto) y nada con «reducir
+    movimiento». Celebra o consuela, nunca apura: nada que presione a jugar.
+  - *Íconos propios* (`ui/Icons.tsx`): un set de trazo de 2 px en lugar de los emojis de logros, misiones e insignias;
+    cada logro va en un medallón con forma de tecla con canto, del tono de su tipo (avance, precisión, constancia,
+    retos, XP), y bloqueado lleva candado y borde punteado. Un logro nuevo sin ícono hace fallar `ui/identity.test.tsx`.
+  - *Guiños, sin recargar*: la esquina doblada de un archivo en las tarjetas de pista (en vez de la franja), un `//`
+    antes de los títulos de sección, los rótulos en monoespaciada como el nombre de un archivo, el consejo de la
+    lección como nota adhesiva, el reto del día como cupón recortable, la selección pintada con resaltador, todos los
+    botones con canto y el ícono de la pestaña con la cara de Cursi.
 - **Pruebas de pantallas con Testing Library, no instantáneas**: cada pantalla se juega en jsdom como la juega
   alguien (por rol y nombre, con teclas de verdad) y pasa axe. Lo que jsdom no ve (contraste, diseño, scroll) se
   revisa en un navegador. Las instantáneas del DOM se descartaron: se rompen con cada cambio de estilo y no dicen

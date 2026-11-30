@@ -4,6 +4,8 @@ import { useState, type CSSProperties } from 'react';
 import { currentStreak, dailyXp, dayOf, isCompleted, nextLevel, playerLevel, trackStats } from '../core/game';
 import { hrefFor, useGame } from '../state';
 import { Bolt, Flame, ProgressBar, Ring, TrackBadge } from '../ui/common';
+import { Glyph } from '../ui/Icons';
+import { MASCOT_LINES, MascotSays, pickLine } from '../ui/Mascot';
 import { plural } from '../ui/plural';
 import { DailyCard } from './DailyCard';
 import { QuestsCard } from '../ui/Quests';
@@ -24,7 +26,7 @@ export function Home() {
 
   return (
     <main className="page">
-      <section className={welcome ? 'hero hero-solo' : 'hero'}>
+      <section className={welcome ? 'hero hero-solo hero-welcome' : 'hero'}>
         <div className="hero-text">
           <h1>{fresh ? 'Aprende a programar jugando' : '¡Sigamos!'}</h1>
           <p className="muted">
@@ -51,6 +53,8 @@ export function Home() {
             </p>
           )}
         </div>
+        {/* La primera vez se presenta Cursi, la mascota; la frase cambia con el día. */}
+        {welcome && <MascotSays className="hero-mascot" mood="contento" size={124} line={pickLine(MASCOT_LINES.bienvenida, dayOf(now))} />}
         {/* La primera vez, tres contadores en cero llegaban antes que el primer paso: se muestran desde que se juega. */}
         {!welcome && (
           <div className="hero-stats">
@@ -80,7 +84,7 @@ export function Home() {
       {!welcome && <QuestsCard />}
       {welcome ? <Welcome /> : <TrackGrid />}
       {tracks.length > 0 && tracks.every((t) => t.worlds.every((w) => w.levels.every((l) => isCompleted(progress, t.id, l.id)))) && (
-        <p className="banner goal">Terminaste todas las pistas. Eres oficialmente políglota. 🌍</p>
+        <p className="banner goal"><Glyph name="globe" /> Terminaste todas las pistas. Eres oficialmente políglota.</p>
       )}
     </main>
   );
@@ -115,7 +119,7 @@ function TrackGrid() {
           );
         })}
         <a className="track-card dojo-card" href={hrefFor({ name: 'dojo' })}>
-          <span className="track-badge" style={{ '--track': 'var(--accent)' } as CSSProperties} aria-hidden>⌨</span>
+          <span className="track-badge" style={{ '--track': 'var(--accent-fill)', '--track-ink': 'var(--accent-ink)' } as CSSProperties} aria-hidden><Glyph name="keyboard" size={24} /></span>
           <span className="track-card-body">
             <span className="track-card-title">Práctica</span>
             <span className="muted small">El repaso del día, práctica por pista, Vim y mecanografía libres, y JavaScript que corre de verdad.</span>

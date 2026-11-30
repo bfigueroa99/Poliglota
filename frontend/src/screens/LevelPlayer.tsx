@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { allLevels, canGoLegendary, isUnlocked, LEGENDARY_HEARTS } from '../core/game';
 import { exerciseKey } from '../core/review';
 import { hrefFor, useFullTrack, useGame, useTrack } from '../state';
+import { Mascot } from '../ui/Mascot';
 import { Player, type PlaySpec } from './Player';
 
 function shuffle<T>(list: T[]): T[] {
@@ -57,7 +58,10 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
   if (summary && track === undefined) {
     return (
       <main className="page narrow">
-        <p className="muted" role="status">Cargando el nivel…</p>
+        <div className="loading-note">
+          <Mascot mood="pensando" size={64} />
+          <p className="muted" role="status">Cargando el nivel…</p>
+        </div>
       </main>
     );
   }

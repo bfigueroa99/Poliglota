@@ -26,7 +26,9 @@ import {
 import { hrefFor, useGame } from '../state';
 import { CodeBlock } from '../ui/Code';
 import { Bolt, Confetti, Flame, Hearts, ProgressBar, Stars, TrackBadge } from '../ui/common';
+import { AchievementIcon, Glyph, Medal } from '../ui/Icons';
 import { Inline, Markdown } from '../ui/Markdown';
+import { MASCOT_LINES, MascotSays, pickLine } from '../ui/Mascot';
 import { plural } from '../ui/plural';
 import { ShareBox } from '../ui/Share';
 import { play } from '../ui/sound';
@@ -483,6 +485,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
     return (
       <main className="page narrow center-page">
         <div className="card result-card">
+          <MascotSays mood="sorprendido" line={pickLine(MASCOT_LINES.legendarioFallido, `${spec.title}|${solved}|${total}`)} />
           <p className="eyebrow">Modo legendario</p>
           <h1>El intento terminó</h1>
           <p className="muted">
@@ -510,6 +513,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
     return (
       <main className="page narrow center-page">
         <div className="card result-card">
+          <MascotSays mood="sorprendido" line={pickLine(MASCOT_LINES.sinVidas, `${spec.title}|${solved}|${mistakes}`)} />
           <Hearts left={0} max={maxHearts} />
           <h1>Te quedaste sin vidas</h1>
           <p className="muted">
@@ -791,14 +795,18 @@ function Results({ spec, result, stats, onRetry }: {
       : `Perdiste ${plural(3 - result.stars, 'estrella')} por ${lost}.`;
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const eyebrow = legendary ? 'Modo legendario' : spec.level?.boss ? '¡Jefe vencido!' : 'Nivel terminado';
+  // Cursi celebra lo impecable y anima lo demás; en el legendario fallido, se sorprende con quien juega.
+  const great = legendary ? !!result.passed : result.stars === 3;
+  const lines = great ? MASCOT_LINES.celebra : legendary ? MASCOT_LINES.legendarioFallido : MASCOT_LINES.anima;
   return (
     <main className="page narrow center-page">
       {!reduced && (!legendary || result.passed) && <Confetti />}
       <div className="card result-card">
+        <MascotSays mood={great ? 'celebrando' : legendary ? 'sorprendido' : 'contento'} line={pickLine(lines, `${spec.title}|${result.progress.xp}`)} />
         <p className="eyebrow">{eyebrow}</p>
         <h1>{legendary ? (result.passed ? `¡${spec.title}: legendario!` : spec.title) : spec.title}</h1>
         {legendary ? (
-          result.passed && <p className="legend-mark" aria-hidden="true">💎</p>
+          result.passed && <p className="legend-mark" aria-hidden="true"><Medal glyph="gem" kind="reto" size={56} /></p>
         ) : (
           <Stars count={result.stars} size="lg" />
         )}
@@ -869,10 +877,10 @@ function DayChips({ result }: { result: AppliedResult }) {
       {result.earnedFreeze && <p className="banner goal">Ganaste un protector de racha</p>}
       {result.dailyGoalReached && <p className="banner goal">Meta de hoy cumplida</p>}
       {result.questsCompleted.map((q) => (
-        <p key={q.metric} className="banner quest-done"><span aria-hidden="true">🎯</span> Misión cumplida: {questText(q)}</p>
+        <p key={q.metric} className="banner quest-done"><Glyph name="target" /> Misión cumplida: {questText(q)}</p>
       ))}
       {result.boostEarned && <p className="banner boost">¡Las tres misiones! XP doble en tus {BOOST_SESSIONS} próximas partidas</p>}
-      {result.monthlyBadge && <p className="banner goal"><span aria-hidden="true">🏅</span> Ganaste la insignia de {monthName(result.monthlyBadge)}</p>}
+      {result.monthlyBadge && <p className="banner goal"><Glyph name="badge" /> Ganaste la insignia de {monthName(result.monthlyBadge)}</p>}
     </div>
   );
 }
@@ -884,7 +892,7 @@ function NewAchievements({ result }: { result: AppliedResult }) {
       <p className="eyebrow">Logros nuevos</p>
       {result.newAchievements.map((a) => (
         <div key={a.id} className="achievement unlocked pop">
-          <span className="ach-icon" aria-hidden="true">{a.icon}</span>
+          <AchievementIcon id={a.id} />
           <span><strong>{a.title}</strong><br /><span className="muted small">{a.description}</span></span>
         </div>
       ))}
@@ -927,9 +935,14 @@ function SessionResults({ spec, result, firstTryRight, total, passed, seconds, o
           ? 'Todo bien a la primera: cada uno vuelve en su fecha de siempre.'
           : 'Todo bien a la primera.'
         : `${plural(wrong, 'ejercicio')} ${wrong === 1 ? 'vuelve' : 'vuelven'} mañana al repaso.`;
+  const failedPlacement = spec.mode === 'placement' && !passed;
   return (
     <main className="page narrow center-page">
       <div className="card result-card">
+        <MascotSays
+          mood={failedPlacement ? 'pensando' : spec.mode === 'placement' || wrong === 0 ? 'celebrando' : 'contento'}
+          line={pickLine(failedPlacement ? MASCOT_LINES.pruebaFallida : spec.mode === 'placement' ? MASCOT_LINES.celebra : MASCOT_LINES.sesion, `${spec.title}|${result.progress.xp}`)}
+        />
         <p className="eyebrow">{spec.title}</p>
         <h1>{head}</h1>
         <p className="muted">{sub}</p>
@@ -977,6 +990,10 @@ function DailyResults({ spec, daily, result, outcome }: { spec: PlaySpec; daily:
   return (
     <main className="page narrow center-page">
       <div className="card result-card">
+        <MascotSays
+          mood={rows.every((r) => r.ok) ? 'celebrando' : 'contento'}
+          line={pickLine(rows.every((r) => r.ok) ? MASCOT_LINES.celebra : MASCOT_LINES.anima, `${spec.title}|${result.progress.xp}`)}
+        />
         <p className="eyebrow">{spec.title}</p>
         <h1>Reto del día terminado</h1>
         {/* Cada parte dice con palabras cómo salió y cuánta XP dio: el ✓ y el ✗ acompañan, no reemplazan. */}

@@ -16,15 +16,17 @@ import {
 } from '../core/quests';
 import { useGame } from '../state';
 import { ProgressBar } from './common';
+import { Glyph, type GlyphName } from './Icons';
 
-const ICON: Record<QuestMetric, string> = {
-  xp: '⚡',
-  levels: '📘',
-  perfect: '⭐',
-  combo: '🔗',
-  right: '🎯',
-  time: '⏱️',
-  practice: '🔁',
+/** El ícono de cada misión (ui/Icons.tsx): los mismos trazos que los logros, en vez de emojis. */
+const ICON: Record<QuestMetric, GlyphName> = {
+  xp: 'bolt',
+  levels: 'book',
+  perfect: 'star',
+  combo: 'link',
+  right: 'target',
+  time: 'clock',
+  practice: 'loop',
 };
 
 export function QuestsCard() {
@@ -51,7 +53,7 @@ export function QuestsCard() {
           const complete = state.done.includes(q.metric);
           return (
             <li key={q.metric} className={complete ? 'quest done' : 'quest'}>
-              <span className="quest-icon" aria-hidden="true">{complete ? '✓' : ICON[q.metric]}</span>
+              <span className="quest-icon" aria-hidden="true"><Glyph name={complete ? 'check' : ICON[q.metric]} size={20} /></span>
               <span className="grow">
                 <span className="quest-title">
                   {questText(q)}
@@ -66,7 +68,7 @@ export function QuestsCard() {
       </ul>
       <div className="monthly">
         <span className="monthly-title">
-          <span aria-hidden="true">🏅 </span>
+          <Glyph name="badge" size={18} />
           Desafío de {monthName(month)}: {Math.min(done, MONTHLY_TARGET)}/{MONTHLY_TARGET} misiones
         </span>
         <ProgressBar value={done} max={MONTHLY_TARGET} label={`Desafío de ${monthName(month)}`} valueText={`${done} de ${MONTHLY_TARGET} misiones`} />

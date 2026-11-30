@@ -3,6 +3,7 @@
 
 import { useEffect, type CSSProperties } from 'react';
 import { allLevels, canGoLegendary, isCompleted, isUnlocked, levelKey, nextLevel, PLACEMENT_MAX_MISTAKES, trackStats } from '../core/game';
+import { Glyph } from '../ui/Icons';
 import { Inline } from '../ui/Markdown';
 import { plural } from '../ui/plural';
 import { hrefFor, useGame, useTrack } from '../state';
@@ -79,7 +80,8 @@ export function TrackMap({ trackId }: { trackId: string }) {
                 const body = (
                   <>
                     <span className={`node ${state} ${level.boss ? 'boss' : ''}`} aria-hidden>
-                      {level.boss ? '♛' : legend ? '◆' : done ? '✓' : open ? i + 1 : '🔒'}
+                      {/* Los íconos propios (ui/Icons.tsx) en vez de caracteres y emojis, que cada sistema dibuja distinto. */}
+                      {level.boss ? <Glyph name="crown" size={30} /> : legend ? <Glyph name="gem" /> : done ? <Glyph name="check" size={26} /> : open ? i + 1 : <Glyph name="lock" size={22} />}
                     </span>
                     <span className="node-label">
                       <span className="node-title">{level.title}<span className="sr-only"> ({stateText})</span></span>
@@ -106,7 +108,7 @@ export function TrackMap({ trackId }: { trackId: string }) {
                         aria-label={`Modo legendario de «${level.title}»${legend ? ' (superado)' : ''}`}
                         title={legend ? 'Superado en modo legendario: juégalo otra vez' : 'Sin lección, sin ayudas y sin errores'}
                       >
-                        <span aria-hidden="true">◆</span>
+                        <Glyph name="gem" size={14} />
                         <span className="legend-text" aria-hidden="true">{legend ? 'Legendario' : 'Modo legendario'}</span>
                       </a>
                     )}
