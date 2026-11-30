@@ -46,7 +46,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 - **Estrellas**: 3 − errores − retos sobre el par (mínimo 1). Repetir un nivel da la mitad de XP salvo que se
   mejoren las estrellas: se premia practicar sin que convenga «farmear».
 - **Racha** por días del calendario local; **meta diaria** de XP configurable.
-- **Navegación por hash** (`#/pista/rust`): el build funciona abierto desde cualquier carpeta o servidor estático.
+- **Navegación por hash** con nombres simples (`#pista-rust`, `#nivel-rust--hola-mundo`): el build funciona abierto desde cualquier carpeta o servidor estático, y los enlaces a una pista o a un nivel se pueden compartir.
 - **Contenido como datos validados**: `validateTrack` revisa ids, respuestas y retos; los tests fallan si un nivel
   está roto.
 

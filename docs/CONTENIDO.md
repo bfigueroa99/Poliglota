@@ -13,7 +13,7 @@ World    id, title, description, levels         ← un capítulo temático
 Level    id, title, lesson, exercises, boss?    ← una lección corta + sus ejercicios
 ```
 
-- **Ids**: kebab-case, sin tildes. El id de un nivel es parte de la clave del progreso guardado: una vez
+- **Ids**: kebab-case, sin tildes ni `--` (el doble guion separa pista y nivel en la URL). El id de un nivel es parte de la clave del progreso guardado: una vez
   publicado, no se renombra. Los ids de nivel no se repiten dentro de la pista.
 - **Mundos**: capítulos temáticos. El último nivel de cada mundo es un **jefe** (`boss: true`): un repaso que
   mezcla todo lo del mundo, más largo (8 a 10 ejercicios) y algo más difícil.

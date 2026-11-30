@@ -10,7 +10,7 @@ export function validateTrack(track: Track): string[] {
   const errors: string[] = [];
   const err = (where: string, msg: string) => errors.push(`${track.id}/${where}: ${msg}`);
 
-  if (!/^[a-z0-9-]+$/.test(track.id)) err('', 'el id de la pista tiene que ser kebab-case');
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(track.id)) err('', 'el id de la pista tiene que ser kebab-case, sin `--`');
   if (!/^#[0-9a-fA-F]{6}$/.test(track.color)) err('', 'el color tiene que ser #rrggbb');
   if (track.worlds.length === 0) err('', 'la pista no tiene mundos');
 
@@ -22,7 +22,7 @@ export function validateTrack(track: Track): string[] {
     if (world.levels.length === 0) err(world.id, 'el mundo no tiene niveles');
     for (const level of world.levels) {
       const where = level.id;
-      if (!/^[a-z0-9-]+$/.test(level.id)) err(where, 'el id del nivel tiene que ser kebab-case');
+      if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(level.id)) err(where, 'el id del nivel tiene que ser kebab-case, sin `--`');
       if (levelIds.has(level.id)) err(where, 'id de nivel repetido en la pista');
       levelIds.add(level.id);
       if (level.lesson.trim().length < 40) err(where, 'la lección es demasiado corta');

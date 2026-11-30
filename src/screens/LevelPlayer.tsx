@@ -220,9 +220,11 @@ function Game({ track, level }: { track: Track; level: Level }) {
     setPhase('play');
   };
 
+  // La confirmación va en la página: en algunos visores `window.confirm` no se muestra y devuelve false.
+  const [askLeave, setAskLeave] = useState(false);
   const leave = () => {
-    if (phase === 'play' && solved > 0 && !window.confirm('¿Salir del nivel? Se pierde el avance de esta partida.')) return;
-    navigate({ name: 'track', trackId: track.id });
+    if (phase === 'play' && solved > 0) setAskLeave(true);
+    else navigate({ name: 'track', trackId: track.id });
   };
 
   if (phase === 'lesson') {
@@ -278,6 +280,15 @@ function Game({ track, level }: { track: Track; level: Level }) {
         {combo >= 2 && <span className="combo" key={combo}>×{combo}</span>}
         <Hearts left={hearts} max={maxHearts} />
       </header>
+      {askLeave && (
+        <div className="confirm-bar" role="alertdialog" aria-label="Salir del nivel">
+          <span>¿Salir del nivel? Se pierde el avance de esta partida.</span>
+          <span className="confirm-actions">
+            <button className="btn ghost" type="button" autoFocus onClick={() => setAskLeave(false)}>Seguir jugando</button>
+            <button className="btn danger" type="button" onClick={() => navigate({ name: 'track', trackId: track.id })}>Salir</button>
+          </span>
+        </div>
+      )}
 
       <section className={`exercise kind-${ex.kind}`} key={`${turn.index}-${turn.attempt}`}>
         <p className="eyebrow">{KIND_LABEL[ex.kind]}</p>

@@ -176,7 +176,9 @@ select {
 .page {
   max-width: 1040px;
   margin: 0 auto;
-  padding: 24px 16px 96px;
+  padding-block: 24px 96px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 
 .page.narrow {
@@ -208,12 +210,14 @@ select {
 
 .topbar {
   position: sticky;
-  top: 0;
+  top: env(safe-area-inset-top, 0px);
   z-index: 10;
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 10px 16px;
+  padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
   background: color-mix(in srgb, var(--bg) 85%, transparent);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
@@ -1282,7 +1286,10 @@ a.path-link:hover {
   z-index: 5;
   border-top: 1px solid var(--border);
   background: var(--surface);
-  padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  padding-top: 14px;
+  padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 
 .feedback.is-right {
@@ -1946,4 +1953,35 @@ a.path-link:hover {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* ── Confirmaciones en la página ────────────────────────────────────────────── */
+
+.confirm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--bad);
+  background: var(--bad-soft);
+  font-weight: 600;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* La franja de arriba del celular (notch) se pinta como la barra fija. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 10;
+  background: var(--bg);
 }

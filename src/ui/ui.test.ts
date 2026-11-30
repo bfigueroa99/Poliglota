@@ -70,6 +70,8 @@ describe('rutas', () => {
       { name: 'dojo' },
     ] as const;
     for (const r of routes) expect(parseRoute(hrefFor(r))).toEqual(r);
-    expect(parseRoute('#/algo-raro')).toEqual({ name: 'home' });
+    expect(parseRoute('#algo-raro')).toEqual({ name: 'home' });
+    expect(parseRoute('#nivel-vim--')).toEqual({ name: 'home' });
+    expect(hrefFor({ name: 'level', trackId: 'rust', levelId: 'hola-mundo' })).toBe('#nivel-rust--hola-mundo');
   });
 });

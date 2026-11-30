@@ -37,27 +37,33 @@ export type Route =
   | { name: 'profile' }
   | { name: 'dojo' };
 
+// Las rutas son nombres simples (letras, dígitos y guiones), que también viajan en el enlace de un artefacto:
+// `#pista-rust`, `#nivel-rust--hola-mundo`, `#perfil`, `#dojo`. Los ids no llevan `--` (lo revisa el validador).
 export function parseRoute(hash: string): Route {
-  const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
-  if (parts[0] === 'pista' && parts[1]) return { name: 'track', trackId: parts[1] };
-  if (parts[0] === 'nivel' && parts[1] && parts[2]) return { name: 'level', trackId: parts[1], levelId: parts[2] };
-  if (parts[0] === 'perfil') return { name: 'profile' };
-  if (parts[0] === 'dojo') return { name: 'dojo' };
+  const h = decodeURIComponent(hash.replace(/^#\/?/, ''));
+  if (h === 'perfil') return { name: 'profile' };
+  if (h === 'dojo') return { name: 'dojo' };
+  if (h.startsWith('pista-') && h.length > 6) return { name: 'track', trackId: h.slice(6) };
+  if (h.startsWith('nivel-')) {
+    const rest = h.slice(6);
+    const sep = rest.indexOf('--');
+    if (sep > 0 && sep + 2 < rest.length) return { name: 'level', trackId: rest.slice(0, sep), levelId: rest.slice(sep + 2) };
+  }
   return { name: 'home' };
 }
 
 export function hrefFor(r: Route): string {
   switch (r.name) {
     case 'track':
-      return `#/pista/${encodeURIComponent(r.trackId)}`;
+      return `#pista-${r.trackId}`;
     case 'level':
-      return `#/nivel/${encodeURIComponent(r.trackId)}/${encodeURIComponent(r.levelId)}`;
+      return `#nivel-${r.trackId}--${r.levelId}`;
     case 'profile':
-      return '#/perfil';
+      return '#perfil';
     case 'dojo':
-      return '#/dojo';
+      return '#dojo';
     default:
-      return '#/';
+      return '#';
   }
 }
 

@@ -2,7 +2,7 @@
 // importar y reiniciar).
 
 import { useRef, useState, type CSSProperties } from 'react';
-import { ACHIEVEMENTS, currentStreak, emptyProgress, playerLevel, trackStats } from '../core/game';
+import { ACHIEVEMENTS, currentStreak, emptyProgress, playerLevel, trackStats, type Progress } from '../core/game';
 import { parseProgress } from '../core/storage';
 import { hrefFor, useGame } from '../state';
 import { Flame, ProgressBar, TrackBadge } from '../ui/common';
@@ -12,6 +12,8 @@ export function Profile() {
   const { progress, setProgress, tracks } = useGame();
   const [sound, setSound] = useState(soundEnabled);
   const [note, setNote] = useState('');
+  // Confirmaciones en la página (en algunos visores `window.confirm` no aparece): lo que espera un "sí".
+  const [pending, setPending] = useState<{ kind: 'import'; data: Progress } | { kind: 'reset' } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const lvl = playerLevel(progress.xp);
   const levelsDone = Object.keys(progress.levels).length;
@@ -34,9 +36,16 @@ export function Profile() {
       setNote('Ese archivo no es un progreso de Políglota.');
       return;
     }
-    if (window.confirm('¿Reemplazar tu progreso actual por el del archivo?')) {
-      setProgress(p);
-      setNote('Progreso importado.');
+    setNote('');
+    setPending({ kind: 'import', data: p });
+  };
+
+  const copyData = async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(progress));
+      setNote('Progreso copiado al portapapeles.');
+    } catch {
+      setNote('No se pudo copiar: usa Exportar.');
     }
   };
 
@@ -123,15 +132,14 @@ export function Profile() {
           <span>Tus datos <span className="muted small">(se guardan solo en este navegador)</span></span>
           <span className="setting-actions">
             <button className="btn ghost" type="button" onClick={exportData}>Exportar</button>
+            <button className="btn ghost" type="button" onClick={() => void copyData()}>Copiar</button>
             <button className="btn ghost" type="button" onClick={() => fileRef.current?.click()}>Importar</button>
             <button
               className="btn ghost danger-text"
               type="button"
               onClick={() => {
-                if (window.confirm('¿Borrar todo tu progreso? No se puede deshacer.')) {
-                  setProgress(emptyProgress());
-                  setNote('Progreso borrado.');
-                }
+                setNote('');
+                setPending({ kind: 'reset' });
               }}
             >
               Reiniciar
@@ -149,6 +157,34 @@ export function Profile() {
             }}
           />
         </div>
+        {pending && (
+          <div className="confirm-bar" role="alertdialog">
+            <span>
+              {pending.kind === 'reset'
+                ? '¿Borrar todo tu progreso? No se puede deshacer.'
+                : `¿Reemplazar tu progreso por el del archivo (${pending.data.xp} XP, ${Object.keys(pending.data.levels).length} niveles)?`}
+            </span>
+            <span className="confirm-actions">
+              <button className="btn ghost" type="button" autoFocus onClick={() => setPending(null)}>Cancelar</button>
+              <button
+                className="btn danger"
+                type="button"
+                onClick={() => {
+                  if (pending.kind === 'reset') {
+                    setProgress(emptyProgress());
+                    setNote('Progreso borrado.');
+                  } else {
+                    setProgress(pending.data);
+                    setNote('Progreso importado.');
+                  }
+                  setPending(null);
+                }}
+              >
+                {pending.kind === 'reset' ? 'Sí, borrar todo' : 'Sí, reemplazar'}
+              </button>
+            </span>
+          </div>
+        )}
         {note && <p className="muted small" role="status">{note}</p>}
       </div>
     </main>
