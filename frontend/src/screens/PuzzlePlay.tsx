@@ -12,7 +12,7 @@ import { hrefFor, useGame } from '../state';
 import { Stars } from '../ui/common';
 import { useFocusTitleOnMount } from '../ui/focus';
 import { Medal } from '../ui/Icons';
-import { MASCOT_LINES, MascotSays, pickLine } from '../ui/Mascot';
+import { MascotSays, useMascotLine } from '../ui/Mascot';
 import { plural } from '../ui/plural';
 import { play } from '../ui/sound';
 import { DayChips, NewAchievements, XpGain } from './Player';
@@ -154,11 +154,11 @@ function SolvedNote({ solved, puzzleKey, next, onAgain }: { solved: Solved; puzz
   const first = before === undefined;
   const improved = !first && result.stars > before;
   const title = first ? '¡Puzzle resuelto!' : improved ? '¡Mejoraste tus estrellas!' : 'Resuelto otra vez';
-  const lines = result.stars === 3 ? MASCOT_LINES.celebra : MASCOT_LINES.anima;
+  const line = useMascotLine(result.stars === 3 ? 'celebra' : 'anima', `${puzzleKey}|${applied.progress.xp}`);
   const titleId = useId();
   return (
     <section className="card puzzle-solved" aria-labelledby={titleId}>
-      <MascotSays mood={result.stars === 3 ? 'celebrando' : 'contento'} size={64} line={pickLine(lines, `${puzzleKey}|${applied.progress.xp}`)} />
+      <MascotSays mood={result.stars === 3 ? 'celebrando' : 'contento'} size={64} line={line} />
       <h2 id={titleId}>{title}</h2>
       <div className="puzzle-solved-score">
         <Stars count={result.stars} size="lg" />

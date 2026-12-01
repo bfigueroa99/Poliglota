@@ -8,7 +8,7 @@ import { AHEAD_SIZE, dueExercises, exerciseKey, upcomingExercises, type DueExerc
 import { loadDailyShare } from '../core/storage';
 import type { SyntaxId, Track } from '../core/types';
 import { hrefFor, useFullTrack, useFullTracks, useGame, useTrack } from '../state';
-import { Mascot, MASCOT_LINES, MascotSays, pickLine, type MascotMood } from '../ui/Mascot';
+import { Mascot, MascotSays, useMascotLine, type MascotMood } from '../ui/Mascot';
 import { ShareBox } from '../ui/Share';
 import { Player, type SessionItem } from './Player';
 
@@ -47,7 +47,7 @@ function Loading({ text }: { text: string }) {
 
 /**
  * Un estado vacío. `action`, si está, es el paso para empezar y va primero; volver a Práctica queda detrás. Arriba,
- * Termi: con `line`, dice algo; si no, solo se lo ve (pensando, por omisión).
+ * la mascota: con `line`, dice algo; si no, solo se la ve (pensando, por omisión).
  */
 function Nothing({ title, text, action, note, mood = 'pensando', line }: {
   title: string;
@@ -77,6 +77,7 @@ function Nothing({ title, text, action, note, mood = 'pensando', line }: {
 export function ReviewSession() {
   const { progress } = useGame();
   const today = dayOf(new Date());
+  const emptyLine = useMascotLine('repasoVacio', today);
   // Solo se cargan las pistas que tienen algo para hoy. Hasta que empieza el repaso, la lista sigue al progreso:
   // la fusión con el servidor, al abrir la app, puede traer lo que tocaba en otro dispositivo.
   const trackIds = [...new Set(Object.entries(progress.review ?? {}).filter(([, it]) => it.due <= today).map(([k]) => k.split('/')[0]))].sort();
@@ -96,7 +97,7 @@ export function ReviewSession() {
       <Nothing
         title="Nada que repasar hoy"
         mood="durmiendo"
-        line={pickLine(MASCOT_LINES.repasoVacio, today)}
+        line={emptyLine}
         text="Lo que te cueste en un nivel vuelve aquí al día siguiente; lo que aciertes, cada vez más espaciado."
         action={ahead ? { href: hrefFor({ name: 'ahead' }), label: 'Repasar por adelantado' } : undefined}
         note={ahead ? AHEAD_RULE : undefined}
@@ -132,6 +133,7 @@ function toItem(tracks: Track[]): (d: DueExercise) => SessionItem {
 export function AheadSession() {
   const { progress } = useGame();
   const today = dayOf(new Date());
+  const emptyLine = useMascotLine('repasoVacio', `adelanto|${today}`);
   const review = progress.review ?? {};
   const dueToday = Object.values(review).some((it) => it.due <= today);
   const trackIds = [...new Set(Object.entries(review).filter(([, it]) => it.due > today).map(([k]) => k.split('/')[0]))].sort();
@@ -159,7 +161,7 @@ export function AheadSession() {
       <Nothing
         title="No hay nada para repasar por adelantado"
         mood="durmiendo"
-        line={pickLine(MASCOT_LINES.repasoVacio, `adelanto|${today}`)}
+        line={emptyLine}
         text="Lo que te cueste en un nivel entra al repaso. Cuando tengas ejercicios esperando su día, podrás adelantarlos aquí."
       />
     );

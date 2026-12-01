@@ -5,7 +5,7 @@ import { api, type Leaderboard } from '../api';
 import { hrefFor, useGame } from '../state';
 import { dayOf } from '../core/game';
 import { Bolt } from '../ui/common';
-import { MASCOT_LINES, MascotSays, pickLine } from '../ui/Mascot';
+import { MascotSays, useMascotLine } from '../ui/Mascot';
 
 type Period = 'week' | 'all';
 
@@ -17,6 +17,7 @@ export function Ranking() {
   const justSaved = sync === 'saved';
   // Sin servidor no hay nada que pedir: se deriva al dibujar. Mientras se pregunta si hay, se espera.
   const state = online ? fetched : checking ? 'loading' : 'offline';
+  const offlineLine = useMascotLine('sinServidor', dayOf(new Date()));
 
   // Se vuelve a pedir al cambiar de período y cuando se termina de subir el progreso propio.
   useEffect(() => {
@@ -53,7 +54,7 @@ export function Ranking() {
 
       {state === 'offline' && (
         <div className="card empty-state">
-          <MascotSays mood="durmiendo" line={pickLine(MASCOT_LINES.sinServidor, dayOf(new Date()))} />
+          <MascotSays mood="durmiendo" line={offlineLine} />
           <p><strong>El ranking necesita conexión con el servidor.</strong></p>
           <p className="muted">Tu progreso se guarda en este navegador: llevas {progress.xp} XP.</p>
           <a className="btn primary" href={hrefFor({ name: 'home' })}>Seguir jugando</a>

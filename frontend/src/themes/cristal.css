@@ -231,6 +231,14 @@
   /* Los fondos de la letra que sigue y del error en la consola de mecanografía. */
   --vim-cur-soft: #173450;
   --vim-err-soft: #3a1a1e;
+  /* La mascota (styles.css, «Las mascotas») flota sobre el vidrio: el contorno en la tinta, un halo de luz suave y una
+     sombra tenue debajo. La carcasa de Termi es un vidrio esmerilado: su gris, apenas translúcido. */
+  --mascot-stroke: var(--text);
+  --mascot-glow: drop-shadow(0 0 6px var(--glow-soft));
+  --mascot-casing: 70%;
+  --mascot-shadow: 0.1;
+  --mascot-ring: 0;
+  --mascot-beam: 0;
   color-scheme: dark;
 }
 

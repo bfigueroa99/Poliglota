@@ -28,7 +28,7 @@ import { CodeBlock } from '../ui/Code';
 import { Bolt, Confetti, Flame, Hearts, ProgressBar, Stars, TrackBadge } from '../ui/common';
 import { AchievementIcon, Glyph, Medal } from '../ui/Icons';
 import { Inline, Markdown } from '../ui/Markdown';
-import { MASCOT_LINES, MascotSays, pickLine } from '../ui/Mascot';
+import { MascotSays, useMascotLine } from '../ui/Mascot';
 import { plural } from '../ui/plural';
 import { ShareBox } from '../ui/Share';
 import { play } from '../ui/sound';
@@ -433,6 +433,9 @@ export function Player({ spec }: { spec: PlaySpec }) {
     else window.location.hash = spec.backHref;
   };
 
+  // Lo que dice la mascota si el intento termina antes: en el legendario, al primer error; si no, sin vidas.
+  const failedLine = useMascotLine(legendary ? 'legendarioFallido' : 'sinVidas', `${spec.title}|${solved}|${legendary ? total : mistakes}`);
+
   if (phase === 'lesson' && spec.intro) {
     return (
       <main className="page narrow lesson-page">
@@ -489,7 +492,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
     return (
       <main className="page narrow center-page">
         <div className="card result-card">
-          <MascotSays mood="sorprendido" line={pickLine(MASCOT_LINES.legendarioFallido, `${spec.title}|${solved}|${total}`)} />
+          <MascotSays mood="sorprendido" line={failedLine} />
           <p className="eyebrow">Modo legendario</p>
           <h1>El intento terminó</h1>
           <p className="muted">
@@ -517,7 +520,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
     return (
       <main className="page narrow center-page">
         <div className="card result-card">
-          <MascotSays mood="sorprendido" line={pickLine(MASCOT_LINES.sinVidas, `${spec.title}|${solved}|${mistakes}`)} />
+          <MascotSays mood="sorprendido" line={failedLine} />
           <Hearts left={0} max={maxHearts} />
           <h1>Te quedaste sin vidas</h1>
           <p className="muted">
@@ -799,14 +802,14 @@ function Results({ spec, result, stats, onRetry }: {
       : `Perdiste ${plural(3 - result.stars, 'estrella')} por ${lost}.`;
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const eyebrow = legendary ? 'Modo legendario' : spec.level?.boss ? '¡Jefe vencido!' : 'Nivel terminado';
-  // Termi celebra lo impecable y anima lo demás; en el legendario fallido, se sorprende con quien juega.
+  // La mascota celebra lo impecable y anima lo demás; en el legendario fallido, se sorprende con quien juega.
   const great = legendary ? !!result.passed : result.stars === 3;
-  const lines = great ? MASCOT_LINES.celebra : legendary ? MASCOT_LINES.legendarioFallido : MASCOT_LINES.anima;
+  const line = useMascotLine(great ? 'celebra' : legendary ? 'legendarioFallido' : 'anima', `${spec.title}|${result.progress.xp}`);
   return (
     <main className="page narrow center-page">
       {!reduced && (!legendary || result.passed) && <Confetti />}
       <div className="card result-card">
-        <MascotSays mood={great ? 'celebrando' : legendary ? 'sorprendido' : 'contento'} line={pickLine(lines, `${spec.title}|${result.progress.xp}`)} />
+        <MascotSays mood={great ? 'celebrando' : legendary ? 'sorprendido' : 'contento'} line={line} />
         <p className="eyebrow">{eyebrow}</p>
         <h1>{legendary ? (result.passed ? `¡${spec.title}: legendario!` : spec.title) : spec.title}</h1>
         {legendary ? (
@@ -940,12 +943,13 @@ function SessionResults({ spec, result, firstTryRight, total, passed, seconds, o
           : 'Todo bien a la primera.'
         : `${plural(wrong, 'ejercicio')} ${wrong === 1 ? 'vuelve' : 'vuelven'} mañana al repaso.`;
   const failedPlacement = spec.mode === 'placement' && !passed;
+  const line = useMascotLine(failedPlacement ? 'pruebaFallida' : spec.mode === 'placement' ? 'celebra' : 'sesion', `${spec.title}|${result.progress.xp}`);
   return (
     <main className="page narrow center-page">
       <div className="card result-card">
         <MascotSays
           mood={failedPlacement ? 'pensando' : spec.mode === 'placement' || wrong === 0 ? 'celebrando' : 'contento'}
-          line={pickLine(failedPlacement ? MASCOT_LINES.pruebaFallida : spec.mode === 'placement' ? MASCOT_LINES.celebra : MASCOT_LINES.sesion, `${spec.title}|${result.progress.xp}`)}
+          line={line}
         />
         <p className="eyebrow">{spec.title}</p>
         <h1>{head}</h1>
@@ -991,13 +995,12 @@ function DailyResults({ spec, daily, result, outcome }: { spec: PlaySpec; daily:
   if (daily.track && outcome.trackCorrect !== undefined) {
     rows.push({ key: daily.track.key, name: daily.track.trackName, detail: outcome.trackCorrect ? 'a la primera' : 'no salió a la primera', ok: ok(daily.track.key) });
   }
+  const allOk = rows.every((r) => r.ok);
+  const line = useMascotLine(allOk ? 'celebra' : 'anima', `${spec.title}|${result.progress.xp}`);
   return (
     <main className="page narrow center-page">
       <div className="card result-card">
-        <MascotSays
-          mood={rows.every((r) => r.ok) ? 'celebrando' : 'contento'}
-          line={pickLine(rows.every((r) => r.ok) ? MASCOT_LINES.celebra : MASCOT_LINES.anima, `${spec.title}|${result.progress.xp}`)}
-        />
+        <MascotSays mood={allOk ? 'celebrando' : 'contento'} line={line} />
         <p className="eyebrow">{spec.title}</p>
         <h1>Reto del día terminado</h1>
         {/* Cada parte dice con palabras cómo salió y cuánta XP dio: el ✓ y el ✗ acompañan, no reemplazan. */}

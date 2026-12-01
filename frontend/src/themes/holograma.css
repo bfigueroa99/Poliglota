@@ -230,6 +230,14 @@
   /* Los fondos de la letra que sigue y del error en la consola de mecanografía. */
   --vim-cur-soft: #0f3a4a;
   --vim-err-soft: #3a1418;
+  /* La mascota (styles.css, «Las mascotas») es una proyección: el contorno en el cian que brilla, flotando sobre el
+     disco del proyector con su haz de luz, y la carcasa de Termi casi transparente (un velo del cian). */
+  --mascot-stroke: var(--accent);
+  --mascot-glow: drop-shadow(0 0 4px var(--glow));
+  --mascot-casing: 0%;
+  --mascot-shadow: 0;
+  --mascot-ring: 0.7;
+  --mascot-beam: 0.08;
   color-scheme: dark;
 }
 
@@ -1037,10 +1045,6 @@
 
 :root[data-skin='holograma'] .medal.is-locked .glyph {
   filter: none;
-}
-
-:root[data-skin='holograma'] .termi-figure {
-  filter: drop-shadow(0 0 4px var(--glow));
 }
 
 :root[data-skin='holograma'] .mascot-bubble {

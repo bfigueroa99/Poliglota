@@ -12,7 +12,7 @@ import { ProgressBar, Stars } from '../ui/common';
 import { Medal, type GlyphName, type MedalKind } from '../ui/Icons';
 import { useFocusTitleOnMount } from '../ui/focus';
 import { Markdown } from '../ui/Markdown';
-import { MASCOT_LINES, MascotSays, pickLine } from '../ui/Mascot';
+import { MascotSays, useMascotLine } from '../ui/Mascot';
 import { plural } from '../ui/plural';
 
 /** El ícono y el tono de cada tipo (sus medallones), y con qué resaltar el código de su «Cómo se juega». */
@@ -57,6 +57,8 @@ export function HowTo({ kind, open = false }: { kind: PuzzleKind; open?: boolean
 export function Puzzles() {
   const { progress } = useGame();
   useFocusTitleOnMount();
+  // La frase cambia con el día, no en cada visita.
+  const line = useMascotLine('puzzles', `puzzles|${dayOf(new Date())}`);
   const totals = PUZZLE_KINDS.map((k) => puzzleStats(progress, k.id, k.puzzles.map((p) => p.id))).reduce(
     (a, s) => ({ solved: a.solved + s.solved, total: a.total + s.total, stars: a.stars + s.stars, maxStars: a.maxStars + s.maxStars }),
     { solved: 0, total: 0, stars: 0, maxStars: 0 },
@@ -75,8 +77,7 @@ export function Puzzles() {
             {totals.maxStars} estrellas
           </p>
         </div>
-        {/* La frase cambia con el día, no en cada visita. */}
-        <MascotSays className="puzzles-mascot" mood="pensando" size={88} line={pickLine(MASCOT_LINES.puzzles, `puzzles|${dayOf(new Date())}`)} />
+        <MascotSays className="puzzles-mascot" mood="pensando" size={88} line={line} />
       </section>
       {PUZZLE_KINDS.map((kind) => (
         <KindSection key={kind.id} kind={kind} />

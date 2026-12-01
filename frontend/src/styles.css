@@ -845,7 +845,7 @@ html:has(.topbar) {
   grid-template-columns: 1fr;
 }
 
-/* La bienvenida: el título a la izquierda y Termi presentándose a la derecha (en el celular, debajo). */
+/* La bienvenida: el título a la izquierda y la mascota presentándose a la derecha (en el celular, debajo). */
 .hero-welcome {
   grid-template-columns: minmax(0, 1fr) auto;
 }
@@ -4114,32 +4114,125 @@ h2[tabindex='-1']:focus {
   height: 18px;
 }
 
-/* ── Termi, la mascota (ui/Mascot.tsx) ─────────────────────────────────────── */
-
-/* Termi es una proyección: el contorno del monitor y sus cables van en el color del acento, el cuerpo es casi
-   transparente y la pantalla es oscura en los dos modos. La cara va en neón (cian, con el cursor magenta), igual en
-   los dos, como el editor. */
+/* ── Las mascotas (ui/Mascot.tsx y ui/mascots/) ──────────────────────────────────
+   Cada mascota trae su forma y sus colores propios (en su archivo, como variables: el amarillo de Cursi, el gris de
+   Termi). El trazo y los efectos los pone el tema, con estas variables que declara cada capa:
+   - --mascot-stroke: el color del contorno y de las líneas (los brazos, las patas, las «z»).
+   - --mascot-glow: el filtro de la figura (`none`, o el brillo del contorno).
+   - --mascot-casing: cuánto se ve del color propio en la carcasa de una mascota que es un aparato (la de Termi):
+     100 % en un dibujo; menos, y la carcasa se vuelve un velo del color del trazo (0 %: una proyección).
+   - El piso, en tres opacidades: --mascot-shadow (una sombra en el color del texto), --mascot-ring (el disco de un
+     proyector, en el del trazo) y --mascot-beam (el haz de luz que sube del disco hasta la figura).
+   Así cada mascota se ve bien en cada tema sin dibujar una versión por tema. */
 .mascot {
   flex: none;
   overflow: visible;
 }
 
+.mascot-figure {
+  filter: var(--mascot-glow);
+}
+
+/* El piso, con la forma de cada mascota: una sombra, un disco o las dos cosas, según el tema. */
+.mascot-ground {
+  fill: var(--text);
+  fill-opacity: var(--mascot-shadow);
+  stroke: var(--mascot-stroke);
+  stroke-width: 1.5;
+  stroke-opacity: var(--mascot-ring);
+}
+
+.mascot-beam {
+  fill: var(--mascot-stroke);
+  opacity: var(--mascot-beam);
+}
+
+/* Cursi (mascots/cursi.tsx): el cuerpo es su amarillo con el borde del tema; la cara, sobre el amarillo, siempre en su
+   tinta oscura. */
+.cursi-body {
+  fill: var(--cursi-yellow);
+  stroke: var(--mascot-stroke);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+
+.cursi-line {
+  fill: none;
+  stroke: var(--mascot-stroke);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cursi-face {
+  fill: none;
+  stroke: var(--cursi-ink);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cursi-ink {
+  fill: var(--cursi-ink);
+}
+
+/* Después de .cursi-face: los ojos sorprendidos llevan las dos clases (el blanco por dentro, la tinta por fuera). */
+.cursi-white {
+  fill: var(--cursi-white);
+}
+
+.cursi-tongue {
+  fill: var(--cursi-pink);
+}
+
+.cursi-cheek {
+  fill: var(--cursi-pink);
+  opacity: 0.55;
+}
+
+.cursi-shine {
+  fill: none;
+  stroke: var(--cursi-white);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  opacity: 0.65;
+}
+
+.cursi-thought {
+  fill: var(--surface);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2.2;
+}
+
+.cursi-spark {
+  fill: var(--cursi-yellow);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.mascot-cursi {
+  --mascot-hop: -9px;
+}
+
+/* Termi (mascots/termi.tsx): la carcasa es su gris (o, según --mascot-casing, un velo del trazo) con el borde del tema.
+   La pantalla es oscura en todos los temas y la cara va en neón (cian, con el cursor magenta), como el editor. */
 .termi-shell {
-  fill: color-mix(in srgb, var(--accent) 10%, transparent);
-  stroke: var(--accent);
+  fill: color-mix(in srgb, var(--termi-gray) var(--mascot-casing), color-mix(in srgb, var(--mascot-stroke) 10%, transparent));
+  stroke: var(--mascot-stroke);
   stroke-width: 2.5;
   stroke-linejoin: round;
 }
 
 .termi-screen {
   fill: var(--screen);
-  stroke: color-mix(in srgb, var(--accent) 45%, transparent);
+  stroke: color-mix(in srgb, var(--mascot-stroke) 45%, transparent);
   stroke-width: 1;
 }
 
 .termi-line {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--mascot-stroke);
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -4171,42 +4264,29 @@ h2[tabindex='-1']:focus {
   opacity: 0.22;
 }
 
-/* El proyector de abajo: un disco de luz y un haz casi transparente. */
-.termi-pad {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.5;
-  opacity: 0.7;
-}
-
-.termi-beam {
-  fill: var(--accent);
-  opacity: 0.08;
-}
-
 .termi-thought {
   fill: var(--surface);
-  stroke: var(--accent);
+  stroke: var(--mascot-stroke);
   stroke-width: 1.8;
 }
 
 .termi-spark {
-  fill: var(--accent);
+  fill: var(--mascot-stroke);
 }
 
 .termi-spark.is-special {
   fill: var(--special);
 }
 
-/* Se mueve poco y por poco tiempo (menos de 5 s, WCAG 2.2.2): la línea de escaneo pasa dos veces, parpadea dos veces,
-   el cursor titila unas veces, salta una vez al celebrar y sus «z» suben dos veces. Con «reducir movimiento», queda
-   quieta: la línea de escaneo se ve detenida arriba de la pantalla. */
+/* Se mueven poco y por poco tiempo (menos de 5 s, WCAG 2.2.2): parpadean dos veces, saltan una vez al celebrar y sus
+   «z» suben dos veces; en Termi, además, la línea de escaneo pasa dos veces y el cursor titila unas veces. Con
+   «reducir movimiento», quietas: la línea de escaneo se ve detenida arriba de la pantalla. */
 @media (prefers-reduced-motion: no-preference) {
   .termi-scan {
     animation: termi-scan 2.2s linear 0.3s 2 both;
   }
 
-  .termi-eyes {
+  .mascot-eyes {
     transform-box: fill-box;
     transform-origin: center;
     animation: mascot-blink 2.3s ease-in-out 0.6s 2;
@@ -4220,11 +4300,11 @@ h2[tabindex='-1']:focus {
     animation: mascot-hop var(--dur-slow) var(--ease-spring) 0.15s 1 both;
   }
 
-  .termi-z {
+  .mascot-z {
     animation: mascot-z 2.4s ease-in-out 2 both;
   }
 
-  .termi-z2 {
+  .mascot-z2 {
     animation-delay: 0.4s;
   }
 }
@@ -4250,12 +4330,13 @@ h2[tabindex='-1']:focus {
   }
 }
 
+/* La altura del salto es de cada mascota (--mascot-hop): Cursi salta un poco más que Termi, como en 43238ca. */
 @keyframes mascot-hop {
   0% {
     transform: translateY(0);
   }
   40% {
-    transform: translateY(-8px);
+    transform: translateY(var(--mascot-hop, -8px));
   }
   100% {
     transform: translateY(0);
@@ -4274,8 +4355,8 @@ h2[tabindex='-1']:focus {
   }
 }
 
-/* La mascota con su globo: el globo es una salida de la terminal (monoespaciada, con un marco fino) y apunta hacia
-   Termi con una colita. */
+/* La mascota con su globo: el globo es una salida de la terminal (monoespaciada, con un marco fino) y apunta hacia la
+   mascota con una colita. */
 .mascot-says {
   display: flex;
   align-items: center;
@@ -4327,14 +4408,14 @@ h2[tabindex='-1']:focus {
   justify-content: center;
 }
 
-/* En un estado vacío sin frase, Termi solo, centrado sobre el título. */
+/* En un estado vacío sin frase, la mascota sola, centrada sobre el título. */
 .mascot-solo {
   display: flex;
   justify-content: center;
   margin-bottom: 8px;
 }
 
-/* La pantalla de carga: Termi pensando, al lado del texto que anuncia lo que se carga. */
+/* La pantalla de carga: la mascota pensando, al lado del texto que anuncia lo que se carga. */
 .loading-note {
   display: flex;
   align-items: center;
