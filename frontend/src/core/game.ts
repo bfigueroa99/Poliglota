@@ -23,6 +23,7 @@ import {
 import { addDays, markLearned, markMissed, mergeReview, scheduleReview, type ReviewItem } from './review';
 import { gradeCount, medalGrades, type MedalGrade } from './medals';
 import { coinsEarned, type ShopItemId } from './coins';
+import type { Look } from './cosmetics';
 import type { TrackLike } from './types';
 
 export interface LevelRecord {
@@ -72,6 +73,8 @@ export interface Progress {
   puzzles?: Record<string, PuzzleRecord>;
   /** Lo comprado en la tienda, con cuándo y a qué precio. Solo aparece al comprar algo. */
   purchases?: Partial<Record<ShopItemId, { at: string; price: number }>>;
+  /** Lo que el jugador tiene puesto (tema, mascota, medalla destacada). Solo aparece al elegir algo. */
+  look?: Look;
 }
 
 /** Un puzzle resuelto: sus mejores estrellas y cuándo se resolvió la primera vez (fecha ISO). */
@@ -938,5 +941,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.frozenDays || b.frozenDays ? { frozenDays: mergeFrozenDays(a.frozenDays, b.frozenDays) } : {}),
     ...(a.puzzles || b.puzzles ? { puzzles: mergePuzzles(a.puzzles, b.puzzles) } : {}),
     ...(a.purchases || b.purchases ? { purchases: mergePurchases(a.purchases, b.purchases) } : {}),
+    // Como `dailyGoal`: es una preferencia de este navegador, manda el primero.
+    ...(a.look || b.look ? { look: a.look ?? b.look } : {}),
   };
 }
