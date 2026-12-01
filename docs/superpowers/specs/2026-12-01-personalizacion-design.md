@@ -267,7 +267,7 @@ El diseño de arriba se deja como se aprobó; esto es lo que se decidió distint
    gana su medalla con las mismas reglas y la muestra con su ícono; el estante las muestra todas, en el orden del
    contenido.
 11. **Las trampas de dev son de Termi, no de la mascota puesta.** Las semillas lo nombran en la historia de las
-   trampas (en la consigna, el código o la consola de 8 de las 17), y el contenido no se toca: la escena dibuja siempre
+   trampas (en la consigna, el código o la consola de 7 de las 17), y el contenido no se toca: la escena dibuja siempre
    a Termi y dice «Salva a Termi», con cualquier mascota puesta.
 
 ## Referencias
