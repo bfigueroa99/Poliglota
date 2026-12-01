@@ -3,11 +3,12 @@
 
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadBundledTrack } from './content';
 import { dayOf, emptyProgress } from './core/game';
 import { exerciseKey } from './core/review';
 import { network, renderApp, savedProgress, seedProgress } from './test/utils';
+import { DEFAULT_SKIN, skinLayers } from './themes';
 
 /**
  * Como en una red de verdad, el progreso del servidor tarda en llegar: React alcanza a dibujar la sesión antes.
@@ -124,5 +125,30 @@ describe('la app abierta en dos pestañas', () => {
     await user.selectOptions(screen.getByLabelText('Meta diaria'), '100');
     expect(savedProgress().dailyGoal).toBe(100);
     expect(savedProgress().xp).toBe(900);
+  });
+});
+
+describe('el tema puesto', () => {
+  const realLayers = { ...skinLayers };
+  afterEach(() => {
+    delete skinLayers.cristal;
+    Object.assign(skinLayers, realLayers);
+    document.documentElement.removeAttribute('data-skin');
+  });
+
+  it('se aplica al abrir y otra vez cuando el progreso cambia (aquí, desde otra pestaña)', async () => {
+    // Cristal se abre con «Perfeccionista». Su capa se simula: aquí importa qué tema se pone, no cómo se ve.
+    skinLayers.cristal = () => Promise.resolve();
+    const owned = { achievements: { perfeccionista: '2026-11-30T12:00:00.000Z' } };
+    seedProgress({ ...owned, look: { theme: 'cristal', mascot: 'cursi', medal: null } });
+    renderApp('#perfil');
+    await waitFor(() => expect(document.documentElement.dataset.skin).toBe('cristal'));
+
+    // Otra pestaña vuelve a Papel: esta lo adopta y el tema cambia con el progreso.
+    const next = JSON.stringify({ ...emptyProgress(), onboarded: true, ...owned, look: { theme: 'papel', mascot: 'cursi', medal: null } });
+    const before = localStorage.getItem('poliglota:progreso:v1');
+    localStorage.setItem('poliglota:progreso:v1', next);
+    window.dispatchEvent(new StorageEvent('storage', { key: 'poliglota:progreso:v1', oldValue: before, newValue: next, storageArea: localStorage }));
+    await waitFor(() => expect(document.documentElement.dataset.skin).toBe(DEFAULT_SKIN));
   });
 });

@@ -1,0 +1,75 @@
+// Los temas: una base común (styles.css, la estructura y los componentes, solo con tokens) más una capa por tema
+// (themes/<id>.css) con su paleta, sus letras y sus detalles propios, todo bajo :root[data-skin='<id>']. La capa del
+// tema por defecto va siempre en el paquete principal (main.tsx): es la que no puede fallar. Las demás se bajan la
+// primera vez que se ponen, así la app no pesa más para quien no las usa.
+//
+// Aparte va el modo claro u oscuro (data-theme), que es de cada navegador: el mismo jugador puede querer oscuro en el
+// teléfono de noche y claro en el computador. data-theme también lo pone desde afuera el visor de artefactos donde se
+// publica la app; por eso el tema no usa ese atributo.
+
+import type { ThemeId } from '../core/cosmetics';
+
+/** El tema que se ve si el elegido no tiene capa o su capa no cargó. */
+export const DEFAULT_SKIN: ThemeId = 'holograma';
+
+/**
+ * Cómo se baja la capa de cada tema que no viene en el paquete principal. Un tema sin entrada todavía no tiene capa: se
+ * ve el de por defecto. Las pruebas reemplazan entradas para simular una capa lenta o que no carga.
+ */
+export const skinLayers: Partial<Record<ThemeId, () => Promise<unknown>>> = {};
+
+// Cada pedido lleva un número: si mientras bajaba una capa se pidió otro tema, el pedido viejo no pisa al nuevo.
+let lastRequest = 0;
+
+/**
+ * Pone el tema en `<html data-skin>`, después de bajar su capa si hace falta. Si la capa no carga (sin conexión, o un
+ * despliegue nuevo borró el archivo viejo), queda el tema por defecto, sin lanzar: la app sigue andando.
+ */
+export async function applySkin(theme: ThemeId): Promise<void> {
+  const request = ++lastRequest;
+  const load = theme === DEFAULT_SKIN ? undefined : skinLayers[theme];
+  let skin = DEFAULT_SKIN;
+  if (load) {
+    try {
+      await load();
+      skin = theme;
+    } catch {
+      // Queda el de por defecto: su capa ya está, viene en el paquete principal.
+    }
+  }
+  if (request === lastRequest) document.documentElement.dataset.skin = skin;
+}
+
+/** `auto` sigue al sistema (o al visor de artefactos); `light` y `dark` lo fijan. */
+export type ColorMode = 'auto' | 'light' | 'dark';
+
+const MODE_KEY = 'poliglota:modo:v1';
+
+export function loadColorMode(): ColorMode {
+  try {
+    const saved = localStorage.getItem(MODE_KEY);
+    return saved === 'light' || saved === 'dark' ? saved : 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
+export function saveColorMode(m: ColorMode): void {
+  try {
+    localStorage.setItem(MODE_KEY, m);
+  } catch {
+    // Sin almacenamiento: vale para esta visita.
+  }
+}
+
+// El data-theme que tenía <html> la primera vez que se aplicó un modo, es decir, al abrir la app: si está, lo puso el
+// visor de artefactos, y en automático se respeta. `undefined` es «todavía no se miró».
+let hostTheme: string | null | undefined;
+
+export function applyColorMode(m: ColorMode): void {
+  const root = document.documentElement;
+  if (hostTheme === undefined) hostTheme = root.getAttribute('data-theme');
+  if (m !== 'auto') root.dataset.theme = m;
+  else if (hostTheme !== null) root.dataset.theme = hostTheme;
+  else root.removeAttribute('data-theme');
+}

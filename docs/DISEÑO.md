@@ -119,12 +119,13 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   estética. Reemplazó entera a la anterior, un cuaderno de programador cálido con Cursi de mascota. La app es el panel
   de una nave: fondo casi negro, líneas finas con las esquinas marcadas, cian que brilla para la acción y magenta
   para lo especial. Una regla para todo el brillo: que se lea primero y brille después.
-  - *Oscura primero* (`styles.css`, tokens en `:root`): el tema oscuro vive en `:root` y el claro lo redefine (según
-    el sistema con `prefers-color-scheme: light` y forzado con `data-theme="light"`; `ui/styles.test.ts` exige que los
-    dos bloques sean idénticos y que estén en su consulta). Fondo `#04070d` con un resplandor azul petróleo arriba y
-    una cuadrícula técnica de 32 px que se desvanece hacia abajo, en una capa fija (`body::after`) que no se repinta
-    al desplazarse ni al escribir. Cian `#3ee6ff` (`--accent`) para lo que se toca, el foco y las esquinas; magenta
-    `#ff5bd6` (`--special`) para el reto del día, lo recomendado, lo legendario y el «¡Aquí!» del mapa.
+  - *Oscura primero* (`themes/holograma.css`, la capa del tema sobre la base común de `styles.css`): el modo oscuro
+    vive en `:root[data-skin='holograma']` y el claro lo redefine (según el sistema con `prefers-color-scheme: light`
+    y forzado con `data-theme="light"`; `ui/styles.test.ts` exige que los dos bloques sean idénticos y que estén en su
+    consulta). Fondo `#04070d` con un resplandor azul petróleo arriba y una cuadrícula técnica de 32 px que se
+    desvanece hacia abajo, en una capa fija (`body::after`) que no se repinta al desplazarse ni al escribir. Cian
+    `#3ee6ff` (`--accent`) para lo que se toca, el foco y las esquinas; magenta `#ff5bd6` (`--special`) para el reto
+    del día, lo recomendado, lo legendario y el «¡Aquí!» del mapa.
   - *El tema claro, «laboratorio»*: no es una inversión. Superficie clara y fría (`#e9f1f5` y paneles `#f9fcfd`),
     tinta azul petróleo profunda (`#06293a`), y el cian y el magenta oscurecidos hasta cumplir el contraste (`#00758c`
     y `#b0138f`, con texto blanco encima); el brillo baja a un halo suave. Lo que es una pantalla (el editor Vim, la

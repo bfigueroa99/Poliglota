@@ -7,11 +7,13 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, type User } from './api';
+import { currentLook } from './core/cosmetics';
 import { mergeProgress, type Progress } from './core/game';
 import { loadProgress, progressFromStorageEvent, saveProgress } from './core/storage';
 import type { Track, TrackSummary } from './core/types';
 import { BUNDLED_TRACKS, loadBundledTrack } from './content';
 import { toSummary } from './content/summary';
+import { applySkin } from './themes';
 
 // ¿Hay servidor? Se pregunta una vez al abrir la app. Cargar una pista espera la respuesta (como mucho un
 // momento), para preferir el contenido del servidor, que es el que se edita en el admin.
@@ -75,6 +77,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [merged, setMerged] = useState(false);
 
   useEffect(() => saveProgress(progress), [progress]);
+
+  // El tema puesto se aplica al cambiar: al elegir otro, al importar un progreso o al fusionarlo con el de otro
+  // dispositivo (lo que ya no se tiene vuelve al de por defecto, ver currentLook).
+  const skin = currentLook(progress, tracks).theme;
+  useEffect(() => {
+    void applySkin(skin);
+  }, [skin]);
 
   // Otra pestaña guardó el progreso (jugó, importó o borró): esta lo adopta. Si no, su próximo guardado pisaría
   // lo de la otra con la copia vieja que tiene en memoria.
