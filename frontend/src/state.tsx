@@ -8,7 +8,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, type User } from './api';
 import { currentLook, type ThemeId } from './core/cosmetics';
-import { mergeProgress, type Progress } from './core/game';
+import { adoptSaved, mergeProgress, type Progress } from './core/game';
 import { loadProgress, progressFromStorageEvent, saveProgress } from './core/storage';
 import type { Track, TrackSummary } from './core/types';
 import { BUNDLED_TRACKS, loadBundledTrack } from './content';
@@ -174,6 +174,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
       if (res.ok) {
         lastSynced.current = json;
         setSync('saved');
+        // De las compras y del look, el servidor guarda lo que vale (cobra lo de hoy, quita lo que no alcanza, pone lo
+        // de entrada en vez de lo que no se tiene) en vez de rechazar todo: aquí se adopta, y si cambió, se sube de
+        // nuevo ya de acuerdo con el servidor.
+        const saved = res.data.progress;
+        if (saved) setProgress((local) => adoptSaved(local, progress, saved));
       } else setSync(res.offline ? 'offline' : 'error');
     }, 800);
     return () => window.clearTimeout(timer);

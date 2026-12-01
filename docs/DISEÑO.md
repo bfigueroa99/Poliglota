@@ -156,11 +156,17 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     progreso (1 por estrella de nivel jugado y de puzzle, 5 por misión cumplida, 10 por grado de medalla); lo gastado,
     de las compras guardadas con el precio que se pagó. No hay un contador que se pueda inflar a mano, quien ya jugó
     tiene monedas el primer día y, si más adelante cambia cuánto da algo, el saldo de todos se recalcula. Los niveles
-    saltados con la prueba no dan monedas: no se jugaron. Los precios viven en un solo lugar (`SHOP_ITEMS`).
+    saltados con la prueba no dan monedas: no se jugaron. Los precios están en `SHOP_ITEMS`, uno en cada lado
+    (`core/coins.ts` y `backend/progress/validation.py`), y la prueba compartida (`catalogo.json`, que corren las dos
+    suites, con los temas y las mascotas y lo que abre cada uno) los ata: un precio cambiado en un lado solo la hace
+    fallar.
   - *El servidor revisa las compras* (`backend/progress/economy.py`, `store.py`): repite la misma cuenta en Python
-    (los dos lados corren los casos de `economia.json`, así que si una cambia sin la otra, alguna prueba falla) y, al
-    guardar con la fila bloqueada, rechaza un artículo desconocido, un precio que no es el de hoy y una compra que
-    deja el saldo bajo cero. Una compra ya guardada no se vuelve a revisar y conserva su fecha y su precio.
+    (los dos lados corren los casos de `economia.json`, así que si una cambia sin la otra, alguna prueba falla).
+    Rechaza un artículo desconocido; y al guardar, con la fila bloqueada, a cada compra nueva le cobra el precio de
+    hoy si lo ganado alcanza, y si no la quita. Lo puesto que el jugador no tiene (un tema sin su logro o sin su
+    compra) vuelve a lo de entrada. Nada de eso rechaza el progreso: un 400 por una compra dejaba sin guardar también
+    la XP, los niveles y la racha de cada guardado siguiente. La respuesta trae lo guardado y el navegador lo adopta
+    (`adoptSaved` en `core/game.ts`). Una compra ya guardada no se vuelve a revisar y conserva su fecha y su precio.
   - *Dónde se ve*: la vitrina («Tu estilo») y la tienda, en el perfil (la barra de abajo del teléfono ya tiene cuatro
     destinos que apenas caben en 360 px); el saldo, en la barra de arriba; la medalla destacada, junto al nombre en el
     ranking. En el celular, si la barra de arriba lleva números, se esconde «Políglota» y queda el logo, y si los chips

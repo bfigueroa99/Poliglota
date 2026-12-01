@@ -1,7 +1,19 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LOOK, MASCOTS, THEMES, currentLook, owns, setLook } from './cosmetics';
-import { emptyProgress, levelKey, mergeProgress, type Progress } from './game';
+import { SHOP_ITEMS } from './coins';
+import { DEFAULT_LOOK, MASCOTS, THEMES, currentLook, owns, setLook, type Unlock } from './cosmetics';
+import { ACHIEVEMENTS, emptyProgress, levelKey, mergeProgress, type Progress } from './game';
 import type { TrackLike } from './types';
+
+// El catálogo que también recorre el servidor (backend/progress/tests/test_economy.py): precios, temas y mascotas con lo
+// que abre cada uno, y lo de entrada. Los dos lados escriben lo suyo; este archivo los ata.
+const CATALOG: {
+  shop: Record<string, number>;
+  default: { theme: string; mascot: string };
+  themes: { id: string; unlock: Unlock }[];
+  mascots: { id: string; unlock: Unlock }[];
+} = JSON.parse(readFileSync(resolve(__dirname, '../../../backend/progress/tests/fixtures/catalogo.json'), 'utf8'));
 
 const TRACKS: TrackLike[] = [{ id: 'vim', worlds: [{ levels: [{ id: 'n1', title: 'N1' }, { id: 'jefe', title: 'J', boss: true }] }] }];
 const NOW = '2026-12-01T10:00:00.000Z';
@@ -16,18 +28,26 @@ const bronzeIn = (track: string, p: Progress = emptyProgress()): Progress => ({
 const withLook = (theme: 'papel' | 'holograma'): Progress => ({ ...emptyProgress(), look: { ...DEFAULT_LOOK, theme } });
 
 describe('catálogo', () => {
-  it('trae los temas y las mascotas con sus ids y quién abre cada uno', () => {
+  it('trae los temas con sus nombres', () => {
     expect(THEMES.map((t) => [t.id, t.name])).toEqual([
       ['papel', 'Papel'],
       ['holograma', 'Holograma'],
       ['mision', 'Misión espacial'],
       ['cristal', 'Cristal'],
     ]);
-    expect(THEMES.find((t) => t.id === 'holograma')!.unlock).toEqual({ by: 'shop', item: 'holograma' });
-    expect(THEMES.find((t) => t.id === 'mision')!.unlock).toEqual({ by: 'achievement', id: 'mundo' });
-    expect(THEMES.find((t) => t.id === 'cristal')!.unlock).toEqual({ by: 'achievement', id: 'perfeccionista' });
-    expect(MASCOTS.map((m) => m.id)).toEqual(['cursi', 'termi', 'tilde', 'patito', 'bichi', 'michi']);
-    for (const m of MASCOTS.slice(1)) expect(m.unlock).toEqual({ by: 'achievement', id: m.id });
+  });
+  it('es el mismo que el del servidor: precios, temas y mascotas con lo que abre cada uno, y lo de entrada', () => {
+    expect(Object.fromEntries(Object.entries(SHOP_ITEMS).map(([id, item]) => [id, item.price]))).toEqual(CATALOG.shop);
+    expect(THEMES.map(({ id, unlock }) => ({ id, unlock }))).toEqual(CATALOG.themes);
+    expect(MASCOTS.map(({ id, unlock }) => ({ id, unlock }))).toEqual(CATALOG.mascots);
+    expect({ theme: DEFAULT_LOOK.theme, mascot: DEFAULT_LOOK.mascot }).toEqual(CATALOG.default);
+  });
+  it('lo que abre cada uno existe: el logro en ACHIEVEMENTS, el artículo en la tienda', () => {
+    const achievements = new Set(ACHIEVEMENTS.map((a) => a.id));
+    for (const { id, unlock } of [...THEMES, ...MASCOTS]) {
+      if (unlock.by === 'achievement') expect(achievements.has(unlock.id), `${id}: el logro «${unlock.id}»`).toBe(true);
+      if (unlock.by === 'shop') expect(unlock.item in SHOP_ITEMS, `${id}: el artículo «${unlock.item}»`).toBe(true);
+    }
   });
   it('owns: lo de por defecto es de todos; lo demás, comprado o ganado', () => {
     expect(owns(emptyProgress(), { by: 'default' })).toBe(true);

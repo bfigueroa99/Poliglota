@@ -5,7 +5,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadBundledTrack } from './content';
-import { dayOf, emptyProgress } from './core/game';
+import { dayOf, emptyProgress, type Progress } from './core/game';
 import { exerciseKey } from './core/review';
 import { network, renderApp, savedProgress, seedProgress } from './test/utils';
 import { DEFAULT_SKIN, skinLayers } from './themes';
@@ -105,6 +105,52 @@ describe('sincronizar con el servidor', () => {
     await waitFor(() => expect(uploaded?.xp).toBe(500), { timeout: 3000 });
     expect(savedProgress()).toMatchObject({ xp: 500, dailyGoal: 100 });
     expect(screen.getByText('guardado en el servidor')).toBeInTheDocument();
+  });
+});
+
+describe('lo que el servidor no guardó', () => {
+  const realLayers = { ...skinLayers };
+  afterEach(() => {
+    Object.assign(skinLayers, realLayers);
+    document.documentElement.removeAttribute('data-skin');
+  });
+
+  it('una compra que no alcanzó se adopta tal como quedó, y el progreso se sigue guardando', async () => {
+    // Holograma comprado en este navegador, pero el servidor calcula menos monedas (otro contenido, otro precio): lo
+    // guarda sin la compra y con lo de entrada en vez del tema. Antes respondía 400, y cada guardado siguiente también.
+    skinLayers.holograma = () => Promise.resolve();
+    seedProgress({
+      xp: 40,
+      monthly: { '2026-11': { quests: 30 } },
+      purchases: { holograma: { at: '2026-11-30T12:00:00.000Z', price: 150 } },
+      look: { theme: 'holograma', mascot: 'cursi', medal: null },
+    });
+    const uploads: Progress[] = [];
+    network.routes = {
+      'GET auth/me/': () => ({ status: 200, json: { user: { username: 'ana' } } }),
+      'GET csrf/': () => ({ status: 204 }),
+      'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
+      'GET progress/': () => ({ status: 200, json: { progress: null, updated_at: null } }),
+      'PUT progress/': (body) => {
+        const sent = (body as { progress: Progress }).progress;
+        uploads.push(sent);
+        const { purchases: _dropped, ...saved } = sent;
+        return { status: 200, json: { progress: { ...saved, look: saved.look && { ...saved.look, theme: 'papel' } }, updated_at: '2026-11-30T12:00:00Z' } };
+      },
+    };
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    await waitFor(() => expect(savedProgress().purchases).toBeUndefined(), { timeout: 3000 });
+    expect(savedProgress().look?.theme).toBe('papel');
+    await waitFor(() => expect(document.documentElement.dataset.skin).toBe(DEFAULT_SKIN));
+
+    // El guardado siguiente ya no la trae: el navegador y el servidor quedaron de acuerdo.
+    await user.selectOptions(screen.getByLabelText('Meta diaria'), '100');
+    await waitFor(() => expect(uploads.at(-1)?.dailyGoal).toBe(100), { timeout: 3000 });
+    expect(uploads.at(-1)).not.toHaveProperty('purchases');
+    expect(uploads.at(-1)?.look?.theme).toBe('papel');
+    expect(screen.getByText('guardado en el servidor')).toBeInTheDocument();
+    expect(network.unhandled).toEqual([]);
   });
 });
 

@@ -44,8 +44,9 @@ MAX_PUZZLE_KEY = 100
 # Una fecha ISO con hora, como la escribe `toISOString()` en el navegador.
 ISO_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?(?:Z|[+-][0-9]{2}:[0-9]{2})")
 
-# Lo que se personaliza (src/core/cosmetics.ts y src/core/coins.ts): los mismos ids y reglas de desbloqueo que en el
-# navegador. `None` es lo que se tiene desde el principio; ("achievement", id) pide ese logro; ("shop", item), esa compra.
+# Lo que se personaliza (src/core/cosmetics.ts y src/core/coins.ts): los mismos ids, precios y reglas de desbloqueo que
+# en el navegador, escritos dos veces; progress/tests/fixtures/catalogo.json, que corren las pruebas de los dos lados,
+# los ata. `None` es lo que se tiene desde el principio; ("achievement", id) pide ese logro; ("shop", item), esa compra.
 THEMES = ("papel", "holograma", "mision", "cristal")
 MASCOTS = ("cursi", "termi", "tilde", "patito", "bichi", "michi")
 SHOP_ITEMS = {"holograma": 150}
@@ -63,6 +64,8 @@ MASCOT_UNLOCK = {
     "bichi": ("achievement", "bichi"),
     "michi": ("achievement", "michi"),
 }
+# Lo de entrada (`DEFAULT_LOOK` en src/core/cosmetics.ts): lo que se pone en lugar de lo que el jugador no tiene.
+DEFAULT_LOOK = {"theme": "papel", "mascot": "cursi"}
 MAX_PRICE = 100_000
 
 TOP_LEVEL = ("version", "xp", "levels", "streak", "daily", "dailyGoal", "achievements", "stats", "lastTrack")
@@ -238,7 +241,7 @@ def validate_progress(progress) -> list[str]:
     if "purchases" in p:
         _check_purchases(c, p["purchases"])
     if "look" in p:
-        _check_look(c, p["look"], p)
+        _check_look(c, p["look"])
 
     if len(c.errors) > MAX_ERRORS:
         hidden = len(c.errors) - MAX_ERRORS
@@ -382,28 +385,19 @@ def _check_purchases(c: _Checker, purchases) -> None:
             c.integer(record["price"], f"{path}.price", 0, MAX_PRICE)
 
 
-def _owned(unlock, progress: dict) -> bool:
-    """Si el progreso tiene lo que abre ese desbloqueo. `purchases` mal formado no abre nada."""
-    if unlock is None:
-        return True
-    kind, key = unlock
-    source = progress.get("achievements" if kind == "achievement" else "purchases")
-    return isinstance(source, dict) and key in source
+def _check_look(c: _Checker, look) -> None:
+    """Lo que lleva puesto: {theme, mascot, medal: null o id de pista}, con ids conocidos.
 
-
-def _check_look(c: _Checker, look, progress: dict) -> None:
-    """Lo que lleva puesto: {theme, mascot, medal: null o id de pista}. Tema y mascota, de los que se tienen.
-
-    Que la pista de la medalla exista y tenga grado necesita el contenido, y se revisa donde se lo tiene.
+    Aquí se revisa solo la forma. Que el jugador tenga el tema y la mascota depende de sus compras, que se revisan al
+    guardar: lo que no tiene se cambia por lo de entrada en `store.py`, sin rechazar el resto. Que la pista de la
+    medalla exista y tenga grado necesita el contenido, y se revisa donde se lo tiene.
     """
     if not c.obj(look, LOOK, "look"):
         return
-    for field, ids, unlocks in (("theme", THEMES, THEME_UNLOCK), ("mascot", MASCOTS, MASCOT_UNLOCK)):
+    for field, ids in (("theme", THEMES), ("mascot", MASCOTS)):
         value = look[field]
         if not isinstance(value, str) or value not in ids:
             c.error(f"«look.{field}» tiene que ser uno de: {', '.join(ids)}.")
-        elif not _owned(unlocks[value], progress):
-            c.error(f"«look.{field}» es «{value}», que el jugador todavía no tiene.")
     medal = look["medal"]
     if medal is not None and not (isinstance(medal, str) and re.fullmatch(KEBAB, medal)):
         c.error("«look.medal» tiene que ser null o el id de una pista (kebab-case).")

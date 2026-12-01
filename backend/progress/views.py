@@ -8,7 +8,7 @@ from config.api import InvalidJSON, allow, count_attempt, read_json, too_many
 
 from .leaderboard import PERIODS, leaderboard
 from .models import Progress
-from .store import PurchaseError, save_progress
+from .store import save_progress
 from .validation import validate_progress
 
 MAX_BODY_BYTES = 512 * 1024
@@ -67,11 +67,9 @@ def progress(request):
     errors = validate_progress(body["progress"])
     if errors:
         return JsonResponse({"errors": errors}, status=400)
-    try:
-        # Las compras nuevas (saldo y precio de hoy) se revisan al guardar, con la fila bloqueada (progress/store.py).
-        row = save_progress(request.user, body["progress"])
-    except PurchaseError as error:
-        return JsonResponse({"errors": error.errors}, status=400)
+    # Las compras nuevas (saldo y precio de hoy) y lo puesto que no se tiene se revisan al guardar, con la fila
+    # bloqueada (progress/store.py): lo que no vale se limpia, sin rechazar el resto, y la respuesta trae lo guardado.
+    row = save_progress(request.user, body["progress"])
     return JsonResponse(_payload(row))
 
 

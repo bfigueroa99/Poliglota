@@ -247,6 +247,11 @@ El diseño de arriba se deja como se aprobó; esto es lo que se decidió distint
 4. **«Probarla» lleva a la vitrina misma.** La ruta `#perfil-estilo` le da el foco al título de la vitrina.
 5. **En el celular**, cuando la barra de arriba lleva números (XP, racha, monedas), se esconde «Políglota» y queda
    el logo. Si los chips no caben, van en dos filas.
+6. **El servidor no rechaza el progreso por una compra ni por lo puesto.** A una compra nueva le cobra lo que cuesta
+   hoy si lo ganado alcanza, y si no, la quita; lo puesto que el jugador no tiene vuelve a lo de entrada. El resto del
+   progreso se guarda igual y el navegador adopta lo guardado. Un 400 dejaba sin guardar también la XP, los niveles y
+   la racha, en ese guardado y en todos los siguientes. Los precios no viven «en un solo lugar»: están en el navegador
+   y en el servidor, y una prueba que corren los dos (`catalogo.json`) los ata.
 
 ## Referencias
 

@@ -4,7 +4,8 @@ Es la misma cuenta que `frontend/src/core/coins.ts` (`coinsEarned`, `coinsSpent`
 (`medalGrade`), escrita de nuevo y por separado: los casos de `progress/tests/fixtures/economia.json` los recorren las
 pruebas de los dos lados, así que si una cambia sin la otra, alguna falla. El navegador muestra el saldo y la medalla;
 el servidor los vuelve a calcular para no guardar una compra sin saldo ni mostrar en el ranking una medalla que el
-progreso no respalda.
+progreso no respalda. Lo que no vale de las compras y del look no rechaza el progreso: se limpia
+(`settle_purchases`, `wearable_look`) y el navegador adopta lo que se guardó.
 
 El contenido llega como un índice (`content_index()`): pista → mundos → (nivel, si es jefe), en el orden del
 contenido. Con eso alcanzan las dos cuentas, sin leer ejercicios ni lecciones.
@@ -17,7 +18,7 @@ from django.core.cache import cache
 from content import version
 from content.models import Level
 
-from .validation import SHOP_ITEMS, format_int
+from .validation import DEFAULT_LOOK, MASCOT_UNLOCK, SHOP_ITEMS, THEME_UNLOCK
 
 GRADES = ("bronce", "plata", "oro", "epica")
 COINS_PER_QUEST = 5
@@ -130,37 +131,64 @@ def keep_stored_purchases(new: dict, stored: dict | None) -> dict:
     return {**new, "purchases": {item: old.get(item, record) for item, record in purchases.items()}}
 
 
-def validate_purchases(new: dict, stored: dict | None, index: dict[str, Worlds]) -> list[str]:
-    """Los problemas de las compras nuevas (las que no estaban en `stored`). Lista vacía si valen.
+def settle_purchases(new: dict, stored: dict | None, index: dict[str, Worlds]) -> dict:
+    """`new` con sus compras nuevas (las que no estaban en `stored`) cobradas o quitadas.
 
-    Una compra nueva tiene que pagar el precio de hoy (`SHOP_ITEMS`), y lo gastado con ella no puede pasar de lo
-    ganado. Lo ya gastado se cuenta con el precio guardado de cada compra vieja, nunca con el que manda el cliente
-    (ver `keep_stored_purchases`). Las compras viejas no se revisan otra vez: si el contenido cambió y lo ganado bajó
-    de lo gastado, lo comprado sigue siendo del jugador (el navegador muestra el saldo en 0) y su progreso se sigue
-    guardando.
+    Cada compra nueva paga lo que cuesta hoy (`SHOP_ITEMS`), no lo que dice el cliente, en el orden en que viene,
+    mientras lo gastado no pase de lo ganado; la que no alcanza se quita. Lo ya gastado se cuenta con el precio guardado
+    de cada compra vieja, nunca con el que manda el cliente (`keep_stored_purchases` ya lo puso). No se rechaza el
+    progreso: un precio cambiado entre una pestaña y el servidor, o un saldo que el servidor calcula distinto, dejaría
+    sin guardar también la XP, los niveles y la racha de cada guardado siguiente. El navegador adopta lo que se guardó.
+
+    Las compras viejas no se revisan otra vez: si el contenido cambió y lo ganado bajó de lo gastado, lo comprado sigue
+    siendo del jugador (el navegador muestra el saldo en 0).
     """
     fresh = new_purchases(new, stored)
     if not fresh:
-        return []
+        return new
     old = (stored or {}).get("purchases") or {}
-    errors = []
+    purchases = dict(new["purchases"])
+    spent = sum(old[item]["price"] for item in purchases if item in old)
+    earned = coins_earned(new, index)
     for item in fresh:
         price = SHOP_ITEMS[item]
-        if new["purchases"][item]["price"] != price:
-            errors.append(f"«purchases.{item}.price» tiene que ser {format_int(price)}, lo que cuesta hoy.")
-    # Lo ya gastado, con el precio guardado; lo nuevo, a lo que cuesta hoy (otro precio ya tiene su error arriba).
-    spent = sum(old[item]["price"] for item in new["purchases"] if item in old)
-    cost = sum(SHOP_ITEMS[item] for item in fresh)
-    earned = coins_earned(new, index)
-    if spent + cost > earned:
-        names = ", ".join(f"«{item}»" for item in fresh)
-        verb = "cuesta" if len(fresh) == 1 else "cuestan"
-        # El saldo de antes de estas compras: lo ganado menos lo ya gastado, nunca negativo.
-        balance = max(0, earned - spent)
-        errors.append(
-            f"No te alcanzan las monedas para {names}: {verb} {format_int(cost)} y tienes {format_int(balance)}."
-        )
-    return errors
+        if spent + price <= earned:
+            purchases[item] = {**purchases[item], "price": price}
+            spent += price
+        else:
+            del purchases[item]
+    settled = {**new, "purchases": purchases}
+    if not purchases:
+        # Como lo arma el navegador: sin compras, no hay campo.
+        del settled["purchases"]
+    return settled
+
+
+def owns(unlock, progress: dict) -> bool:
+    """Si el progreso tiene lo que abre ese desbloqueo: el logro en `achievements` o la compra en `purchases`."""
+    if unlock is None:
+        return True
+    kind, key = unlock
+    return key in progress.get("achievements" if kind == "achievement" else "purchases", {})
+
+
+def wearable_look(progress: dict) -> dict:
+    """`progress` con el tema y la mascota puestos que el jugador no tiene cambiados por lo de entrada (`DEFAULT_LOOK`).
+
+    Es lo mismo que muestra el navegador (`currentLook`): un archivo importado con algo que no se tiene, o el tema de
+    una compra que `settle_purchases` quitó, se ven como lo de entrada. Va después de las compras, que deciden qué se
+    tiene. La medalla se deja: que su pista tenga grado depende del contenido (`featured_medal`).
+    """
+    look = progress.get("look")
+    if not look:
+        return progress
+    worn = {
+        field: look[field] if owns(unlocks[look[field]], progress) else DEFAULT_LOOK[field]
+        for field, unlocks in (("theme", THEME_UNLOCK), ("mascot", MASCOT_UNLOCK))
+    }
+    if all(look[field] == value for field, value in worn.items()):
+        return progress
+    return {**progress, "look": {**look, **worn}}
 
 
 def featured_medal(progress: dict, index: dict[str, Worlds]) -> str:

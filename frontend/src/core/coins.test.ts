@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buy, COINS_PER_QUEST, coinBalance, coinsEarned, coinsSpent } from './coins';
-import { applyOutcome, emptyProgress, mergeProgress, type LevelOutcome, type Progress } from './game';
+import { adoptSaved, applyOutcome, emptyProgress, mergeProgress, type LevelOutcome, type Progress } from './game';
 import { medalGrades } from './medals';
 import type { TrackLike } from './types';
 
@@ -62,5 +62,41 @@ describe('fusión', () => {
     expect(mergeProgress(bought('2026-12-01'), bought('2026-12-02')).purchases?.holograma?.at).toBe('2026-12-01');
     expect(mergeProgress(bought('2026-12-02'), emptyProgress()).purchases?.holograma).toBeDefined();
     expect(mergeProgress(emptyProgress(), emptyProgress()).purchases).toBeUndefined();
+  });
+});
+
+describe('lo que el servidor guardó', () => {
+  // El servidor no rechaza un progreso por sus compras ni por su look: cobra lo de hoy a la compra nueva que alcanza,
+  // quita la que no y pone lo de entrada en lugar de lo que no se tiene. El navegador lo adopta.
+  const AT = NOW.toISOString();
+  const look = (theme: 'papel' | 'holograma', medal: string | null = null): Progress['look'] => ({ theme, mascot: 'cursi', medal });
+  const sent: Progress = { ...bought(AT), xp: 40, look: look('holograma') };
+
+  it('una compra que el servidor no guardó se quita, con el tema que abría', () => {
+    const p = adoptSaved(sent, sent, { ...emptyProgress(), xp: 40, look: look('papel') });
+    expect('purchases' in p).toBe(false);
+    expect(p.look).toEqual(look('papel'));
+    expect(coinsSpent(p)).toBe(0);
+  });
+
+  it('una compra cobrada a otro precio queda con el precio del servidor', () => {
+    const saved = { ...sent, purchases: { holograma: { at: AT, price: 200 } } };
+    expect(adoptSaved(sent, sent, saved).purchases).toEqual({ holograma: { at: AT, price: 200 } });
+  });
+
+  it('si el servidor guardó lo mismo, no cambia nada (el mismo objeto)', () => {
+    expect(adoptSaved(sent, sent, structuredClone(sent))).toBe(sent);
+  });
+
+  it('lo que cambió aquí mientras se guardaba no se pisa: se sube después', () => {
+    // Mientras tanto se eligió otra medalla y se jugó: el look y la XP de ahora quedan.
+    const now: Progress = { ...sent, xp: 90, look: look('holograma', 'vim') };
+    const p = adoptSaved(now, sent, { ...emptyProgress(), xp: 40, look: look('papel') });
+    expect(p.look).toEqual(look('holograma', 'vim'));
+    expect(p.xp).toBe(90);
+    expect('purchases' in p).toBe(false);
+    // Una compra que aquí ya es otra (la fusión con otro dispositivo trajo otra fecha) tampoco se toca.
+    const merged: Progress = { ...sent, purchases: { holograma: { at: '2026-11-01T10:00:00.000Z', price: 150 } } };
+    expect(adoptSaved(merged, sent, { ...emptyProgress(), look: look('papel') }).purchases).toEqual(merged.purchases);
   });
 });

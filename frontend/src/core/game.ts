@@ -945,3 +945,34 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.look || b.look ? { look: a.look ?? b.look } : {}),
   };
 }
+
+type Purchase = NonNullable<Progress['purchases']>[ShopItemId];
+const samePurchase = (x: Purchase | undefined, y: Purchase | undefined) => x?.at === y?.at && x?.price === y?.price;
+const sameLook = (x: Look | undefined, y: Look | undefined) =>
+  x?.theme === y?.theme && x?.mascot === y?.mascot && x?.medal === y?.medal;
+
+/**
+ * Lo que el servidor guardó (`saved`) de lo que se le subió (`sent`), llevado al progreso de este navegador (`local`,
+ * que pudo cambiar mientras tanto). El servidor no rechaza un progreso por sus compras ni por su look: a cada compra
+ * nueva le cobra lo de hoy o la quita si no alcanza, y lo puesto que ya no se tiene lo cambia por lo de entrada
+ * (backend/progress/store.py). Sin adoptarlo, el navegador seguiría mostrando y subiendo lo que el servidor no guardó.
+ * De las compras y del look solo se adopta lo que no cambió aquí entretanto: lo nuevo se sube después y el servidor
+ * lo revisa otra vez. Lo demás (la XP recortada por los topes, por ejemplo) no se adopta. Si no hay nada que adoptar,
+ * devuelve `local` tal cual.
+ */
+export function adoptSaved(local: Progress, sent: Progress, saved: Progress): Progress {
+  let purchases = local.purchases;
+  for (const id of Object.keys(sent.purchases ?? {}) as ShopItemId[]) {
+    const mine = local.purchases?.[id];
+    const kept = saved.purchases?.[id];
+    if (!samePurchase(mine, sent.purchases?.[id]) || samePurchase(kept, mine)) continue;
+    const { [id]: _dropped, ...rest } = purchases ?? {};
+    purchases = kept ? { ...rest, [id]: kept } : rest;
+  }
+  const look = saved.look && sameLook(local.look, sent.look) && !sameLook(saved.look, sent.look) ? saved.look : local.look;
+  if (purchases === local.purchases && look === local.look) return local;
+  const next: Progress = { ...local, purchases, look };
+  // Como lo arma el juego: sin compras, no hay campo.
+  if (!purchases || Object.keys(purchases).length === 0) delete next.purchases;
+  return next;
+}

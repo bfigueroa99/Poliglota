@@ -77,21 +77,25 @@ Detalles que importan al cliente:
     usan los logros de Patito y Bichi.
   - `look`: lo que el jugador lleva puesto, `{theme, mascot, medal}`. `theme` es `papel`, `holograma`, `mision` o
     `cristal`; `mascot`, `cursi`, `termi`, `tilde`, `patito`, `bichi` o `michi`; `medal`, `null` o el id (kebab-case)
-    de la pista cuya medalla destaca. Solo vale un tema o una mascota que el jugador tiene: el logro que la abre tiene
-    que estar en `achievements` y, para Holograma, la compra en `purchases`; si no, 400. Que la pista de la medalla
-    exista y tenga grado necesita el contenido, y no se rechaza: al guardar se calcula la medalla que el progreso
-    respalda y, si no la respalda, el ranking muestra `null` (el contenido puede cambiar sin que el jugador haga nada).
+    de la pista cuya medalla destaca. Un tema o una mascota que el jugador no tiene (el logro que lo abre no está en
+    `achievements` o, para Holograma, la compra no está en `purchases`) no da 400: se guarda `papel` o `cursi` en su
+    lugar, después de revisar las compras, y la respuesta lo trae. Que la pista de la medalla exista y tenga grado
+    necesita el contenido, y no se rechaza: al guardar se calcula la medalla que el progreso respalda y, si no la
+    respalda, el ranking muestra `null` (el contenido puede cambiar sin que el jugador haga nada).
   - `purchases`: lo comprado en la tienda, `artículo` → `{at, price}` (la fecha y hora ISO de la compra y lo que
     costó). Hoy el único artículo es `holograma`, a 150 monedas; otra clave se rechaza.
 - **Monedas y compras**: las monedas no se guardan, se calculan (`progress/economy.py`, la misma cuenta que
   `frontend/src/core/coins.ts`; los casos de `progress/tests/fixtures/economia.json` los corren las pruebas de los dos
   lados). Saldo = ganado menos gastado: ganado es 1 por estrella de nivel jugado (no saltado) y de puzzle, 5 por
   misión cumplida (`monthly`) y 10 por grado de medalla; gastado es la suma de los `price` de `purchases`. Al guardar,
-  con la fila del jugador bloqueada, las compras viejas se conservan tal como estaban (su fecha y su precio) y cada
-  compra nueva tiene que costar lo de hoy y no pasar de lo ganado. Si no, responde **400 sin guardar nada**, con los
-  motivos en `errors`, por ejemplo `{"errors": ["No te alcanzan las monedas para «holograma»: cuesta 150 y tienes
-  90."]}` o `{"errors": ["«purchases.holograma.price» tiene que ser 150, lo que cuesta hoy."]}`. Las compras viejas no se
-  revisan otra vez: si el contenido cambia y lo ganado baja de lo gastado, lo comprado sigue siendo del jugador. Cada vez que la XP
+  con la fila del jugador bloqueada, las compras viejas se conservan tal como estaban (su fecha y su precio) y a cada
+  compra nueva se le cobra lo que cuesta hoy (`price` queda con ese número, mande el cliente el que mande) mientras lo
+  gastado no pase de lo ganado; la que no alcanza **se quita y el resto del progreso se guarda igual**. Las compras
+  nunca dan 400: un rechazo dejaba sin guardar también la XP, los niveles y la racha, y como el navegador vuelve a
+  mandar la compra, también todos los guardados siguientes. La respuesta trae lo que se guardó y la app lo adopta
+  (`adoptSaved` en `frontend/src/core/game.ts`). Las compras viejas no se revisan otra vez: si el contenido cambia y
+  lo ganado baja de lo gastado, lo comprado sigue siendo del jugador. Los precios y lo que abre cada tema y mascota
+  están escritos en los dos lados; `progress/tests/fixtures/catalogo.json`, que corren las pruebas de los dos, los ata. Cada vez que la XP
   guardada sube, se anota la
   diferencia: con eso se arma el ranking semanal. La XP tiene topes de subida (ver «Límites»): un guardado que los
   pasa responde 200 y se guarda **recortado**; la respuesta trae la XP que quedó, y el resto entra en los guardados

@@ -513,9 +513,10 @@ class LookAndPurchasesTests(TestCase):
     def test_look_valido(self):
         self.assertEqual(validate_progress(sample_progress(look=self.look(medal="vim"))), [])
 
-    def test_look_con_algo_que_no_se_tiene(self):
-        self.assertTrue(validate_progress(sample_progress(look=self.look(theme="holograma"))))
-        self.assertTrue(validate_progress(sample_progress(look=self.look(mascot="michi"))))
+    def test_look_con_algo_que_no_se_tiene_vale_por_su_forma(self):
+        # Que lo tenga se revisa al guardar, después de las compras: se cambia por lo de entrada (test_economy.py).
+        self.assertEqual(validate_progress(sample_progress(look=self.look(theme="holograma"))), [])
+        self.assertEqual(validate_progress(sample_progress(look=self.look(mascot="michi"))), [])
 
     def test_look_con_lo_ganado_y_lo_comprado(self):
         p = sample_progress(
