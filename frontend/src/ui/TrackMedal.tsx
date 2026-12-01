@@ -75,6 +75,13 @@ const SHADE = 'M69.92 46.29A26 26 0 0 1 30.08 79.71A32 32 0 0 0 69.92 46.29Z';
 // Las líneas de la trama del holograma (las muestra solo el tema que las enciende).
 const HOLO = Array.from({ length: 18 }, (_, i) => `M20 ${37.5 + i * 3}H80`).join('');
 
+// En chico (la fila del ranking, unos 28 px), el dibujo entero dejaba el logo en 7 px: hasta este lado la medalla se
+// acerca al disco, con la cinta asomada arriba, y el logo crece un 28 %. El encuadre deja lugar al borde de
+// calcomanía. Qué más cambia en chico (sin inclinación, menos borde, sin lo que a ese tamaño es ruido) lo dice el CSS
+// de `.is-small`: lo decide el tamaño, no el tema.
+const SMALL_MAX = 40;
+const SMALL_VIEW = '11 24 78 78';
+
 interface TrackMedalProps {
   trackId: string;
   /** El grado ganado; con `locked`, el que sigue (se dibuja en silueta, sin su material). */
@@ -92,6 +99,7 @@ export function TrackMedal({ trackId, grade, size, locked = false }: TrackMedalP
   // El recorte de la cara (para el brillo y la trama) necesita un id propio por medalla: hay varias en la página.
   const clip = `medalla${useId().replace(/[^\w-]/g, '')}`;
   const epic = grade === 'epica' && !locked;
+  const small = size <= SMALL_MAX;
   const shape = (
     <>
       <polygon points={STRAP_LEFT} />
@@ -101,11 +109,11 @@ export function TrackMedal({ trackId, grade, size, locked = false }: TrackMedalP
   );
   return (
     <svg
-      className={`track-medal ${locked ? 'is-locked' : `is-${grade}`}`}
+      className={`track-medal ${locked ? 'is-locked' : `is-${grade}`}${small ? ' is-small' : ''}`}
       style={gradeColors(grade, track?.color ?? 'var(--accent)')}
       width={size}
       height={size}
-      viewBox="0 0 100 100"
+      viewBox={small ? SMALL_VIEW : '0 0 100 100'}
       aria-hidden="true"
       focusable="false"
     >

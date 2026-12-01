@@ -5,10 +5,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
-import { buy, COINS_PER_QUEST, SHOP_ITEMS } from '../../src/core/coins';
-import { currentLook, setLook, THEMES, type ThemeId } from '../../src/core/cosmetics';
-import { emptyProgress, type LevelRecord, type Progress } from '../../src/core/game';
-import { pista } from '../fixtures/contenido';
+import { buy, coinBalance } from '../../src/core/coins';
+import { currentLook, owns, setLook, THEMES, type ThemeId } from '../../src/core/cosmetics';
+import { ACHIEVEMENTS, emptyProgress, LEGENDARY_BONUS, xpFor, type LevelRecord, type Progress } from '../../src/core/game';
+import { ordenDePistas, pista } from '../fixtures/contenido';
 import { CLAVE_PROGRESO } from './App';
 
 export type Modo = 'light' | 'dark';
@@ -22,9 +22,12 @@ const AYER = '2026-11-30';
 const AHORA = new Date(`${HOY}T15:00:00.000Z`);
 const FECHA = `${AYER}T15:00:00.000Z`;
 
+/** Las pistas del contenido: lo que sale del progreso (logros, medallas, monedas) se calcula con ellas, como en la app. */
+const PISTAS = ordenDePistas().map(pista);
+
 /**
- * Los niveles de una pista jugados, para las medallas del estante: todos con `stars` estrellas (y los jefes en
- * legendario, con `legendary`), o solo los que nombra `solo`.
+ * Los niveles de una pista jugados: todos con `stars` estrellas (y los jefes en legendario, con `legendary`), o solo
+ * los que nombra `solo`.
  */
 function nivelesDe(pistaId: string, stars: number, { legendary = false, solo }: { legendary?: boolean; solo?: string[] } = {}): Progress['levels'] {
   const niveles = pista(pistaId).worlds.flatMap((w) => w.levels).filter((l) => !solo || solo.includes(l.id));
@@ -33,33 +36,72 @@ function nivelesDe(pistaId: string, stars: number, { legendary = false, solo }: 
   );
 }
 
+/** Lo primero que jugó: dos niveles de Vim (el siguiente queda abierto) y el primero de Rust. */
+const PRIMEROS: Progress['levels'] = {
+  'vim/modos': { stars: 3, completions: 2, firstAt: '2026-11-28T15:00:00.000Z', lastAt: FECHA },
+  'vim/hjkl': { stars: 2, completions: 1, firstAt: '2026-11-29T15:00:00.000Z', lastAt: '2026-11-29T15:00:00.000Z' },
+  'rust/hola-mundo': { stars: 1, completions: 1, firstAt: FECHA, lastAt: FECHA },
+};
+
 /**
- * Un jugador que ya jugó un poco, para que las pantallas muestren sus estados y no solo los vacíos: niveles con
- * estrellas (y el siguiente abierto), una racha, un puzzle resuelto, logros, días jugados, dos de las tres misiones
- * de hoy cumplidas (la tercera, a medias) y una medalla de cada grado en el estante del perfil (la épica, destacada),
- * con las demás pistas en silueta.
+ * Los jugadores sembrados, por lo que jugaron:
+ * - `conMedallas`, el de las pantallas: una medalla de cada grado en el estante (bronce de Python, plata de TypeScript,
+ *   oro de C y épica de Bash, que destaca) y las demás pistas en silueta. Le alcanza para Holograma.
+ * - `sinSaldo`: Bash entero con 3 estrellas (su oro), sin legendarios. Sus logros abren Misión espacial y Cristal, y no
+ *   le alcanza para Holograma: la tienda dice cuánto le falta.
  */
-function jugador(): Progress {
-  return {
+export type Jugador = 'conMedallas' | 'sinSaldo';
+
+const NIVELES: Record<Jugador, () => Progress['levels']> = {
+  conMedallas: () => ({
+    ...PRIMEROS,
+    ...nivelesDe('python', 2, { solo: ['jefe-fundamentos'] }),
+    ...nivelesDe('typescript', 2),
+    ...nivelesDe('c', 3),
+    ...nivelesDe('bash', 3, { legendary: true }),
+  }),
+  sinSaldo: () => ({ ...PRIMEROS, ...nivelesDe('bash', 3) }),
+};
+
+/** Los días de antes de esta semana: lo jugado antes cabe ahí, así el calendario suma la XP total. */
+const ANTES = '2026-11-20';
+/** La XP de los días de esta semana (el calendario y la meta de hoy). */
+const ESTA_SEMANA = { '2026-11-28': 100, '2026-11-29': 150, [AYER]: 150, [HOY]: 20 };
+
+/**
+ * Un jugador con esos niveles jugados y lo demás de acuerdo con ellos: la XP que dieron, las estadísticas (cada
+ * estrella que falta es un error; el resto salió a la primera) y los logros, que se calculan con las reglas de la app
+ * (ACHIEVEMENTS): los que le corresponden, ni uno más ni uno menos. Lo que no sale de los niveles es igual para todos:
+ * una racha, un puzzle resuelto, días jugados y dos de las tres misiones de hoy cumplidas (la tercera, a medias).
+ */
+function jugador(levels: Progress['levels']): Progress {
+  const stats = { perfectLevels: 0, underPar: 1, correct: 0, bosses: 0 };
+  let xp = 0;
+  for (const t of PISTAS) {
+    for (const l of t.worlds.flatMap((w) => w.levels)) {
+      const rec = levels[`${t.id}/${l.id}`];
+      if (!rec) continue;
+      const exercises = l.exercises.length;
+      const mistakes = 3 - rec.stars;
+      const outcome = { trackId: t.id, levelId: l.id, boss: !!l.boss, exercises, mistakes, overPar: 0, underPar: 0, maxCombo: exercises - mistakes };
+      xp += xpFor(outcome, rec.stars, undefined) + (rec.legendary ? LEGENDARY_BONUS : 0);
+      stats.correct += exercises - mistakes;
+      if (rec.stars === 3) stats.perfectLevels++;
+      if (l.boss) stats.bosses++;
+    }
+  }
+  const semana = Object.values(ESTA_SEMANA).reduce((a, b) => a + b, 0);
+  if (xp < semana) throw new Error(`El jugador sembrado tiene ${xp} XP: menos que los ${semana} de esta semana`);
+  const p: Progress = {
     ...emptyProgress(),
     onboarded: true,
-    xp: 420,
-    levels: {
-      'vim/modos': { stars: 3, completions: 2, firstAt: '2026-11-28T15:00:00.000Z', lastAt: FECHA },
-      'vim/hjkl': { stars: 2, completions: 1, firstAt: '2026-11-29T15:00:00.000Z', lastAt: '2026-11-29T15:00:00.000Z' },
-      'rust/hola-mundo': { stars: 1, completions: 1, firstAt: FECHA, lastAt: FECHA },
-      ...nivelesDe('python', 2, { solo: ['jefe-fundamentos'] }),
-      ...nivelesDe('typescript', 2),
-      ...nivelesDe('c', 3),
-      ...nivelesDe('bash', 3, { legendary: true }),
-    },
+    xp,
+    levels,
     streak: { count: 3, best: 5, lastDay: AYER },
     daily: { day: HOY, xp: 20 },
-    // Con la épica de Bash (y sus jefes en legendario) vienen sus logros: «Épica» y «Leyenda».
-    achievements: { 'primer-paso': '2026-11-28T15:00:00.000Z', impecable: '2026-11-28T15:00:00.000Z', 'racha-3': FECHA, leyenda: FECHA, epica: FECHA },
-    stats: { perfectLevels: 1, underPar: 1, correct: 30, bosses: 0 },
+    stats,
     lastTrack: 'vim',
-    history: { '2026-11-28': 100, '2026-11-29': 150, [AYER]: 150, [HOY]: 20 },
+    history: { [ANTES]: xp - semana, ...ESTA_SEMANA },
     puzzles: { 'laberinto/primeros-pasos': { stars: 3, at: '2026-11-29T15:00:00.000Z' } },
     quests: {
       day: HOY,
@@ -73,33 +115,43 @@ function jugador(): Progress {
     },
     monthly: { '2026-12': { quests: 2 } },
   };
+  p.achievements = Object.fromEntries(ACHIEVEMENTS.filter((a) => a.check(p, PISTAS)).map((a) => [a.id, FECHA]));
+  return p;
+}
+
+interface Opciones {
+  /** Con `false`, el tema queda abierto pero sin poner. */
+  puesto?: boolean;
+  jugador?: Jugador;
 }
 
 /**
  * El progreso de ese jugador con el tema abierto y, salvo `puesto: false`, puesto. Lo que lo abre sale del catálogo
- * (THEMES): el logro, o la compra en la tienda, pagada con las misiones del mes pasado. Compra y elección pasan por las
- * mismas reglas que usa la app (`buy` y `setLook`): si el jugador no pudiera pagarlo o no lo tuviera, aquí falla, antes
- * de abrir la página.
+ * (THEMES): un logro, que tiene que salir de lo jugado (aquí no se regala), o la compra en la tienda, pagada con sus
+ * monedas. Compra y elección pasan por las mismas reglas que usa la app (`buy` y `setLook`): si el jugador no pudiera
+ * pagarlo o no lo tuviera, aquí falla, antes de abrir la página. El de las medallas destaca la épica de Bash.
  */
-export function progresoConTema(theme: ThemeId, { puesto = true } = {}): Progress {
-  let p = jugador();
+export function progresoConTema(theme: ThemeId, { puesto = true, jugador: quien = 'conMedallas' }: Opciones = {}): Progress {
+  let p = jugador(NIVELES[quien]());
   const { unlock } = THEMES.find((t) => t.id === theme)!;
-  if (unlock.by === 'achievement') p.achievements[unlock.id] = FECHA;
   if (unlock.by === 'shop') {
-    const precio = SHOP_ITEMS[unlock.item].price;
-    p.monthly = { ...p.monthly, '2026-11': { quests: Math.ceil(precio / COINS_PER_QUEST) } };
-    const comprado = buy(p, unlock.item, [], new Date(FECHA));
-    if (!comprado) throw new Error(`El jugador de las pruebas no alcanza a comprar ${unlock.item}`);
+    const comprado = buy(p, unlock.item, PISTAS, new Date(FECHA));
+    if (!comprado) throw new Error(`El jugador «${quien}» no alcanza a comprar ${unlock.item}`);
     p = comprado;
   }
+  expect(owns(p, unlock), `el jugador «${quien}» tiene ${theme}`).toBe(true);
   if (!puesto) {
-    expect(setLook(p, { theme }, []).look?.theme, `el jugador sembrado puede ponerse ${theme}`).toBe(theme);
+    expect(setLook(p, { theme }, PISTAS).look?.theme, `el jugador sembrado puede ponerse ${theme}`).toBe(theme);
     return p;
   }
-  p = setLook(p, { theme }, []);
-  expect(currentLook(p, []).theme, `el jugador sembrado tiene puesto ${theme}`).toBe(theme);
-  // La medalla destacada: setLook la valida con las pistas, que aquí no están; la app la valida al abrir (currentLook).
-  return { ...p, look: { ...p.look!, medal: 'bash' } };
+  p = setLook(p, { theme, ...(quien === 'conMedallas' ? { medal: 'bash' } : {}) }, PISTAS);
+  expect(currentLook(p, PISTAS), `el jugador sembrado tiene puesto ${theme}`).toMatchObject({ theme, medal: quien === 'conMedallas' ? 'bash' : null });
+  return p;
+}
+
+/** Las monedas que le quedan a ese jugador con ese tema: lo que muestran el chip de la barra y la tienda. */
+export function saldo(theme: ThemeId, opciones: Opciones = {}): number {
+  return coinBalance(progresoConTema(theme, opciones), PISTAS);
 }
 
 /**
@@ -107,7 +159,7 @@ export function progresoConTema(theme: ThemeId, { puesto = true } = {}): Progres
  * al recargar, la app tiene que encontrar lo que quedó guardado. El sistema pide el otro modo, así lo que se ve es el que
  * eligió el jugador.
  */
-export async function sembrarTema(page: Page, theme: ThemeId, modo: Modo, { puesto = true } = {}): Promise<void> {
+export async function sembrarTema(page: Page, theme: ThemeId, modo: Modo, opciones: Opciones = {}): Promise<void> {
   await page.clock.setFixedTime(AHORA);
   await page.emulateMedia({ colorScheme: modo === 'dark' ? 'light' : 'dark' });
   await page.addInitScript(
@@ -116,7 +168,7 @@ export async function sembrarTema(page: Page, theme: ThemeId, modo: Modo, { pues
       localStorage.setItem(claveProgreso, JSON.stringify(progreso));
       localStorage.setItem(claveModo, modo);
     },
-    { claveProgreso: CLAVE_PROGRESO, claveModo: CLAVE_MODO, progreso: progresoConTema(theme, { puesto }), modo },
+    { claveProgreso: CLAVE_PROGRESO, claveModo: CLAVE_MODO, progreso: progresoConTema(theme, opciones), modo },
   );
 }
 

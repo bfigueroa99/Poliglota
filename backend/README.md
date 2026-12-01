@@ -53,7 +53,7 @@ de la cookie `csrftoken` (la cookie se lee desde JavaScript).
 | `POST /api/auth/logout/` | 200 `{"user": null}`. |
 | `GET /api/progress/` | `{"progress": <Progress o null>, "updated_at": <ISO o null>}`; 401 `{"error": "Inicia sesión para guardar tu progreso."}` sin sesión. |
 | `PUT /api/progress/` `{"progress": <Progress>}` | 200 con la misma forma que el GET, con la XP que quedó guardada (recortada si pasaba los topes: ver «Límites»); 400 `{"errors": ["…"]}` si no es un `Progress` válido; 413 si el cuerpo pasa de 512 KB; 429 `{"error": "Demasiados guardados seguidos. Espera unos segundos."}` y `Retry-After` pasados 20 guardados en 10 s del mismo jugador; 401 sin sesión. |
-| `GET /api/leaderboard/?period=week\|all` | `{"period", "entries": [{"rank", "username", "xp"}], "me": {"rank", "xp"} \| null}`. Los 20 primeros; `week` por omisión. |
+| `GET /api/leaderboard/?period=week\|all` | `{"period", "entries": [{"rank", "username", "xp", "medal"}], "me": {"rank", "xp", "medal"} \| null}`. Los 20 primeros; `week` por omisión. `medal` es la medalla que el jugador destaca, `{"track", "grade"}` (`grade`: `bronce`, `plata`, `oro` o `epica`), o `null`. |
 | `GET /api/tracks/` | `{"tracks": [Track, …]}` en el orden de la app, con `ETag` (y 304 con `If-None-Match`). |
 | `GET /api/tracks/?summary=1` | `{"tracks": […]}`: las mismas pistas con sus datos y mundos, pero cada nivel es solo `{id, title, boss?, exerciseCount}` (sin lección ni ejercicios). Mismo orden; su propia `ETag` y 304. |
 | `GET /api/tracks/<id>/` | `{"track": Track}`: una pista completa, igual que en la lista, con su `ETag` y 304; 404 `{"error": "No existe esa pista."}`. |
@@ -79,7 +79,9 @@ Detalles que importan al cliente:
 - **Ranking**: a igual XP gana quien llegó primero (en `all`, quien alcanzó esa XP antes; en `week`, el de la
   última subida más temprana). Quien tiene 0 XP en el periodo no aparece; `me` solo viene con sesión y XP mayor que 0.
   Para sacar a alguien del ranking, se desactiva su usuario en el admin. La lista de cada periodo puede tener hasta
-  30 s de atraso (se guarda en caché); `me` se calcula siempre en el momento.
+  30 s de atraso (se guarda en caché); `me` se calcula siempre en el momento. `medal` es la que el jugador destaca
+  (`look.medal`) con el grado que respaldan sus niveles guardados: se calcula al guardar el progreso, y si no la
+  respaldan (o no destaca ninguna) va `null`. La app no muestra una medalla de una pista o un grado que no conoce.
 - **Contenido**: cada pista tiene exactamente la forma de `Track` en `src/core/types.ts`, con las claves en el orden
   del tipo. Los opcionales vacíos no se mandan (`hint`, `code`, `placeholder`, `caseSensitive` falso,
   `minAccuracy`, `feedback`, `lineFeedback`) y `boss` solo va cuando es `true`. La lista completa pesa cientos de KB:

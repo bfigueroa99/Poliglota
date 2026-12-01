@@ -257,13 +257,16 @@ select {
 
 /* ── Barra superior ─────────────────────────────────────────────────────────── */
 
+/* Si el nombre, la navegación y los números del día no caben en una fila (una tableta, una ventana angosta), los
+   números bajan a otra: la barra crece, pero nunca se sale de la pantalla. */
 .topbar {
   position: sticky;
   top: env(safe-area-inset-top, 0px);
   z-index: 10;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
+  gap: 8px 18px;
   padding-block: 10px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -338,10 +341,13 @@ select {
   color: var(--accent-text);
 }
 
+/* Si aun así no caben (la XP doble, cifras de tres o cuatro dígitos), los chips se reparten en dos filas. */
 .chips {
   margin-left: auto;
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 6px;
   /* Racha y XP del día cambian: con cifras de ancho fijo el chip no tiembla. */
   font-variant-numeric: tabular-nums;
 }
@@ -373,27 +379,47 @@ select {
   color: var(--accent-ink);
 }
 
-/* El chip del rango es un enlace de 34x31 px en el celular: su área táctil llega a 44x44. A la izquierda solo
-   pisa el chip de XP, que no se toca. */
+/* El chip del rango es un enlace de 34x31 px en el celular: su área táctil llega a 44x44. A la izquierda se mete
+   en el espacio entre chips (6 px), sin llegar al de monedas. */
 .chip-level::after {
   content: '';
   position: absolute;
   inset: -7px -5px;
 }
 
+/* El saldo de monedas, un enlace a la tienda (en la vitrina del perfil). La moneda va en el dorado de los textos, como
+   las monedas ganadas del cierre. Su área táctil crece hacia arriba y hacia abajo: a los lados están los otros chips. */
+.chip-coins {
+  position: relative;
+}
+
+.chip-coins .glyph {
+  color: var(--gold-text);
+}
+
+.chip-coins::after {
+  content: '';
+  position: absolute;
+  inset: -7px 0;
+}
+
 .chip-done {
   border-color: var(--gold);
 }
 
-/* Con la barra fija arriba, lo que recibe el foco no queda debajo de ella al desplazarse (WCAG 2.4.11). */
+/* Con la barra fija arriba, lo que recibe el foco no queda debajo de ella al desplazarse (WCAG 2.4.11). La barra puede
+   ocupar dos filas (los números del día cuando no caben): su alto de verdad lo pone App.tsx en --topbar-h. */
 html:has(.topbar) {
-  scroll-padding-top: 72px;
+  scroll-padding-top: calc(var(--topbar-h, 56px) + 16px);
 }
 
 @media (max-width: 560px) {
   /* En el celular la navegación baja a una barra fija abajo, al alcance del pulgar: arriba queda una sola fila con
      el nombre y los números del día, y la página gana el alto de una fila entera. */
+  /* En el celular, el logo y los números del día van en la misma fila: si no caben, los chips se reparten en dos
+     filas al lado del logo, en vez de bajar todos debajo de él. */
   .topbar {
+    flex-wrap: nowrap;
     gap: 8px;
     /* Sin desenfoque: un backdrop-filter haría de la barra el marco de la navegación fija, que quedaría pegada a
        ella y no al borde de la pantalla. */
@@ -455,11 +481,11 @@ html:has(.topbar) {
   .chip {
     padding: 4px 6px;
   }
-}
 
-/* En los teléfonos más angostos, el nombre se va y queda el logo: los tres números del día no caben con él. */
-@media (max-width: 359px) {
-  .brand {
+  /* Con los números del día (fuera del inicio), el nombre se va y queda el logo: la racha, la XP, las monedas y el
+     rango no caben con él en 360 px. En el inicio la barra no lleva números y el nombre se queda. Pesa más que las
+     reglas de .brand de las capas (Papel le cambia el tamaño en el celular): ningún tema tiene que repetirla. */
+  .topbar:has(.chips) .brand {
     font-size: 0;
     gap: 0;
   }
@@ -2890,6 +2916,22 @@ a.path-link:hover {
   font-weight: 700;
 }
 
+/* En chico (la fila del ranking): el dibujo se acerca al disco (TrackMedal.tsx) y la cinta que sobra se corta en el
+   borde. Va derecha, con la mitad del borde de calcomanía, y sin las estrías ni la trama, que a ese tamaño son ruido
+   sobre el logo. El trazo y el brillo de cada tema siguen. */
+.track-medal.is-small {
+  overflow: hidden;
+  rotate: none;
+}
+
+.track-medal.is-small .track-medal-backing {
+  stroke-width: calc(var(--track-medal-backing-width) / 2);
+}
+
+.track-medal.is-small :is(.track-medal-ridge, .track-medal-holo) {
+  display: none;
+}
+
 .track-medal.is-locked {
   filter: none;
   rotate: none;
@@ -3331,6 +3373,17 @@ body::before {
   font-weight: 700;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* La medalla que el jugador destaca (screens/Ranking.tsx): junto al nombre, del alto del puesto. */
+.lb-medal {
+  display: inline-flex;
+  flex: none;
+}
+
+.lb-me .lb-medal {
+  margin-left: 8px;
+  vertical-align: middle;
 }
 
 .lb-xp {
@@ -3995,6 +4048,7 @@ button.track-card {
 .topnav a,
 .brand,
 .chip-level,
+.chip-coins,
 .track-row,
 .crumbs a,
 .placement-link {
@@ -4002,7 +4056,8 @@ button.track-card {
 }
 
 .brand:active,
-.chip-level:active {
+.chip-level:active,
+.chip-coins:active {
   opacity: 0.8;
 }
 

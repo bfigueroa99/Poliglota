@@ -4,6 +4,8 @@
 // desborde a lo ancho.
 
 import type { Page } from '@playwright/test';
+import type { Leaderboard } from '../../src/api';
+import { SHOP_ITEMS } from '../../src/core/coins';
 import { THEMES } from '../../src/core/cosmetics';
 import { nivel } from '../fixtures/contenido';
 import { expect, test } from '../fixtures/prueba';
@@ -16,14 +18,40 @@ import { Nivel } from '../paginas/Nivel';
 import { Perfil } from '../paginas/Perfil';
 import { Practica } from '../paginas/Practica';
 import { Puzzles } from '../paginas/Puzzles';
-import { Ranking } from '../paginas/Ranking';
-import { archivosDeLasCapas, capasEnLaPagina, esperarTema, sembrarTema, type Modo } from '../paginas/temas';
+import { Ranking, simularServidor } from '../paginas/Ranking';
+import { archivosDeLasCapas, capasEnLaPagina, esperarTema, saldo, sembrarTema, type Modo } from '../paginas/temas';
 
 const ANCHO = 360;
 test.use({ viewport: { width: ANCHO, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 
 /** Una partida: el segundo nivel de Vim (el primero ya está terminado), con el editor Vim en pantalla. */
 const PARTIDA = nivel('vim', 'hjkl').nivel;
+
+/**
+ * El ranking que manda el servidor simulado, con una medalla destacada de cada grado. Ana tiene la sesión iniciada: esta
+ * semana está en la tabla (su fila, con «tú» y la épica); en el total queda fuera, y la tabla dice su puesto aparte.
+ */
+const RANKING: Record<Leaderboard['period'], Leaderboard> = {
+  week: {
+    period: 'week',
+    entries: [
+      { rank: 1, username: 'bruno', xp: 1420, medal: { track: 'rust', grade: 'oro' } },
+      { rank: 2, username: 'ana', xp: 1300, medal: { track: 'bash', grade: 'epica' } },
+      { rank: 3, username: 'carla_programa_de_noche', xp: 980, medal: { track: 'python', grade: 'plata' } },
+      { rank: 4, username: 'dani', xp: 640, medal: { track: 'mecanografia', grade: 'bronce' } },
+      { rank: 5, username: 'eli', xp: 310, medal: null },
+    ],
+    me: { rank: 2, xp: 1300, medal: { track: 'bash', grade: 'epica' } },
+  },
+  all: {
+    period: 'all',
+    entries: [
+      { rank: 1, username: 'bruno', xp: 18420, medal: { track: 'rust', grade: 'oro' } },
+      { rank: 2, username: 'carla_programa_de_noche', xp: 15100, medal: { track: 'ia', grade: 'epica' } },
+    ],
+    me: { rank: 34, xp: 3380, medal: { track: 'bash', grade: 'epica' } },
+  },
+};
 
 /** Las pantallas, cada una abierta hasta que se ve lo suyo. */
 const RUTAS: { nombre: string; abrir: (page: Page) => Promise<void> }[] = [
@@ -55,21 +83,72 @@ const RUTAS: { nombre: string; abrir: (page: Page) => Promise<void> }[] = [
   {
     nombre: 'perfil',
     abrir: async (page) => {
-      await new Perfil(page).abrir();
+      const perfil = new Perfil(page);
+      await perfil.abrir();
       await expect(page.getByRole('heading', { name: 'Logros' })).toBeVisible();
       // El estante de medallas, con una de cada grado (la épica, destacada) y las demás en silueta.
-      await expect(new Perfil(page).estante.getByText('Medalla épica de Bash', { exact: true })).toBeVisible();
-      await expect(new Perfil(page).estante.getByRole('button', { name: 'Destacar la medalla épica de Bash' })).toHaveAttribute('aria-pressed', 'true');
+      await expect(perfil.estante.getByText('Medalla épica de Bash', { exact: true })).toBeVisible();
+      await expect(perfil.estante.getByRole('button', { name: 'Destacar la medalla épica de Bash' })).toHaveAttribute('aria-pressed', 'true');
+      // El chip de la barra dice el mismo saldo que la tienda.
+      const monedas = /^(\d+) monedas?$/.exec((await new App(page).monedas.textContent())?.trim() ?? '')?.[1];
+      await expect(perfil.vitrina.getByText(`Tienes ${monedas} monedas.`)).toBeVisible();
     },
   },
   {
-    nombre: 'ranking',
+    nombre: 'ranking sin servidor',
     abrir: async (page) => {
       await new Ranking(page).abrir();
       await expect(page.getByText('El ranking necesita conexión con el servidor.')).toBeVisible();
     },
   },
+  {
+    nombre: 'ranking con medallas',
+    abrir: async (page) => {
+      // La app pregunta por el servidor al abrir: se recarga con el simulado puesto.
+      await simularServidor(page, { usuario: 'ana', ranking: RANKING });
+      const ranking = new Ranking(page);
+      await ranking.abrir();
+      await page.reload();
+      await expect(ranking.fila('bruno').getByRole('img', { name: 'Medalla de oro de Rust' })).toBeVisible();
+      await expect(ranking.fila('ana').getByRole('img', { name: 'Medalla épica de Bash' })).toBeVisible();
+      await expect(ranking.fila('ana')).toContainText('anatú');
+      await expect(ranking.fila('carla').getByRole('img', { name: 'Medalla de plata de Python' })).toBeVisible();
+      await expect(ranking.fila('dani').getByRole('img', { name: 'Medalla de bronce de Mecanografía' })).toBeVisible();
+      await expect(ranking.fila('eli').getByRole('img')).toHaveCount(0);
+    },
+  },
+  {
+    nombre: 'ranking: tu puesto, fuera de la tabla',
+    abrir: async (page) => {
+      await simularServidor(page, { usuario: 'ana', ranking: RANKING });
+      const ranking = new Ranking(page);
+      await ranking.abrir();
+      await page.reload();
+      await ranking.periodo('Total');
+      await expect(ranking.fila('carla').getByRole('img', { name: 'Medalla épica de IA y agentes' })).toBeVisible();
+      const mio = page.getByText(/^Tu puesto:/);
+      await expect(mio).toHaveText('Tu puesto: 34 con 3380 XP');
+      await expect(mio.getByRole('img', { name: 'Medalla épica de Bash' })).toBeVisible();
+    },
+  },
 ];
+
+/**
+ * Lo que se revisa en cada pantalla: axe sin faltas, el contraste de lo que axe no decidió medido aparte y nada que se
+ * desborde a lo ancho. Devuelve cuánto dejó axe sin decidir y lo más bajo que se midió, para el informe.
+ */
+async function revisar(page: Page, pantalla: string): Promise<{ sinDecidir: number; masBajo: MedidaDeContraste['masBajo'] }> {
+  // Con las letras del tema ya puestas: con las de reserva, el ancho sería otro.
+  await page.evaluate(() => document.fonts.ready);
+  const { faltas, contrasteSinDecidir } = await revisarConAxe(page);
+  expect(faltas, pantalla).toEqual([]);
+  // Que axe no encuentre faltas no dice nada del texto que dejó sin decidir: ese se mide aparte.
+  const medida = await medirContraste(page, contrasteSinDecidir);
+  expect(medida.bajos, `${pantalla}: contraste de lo que axe no decidió`).toEqual([]);
+  expect(medida.sinMedir, `${pantalla}: lo que no se pudo medir`).toEqual([]);
+  await sinScrollHorizontal(page, pantalla);
+  return { sinDecidir: contrasteSinDecidir.length, masBajo: medida.masBajo };
+}
 
 for (const { id: theme } of THEMES) {
   for (const modo of ['light', 'dark'] satisfies Modo[]) {
@@ -78,24 +157,36 @@ for (const { id: theme } of THEMES) {
       const sinDecidir: string[] = [];
       let masBajo: MedidaDeContraste['masBajo'] = null;
       for (const ruta of RUTAS) {
-        const pantalla = `${theme}/${modo} ${ruta.nombre}`;
         await ruta.abrir(page);
         await esperarTema(page, theme, modo);
-        // Con las letras del tema ya puestas: con las de reserva, el ancho sería otro.
-        await page.evaluate(() => document.fonts.ready);
-        const { faltas, contrasteSinDecidir } = await revisarConAxe(page);
-        expect(faltas, pantalla).toEqual([]);
-        // Que axe no encuentre faltas no dice nada del texto que dejó sin decidir: ese se mide aparte.
-        const medida = await medirContraste(page, contrasteSinDecidir);
-        expect(medida.bajos, `${pantalla}: contraste de lo que axe no decidió`).toEqual([]);
-        expect(medida.sinMedir, `${pantalla}: lo que no se pudo medir`).toEqual([]);
-        await sinScrollHorizontal(page, pantalla);
-        sinDecidir.push(`${ruta.nombre} ${contrasteSinDecidir.length}`);
+        const medida = await revisar(page, `${theme}/${modo} ${ruta.nombre}`);
+        sinDecidir.push(`${ruta.nombre} ${medida.sinDecidir}`);
         if (medida.masBajo && medida.masBajo.ratio < (masBajo?.ratio ?? Infinity)) masBajo = medida.masBajo;
       }
       // Para el informe de Playwright: cuánto dejó axe sin decidir en cada pantalla, y lo más bajo que se midió aparte.
       test.info().annotations.push({ type: 'contraste sin decidir por axe', description: sinDecidir.join(', ') });
       test.info().annotations.push({ type: 'el más bajo medido aparte', description: masBajo?.linea ?? 'nada' });
+    });
+  }
+}
+
+// La tienda sin saldo: el botón dice cuánto falta, deshabilitado. El jugador de las pantallas tiene saldo para Holograma;
+// este, no. Holograma no entra: es lo único que vende la tienda, y quien lo tiene puesto ya lo compró («Ya es tuyo»).
+for (const { id: theme } of THEMES.filter((t) => t.unlock.by !== 'shop')) {
+  for (const modo of ['light', 'dark'] satisfies Modo[]) {
+    test(`${theme} en ${modo}: la tienda sin saldo, sin faltas ni scroll horizontal en ${ANCHO} px`, async ({ page }) => {
+      await sembrarTema(page, theme, modo, { jugador: 'sinSaldo' });
+      const monedas = saldo(theme, { jugador: 'sinSaldo' });
+      const { name, price } = SHOP_ITEMS.holograma;
+      expect(monedas, 'el jugador sin saldo no alcanza a comprar').toBeLessThan(price);
+      await new App(page).abrir('#perfil-estilo');
+      await esperarTema(page, theme, modo);
+      // El chip de arriba dice el saldo; la tienda, lo mismo y cuánto falta.
+      await expect(new App(page).monedas).toHaveAccessibleName(`${monedas} monedas`);
+      const vitrina = new Perfil(page).vitrina;
+      await expect(vitrina.getByText(`Tienes ${monedas} monedas.`)).toBeVisible();
+      await expect(vitrina.getByRole('button', { name: `Te faltan ${price - monedas} monedas para ${name}` })).toBeDisabled();
+      await revisar(page, `${theme}/${modo} tienda sin saldo`);
     });
   }
 }

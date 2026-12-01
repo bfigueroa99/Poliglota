@@ -24,6 +24,11 @@ export class App {
     return this.page.getByRole('heading', { level: 1 });
   }
 
+  /** El saldo de monedas en la barra de arriba: un enlace que dice «N monedas» (a la vista, solo la cifra). */
+  get monedas() {
+    return this.page.getByRole('banner').getByRole('link', { name: /^\d+ monedas?$/ });
+  }
+
   async ir(seccion: Seccion): Promise<void> {
     await this.navegacion.getByRole('link', { name: seccion, exact: true }).click();
   }

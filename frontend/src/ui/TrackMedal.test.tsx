@@ -52,6 +52,16 @@ describe('la medalla de una pista', () => {
     expect(medal.textContent).toBe('');
   });
 
+  it('en chico (la fila del ranking) la decide el tamaño: se acerca al disco; en grande va entera', () => {
+    seedProgress();
+    const small = renderWithGame(<TrackMedal trackId="rust" grade="oro" size={28} />).container.querySelector('svg.track-medal')!;
+    expect(small).toHaveClass('is-small');
+    expect(small.getAttribute('viewBox')).not.toBe('0 0 100 100');
+    const big = renderWithGame(<TrackMedal trackId="rust" grade="oro" size={72} />).container.querySelector('svg.track-medal')!;
+    expect(big).not.toHaveClass('is-small');
+    expect(big).toHaveAttribute('viewBox', '0 0 100 100');
+  });
+
   it('la épica lleva el color de la pista y su brillo; la que falta, solo la silueta', () => {
     seedProgress();
     const epic = renderWithGame(<TrackMedal trackId="rust" grade="epica" size={64} />).container.querySelector<SVGElement>('svg.track-medal')!;

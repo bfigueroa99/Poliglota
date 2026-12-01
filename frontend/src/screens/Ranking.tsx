@@ -1,13 +1,36 @@
-// El ranking: quién juntó más XP esta semana y en total. Necesita el servidor; para aparecer, una cuenta.
+// El ranking: quién juntó más XP esta semana y en total. Necesita el servidor; para aparecer, una cuenta. Junto a cada
+// nombre, la medalla que ese jugador destaca (se elige en el estante del perfil).
 
 import { useEffect, useState } from 'react';
-import { api, type Leaderboard } from '../api';
+import { api, type FeaturedMedal, type Leaderboard } from '../api';
 import { hrefFor, useGame } from '../state';
 import { dayOf } from '../core/game';
+import { MEDAL_GRADES } from '../core/medals';
 import { Bolt } from '../ui/common';
 import { MascotSays, useMascotLine } from '../ui/Mascot';
+import { medalLabel, TrackMedal } from '../ui/TrackMedal';
 
 type Period = 'week' | 'all';
+
+/** El lado de la medalla en una fila: cabe en el alto del puesto (2rem), así la fila no crece. */
+const ROW_MEDAL = 28;
+
+/**
+ * La medalla destacada, chica, junto al nombre: el dibujo y, para los lectores de pantalla, su nombre («Medalla de oro
+ * de Rust», el mismo texto del estante). Sin medalla no se dibuja nada. Tampoco si es de una pista o de un grado que esta
+ * app no conoce (un servidor más nuevo que la app): se muestra solo lo que se sabe nombrar, y el resto de la fila sigue.
+ */
+function RankMedal({ medal }: { medal?: FeaturedMedal | null }) {
+  const { tracks } = useGame();
+  const track = medal ? tracks.find((t) => t.id === medal.track) : undefined;
+  if (!medal || !track || !MEDAL_GRADES.includes(medal.grade)) return null;
+  const label = medalLabel(track.name, medal.grade);
+  return (
+    <span className="lb-medal" role="img" aria-label={label} title={label}>
+      <TrackMedal trackId={track.id} grade={medal.grade} size={ROW_MEDAL} />
+    </span>
+  );
+}
 
 export function Ranking() {
   const { online, checking, user, sync, progress } = useGame();
@@ -74,14 +97,21 @@ export function Ranking() {
               {board.entries.map((e) => (
                 <li key={e.username} className={`lb-row ${user?.username === e.username ? 'me' : ''} ${e.rank <= 3 ? `top top-${e.rank}` : ''}`}>
                   <span className="lb-rank">{e.rank}</span>
-                  <span className="lb-name">{e.username}{user?.username === e.username && <span className="pill">tú</span>}</span>
+                  <span className="lb-name">
+                    {e.username}
+                    <RankMedal medal={e.medal} />
+                    {user?.username === e.username && <span className="pill">tú</span>}
+                  </span>
                   <span className="lb-xp"><Bolt /> {e.xp.toLocaleString('es')}</span>
                 </li>
               ))}
             </ol>
           )}
           {board.me && !board.entries.some((e) => e.username === user?.username) && (
-            <p className="lb-me">Tu puesto: <strong>{board.me.rank}</strong> con {board.me.xp.toLocaleString('es')} XP</p>
+            <p className="lb-me">
+              Tu puesto: <strong>{board.me.rank}</strong> con {board.me.xp.toLocaleString('es')} XP
+              <RankMedal medal={board.me.medal} />
+            </p>
           )}
           {!user && (
             <p className="muted">

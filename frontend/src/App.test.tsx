@@ -5,7 +5,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import type { Leaderboard, LeaderboardEntry } from './api';
 import { emptyProgress } from './core/game';
+import type { MedalGrade } from './core/medals';
 import { BUNDLED_TRACKS } from './content';
 import { axeViolations, network, renderApp, savedProgress, seedProgress } from './test/utils';
 
@@ -111,6 +113,31 @@ describe('las pantallas', () => {
     expect(await axeViolations()).toEqual([]);
   });
 
+  it('la barra muestra el saldo, antes del rango, y lleva a la tienda de la vitrina', async () => {
+    // 32 misiones del día cumplidas: 160 monedas ganadas.
+    seedProgress({ monthly: { '2026-11': { quests: 32 } } });
+    const user = userEvent.setup();
+    renderApp('#practica');
+    const bar = screen.getByRole('banner');
+    // A la vista, la cifra; para los lectores, también la palabra.
+    const coins = within(bar).getByRole('link', { name: '160 monedas' });
+    expect(coins).toHaveTextContent(/^160 monedas$/);
+    expect(coins.nextElementSibling).toBe(within(bar).getByRole('link', { name: /^Rango 1/ }));
+    expect(await axeViolations()).toEqual([]);
+
+    await user.click(coins);
+    expect(window.location.hash).toBe('#perfil-estilo');
+    const showcase = await screen.findByRole('region', { name: 'Tu estilo' });
+    await waitFor(() => expect(within(showcase).getByRole('heading', { level: 2, name: 'Tu estilo' })).toHaveFocus());
+    expect(within(showcase).getByText(/^Tienes/)).toHaveTextContent('Tienes 160 monedas.');
+  });
+
+  it('con una sola moneda, el chip dice «1 moneda»', () => {
+    seedProgress({ puzzles: { 'laberinto/primeros-pasos': { stars: 1, at: '2026-11-30T12:00:00.000Z' } } });
+    renderApp('#practica');
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: '1 moneda' })).toBeInTheDocument();
+  });
+
   it('cambiar de pantalla mueve el foco al título y nombra la pestaña', async () => {
     seedProgress();
     renderApp('#pista-vim');
@@ -193,6 +220,82 @@ describe('con servidor', () => {
     expect(await screen.findByText('bruno')).toBeInTheDocument();
     expect(screen.queryByText('El ranking necesita conexión con el servidor.')).not.toBeInTheDocument();
     expect(network.unhandled).toEqual([]);
+  });
+
+  describe('la medalla destacada en el ranking', () => {
+    /** El ranking de la semana que manda el servidor; con `ana`, ella tiene la sesión iniciada. */
+    function board(entries: LeaderboardEntry[], { me = null, ana = false }: { me?: Leaderboard['me']; ana?: boolean } = {}) {
+      server(0);
+      if (ana) network.routes!['GET auth/me/'] = () => ({ status: 200, json: { user: { username: 'ana' } } });
+      network.routes!['GET leaderboard/?period=week'] = () => ({ status: 200, json: { period: 'week', entries, me } });
+    }
+    const row = (name: string) => screen.getByText(name, { exact: true }).closest('li')!;
+
+    it('va junto al nombre, en las filas de los demás y en la propia', async () => {
+      seedProgress();
+      board(
+        [
+          { rank: 1, username: 'bruno', xp: 420, medal: { track: 'rust', grade: 'oro' } },
+          { rank: 2, username: 'ana', xp: 300, medal: { track: 'bash', grade: 'epica' } },
+        ],
+        { me: { rank: 2, xp: 300, medal: { track: 'bash', grade: 'epica' } }, ana: true },
+      );
+      renderApp('#ranking');
+      expect(await screen.findByText('bruno')).toBeInTheDocument();
+      expect(within(row('bruno')).getByRole('img', { name: 'Medalla de oro de Rust' })).toBeInTheDocument();
+      const mine = row('ana');
+      expect(within(mine).getByRole('img', { name: 'Medalla épica de Bash' })).toBeInTheDocument();
+      expect(within(mine).getByText('tú')).toBeInTheDocument();
+      // El dibujo es decorativo: lo nombra la etiqueta de la medalla, no el SVG.
+      expect(within(mine).getByRole('img').querySelector('svg.track-medal')).toHaveAttribute('aria-hidden', 'true');
+      expect(await axeViolations()).toEqual([]);
+      expect(network.unhandled).toEqual([]);
+    });
+
+    it('fuera de la tabla, va con tu puesto', async () => {
+      seedProgress();
+      board([{ rank: 1, username: 'bruno', xp: 420, medal: null }], { me: { rank: 34, xp: 120, medal: { track: 'vim', grade: 'bronce' } }, ana: true });
+      renderApp('#ranking');
+      const mine = (await screen.findByText(/^Tu puesto:/)).closest('p')!;
+      expect(mine).toHaveTextContent('Tu puesto: 34 con 120 XP');
+      expect(within(mine).getByRole('img', { name: 'Medalla de bronce de Vim' })).toBeInTheDocument();
+      expect(await axeViolations()).toEqual([]);
+    });
+
+    it('sin medalla no hay hueco ni texto', async () => {
+      seedProgress();
+      // `null`, o sin el campo (un servidor de antes de las medallas). La de bruno muestra que las medallas se dibujan.
+      board([
+        { rank: 1, username: 'bruno', xp: 420, medal: { track: 'rust', grade: 'oro' } },
+        { rank: 2, username: 'carla', xp: 300, medal: null },
+        { rank: 3, username: 'dani', xp: 200 },
+      ]);
+      renderApp('#ranking');
+      expect(await screen.findByText('bruno')).toBeInTheDocument();
+      expect(within(row('bruno')).getByRole('img', { name: 'Medalla de oro de Rust' })).toBeInTheDocument();
+      for (const [name, text] of [['carla', '2carla300'], ['dani', '3dani200']]) {
+        expect(within(row(name)).queryByRole('img')).not.toBeInTheDocument();
+        expect(row(name).querySelector('.lb-name')!.children).toHaveLength(0);
+        expect(row(name).textContent?.replace(/\s/g, '')).toBe(text);
+      }
+    });
+
+    it('la de una pista o un grado que la app no conoce no se muestra, y el resto de la fila sigue', async () => {
+      seedProgress();
+      board([
+        { rank: 1, username: 'bruno', xp: 420, medal: { track: 'rust', grade: 'oro' } },
+        { rank: 2, username: 'carla', xp: 300, medal: { track: 'cobol', grade: 'oro' } },
+        { rank: 3, username: 'dani', xp: 200, medal: { track: 'rust', grade: 'diamante' as MedalGrade } },
+      ]);
+      renderApp('#ranking');
+      expect(await screen.findByText('bruno')).toBeInTheDocument();
+      expect(within(row('bruno')).getByRole('img', { name: 'Medalla de oro de Rust' })).toBeInTheDocument();
+      for (const [name, text] of [['carla', '2carla300'], ['dani', '3dani200']]) {
+        expect(within(row(name)).queryByRole('img')).not.toBeInTheDocument();
+        expect(row(name).querySelector('.lb-name')!.children).toHaveLength(0);
+        expect(row(name).textContent?.replace(/\s/g, '')).toBe(text);
+      }
+    });
   });
 
   it('mientras se pregunta por el servidor, el perfil no dice que el progreso vive solo en el navegador', async () => {

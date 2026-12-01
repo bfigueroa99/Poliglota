@@ -466,15 +466,6 @@
   }
 }
 
-/* En los teléfonos más angostos, el nombre se va y queda el logo (como en la base: aquí se repite porque la regla de
-   arriba viene después). */
-@media (max-width: 359px) {
-  :where(:root[data-skin='papel']) .brand {
-    font-size: 0;
-    gap: 0;
-  }
-}
-
 /* ── Botones ──
    Todos tienen canto (--ledge), como una tecla: los de color, de su tono oscurecido; los demás, del borde. El cuerpo
    (::before, en la base) lleva el radio del botón y el canto abajo. Al apuntarlo se aclara apenas; al apretarlo se
