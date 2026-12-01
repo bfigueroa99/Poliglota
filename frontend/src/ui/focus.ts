@@ -1,6 +1,9 @@
 // El foco al cambiar de pantalla: va al título (el h1 del <main>), para que un lector de pantalla anuncie dónde se
 // está (si no, el foco queda perdido en el <body>). Salvo que la pantalla ya lo haya puesto donde se escribe (el
 // editor Vim, la mecanografía, una respuesta) o en el ejercicio: quitárselo haría que las primeras teclas no llegaran.
+// Para eso, la pantalla pone el foco en el commit que la muestra (`autoFocus` o useLayoutEffect), no en un useEffect:
+// el cuadro puede llegar entre ese commit y los efectos pasivos de React, y entonces el foco pasaría por el título
+// antes de volver al ejercicio (ver focus.test.tsx).
 
 import { useEffect } from 'react';
 

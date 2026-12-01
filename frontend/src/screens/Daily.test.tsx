@@ -35,9 +35,14 @@ async function dayWithInput(): Promise<{ day: string; c: DailyChallenge }> {
   throw new Error('Ningún día de diciembre trae un ejercicio de escribir la respuesta');
 }
 
-/** Solo la fecha es falsa: los temporizadores siguen siendo los de verdad, como los usa `userEvent`. */
+/**
+ * La fecha y el reloj de `performance` son falsos y quedan quietos; los temporizadores siguen siendo los de verdad,
+ * como los usa `userEvent`. Con el reloj quieto, un texto escrito por la prueba tarda 0 ms y la mecanografía no
+ * alcanza a medir velocidad (menos de un segundo da 0 PPM), por lento que ande el equipo: con el reloj de verdad,
+ * en una tanda cargada el texto llegaba a tardar más de medio segundo.
+ */
 function today(day: string) {
-  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.useFakeTimers({ toFake: ['Date', 'performance'] });
   vi.setSystemTime(noon(day));
 }
 

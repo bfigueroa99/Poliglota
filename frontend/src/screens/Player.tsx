@@ -3,7 +3,7 @@
 // por adelantado, la práctica libre y el reto del día (sin vidas) y para la prueba de saltar mundos (el jefe con dos
 // vidas). Lo que cambia entre modos está en `PlaySpec`; las reglas, en src/core.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { dailyShareText, gradeDaily, type DailyChallenge, type DailyOutcome } from '../core/daily';
 import { applyDaily, applyLegendary, applyOutcome, applyPlacement, applySession, DAILY_XP, PLACEMENT_MAX_MISTAKES, playerLevel, type AppliedResult } from '../core/game';
 import { BOOST_SESSIONS, boostsLeft, monthName, questText, sessionSeconds } from '../core/quests';
@@ -147,8 +147,9 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const outOfHearts = withHearts && hearts <= 0;
 
   // En cada ejercicio nuevo, el foco va a la consigna (así un lector de pantalla la lee). El editor Vim, la
-  // mecanografía y los ejercicios de escribir se enfocan solos.
-  useEffect(() => {
+  // mecanografía y los ejercicios de escribir se enfocan solos. Todos en el commit que muestra el ejercicio, no en un
+  // useEffect: el cuadro con que App enfoca el título (ui/focus.ts) puede llegar antes de los efectos pasivos.
+  useLayoutEffect(() => {
     if (phase === 'play' && (ex.kind === 'choice' || ex.kind === 'order' || ex.kind === 'bug')) {
       promptRef.current?.focus({ preventScroll: true });
     }
