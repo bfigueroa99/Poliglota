@@ -108,3 +108,32 @@ test('el tema elegido sigue al recargar', async ({ page }) => {
   await esperarTema(page, 'cristal', 'dark');
   expect((await app.progreso())?.look?.theme).toBe('cristal');
 });
+
+test('si la capa del tema no baja, queda el tema por defecto', async ({ page, vigilancia }) => {
+  // La hoja de Cristal no llega (una red que corta un pedido); su módulo, sí.
+  vigilancia.permitir(/^consola \(error\): Failed to load resource: .*\/assets\/cristal-[^/]*\.css\]$/);
+  await page.route(/\/assets\/cristal-[^/]*\.css$/, (ruta) => ruta.abort());
+  await sembrarTema(page, 'cristal', 'dark');
+  // Cada vez que la app pone un tema: lo pide dos veces al abrir (main.tsx y el estado del juego), y la segunda no
+  // puede dar por puesta la capa que la primera no pudo bajar. Se anota el valor de antes de cada cambio (varios
+  // cambios pueden llegar juntos al observador).
+  await page.addInitScript(() => {
+    const anteriores: (string | null)[] = [];
+    Object.assign(window, { temasAnteriores: anteriores });
+    new MutationObserver((cambios) => anteriores.push(...cambios.map((c) => c.oldValue))).observe(document, {
+      subtree: true,
+      attributeFilter: ['data-skin'],
+      attributeOldValue: true,
+    });
+  });
+  await new App(page).abrir();
+  // Lo que se puso en cada cambio: el valor de antes del cambio siguiente y, en el último, el que quedó.
+  const puestos = () =>
+    page.evaluate(() => {
+      const anteriores = (window as unknown as { temasAnteriores: string[] }).temasAnteriores;
+      return [...anteriores.slice(1), document.documentElement.dataset.skin];
+    });
+  await expect.poll(async () => (await puestos()).length).toBeGreaterThanOrEqual(2);
+  expect(await puestos()).toEqual(['papel', 'papel']);
+  await esperarTema(page, 'papel', 'dark');
+});

@@ -95,8 +95,9 @@ export async function sembrarTema(page: Page, theme: ThemeId, modo: Modo): Promi
 
 /**
  * Que el tema y el modo quedaron puestos de verdad. Pedirlo no basta: applySkin deja el tema por defecto si la capa no
- * baja. Y `data-skin` tampoco basta: si la capa falló y se vuelve a pedir, el cargador de Vite la da por bajada y
- * applySkin pone el tema sin sus reglas. Por eso mira también que las reglas de la capa estén en la página.
+ * baja. Y `data-skin` tampoco basta: dice lo que la app puso, no que la hoja haya llegado (el cargador de Vite puede
+ * dar por bajada una hoja que falló; ver skinLoads en src/themes/index.ts). Por eso mira también que las reglas de la
+ * capa estén en la página.
  */
 export async function esperarTema(page: Page, theme: ThemeId, modo: Modo): Promise<void> {
   const html = page.locator('html');

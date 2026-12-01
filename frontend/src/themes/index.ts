@@ -15,7 +15,7 @@ export const DEFAULT_SKIN: ThemeId = 'papel';
 /**
  * Cómo se baja la capa de cada tema que no viene en el paquete principal (hoy, los tres que no son el de por defecto).
  * Un tema sin entrada no tendría capa: se vería el de por defecto. Las pruebas reemplazan entradas para simular una
- * capa lenta, una que no carga o un tema sin capa.
+ * capa lenta, una que no carga o un tema sin capa (y olvidan lo ya pedido con forgetSkinLoads).
  */
 export const skinLayers: Partial<Record<ThemeId, () => Promise<unknown>>> = {
   holograma: () => import('./holograma.css'),
@@ -23,12 +23,27 @@ export const skinLayers: Partial<Record<ThemeId, () => Promise<unknown>>> = {
   cristal: () => import('./cristal.css'),
 };
 
+// La capa de cada tema se pide una sola vez por página: los pedidos que siguen esperan la misma promesa, así una capa
+// que no bajó sigue sin estar hasta recargar. No se puede volver a pedir: el cargador de Vite recuerda el pedido de
+// una hoja que falló como terminado, y la segunda vez resuelve sin haber puesto nada. El tema quedaría en data-skin
+// sin sus reglas, y la página sin ningún color (las de Papel solo valen con data-skin="papel").
+const skinLoads = new Map<ThemeId, Promise<unknown>>();
+
+/**
+ * Olvida las capas ya pedidas. Solo para las pruebas: cada una simula en skinLayers otra capa para el mismo tema, y sin
+ * esto recibiría lo que pasó con la capa de la prueba anterior.
+ */
+export function forgetSkinLoads(): void {
+  skinLoads.clear();
+}
+
 // Cada pedido lleva un número: si mientras bajaba una capa se pidió otro tema, el pedido viejo no pisa al nuevo.
 let lastRequest = 0;
 
 /**
  * Pone el tema en `<html data-skin>`, después de bajar su capa si hace falta. Si la capa no carga (sin conexión, o un
- * despliegue nuevo borró el archivo viejo), queda el tema por defecto, sin lanzar: la app sigue andando.
+ * despliegue nuevo borró el archivo viejo), queda el tema por defecto, sin lanzar: la app sigue andando. Y queda así
+ * aunque el tema se vuelva a pedir, hasta recargar la página (ver skinLoads).
  */
 export async function applySkin(theme: ThemeId): Promise<void> {
   const request = ++lastRequest;
@@ -36,7 +51,9 @@ export async function applySkin(theme: ThemeId): Promise<void> {
   let skin = DEFAULT_SKIN;
   if (load) {
     try {
-      await load();
+      let loading = skinLoads.get(theme);
+      if (!loading) skinLoads.set(theme, (loading = load()));
+      await loading;
       skin = theme;
     } catch {
       // Queda el de por defecto: su capa ya está, viene en el paquete principal.

@@ -11,6 +11,7 @@ import {
   applySkinWithin,
   DEFAULT_SKIN,
   FIRST_PAINT_WAIT_MS,
+  forgetSkinLoads,
   loadColorMode,
   saveColorMode,
   skinLayers,
@@ -29,6 +30,7 @@ afterEach(() => {
   vi.doUnmock('react-dom/client');
   vi.unstubAllGlobals();
   restoreLayers(realLayers);
+  forgetSkinLoads();
   root.removeAttribute('data-skin');
   root.removeAttribute('data-theme');
   localStorage.clear();
@@ -85,6 +87,16 @@ describe('applySkin', () => {
   it('si la capa no carga, queda el tema por defecto y no lanza', async () => {
     failNextImport();
     await expect(applySkin('cristal')).resolves.toBeUndefined();
+    expect(root.dataset.skin).toBe(DEFAULT_SKIN);
+  });
+
+  it('una capa que no bajó no se da por puesta aunque se vuelva a pedir', async () => {
+    // Como el cargador de Vite: si la hoja de una capa no baja, recuerda el pedido como terminado y la segunda vez
+    // resuelve sin haber puesto nada. La app pide el tema dos veces al abrir (main.tsx y el estado del juego).
+    let requests = 0;
+    skinLayers.cristal = () => (++requests === 1 ? Promise.reject(new Error('Unable to preload CSS')) : Promise.resolve());
+    await applySkin('cristal');
+    await applySkin('cristal');
     expect(root.dataset.skin).toBe(DEFAULT_SKIN);
   });
 
