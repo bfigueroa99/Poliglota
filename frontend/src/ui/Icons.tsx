@@ -10,13 +10,15 @@
 // puntas redondas, como las líneas de un HUD; el tamaño y el color los pone quien los usa, y el brillo, el CSS donde
 // corresponde (medallones, misiones, insignias).
 
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 export type GlyphName =
   | 'prompt' | 'star' | 'stars' | 'flag' | 'flag-down' | 'chat' | 'globe' | 'flame' | 'calendar' | 'calendar-check'
   | 'trophy' | 'medal' | 'badge' | 'crown' | 'map' | 'check' | 'check-double' | 'bolt' | 'rocket' | 'terminal'
   | 'crab' | 'target' | 'gift' | 'gem' | 'lock' | 'book' | 'link' | 'clock' | 'loop' | 'keyboard' | 'sparkle' | 'database'
-  | 'puzzle' | 'compass' | 'bulb' | 'maze' | 'regex' | 'pipe' | 'ghost' | 'sprout' | 'factory' | 'flask' | 'antenna';
+  | 'puzzle' | 'compass' | 'bulb' | 'maze' | 'regex' | 'pipe' | 'ghost' | 'coin' | 'sprout' | 'factory' | 'flask'
+  | 'antenna' | 'sigma' | 'bars' | 'automaton' | 'chip' | 'layers' | 'wifi' | 'table' | 'braces' | 'branch' | 'shield'
+  | 'servers' | 'browser' | 'cloud' | 'pulse' | 'cube' | 'neural' | 'cursor' | 'scales';
 
 const P = (d: string) => <path d={d} />;
 
@@ -81,6 +83,15 @@ const GLYPHS: Record<GlyphName, ReactNode> = {
   target: <>{P('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z')}{P('M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z')}<circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" /></>,
   gift: <>{P('M4.5 11h15v8.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5z')}{P('M3.5 7.5h17V11h-17z')}{P('M12 7.5V21')}{P('M12 7.5C10.5 4 7 3.8 7 5.8s3 1.7 5 1.7c2 0 5 .3 5-1.7s-3.5-1.8-5 1.7z')}</>,
   gem: <>{P('M7 4.5h10L20.5 9 12 20 3.5 9z')}{P('M3.5 9h17')}{P('M9.5 9L12 20l2.5-11M9.5 9L11 4.5M14.5 9L13 4.5')}</>,
+  // Una moneda del juego, de frente: el canto, el borde acuñado y un rombo al centro (no un signo de dinero: las
+  // monedas no se compran).
+  coin: (
+    <>
+      {P('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z')}
+      {P('M12 6.25a5.75 5.75 0 1 0 0 11.5 5.75 5.75 0 0 0 0-11.5z')}
+      <path d="M12 9.25l1.6 2.75-1.6 2.75-1.6-2.75z" fill="currentColor" stroke="none" />
+    </>
+  ),
   lock: <>{P('M6 10.5h12a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19v-7A1.5 1.5 0 0 1 6 10.5z')}{P('M8 10.5v-3a4 4 0 0 1 8 0v3')}{P('M12 14.5v2.5')}</>,
   book: <>{P('M3.5 5.5c3-.8 6-.5 8.5 1.5v13c-2.5-2-5.5-2.3-8.5-1.5z')}{P('M20.5 5.5c-3-.8-6-.5-8.5 1.5v13c2.5-2 5.5-2.3 8.5-1.5z')}</>,
   link: <>{P('M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1')}{P('M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1')}</>,
@@ -124,6 +135,44 @@ const GLYPHS: Record<GlyphName, ReactNode> = {
       <circle cx="14" cy="11" r="1.3" fill="currentColor" stroke="none" />
     </>
   ),
+
+  // ── Las pistas de ciencias de la computación ──
+  // Una sigma: la suma, las matemáticas.
+  sigma: P('M17.5 5V3.5h-11l6 8.5-6 8.5h11V19'),
+  // Barras ya ordenadas, de menor a mayor: los algoritmos.
+  bars: <>{P('M5 20V16M9.67 20v-6.5M14.33 20v-10M19 20V5')}{P('M3.5 20.5h17')}</>,
+  // Dos estados con sus transiciones, el segundo de aceptación (círculo doble): un autómata.
+  automaton: <><circle cx="5.25" cy="15" r="2.75" /><circle cx="18.75" cy="15" r="2.75" /><circle cx="18.75" cy="15" r="1.2" />{P('M8 15h7.75M14.25 13.5l1.5 1.5-1.5 1.5')}{P('M17.6 12.4C15.6 5.6 8.4 5.6 6.4 12.4M6.4 12.4l-.45-2.1M6.4 12.4l1.95-.9')}</>,
+  // Un chip con sus patas: el procesador.
+  chip: <>{P('M7 7h10v10H7z')}{P('M10 10h4v4h-4z')}{P('M10 3.5V7M14 3.5V7M10 17v3.5M14 17v3.5M3.5 10H7M3.5 14H7M17 10h3.5M17 14h3.5')}</>,
+  // Capas apiladas: el hardware, el núcleo y los programas.
+  layers: <>{P('M12 3.5l8.5 4.5-8.5 4.5L3.5 8z')}{P('M3.5 12l8.5 4.5 8.5-4.5')}{P('M3.5 16l8.5 4.5 8.5-4.5')}</>,
+  // Ondas de una señal: las redes.
+  wifi: <>{P('M3.5 9.5a12 12 0 0 1 17 0')}{P('M6.5 13a7.5 7.5 0 0 1 11 0')}{P('M9.5 16.3a3.2 3.2 0 0 1 5 0')}<circle cx="12" cy="19.5" r="1.6" fill="currentColor" stroke="none" /></>,
+  // Una tabla con su encabezado: las bases de datos.
+  table: <>{P('M4 4.5h16v15H4z')}{P('M4 9h16M4 14.25h16M10 9v10.5')}</>,
+  // Llaves de un bloque de código: lenguajes y compiladores.
+  braces: <>{P('M9 4H8a2 2 0 0 0-2 2v3.5a2 2 0 0 1-2 2.5 2 2 0 0 1 2 2.5V18a2 2 0 0 0 2 2h1')}{P('M15 4h1a2 2 0 0 1 2 2v3.5a2 2 0 0 0 2 2.5 2 2 0 0 0-2 2.5V18a2 2 0 0 1-2 2h-1')}</>,
+  // Una rama que se separa del tronco: el control de versiones, la ingeniería de software.
+  branch: <><circle cx="6.5" cy="5.5" r="2" /><circle cx="6.5" cy="18.5" r="2" /><circle cx="17.5" cy="7.5" r="2" />{P('M6.5 7.5v9')}{P('M17.5 9.5c0 4-5 4-9.5 7.5')}</>,
+  // Un escudo con su visto bueno: la seguridad.
+  shield: <>{P('M12 3l7.5 3v5.5c0 4.6-3.2 8-7.5 9.5-4.3-1.5-7.5-4.9-7.5-9.5V6z')}{P('M8.75 12l2.25 2.25 4.25-4.5')}</>,
+  // Dos servidores conectados: los sistemas distribuidos.
+  servers: <>{P('M4.5 4h15v6h-15zM4.5 14h15v6h-15z')}{P('M12 10v4')}<circle cx="8" cy="7" r="1.2" fill="currentColor" stroke="none" /><circle cx="8" cy="17" r="1.2" fill="currentColor" stroke="none" />{P('M12 7h4.5M12 17h4.5')}</>,
+  // Una ventana del navegador: el desarrollo web.
+  browser: <>{P('M3.5 5h17v14h-17z')}{P('M3.5 9h17')}<circle cx="6.25" cy="7" r="0.9" fill="currentColor" stroke="none" /><circle cx="9" cy="7" r="0.9" fill="currentColor" stroke="none" />{P('M8 13.5l-2 1.75L8 17M16 13.5l2 1.75L16 17M13 13l-2 4.5')}</>,
+  // Una nube: la nube y DevOps.
+  cloud: P('M7.5 18.5a4.5 4.5 0 0 1-.7-8.95 5.75 5.75 0 0 1 11.1 1A3.75 3.75 0 0 1 17.25 18.5z'),
+  // El pulso de una señal en un osciloscopio: los sistemas embebidos y sus sensores.
+  pulse: <>{P('M3 12.5h3.5l2-5.5 3.5 11 2.5-8 1.5 2.5H21')}</>,
+  // Un cubo en perspectiva: la computación gráfica.
+  cube: <>{P('M12 3.5l7.5 4.25v8.5L12 20.5l-7.5-4.25v-8.5z')}{P('M4.5 7.75L12 12l7.5-4.25M12 12v8.5')}</>,
+  // Neuronas en capas, conectadas: el aprendizaje automático.
+  neural: <><circle cx="5.5" cy="7" r="1.75" /><circle cx="5.5" cy="17" r="1.75" /><circle cx="12" cy="12" r="1.75" /><circle cx="18.5" cy="7" r="1.75" /><circle cx="18.5" cy="17" r="1.75" />{P('M7.1 7.9l3.4 3.1M7.1 16.1l3.4-3.1M13.6 11l3.3-3.1M13.6 13l3.3 3.1M5.5 8.75v6.5M18.5 8.75v6.5')}</>,
+  // La flecha del puntero: la interacción humano-computador.
+  cursor: P('M6.5 3.5v14.5l4-3.6 2.6 5.9 2.6-1.2-2.6-5.7H18.5z'),
+  // Una balanza: la ética y la profesión.
+  scales: <>{P('M12 4v16M8 20.5h8M5 7.5h14')}{P('M5 7.5l-2.5 6a2.5 2.5 0 0 0 5 0zM19 7.5l-2.5 6a2.5 2.5 0 0 0 5 0z')}<circle cx="12" cy="4" r="1.2" fill="currentColor" stroke="none" /></>,
 };
 
 /** Un ícono de línea. Decorativo: lleva aria-hidden y el texto de al lado dice lo que es. */
@@ -178,9 +227,15 @@ export const ACHIEVEMENT_ICONS: Record<string, { glyph: GlyphName; kind: MedalKi
   'dia-redondo': { glyph: 'gift', kind: 'reto' },
   insignia: { glyph: 'badge', kind: 'reto' },
   leyenda: { glyph: 'gem', kind: 'reto' },
+  epica: { glyph: 'crown', kind: 'reto' },
   'primer-puzzle': { glyph: 'puzzle', kind: 'reto' },
   'todo-terreno': { glyph: 'compass', kind: 'avance' },
   'mente-maestra': { glyph: 'bulb', kind: 'precision' },
+  michi: { glyph: 'terminal', kind: 'reto' },
+  tilde: { glyph: 'keyboard', kind: 'reto' },
+  termi: { glyph: 'pipe', kind: 'reto' },
+  patito: { glyph: 'loop', kind: 'reto' },
+  bichi: { glyph: 'ghost', kind: 'reto' },
 };
 
 /** El ícono de un logro que no está en la tabla: por el comienzo de su id, y si no, una estrella de reto. */
@@ -195,10 +250,18 @@ export function achievementIcon(id: string): { glyph: GlyphName; kind: MedalKind
 /** El contorno del medallón: un hexágono con el vértice arriba, como una pieza de un panel de instrumentos. */
 const HEX = 'M24 2.5L42.6 13.25V34.75L24 45.5L5.4 34.75V13.25Z';
 
-/** Un medallón: un hexágono de línea fina que brilla en el tono de su tipo, con un ícono adentro. */
+/**
+ * Un medallón: un hexágono de línea fina que brilla en el tono de su tipo, con un ícono adentro. El tamaño va también
+ * en --medal-size, para un tema que dibuje el medallón de otra forma y necesite el ícono a otra escala (Papel no usa
+ * el hexágono: lo dibuja como una tecla).
+ */
 export function Medal({ glyph, kind, locked = false, size = 44 }: { glyph: GlyphName; kind: MedalKind; locked?: boolean; size?: number }) {
   return (
-    <span className={`medal medal-${kind}${locked ? ' is-locked' : ''}`} style={{ width: size, height: size }} aria-hidden="true">
+    <span
+      className={`medal medal-${kind}${locked ? ' is-locked' : ''}`}
+      style={{ width: size, height: size, '--medal-size': `${size}px` } as CSSProperties}
+      aria-hidden="true"
+    >
       <svg className="medal-frame" viewBox="0 0 48 48" focusable="false">
         <path d={HEX} />
       </svg>

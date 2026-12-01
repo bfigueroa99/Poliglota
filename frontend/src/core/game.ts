@@ -21,6 +21,9 @@ import {
   type QuestState,
 } from './quests';
 import { addDays, markLearned, markMissed, mergeReview, scheduleReview, type ReviewItem } from './review';
+import { gradeCount, medalGrades, type MedalGrade } from './medals';
+import { coinsEarned, type ShopItemId } from './coins';
+import type { Look } from './cosmetics';
 import type { TrackLike } from './types';
 
 export interface LevelRecord {
@@ -60,12 +63,18 @@ export interface Progress {
   monthly?: Record<string, MonthRecord>;
   /** Partidas que quedan con XP doble, por cumplir las tres misiones de un día. */
   boosts?: number;
+  /** Aciertos acumulados del repaso y errores encontrados en «Encuentra el error»: los retos de las mascotas. */
+  counts?: { review: number; bugs: number };
   /** XP de cada día del último año. Clave: `AAAA-MM-DD`. Un día con entrada es un día jugado. */
   history?: Record<string, number>;
   /** Días del último año que cubrió un protector de racha, `AAAA-MM-DD`. */
   frozenDays?: string[];
   /** Los puzzles resueltos. Clave: `tipo/id` (puzzles/catalog.ts). Solo están los resueltos al menos una vez. */
   puzzles?: Record<string, PuzzleRecord>;
+  /** Lo comprado en la tienda, con cuándo y a qué precio. Solo aparece al comprar algo. */
+  purchases?: Partial<Record<ShopItemId, { at: string; price: number }>>;
+  /** Lo que el jugador tiene puesto (tema, mascota, medalla destacada). Solo aparece al elegir algo. */
+  look?: Look;
 }
 
 /** Un puzzle resuelto: sus mejores estrellas y cuándo se resolvió la primera vez (fecha ISO). */
@@ -206,6 +215,8 @@ export interface LevelOutcome {
   firstTry?: number;
   /** Segundos jugando, con tope (quests.ts, sessionSeconds): para la misión de tiempo. */
   seconds?: number;
+  /** Ejercicios «Encuentra el error» acertados sin ayuda en la partida. */
+  bugs?: number;
 }
 
 /** 3 estrellas sin errores; cada error o reto sobre el par quita una, hasta un mínimo de 1. */
@@ -264,12 +275,37 @@ export function trackStats(p: Progress, track: TrackLike): { done: number; total
 
 // ── Logros ────────────────────────────────────────────────────────────────────
 
+/** El avance hacia un logro que se cuenta: lo hecho (sin pasarse) y el objetivo. */
+export interface Goal {
+  current: number;
+  target: number;
+}
+
 export interface Achievement {
   id: string;
   title: string;
   description: string;
   icon: string;
   check: (p: Progress, tracks: TrackLike[]) => boolean;
+  /** El avance hacia el logro, para la vitrina («4 de 10»). Solo lo llevan los que se pueden contar (ver `counted`). */
+  goal?: (p: Progress, tracks: TrackLike[]) => Goal;
+}
+
+/** El avance hacia un objetivo de `target`: lo hecho, sin pasarse del objetivo. */
+const toward = (target: number, done: number): Goal => ({ current: Math.min(done, target), target });
+
+/**
+ * Un logro que se cuenta: se cumple cuando su avance llega al objetivo. Así el umbral vive en un solo lugar, `goal`, y
+ * la vitrina no puede mostrar «10 de 10» con candado si alguien cambia el número de un lado solo.
+ */
+function counted(a: Omit<Achievement, 'check' | 'goal'> & { goal: NonNullable<Achievement['goal']> }): Achievement {
+  return {
+    ...a,
+    check: (p, tracks) => {
+      const g = a.goal(p, tracks);
+      return g.current >= g.target;
+    },
+  };
 }
 
 const tracksStarted = (p: Progress) => new Set(Object.keys(p.levels).map((k) => k.split('/')[0])).size;
@@ -282,13 +318,33 @@ const trackDone = (p: Progress, tracks: TrackLike[], id: string) => {
   const t = tracks.find((x) => x.id === id);
   return t !== undefined && allLevels(t).every((l) => played(p, id, l.id));
 };
-const anyWorldDone = (p: Progress, tracks: TrackLike[]) =>
-  tracks.some((t) => t.worlds.some((w) => w.levels.length > 0 && w.levels.every((l) => played(p, t.id, l.id))));
+/** Los niveles jugados de una pista (los saltados con la prueba no cuentan). */
+const playedIn = (p: Progress, tracks: TrackLike[], id: string) => {
+  const t = tracks.find((x) => x.id === id);
+  return t === undefined ? 0 : allLevels(t).filter((l) => played(p, id, l.id)).length;
+};
+const puzzlesSolvedOf = (p: Progress, kind: string) => Object.keys(p.puzzles ?? {}).filter((k) => k.startsWith(`${kind}/`)).length;
+/**
+ * El mundo más avanzado (el de mayor fracción jugada; a igualdad, el primero) con sus niveles jugados y totales. Llega
+ * a su objetivo cuando algún mundo está jugado entero.
+ */
+const furthestWorld = (p: Progress, tracks: TrackLike[]): Goal => {
+  let best: Goal | undefined;
+  for (const t of tracks) {
+    for (const w of t.worlds) {
+      if (w.levels.length === 0) continue;
+      const current = w.levels.filter((l) => played(p, t.id, l.id)).length;
+      // Compara las fracciones sin dividir: current/target > best.current/best.target.
+      if (!best || current * best.target > best.current * w.levels.length) best = { current, target: w.levels.length };
+    }
+  }
+  return best ?? { current: 0, target: 1 };
+};
 
 export const ACHIEVEMENTS: Achievement[] = [
   { id: 'primer-paso', icon: '👣', title: 'Primer paso', description: 'Termina tu primer nivel.', check: (p) => Object.keys(p.levels).length >= 1 },
   { id: 'impecable', icon: '⭐', title: 'Impecable', description: 'Termina un nivel con 3 estrellas.', check: (p) => p.stats.perfectLevels >= 1 },
-  { id: 'perfeccionista', icon: '🌟', title: 'Perfeccionista', description: 'Termina diez niveles con 3 estrellas.', check: (p) => p.stats.perfectLevels >= 10 },
+  counted({ id: 'perfeccionista', icon: '🌟', title: 'Perfeccionista', description: 'Termina diez niveles con 3 estrellas.', goal: (p) => toward(10, p.stats.perfectLevels) }),
   { id: 'golfista', icon: '⛳', title: 'Golfista', description: 'Resuelve un reto de Vim bajo el par o supera con holgura la meta de mecanografía.', check: (p) => p.stats.underPar >= 1 },
   { id: 'bajo-par', icon: '🏌️', title: 'Bajo par', description: 'Resuelve veinte retos bajo el par (Vim o mecanografía).', check: (p) => p.stats.underPar >= 20 },
   { id: 'bilingue', icon: '🗣️', title: 'Bilingüe', description: 'Termina niveles de dos pistas distintas.', check: (p) => tracksStarted(p) >= 2 },
@@ -299,7 +355,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'racha-100', icon: '🏆', title: 'Cien días', description: 'Juega cien días seguidos.', check: (p) => p.streak.best >= 100 },
   { id: 'racha-365', icon: '🎖️', title: 'Un año', description: 'Juega 365 días seguidos.', check: (p) => p.streak.best >= 365 },
   { id: 'jefe', icon: '👑', title: 'Cazajefes', description: 'Vence a tu primer jefe.', check: (p) => p.stats.bosses >= 1 },
-  { id: 'mundo', icon: '🗺️', title: 'Explorador', description: 'Juega todos los niveles de un mundo.', check: anyWorldDone },
+  counted({ id: 'mundo', icon: '🗺️', title: 'Explorador', description: 'Juega todos los niveles de un mundo.', goal: furthestWorld }),
   { id: 'cien', icon: '💯', title: 'Cien aciertos', description: 'Acierta cien ejercicios a la primera.', check: (p) => p.stats.correct >= 100 },
   { id: 'xp-1000', icon: '⚡', title: 'Mil XP', description: 'Gana 1000 XP.', check: (p) => p.xp >= 1000 },
   { id: 'xp-5000', icon: '🚀', title: 'Cinco mil XP', description: 'Gana 5000 XP.', check: (p) => p.xp >= 5000 },
@@ -324,6 +380,48 @@ export const ACHIEVEMENTS: Achievement[] = [
     description: `Resuelve los ${ALL_PUZZLE_KEYS.length} puzzles con 3 estrellas.`,
     check: (p) => ALL_PUZZLE_KEYS.every((k) => p.puzzles?.[k]?.stars === 3),
   },
+  counted({
+    id: 'michi',
+    icon: '🐱',
+    title: 'Gato en el teclado',
+    description: 'Termina diez niveles de Vim.',
+    goal: (p, t) => toward(10, playedIn(p, t, 'vim')),
+  }),
+  counted({
+    id: 'tilde',
+    icon: '⌨️',
+    title: 'Dedos con tilde',
+    description: 'Termina cinco niveles de Mecanografía.',
+    goal: (p, t) => toward(5, playedIn(p, t, 'mecanografia')),
+  }),
+  counted({
+    id: 'termi',
+    icon: '🚰',
+    title: 'Fontanero',
+    description: 'Resuelve tres puzzles de Tuberías de Bash.',
+    goal: (p) => toward(3, puzzlesSolvedOf(p, 'tuberias')),
+  }),
+  counted({
+    id: 'patito',
+    icon: '🦆',
+    title: 'Pato de goma',
+    description: 'Acierta veinte ejercicios en el repaso.',
+    goal: (p) => toward(20, countsOf(p).review),
+  }),
+  counted({
+    id: 'bichi',
+    icon: '🐛',
+    title: 'Cazabichos',
+    description: 'Encuentra quince errores en «Encuentra el error».',
+    goal: (p) => toward(15, countsOf(p).bugs),
+  }),
+  {
+    id: 'epica',
+    icon: '👑',
+    title: 'Épica',
+    description: 'Gana tu primera medalla épica.',
+    check: (p, t) => Object.values(medalGrades(p, t)).includes('epica'),
+  },
 ];
 
 // ── Aplicar el resultado de una partida ───────────────────────────────────────
@@ -347,12 +445,16 @@ export interface AppliedResult {
   earnedFreeze: boolean;
   dailyGoalReached: boolean;
   newAchievements: Achievement[];
+  /** Las medallas que subieron de grado con esta sesión: el grado más alto de cada pista. */
+  newMedals: { trackId: string; grade: MedalGrade }[];
   /** Las misiones del día que se cumplieron con esta sesión. */
   questsCompleted: Quest[];
   /** Con esta sesión se cumplieron las tres misiones: empieza la XP doble. */
   boostEarned: boolean;
   /** El mes (`AAAA-MM`) cuya insignia se ganó con esta sesión. */
   monthlyBadge: string | null;
+  /** Las monedas ganadas con esta sesión (lo ganado después menos lo ganado antes). */
+  coins: number;
 }
 
 /**
@@ -423,8 +525,12 @@ function finish(
   const boosts = boostsLeft(prev) - (boosted ? 1 : 0) + (boostEarned ? BOOST_SESSIONS : 0);
   if (boosts > 0 || prev.boosts !== undefined) progress.boosts = boosts;
   if (gained > 0 || streakExtended) progress.history = addToHistory(prev.history, today, gained);
-  const newAchievements = ACHIEVEMENTS.filter((a) => !(a.id in prev.achievements) && a.check(progress, tracks));
+  const newAchievements = dueAchievements(progress, tracks);
   for (const a of newAchievements) progress.achievements[a.id] = iso;
+  const gradesBefore = medalGrades(prev, tracks);
+  const newMedals = Object.entries(medalGrades(progress, tracks))
+    .filter(([id, grade]) => gradeCount(grade) > gradeCount(gradesBefore[id] ?? null))
+    .map(([trackId, grade]) => ({ trackId, grade }));
   return {
     progress,
     xp,
@@ -439,10 +545,42 @@ function finish(
     earnedFreeze: freezes > (prev.freezes ?? 0) - usedFreezes,
     dailyGoalReached: dailyBefore < prev.dailyGoal && daily.xp >= prev.dailyGoal,
     newAchievements,
+    newMedals,
     questsCompleted: completed,
     boostEarned,
     monthlyBadge,
+    coins: coinsEarned(progress, tracks) - coinsEarned(prev, tracks),
   };
+}
+
+/** Los logros que el progreso cumple y todavía no tiene anotados. */
+const dueAchievements = (p: Progress, tracks: TrackLike[]) => ACHIEVEMENTS.filter((a) => !(a.id in p.achievements) && a.check(p, tracks));
+
+/**
+ * Anota, sin festejo, los logros que el progreso ya cumple y no tiene: los de quien jugó antes de que existieran, o lo
+ * que llega al importar un archivo o al fusionar con otro dispositivo. Lo que el progreso ya ganó se abre solo (la
+ * vitrina lo marca «Nuevo»), sin esperar a la partida siguiente. Lo ya anotado conserva su fecha. Sin nada que anotar,
+ * devuelve el mismo progreso.
+ */
+export function catchUpAchievements(p: Progress, tracks: TrackLike[], now: Date): Progress {
+  const due = dueAchievements(p, tracks);
+  if (due.length === 0) return p;
+  const iso = now.toISOString();
+  return { ...p, achievements: { ...p.achievements, ...Object.fromEntries(due.map((a) => [a.id, iso])) } };
+}
+
+/** Los contadores del progreso, con ceros si todavía no hay (`counts` solo aparece cuando algo suma). */
+export function countsOf(p: Progress): { review: number; bugs: number } {
+  return { review: p.counts?.review ?? 0, bugs: p.counts?.bugs ?? 0 };
+}
+
+/** Suma a los contadores; si no hay nada que sumar, devuelve el progreso tal cual (sin crear `counts`). */
+function addCounts(p: Progress, add: { review?: number; bugs?: number }): Progress {
+  const review = add.review ?? 0;
+  const bugs = add.bugs ?? 0;
+  if (review === 0 && bugs === 0) return p;
+  const c = countsOf(p);
+  return { ...p, counts: { review: c.review + review, bugs: c.bugs + bugs } };
 }
 
 /** Lo que aporta un nivel terminado a las misiones: cuenta como nivel solo si dio XP (lo nuevo o lo mejorado). */
@@ -494,7 +632,7 @@ export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: TrackLike[
     lastTrack: o.trackId,
     review,
   };
-  return finish(prev, next, xp, improved, tracks, now, { stars, improved }, levelActivity(o, stars, xp));
+  return finish(prev, addCounts(next, { bugs: o.bugs }), xp, improved, tracks, now, { stars, improved }, levelActivity(o, stars, xp));
 }
 
 // ── Modo legendario ───────────────────────────────────────────────────────────
@@ -536,7 +674,7 @@ export function applyLegendary(prev: Progress, o: LevelOutcome, tracks: TrackLik
     lastTrack: o.trackId,
     review,
   };
-  return { ...finish(prev, next, xp, first, tracks, now, { stars: 3, improved: first }, levelActivity(o, 3, xp)), passed: true };
+  return { ...finish(prev, addCounts(next, { bugs: o.bugs }), xp, first, tracks, now, { stars: 3, improved: first }, levelActivity(o, 3, xp)), passed: true };
 }
 
 /** XP por ejercicio acertado en un repaso o en una práctica libre. Nunca se reduce: repasar siempre vale. */
@@ -556,7 +694,7 @@ export function applySession(
   tracks: TrackLike[],
   now: Date,
   emptiedQueue = false,
-  extra: { combo?: number; seconds?: number } = {},
+  extra: { combo?: number; seconds?: number; bugs?: number } = {},
 ): AppliedResult {
   const today = dayOf(now);
   let review = prev.review ?? {};
@@ -565,12 +703,16 @@ export function applySession(
   }
   const right = results.filter((r) => r.correct).length;
   const xp = right * (kind === 'review' ? REVIEW_XP : PRACTICE_XP);
-  const next: Progress = {
-    ...prev,
-    review,
-    stats: { ...prev.stats, correct: prev.stats.correct + right },
-    lastTrack: results[0]?.trackId ?? prev.lastTrack,
-  };
+  // Solo el repaso de verdad suma al contador del repaso: la práctica libre y repasar por adelantado, no.
+  const next: Progress = addCounts(
+    {
+      ...prev,
+      review,
+      stats: { ...prev.stats, correct: prev.stats.correct + right },
+      lastTrack: results[0]?.trackId ?? prev.lastTrack,
+    },
+    { review: kind === 'review' ? right : 0, bugs: extra.bugs },
+  );
   const counts = results.length >= SESSION_MIN_FOR_STREAK || (kind === 'review' && emptiedQueue && results.length > 0);
   const activity = { ...NO_ACTIVITY, combo: extra.combo ?? 0, right, practice: right, seconds: extra.seconds ?? 0 };
   return finish(prev, next, xp, counts, tracks, now, { stars: 0, improved: false }, activity);
@@ -697,6 +839,16 @@ export function nextPuzzle<P extends { id: string }>(p: Progress, kind: string, 
   return puzzles.find((pz) => !p.puzzles?.[`${kind}/${pz.id}`]) ?? null;
 }
 
+/** Junta las compras de dos dispositivos: se unen, y de cada una queda la fecha más temprana. */
+export function mergePurchases(a: Progress['purchases'], b: Progress['purchases']): NonNullable<Progress['purchases']> {
+  const out: NonNullable<Progress['purchases']> = { ...b };
+  for (const [id, pa] of Object.entries(a ?? {}) as [ShopItemId, { at: string; price: number }][]) {
+    const pb = out[id];
+    out[id] = !pb || pa.at < pb.at ? pa : pb;
+  }
+  return out;
+}
+
 /** Junta los puzzles de dos dispositivos: de cada uno, las mejores estrellas y la primera vez que se resolvió. */
 export function mergePuzzles(a: Progress['puzzles'], b: Progress['puzzles']): Record<string, PuzzleRecord> {
   const out: Record<string, PuzzleRecord> = { ...b };
@@ -818,8 +970,52 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     // Las partidas con XP doble: las del que tiene más. Si una se gastó sin conexión, puede volver una vez; es
     // mejor eso que perder un premio ganado en el otro dispositivo.
     ...(a.boosts !== undefined || b.boosts !== undefined ? { boosts: Math.max(a.boosts ?? 0, b.boosts ?? 0) } : {}),
+    // Son contadores que solo suben: de cada uno, el mayor.
+    ...(a.counts || b.counts ? { counts: { review: Math.max(countsOf(a).review, countsOf(b).review), bugs: Math.max(countsOf(a).bugs, countsOf(b).bugs) } } : {}),
     ...(a.history || b.history ? { history: mergeHistory(a.history, b.history) } : {}),
     ...(a.frozenDays || b.frozenDays ? { frozenDays: mergeFrozenDays(a.frozenDays, b.frozenDays) } : {}),
     ...(a.puzzles || b.puzzles ? { puzzles: mergePuzzles(a.puzzles, b.puzzles) } : {}),
+    ...(a.purchases || b.purchases ? { purchases: mergePurchases(a.purchases, b.purchases) } : {}),
+    ...(a.look || b.look ? { look: newerLook(a.look, b.look) } : {}),
   };
+}
+
+/**
+ * Lo puesto, de dos dispositivos: la elección más nueva (`at`), así lo elegido en uno se ve en el otro. Un look sin
+ * `at` (de antes de anotarla) pierde contra uno con `at`; si ninguno la tiene, o es la misma, queda el de `a`.
+ */
+function newerLook(a: Look | undefined, b: Look | undefined): Look | undefined {
+  if (!a || !b) return a ?? b;
+  return (b.at ?? '') > (a.at ?? '') ? b : a;
+}
+
+type Purchase = NonNullable<Progress['purchases']>[ShopItemId];
+const samePurchase = (x: Purchase | undefined, y: Purchase | undefined) => x?.at === y?.at && x?.price === y?.price;
+const sameLook = (x: Look | undefined, y: Look | undefined) =>
+  x?.theme === y?.theme && x?.mascot === y?.mascot && x?.medal === y?.medal && x?.at === y?.at;
+
+/**
+ * Lo que el servidor guardó (`saved`) de lo que se le subió (`sent`), llevado al progreso de este navegador (`local`,
+ * que pudo cambiar mientras tanto). El servidor no rechaza un progreso por sus compras ni por su look: a cada compra
+ * nueva le cobra lo de hoy o la quita si no alcanza, y lo puesto que ya no se tiene lo cambia por lo de entrada
+ * (backend/progress/store.py). Sin adoptarlo, el navegador seguiría mostrando y subiendo lo que el servidor no guardó.
+ * De las compras y del look solo se adopta lo que no cambió aquí entretanto: lo nuevo se sube después y el servidor
+ * lo revisa otra vez. Lo demás (la XP recortada por los topes, por ejemplo) no se adopta. Si no hay nada que adoptar,
+ * devuelve `local` tal cual.
+ */
+export function adoptSaved(local: Progress, sent: Progress, saved: Progress): Progress {
+  let purchases = local.purchases;
+  for (const id of Object.keys(sent.purchases ?? {}) as ShopItemId[]) {
+    const mine = local.purchases?.[id];
+    const kept = saved.purchases?.[id];
+    if (!samePurchase(mine, sent.purchases?.[id]) || samePurchase(kept, mine)) continue;
+    const { [id]: _dropped, ...rest } = purchases ?? {};
+    purchases = kept ? { ...rest, [id]: kept } : rest;
+  }
+  const look = saved.look && sameLook(local.look, sent.look) && !sameLook(saved.look, sent.look) ? saved.look : local.look;
+  if (purchases === local.purchases && look === local.look) return local;
+  const next: Progress = { ...local, purchases, look };
+  // Como lo arma el juego: sin compras, no hay campo.
+  if (!purchases || Object.keys(purchases).length === 0) delete next.purchases;
+  return next;
 }

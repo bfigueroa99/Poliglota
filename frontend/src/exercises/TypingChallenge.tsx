@@ -1,7 +1,7 @@
 // Un ejercicio de mecanografía: el texto, el teclado con la tecla que sigue y los números en vivo.
 // Termina solo al tipear el último carácter; una tecla equivocada cuenta como error y no avanza.
 
-import { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { TypingExercise } from '../core/types';
 import { DEFAULT_MIN_ACCURACY, startTyping, typeKey, typingStats, type KeyStats, type TypingState, type TypingStats } from '../core/typing';
 import { Keyboard } from '../ui/Keyboard';
@@ -28,7 +28,8 @@ export function TypingChallenge({ ex, locked, onSolved, weak }: Props) {
   // Para lectores de pantalla: tras un error, qué tecla toca; al terminar una palabra, la que sigue.
   const [say, setSay] = useState('');
 
-  useEffect(() => {
+  // En el commit que lo muestra, como el editor Vim (ver VimEditor): así el foco no pasa antes por el título.
+  useLayoutEffect(() => {
     inputRef.current?.focus({ preventScroll: true });
   }, []);
 

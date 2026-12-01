@@ -89,7 +89,7 @@ export function renderApp(hash = '') {
 
 /**
  * Las faltas de accesibilidad que axe encuentra en la página. El contraste queda fuera: jsdom no calcula
- * estilos, y ese chequeo se hizo en un navegador (ver docs/DISEÑO.md).
+ * estilos. Lo revisa una prueba en el navegador, en cada tema (e2e/estatico/temas.e2e.ts).
  */
 export async function axeViolations(root: Element = document.body): Promise<string[]> {
   const result = await axe.run(root, { rules: { 'color-contrast': { enabled: false } } });

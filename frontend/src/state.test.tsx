@@ -3,11 +3,12 @@
 
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadBundledTrack } from './content';
-import { dayOf, emptyProgress } from './core/game';
+import { dayOf, emptyProgress, type Progress } from './core/game';
 import { exerciseKey } from './core/review';
 import { network, renderApp, savedProgress, seedProgress } from './test/utils';
+import { DEFAULT_SKIN, skinLayers } from './themes';
 
 /**
  * Como en una red de verdad, el progreso del servidor tarda en llegar: React alcanza a dibujar la sesión antes.
@@ -107,6 +108,74 @@ describe('sincronizar con el servidor', () => {
   });
 });
 
+describe('lo que el progreso ya ganó', () => {
+  it('lo que trae la fusión con el servidor y ya cumple un logro se anota solo, y se sube', async () => {
+    // En este navegador, nada; en la cuenta, 1500 XP de un dispositivo con una versión de antes del logro «Mil XP».
+    seedProgress();
+    const stored = { ...emptyProgress(), onboarded: true, xp: 1500 };
+    const uploads: Progress[] = [];
+    network.routes = {
+      'GET auth/me/': () => ({ status: 200, json: { user: { username: 'ana' } } }),
+      'GET csrf/': () => ({ status: 204 }),
+      'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
+      'GET progress/': () => ({ status: 200, json: { progress: stored, updated_at: '2026-11-29T12:00:00Z' } }),
+      'PUT progress/': (body) => {
+        uploads.push((body as { progress: Progress }).progress);
+        return { status: 200, json: { progress: (body as { progress: Progress }).progress, updated_at: '2026-11-30T12:00:00Z' } };
+      },
+    };
+    renderApp('#perfil');
+    await waitFor(() => expect(uploads.at(-1)?.achievements).toHaveProperty('xp-1000'), { timeout: 3000 });
+    expect(savedProgress().achievements).toHaveProperty('xp-1000');
+  });
+});
+
+describe('lo que el servidor no guardó', () => {
+  const realLayers = { ...skinLayers };
+  afterEach(() => {
+    Object.assign(skinLayers, realLayers);
+    document.documentElement.removeAttribute('data-skin');
+  });
+
+  it('una compra que no alcanzó se adopta tal como quedó, y el progreso se sigue guardando', async () => {
+    // Holograma comprado en este navegador, pero el servidor calcula menos monedas (otro contenido, otro precio): lo
+    // guarda sin la compra y con lo de entrada en vez del tema. Antes respondía 400, y cada guardado siguiente también.
+    skinLayers.holograma = () => Promise.resolve();
+    seedProgress({
+      xp: 40,
+      monthly: { '2026-11': { quests: 30 } },
+      purchases: { holograma: { at: '2026-11-30T12:00:00.000Z', price: 150 } },
+      look: { theme: 'holograma', mascot: 'cursi', medal: null },
+    });
+    const uploads: Progress[] = [];
+    network.routes = {
+      'GET auth/me/': () => ({ status: 200, json: { user: { username: 'ana' } } }),
+      'GET csrf/': () => ({ status: 204 }),
+      'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
+      'GET progress/': () => ({ status: 200, json: { progress: null, updated_at: null } }),
+      'PUT progress/': (body) => {
+        const sent = (body as { progress: Progress }).progress;
+        uploads.push(sent);
+        const { purchases: _dropped, ...saved } = sent;
+        return { status: 200, json: { progress: { ...saved, look: saved.look && { ...saved.look, theme: 'papel' } }, updated_at: '2026-11-30T12:00:00Z' } };
+      },
+    };
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    await waitFor(() => expect(savedProgress().purchases).toBeUndefined(), { timeout: 3000 });
+    expect(savedProgress().look?.theme).toBe('papel');
+    await waitFor(() => expect(document.documentElement.dataset.skin).toBe(DEFAULT_SKIN));
+
+    // El guardado siguiente ya no la trae: el navegador y el servidor quedaron de acuerdo.
+    await user.selectOptions(screen.getByLabelText('Meta diaria'), '100');
+    await waitFor(() => expect(uploads.at(-1)?.dailyGoal).toBe(100), { timeout: 3000 });
+    expect(uploads.at(-1)).not.toHaveProperty('purchases');
+    expect(uploads.at(-1)?.look?.theme).toBe('papel');
+    expect(screen.getByText('guardado en el servidor')).toBeInTheDocument();
+    expect(network.unhandled).toEqual([]);
+  });
+});
+
 describe('la app abierta en dos pestañas', () => {
   it('lo que otra pestaña importa no se pisa con el próximo cambio de esta', async () => {
     seedProgress({ xp: 40 });
@@ -124,5 +193,30 @@ describe('la app abierta en dos pestañas', () => {
     await user.selectOptions(screen.getByLabelText('Meta diaria'), '100');
     expect(savedProgress().dailyGoal).toBe(100);
     expect(savedProgress().xp).toBe(900);
+  });
+});
+
+describe('el tema puesto', () => {
+  const realLayers = { ...skinLayers };
+  afterEach(() => {
+    delete skinLayers.cristal;
+    Object.assign(skinLayers, realLayers);
+    document.documentElement.removeAttribute('data-skin');
+  });
+
+  it('se aplica al abrir y otra vez cuando el progreso cambia (aquí, desde otra pestaña)', async () => {
+    // Cristal se abre con «Perfeccionista». Su capa se simula: aquí importa qué tema se pone, no cómo se ve.
+    skinLayers.cristal = () => Promise.resolve();
+    const owned = { achievements: { perfeccionista: '2026-11-30T12:00:00.000Z' } };
+    seedProgress({ ...owned, look: { theme: 'cristal', mascot: 'cursi', medal: null } });
+    renderApp('#perfil');
+    await waitFor(() => expect(document.documentElement.dataset.skin).toBe('cristal'));
+
+    // Otra pestaña vuelve a Papel: esta lo adopta y el tema cambia con el progreso.
+    const next = JSON.stringify({ ...emptyProgress(), onboarded: true, ...owned, look: { theme: 'papel', mascot: 'cursi', medal: null } });
+    const before = localStorage.getItem('poliglota:progreso:v1');
+    localStorage.setItem('poliglota:progreso:v1', next);
+    window.dispatchEvent(new StorageEvent('storage', { key: 'poliglota:progreso:v1', oldValue: before, newValue: next, storageArea: localStorage }));
+    await waitFor(() => expect(document.documentElement.dataset.skin).toBe(DEFAULT_SKIN));
   });
 });

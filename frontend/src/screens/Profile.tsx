@@ -1,20 +1,25 @@
 // El perfil: nivel, estadísticas, la semana y el calendario de la racha, insignias del mes, logros, avance por
-// pista y los datos (meta diaria, sonido, exportar, importar y reiniciar).
+// pista, la vitrina («Tu estilo»: temas, mascotas y la tienda), el estante de medallas y los ajustes (meta diaria,
+// modo, sonido, exportar, importar y reiniciar).
 
 import { useRef, useState, type CSSProperties } from 'react';
 import { ACHIEVEMENTS, currentStreak, dayOf, emptyProgress, playerLevel, trackStats, type Progress } from '../core/game';
 import { MONTHLY_TARGET, monthName, monthOf } from '../core/quests';
 import { parseProgress } from '../core/storage';
 import { hrefFor, useGame, type SyncState } from '../state';
+import { applyColorMode, loadColorMode, saveColorMode, type ColorMode } from '../themes';
 import { Flame, ProgressBar, TrackBadge } from '../ui/common';
 import { StreakCalendar, WeekChart } from '../ui/History';
 import { AchievementIcon, Glyph } from '../ui/Icons';
 import { plural } from '../ui/plural';
 import { setSoundEnabled, soundEnabled } from '../ui/sound';
+import { MedalShelf } from './profile/MedalShelf';
+import { Showcase } from './profile/Showcase';
 
 export function Profile() {
   const { progress, setProgress, tracks, user } = useGame();
   const [sound, setSound] = useState(soundEnabled);
+  const [mode, setMode] = useState<ColorMode>(loadColorMode);
   const [note, setNote] = useState('');
   // Confirmaciones en la página (en algunos visores `window.confirm` no aparece): lo que espera un "sí".
   const [pending, setPending] = useState<{ kind: 'import'; data: Progress } | { kind: 'reset' } | null>(null);
@@ -144,6 +149,10 @@ export function Profile() {
         })}
       </div>
 
+      <Showcase />
+
+      <MedalShelf />
+
       <h2 className="section-title">Ajustes</h2>
       <div className="card settings">
         <label className="setting">
@@ -157,6 +166,23 @@ export function Profile() {
             <option value={50}>Normal · 50 XP</option>
             <option value={100}>Seria · 100 XP</option>
             <option value={200}>Intensa · 200 XP</option>
+          </select>
+        </label>
+        {/* Claro u oscuro es de este navegador, como los sonidos: aparte del tema, que viaja con el progreso. */}
+        <label className="setting">
+          <span>Modo</span>
+          <select
+            value={mode}
+            onChange={(e) => {
+              const m = e.target.value as ColorMode;
+              setMode(m);
+              saveColorMode(m);
+              applyColorMode(m);
+            }}
+          >
+            <option value="auto">Automático</option>
+            <option value="light">Claro</option>
+            <option value="dark">Oscuro</option>
           </select>
         </label>
         <label className="setting">

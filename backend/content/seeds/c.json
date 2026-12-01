@@ -5,6 +5,7 @@
   "color": "#a8b9cc",
   "tagline": "Cerca de la máquina: punteros, memoria y el origen de todo.",
   "syntax": "c",
+  "area": "languages",
   "worlds": [
     {
       "id": "fundamentos",

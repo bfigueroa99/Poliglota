@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type MouseEvent } from 'react';
+import { coinBalance } from './core/coins';
 import { currentStreak, dailyXp, playerLevel } from './core/game';
 import { boostsLeft } from './core/quests';
 import { Dojo } from './screens/Dojo';
@@ -13,7 +14,8 @@ import type { TrackSummary } from './core/types';
 import { isPuzzleKindId, PUZZLE_CATALOG } from './puzzles/catalog';
 import { hrefFor, useGame, useRoute, type Route } from './state';
 import { Bolt, Flame } from './ui/common';
-import { focusScreenTitle } from './ui/focus';
+import { focusScreenTitle, focusSection } from './ui/focus';
+import { Glyph } from './ui/Icons';
 import { Mascot } from './ui/Mascot';
 
 // La sección Puzzles se baja al entrar: sus tipos (el simulador de Bash, el crucigrama, el laberinto, la carrera, el
@@ -78,10 +80,12 @@ export function App() {
     document.title = `${screenTitle(route, tracks)} · Políglota`;
   }, [route, tracks]);
 
-  // Al cambiar de pantalla, el foco va a su encabezado (ui/focus.ts), salvo en el inicio.
+  // Al cambiar de pantalla, el foco va a su encabezado (ui/focus.ts), salvo en el inicio; si la ruta pide una sección
+  // (`#perfil-estilo`, `#perfil-tienda`), al título de esa sección, con la sección arriba de la pantalla.
   useEffect(() => {
     if (route.name === 'home') return;
-    const id = window.requestAnimationFrame(focusScreenTitle);
+    const section = route.name === 'profile' ? route.section : undefined;
+    const id = window.requestAnimationFrame(() => (section ? focusSection(section) : focusScreenTitle()));
     return () => window.cancelAnimationFrame(id);
   }, [route]);
   return (
@@ -121,15 +125,54 @@ function LoadingPuzzles() {
   );
 }
 
+/**
+ * El alto de la barra de arriba, en la variable --topbar-h de la página: el `scroll-padding-top` (styles.css) lo usa
+ * para que lo que recibe el foco no quede debajo de ella. Casi siempre es una fila, pero los números del día pueden
+ * bajar a una segunda (en el celular, con la XP doble y cifras largas).
+ */
+function useTopBarHeight() {
+  const bar = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = bar.current;
+    // jsdom no tiene ResizeObserver; ahí no hay diseño ni desplazamiento que cuidar.
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement;
+    const update = () => root.style.setProperty('--topbar-h', `${el.offsetHeight}px`);
+    // Ya, antes del primer cuadro: el foco de la pantalla nueva se mueve en ese cuadro, antes de que avise el observador.
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--topbar-h');
+    };
+  }, []);
+  return bar;
+}
+
+const SHOP_HREF = hrefFor({ name: 'profile', section: 'tienda' });
+
+/**
+ * El saldo, tocado cuando ya se está en `#perfil-tienda`: el enlace no cambia la dirección, así que no hay
+ * `hashchange` y no pasaría nada aunque el jugador se haya movido por la página. Se lleva igual a la tienda.
+ */
+function toShopAgain(e: MouseEvent<HTMLAnchorElement>) {
+  if (window.location.hash !== SHOP_HREF) return;
+  e.preventDefault();
+  focusSection('tienda');
+}
+
 function TopBar({ active }: { active: string }) {
-  const { progress } = useGame();
+  const { progress, tracks } = useGame();
+  const bar = useTopBarHeight();
   const now = new Date();
   const streak = currentStreak(progress, now);
   const lvl = playerLevel(progress.xp);
   const today = dailyXp(progress, now);
   const boost = boostsLeft(progress);
+  const coins = coinBalance(progress, tracks);
   return (
-    <header className="topbar">
+    <header className="topbar" ref={bar}>
       <a className="brand" href={hrefFor({ name: 'home' })}>
         <span className="brand-mark" aria-hidden>{'{ }'}</span>
         Políglota
@@ -157,6 +200,11 @@ function TopBar({ active }: { active: string }) {
             <Bolt /> {today}/{progress.dailyGoal}
             <span className="sr-only"> XP de hoy, de la meta diaria</span>
           </span>
+          {/* El saldo lleva a la tienda, que está en la vitrina del perfil. */}
+          <a className="chip chip-coins" href={SHOP_HREF} title="Monedas: se gastan en la tienda de tu perfil" onClick={toShopAgain}>
+            <Glyph name="coin" /> {coins}{' '}
+            <span className="sr-only">{coins === 1 ? 'moneda' : 'monedas'}</span>
+          </a>
           <a className="chip chip-level" href={hrefFor({ name: 'profile' })} title={`${lvl.title}: ${progress.xp} XP`}>
             <span aria-hidden="true">R{lvl.level}</span>
             <span className="sr-only">Rango {lvl.level}, {lvl.title}</span>

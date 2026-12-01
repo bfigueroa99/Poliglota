@@ -2,15 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { checkInput, normalizeAnswer, shuffledIndices } from './answers';
 import { dueExercises, exerciseKey, markMissed, mergeReview, scheduleReview } from './review';
 import {
+  ACHIEVEMENTS,
   advanceStreak,
   applyDaily,
   applyOutcome,
   applyPlacement,
   applySession,
+  catchUpAchievements,
+  countsOf,
   currentStreak,
   DAILY_XP,
   emptyProgress,
   isUnlocked,
+  levelKey,
   mergeProgress,
   nextLevel,
   playerLevel,
@@ -20,9 +24,10 @@ import {
   xpFor,
   xpForLevel,
   type LevelOutcome,
+  type Progress,
 } from './game';
 import { parseProgress } from './storage';
-import type { Track } from './types';
+import type { Track, TrackLike } from './types';
 
 const ex = { kind: 'choice' as const, prompt: '¿?', explain: '.', options: ['a', 'b'], answer: 0 };
 const track: Track = {
@@ -426,5 +431,137 @@ describe('reto del día', () => {
     expect(r.xp).toBe(0);
     expect(r.streakExtended).toBe(false);
     expect(r.progress).not.toHaveProperty('challengeDay');
+  });
+});
+
+describe('contadores del repaso y de «Encuentra el error»', () => {
+  const NOW = day('2026-11-28');
+  const ok = (key: string) => ({ key, correct: true, trackId: 't' });
+  const bad = (key: string) => ({ key, correct: false, trackId: 't' });
+  const withCounts = (review: number, bugs: number): Progress => ({ ...emptyProgress(), counts: { review, bugs } });
+
+  it('el repaso cuenta sus aciertos; la práctica no', () => {
+    const base = emptyProgress();
+    const r = applySession(base, [ok('t/a/00000001'), ok('t/a/00000002'), bad('t/a/00000003')], 'review', [track], NOW);
+    expect(countsOf(r.progress).review).toBe(2);
+    const s = applySession(r.progress, [ok('t/a/00000004')], 'practice', [track], NOW);
+    expect(countsOf(s.progress).review).toBe(2);
+  });
+
+  it('los errores encontrados se suman en niveles y sesiones', () => {
+    const r = applyOutcome(emptyProgress(), outcome({ bugs: 2 }), [track], NOW);
+    expect(countsOf(r.progress).bugs).toBe(2);
+    const s = applySession(r.progress, [ok('t/a/00000001')], 'practice', [track], NOW, false, { bugs: 1 });
+    expect(countsOf(s.progress).bugs).toBe(3);
+  });
+
+  it('sin nada que sumar, el progreso no lleva «counts» y countsOf da ceros', () => {
+    const r = applyOutcome(emptyProgress(), outcome(), [track], NOW);
+    expect(r.progress.counts).toBeUndefined();
+    expect(countsOf(r.progress)).toEqual({ review: 0, bugs: 0 });
+  });
+
+  it('al fusionar, cada contador queda con el mayor', () => {
+    expect(countsOf(mergeProgress(withCounts(5, 1), withCounts(2, 4)))).toEqual({ review: 5, bugs: 4 });
+  });
+});
+
+describe('logros de los retos de las mascotas', () => {
+  const VIM_WORLD_1_SIZE = 4;
+  const lv = (n: number, prefix: string) => Array.from({ length: n }, (_, i) => ({ id: `${prefix}${i + 1}`, title: `${prefix}${i + 1}` }));
+  const TRACKS: TrackLike[] = [
+    { id: 'vim', worlds: [{ levels: lv(VIM_WORLD_1_SIZE, 'v') }, { levels: lv(8, 'w') }] },
+    { id: 'mecanografia', worlds: [{ levels: lv(6, 'm') }] },
+  ];
+  const record = (skipped = false) => ({ stars: 3, completions: 1, firstAt: 'x', lastAt: 'x', ...(skipped ? { skipped: true } : {}) });
+  const allIds = (trackId: string) => TRACKS.find((t) => t.id === trackId)!.worlds.flatMap((w) => w.levels.map((l) => l.id));
+  /** `n` niveles jugados de la pista y `skipped` más saltados con la prueba. */
+  function playedLevels(trackId: string, n: number, opts: { skipped?: number } = {}): Progress {
+    const ids = allIds(trackId);
+    const levels: Progress['levels'] = {};
+    ids.slice(0, n).forEach((id) => (levels[levelKey(trackId, id)] = record()));
+    ids.slice(n, n + (opts.skipped ?? 0)).forEach((id) => (levels[levelKey(trackId, id)] = record(true)));
+    return { ...emptyProgress(), levels };
+  }
+  function solvedPuzzles(kind: string, n: number): Progress {
+    const puzzles: NonNullable<Progress['puzzles']> = {};
+    for (let i = 0; i < n; i++) puzzles[`${kind}/p${i}`] = { stars: 1, at: 'x' };
+    return { ...emptyProgress(), puzzles };
+  }
+  const withCounts = (review: number, bugs: number): Progress => ({ ...emptyProgress(), counts: { review, bugs } });
+  const perfect = (n: number): Progress => ({ ...emptyProgress(), stats: { ...emptyProgress().stats, perfectLevels: n } });
+  /** El mismo progreso con una unidad menos de lo que pide el logro. */
+  function oneLess(id: string, p: Progress): Progress {
+    if (id === 'michi') return playedLevels('vim', 9);
+    if (id === 'tilde') return playedLevels('mecanografia', 4);
+    if (id === 'termi') return solvedPuzzles('tuberias', 2);
+    if (id === 'patito') return withCounts(19, 0);
+    if (id === 'bichi') return withCounts(0, 14);
+    return p;
+  }
+  const byId = (id: string) => ACHIEVEMENTS.find((x) => x.id === id)!;
+
+  it.each([
+    ['michi', playedLevels('vim', 10)],
+    ['tilde', playedLevels('mecanografia', 5)],
+    ['termi', solvedPuzzles('tuberias', 3)],
+    ['patito', withCounts(20, 0)],
+    ['bichi', withCounts(0, 15)],
+  ] as [string, Progress][])('%s se gana en el umbral y no antes', (id, p) => {
+    const a = byId(id);
+    expect(a.check(p, TRACKS)).toBe(true);
+    const g = a.goal!(p, TRACKS);
+    expect(g.current).toBeGreaterThanOrEqual(g.target);
+    expect(a.check(oneLess(id, p), TRACKS)).toBe(false);
+    expect(a.goal!(oneLess(id, p), TRACKS).current).toBeLessThan(g.target);
+  });
+
+  it('un nivel saltado con la prueba no cuenta para Michi', () => {
+    expect(byId('michi').check(playedLevels('vim', 9, { skipped: 1 }), TRACKS)).toBe(false);
+  });
+
+  it('los puzzles de otro tipo no cuentan para Termi', () => {
+    expect(byId('termi').check(solvedPuzzles('regex', 3), TRACKS)).toBe(false);
+  });
+
+  it('el avance de Perfeccionista y Explorador', () => {
+    expect(byId('perfeccionista').goal!(perfect(4), TRACKS)).toEqual({ current: 4, target: 10 });
+    expect(byId('mundo').goal!(playedLevels('vim', 2), TRACKS)).toEqual({ current: 2, target: VIM_WORLD_1_SIZE });
+  });
+
+  it('el avance de Explorador sigue al mundo más avanzado, y sin nada jugado arranca en cero', () => {
+    expect(byId('mundo').goal!(playedLevels('vim', 4), TRACKS)).toEqual({ current: 4, target: 4 });
+    expect(byId('mundo').goal!(emptyProgress(), TRACKS).current).toBe(0);
+  });
+
+  it('el avance que muestra la vitrina y lo que abre son lo mismo: llegar al objetivo es cumplirlo', () => {
+    // Si el umbral de `check` y el de `goal` se separan, la vitrina muestra «10 de 10» con candado (o abre «9 de 10»).
+    const samples = [
+      emptyProgress(),
+      ...[3, 4, 9, 10].map((n) => playedLevels('vim', n)),
+      ...[4, 5].map((n) => playedLevels('mecanografia', n)),
+      ...[2, 3].map((n) => solvedPuzzles('tuberias', n)),
+      withCounts(19, 14),
+      withCounts(20, 15),
+      perfect(9),
+      perfect(10),
+    ];
+    for (const a of ACHIEVEMENTS.filter((x) => x.goal)) {
+      for (const p of samples) {
+        const g = a.goal!(p, TRACKS);
+        expect(a.check(p, TRACKS), `${a.id}: ${g.current} de ${g.target}`).toBe(g.current >= g.target);
+      }
+    }
+  });
+
+  it('lo que el progreso ya cumple se anota solo, con la fecha de hoy, y lo ya anotado conserva la suya', () => {
+    const NOW = new Date('2026-12-01T10:00:00.000Z');
+    // De antes de los logros nuevos: diez niveles de Vim jugados (el primer mundo entero), «Primer paso» ya anotado.
+    const before = { ...playedLevels('vim', 10), achievements: { 'primer-paso': '2026-11-01T10:00:00.000Z' } };
+    const after = catchUpAchievements(before, TRACKS, NOW);
+    expect(after.achievements).toEqual({ 'primer-paso': '2026-11-01T10:00:00.000Z', mundo: NOW.toISOString(), michi: NOW.toISOString() });
+    expect(before.achievements).toEqual({ 'primer-paso': '2026-11-01T10:00:00.000Z' });
+    // Sin nada que anotar, el mismo progreso: no hay cambio que guardar ni que subir.
+    expect(catchUpAchievements(after, TRACKS, NOW)).toBe(after);
   });
 });

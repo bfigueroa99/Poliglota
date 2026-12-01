@@ -1,0 +1,81 @@
+{
+  "shop": {
+    "holograma": 150
+  },
+  "default": {
+    "theme": "papel",
+    "mascot": "cursi"
+  },
+  "themes": [
+    {
+      "id": "papel",
+      "unlock": {
+        "by": "default"
+      }
+    },
+    {
+      "id": "holograma",
+      "unlock": {
+        "by": "shop",
+        "item": "holograma"
+      }
+    },
+    {
+      "id": "mision",
+      "unlock": {
+        "by": "achievement",
+        "id": "mundo"
+      }
+    },
+    {
+      "id": "cristal",
+      "unlock": {
+        "by": "achievement",
+        "id": "perfeccionista"
+      }
+    }
+  ],
+  "mascots": [
+    {
+      "id": "cursi",
+      "unlock": {
+        "by": "default"
+      }
+    },
+    {
+      "id": "termi",
+      "unlock": {
+        "by": "achievement",
+        "id": "termi"
+      }
+    },
+    {
+      "id": "tilde",
+      "unlock": {
+        "by": "achievement",
+        "id": "tilde"
+      }
+    },
+    {
+      "id": "patito",
+      "unlock": {
+        "by": "achievement",
+        "id": "patito"
+      }
+    },
+    {
+      "id": "bichi",
+      "unlock": {
+        "by": "achievement",
+        "id": "bichi"
+      }
+    },
+    {
+      "id": "michi",
+      "unlock": {
+        "by": "achievement",
+        "id": "michi"
+      }
+    }
+  ]
+}

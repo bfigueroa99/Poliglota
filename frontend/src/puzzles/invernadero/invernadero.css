@@ -1,6 +1,7 @@
-/* El tablero del Invernadero: la bahía, sus casillas, las plantas y el bot. Solo usa los tokens de styles.css; lo
-   común (escenario, marcador, controles, editor, consola) está en codigo/programa.css. La bahía es una pantalla
-   oscura en los dos temas, como el editor Vim (--vim-*). */
+/* El tablero del Invernadero: la bahía, sus casillas, las plantas y el bot. Solo usa tokens, que declara cada tema
+   (themes/<id>.css); lo común (escenario, marcador, controles, editor, consola) está en codigo/programa.css. La bahía
+   es una pantalla oscura en los dos modos, como el editor Vim (--vim-*). El brillo del bot y de lo maduro es de
+   Holograma y va en su capa. */
 
 .inv-board {
   display: grid;
@@ -89,11 +90,10 @@
   fill: none;
 }
 
-/* Madura: llena y con brillo. Verde: solo el contorno. */
+/* Madura: llena. Verde: solo el contorno. */
 .inv-plant.is-ripe path,
 .inv-plant.is-ripe circle {
   fill-opacity: 1;
-  filter: drop-shadow(0 0 3px currentColor);
 }
 
 .inv-plant.is-ripe .inv-lettuce path:not(.inv-vein) {
@@ -137,7 +137,6 @@
   stroke: var(--vim-blue);
   stroke-width: 1.6;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 4px var(--vim-blue));
 }
 
 .inv-bot .inv-bot-fill {

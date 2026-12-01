@@ -150,8 +150,16 @@ export interface Track {
   tagline: string;
   /** Lenguaje para resaltar el código de la pista. */
   syntax: SyntaxId;
+  /**
+   * La sección del inicio en que aparece (`src/content/areas.ts`). Las semillas y el servidor siempre la mandan; si
+   * falta (un índice guardado de antes de que existiera), la pista va con los lenguajes.
+   */
+  area?: TrackArea;
   worlds: World[];
 }
+
+/** Herramientas (Vim, mecanografía, IA), lenguajes de programación y las áreas de las ciencias de la computación. */
+export type TrackArea = 'tools' | 'languages' | 'computing';
 
 export type SyntaxId =
   | 'vim'
@@ -191,5 +199,5 @@ export interface TrackSummary extends Omit<Track, 'worlds'> {
 /** Lo mínimo para contar y desbloquear niveles: sirve tanto una pista completa como su resumen. */
 export interface TrackLike {
   id: string;
-  worlds: { levels: { id: string; title: string }[] }[];
+  worlds: { levels: { id: string; title: string; boss?: boolean }[] }[];
 }

@@ -1,0 +1,1800 @@
+{
+  "id": "desarrollo-web",
+  "name": "Desarrollo web",
+  "glyph": "We",
+  "color": "#fbbf24",
+  "tagline": "Cómo se construye la web: HTML, CSS, el navegador, las apps y cómo se publican.",
+  "syntax": "javascript",
+  "area": "computing",
+  "worlds": [
+    {
+      "id": "la-pagina",
+      "title": "La página",
+      "description": "HTML que dice qué es cada cosa, CSS que se entiende y diseños que se adaptan a cualquier pantalla.",
+      "levels": [
+        {
+          "id": "html-semantico",
+          "title": "HTML con significado",
+          "lesson": "### Qué es cada cosa\n\nHTML no dice cómo se ve una página: dice **qué es** cada parte. Un `<div>` no significa nada; `<nav>`, `<main>` o `<button>` sí, y eso lo aprovechan el navegador, los lectores de pantalla y los buscadores.\n\n```text\n<header>\n  <nav>Inicio · Carta · Reservas</nav>\n</header>\n<main>\n  <h1>Pizzería Don Carlo</h1>\n  <h2>Reserva tu mesa</h2>\n  <form>\n    <label for=\"personas\">Personas</label>\n    <input id=\"personas\" type=\"number\" min=\"1\">\n    <button type=\"submit\">Reservar</button>\n  </form>\n</main>\n<footer>Abierto de 12 a 23 h</footer>\n```\n\n- Los **encabezados** (`h1` a `h6`) arman el índice de la página: van por nivel, sin saltarse ninguno, y se eligen por jerarquía, no por tamaño. El tamaño se cambia con CSS.\n- Un `<label>` cuyo `for` es igual al `id` de un campo queda unido a él: tocar el texto enfoca el campo, y el lector de pantalla dice «Personas» al llegar.\n- Un `<button>` trae gratis lo que un `<div>` con `onclick` no tiene: se alcanza con Tab, se activa con Enter o Espacio y se anuncia como botón.\n\n> Antes de escribir un `<div>`, pregúntate si existe un elemento que diga lo que eso es.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "La web de una tienda tiene una barra con enlaces a Inicio, Productos y Contacto. ¿Qué elemento la envuelve mejor?",
+              "explain": "`<nav>` marca un bloque de navegación: los lectores de pantalla permiten saltar directo a él, y el navegador sabe qué es. `<aside>` es contenido complementario y `<footer>`, el pie de una página o de una sección.",
+              "options": [
+                "<nav>",
+                "<div class=\"menu\">",
+                "<aside>",
+                "<footer>"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Se puede ver igual, pero `class=\"menu\"` solo le sirve a tu CSS: para el navegador y el lector de pantalla sigue siendo una caja sin significado.",
+                "2": "`<aside>` es para contenido relacionado pero aparte, como «Te puede interesar». La navegación tiene su propio elemento.",
+                "3": "`<footer>` es el pie: puede tener enlaces, pero la barra de navegación principal se marca con `<nav>`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un compañero hizo el botón «Pagar» con `<div class=\"btn\" onclick=\"pagar()\">Pagar</div>`. Se ve bien y funciona con el mouse. ¿Qué problema tiene?",
+              "explain": "`<button>` ya trae el foco con Tab, la activación con Enter y Espacio, y el rol de botón para las tecnologías de asistencia. Con un `div` habría que agregar `tabindex`, `role` y el manejo del teclado a mano: más trabajo para quedar igual o peor.",
+              "options": [
+                "No se alcanza con Tab ni se activa con Enter, y el lector de pantalla no lo anuncia como botón",
+                "Un div no puede recibir eventos de clic",
+                "Un div tarda más en dibujarse que un button",
+                "Ninguno: con CSS queda igual que un button"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sí puede: cualquier elemento recibe clics. El problema es todo lo que *no* recibe: el teclado y el rol de botón.",
+                "2": "No hay una diferencia de velocidad que importe. La diferencia está en lo que el navegador sabe del elemento.",
+                "3": "Se *ve* igual, pero quien navega con el teclado o con un lector de pantalla no puede usarlo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que tocar el texto «Correo» enfoque el campo.",
+              "explain": "`for` apunta al `id` del campo y los une. Otra forma válida es poner el `<input>` dentro del `<label>`. Un `placeholder` no reemplaza al label: desaparece en cuanto empiezas a escribir.",
+              "code": "<label ___=\"correo\">Correo</label>\n<input id=\"correo\" type=\"email\" name=\"correo\">",
+              "answers": [
+                "for"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el esqueleto de una página HTML.",
+              "explain": "`<!DOCTYPE html>` va primero y pide el modo estándar. Dentro de `<html>` va primero `<head>`, con lo que no se ve en la página (como el `<title>`, que aparece en la pestaña), y después `<body>`, con el contenido. `lang=\"es\"` le dice al lector de pantalla en qué idioma leer.",
+              "lines": [
+                "<!DOCTYPE html>",
+                "<html lang=\"es\">",
+                "  <head>",
+                "    <title>Pizzería Don Carlo</title>",
+                "  </head>",
+                "  <body>…</body>",
+                "</html>"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dentro de una sección que empieza con `<h2>Postres</h2>` quieres el subtítulo «Flan». En el diseño se ve más chico. ¿Qué usas?",
+              "explain": "Bajo un `h2`, una subsección es un `h3`: el nivel dice dónde está en el índice, no cuánto mide. Saltar a `h5` deja huecos en el índice que recorren los lectores de pantalla, y un párrafo en negrita ni siquiera aparece en él.",
+              "options": [
+                "Un h3, y el tamaño lo ajustas con CSS",
+                "Un h5, porque ya se ve del tamaño que quieres",
+                "Un párrafo en negrita, sin encabezado",
+                "Otro h2, achicado con CSS"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Elegir el encabezado por su tamaño rompe el índice: de `h2` a `h5` faltan dos niveles. El tamaño se cambia con CSS.",
+                "2": "Un párrafo en negrita *parece* un título, pero no lo es: no aparece en el índice de encabezados.",
+                "3": "Otro `h2` diría que «Flan» está al mismo nivel que «Postres», no dentro."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Quien usa solo el teclado puede llenar este formulario, pero no enviarlo. ¿Qué línea tiene el problema?",
+              "explain": "El `div` no recibe el foco con Tab ni responde a Enter, así que desde el teclado no hay cómo llegar a él. `<button type=\"submit\">Reservar</button>` lo arregla: se alcanza con Tab, se activa con Enter o Espacio y envía el formulario.",
+              "code": [
+                "<form id=\"reserva\">",
+                "  <label for=\"personas\">Personas</label>",
+                "  <input id=\"personas\" type=\"number\" min=\"1\">",
+                "  <label for=\"fecha\">Fecha</label>",
+                "  <input id=\"fecha\" type=\"date\">",
+                "  <div class=\"boton\" onclick=\"reservar()\">Reservar</div>",
+                "</form>"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "2": "`type=\"number\"` con `min=\"1\"` está bien: el celular muestra un teclado numérico y el navegador valida el mínimo.",
+                "4": "`type=\"date\"` muestra un selector de fecha que ya funciona con el teclado: está bien."
+              }
+            }
+          ]
+        },
+        {
+          "id": "cascada-y-caja",
+          "title": "CSS: cascada y caja",
+          "lesson": "### Quién gana\n\nCuando varias reglas le dan valores distintos a la misma propiedad, decide la **cascada**. En el caso común (sin `!important` ni estilos en línea) gana la regla de mayor **especificidad**, que se cuenta como (ids, clases, elementos):\n\n```text\np              { color: gray; }     /* (0,0,1) */\n.aviso         { color: orange; }   /* (0,1,0) */\n#promo .aviso  { color: red; }      /* (1,1,0) */\n```\n\nSe compara columna por columna, de izquierda a derecha: un id le gana a cualquier cantidad de clases. Las pseudoclases (`:hover`) y los atributos (`[type]`) cuentan como clases. Solo si empatan, gana la regla que aparece **después**.\n\nAlgunas propiedades se **heredan**: si no las defines, el elemento toma la de su padre. Pasa con las de texto, como `color` y `font-family`; no con las de caja, como `margin` o `border`.\n\n### La caja\n\nTodo elemento es una caja: el contenido, el relleno (`padding`), el borde (`border`) y, afuera, el margen (`margin`). Por defecto, `width` mide **solo el contenido**:\n\n```text\nwidth: 200px; padding: 10px; border: 1px solid;\nancho visible = 200 + 10 + 10 + 1 + 1 = 222px\n```\n\nCon `box-sizing: border-box`, `width` incluye el relleno y el borde: la caja mide 200px y el contenido se achica. Por eso muchos proyectos empiezan con `*, *::before, *::after { box-sizing: border-box; }`.\n\n> El margen nunca cuenta en el ancho de la caja: la separa de sus vecinas.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "El HTML es `<p class=\"aviso\">Hoy cerramos a las 18 h</p>`. ¿De qué color se ve el texto?",
+              "explain": "`.aviso` (0,1,0) es más específico que `p` (0,0,1), así que gana aunque esté antes. El orden solo desempata entre reglas de igual especificidad: entre las dos de `p`, ganaría `blue`.",
+              "code": "p { color: gray; }\n.aviso { color: orange; }\np { color: blue; }",
+              "options": [
+                "orange",
+                "blue",
+                "gray",
+                "Negro, el color por defecto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La última regla gana solo si empata en especificidad. Una clase le gana a un elemento, esté donde esté.",
+                "2": "`gray` pierde dos veces: contra `.aviso`, que es más específico, y contra el otro `p`, que está después.",
+                "3": "Las tres reglas se aplican al párrafo: la pregunta no es si alguna aplica, sino cuál gana."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Calcula la especificidad de `#menu li.activo a`, en el formato (ids,clases,elementos).",
+              "explain": "Un id (`#menu`), una clase (`.activo`) y dos elementos (`li` y `a`): (1,1,2). Los espacios entre selectores no suman nada: solo dicen que uno está dentro del otro.",
+              "hint": "Cuenta por separado los `#`, los `.` y los nombres de etiqueta.",
+              "answers": [
+                "(1,1,2)",
+                "1,1,2",
+                "1-1-2",
+                "(1-1-2)"
+              ],
+              "placeholder": "(0,0,0)"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estos selectores del menos al más específico.",
+              "explain": "Se compara de izquierda a derecha: primero los ids, luego las clases y al final los elementos. `ul li` (0,0,2) pierde contra `.item` (0,1,0) aunque tenga más palabras, y `#carrito .item` (1,1,0) le gana a todos por su id.",
+              "hint": "Escribe cada uno como (ids, clases, elementos) y compara la primera columna antes que las demás.",
+              "lines": [
+                "li",
+                "ul li",
+                ".item",
+                "ul .item.nuevo",
+                "#carrito .item"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Escribes `article { color: #333; border: 1px solid #ccc; }`. ¿Qué pasa con los párrafos dentro del artículo?",
+              "explain": "`color` se hereda: los hijos lo toman si nadie les dice otra cosa. `border` no se hereda, y por suerte: si lo hiciera, cada párrafo, enlace y negrita tendría su propio marco. Las propiedades de texto suelen heredarse; las de caja, no.",
+              "options": [
+                "Toman el color #333, pero no tienen borde propio",
+                "Toman el color y cada uno tiene su propio borde",
+                "No toman ninguna de las dos: solo se aplican al article",
+                "Toman el borde, pero no el color"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si `border` se heredara, cada párrafo, cada enlace y cada negrita dentro del artículo tendría su propio marco.",
+                "2": "Las propiedades de texto como `color` sí se heredan: por eso basta con ponerle una letra al `body` para toda la página.",
+                "3": "Es al revés: el color es lo que se hereda; el borde se queda en el `article`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántos píxeles mide la tarjeta de ancho, de borde a borde? Tiene el `box-sizing` por defecto.",
+              "explain": "Con `content-box` (el valor por defecto), `width` es solo el contenido: 300 + 20 + 20 de relleno + 2 + 2 de borde = 344px. El margen queda fuera: separa la tarjeta de lo demás, pero no la ensancha.",
+              "hint": "El relleno y el borde van a los dos lados; el margen no cuenta.",
+              "code": ".tarjeta {\n  width: 300px;\n  padding: 20px;\n  border: 2px solid #ddd;\n  margin: 10px;\n}\n/* ancho de borde a borde: ___px */",
+              "answers": [
+                "344",
+                "344px",
+                "344 px"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este buscador tiene que medir justo el ancho de su contenedor, con relleno y borde incluidos, pero se sale por la derecha. ¿Qué línea hay que cambiar?",
+              "explain": "Con `content-box`, el 100% es solo para el contenido, y el relleno y el borde se suman afuera: 100% más 26px. Con `box-sizing: border-box`, el 100% ya los incluye y la caja queda justa.",
+              "code": [
+                ".buscador {",
+                "  width: 100%;",
+                "  padding: 12px;",
+                "  border: 1px solid #ccc;",
+                "  box-sizing: content-box;",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "`width: 100%` es lo que se pide. El problema es qué parte de la caja mide ese 100%.",
+                "2": "Quitar el relleno escondería el síntoma, pero el texto quedaría pegado al borde: lo que hay que cambiar es cómo se mide el ancho."
+              }
+            }
+          ]
+        },
+        {
+          "id": "diseno-adaptable",
+          "title": "Diseño adaptable",
+          "lesson": "### Flexbox y grid\n\n- **Flexbox** reparte elementos en **una** dirección: una fila o una columna. `justify-content` los ubica a lo largo de esa dirección y `align-items`, en la otra. Sirve para barras, menús y botones en fila.\n- **Grid** ordena en **dos** dimensiones a la vez: filas y columnas. `1fr` es una fracción del espacio que queda libre.\n\n### Mobile first\n\nEscribe primero el estilo del celular, sin media query, y agrega cambios para las pantallas más anchas con `min-width`:\n\n```text\n.productos {\n  display: grid;\n  grid-template-columns: 1fr;   /* celular: una columna */\n  gap: 16px;\n}\n@media (min-width: 600px) {\n  .productos { grid-template-columns: repeat(2, 1fr); }\n}\n@media (min-width: 1000px) {\n  .productos { grid-template-columns: repeat(4, 1fr); }\n}\n```\n\nEl orden importa: primero el estilo base y después los `min-width`, de menor a mayor. En los ejercicios vas a ver por qué.\n\nPara que el celular no muestre la página como un escritorio en miniatura, el `<head>` necesita esta etiqueta:\n\n```text\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n```\n\n> Piensa primero en la pantalla más chica: es la que tiene menos espacio para equivocarse.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Quieres una galería de fotos en filas y columnas, con las columnas alineadas de una fila a otra. ¿Qué usas?",
+              "explain": "Grid trabaja en dos dimensiones: defines las columnas una vez y todas las filas las respetan. Flexbox piensa en una sola dirección; con `flex-wrap` arma varias filas, pero cada una reparte su espacio por su cuenta.",
+              "options": [
+                "display: grid",
+                "display: flex con flex-wrap: wrap",
+                "Un media query",
+                "text-align: center"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con `flex-wrap` hay varias filas, pero cada una se reparte sola: si la última tiene menos fotos y pueden crecer, se estiran y dejan de alinearse con las de arriba.",
+                "2": "Un media query decide *cuándo* se aplican unos estilos, no cómo se ordenan los elementos.",
+                "3": "`text-align` alinea el texto dentro de una caja; no arma columnas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una barra con `display: flex` (en fila), ¿qué centra los elementos en vertical?",
+              "explain": "En una fila, el eje principal es el horizontal: `justify-content` reparte a lo largo de él y `align-items` alinea en el eje cruzado, el vertical. Con `flex-direction: column` los papeles se invierten.",
+              "options": [
+                "align-items: center",
+                "justify-content: center",
+                "vertical-align: middle",
+                "text-align: center"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`justify-content` trabaja en el eje principal, que en una fila es el horizontal: centraría de izquierda a derecha.",
+                "2": "`vertical-align` es para elementos en línea y celdas de tabla; a los elementos de un flex no les hace nada.",
+                "3": "`text-align` centra el texto en horizontal; no mueve los elementos de un flex en vertical."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con el CSS de la lección, ¿cuántas columnas tiene la lista de productos en una pantalla de 800px de ancho?",
+              "explain": "800px cumple `min-width: 600px`, pero no `min-width: 1000px`, así que manda la regla de 2 columnas. Desde 1000px se cumplen las dos, y gana la de 4 porque está más abajo.",
+              "answers": [
+                "2",
+                "dos",
+                "2 columnas",
+                "dos columnas"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena este CSS mobile first para que en cada ancho mande la regla correcta.",
+              "explain": "Las tres reglas tienen la misma especificidad, y un media query no le suma nada, así que en cada ancho gana la última que se cumple. A 1200px se cumplen todas: si la de 600px fuera la última, mostraría 2 columnas en vez de 4. Y si la base fuera la última, todo se vería en una columna.",
+              "hint": "A 1200px de ancho se cumplen las tres reglas. ¿Cuál tiene que quedar al final?",
+              "lines": [
+                ".fotos { display: grid; grid-template-columns: 1fr; }",
+                "@media (min-width: 600px) { .fotos { grid-template-columns: 1fr 1fr; } }",
+                "@media (min-width: 1000px) { .fotos { grid-template-columns: repeat(4, 1fr); } }"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu sitio tiene media queries, pero en el celular se ve como un escritorio en miniatura, con letra diminuta. ¿Qué falta?",
+              "explain": "Sin esa etiqueta, el navegador del celular simula una pantalla de escritorio (de unos 980px) y la achica para que quepa: tus media queries ven 980px y nunca aplican el estilo del celular. `width=device-width` le dice que use el ancho real.",
+              "options": [
+                "La etiqueta meta viewport con width=device-width en el head",
+                "Un media query con max-width: 480px",
+                "Cambiar todos los px por %",
+                "Poner display: flex en el body"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese media query tampoco se cumpliría: sin la etiqueta viewport, el navegador cree que la pantalla mide unos 980px.",
+                "2": "Las unidades no son el problema: el navegador dibuja para un ancho falso y después lo achica.",
+                "3": "`display: flex` cambia cómo se ordenan los hijos del `body`, no el ancho que el navegador cree que tiene."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "El comentario dice lo que se quería, pero en el celular salen dos columnas y en el escritorio, una. ¿Qué línea tiene el error?",
+              "explain": "`max-width: 700px` se cumple en pantallas **de hasta** 700px: en el celular. Para mobile first va `min-width: 700px`: el estilo base es el del celular, y el media query agrega las dos columnas desde 700px hacia arriba.",
+              "code": [
+                "/* Mobile first: una columna; dos desde 700px */",
+                ".planes {",
+                "  display: grid;",
+                "  grid-template-columns: 1fr;",
+                "  gap: 16px;",
+                "}",
+                "@media (max-width: 700px) {",
+                "  .planes { grid-template-columns: 1fr 1fr; }",
+                "}"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "3": "`1fr` es una sola columna que ocupa todo el ancho: justo lo que se quiere en el celular.",
+                "7": "Dos columnas iguales es lo que se quiere en pantallas anchas. El problema es en qué pantallas se aplica."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-pagina",
+          "title": "Jefe: La página",
+          "lesson": "### Repaso\n\n- HTML dice **qué es** cada cosa: `nav`, `main`, `button`, encabezados por nivel y cada campo con su `label`.\n- En la cascada gana la mayor **especificidad** (ids, clases, elementos); si empatan, la regla de más abajo. Un media query no suma nada.\n- `color` y la letra se heredan; `margin`, `padding` y `border`, no.\n- Con `content-box`, `width` es solo el contenido; con `border-box`, incluye relleno y borde.\n- **Flexbox** para una dirección, **grid** para dos. Mobile first: estilo base, después `min-width`, y la etiqueta viewport.\n\n> Cuando algo no se ve como esperas, pregúntate qué regla está ganando y por qué.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿En cuál de estos buscadores el texto «Buscar» queda unido a su campo?",
+              "explain": "El `for` del label tiene que coincidir con el `id` del campo (o el campo tiene que ir dentro del label). Así, tocar «Buscar» enfoca el campo y el lector de pantalla lo nombra.",
+              "options": [
+                "<label for=\"q\">Buscar</label> <input id=\"q\">",
+                "<label>Buscar</label> <input id=\"q\">",
+                "<input id=\"q\" placeholder=\"Buscar\">",
+                "<span id=\"q\">Buscar</span> <input>"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El label no tiene `for` ni envuelve al campo: son dos elementos vecinos, sin relación entre ellos.",
+                "2": "El `placeholder` desaparece en cuanto escribes, así que deja de decir qué va en el campo: no reemplaza al label.",
+                "3": "Un `span` no se une a ningún campo, aunque tenga un `id`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántos píxeles mide el botón de ancho, de borde a borde?",
+              "explain": "`padding: 8px 16px` es 8px arriba y abajo, y 16px a los lados. A lo ancho: 120 + 16 + 16 + 2 + 2 = 156px. El margen (4px por lado) separa el botón de sus vecinos, pero no es parte del botón.",
+              "hint": "Con dos valores, `padding` es primero el vertical y después el horizontal.",
+              "code": "/* box-sizing por defecto: content-box */\n.boton {\n  width: 120px;\n  padding: 8px 16px;\n  border: 2px solid;\n  margin: 0 4px;\n}\n/* ancho de borde a borde: ___px */",
+              "answers": [
+                "156",
+                "156px",
+                "156 px"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "El enlace es `<a class=\"activo\">`, dentro de `<nav class=\"nav\">`, dentro de `<header id=\"cabecera\">`. ¿De qué color se ve?",
+              "explain": "`#cabecera a` es (1,0,1) y `.nav a.activo`, (0,2,1). Se compara primero la columna de los ids: 1 contra 0, y ahí se decide. Ninguna cantidad de clases alcanza a un id.",
+              "code": "#cabecera a { color: white; }\n.nav a.activo { color: yellow; }",
+              "options": [
+                "white",
+                "yellow",
+                "Depende de cuál esté más abajo",
+                "El azul por defecto de los enlaces"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Dos clases no alcanzan a un id: la comparación se decide en la primera columna, la de los ids.",
+                "2": "El orden solo desempata cuando la especificidad es igual, y aquí no lo es.",
+                "3": "Las dos reglas se aplican al enlace, así que el color por defecto pierde contra ambas."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea rompe la jerarquía de encabezados?",
+              "explain": "Dentro de «Libros nuevos» (`h2`), «Novelas» es una subsección, igual que «Cuentos»: las dos van con `h3`. Saltar de `h2` a `h4` deja un hueco en el índice que usan los lectores de pantalla para recorrer la página.",
+              "code": [
+                "<h1>Biblioteca del barrio</h1>",
+                "<h2>Libros nuevos</h2>",
+                "<h4>Novelas</h4>",
+                "<p>Esta semana llegaron tres novelas…</p>",
+                "<h3>Cuentos</h3>",
+                "<h2>Horario</h2>"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "4": "`h3` es correcto para «Cuentos»: es una subsección de «Libros nuevos».",
+                "5": "Volver a `h2` está bien: «Horario» es otra sección del mismo nivel que «Libros nuevos»."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una pantalla de 1200px, ¿se ve el menú?",
+              "explain": "Un media query no suma especificidad: a 1200px se cumplen las dos reglas, empatan en (0,1,0) y gana la de más abajo, `display: none`. Mobile first lo resuelve: primero el estilo base, después el media query.",
+              "code": "@media (min-width: 900px) {\n  .menu { display: flex; }\n}\n.menu { display: none; }",
+              "options": [
+                "No: queda oculto en todas las pantallas",
+                "Sí: desde 900px se ve con display: flex",
+                "Solo entre 900 y 1200px",
+                "Depende del navegador"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es lo que se quería, pero el media query está antes: con la misma especificidad, la regla de abajo lo pisa.",
+                "2": "`min-width: 900px` no tiene tope: si ganara, valdría para cualquier ancho desde 900px. Pero pierde contra la regla de abajo.",
+                "3": "Todos los navegadores aplican la cascada igual: a igual especificidad, gana la última."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las capas del modelo de caja, de adentro hacia afuera.",
+              "explain": "El relleno (`padding`) rodea al contenido y lleva el fondo del elemento; el borde lo encierra, y el margen es el espacio transparente que lo separa de sus vecinos. `box-sizing` decide si `width` mide solo el contenido o llega hasta el borde.",
+              "lines": [
+                "Contenido",
+                "padding",
+                "border",
+                "margin"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "La portada debería mostrar el título centrado en horizontal y en vertical, pero queda pegado arriba. ¿Qué línea hay que cambiar?",
+              "explain": "`vertical-align` no hace nada en un contenedor flex. En una fila, el eje vertical es el cruzado, y ahí manda `align-items: center`. `justify-content: center` ya centra en horizontal.",
+              "code": [
+                ".portada {",
+                "  display: flex;",
+                "  justify-content: center;",
+                "  vertical-align: middle;",
+                "  min-height: 60vh;",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "`justify-content: center` centra en el eje principal, el horizontal: esa parte ya funciona.",
+                "4": "La altura mínima hace falta: sin ella, la portada mide lo que su contenido y no queda espacio para centrar."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Alguien del equipo dice: «Si con `div` y CSS se ve igual, ¿para qué usar `header`, `nav` y `button`?». ¿Cuál es la mejor respuesta?",
+              "explain": "La semántica no cambia cómo se ve, sino lo que se *sabe* de cada parte: un lector de pantalla puede saltar al `nav` o al `main`, y un `button` funciona con el teclado sin código extra. El `div` sigue siendo útil para agrupar cuando ningún otro elemento encaja.",
+              "options": [
+                "Porque el navegador, los lectores de pantalla y los buscadores entienden qué es cada parte, y button trae teclado y foco",
+                "Porque div está obsoleto desde HTML5",
+                "Porque las etiquetas semánticas cargan más rápido",
+                "Porque el CSS no funciona bien con div"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`div` no está obsoleto: es la caja genérica para cuando ningún elemento con significado encaja.",
+                "2": "La velocidad es la misma. La diferencia está en lo que entienden el navegador y las tecnologías de asistencia.",
+                "3": "El CSS funciona igual con `div`: justamente por eso se puede *ver* igual sin serlo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el estilo se aplique desde 768px de ancho hacia arriba.",
+              "explain": "`min-width: 768px` se cumple cuando la pantalla mide 768px **o más**: es la forma de ir sumando estilos a medida que hay espacio. `max-width` haría lo contrario: valdría hasta 768px.",
+              "code": "@media (___: 768px) {\n  .menu { flex-direction: row; }\n}",
+              "answers": [
+                "min-width"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "el-navegador",
+      "title": "El navegador",
+      "description": "Qué hace el navegador con tu página: el DOM y sus eventos, cómo la dibuja y cómo lograr que cargue rápido.",
+      "levels": [
+        {
+          "id": "dom-y-eventos",
+          "title": "El DOM y los eventos",
+          "lesson": "### El DOM\n\nEl navegador convierte el HTML en un árbol de objetos, el **DOM**, que JavaScript puede leer y cambiar:\n\n```js\nconst contador = document.querySelector('.contador'); // el primero que coincida, o null\nconst filas = document.querySelectorAll('li');         // todos, en una lista\ncontador.textContent = '3';\n```\n\nLos selectores son los mismos del CSS: `'#id'`, `'.clase'`, `'ul > li'`.\n\n### Eventos\n\n`addEventListener` ejecuta una función cuando pasa algo: un clic, una tecla, el envío de un formulario. Un clic no ocurre solo en el botón: el evento baja desde `document` hasta el elemento tocado (**captura**) y después sube por todos sus ancestros (**burbuja**). Los listeners normales escuchan en la subida.\n\nEso permite la **delegación**: un solo listener en el padre atiende a todos sus hijos, incluso a los que se agreguen después.\n\n```js\nlista.addEventListener('click', (event) => {\n  const boton = event.target.closest('button.borrar');\n  if (!boton) return; // el clic fue en otra parte\n  boton.closest('li').remove();\n});\n```\n\n`event.target` es lo que se tocó; `closest` sube desde ahí hasta el primer elemento que coincida, empezando por él mismo.\n\n> `event.preventDefault()` cancela lo que el navegador haría por su cuenta, como seguir un enlace o enviar un formulario.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "La página tiene tres elementos con la clase `precio`. ¿Qué devuelve `document.querySelector('.precio')`?",
+              "explain": "`querySelector` recorre el documento en orden y devuelve el primer elemento que coincide, o `null` si no hay ninguno. Para tenerlos todos está `querySelectorAll`, que devuelve una lista (un `NodeList`).",
+              "options": [
+                "El primero de los tres, en el orden del HTML",
+                "Una lista con los tres",
+                "El último de los tres",
+                "null, porque hay más de uno"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa es `querySelectorAll`. La versión sin `All` se queda con uno solo.",
+                "2": "Recorre el documento de arriba abajo y se detiene en el primero que coincide.",
+                "3": "Devuelve `null` solo cuando no hay ninguno."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Al hacer clic en «Comprar», la consola dice `Cannot set properties of null`. El HTML tiene `<button id=\"comprar\">` y `<p class=\"estado\">`. ¿Qué línea tiene el error?",
+              "explain": "`'estado'` busca una *etiqueta* `<estado>`, que no existe, así que `estado` queda en `null` y el clic falla. Para una clase va el punto, como en CSS: `'.estado'`.",
+              "code": [
+                "const boton = document.querySelector('#comprar');",
+                "const estado = document.querySelector('estado');",
+                "boton.addEventListener('click', () => {",
+                "  estado.textContent = 'Compra lista';",
+                "});"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "`'#comprar'` busca el elemento con `id=\"comprar\"`, y existe: esta línea está bien.",
+                "3": "Aquí es donde explota, pero el `null` viene de antes: de una búsqueda que no encontró nada."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Haces clic en un `<button>` que está dentro de un `<li>`, dentro de un `<ul>`. Ordena cuándo se ejecuta cada listener.",
+              "explain": "El evento primero baja desde `document` hasta el botón (captura) y después sube (burbuja). Un listener con `capture: true` escucha en la bajada; los normales, en la subida, del más cercano al más lejano.",
+              "hint": "Primero el evento baja hasta el botón y después vuelve a subir.",
+              "lines": [
+                "El de document, registrado con { capture: true }",
+                "El del button, el elemento que se tocó",
+                "El del li",
+                "El del ul",
+                "El de document, registrado sin opciones"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que un clic en cualquier parte de un `<li>` (también en su texto o en su ícono) encuentre ese `<li>`.",
+              "explain": "`event.target` puede ser el ícono o un `<span>` de adentro. `closest('li')` sube desde ahí, contándose a sí mismo, hasta el primer elemento que coincida, o devuelve `null` si no encuentra ninguno.",
+              "code": "lista.addEventListener('click', (event) => {\n  const fila = event.target.___('li');\n  if (fila) fila.classList.toggle('hecha');\n});",
+              "answers": [
+                "closest"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una lista muestra 500 productos y carga más al hacer scroll. ¿Por qué conviene un solo listener en el `<ul>` en vez de uno por botón?",
+              "explain": "Con delegación, el clic de cualquier botón sube hasta el `<ul>` y un solo listener lo atiende. No hay que registrar 500 funciones ni acordarse de agregarles listeners a los productos que llegan después.",
+              "options": [
+                "Porque uno solo atiende a todos los botones, incluso a los que se agreguen después",
+                "Porque un botón dentro de un li no acepta addEventListener",
+                "Porque así el evento no hace burbuja",
+                "Porque event.target solo existe en el ul"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cualquier elemento acepta listeners. Lo que se ahorra es ponerle uno a cada botón, también a los que todavía no existen.",
+                "2": "Es justamente la burbuja la que hace funcionar la delegación: el clic sube desde el botón hasta el `ul`.",
+                "3": "`event.target` existe en cualquier listener: es el elemento que se tocó, esté donde esté el listener."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un formulario de búsqueda se maneja con JavaScript, pero al enviarlo la página se recarga y se pierde el resultado. ¿Qué falta en el listener de `submit`?",
+              "explain": "Enviar un formulario es una acción por defecto del navegador: navega a la dirección del `action` (o recarga la misma página). `preventDefault()` la cancela y deja que tu código haga la búsqueda.",
+              "options": [
+                "event.preventDefault()",
+                "event.stopPropagation()",
+                "return false al final del listener",
+                "event.target.reset()"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`stopPropagation()` frena la subida del evento hacia los ancestros, pero el navegador envía el formulario igual.",
+                "2": "`return false` solo cancela en atributos como `onsubmit=\"...\"`; en un listener de `addEventListener` no hace nada.",
+                "3": "`reset()` vacía los campos, pero no detiene el envío."
+              }
+            }
+          ]
+        },
+        {
+          "id": "como-dibuja",
+          "title": "Cómo dibuja una página",
+          "lesson": "### Del HTML a los píxeles\n\n```text\nHTML ─► DOM ───┐\n               ├─► árbol de render ─► layout ─► paint ─► composición\nCSS ──► CSSOM ─┘\n```\n\n- El **árbol de render** junta el DOM con los estilos y deja fuera lo que no se dibuja, como un elemento con `display: none`.\n- El **layout** calcula dónde va cada caja y cuánto mide.\n- El **paint** rellena los píxeles: textos, colores, bordes, sombras.\n- La **composición** junta las capas ya pintadas en la pantalla.\n\nSi cambias algo que afecta tamaños o posiciones (un `width`, un texto más largo, un elemento nuevo), el navegador vuelve a calcular el layout: eso es un **reflow**, y suele arrastrar un repintado. Cambiar solo un color se arregla repintando.\n\n### Scripts que bloquean\n\nUn `<script src>` sin atributos **detiene la lectura del HTML** hasta que se descarga y se ejecuta. Dos atributos lo evitan:\n\n- `defer`: se descarga en paralelo y se ejecuta cuando el HTML terminó de leerse, en el orden en que aparecen los scripts.\n- `async`: se descarga en paralelo y se ejecuta apenas llega, sin esperar a nadie.\n\n> Los estilos también bloquean: el navegador no pinta hasta tener el CSS del `<head>`. Por eso conviene que sea liviano.",
+          "exercises": [
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace el navegador desde que recibe la página hasta que la ves.",
+              "explain": "Cada paso necesita el anterior: no se puede medir una caja sin conocer sus estilos, ni pintarla sin saber dónde va. Por eso un cambio que obliga a repetir el layout cuesta más que uno que solo repinta.",
+              "lines": [
+                "Lee el HTML y el CSS, y arma el DOM y el CSSOM",
+                "Los junta en el árbol de render, solo con lo visible",
+                "Calcula la posición y el tamaño de cada caja (layout)",
+                "Pinta los píxeles de cada capa (paint)",
+                "Junta las capas en la pantalla (composición)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos elementos queda fuera del árbol de render?",
+              "explain": "`display: none` saca al elemento del dibujo: no ocupa lugar ni se pinta. `visibility: hidden` y `opacity: 0` lo vuelven invisible, pero sigue ocupando su espacio en el layout.",
+              "options": [
+                "Uno con display: none",
+                "Uno con visibility: hidden",
+                "Uno con opacity: 0",
+                "Uno que está más abajo, fuera de la pantalla"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`visibility: hidden` no se ve, pero conserva su lugar: el layout lo sigue midiendo.",
+                "2": "Con `opacity: 0` el elemento sigue ahí: ocupa su espacio y hasta recibe clics.",
+                "3": "Lo que está más abajo también se mide en el layout; si no, el navegador no sabría cuánto mide la página."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos cambios obliga al navegador a recalcular el layout?",
+              "explain": "Un ancho distinto mueve la tarjeta, su contenido y quizás a sus vecinas: hay que volver a medir. Un color o un fondo no cambian ninguna medida, así que basta con repintar, y la opacidad muchas veces se resuelve en la composición.",
+              "options": [
+                "Cambiar el width de una tarjeta",
+                "Cambiar el color del texto",
+                "Cambiar el background-color",
+                "Cambiar la opacity de una imagen"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El color del texto no cambia ningún tamaño: basta con repintar.",
+                "2": "Un fondo nuevo no mueve nada de lugar: se repinta, sin reflow.",
+                "3": "La opacidad no cambia medidas; en los navegadores actuales suele resolverse en la composición, sin repintar siquiera."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El `<head>` tiene `<script src=\"app.js\"></script>`, sin atributos, y `app.js` tarda 2 segundos en llegar. ¿Qué pasa con el resto del HTML?",
+              "explain": "Un script normal podría cambiar el documento o leer lo que hay hasta ese punto, así que el navegador lo espera: hasta que `app.js` llegue y se ejecute, no avanza el DOM. Con `defer` o `async` se descarga en paralelo.",
+              "options": [
+                "Su lectura se detiene hasta que app.js llega y se ejecuta",
+                "Se sigue leyendo, y app.js se ejecuta al final",
+                "Se muestra entero y app.js se descarga después",
+                "El navegador se salta el script si tarda más de 1 segundo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es lo que hace `defer`. Sin atributos, el navegador espera al script antes de seguir.",
+                "2": "Sin `defer` ni `async`, el script se descarga y se ejecuta en el lugar donde aparece, y todo lo demás espera.",
+                "3": "No hay ningún límite de tiempo: el navegador espera lo que haga falta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el script se descargue sin frenar la lectura del HTML y se ejecute, en orden, cuando el HTML termine de leerse.",
+              "explain": "`defer` descarga en paralelo y ejecuta cuando el documento ya está leído, respetando el orden de los scripts. Por eso un script con `defer` puede usar todo el DOM sin esperar ningún evento.",
+              "code": "<script ___ src=\"app.js\"></script>",
+              "answers": [
+                "defer"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`panel.js` usa funciones que define `graficos.js`; `analitica.js` no depende de nadie. A veces el panel falla porque esas funciones todavía no existen. ¿Qué línea hay que cambiar?",
+              "explain": "Un script `async` se ejecuta apenas llega, y uno con `defer` espera a que termine el HTML: `panel.js` puede correr antes que `graficos.js`. Con `defer` en los dos, se ejecutan en el orden en que aparecen.",
+              "code": [
+                "<head>",
+                "  <link rel=\"stylesheet\" href=\"estilos.css\">",
+                "  <script async src=\"analitica.js\"></script>",
+                "  <script defer src=\"graficos.js\"></script>",
+                "  <script async src=\"panel.js\"></script>",
+                "</head>"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "`async` es lo indicado para un script independiente como la analítica: no tiene que esperar a nadie.",
+                "3": "`defer` está bien para la biblioteca: el que se sale del orden es el script que depende de ella."
+              }
+            }
+          ]
+        },
+        {
+          "id": "rendimiento",
+          "title": "Rendimiento",
+          "lesson": "### Las métricas\n\nGoogle resume la experiencia de una página en tres **Core Web Vitals**, medidas en visitas reales:\n\n- **LCP** (*Largest Contentful Paint*): cuánto tarda en pintarse el elemento más grande de la pantalla inicial, como la foto principal. Bueno: 2.5 s o menos.\n- **INP** (*Interaction to Next Paint*): cuánto tarda la página en mostrar una respuesta después de un clic, un toque o una tecla. Bueno: 200 ms o menos.\n- **CLS** (*Cumulative Layout Shift*): cuánto se mueve el contenido sin que nadie lo pida. Bueno: 0.1 o menos.\n\nTres arreglos frecuentes: `width` y `height` en cada imagen (así el navegador reserva su lugar antes de que llegue), `loading=\"lazy\"` en las imágenes de más abajo y partir los trabajos largos de JavaScript para no congelar la página.\n\n### La caché HTTP\n\nEl servidor dice cuánto tiempo guardar cada archivo con `Cache-Control`:\n\n```text\nCache-Control: max-age=31536000, immutable   un año, sin preguntar\nCache-Control: no-cache                      guárdalo, pero pregunta antes de usarlo\nCache-Control: no-store                      no lo guardes\n```\n\nPara preguntar barato está el **ETag**, una huella del archivo. El navegador la devuelve en `If-None-Match`; si el archivo no cambió, el servidor responde `304 Not Modified`, sin el cuerpo.\n\n> Un año de caché es seguro solo si el nombre cambia con el contenido, como en `app.3f9a1c.js`.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "Lees una noticia y, justo cuando vas a tocar un enlace, el texto salta hacia abajo porque cargó un anuncio. ¿Qué métrica mide eso? Escribe la sigla.",
+              "explain": "CLS suma cuánto se desplaza el contenido visible sin que el usuario lo haya pedido. Se evita reservando el espacio de lo que llega tarde: imágenes con `width` y `height`, anuncios con un alto mínimo.",
+              "answers": [
+                "CLS",
+                "Cumulative Layout Shift"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Pusiste `loading=\"lazy\"` en todas las imágenes, incluida la foto grande de la portada, y el LCP empeoró. ¿Por qué?",
+              "explain": "Con `lazy`, el navegador espera a saber dónde queda la imagen en la página antes de pedirla. Para la imagen principal eso es puro retraso, y lo que tarda en verse es justo lo que mide el LCP. `lazy` va en las imágenes de más abajo.",
+              "options": [
+                "La foto de la portada es el elemento del LCP, y lazy retrasa su descarga",
+                "lazy hace que todas las imágenes pesen más",
+                "lazy desactiva la caché del navegador",
+                "El LCP solo mide texto, y lazy lo retrasa"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`lazy` no cambia el archivo: cambia *cuándo* se pide.",
+                "2": "La caché funciona igual; lo que cambia es el momento en que la imagen empieza a descargarse.",
+                "3": "El LCP mide el elemento más grande de la pantalla inicial, sea un texto o una imagen. Aquí es la foto."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "El texto de la receta salta hacia abajo cuando termina de cargar la primera foto. ¿Qué línea lo provoca?",
+              "explain": "Sin `width` ni `height`, el navegador no sabe cuánto mide la foto hasta descargarla: le reserva cero de alto y, cuando llega, empuja el texto. Con las dos medidas (o con `aspect-ratio` en el CSS) reserva el hueco desde el principio.",
+              "code": [
+                "<article>",
+                "  <h1>Galletas de avena</h1>",
+                "  <img src=\"galletas.jpg\" alt=\"Galletas de avena recién horneadas\">",
+                "  <p>Precalienta el horno a 180 °C y mezcla la avena con…</p>",
+                "  <img src=\"paso-2.jpg\" alt=\"Masa en la bandeja\" width=\"800\" height=\"600\" loading=\"lazy\">",
+                "</article>"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "4": "Esta imagen tiene sus medidas y está más abajo, así que `loading=\"lazy\"` le viene bien: no provoca saltos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "El navegador pide `logo.svg` con `If-None-Match: \"v7\"`, y el archivo sigue igual. ¿Qué código de estado responde el servidor?",
+              "explain": "`304 Not Modified` dice «usa la copia que tienes» y no trae el archivo, así que la respuesta pesa muy poco. Si el archivo hubiera cambiado, llegaría un `200` con la versión nueva y su nuevo ETag.",
+              "answers": [
+                "304",
+                "304 Not Modified"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "`app.3f9a1c.js` cambia de nombre cada vez que cambia su contenido. ¿Qué encabezado le conviene?",
+              "explain": "Como cada versión nueva tendrá otro nombre, el archivo con este nombre no cambia nunca: se puede guardar un año sin preguntar. El HTML, que apunta al nombre nuevo, es el que se sirve con `no-cache` para enterarse a tiempo.",
+              "options": [
+                "Cache-Control: max-age=31536000, immutable",
+                "Cache-Control: no-store",
+                "Cache-Control: no-cache",
+                "Cache-Control: max-age=60"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`no-store` obliga a descargarlo entero en cada visita, aunque nunca cambie.",
+                "2": "`no-cache` sí lo guarda, pero pregunta al servidor cada vez: un viaje de ida y vuelta que este archivo no necesita.",
+                "3": "Un minuto obliga a preguntar de nuevo en casi cada visita por un archivo que nunca va a cambiar."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena una revalidación con ETag.",
+              "explain": "El ETag ahorra la descarga, no el viaje: el navegador pregunta igual, pero la respuesta es mínima. Para no preguntar en absoluto hace falta un `max-age` que todavía no venza.",
+              "lines": [
+                "El servidor envía style.css con ETag: \"v7\"",
+                "El navegador guarda el archivo junto con su ETag",
+                "En la visita siguiente, pide style.css con If-None-Match: \"v7\"",
+                "El servidor compara: el archivo sigue siendo la versión v7",
+                "Responde 304 Not Modified, sin el cuerpo",
+                "El navegador usa la copia que ya tenía"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-navegador",
+          "title": "Jefe: El navegador",
+          "lesson": "### Repaso\n\n- El DOM es el HTML hecho objetos: `querySelector` da el primero que coincida, o `null`. Los eventos bajan (captura) y suben (burbuja), y eso permite **delegar** en el padre con `event.target.closest(...)`.\n- Para dibujar: DOM y CSSOM, árbol de render, layout, paint y composición. Cambiar medidas provoca un **reflow**.\n- Un script sin atributos frena la lectura del HTML; `defer` espera al final y respeta el orden; `async` corre apenas llega.\n- LCP, INP y CLS miden carga, respuesta y estabilidad. `Cache-Control` dice cuánto guardar; el ETag permite preguntar barato.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un botón «Filtrar» ordena 50 000 productos en el hilo principal, y la página tarda 600 ms en mostrar el resultado. ¿Qué métrica sufre más?",
+              "explain": "INP mide cuánto pasa entre una interacción y el siguiente cuadro pintado. Si el hilo principal está ocupado 600 ms, no se repinta nada hasta que termine: el triple del límite de 200 ms. Se arregla partiendo el trabajo en pedazos, para que el navegador pueda pintar entre uno y otro.",
+              "options": [
+                "INP",
+                "LCP",
+                "CLS",
+                "El tiempo de descarga del HTML"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El LCP mide la carga inicial: cuándo se pinta el elemento más grande. Esto pasa después, al usar la página.",
+                "2": "CLS mide saltos del contenido, no demoras.",
+                "3": "El HTML llegó hace rato: el problema es el JavaScript que corre al hacer clic."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con este código, tocar «Agregar» no hace nada, y tocar el espacio entre productos lanza un `TypeError`. ¿Qué línea tiene el error?",
+              "explain": "La condición está al revés: sale justo cuando sí se tocó un botón, y sigue cuando `boton` es `null`, así que `boton.dataset` explota. Va `if (!boton) return;`: si el clic no fue en un botón, no hay nada que hacer.",
+              "code": [
+                "const lista = document.querySelector('#productos');",
+                "lista.addEventListener('click', (event) => {",
+                "  const boton = event.target.closest('button.agregar');",
+                "  if (boton) return;",
+                "  agregarAlCarrito(boton.dataset.id);",
+                "});"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "`event.target.closest(...)` es la forma correcta de delegar: busca el botón desde lo que se tocó hacia arriba.",
+                "4": "Aquí es donde explota, pero porque la línea anterior dejó pasar un `null`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Este script está en el `<head>`, sin `defer` ni `async`, y el `<div id=\"app\">` está en el `<body>`. ¿Qué imprime?",
+              "explain": "El script corre apenas el navegador lo encuentra, y en ese momento el `<body>` todavía no se ha leído: el `div` aún no existe en el DOM. Con `defer`, el script esperaría al final del HTML y lo encontraría.",
+              "code": "const app = document.querySelector('#app');\nconsole.log(app);",
+              "options": [
+                "null",
+                "El div #app",
+                "undefined",
+                "Un error de sintaxis"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para eso el `div` tendría que estar ya en el DOM, y el navegador todavía no llega al `<body>`.",
+                "2": "Cuando no encuentra nada, `querySelector` devuelve `null`, no `undefined`.",
+                "3": "El código es válido: simplemente busca algo que todavía no existe."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué métrica mide cuánto tarda en pintarse el elemento más grande de la pantalla inicial? Escribe la sigla.",
+              "explain": "LCP es la métrica de carga: suele ser la imagen principal o un bloque grande de texto. Para mejorarlo, esa imagen no lleva `lazy`, se sirve liviana, y ni el CSS ni los scripts deben frenar su pintado.",
+              "answers": [
+                "LCP",
+                "Largest Contentful Paint"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Haces clic en «Ver más» y la tarjeta se agranda. Ordena lo que pasa, desde el clic hasta que lo ves.",
+              "explain": "El tiempo entre el clic y ese cuadro nuevo es justo lo que mide INP. Si el listener tarda, o el cambio obliga a recalcular mucho layout, la respuesta se demora.",
+              "lines": [
+                "El evento click llega al listener",
+                "El listener agrega el texto oculto a la tarjeta",
+                "El navegador recalcula el layout (reflow)",
+                "Repinta lo que cambió",
+                "Compone las capas y muestra el cuadro nuevo"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "`index.html` se sirve con `Cache-Control: no-cache` y un `ETag`. ¿Qué hace el navegador en cada visita?",
+              "explain": "`no-cache` no significa «no lo guardes» (eso es `no-store`): significa «no lo uses sin revalidar». Con el ETag, revalidar cuesta un `304` sin cuerpo, y el HTML siempre apunta a las versiones más nuevas de los demás archivos.",
+              "options": [
+                "Lo guarda, pero pregunta al servidor antes de usarlo; si no cambió, recibe un 304",
+                "No lo guarda nunca y lo descarga entero cada vez",
+                "Lo usa sin preguntar durante un año",
+                "Lo guarda, pero lo descarga entero aunque no haya cambiado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es `no-store`. `no-cache` sí guarda la copia; solo exige preguntar antes de usarla.",
+                "2": "Eso sería un `max-age` largo con `immutable`. `no-cache` obliga a preguntar cada vez.",
+                "3": "Para eso está el ETag: si no cambió, el servidor responde `304` y no vuelve a mandar el archivo."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de esta descripción de cómo carga una página es falsa?",
+              "explain": "`async` no espera a nadie: se ejecuta en cuanto llega, quizás a mitad del HTML y en cualquier orden. Por eso sirve para scripts independientes, como la analítica, y no para los que dependen de otros.",
+              "code": [
+                "El navegador lee el HTML y va armando el DOM.",
+                "Un <link> a estilos.css se descarga y arma el CSSOM; hasta tenerlo, no pinta.",
+                "Un <script> sin atributos detiene la lectura hasta descargarse y ejecutarse.",
+                "Un <script defer> se descarga en paralelo y se ejecuta al terminar de leer el HTML.",
+                "Un <script async> se descarga en paralelo y espera a los defer para ejecutarse en orden."
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Es cierto: el CSS del `<head>` bloquea el pintado, porque sin estilos el navegador no sabe cómo se ve nada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un anuncio aparece arriba del artículo dos segundos después de cargar y empuja todo hacia abajo. ¿Cómo se evita el salto?",
+              "explain": "El salto (CLS) ocurre porque el espacio aparece de golpe. Si el contenedor ya mide lo que va a medir el anuncio, este llega y ocupa su hueco sin mover nada.",
+              "options": [
+                "Reservando su espacio desde el principio, con un alto mínimo en el contenedor",
+                "Cargando el script del anuncio con async",
+                "Dándole carga diferida (lazy) a la imagen del anuncio",
+                "Cargando el script del anuncio con defer"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`async` cambia cuándo corre el script, pero el anuncio aparece de golpe igual y empuja el contenido.",
+                "2": "`lazy` lo retrasaría aún más, y cuando llegue empujaría todo igual si no tiene su espacio reservado.",
+                "3": "`defer` solo cambia cuándo se ejecuta el script: el salto se produce igual cuando el anuncio aparece."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el enlace no navegue y lo maneje tu código.",
+              "explain": "Seguir un enlace es la acción por defecto del clic en un `<a>`. `preventDefault()` la cancela. `stopPropagation()` solo frenaría la subida del evento, y el navegador navegaría igual.",
+              "code": "enlace.addEventListener('click', (event) => {\n  event.___();\n  abrirVentana();\n});",
+              "answers": [
+                "preventDefault",
+                "preventDefault()"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aplicaciones",
+      "title": "Aplicaciones",
+      "description": "Cómo conversan el navegador y el servidor: APIs REST, dónde se arma cada página y cómo se recuerda quién eres.",
+      "levels": [
+        {
+          "id": "apis-rest",
+          "title": "APIs REST y JSON",
+          "lesson": "### Recursos y métodos\n\nUna API REST organiza los datos en **recursos**, cada uno con su URL, y el **método** HTTP dice qué hacer con ellos:\n\n```text\nGET    /pedidos      lista los pedidos\nGET    /pedidos/42   lee el pedido 42\nPOST   /pedidos      crea un pedido\nPATCH  /pedidos/42   cambia algunos campos del 42\nPUT    /pedidos/42   lo reemplaza entero\nDELETE /pedidos/42   lo borra\n```\n\nCada respuesta trae un **código de estado**: `2xx` salió bien (`200 OK`, `201 Created`, `204 No Content`); `4xx` es un error del cliente (`400` datos inválidos, `401` no se sabe quién eres, `403` sin permiso, `404` no existe), y `5xx`, del servidor.\n\nLos datos suelen viajar en **JSON**: objetos, listas, textos con comillas dobles, números, `true`, `false` y `null`. No existen `undefined` ni las funciones.\n\n### fetch\n\n```js\nasync function cargarPedido(id) {\n  const res = await fetch(`/api/pedidos/${id}`);\n  if (!res.ok) throw new Error(`HTTP ${res.status}`);\n  return await res.json();\n}\n```\n\nOjo: `fetch` solo rechaza la promesa cuando no hay respuesta, por ejemplo sin conexión. Un `404` o un `500` **son** respuestas: hay que revisar `res.ok`, que es `true` solo con un código 2xx.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "En la API de una app de delivery, ¿qué petición crea un pedido nuevo?",
+              "explain": "`POST` a la colección crea un elemento nuevo dentro de ella, y el servidor le asigna su id. Lo normal es que responda `201 Created` con el pedido recién creado.",
+              "options": [
+                "POST /pedidos",
+                "GET /pedidos/crear?producto=7",
+                "PUT /pedidos",
+                "PATCH /pedidos/42"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`GET` solo lee: los navegadores, las cachés y los buscadores lo repiten o lo piden por adelantado sin preguntar, así que nunca debe cambiar nada.",
+                "2": "`PUT /pedidos` reemplazaría la colección completa. Para agregarle un elemento se usa `POST`.",
+                "3": "`PATCH /pedidos/42` cambia campos del pedido 42, que ya existe: no crea ninguno nuevo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Creaste un pedido con éxito. ¿Qué código de estado lo dice con más precisión?",
+              "explain": "`201 Created` dice que se creó un recurso nuevo; suele venir con ese recurso en el cuerpo o con su URL en el encabezado `Location`. `200 OK` también es un éxito, pero más genérico.",
+              "answers": [
+                "201",
+                "201 Created"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos textos es JSON válido?",
+              "explain": "JSON es más estricto que un objeto de JavaScript: las claves y los textos van con comillas dobles, y no se permite una coma después del último elemento. `JSON.parse` rechaza las otras tres con un `SyntaxError`.",
+              "options": [
+                "{\"nombre\": \"Ana\", \"edad\": 31, \"activo\": true}",
+                "{nombre: \"Ana\", edad: 31}",
+                "{'nombre': 'Ana', 'edad': 31}",
+                "{\"nombre\": \"Ana\", \"edad\": 31,}"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En JavaScript se puede escribir así, pero en JSON las claves siempre llevan comillas dobles.",
+                "2": "JSON solo acepta comillas dobles, tanto en las claves como en los textos.",
+                "3": "La coma después del último elemento se permite en JavaScript, pero no en JSON."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Llamas a `fetch('/api/pedidos/999')` y el servidor responde `404`. ¿Qué pasa con la promesa?",
+              "explain": "Para `fetch`, un `404` es una respuesta como cualquier otra: la promesa se cumple con un objeto `Response`. Solo se rechaza si no hay respuesta (sin conexión, un dominio que no existe, una petición cancelada). Por eso se revisa `res.ok`.",
+              "options": [
+                "Se cumple: res.ok es false y res.status es 404",
+                "Se rechaza con un error 404",
+                "Queda pendiente para siempre",
+                "Se cumple con null"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es el error más común con `fetch`: un `404` o un `500` no rechazan la promesa. Si no revisas `res.ok`, el código sigue como si todo hubiera salido bien.",
+                "2": "La respuesta llegó, así que la promesa se resuelve: no queda nada pendiente.",
+                "3": "Cuando hay respuesta, `fetch` siempre entrega un objeto `Response`, con su `status` y su cuerpo."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "La consola dice `TypeError: menu.platos is not iterable`. ¿Qué línea tiene el error?",
+              "explain": "`res.json()` también devuelve una promesa, porque leer el cuerpo toma tiempo. Sin `await`, `menu` es esa promesa, `menu.platos` es `undefined` y el `for...of` falla. Va `const menu = await res.json();`.",
+              "code": [
+                "async function mostrarMenu() {",
+                "  const res = await fetch('/api/menu');",
+                "  if (!res.ok) throw new Error(`HTTP ${res.status}`);",
+                "  const menu = res.json();",
+                "  for (const plato of menu.platos) {",
+                "    console.log(plato.nombre);",
+                "  }",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Revisar `res.ok` está bien: si el servidor respondiera con un error, lo verías aquí.",
+                "4": "Aquí es donde falla, pero porque `menu` no es lo que parece: el error viene de la línea anterior."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando una página carga el pedido 42.",
+              "explain": "Hay dos esperas: la de `fetch`, que se cumple apenas llegan el código de estado y los encabezados, y la de `res.json()`, que lee el cuerpo. Por eso el código lleva dos `await`.",
+              "lines": [
+                "El código llama a fetch('/api/pedidos/42')",
+                "El navegador envía GET /api/pedidos/42 al servidor",
+                "El servidor busca el pedido y responde 200 con JSON",
+                "La promesa de fetch se cumple con un objeto Response",
+                "res.json() lee el cuerpo y lo convierte en un objeto",
+                "La página muestra el pedido"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "servidor-o-cliente",
+          "title": "¿Dónde se arma la página?",
+          "lesson": "### Tres formas\n\n- **En el cliente (SPA)**: el servidor manda un HTML casi vacío y un paquete de JavaScript, que pide los datos y arma la página en el navegador. Moverse dentro de la app es rápido, pero la primera carga tarda más, y quien no ejecuta JavaScript (como muchas vistas previas de enlaces) ve una página en blanco.\n- **En el servidor (SSR)**: el servidor arma el HTML con los datos en cada visita. El contenido se ve pronto; después llega el JavaScript y **hidrata** la página: le engancha los eventos a ese HTML para que responda.\n- **Sitio estático**: el HTML se genera una vez, al publicar, y se sirve tal cual. Rapidísimo y barato si todos ven lo mismo; cambiar algo exige generarlo de nuevo.\n\n```text\nSPA:       HTML vacío ─► JS ─► datos ─► página\nSSR:       página con datos ─► JS ─► página hidratada\nEstático:  página hecha al publicar ─► se sirve tal cual\n```\n\n### El estado\n\nEl **estado** son los datos que cambian y de los que depende lo que se ve: el carrito, el usuario, un filtro. La idea de React, Vue y compañía es que la pantalla sea una función del estado: cambias el estado y se vuelve a dibujar, en vez de tocar el DOM a mano en diez lugares.\n\n> Decide también *dónde* vive cada dato: en memoria se pierde al recargar; en la URL se puede compartir; en el servidor se ve desde cualquier dispositivo.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Abres el código fuente de una página y solo ves `<div id=\"root\"></div>` y un `<script>`. ¿Cómo se arma?",
+              "explain": "Un HTML casi vacío con un `div` raíz es la marca de una SPA: el contenido no viene del servidor, lo arma el JavaScript al correr. Con SSR o con un sitio estático, el código fuente ya traería los textos de la página.",
+              "options": [
+                "En el cliente: el JavaScript la construye en el navegador",
+                "En el servidor, en cada visita",
+                "Es un sitio estático generado al publicar",
+                "No se puede saber mirando el HTML"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con SSR, el HTML que llega ya trae el contenido: verías los textos en el código fuente.",
+                "2": "Un sitio estático también trae su contenido en el HTML: se generó completo al publicar.",
+                "3": "Sí se puede: si el HTML llega vacío, alguien tiene que llenarlo en el navegador."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El blog de un colegio publica dos noticias por semana, y todos los visitantes ven lo mismo. ¿Qué forma encaja mejor?",
+              "explain": "Si el contenido cambia poco y es igual para todos, no hay nada que calcular en cada visita: se genera el HTML al publicar y se sirve tal cual, rápido y barato. Las otras opciones funcionan, pero hacen trabajo de más.",
+              "options": [
+                "Sitio estático, generado de nuevo al publicar cada noticia",
+                "SSR, armando cada página en cada visita",
+                "Una SPA que pide las noticias a una API",
+                "Una app nativa para iOS y Android"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Funciona, pero arma en cada visita una página que es igual para todos: trabajo repetido.",
+                "2": "Funciona, pero el contenido llega tarde (después del JavaScript), y una vista previa del enlace puede verlo vacío.",
+                "3": "Para leer las noticias del colegio, pedir que instalen una app es una barrera innecesaria."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "Hidratar es darle vida a un HTML que ya se ve: el JavaScript recorre lo que mandó el servidor y le conecta los eventos y el estado, sin volver a dibujarlo desde cero.",
+              "code": "El servidor manda el HTML listo y luego el JavaScript le engancha los eventos para volverlo interactivo. Ese paso se llama ___.",
+              "answers": [
+                "hidratación",
+                "hidratacion",
+                "la hidratación",
+                "la hidratacion",
+                "hydration"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una página con SSR ya se ve completa, pero durante tres segundos el botón «Agregar al carrito» no hace nada. ¿Qué está pasando?",
+              "explain": "El botón llegó en el HTML, así que se ve, pero su listener lo pone el JavaScript al hidratar. Mientras tanto, es un botón sin código detrás. Mandar menos JavaScript, o hidratar primero lo importante, acorta esa espera.",
+              "options": [
+                "El JavaScript todavía no termina de cargar e hidratar la página",
+                "El servidor todavía está generando el HTML del botón",
+                "Falta que cargue el CSS del botón",
+                "Los navegadores bloquean los clics en las páginas con SSR"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si el botón se ve, su HTML ya llegó: lo que falta es lo que lo hace funcionar.",
+                "2": "El CSS cambia cómo se ve el botón, no si responde al clic.",
+                "3": "No hay tal bloqueo: el botón no responde porque nadie le ha puesto un listener todavía."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando abres una página de producto renderizada en el servidor.",
+              "explain": "Con SSR, el contenido se ve antes de que el JavaScript termine; la hidratación es el último paso. Entre «se ve» y «responde» hay un rato que conviene acortar.",
+              "lines": [
+                "El navegador pide /productos/7",
+                "El servidor consulta la base de datos",
+                "El servidor arma el HTML con los datos y lo envía",
+                "El navegador muestra la página, todavía sin interactividad",
+                "Llega el JavaScript e hidrata la página",
+                "El botón «Agregar» ya responde a los clics"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Una tienda decide dónde guardar cada parte de su estado. ¿Qué decisión está mal?",
+              "explain": "Una contraseña no se guarda en el navegador: cualquier script que corra en la página puede leer `localStorage`. Para no pedirla de nuevo, el servidor entrega una sesión que vence y se puede cerrar (lo verás en el próximo nivel).",
+              "code": [
+                "El carrito: en el servidor, para verlo también desde el celular.",
+                "El filtro «categoría: zapatos»: en la URL (?categoria=zapatos), para compartir el enlace.",
+                "Si el menú lateral está abierto: en memoria; da igual perderlo al recargar.",
+                "La contraseña del usuario: en localStorage, para no pedirla otra vez.",
+                "El tema claro u oscuro: en localStorage, para recordarlo en este navegador."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Poner el filtro en la URL es buena idea: al compartir el enlace, la otra persona ve lo mismo.",
+                "4": "Una preferencia visual, sin nada secreto, está bien en `localStorage`."
+              }
+            }
+          ]
+        },
+        {
+          "id": "sesion-y-origen",
+          "title": "La sesión y el mismo origen",
+          "lesson": "### Cookies\n\nHTTP no tiene memoria: cada petición llega sola. Para recordarte, al iniciar sesión el servidor envía una cookie, y el navegador la devuelve en cada petición a ese sitio:\n\n```text\nSet-Cookie: sesion=a8f3k2; HttpOnly; Secure; SameSite=Lax\n```\n\n- `HttpOnly`: ningún script puede leerla, así que un script inyectado (XSS) no se la puede llevar.\n- `Secure`: solo viaja por HTTPS.\n- `SameSite=Lax`: si la petición viene de otro sitio, la cookie solo va cuando es una navegación con `GET`, como seguir un enlace; no en un formulario POST ni en un `fetch`. `Strict` no la envía nunca desde otro sitio, y `None`, siempre.\n\nLas APIs y las apps móviles suelen usar, en cambio, un **token** en el encabezado `Authorization`. El navegador no lo envía solo: lo agrega tu código.\n\n### El mismo origen\n\nUn **origen** es esquema + dominio + puerto: `https://tienda.example:443`. Por la **política del mismo origen**, el JavaScript de una página no puede *leer* las respuestas de otro origen. Sin ella, cualquier página que visitaras podría pedirle a tu banco tus movimientos, con tus cookies, y leerlos.\n\n**CORS** abre esa puerta con permiso: el servidor que responde dice qué orígenes pueden leerlo, con `Access-Control-Allow-Origin`, y el navegador lo hace cumplir.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas direcciones es del mismo origen que `https://tienda.example/carrito`?",
+              "explain": "El origen solo mira el esquema, el dominio y el puerto; la ruta da igual. `https://tienda.example/api/productos` comparte los tres (el puerto 443 va implícito en `https`).",
+              "options": [
+                "https://tienda.example/api/productos",
+                "http://tienda.example/carrito",
+                "https://api.tienda.example/productos",
+                "https://tienda.example:8443/carrito"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cambia el esquema: `http` no es `https`, y además su puerto implícito es el 80, no el 443.",
+                "2": "Para el origen, un subdominio es otro dominio: `api.tienda.example` no es `tienda.example`.",
+                "3": "Cambia el puerto: 8443 no es el 443 que `https` usa por defecto."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que ningún script de la página pueda leer la cookie.",
+              "explain": "Con `HttpOnly`, la cookie no aparece en `document.cookie`: el navegador la envía en las peticiones, pero el JavaScript no la ve. Si alguien logra inyectar un script, no puede llevarse la sesión.",
+              "code": "Set-Cookie: sesion=a8f3k2; ___; Secure; SameSite=Lax",
+              "answers": [
+                "HttpOnly"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una API, ¿qué códigos corresponden a estos casos? **a**: alguien sin sesión pide `/api/mis-pedidos`. **b**: un empleado con sesión intenta borrar un producto, y eso solo pueden hacerlo los administradores.",
+              "explain": "`401` significa «no sé quién eres»: falta la sesión o no es válida. `403` significa «sé quién eres, y no puedes»: volver a iniciar sesión no lo arregla.",
+              "options": [
+                "a: 401, b: 403",
+                "a: 403, b: 401",
+                "a: 404, b: 401",
+                "a: 400, b: 500"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es al revés: sin sesión, el servidor no sabe quién eres (401); con sesión pero sin permiso, te conoce y te lo niega (403).",
+                "2": "Los recursos existen: el problema en **a** es que no sabe quién eres, y en **b**, que no tienes permiso.",
+                "3": "Nadie mandó datos mal formados ni falló el servidor: son problemas de identidad y de permiso."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu frontend en `https://app.example` hace `fetch` a `https://api.example`, y la consola dice que CORS bloqueó la respuesta. ¿Dónde está el arreglo?",
+              "explain": "CORS lo decide el servidor que responde: es él quien dice qué orígenes pueden leer sus respuestas. El navegador solo hace cumplir lo que el servidor declaró, así que desde el frontend no se puede saltar.",
+              "options": [
+                "En el servidor de api.example: tiene que responder con Access-Control-Allow-Origin: https://app.example",
+                "En el frontend: agregar mode: 'no-cors' al fetch",
+                "En el navegador del usuario: desactivar la seguridad",
+                "En ningún lado: es un error de red que se arregla solo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`mode: 'no-cors'` no se salta la política: la petición sale, pero la respuesta llega *opaca* y tu código no puede leer nada.",
+                "2": "Desactivar la seguridad lo arreglaría solo para ti, y dejaría a tu navegador expuesto. Tus usuarios seguirían viendo el error.",
+                "3": "No es un problema de red: la respuesta llegó, pero el navegador no deja leerla sin el permiso del servidor."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena un inicio de sesión con cookie.",
+              "explain": "La cookie es solo un identificador: la sesión de verdad vive en el servidor, que puede cerrarla cuando quiera. Tu código no tiene que hacer nada para enviarla: el navegador la adjunta solo.",
+              "lines": [
+                "Envías tu correo y tu contraseña con POST /login",
+                "El servidor los verifica y crea una sesión",
+                "Responde con Set-Cookie: sesion=a8f3k2; HttpOnly; Secure",
+                "El navegador guarda la cookie",
+                "En cada petición siguiente a ese sitio, el navegador envía Cookie: sesion=a8f3k2",
+                "El servidor busca esa sesión y sabe quién eres"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este servidor (Node con Express) crea la cookie de sesión. Con esta configuración, un script inyectado en la página podría leerla. ¿Qué línea lo permite?",
+              "explain": "Con `httpOnly: false`, la cookie aparece en `document.cookie`, y cualquier script de la página puede leerla y mandarla a otro lado. Una cookie de sesión casi nunca necesita que JavaScript la lea: va `httpOnly: true`.",
+              "code": [
+                "res.cookie('sesion', idSesion, {",
+                "  httpOnly: false,",
+                "  secure: true,",
+                "  sameSite: 'lax',",
+                "  maxAge: 8 * 60 * 60 * 1000, // 8 horas",
+                "});"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "3": "`sameSite: 'lax'` protege de las peticiones que disparan otros sitios: está bien.",
+                "4": "En Express, `maxAge` va en milisegundos: 8 × 60 × 60 × 1000 son 8 horas."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-aplicaciones",
+          "title": "Jefe: Aplicaciones",
+          "lesson": "### Repaso\n\n- REST: recursos con URL y métodos (`GET` lee, `POST` crea, `PATCH` cambia, `DELETE` borra). Códigos: 2xx bien, 4xx error del cliente, 5xx error del servidor.\n- `fetch` no rechaza con un `404`: revisa `res.ok`, y espera también a `res.json()`.\n- SPA, SSR o estático: dónde y cuándo se arma el HTML. Con SSR, la página se ve antes de **hidratarse**.\n- Cookies con `HttpOnly`, `Secure` y `SameSite`. La política del mismo origen protege tus respuestas, y CORS la abre con permiso del servidor.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "En una app de delivery, ¿qué petición marca el pedido 81 como entregado, sin tocar sus otros datos?",
+              "explain": "`PATCH` cambia solo los campos que mandas, en un recurso que ya existe. `PUT` también serviría, pero reemplaza el pedido entero: tendrías que mandar todos sus datos.",
+              "options": [
+                "PATCH /pedidos/81 con {\"estado\": \"entregado\"}",
+                "GET /pedidos/81?estado=entregado",
+                "POST /pedidos con {\"estado\": \"entregado\"}",
+                "DELETE /pedidos/81"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`GET` solo lee: un cambio hecho con `GET` puede repetirse sin querer, por ejemplo cuando un navegador o un buscador lo pide por adelantado.",
+                "2": "`POST /pedidos` crearía un pedido nuevo; no cambiaría el 81.",
+                "3": "Entregar un pedido no es borrarlo: el historial lo necesita."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Cuando el servidor falla con un `500`, el usuario ve un confuso `SyntaxError` sobre un `<` inesperado, en vez de `HTTP 500`. ¿Qué línea está mal?",
+              "explain": "Cuando hay respuesta, `res` es siempre un objeto `Response`, también con un `500`, así que `!res` nunca es verdadero. El código sigue, y `res.json()` intenta leer como JSON la página de error en HTML y tropieza con su `<`. Lo que hay que revisar es `res.ok`: con `if (!res.ok)` se lanza un error que diga `res.status`, y el usuario ve el 500.",
+              "code": [
+                "async function cargarPerfil() {",
+                "  const res = await fetch('/api/perfil');",
+                "  if (!res) throw new Error('Sin respuesta');",
+                "  const perfil = await res.json();",
+                "  return perfil;",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "`await res.json()` está bien escrito: el problema es que se llega aquí con una respuesta de error."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una tienda con SSR guarda el carrito del visitante en `localStorage`. Al cargar cualquier página, el contador del carrito muestra 0, y medio segundo después cambia a 3. ¿Por qué?",
+              "explain": "`localStorage` vive en el navegador, y el servidor arma el HTML sin verlo. Solo al hidratar, el JavaScript lee el carrito y corrige el número. Si el carrito viviera en el servidor, asociado a la sesión, el HTML llegaría con el 3.",
+              "options": [
+                "El servidor no puede leer el localStorage del navegador: arma el HTML con 0 y el cliente lo corrige al hidratar",
+                "El servidor suma mal los productos del carrito",
+                "localStorage tarda medio segundo en responder",
+                "El CSS del contador carga después que el HTML"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El servidor no suma mal: simplemente no tiene el dato, porque está guardado en el navegador.",
+                "2": "`localStorage` responde al instante; la demora es lo que tarda en llegar y correr el JavaScript.",
+                "3": "El CSS cambia cómo se ve el número, no cuál es."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué encabezado de respuesta dice qué otros orígenes pueden leer esa respuesta?",
+              "explain": "`Access-Control-Allow-Origin: https://app.example` permite que ese origen lea la respuesta. Lo pone el servidor que responde, y el navegador lo revisa antes de entregarle la respuesta a tu código.",
+              "answers": [
+                "Access-Control-Allow-Origin"
+              ],
+              "placeholder": "Nombre del encabezado"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando una SPA en `https://app.example` carga tu perfil desde `https://api.example`.",
+              "explain": "El navegador revisa el permiso al recibir la respuesta: si `Access-Control-Allow-Origin` no nombrara a `https://app.example`, tu código recibiría un error en vez de los datos, aunque el servidor sí los hubiera enviado.",
+              "lines": [
+                "El JavaScript llama a fetch('https://api.example/perfil')",
+                "El navegador envía la petición con el encabezado Origin de la app",
+                "El servidor responde con los datos y un Access-Control-Allow-Origin que nombra a la app",
+                "El navegador comprueba que ese origen esté permitido",
+                "res.json() convierte el cuerpo en un objeto",
+                "La SPA actualiza su estado y vuelve a dibujar el perfil"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Visitas una página maliciosa que envía en secreto un formulario POST a `https://banco.example/transferir`. Tu cookie de sesión del banco tiene `SameSite=Lax`. ¿Qué pasa?",
+              "explain": "Con `SameSite=Lax`, una petición que viene de otro sitio solo lleva la cookie si es una navegación con `GET`, como seguir un enlace. Este POST no lo es, así que llega sin cookie, como de alguien sin sesión. La política del mismo origen no lo habría evitado: impide *leer* respuestas, no enviar formularios.",
+              "options": [
+                "El navegador no adjunta la cookie a ese POST, y el banco no te reconoce",
+                "La política del mismo origen impide que el formulario se envíe",
+                "La cookie se envía, porque es del banco y la petición va al banco",
+                "HttpOnly impide que la cookie se envíe"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La política del mismo origen no impide enviar un formulario a otro sitio: impide leer la respuesta. Y este ataque no necesita leer nada.",
+                "2": "Eso pasaría con `SameSite=None`: la cookie viajaría con cualquier petición al banco, viniera de donde viniera.",
+                "3": "`HttpOnly` esconde la cookie del JavaScript, pero el navegador la sigue enviando en las peticiones."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este es el diseño de respuestas de una API de productos. ¿Qué línea usa un código equivocado?",
+              "explain": "Un dato que falta es culpa del cliente, no del servidor: corresponde un `400 Bad Request` (algunas APIs usan `422`), con un mensaje que diga qué campo falta. Un `500` dice «algo se rompió aquí» y hace buscar un error en el servidor.",
+              "code": [
+                "GET /productos → 200 y la lista",
+                "GET /productos/99, que no existe → 404",
+                "POST /productos con datos válidos → 201 y el producto creado",
+                "POST /productos sin el campo nombre → 500",
+                "DELETE /productos/7 → 204, sin cuerpo",
+                "DELETE /productos/7 sin sesión → 401"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "4": "`204 No Content` es lo normal al borrar: salió bien y no hay nada que devolver.",
+                "5": "Sin sesión, el servidor no sabe quién eres: `401` es correcto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un atacante logra inyectar un script en tu página (XSS). La cookie de sesión tiene `HttpOnly`. ¿Qué le impide eso al script?",
+              "explain": "`HttpOnly` esconde la cookie de `document.cookie`, así que el script no puede robarla. Pero sigue corriendo en tu página, y sus peticiones a tu API llevan la cookie igual. Por eso lo primero es evitar el XSS: `HttpOnly` limita el daño, no lo elimina.",
+              "options": [
+                "Leer el valor de la cookie y llevárselo",
+                "Hacer peticiones a tu API desde la página, con la sesión del usuario",
+                "Ver la página por HTTP, sin cifrar",
+                "Usar la cookie desde otro sitio en un POST"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso no lo evita: el script corre en tu página, y el navegador adjunta la cookie a sus peticiones aunque el script no pueda leerla.",
+                "2": "Que la cookie viaje solo por HTTPS es lo que asegura `Secure`.",
+                "3": "Eso lo controla `SameSite`, no `HttpOnly`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este código? Escribe el texto exacto.",
+              "explain": "`JSON.stringify` deja fuera las propiedades que valen `undefined`, porque JSON no tiene ese valor. Si quieres que la nota viaje vacía, usa `null`: `{\"id\":81,\"nota\":null,\"total\":4500}`.",
+              "hint": "En JSON no existe `undefined`.",
+              "code": "const pedido = { id: 81, nota: undefined, total: 4500 };\nconsole.log(JSON.stringify(pedido));\n// imprime: ___",
+              "answers": [
+                "{\"id\":81,\"total\":4500}"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mas-alla",
+      "title": "Más allá del escritorio",
+      "description": "Apps para el celular, páginas que funcionan sin conexión y todo lo que hace falta para publicar en internet.",
+      "levels": [
+        {
+          "id": "apps-moviles",
+          "title": "Aplicaciones móviles",
+          "lesson": "### Tres caminos\n\n- **Nativa**: una app por sistema, con sus propias herramientas: Swift para iOS, Kotlin para Android. Todo el acceso al teléfono y el mejor rendimiento, a cambio de mantener dos códigos.\n- **Multiplataforma**: un solo código para los dos sistemas. React Native (JavaScript, usa los componentes nativos de cada uno) o Flutter (Dart, dibuja sus propios componentes).\n- **Web**: corre en el navegador, sin tienda ni instalación obligatoria. Llega a cualquiera con un enlace, pero algunas funciones del teléfono le quedan lejos o dependen del navegador.\n\n### El ciclo de vida\n\nEn el celular, tu app no manda. Si el usuario cambia de app, la tuya pasa a **segundo plano**, y el sistema puede suspenderla o cerrarla para liberar memoria, sin avisarle. Por eso el estado se guarda al pasar a segundo plano, no al cerrar. En la web, la señal es `visibilitychange`:\n\n```js\ndocument.addEventListener('visibilitychange', () => {\n  if (document.visibilityState === 'hidden') {\n    localStorage.setItem('borrador', mensaje.value);\n  }\n});\n```\n\n### Permisos\n\nCámara, ubicación, notificaciones: decide el usuario, y puede decir que no. Pide cada permiso **cuando se necesita**, explica para qué, y ten un plan por si te lo niegan.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué tienen en común React Native y Flutter?",
+              "explain": "Son frameworks multiplataforma: un código, dos apps. Se diferencian en el cómo: React Native usa JavaScript y los componentes nativos de cada sistema; Flutter usa Dart y dibuja sus propios componentes.",
+              "options": [
+                "Con un mismo código se hace la app para iOS y para Android",
+                "Los dos se programan en JavaScript",
+                "Los dos corren dentro del navegador del teléfono",
+                "Los dos sirven solo para Android"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "React Native usa JavaScript (o TypeScript), pero Flutter usa Dart.",
+                "2": "Los dos generan apps que se instalan y corren fuera del navegador, como cualquier otra app.",
+                "3": "Justamente sirven para las dos plataformas a la vez."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app de mensajería quiere usar un sensor nuevo del iPhone el mismo día en que Apple lo lanza, y tiene un equipo para iOS y otro para Android. ¿Qué camino le da el acceso más directo?",
+              "explain": "Una función nueva del sistema llega primero a sus herramientas oficiales: Swift y los SDK de Apple, Kotlin y los de Google. Los frameworks multiplataforma la alcanzan cuando alguien escribe el puente nativo, y la web, si el navegador decide ofrecerla.",
+              "options": [
+                "Apps nativas: Swift en iOS y Kotlin en Android",
+                "React Native, sin escribir nada de código nativo",
+                "Una app web",
+                "Una PWA instalada desde el navegador"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "React Native llega a lo nuevo a través de módulos nativos: hasta que alguien escriba el de ese sensor, hay que escribir código nativo igual.",
+                "2": "La web solo usa lo que el navegador expone, y un sensor recién lanzado rara vez está entre eso.",
+                "3": "Una PWA sigue siendo web: tiene el mismo límite que el navegador."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En iOS y Android, ¿qué le puede pasar a una app que está en segundo plano?",
+              "explain": "Los sistemas móviles priorizan la app que se ve y la batería. Una app en segundo plano queda suspendida (o con un tiempo muy acotado) y puede cerrarse cuando hace falta memoria. Por eso el estado se guarda al pasar a segundo plano.",
+              "options": [
+                "El sistema puede suspenderla o cerrarla sin avisarle, para liberar memoria",
+                "Sigue corriendo igual que en primer plano mientras haya batería",
+                "Se cierra siempre en cuanto deja de verse",
+                "Solo se cierra si el usuario la saca de la lista de apps abiertas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ni iOS ni Android dejan correr libremente a una app oculta: la suspenden o le permiten tareas muy acotadas.",
+                "2": "No siempre: muchas veces queda suspendida en memoria y vuelve al instante. Lo que no puedes saber es si seguirá ahí.",
+                "3": "El usuario puede cerrarla así, pero el sistema también puede hacerlo por su cuenta."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que le pasa a una app de mensajería durante una interrupción.",
+              "explain": "El sistema puede cerrar una app en segundo plano sin avisarle, así que el último momento seguro para guardar es al pasar a segundo plano. Bien hecho, para el usuario la app parece no haberse ido nunca.",
+              "lines": [
+                "Estás escribiendo un mensaje en la app",
+                "Entra una llamada y la app pasa a segundo plano",
+                "La app guarda el borrador del mensaje",
+                "El sistema necesita memoria y cierra la app",
+                "Vuelves a la app y esta arranca de nuevo",
+                "La app recupera el borrador guardado"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el evento que avisa cuando la página pasa a segundo plano (o vuelve de él).",
+              "explain": "`visibilitychange` se dispara al cambiar de pestaña o de app, o al bloquear el teléfono. Es más fiable que `unload` o `beforeunload`, que en el celular muchas veces no alcanzan a dispararse cuando el sistema cierra la página.",
+              "code": "document.addEventListener('___', () => {\n  if (document.visibilityState === 'hidden') guardarBorrador();\n});",
+              "answers": [
+                "visibilitychange"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué paso de este flujo de permisos de una app de boletos es una mala práctica?",
+              "explain": "Pedirlo todo al abrir, sin contexto, hace que mucha gente diga que no, y en iOS y Android no siempre se puede volver a preguntar: el usuario tiene que ir a Ajustes. Cada permiso se pide en el momento en que se usa, cuando se entiende para qué es.",
+              "code": [
+                "1. Al abrirla por primera vez, pide cámara, ubicación y contactos, todo junto.",
+                "2. Al tocar «Escanear boleto», explica para qué se usa la cámara.",
+                "3. Pide el permiso de cámara en ese momento.",
+                "4. Si se lo niegan, ofrece escribir a mano el código del boleto.",
+                "5. Si más tarde lo necesita, indica cómo activarlo en Ajustes."
+              ],
+              "answer": 0,
+              "lineFeedback": {
+                "3": "Tener un camino sin cámara es justo lo que hay que hacer: el usuario tiene derecho a decir que no."
+              }
+            }
+          ]
+        },
+        {
+          "id": "offline-y-pwa",
+          "title": "Sin conexión: PWA",
+          "lesson": "### Qué hace falta\n\nUna **PWA** (aplicación web progresiva) es una web que se instala y funciona sin conexión. Necesita:\n\n- **HTTPS**: los service workers solo funcionan en contextos seguros (y en `localhost`, para desarrollar).\n- Un **manifest**: un JSON con el nombre, los íconos, la `start_url` y `\"display\": \"standalone\"`, para abrirse en su propia ventana, sin la barra del navegador.\n- Un **service worker**: un script que corre aparte de la página, se pone entre ella y la red, y puede responder desde una caché.\n\n```js\n// sw.js: primero la caché y, si no está, la red\nself.addEventListener('fetch', (event) => {\n  event.respondWith(\n    caches.match(event.request).then((guardada) => guardada || fetch(event.request))\n  );\n});\n```\n\nLa página lo registra con `navigator.serviceWorker.register('/sw.js')`. En su evento `install` se suelen guardar los archivos base, y en `activate`, borrar las cachés de versiones viejas.\n\n### Estrategias\n\n- **Primero la caché**: para archivos que no cambian, como los íconos o `app.3f9a1c.js`.\n- **Primero la red**: para lo que tiene que estar al día; la caché es el respaldo sin conexión.\n- **Stale-while-revalidate**: responde al instante con lo guardado y lo actualiza en segundo plano para la próxima vez.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace un service worker?",
+              "explain": "Es un script del navegador, no del servidor: corre aparte de la página, recibe un evento `fetch` por cada petición y decide qué responder. Por eso una PWA puede abrir sin conexión.",
+              "options": [
+                "Se pone entre la página y la red: intercepta sus peticiones y puede responder desde una caché",
+                "Es el servidor que aloja la PWA",
+                "Es el archivo que define el nombre y el ícono de la app",
+                "Hace que el JavaScript de la página corra más rápido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Corre en el navegador del usuario, no en el servidor. Ahí está la gracia: funciona aunque no haya red.",
+                "2": "Eso es el manifest. El service worker se ocupa de las peticiones, no de cómo se ve la app instalada.",
+                "3": "No acelera el código de la página. Lo que puede acelerar es la carga, respondiendo desde la caché."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Los precios de una tienda cambian cada hora. Quieres mostrarlos al día, pero que algo se vea sin conexión. ¿Qué estrategia usas?",
+              "explain": "Con conexión, el precio viene del servidor y se guarda; sin conexión, se muestra el último guardado, idealmente avisando que puede estar desactualizado. Así, si hay red, nunca ves un precio viejo.",
+              "options": [
+                "Primero la red y, si falla, la caché",
+                "Primero la caché y, si no está, la red",
+                "Responder con lo guardado y actualizarlo en segundo plano",
+                "Solo la red, sin caché"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Mostraría siempre el precio guardado, aunque haya cambiado: la red solo se usaría la primera vez.",
+                "2": "Eso es stale-while-revalidate: muestra primero el precio guardado, que puede tener horas, y el nuevo no se ve hasta la visita siguiente.",
+                "3": "Sin caché, sin conexión no se ve nada."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué archivo de una PWA define su nombre, sus íconos y cómo se abre al instalarla?",
+              "explain": "El manifest es un JSON que se enlaza desde el HTML con `<link rel=\"manifest\" href=\"/manifest.webmanifest\">`. Con `\"display\": \"standalone\"`, la app instalada se abre en su propia ventana.",
+              "answers": [
+                "manifest",
+                "el manifest",
+                "manifest.json",
+                "manifest.webmanifest",
+                "web app manifest",
+                "manifiesto",
+                "el manifiesto"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la vida de un service worker, desde que la página lo registra.",
+              "explain": "Instalar es prepararse (llenar la caché) y activar es tomar el mando (limpiar lo viejo). Una versión nueva se instala junto a la anterior y espera su turno: se activa cuando ya no queda ninguna pestaña usando la vieja.",
+              "lines": [
+                "La página llama a navigator.serviceWorker.register('/sw.js')",
+                "El navegador descarga sw.js y dispara install",
+                "En install, guarda en caché los archivos base",
+                "Se dispara activate, que borra las cachés de versiones viejas",
+                "El service worker controla la página e intercepta sus peticiones"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este service worker debería responder desde la caché y, si no encuentra el archivo, ir a la red. Pero sin conexión no carga nada, ni siquiera lo guardado. ¿Qué línea tiene el error?",
+              "explain": "Con `&&`, si hay una copia guardada se devuelve `fetch(...)`, que sin conexión falla; y si no la hay, se devuelve `undefined`, que no es una respuesta. Con `||` se usa la copia cuando existe y la red solo cuando falta.",
+              "code": [
+                "const CACHE = 'tienda-v2';",
+                "self.addEventListener('install', (event) => {",
+                "  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/app.css', '/app.js'])));",
+                "});",
+                "self.addEventListener('fetch', (event) => {",
+                "  event.respondWith(",
+                "    caches.match(event.request).then((guardada) => guardada && fetch(event.request))",
+                "  );",
+                "});"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "2": "Guardar los archivos base en `install` está bien, y `waitUntil` hace que la instalación espere a que terminen de guardarse."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu PWA funciona en `http://localhost`, pero al publicarla en `http://tienda.example` el service worker no se registra. ¿Por qué?",
+              "explain": "Un service worker intercepta todo el tráfico de la página: si alguien pudiera colarlo por una conexión sin cifrar, controlaría el sitio. Por eso solo se registra en contextos seguros: HTTPS, y `localhost` para que puedas probar.",
+              "options": [
+                "Los service workers exigen HTTPS; localhost es la excepción para desarrollar",
+                "El dominio tiene que estar aprobado en una tienda de apps",
+                "Al manifest le falta un ícono",
+                "Los service workers solo funcionan en celulares"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una PWA no pasa por ninguna tienda: se publica como cualquier sitio.",
+                "2": "El manifest influye en la instalación, pero no impide que el service worker se registre.",
+                "3": "Funcionan igual en el escritorio y en el celular, siempre que la página esté en HTTPS."
+              }
+            }
+          ]
+        },
+        {
+          "id": "publicar",
+          "title": "Publicar en internet",
+          "lesson": "### Del nombre a la IP\n\nUn **dominio** (`mitienda.example`) se alquila a un registrador por un año o más. El **DNS** traduce ese nombre a la dirección del servidor, con registros como estos:\n\n```text\nmitienda.example.      A      203.0.113.10                IPv4\nmitienda.example.      AAAA   2001:db8::10                IPv6\nwww.mitienda.example.  CNAME  mitienda.example.           alias de otro nombre\nmitienda.example.      MX     10 correo.mitienda.example. correo\n```\n\nCada respuesta trae un **TTL**: los segundos que se puede guardar. Si cambias un registro, habrá quien siga viendo el valor viejo hasta que venza.\n\n### HTTPS\n\nUn **certificado** TLS, firmado por una autoridad, prueba que el servidor está autorizado para ese dominio, y con él la conexión va cifrada. Hoy muchos hostings lo obtienen y lo renuevan solos, gratis, y redirigen `http://` a `https://`.\n\n### Dónde vive tu sitio\n\n- **Hosting estático**: solo entrega archivos (HTML, CSS, JS, imágenes). Barato, rápido y casi sin mantenimiento.\n- **Servidor**: ejecuta tu código en cada petición: inicio de sesión, base de datos, SSR. Más poder, y más que cuidar.\n\nUna **CDN** guarda copias de tus archivos en servidores repartidos por el mundo, cerca de cada usuario: menos distancia, menos espera.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Qué tipo de registro DNS apunta un nombre a una dirección IPv4?",
+              "explain": "`A` apunta a una IPv4 (`203.0.113.10`) y `AAAA`, a una IPv6. `CNAME` no apunta a una dirección, sino a otro nombre, que a su vez se resuelve.",
+              "answers": [
+                "A",
+                "registro A",
+                "un registro A",
+                "el registro A"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Cambiaste la IP de tu dominio, y algunos usuarios siguen llegando al servidor viejo durante una hora. ¿Qué valor del registro decide cuánto tiempo se guarda la respuesta anterior? Escribe la sigla.",
+              "explain": "El TTL (*time to live*) dice cuántos segundos pueden guardar la respuesta los resolvedores de DNS y los dispositivos. Antes de una mudanza conviene bajarlo con tiempo (por ejemplo, a 300) para que el cambio se note rápido.",
+              "answers": [
+                "TTL",
+                "time to live"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un sitio muestra el candado de HTTPS en la barra. ¿Qué garantiza eso?",
+              "explain": "El candado habla de la conexión: nadie en el camino puede leerla ni cambiarla, y el certificado corresponde al dominio de la barra. No dice nada de las intenciones de quien está detrás: un sitio de phishing también puede tener HTTPS, y gratis.",
+              "options": [
+                "Que la conexión va cifrada con el servidor autorizado para ese dominio",
+                "Que el sitio es confiable y no es una estafa",
+                "Que el sitio no tiene virus",
+                "Que tus datos se guardan cifrados en el servidor"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un sitio falso también puede tener su certificado: prueba que controla *ese* dominio, no que sea honesto. Fíjate en el dominio, no solo en el candado.",
+                "2": "El certificado no revisa el contenido del sitio: solo protege el camino entre tú y el servidor.",
+                "3": "HTTPS protege los datos mientras viajan. Cómo se guardan después depende del servidor."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Escribes `https://mitienda.example` en la barra y presionas Enter. Ordena lo que pasa.",
+              "explain": "Sin la IP no hay a quién conectarse, y sin la conexión cifrada no se envía nada: el `GET` ya viaja protegido. Por eso la primera visita a un dominio tarda más que las siguientes, cuando la respuesta del DNS y la conexión ya están listas.",
+              "lines": [
+                "El navegador pregunta al DNS la IP de mitienda.example",
+                "Se conecta a esa IP en el puerto 443",
+                "Negocia TLS y comprueba el certificado",
+                "Envía GET / por la conexión cifrada",
+                "Recibe el HTML y empieza a armar el DOM"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos sitios puede publicarse en un hosting estático, sin un servidor que ejecute tu código?",
+              "explain": "Un hosting estático solo entrega archivos tal como están. El JavaScript corre en el navegador del visitante, así que no hay problema con él; lo que no se puede es ejecutar código tuyo en el servidor, y eso es lo que necesitan los pagos, las sesiones y las APIs.",
+              "options": [
+                "El portafolio de una diseñadora: páginas HTML, CSS, imágenes y un poco de JavaScript",
+                "Una tienda que procesa pagos y guarda los pedidos en su base de datos",
+                "Un foro donde cada persona inicia sesión y publica",
+                "Una API de reservas para un restaurante"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Procesar pagos y guardar pedidos exige código que corra en un servidor (tuyo o de un servicio).",
+                "2": "Iniciar sesión y guardar publicaciones exige un servidor que verifique y guarde.",
+                "3": "Una API es justamente código que responde desde un servidor."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu servidor está en Virginia, Estados Unidos, y tus usuarios en Santiago y Bogotá. ¿Qué gana tu sitio estático con una CDN?",
+              "explain": "Un viaje de ida y vuelta entre Santiago y Virginia puede tomar más de 100 ms, y una página hace muchos. La CDN responde desde un servidor cercano y, de paso, absorbe el tráfico para que tu servidor no lo reciba todo.",
+              "options": [
+                "Copias de los archivos en servidores cerca de los usuarios: cada petición viaja menos",
+                "Archivos más livianos, porque la CDN los reescribe",
+                "Ya no necesita HTTPS",
+                "Las consultas a tu base de datos se vuelven más rápidas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Algunas CDN comprimen, pero lo esencial es la distancia: responden desde cerca.",
+                "2": "Las CDN sirven por HTTPS como cualquier sitio; de hecho, suelen encargarse del certificado.",
+                "3": "Una CDN guarda archivos; las consultas a tu base de datos siguen yendo a tu servidor."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué registro de esta zona DNS está mal escrito?",
+              "explain": "Un registro `A` lleva una dirección IPv4, no un nombre. Para que `api` apunte a otro nombre se usa un `CNAME`: `api.mitienda.example. CNAME servidor-api.example.`",
+              "code": [
+                "mitienda.example.      A      203.0.113.10",
+                "mitienda.example.      AAAA   2001:db8::10",
+                "www.mitienda.example.  CNAME  mitienda.example.",
+                "mitienda.example.      MX     10 correo.mitienda.example.",
+                "api.mitienda.example.  A      servidor-api.example."
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Un `CNAME` de `www` hacia el dominio principal es lo habitual.",
+                "3": "El 10 es la prioridad del servidor de correo: está bien."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-mas-alla",
+          "title": "Jefe: Más allá del escritorio",
+          "lesson": "### Repaso\n\n- Nativa, multiplataforma o web: cuánto acceso al teléfono, cuántos códigos y cómo llega a la gente. En el celular, el sistema puede cerrar tu app en segundo plano: guarda al pasar a `hidden`.\n- Una PWA necesita HTTPS, un manifest y un service worker. Estrategias: primero la caché, primero la red, stale-while-revalidate.\n- Publicar: un dominio, el DNS (con su TTL), un certificado para HTTPS y un lugar donde vivir, hosting estático o servidor, con una CDN delante si tus usuarios están lejos.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un equipo de tres personas que sabe React quiere publicar una app en las tiendas de iOS y Android, con lo que ya sabe. ¿Qué camino encaja?",
+              "explain": "React Native aprovecha lo que el equipo ya sabe (JavaScript y la forma de pensar de React) y produce apps que se publican en las dos tiendas. Dos apps nativas también llegarían, pero con dos códigos y dos lenguajes nuevos para tres personas.",
+              "options": [
+                "Multiplataforma con React Native: un código en JavaScript para las dos",
+                "Dos apps nativas, una en Swift y otra en Kotlin",
+                "Flutter, porque se programa en JavaScript",
+                "Un sitio estático"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Llegarían a las tiendas, pero con dos códigos y dos lenguajes nuevos: mucho para tres personas.",
+                "2": "Flutter es multiplataforma, pero se programa en Dart, no en JavaScript.",
+                "3": "Un sitio estático no se publica en las tiendas como una app."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Una app bancaria decide cómo responder cada cosa cuando no hay conexión. ¿Qué decisión es un error?",
+              "explain": "El resultado de un pago tiene que venir del servidor: uno guardado podría ser de otro pago o estar desactualizado, y el usuario creería que pagó cuando no. Lo rápido no sirve si es falso; sin conexión, lo honesto es decir que no se puede confirmar.",
+              "code": [
+                "app.3f9a1c.js, que cambia de nombre en cada versión: primero la caché.",
+                "Saldo de la cuenta: primero la red; sin conexión, el último guardado, con su fecha.",
+                "Foto de perfil: desde la caché, actualizándola en segundo plano.",
+                "Resultado de un pago recién hecho: solo desde la caché, para que responda rápido.",
+                "Página «Sin conexión»: guardada en la caché durante install."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Para una foto de perfil, stale-while-revalidate es ideal: si está un poco vieja, no pasa nada.",
+                "4": "Guardar la página «Sin conexión» al instalar asegura que siempre haya algo que mostrar."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Moviste tu sitio a una CDN y cambiaste el registro DNS. Tu colega ya ve el sitio nuevo, pero tú sigues viendo el viejo. ¿Qué es lo más probable?",
+              "explain": "Cada resolvedor guarda la respuesta el tiempo que dice el TTL. Tu colega preguntó cuando su copia ya había vencido (o nunca la tuvo); la tuya todavía vale. Basta con esperar, o bajar el TTL antes de la próxima mudanza.",
+              "options": [
+                "Tu dispositivo o el resolvedor de tu proveedor de internet guardó la respuesta anterior, y su TTL aún no vence",
+                "La CDN tarda un día en copiar los archivos",
+                "Tu navegador no es compatible con las CDN",
+                "El certificado del sitio viejo bloquea el cambio"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si la CDN no tuviera los archivos, tu colega tampoco vería el sitio nuevo.",
+                "2": "Para el navegador, una CDN es un servidor más: no hay nada que soportar.",
+                "3": "El certificado no decide a qué IP vas: eso lo decide el DNS."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama la estrategia que responde al instante con lo guardado y lo actualiza en segundo plano para la próxima vez?",
+              "explain": "*Stale-while-revalidate*: «lo viejo mientras se revalida». Es rápida como la caché y se pone al día sola, a cambio de mostrar a veces algo con una visita de atraso.",
+              "answers": [
+                "stale-while-revalidate",
+                "stale while revalidate"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para publicar tu sitio en un hosting estático, con tu propio dominio y HTTPS.",
+              "explain": "Cada paso depende del anterior: sin dominio no hay registros, y la autoridad que firma el certificado suele comprobar que el dominio ya apunta al hosting que lo pide. Y sin certificado, redirigir a HTTPS dejaría a todos frente a un error.",
+              "lines": [
+                "Registras el dominio mitienda.example",
+                "Creas en el DNS el registro que apunta el dominio al hosting",
+                "El DNS empieza a responder con la dirección del hosting",
+                "El hosting obtiene el certificado TLS para el dominio",
+                "Activas la redirección de HTTP a HTTPS"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app web de notas pierde lo escrito cuando el usuario cambia de app en el celular y vuelve horas después. ¿Qué la arregla?",
+              "explain": "Unas horas en segundo plano bastan para que el sistema cierre la pestaña o la app. `visibilitychange` llega cuando la página deja de verse, que es el último momento seguro; `unload`, en el celular, muchas veces no llega.",
+              "options": [
+                "Guardar el borrador cuando visibilitychange avisa que la página pasó a hidden",
+                "Guardar el borrador en el evento unload, al cerrar la página",
+                "Pedir permiso para seguir corriendo en segundo plano",
+                "Ponerle SameSite=Strict a la cookie de sesión"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cuando el sistema cierra una página en segundo plano, `unload` muchas veces no alcanza a dispararse: el borrador se pierde igual.",
+                "2": "Una página web no puede pedir permiso para seguir corriendo libremente en segundo plano.",
+                "3": "`SameSite` decide cuándo viaja una cookie; no tiene nada que ver con guardar lo escrito."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Al agregar esta PWA a la pantalla de inicio, se abre como una pestaña más del navegador, y querías que pareciera una app. ¿Qué línea hay que cambiar?",
+              "explain": "`\"display\": \"browser\"` abre la app como una pestaña normal. Con `\"standalone\"` se abre en su propia ventana, sin la barra de direcciones, como una app instalada.",
+              "code": [
+                "{",
+                "  \"name\": \"Mi Tienda\",",
+                "  \"short_name\": \"Tienda\",",
+                "  \"start_url\": \"/\",",
+                "  \"display\": \"browser\",",
+                "  \"icons\": [{ \"src\": \"/icono-512.png\", \"sizes\": \"512x512\", \"type\": \"image/png\" }]",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "3": "`start_url` es la página con que abre la app instalada: `/` está bien."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La CDN guarda copias de `app.css` por un día. Subes una versión nueva con el mismo nombre. ¿Qué pasa?",
+              "explain": "Mientras su copia siga vigente, la CDN la entrega sin preguntarle a tu servidor: es justo lo que la hace rápida. Por eso conviene una huella en el nombre (`app.3f9a1c.css`): un archivo nuevo es un nombre nuevo, y no hay nada que purgar.",
+              "options": [
+                "Muchos usuarios siguen recibiendo la copia vieja hasta que la CDN la renueve o la purgues",
+                "Todos ven la nueva al instante, porque la CDN siempre consulta a tu servidor",
+                "La CDN borra el archivo y responde 404",
+                "Solo la ven quienes entran por HTTPS"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si consultara siempre a tu servidor, la CDN no ahorraría nada. Mientras su copia esté vigente, la entrega tal cual.",
+                "2": "La CDN no se entera del cambio: sigue teniendo su copia, y la entrega.",
+                "3": "HTTPS protege el viaje; no cambia qué versión del archivo tiene guardada la CDN."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué valor tiene `document.visibilityState` cuando el usuario cambia a otra app?",
+              "explain": "`'hidden'` significa que la página dejó de verse: otra pestaña, otra app o la pantalla bloqueada. Cuando vuelve a verse, pasa a `'visible'` y `visibilitychange` se dispara otra vez.",
+              "answers": [
+                "hidden",
+                "'hidden'",
+                "\"hidden\""
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

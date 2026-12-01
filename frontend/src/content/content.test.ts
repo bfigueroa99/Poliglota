@@ -17,6 +17,7 @@ describe('contenido', () => {
     it(id, () => {
       const track = read(id);
       expect(track.id).toBe(id);
+      expect(track.area).toBeDefined();
       expect(validateTrack(track)).toEqual([]);
     });
   }

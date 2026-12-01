@@ -60,6 +60,7 @@ def _track_fields(track: Track) -> dict:
         "color": track.color,
         "tagline": track.tagline,
         "syntax": track.syntax,
+        "area": track.area,
     }
 
 

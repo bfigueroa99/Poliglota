@@ -1,6 +1,6 @@
 # Personalización: temas y mascotas que se ganan jugando
 
-Diseño, 2026-12-01. Estado: aprobado por Benjamin el 2026-12-01 («Si a todo»).
+Diseño, 2026-12-01. Estado: implementado (aprobado por Benjamin el 2026-12-01, «Si a todo»; lo decidido distinto al construirlo está en «Lo que cambió al construirlo»).
 
 ## Para qué
 
@@ -32,9 +32,9 @@ Lo que dijo Benjamin, tal cual:
    puesto. Elegir es un toque.
 5. El modo claro u oscuro (o automático, según el sistema) es un ajuste aparte y siempre libre.
 6. La elección viaja con la cuenta, como el resto del progreso.
-7. Medallas épicas: una por pista (las 11 de `order.json`: Vim, Mecanografía, Rust, Python, JavaScript, TypeScript,
-   Go, C, SQL, Bash e IA), que sube de Bronce a Plata, Oro y Épica. Se exhiben en el perfil, y una, la que elijas,
-   junto a tu nombre en el ranking.
+7. Medallas épicas: una por pista (todas las de `order.json`; al aprobarse eran 11: Vim, Mecanografía, Rust, Python,
+   JavaScript, TypeScript, Go, C, SQL, Bash e IA), que sube de Bronce a Plata, Oro y Épica. Se exhiben en el perfil, y
+   una, la que elijas, junto a tu nombre en el ranking.
 8. Una tienda con monedas que se ganan jugando. Al salir vende Holograma; queda lista para vender más cosas después.
 
 ## Lo que no es (no-metas)
@@ -177,8 +177,8 @@ Una medalla por pista, que sube de grado. Todo se calcula con lo que el progreso
 - **El momento de ganarla** es un festejo propio, más grande que el de un logro: la medalla aparece al terminar la
   partida que la dio, con su grado y su lenguaje, y la mascota puesta la celebra con su voz. Una sola vez por medalla y
   grado. Con «reducir movimiento», aparece sin animación.
-- **En el perfil**, un estante con las 11: las ganadas con su grado; las que faltan, en silueta, con el grado que sigue
-  y cuánto falta («Plata: 12 de 28 niveles de Rust»).
+- **En el perfil**, un estante con todas las pistas: las ganadas con su grado; las que faltan, en silueta, con el grado
+  que sigue y cuánto falta («Plata: 12 de 28 niveles de Rust»).
 - **En el ranking**, junto al nombre, la medalla que el jugador elija destacar (o ninguna). Elegirla es parte de la
   personalización: se hace en la vitrina, como el tema y la mascota.
 - El servidor no muestra en el ranking una medalla que el progreso guardado no respalde: la valida con los niveles del
@@ -231,6 +231,44 @@ Los niveles dados por sabidos con la prueba para saltar mundos (`skipped`) no da
   pocos y por poco tiempo). Como las monedas salen de su progreso, quien ya jugó bastante puede comprar Holograma de
   inmediato.
 - Lo que su progreso ya ganó se abre en su próxima partida, con su aviso.
+
+## Lo que cambió al construirlo
+
+El diseño de arriba se deja como se aprobó; esto es lo que se decidió distinto durante la implementación.
+
+1. **La geometría no es la misma en los cuatro temas.** Papel conserva las medidas de 43238ca (el canto de los
+   botones, las barras más altas y la letra de 16 px en los botones), porque Benjamin pidió ese Papel con su captura.
+   Misión espacial y Cristal miden como Holograma. El propósito sigue en pie: que nada se desborde a 360 px en ningún
+   tema. Lo vigila `frontend/e2e/estatico/temas.e2e.ts` en las ocho paletas.
+2. **Termi es gris en los cuatro temas.** Los colores propios de cada mascota están en su archivo
+   (`frontend/src/ui/mascots/`); el tema pone solo el trazo y los efectos.
+3. **Grados saltados.** Si una partida pasa de bronce a oro, se festeja solo el grado más alto. Las monedas cuentan
+   todos los grados (10 por cada uno), se hayan festejado o no.
+4. **«Probarla» lleva a la vitrina misma.** La ruta `#perfil-estilo` le da el foco al título de la vitrina.
+5. **En el celular**, cuando la barra de arriba lleva números (XP, racha, monedas), se esconde «Políglota» y queda
+   el logo. Si los chips no caben, van en dos filas.
+6. **El servidor no rechaza el progreso por una compra ni por lo puesto.** A una compra nueva le cobra lo que cuesta
+   hoy si lo ganado alcanza, y si no, la quita; lo puesto que el jugador no tiene vuelve a lo de entrada. El resto del
+   progreso se guarda igual y el navegador adopta lo guardado. Un 400 dejaba sin guardar también la XP, los niveles y
+   la racha, en ese guardado y en todos los siguientes. Los precios no viven «en un solo lugar»: están en el navegador
+   y en el servidor, y una prueba que corren los dos (`catalogo.json`) los ata.
+7. **Lo que el progreso ya ganó se abre al abrir la app, sin aviso.** No espera a la partida siguiente: los logros que
+   el progreso ya cumple se anotan al abrir la app, al importar un archivo y al fusionar con otro dispositivo, sin
+   festejo, y la vitrina los marca «Nuevo». Esperar a la partida dejaba ver «10 de 10» con candado a quien ya
+   jugaba.
+8. **Lo puesto lleva la hora en que se eligió** (`look.at`). Al fusionar dos dispositivos gana la elección más nueva;
+   un look guardado sin hora pierde contra uno que la tiene. Así se cumple la meta 6: lo elegido en el teléfono se ve
+   en el computador, y abrir un dispositivo ya no cambia la medalla que los demás ven en el ranking.
+9. **La medalla destacada se elige en el estante de medallas, no en la vitrina.** El estante va justo debajo de la
+   vitrina, y cada medalla ganada lleva su botón «Destacar» (otro toque la quita). Ahí se ve cada medalla con su grado,
+   que es lo que se elige; en la vitrina habría que repetirlas.
+10. **Las medallas son de todas las pistas, no de 11.** Mientras se construía, dev sumó 18 pistas de ciencias de la
+   computación (29 en total). Cada una tiene jefes en todos sus mundos y su ícono propio (`ui/TrackLogo.tsx`), así que
+   gana su medalla con las mismas reglas y la muestra con su ícono; el estante las muestra todas, en el orden del
+   contenido.
+11. **Las trampas de dev son de Termi, no de la mascota puesta.** Las semillas lo nombran en la historia de las
+   trampas (en la consigna, el código o la consola de 7 de las 17), y el contenido no se toca: la escena dibuja siempre
+   a Termi y dice «Salva a Termi», con cualquier mascota puesta.
 
 ## Referencias
 

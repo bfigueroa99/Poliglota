@@ -36,6 +36,14 @@ class Syntax(models.TextChoices):
     PLAIN = "plain", "Texto plano"
 
 
+class Area(models.TextChoices):
+    """Las secciones del inicio en que se agrupan las pistas (`TrackArea`)."""
+
+    TOOLS = "tools", "Herramientas"
+    LANGUAGES = "languages", "Lenguajes"
+    COMPUTING = "computing", "Ciencias de la computación"
+
+
 class Track(models.Model):
     slug = models.CharField("id", max_length=50, unique=True, validators=[KEBAB_CASE], help_text=SLUG_HELP)
     name = models.CharField("nombre", max_length=100)
@@ -44,6 +52,9 @@ class Track(models.Model):
     tagline = models.CharField("lema", max_length=200)
     syntax = models.CharField(
         "resaltado", max_length=20, choices=Syntax.choices, help_text="El lenguaje con que se resalta el código."
+    )
+    area = models.CharField(
+        "área", max_length=20, choices=Area.choices, default=Area.LANGUAGES, help_text="La sección del inicio en que aparece."
     )
     order = models.PositiveIntegerField("orden", default=0, help_text=ORDER_HELP)
 

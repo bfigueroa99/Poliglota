@@ -1,175 +1,21 @@
-/* Políglota: un sistema de tokens, oscuro primero y con su versión clara (según el sistema, o forzado con data-theme).
-   La identidad es «Holograma»: la app como el panel de una nave. Fondo casi negro con un resplandor azul petróleo y una
-   cuadrícula técnica tenue, paneles de borde fino con las esquinas marcadas en cian, cian que brilla para lo que se
-   toca, magenta para lo especial y letras técnicas empaquetadas con la app (la CSP no deja traer nada de afuera). El
-   brillo acompaña y nunca reemplaza al contraste: todo se lee primero y brilla después. */
+/* Políglota: la base común de los temas. Aquí va la estructura de cada pantalla y sus componentes, escrita una vez
+   y con tokens (variables) para todo lo que cambia con el tema: colores, letras, radios y sombras. Cada tema es una
+   capa aparte (src/themes/<id>.css) que, bajo :root[data-skin='<id>'], declara esos tokens en oscuro y en claro (según
+   el sistema, o forzado con data-theme), sus letras y sus detalles propios (el fondo, los brillos, las esquinas, la voz
+   de los rótulos). src/themes/index.ts elige la capa; ui/styles.test.ts revisa las reglas de cada una.
 
-/* ── Letras ─────────────────────────────────────────────────────────────────────
-   Tres familias, cada una con un trabajo, todas de Fontsource (licencia OFL 1.1), solo latin (las tildes, la ñ, ¿ y ¡)
-   y latin-ext (el navegador la baja únicamente si una página usa uno de sus caracteres), con font-display: swap.
-   - Chakra Petch 600 (títulos e interfaz: rótulos, botones, navegación, nombres de tarjeta): la voz del HUD, angulosa y
-     técnica. Un solo peso: en mayúsculas y con espaciado no hace falta otro.
-   - Atkinson Hyperlegible Next 400 y 600 (texto corrido: lecciones, explicaciones, opciones, descripciones): Chakra
-     Petch no sirve para leer párrafos. Sus paréntesis parecen corchetes («(&mut)» se lee «[&mut]»), un error grave en
-     una app de código, y sus letras cuadradas se confunden en un texto largo. Atkinson se dibujó para distinguir cada
-     letra (I, l y 1; 0 y O) y pesa poco.
-   - JetBrains Mono variable (código, el editor Vim, la mecanografía, las teclas y las cifras): mide 0,6 em por
-     carácter, como la monoespaciada anterior. Su alto (ascendente y descendente) se ajusta al de aquella, DM Mono
-     (0,992 y 0,31 em, medidos en Chromium): así el editor y el teclado tienen exactamente las mismas cajas. Un archivo
-     variable pesa menos que dos estáticos y trae todos los pesos que el código usa.
-   En total, unos 114 KB entre los dos subconjuntos. */
-@font-face {
-  font-family: 'Chakra Petch';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 600;
-  src: url('@fontsource/chakra-petch/files/chakra-petch-latin-ext-600-normal.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-  font-family: 'Chakra Petch';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 600;
-  src: url('@fontsource/chakra-petch/files/chakra-petch-latin-600-normal.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: 'Atkinson Hyperlegible Next';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400;
-  src: url('@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-ext-400-normal.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-  font-family: 'Atkinson Hyperlegible Next';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400;
-  src: url('@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-400-normal.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: 'Atkinson Hyperlegible Next';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 600;
-  src: url('@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-ext-600-normal.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-  font-family: 'Atkinson Hyperlegible Next';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 600;
-  src: url('@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-600-normal.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: 'JetBrains Mono';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 800;
-  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-ext-wght-normal.woff2') format('woff2-variations');
-  ascent-override: 99.2%;
-  descent-override: 31%;
-  line-gap-override: 0%;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-  font-family: 'JetBrains Mono';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 800;
-  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
-  ascent-override: 99.2%;
-  descent-override: 31%;
-  line-gap-override: 0%;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
+   Una pantalla nueva se escribe aquí y sale en todos los temas. Si algo solo tiene sentido en un tema, va en su capa. */
 
 /* ── Tokens ─────────────────────────────────────────────────────────────────────
-   El tema oscuro es el principal y vive en :root; el claro («laboratorio») lo redefine más abajo. Cada par de texto y
-   fondo se midió en los dos: 7:1 o más el texto que se lee, 4.5:1 los rótulos y el texto de estado, 3:1 los bordes de
-   los campos, el foco y los gráficos que dicen algo. El brillo (glow) nunca cuenta como contraste. */
+   Aquí solo lo que es igual en todos los temas: el movimiento, la escala de letra y los anchos de página. El resto lo
+   declara cada capa: los colores (fondo, superficies, bordes, texto, acento, lo especial, los estados, el código, el
+   editor Vim y los dedos del teclado), las sombras, el velo, los radios y las tres letras (--font, --font-display y
+   --mono). ui/styles.test.ts revisa que cada capa declare todos los que se usan aquí, en los puzzles y en las
+   pantallas. Un tema puede dar otra medida a sus piezas (Papel, el canto de sus teclas): el ancho de las páginas no
+   cambia, y una prueba en el navegador (e2e/estatico/temas.e2e.ts) revisa en cada tema, en claro y en oscuro, que
+   las siete pantallas principales (inicio, mapa, partida, práctica, puzzles, perfil y ranking) no se desborden a lo
+   ancho en un teléfono de 360 px. */
 :root {
-  /* Pantallas: lo que se ve como una pantalla encendida (el editor Vim, la consola, las insignias de pista, la cara de
-     Termi) es oscuro en los dos temas, con su neón de verdad. Estos cuatro no cambian con el tema. */
-  --neon-cyan: #3ee6ff;
-  --neon-magenta: #ff5bd6;
-  --screen: #061019;
-  --screen-line: #1d4b63;
-  /* El fondo: casi negro, con un resplandor azul petróleo arriba (ver body::after). */
-  --bg: #04070d;
-  --bg-glow: #0b2a3d;
-  /* Paneles: --surface es el panel opaco (barras fijas, diálogos); --panel, el mismo un poco translúcido, deja ver la
-     cuadrícula de atrás. --surface-2 es lo hundido (el riel de una barra, una fila). */
-  --surface: #0a1622;
-  --surface-2: #0f2232;
-  --panel: rgb(10 22 34 / 84%);
-  /* La línea fina de los paneles y la de los campos (3:1 contra --surface, --surface-2, --bg y --code-bg). */
-  --border: #1d4b63;
-  --border-strong: #4f8da8;
-  --text: #dcf6ff;
-  --muted: #8fb6c9;
-  /* Cian: lo que se toca (botones, enlaces, foco) y las esquinas de los paneles. */
-  --accent: #3ee6ff;
-  --accent-fill: #3ee6ff;
-  --accent-ink: #021018;
-  --accent-text: #3ee6ff;
-  --accent-soft: #0b2c39;
-  --corner: #3ee6ff;
-  /* El brillo, en dos intensidades: en reposo y al apuntar o enfocar. */
-  --glow: rgb(62 230 255 / 45%);
-  --glow-soft: rgb(62 230 255 / 20%);
-  /* Magenta: lo especial (el reto del día, lo recomendado, el «¡Aquí!» del mapa, el cursor de Termi). */
-  --special: #ff5bd6;
-  --special-ink: #1c0517;
-  --special-text: #ff7fe0;
-  --special-soft: #2c0f2b;
-  --special-glow: rgb(255 91 214 / 38%);
-  /* Lo que se selecciona con el mouse. */
-  --selection: #1d5d73;
-  /* La cuadrícula técnica: líneas de 1 px en cian casi transparente. */
-  --grid-line: rgb(62 230 255 / 6%);
-  --good: #45e39a;
-  --good-ink: #03140c;
-  --bad-ink: #22060a;
-  --good-soft: #0b2a22;
-  --bad: #ff6b5e;
-  --bad-soft: #33141a;
-  --gold: #ffcc4d;
-  --fire: #ff8a3d;
-  /* Texto de estado sobre la superficie o sobre su -soft: 4.5:1 o más. */
-  --good-text: #45e39a;
-  --bad-text: #ff8b80;
-  --gold-text: #ffcc4d;
-  --fire-text: #ff8a3d;
-  --code-bg: #061019;
-  /* El código, como en una consola: palabras clave en magenta, funciones en cian, cadenas en verde menta. */
-  --tok-kw: #ff7fe0;
-  --tok-type: #5fe0d0;
-  --tok-str: #8df0a8;
-  --tok-num: #ffc46b;
-  --tok-com: #7d9fb2;
-  --tok-fn: #6fe9ff;
-  --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px rgb(0 0 0 / 30%);
-  /* Sombras según la altura: un segmento elegido apenas se despega; lo que flota (un diálogo, el pie fijo) más. */
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 45%);
-  --shadow-lg: 0 2px 4px rgb(0 0 0 / 40%), 0 16px 40px rgb(0 0 0 / 55%);
-  --shadow-up: 0 -6px 24px rgb(0 0 0 / 45%);
-  /* El velo detrás de un diálogo. */
-  --scrim: rgb(2 6 12 / 72%);
-  /* La sombra que avisa que un bloque de código sigue de lado. */
-  --scroll-shade: rgb(62 230 255 / 30%);
   /* Salida rápida y frenado suave: el movimiento responde en el acto y se asienta sin rebotar. */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   /* Con un pequeño rebote, solo para lo que se celebra (las estrellas del resultado, el salto de la mascota). */
@@ -192,177 +38,9 @@
   --text-xl: 1.25rem;
   --text-2xl: 1.5rem;
   --text-3xl: 2rem;
-  /* Radios: casi rectos, como un instrumento. xs para piezas dentro del texto, sm para controles chicos, md para
-     controles y bloques, lg para paneles. Los botones no tienen radio: tienen dos esquinas cortadas (--cut). El
-     editor Vim y los teclados no siguen la escala: su geometría queda fija. */
-  --radius-xs: 2px;
-  --radius-sm: 3px;
-  --radius-md: 3px;
-  --radius-lg: 2px;
-  --radius-pill: 999px;
-  --cut: 9px;
-  /* Las de reserva van detrás: mientras llega la empaquetada (font-display: swap) y en lo que ella no cubre. */
-  --font: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-display: 'Chakra Petch', 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-  /* Tonos de los dedos del teclado de mecanografía, iguales en los dos temas: se mezclan con --surface. */
-  --f-pinky: #f58fb8;
-  --f-ring: #60a5fa;
-  --f-middle: #34d399;
-  --f-index-l: #fb923c;
-  --f-index-r: #fbbf24;
-  --f-thumb: #94a3b8;
-  /* Tinta de la tecla que sigue, sobre su tono lleno. */
-  --kb-ink: #031018;
-  /* Editor Vim, texto meta y consola de código: una pantalla oscura en los dos temas, con el cursor en cian. */
-  --vim-bg: #050d15;
-  --vim-fg: #d6f3ff;
-  --vim-muted: #7799ab;
-  --vim-line: #0b1d2b;
-  --vim-sel: #174a5e;
-  --vim-bar: #02080e;
-  --vim-bar-fg: #a9c9d8;
-  --vim-rule: #12293a;
-  --vim-edge: #3a7590;
-  --vim-key: #0c1a26;
-  --vim-key-edge: #3a7590;
-  --vim-key-down: #133042;
-  /* Las paredes del Laberinto Vim, en el editor. */
-  --vim-wall: #17394b;
-  --vim-green: #45e39a;
-  --vim-blue: #3ee6ff;
-  --vim-rose: #ff5bd6;
-  --vim-yellow: #ffcc4d;
-  --vim-amber: #ffd27a;
-  --vim-red: #ff8f80;
-  /* Tinta oscura sobre los colores de arriba (el cursor y la etiqueta del modo). */
-  --vim-green-ink: #03140c;
-  --vim-blue-ink: #021018;
-  --vim-rose-ink: #1c0517;
-  --vim-yellow-ink: #1a1200;
-  --vim-cur: var(--vim-blue);
-  --vim-cur-ink: var(--vim-blue-ink);
-  /* Los fondos de la letra que sigue y del error en la consola de mecanografía. */
-  --vim-cur-soft: #0f3a4a;
-  --vim-err-soft: #3a1418;
   /* Anchos de página: la normal (inicio, práctica) y la de lectura (mapa, lección, partida, perfil, ranking). */
   --page-w: 1040px;
   --narrow-w: 760px;
-  color-scheme: dark;
-}
-
-/* El tema claro, «laboratorio»: superficie clara y fría, tinta azul petróleo profunda, y el cian y el magenta
-   oscurecidos hasta cumplir el contraste. No es una inversión: el brillo se vuelve un halo suave y las pantallas
-   (editor, consola, insignias, Termi) siguen oscuras. Se declara dos veces, según el sistema y forzado con
-   data-theme="light" (lo pone desde afuera el visor de artefactos donde también se publica la app): CSS no junta un
-   @media y un selector en una sola regla. ui/styles.test.ts comprueba que los dos bloques sean idénticos. */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) {
-    --bg: #e9f1f5;
-    --bg-glow: #cfe7f1;
-    --surface: #f9fcfd;
-    --surface-2: #e0ebf1;
-    --panel: rgb(249 252 253 / 92%);
-    --border: #bfd3dd;
-    --border-strong: #6a8a9b;
-    --text: #06293a;
-    --muted: #3d5c6c;
-    --accent: #00758c;
-    --accent-fill: #00758c;
-    --accent-ink: #ffffff;
-    --accent-text: #00687d;
-    --accent-soft: #d4f2f8;
-    --corner: #00758c;
-    --glow: rgb(0 140 168 / 32%);
-    --glow-soft: rgb(0 140 168 / 15%);
-    --special: #b0138f;
-    --special-ink: #ffffff;
-    --special-text: #a3127f;
-    --special-soft: #fae2f4;
-    --special-glow: rgb(176 19 143 / 22%);
-    --selection: #b6eaf5;
-    --grid-line: rgb(6 41 58 / 6%);
-    --good: #0d7f4d;
-    --good-ink: #ffffff;
-    --bad-ink: #ffffff;
-    --good-soft: #dcf3e7;
-    --bad: #c8352b;
-    --bad-soft: #fbe3e0;
-    --gold: #d99a00;
-    --fire: #c2410c;
-    --good-text: #0b6b41;
-    --bad-text: #ad2a20;
-    --gold-text: #855c00;
-    --fire-text: #9a3412;
-    --code-bg: #eef5f9;
-    --tok-kw: #a3127f;
-    --tok-type: #006f78;
-    --tok-str: #1d7a3a;
-    --tok-num: #a14f00;
-    --tok-com: #546c79;
-    --tok-fn: #00687d;
-    --shadow: 0 1px 2px rgb(6 41 58 / 8%), 0 4px 16px rgb(6 41 58 / 7%);
-    --shadow-sm: 0 1px 2px rgb(6 41 58 / 10%), 0 1px 1px rgb(6 41 58 / 6%);
-    --shadow-lg: 0 2px 4px rgb(6 41 58 / 8%), 0 12px 32px rgb(6 41 58 / 14%);
-    --shadow-up: 0 -6px 24px rgb(6 41 58 / 8%);
-    --scrim: rgb(6 20 30 / 50%);
-    --scroll-shade: rgb(6 41 58 / 25%);
-    color-scheme: light;
-  }
-}
-
-/* El mismo tema claro, forzado. Copia exacta del bloque de arriba: ui/styles.test.ts lo comprueba. */
-:root[data-theme='light'] {
-  --bg: #e9f1f5;
-  --bg-glow: #cfe7f1;
-  --surface: #f9fcfd;
-  --surface-2: #e0ebf1;
-  --panel: rgb(249 252 253 / 92%);
-  --border: #bfd3dd;
-  --border-strong: #6a8a9b;
-  --text: #06293a;
-  --muted: #3d5c6c;
-  --accent: #00758c;
-  --accent-fill: #00758c;
-  --accent-ink: #ffffff;
-  --accent-text: #00687d;
-  --accent-soft: #d4f2f8;
-  --corner: #00758c;
-  --glow: rgb(0 140 168 / 32%);
-  --glow-soft: rgb(0 140 168 / 15%);
-  --special: #b0138f;
-  --special-ink: #ffffff;
-  --special-text: #a3127f;
-  --special-soft: #fae2f4;
-  --special-glow: rgb(176 19 143 / 22%);
-  --selection: #b6eaf5;
-  --grid-line: rgb(6 41 58 / 6%);
-  --good: #0d7f4d;
-  --good-ink: #ffffff;
-  --bad-ink: #ffffff;
-  --good-soft: #dcf3e7;
-  --bad: #c8352b;
-  --bad-soft: #fbe3e0;
-  --gold: #d99a00;
-  --fire: #c2410c;
-  --good-text: #0b6b41;
-  --bad-text: #ad2a20;
-  --gold-text: #855c00;
-  --fire-text: #9a3412;
-  --code-bg: #eef5f9;
-  --tok-kw: #a3127f;
-  --tok-type: #006f78;
-  --tok-str: #1d7a3a;
-  --tok-num: #a14f00;
-  --tok-com: #546c79;
-  --tok-fn: #00687d;
-  --shadow: 0 1px 2px rgb(6 41 58 / 8%), 0 4px 16px rgb(6 41 58 / 7%);
-  --shadow-sm: 0 1px 2px rgb(6 41 58 / 10%), 0 1px 1px rgb(6 41 58 / 6%);
-  --shadow-lg: 0 2px 4px rgb(6 41 58 / 8%), 0 12px 32px rgb(6 41 58 / 14%);
-  --shadow-up: 0 -6px 24px rgb(6 41 58 / 8%);
-  --scrim: rgb(6 20 30 / 50%);
-  --scroll-shade: rgb(6 41 58 / 25%);
-  color-scheme: light;
 }
 
 *,
@@ -373,9 +51,8 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  /* Sin negritas inventadas: Chakra Petch trae solo 600 y Atkinson 400 y 600, así que lo que pide 700 u 800 usa su 600
-     de verdad (una negrita sintética engorda y emborrona). La monoespaciada es variable y trae todos los pesos. Se
-     hereda. */
+  /* Sin negritas inventadas: si la letra de un tema no trae el peso que se pide, se usa el más cercano que sí trae
+     (una negrita sintética engorda y emborrona). Se hereda. */
   font-synthesis-weight: none;
   /* El suavizado va en la raíz y para los dos motores de macOS (WebKit/Blink y Firefox). */
   -webkit-font-smoothing: antialiased;
@@ -389,22 +66,6 @@ body {
   font: 16px/1.6 var(--font);
 }
 
-/* El fondo de la nave: un resplandor azul petróleo arriba a la derecha y una cuadrícula técnica de 32 px que se
-   desvanece hacia abajo. Es una capa fija detrás de todo: no se repinta al desplazarse ni al escribir (el editor, la
-   mecanografía y los paneles tienen su propio fondo). El resplandor tiene varias paradas para que no se vean anillos. */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(120% 75% at 85% -12%, var(--bg-glow) 0%, color-mix(in srgb, var(--bg-glow) 62%, transparent) 22%, color-mix(in srgb, var(--bg-glow) 28%, transparent) 42%, color-mix(in srgb, var(--bg-glow) 8%, transparent) 58%, transparent 72%),
-    linear-gradient(to bottom, transparent 30%, var(--bg) 95%),
-    linear-gradient(var(--grid-line) 1px, transparent 1px) -1px -1px / 32px 32px,
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) -1px -1px / 32px 32px;
-}
-
 a {
   color: var(--accent-text);
   text-underline-offset: 0.18em;
@@ -414,7 +75,7 @@ a {
   background: var(--selection);
 }
 
-/* Títulos e interfaz en Chakra Petch: la voz del HUD. */
+/* Títulos e interfaz en la letra de títulos del tema. */
 h1,
 h2,
 h3 {
@@ -422,16 +83,13 @@ h3 {
   line-height: 1.15;
   margin: 0 0 0.5rem;
   font-weight: 600;
-  letter-spacing: 0.01em;
   /* Títulos cortos: líneas parejas en vez de una palabra sola abajo. */
   text-wrap: balance;
 }
 
-/* El título de la pantalla, en mayúsculas y con aire, como el rótulo de una consola. */
+/* El título de la pantalla. */
 h1 {
   font-size: clamp(1.6rem, 3.6vw, 2.2rem);
-  letter-spacing: 0.035em;
-  text-transform: uppercase;
 }
 
 h2 {
@@ -479,8 +137,7 @@ select {
   color: inherit;
 }
 
-/* El foco: un marco cian de 2 px separado del control, que se ve de inmediato (nunca se anima). Con el tema oscuro el
-   cian brilla solo; los botones, además, encienden su halo (ver «Botones»). */
+/* El foco: un marco del acento de 2 px separado del control, que se ve de inmediato (nunca se anima). */
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
@@ -509,8 +166,8 @@ select {
 }
 
 /* Rótulo: el nombre chico de una sección (la lección, el mundo, el consejo, cada panel del editor, cada grupo de
-   la chuleta). En Chakra Petch, mayúsculas y con espaciado, como las etiquetas de un panel de instrumentos. Un solo
-   tamaño, peso y espaciado; cada uno pone su color y márgenes. */
+   la chuleta). En la letra de títulos, con un solo tamaño y peso; la caja y el espaciado los pone el tema, y cada uno
+   su color y márgenes. */
 .eyebrow,
 .world-num,
 .tip-label,
@@ -519,8 +176,6 @@ select {
   font-family: var(--font-display);
   font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
 .eyebrow {
@@ -528,38 +183,7 @@ select {
   margin: 0 0 0.35rem;
 }
 
-/* Una línea de estado con aire de prompt: «> » adelante y un cursor que parpadea unas veces al final. Los dos son
-   decorativos: el «/ ''» los deja fuera de lo que lee un lector de pantalla. */
-.hero:not(.hero-welcome) .hero-text > p.muted:first-of-type,
-.puzzles-total {
-  font-family: var(--mono);
-  font-size: var(--text-base);
-}
-
-.hero:not(.hero-welcome) .hero-text > p.muted:first-of-type::before,
-.puzzles-total::before {
-  content: '>' / '';
-  margin-right: 0.6ch;
-  color: var(--accent-text);
-}
-
-.hero:not(.hero-welcome) .hero-text > p.muted:first-of-type::after {
-  content: '';
-  display: inline-block;
-  width: 0.6em;
-  height: 1.05em;
-  margin-left: 0.3ch;
-  vertical-align: -0.17em;
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--glow);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .hero:not(.hero-welcome) .hero-text > p.muted:first-of-type::after {
-    animation: caret 1.1s steps(1) 4;
-  }
-}
-
+/* El parpadeo de un cursor de bloque, unas pocas veces (lo usan Termi y los temas que dibujan un cursor). */
 @keyframes caret {
   50% {
     opacity: 0;
@@ -609,9 +233,8 @@ select {
   place-items: center;
 }
 
-/* Un panel del HUD: translúcido sobre la cuadrícula, con una línea fina y las esquinas marcadas en cian (arriba a la
-   izquierda y abajo a la derecha). Las marcas son una capa encima del borde (::after), así que cualquier fondo de
-   panel las conserva. Las mismas esquinas llevan las tarjetas de pista, los contadores del inicio y los mundos. */
+/* Un panel: el fondo del tema (puede dejar ver lo de atrás), una línea fina y su sombra. Es relativo: un tema le
+   dibuja encima sus marcas (::after), y también a las tarjetas de pista, los contadores del inicio y los mundos. */
 .card {
   position: relative;
   background: var(--panel);
@@ -621,23 +244,8 @@ select {
   padding: 20px;
 }
 
-.card::after,
-.track-card::after,
-.stat::after,
-.world-head::after {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--corner), var(--corner)) top left / 14px 2px no-repeat,
-    linear-gradient(var(--corner), var(--corner)) top left / 2px 14px no-repeat,
-    linear-gradient(var(--corner), var(--corner)) bottom right / 14px 2px no-repeat,
-    linear-gradient(var(--corner), var(--corner)) bottom right / 2px 14px no-repeat;
-}
-
-/* El título de una sección, como el rótulo de un bloque del panel: un marcador cian, el nombre en mayúsculas y una
-   línea que sigue hasta el borde. Las dos marcas son decorativas (el «/ ''» las deja fuera del lector de pantalla). */
+/* El título de una sección: en fila, para que el tema le ponga una marca adelante (::before) o una línea después
+   (::after), decorativas. */
 .section-title,
 .welcome h2 {
   margin: 36px 0 14px;
@@ -645,38 +253,20 @@ select {
   align-items: center;
   gap: 10px;
   font-size: var(--text-sm);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.section-title::before,
-.welcome h2::before {
-  content: '' / '';
-  flex: none;
-  width: 8px;
-  height: 8px;
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--glow);
-}
-
-.section-title::after,
-.welcome h2::after {
-  content: '' / '';
-  flex: 1;
-  height: 1px;
-  min-width: 24px;
-  background: linear-gradient(to right, var(--border), transparent);
 }
 
 /* ── Barra superior ─────────────────────────────────────────────────────────── */
 
+/* Si el nombre, la navegación y los números del día no caben en una fila (una tableta, una ventana angosta), los
+   números bajan a otra: la barra crece, pero nunca se sale de la pantalla. */
 .topbar {
   position: sticky;
   top: env(safe-area-inset-top, 0px);
   z-index: 10;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
+  gap: 8px 18px;
   padding-block: 10px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -684,8 +274,6 @@ select {
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
-  /* Una línea de luz bajo el borde, como el canto de un panel encendido. */
-  box-shadow: 0 1px 0 var(--glow-soft);
 }
 
 .brand {
@@ -696,8 +284,6 @@ select {
   font-family: var(--font-display);
   font-weight: 600;
   font-size: var(--text-base);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--text);
   text-decoration: none;
 }
@@ -709,7 +295,7 @@ select {
   inset: -6px;
 }
 
-/* El logo: las llaves del código en un marco cian que brilla, como un indicador encendido. */
+/* El logo: las llaves del código en un marco del color del acento. */
 .brand-mark {
   display: grid;
   place-items: center;
@@ -719,9 +305,7 @@ select {
   border: 1.5px solid var(--accent);
   background: var(--accent-soft);
   color: var(--accent-text);
-  box-shadow: 0 0 12px var(--glow-soft), inset 0 0 8px var(--glow-soft);
   font: 600 var(--text-xs) var(--mono);
-  letter-spacing: 0;
 }
 
 .topnav {
@@ -729,8 +313,8 @@ select {
   gap: 2px;
 }
 
-/* Las secciones, como las pestañas de un panel: rótulos en mayúsculas. La actual se enciende en cian y lleva una
-   barra que brilla debajo (además de aria-current: no se dice solo con color). */
+/* Las secciones, como las pestañas de un panel. La actual toma el color del acento (además de aria-current); la marca
+   que no la dice solo con color la pone el tema. */
 .topnav a {
   position: relative;
   display: inline-flex;
@@ -743,8 +327,6 @@ select {
   font-family: var(--font-display);
   font-weight: 600;
   font-size: var(--text-sm);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   transition-property: color, background-color;
   transition-duration: var(--dur-fast);
   transition-timing-function: var(--ease-out);
@@ -759,21 +341,13 @@ select {
   color: var(--accent-text);
 }
 
-.topnav a.active::after {
-  content: '';
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 2px;
-  height: 2px;
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--glow);
-}
-
+/* Si aun así no caben (la XP doble, cifras de tres o cuatro dígitos), los chips se reparten en dos filas. */
 .chips {
   margin-left: auto;
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 6px;
   /* Racha y XP del día cambian: con cifras de ancho fijo el chip no tiembla. */
   font-variant-numeric: tabular-nums;
 }
@@ -803,30 +377,49 @@ select {
   background: var(--accent-fill);
   border-color: var(--accent-fill);
   color: var(--accent-ink);
-  box-shadow: 0 0 10px var(--glow-soft);
 }
 
-/* El chip del rango es un enlace de 34x31 px en el celular: su área táctil llega a 44x44. A la izquierda solo
-   pisa el chip de XP, que no se toca. */
+/* El chip del rango es un enlace de 34x31 px en el celular: su área táctil llega a 44x44. A la izquierda se mete
+   en el espacio entre chips (6 px), sin llegar al de monedas. */
 .chip-level::after {
   content: '';
   position: absolute;
   inset: -7px -5px;
 }
 
+/* El saldo de monedas, un enlace a la tienda (en la vitrina del perfil). La moneda va en el dorado de los textos, como
+   las monedas ganadas del cierre. Su área táctil crece hacia arriba y hacia abajo: a los lados están los otros chips. */
+.chip-coins {
+  position: relative;
+}
+
+.chip-coins .glyph {
+  color: var(--gold-text);
+}
+
+.chip-coins::after {
+  content: '';
+  position: absolute;
+  inset: -7px 0;
+}
+
 .chip-done {
   border-color: var(--gold);
 }
 
-/* Con la barra fija arriba, lo que recibe el foco no queda debajo de ella al desplazarse (WCAG 2.4.11). */
+/* Con la barra fija arriba, lo que recibe el foco no queda debajo de ella al desplazarse (WCAG 2.4.11). La barra puede
+   ocupar dos filas (los números del día cuando no caben): su alto de verdad lo pone App.tsx en --topbar-h. */
 html:has(.topbar) {
-  scroll-padding-top: 72px;
+  scroll-padding-top: calc(var(--topbar-h, 56px) + 16px);
 }
 
 @media (max-width: 560px) {
   /* En el celular la navegación baja a una barra fija abajo, al alcance del pulgar: arriba queda una sola fila con
      el nombre y los números del día, y la página gana el alto de una fila entera. */
+  /* En el celular, el logo y los números del día van en la misma fila: si no caben, los chips se reparten en dos
+     filas al lado del logo, en vez de bajar todos debajo de él. */
   .topbar {
+    flex-wrap: nowrap;
     gap: 8px;
     /* Sin desenfoque: un backdrop-filter haría de la barra el marco de la navegación fija, que quedaría pegada a
        ella y no al borde de la pantalla. */
@@ -850,7 +443,7 @@ html:has(.topbar) {
     padding-right: max(8px, env(safe-area-inset-right, 0px));
     background: var(--bg);
     border-top: 1px solid var(--border);
-    box-shadow: var(--shadow-up), 0 -1px 0 var(--glow-soft);
+    box-shadow: var(--shadow-up);
   }
 
   /* Cuatro destinos en 360 px: cada uno mide unos 80 px, así que la letra baja y el espaciado se angosta. */
@@ -859,17 +452,10 @@ html:has(.topbar) {
     min-height: 48px;
     padding: 6px 2px;
     font-size: var(--text-xs);
-    letter-spacing: 0.08em;
   }
 
   .topnav a.active {
     background: var(--accent-soft);
-  }
-
-  /* En la barra de abajo, la luz de la sección actual va arriba, pegada al borde de la barra. */
-  .topnav a.active::after {
-    top: 0;
-    bottom: auto;
   }
 
   /* Con el teclado del teléfono abierto, la barra se esconde: si no, quedaría encima del teclado, tapando lo que se
@@ -889,18 +475,17 @@ html:has(.topbar) {
 
   .brand {
     font-size: var(--text-sm);
-    letter-spacing: 0.08em;
     gap: 7px;
   }
 
   .chip {
     padding: 4px 6px;
   }
-}
 
-/* En los teléfonos más angostos, el nombre se va y queda el logo: los tres números del día no caben con él. */
-@media (max-width: 359px) {
-  .brand {
+  /* Con los números del día (fuera del inicio), el nombre se va y queda el logo: la racha, la XP, las monedas y el
+     rango no caben con él en 360 px. En el inicio la barra no lleva números y el nombre se queda. Pesa más que las
+     reglas de .brand de las capas (Papel le cambia el tamaño en el celular): ningún tema tiene que repetirla. */
+  .topbar:has(.chips) .brand {
     font-size: 0;
     gap: 0;
   }
@@ -908,16 +493,13 @@ html:has(.topbar) {
 
 /* ── Botones ────────────────────────────────────────────────────────────────── */
 
-/* Un botón del HUD: dos esquinas cortadas (arriba a la izquierda y abajo a la derecha), rótulo en mayúsculas y un halo
-   que se enciende al apuntar o enfocar. El cuerpo (relleno, borde y los dos bordes en diagonal) se dibuja en ::before
-   con clip-path; el botón mismo no se recorta, así que el marco del foco se ve entero. El halo es un drop-shadow del
-   botón entero: sigue la forma cortada. Cada variante cambia solo sus cuatro variables. */
+/* Un botón: el cuerpo (relleno y borde) se dibuja en ::before, detrás del rótulo. Así un tema le puede dar otra forma
+   (Holograma le corta dos esquinas) sin recortar el botón mismo: el marco del foco se ve entero. Cada variante cambia
+   solo sus variables: el relleno (--btn-bg), el borde (--btn-line) y la tinta (--btn-ink). */
 .btn {
   --btn-bg: var(--panel);
   --btn-line: var(--border-strong);
   --btn-ink: var(--text);
-  --btn-glow: transparent;
-  --btn-cut: var(--cut);
   position: relative;
   isolation: isolate;
   display: inline-flex;
@@ -934,11 +516,8 @@ html:has(.topbar) {
   font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
-  filter: drop-shadow(0 0 6px var(--btn-glow));
   transition-property: transform, filter, color;
   transition-duration: var(--dur-base);
   transition-timing-function: var(--ease-out);
@@ -950,40 +529,14 @@ html:has(.topbar) {
   inset: 0;
   z-index: -1;
   border: 1px solid var(--btn-line);
-  /* Las dos diagonales: una línea de 1 px en la esquina de cada corte (el borde de arriba no llega ahí). */
-  background:
-    linear-gradient(to top left, transparent calc(50% - 1.2px), var(--btn-line) calc(50% - 1.2px), var(--btn-line) 50%, transparent 50%) top left / var(--btn-cut) var(--btn-cut) no-repeat border-box,
-    linear-gradient(to bottom right, transparent calc(50% - 1.2px), var(--btn-line) calc(50% - 1.2px), var(--btn-line) 50%, transparent 50%) bottom right / var(--btn-cut) var(--btn-cut) no-repeat border-box,
-    var(--btn-bg);
-  clip-path: polygon(var(--btn-cut) 0, 100% 0, 100% calc(100% - var(--btn-cut)), calc(100% - var(--btn-cut)) 100%, 0 100%, 0 var(--btn-cut));
+  background: var(--btn-bg);
   transition: background-color var(--dur-base) var(--ease-out);
 }
 
-/* El hover solo con puntero que flota: en el celular quedaría pegado después del toque. El foco del teclado enciende
-   lo mismo en cualquier pantalla. */
-@media (hover: hover) {
-  .btn:hover:not(:disabled) {
-    --btn-glow: var(--glow);
-    --btn-line: var(--accent);
-  }
-
-  .btn:not(.primary, .success, .danger):hover:not(:disabled) {
-    --btn-bg: var(--accent-soft);
-  }
-}
-
-.btn:focus-visible {
-  --btn-glow: var(--glow);
-  --btn-line: var(--accent);
-}
-
-/* Al apretar, la respuesta es casi inmediata; al soltar vuelve con la duración normal. */
+/* Al apretar, la respuesta es casi inmediata; al soltar vuelve con la duración normal. Cómo responde el botón al
+   apuntarlo, enfocarlo y apretarlo (un color, un brillo, un hundimiento) lo pone el tema. */
 .btn:active:not(:disabled) {
   transition-duration: var(--dur-press);
-}
-
-.btn:not(.primary, .success, .danger):active:not(:disabled) {
-  --btn-bg: var(--accent-soft);
 }
 
 .btn:disabled {
@@ -992,30 +545,16 @@ html:has(.topbar) {
 }
 
 .btn.big {
-  --btn-cut: 12px;
   min-height: 50px;
   padding: 12px 24px;
   font-size: var(--text-base);
 }
 
-/* El principal: relleno de cian con tinta oscura y un halo suave aun en reposo. Es la única acción que brilla sola. */
+/* El principal: relleno del acento con su tinta. Es la acción que más se ve. */
 .btn.primary {
   --btn-bg: var(--accent-fill);
   --btn-line: var(--accent-fill);
   --btn-ink: var(--accent-ink);
-  --btn-glow: var(--glow-soft);
-}
-
-@media (hover: hover) {
-  .btn.primary:hover:not(:disabled) {
-    --btn-bg: color-mix(in srgb, var(--accent-fill) 86%, var(--text));
-    --btn-line: var(--btn-bg);
-    --btn-glow: var(--glow);
-  }
-}
-
-.btn.primary:focus-visible {
-  --btn-line: var(--accent-fill);
 }
 
 .btn.success {
@@ -1028,14 +567,6 @@ html:has(.topbar) {
   --btn-bg: var(--bad);
   --btn-line: var(--bad);
   --btn-ink: var(--bad-ink);
-}
-
-@media (hover: hover) {
-  .btn.success:hover:not(:disabled),
-  .btn.danger:hover:not(:disabled) {
-    --btn-line: var(--btn-bg);
-    --btn-glow: color-mix(in srgb, var(--btn-bg) 45%, transparent);
-  }
 }
 
 .btn.ghost {
@@ -1093,8 +624,8 @@ html:has(.topbar) {
 
 /* ── Piezas ─────────────────────────────────────────────────────────────────── */
 
-/* Una barra de progreso del HUD: un riel con marcas cada 10 % y el relleno que brilla en su color. Sin overflow
-   oculto: el halo del relleno sale del riel. */
+/* Una barra de progreso: un riel con marcas cada 10 % y el relleno en su color. Sin overflow oculto: lo que un tema
+   le dibuje alrededor al relleno (un halo) puede salir del riel. */
 .progress {
   --bar: var(--accent);
   height: 8px;
@@ -1111,7 +642,6 @@ html:has(.topbar) {
   height: 100%;
   border-radius: inherit;
   background: var(--bar);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--bar) 55%, transparent);
   transition: width var(--dur-slow) var(--ease-out);
 }
 
@@ -1169,9 +699,8 @@ html:has(.topbar) {
   height: 56px;
 }
 
-/* Las estrellas ganadas del resultado brillan como una lectura encendida. */
+/* Las estrellas ganadas del resultado entran girando. */
 .stars-lg .star.on {
-  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--gold) 55%, transparent));
   animation: star-pop var(--dur-slow) var(--ease-spring) both;
 }
 
@@ -1206,9 +735,9 @@ html:has(.topbar) {
   display: block;
 }
 
-/* La insignia de una pista: una pantalla chica, oscura en los dos temas, con el logo del lenguaje en el color de la
-   pista. Así cada logo conserva su color y su contraste (3:1 o más contra --screen en las once pistas, en los dos
-   temas), y el borde lleva el mismo tono. */
+/* La insignia de una pista: una pantalla chica, oscura en los dos modos, con el logo del lenguaje en el color de la
+   pista. Así cada logo conserva su color y su contraste (3:1 o más contra --screen en todas las pistas, en los dos
+   modos), y el borde lleva el mismo tono. */
 .track-badge {
   --track: var(--accent);
   display: inline-grid;
@@ -1217,14 +746,9 @@ html:has(.topbar) {
   border-radius: var(--radius-sm);
   background: var(--screen);
   border: 1px solid color-mix(in srgb, var(--track) 55%, var(--screen));
-  box-shadow: inset 0 0 12px color-mix(in srgb, var(--track) 18%, transparent);
   color: var(--track);
   font-family: var(--mono);
   font-weight: 700;
-}
-
-.track-badge > svg {
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--track) 50%, transparent));
 }
 
 .ring {
@@ -1249,12 +773,11 @@ html:has(.topbar) {
   stroke: var(--surface-2);
 }
 
-/* El anillo de la meta del día: un indicador cian que brilla. */
+/* El anillo de la meta del día, en el color del acento. */
 .ring-fill {
   fill: none;
   stroke: var(--accent);
   stroke-linecap: butt;
-  filter: drop-shadow(0 0 4px var(--glow));
   transition: stroke-dashoffset var(--dur-slow) var(--ease-out);
 }
 
@@ -1348,7 +871,7 @@ html:has(.topbar) {
   grid-template-columns: 1fr;
 }
 
-/* La bienvenida: el título a la izquierda y Termi presentándose a la derecha (en el celular, debajo). */
+/* La bienvenida: el título a la izquierda y la mascota presentándose a la derecha (en el celular, debajo). */
 .hero-welcome {
   grid-template-columns: minmax(0, 1fr) auto;
 }
@@ -1379,7 +902,7 @@ html:has(.topbar) {
   gap: 12px;
 }
 
-/* Un contador del inicio: un panel con esquinas, la cifra en monoespaciada y su rótulo debajo. */
+/* Un contador del inicio: un panel, la cifra en monoespaciada y su rótulo debajo. */
 .stat {
   position: relative;
   display: flex;
@@ -1397,7 +920,6 @@ html:has(.topbar) {
   font-family: var(--mono);
   font-weight: 600;
   font-size: var(--text-lg);
-  letter-spacing: -0.01em;
 }
 
 .stat.wide {
@@ -1407,7 +929,6 @@ html:has(.topbar) {
 .stat.wide strong {
   font-family: var(--font-display);
   font-size: var(--text-base);
-  letter-spacing: 0.02em;
 }
 
 .streak-badge {
@@ -1428,10 +949,9 @@ html:has(.topbar) {
 .streak-badge.lit {
   border: 1px solid color-mix(in srgb, var(--fire) 55%, transparent);
   background: color-mix(in srgb, var(--fire) 12%, var(--surface));
-  box-shadow: 0 0 14px color-mix(in srgb, var(--fire) 25%, transparent), inset 0 0 12px color-mix(in srgb, var(--fire) 20%, transparent);
 }
 
-/* El rango: una placa de cian con dos esquinas cortadas, como los botones. */
+/* El rango: una placa del color del acento. */
 .lvl-badge {
   display: grid;
   place-items: center;
@@ -1440,7 +960,6 @@ html:has(.topbar) {
   height: 44px;
   background: var(--accent-fill);
   color: var(--accent-ink);
-  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
   font: 700 var(--text-xl) var(--mono);
   font-variant-numeric: tabular-nums;
 }
@@ -1449,7 +968,6 @@ html:has(.topbar) {
   width: 72px;
   height: 72px;
   font-size: var(--text-3xl);
-  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
 }
 
 .stat .progress {
@@ -1499,8 +1017,22 @@ html:has(.topbar) {
   gap: 14px;
 }
 
-/* Una pista: un panel con esquinas, su insignia (la pantallita con el logo) y la barra en el color de la pista. Al
-   apuntarla se levanta, su borde y sus esquinas toman el color de la pista y brilla apenas. */
+/* Las secciones de la lista de pistas (herramientas, lenguajes, ciencias de la computación…): un rótulo chico sobre
+   cada grilla, más discreto que el título de la sección para que se lea como una subdivisión. Cada tema le da la voz
+   de sus rótulos (la de .eyebrow): mayúsculas espaciadas en Holograma, monoespaciada en Papel. */
+.area + .area {
+  margin-top: 22px;
+}
+
+.area-title {
+  margin: 0 0 10px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Una pista: un panel con su insignia (la pantallita con el logo) y la barra en el color de la pista. Al apuntarla se
+   levanta y su borde toma el color de la pista. */
 .track-card {
   --track: var(--accent);
   position: relative;
@@ -1520,14 +1052,9 @@ html:has(.topbar) {
 
 @media (hover: hover) {
   .track-card:hover {
-    --corner: var(--track);
     border-color: color-mix(in srgb, var(--track) 70%, var(--border));
-    box-shadow: var(--shadow-lg), 0 0 18px color-mix(in srgb, var(--track) 22%, transparent);
+    box-shadow: var(--shadow-lg);
   }
-}
-
-.track-card:focus-visible {
-  --corner: var(--track);
 }
 
 .track-card-body > .muted:last-child {
@@ -1549,7 +1076,6 @@ html:has(.topbar) {
   font-family: var(--font-display);
   font-weight: 600;
   font-size: var(--text-lg);
-  letter-spacing: 0.02em;
 }
 
 .track-card .progress {
@@ -1574,8 +1100,6 @@ html:has(.topbar) {
   text-decoration: none;
   font-family: var(--font-display);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   font-size: var(--text-sm);
   /* 28 px de insignia: el relleno lleva el área táctil a 44 y el margen negativo deja todo donde estaba. */
   padding-block: 8px;
@@ -1615,8 +1139,8 @@ html:has(.topbar) {
   margin-top: 36px;
 }
 
-/* Cada mundo es un panel con esquinas. Solo el mundo en curso lleva el tinte de la pista (y sus esquinas, su color):
-   ocho cajas iguales no dicen dónde se está. Los terminados y los que faltan quedan en neutro. */
+/* Cada mundo es un panel. Solo el mundo en curso lleva el tinte de la pista: ocho cajas iguales no dicen dónde se
+   está. Los terminados y los que faltan quedan en neutro. */
 .world-head {
   position: relative;
   padding: 16px 18px;
@@ -1626,13 +1150,11 @@ html:has(.topbar) {
 }
 
 .world.is-current .world-head {
-  --corner: var(--track);
   background: color-mix(in srgb, var(--track) 10%, var(--surface));
   border-color: color-mix(in srgb, var(--track) 45%, var(--border));
 }
 
 .world.is-locked .world-head {
-  --corner: var(--border-strong);
   background: color-mix(in srgb, var(--surface-2) 70%, transparent);
 }
 
@@ -1661,11 +1183,9 @@ html:has(.topbar) {
   color: var(--good-text);
 }
 
-/* El camino es un mapa de navegación: cada nivel, un punto de ruta, y entre uno y otro un trazo en ángulo recto,
-   como una pista de circuito. El tramo ya recorrido va lleno y en el color de la pista; el que falta, punteado y
-   apagado. Cada fila pone su nodo en --x (el centro más su desvío del zigzag, --zz) y dibuja dos trazos: el vertical
-   que pasa por su nodo (::before) y, arriba, el horizontal que viene desde el nodo anterior (::after, hasta --px).
-   Así el trazo no depende del alto de cada fila. */
+/* El camino: los niveles en columna. Cada fila trae en --zz su desvío del zigzag (y en --zz-prev el del anterior, para
+   un tema que dibuje el trazo entre los dos), y la clase is-right si cae a la derecha del centro. Cómo se usa eso lo
+   decide el tema. */
 .path {
   list-style: none;
   margin: 0;
@@ -1676,89 +1196,9 @@ html:has(.topbar) {
 }
 
 .path-item {
-  /* La mitad del nodo más el relleno del enlace: el centro del nodo queda justo en --x. */
-  --nh: 37px;
-  --x: calc(50% + var(--zz, 0%));
-  --px: calc(50% + var(--zz-prev, var(--zz, 0%)));
-  --route: color-mix(in srgb, var(--border-strong) 70%, transparent);
-  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding-left: calc(var(--x) - var(--nh));
-}
-
-.path-item:has(.node.boss) {
-  --nh: 44px;
-}
-
-/* A la derecha del centro, el nombre va a la izquierda del nodo, para que quepa. */
-.path-item.is-right {
-  flex-direction: row-reverse;
-  padding-left: 0;
-  padding-right: calc(100% - var(--x) - var(--nh));
-}
-
-.path-item.is-right .path-link {
-  flex-direction: row-reverse;
-  padding: 6px 6px 6px 14px;
-  text-align: right;
-}
-
-.path-item.is-right .node-label {
-  align-items: flex-end;
-}
-
-/* Lo recorrido: hasta el nivel en curso, el trazo va lleno y en el color de la pista. */
-.path-item:has(.node.done, .node.current) {
-  --route: color-mix(in srgb, var(--track) 80%, var(--text));
-}
-
-.path-item::before,
-.path-item:not(:first-child)::after {
-  content: '';
-  position: absolute;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.path-item::before {
-  left: calc(var(--x) - 1px);
-  top: -7px;
-  bottom: -7px;
-  width: 2px;
-  background: repeating-linear-gradient(to bottom, var(--route) 0 5px, transparent 5px 9px);
-}
-
-.path-item:first-child::before {
-  top: 50%;
-}
-
-.path-item:last-child::before {
-  bottom: 50%;
-}
-
-.path-item:only-child::before {
-  display: none;
-}
-
-.path-item:not(:first-child)::after {
-  top: -7px;
-  height: 2px;
-  left: calc(min(var(--x), var(--px)) - 1px);
-  width: calc(max(var(--x) - var(--px), var(--px) - var(--x)) + 2px);
-  background: repeating-linear-gradient(to right, var(--route) 0 5px, transparent 5px 9px);
-}
-
-.path-item:has(.node.done, .node.current)::before {
-  background: var(--route);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--track) 45%, transparent);
-}
-
-/* El tramo que llega a un nivel ya recorrido también va lleno. */
-.path-item:has(.node.done, .node.current):not(:first-child)::after {
-  background: var(--route);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--track) 45%, transparent);
 }
 
 .path-link {
@@ -1806,7 +1246,7 @@ a.path-link:hover {
 }
 
 /* Terminado: el disco se tiñe y lleva el ✓ en el tono de la pista. El dorado queda para las estrellas. Borde con 3:1 o
-   más contra el fondo y ✓ con 4.5:1 contra el relleno, en las once pistas y los dos temas. */
+   más contra el fondo y ✓ con 4.5:1 contra el relleno, en todas las pistas y los dos modos. */
 .node.done {
   background: color-mix(in srgb, var(--track) 14%, var(--surface));
   border: 2px solid color-mix(in srgb, var(--track) 60%, var(--text));
@@ -1814,14 +1254,13 @@ a.path-link:hover {
   box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--track) 14%, var(--surface)), inset 0 0 0 6px color-mix(in srgb, var(--track) 40%, transparent);
 }
 
-/* El siguiente nivel: el disco lleno del tono de la pista, con un halo y un anillo exterior. Lo más fuerte del mapa. */
+/* El siguiente nivel: el disco lleno del tono de la pista, con un anillo exterior. Lo más fuerte del mapa. */
 .node.current {
   background: color-mix(in srgb, var(--track) 24%, var(--surface));
   box-shadow:
     inset 0 0 0 5px color-mix(in srgb, var(--track) 24%, var(--surface)),
     inset 0 0 0 6px color-mix(in srgb, var(--track) 60%, transparent),
-    0 0 0 6px color-mix(in srgb, var(--track) 16%, transparent),
-    0 0 20px color-mix(in srgb, var(--track) 45%, transparent);
+    0 0 0 6px color-mix(in srgb, var(--track) 16%, transparent);
   /* Unos pocos latidos para llamar la atención, no un movimiento sin fin (WCAG 2.2.2). */
   animation: pulse 1.8s ease-in-out 3;
 }
@@ -1851,7 +1290,6 @@ a.path-link:hover {
 .node-title {
   font-family: var(--font-display);
   font-weight: 600;
-  letter-spacing: 0.01em;
 }
 
 /* Bloqueado: se apaga el nombre, no el nodo (opaco, tapa el trazo que pasa por detrás; ya va en gris y punteado). */
@@ -1872,32 +1310,6 @@ a.path-link:hover {
   font-family: var(--font-display);
   font-size: var(--text-xs);
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  box-shadow: 0 0 10px var(--special-glow);
-}
-
-@media (max-width: 560px) {
-  /* En pantallas angostas el zigzag empuja los niveles fuera del borde: un camino recto, con todos los nodos en la
-     misma columna (la del jefe, el nodo más ancho). */
-  .path-item,
-  .path-item.is-right {
-    --x: 44px;
-    --px: 44px;
-    flex-direction: row;
-    padding-left: calc(var(--x) - var(--nh));
-    padding-right: 0;
-  }
-
-  .path-item.is-right .path-link {
-    flex-direction: row;
-    padding: 6px 14px 6px 6px;
-    text-align: left;
-  }
-
-  .path-item.is-right .node-label {
-    align-items: flex-start;
-  }
 }
 
 /* ── Lección ────────────────────────────────────────────────────────────────── */
@@ -1906,8 +1318,7 @@ a.path-link:hover {
   margin: 12px 0 20px;
 }
 
-/* El texto de la lección se lee en Atkinson, un poco más grande y con más interlineado que el resto, en líneas de
-   largo cómodo. */
+/* El texto de la lección se lee un poco más grande y con más interlineado que el resto, en líneas de largo cómodo. */
 .lesson .md {
   font-size: 1.0625rem;
   line-height: 1.7;
@@ -1930,7 +1341,8 @@ a.path-link:hover {
   }
 
   .lesson .code-block {
-    padding: 12px;
+    --code-inset: 12px;
+    padding-block: 12px;
     font-size: var(--text-sm);
   }
 }
@@ -1949,7 +1361,6 @@ a.path-link:hover {
 .md h3 {
   margin-top: 1.3rem;
   font-size: var(--text-lg);
-  letter-spacing: 0.02em;
 }
 
 .md ul {
@@ -1973,7 +1384,8 @@ a.path-link:hover {
   border: 1px solid var(--border);
 }
 
-/* El consejo es un aviso del sistema: un panel teñido de cian, con su rótulo que brilla. */
+/* El consejo es un aviso del sistema: un panel teñido del acento, con su rótulo (la marca de adelante la pone el
+   tema). */
 .tip {
   margin: 1rem 0;
   padding: 12px 14px;
@@ -1994,14 +1406,6 @@ a.path-link:hover {
   color: var(--accent-text);
 }
 
-.tip-label::before {
-  content: '' / '';
-  width: 6px;
-  height: 6px;
-  background: var(--accent);
-  box-shadow: 0 0 6px var(--glow);
-}
-
 .lesson-actions {
   display: flex;
   align-items: center;
@@ -2012,24 +1416,46 @@ a.path-link:hover {
 
 /* ── Código ─────────────────────────────────────────────────────────────────── */
 
-/* Un bloque de código es una consola: fondo de pantalla, borde fino y una línea de luz arriba. */
+/* Un bloque de código es una consola: fondo de pantalla y borde fino. El <pre> es el marco y su <code> es lo que se
+   desplaza si una línea no cabe (ui/Code.tsx).
+   Sombras de desplazamiento: si una línea no cabe, aparece una sombra en el borde por donde sigue (data-more, que pone
+   ui/Code.tsx según por dónde hay más). Van en el relleno de los lados del marco, afuera de lo que se desplaza: ningún
+   texto pasa por debajo, así que no le bajan el contraste. Antes iban dentro del bloque que se desplazaba, y el código
+   que seguía de largo quedaba bajo la sombra (con 2:1 en Papel claro). */
 .code-block {
+  /* Cuánto separa el texto del borde, y el ancho de la sombra dentro de ese relleno. */
+  --code-inset: 16px;
+  --code-shade-w: 12px;
+  --shade-before: transparent;
+  --shade-after: transparent;
+  /* En una grilla o una fila flexible, el marco no se estira al largo de la línea más larga: se desplaza el <code>. */
+  min-width: 0;
   margin: 0.8rem 0;
-  padding: 14px 16px;
+  padding: 14px var(--code-shade-w);
   border-radius: var(--radius-md);
-  /* Sombras de desplazamiento: si una línea no cabe, aparece una sombra en el borde por donde sigue. Las dos capas
-     del color del fondo viajan con el contenido (local) y tapan la sombra cuando ya se llegó a ese borde. */
   background:
-    linear-gradient(to right, var(--code-bg) 40%, transparent) left / 28px 100% no-repeat local,
-    linear-gradient(to left, var(--code-bg) 40%, transparent) right / 28px 100% no-repeat local,
-    radial-gradient(farthest-side at 0 50%, var(--scroll-shade), transparent) left / 12px 100% no-repeat scroll,
-    radial-gradient(farthest-side at 100% 50%, var(--scroll-shade), transparent) right / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 0 50%, var(--shade-before), transparent) left / var(--code-shade-w) 100% no-repeat,
+    radial-gradient(farthest-side at 100% 50%, var(--shade-after), transparent) right / var(--code-shade-w) 100% no-repeat,
     var(--code-bg);
   border: 1px solid var(--border);
-  box-shadow: inset 0 1px 0 var(--glow-soft);
   font: var(--text-code)/1.6 var(--mono);
-  overflow-x: auto;
   tab-size: 4;
+}
+
+.code-block[data-more='despues'],
+.code-block[data-more='ambos'] {
+  --shade-after: var(--scroll-shade);
+}
+
+.code-block[data-more='antes'],
+.code-block[data-more='ambos'] {
+  --shade-before: var(--scroll-shade);
+}
+
+.code-block > code {
+  display: block;
+  padding-inline: calc(var(--code-inset) - var(--code-shade-w));
+  overflow-x: auto;
 }
 
 .tok-kw {
@@ -2096,7 +1522,6 @@ a.path-link:hover {
   font-family: var(--mono);
   font-weight: 700;
   color: var(--fire-text);
-  text-shadow: 0 0 10px color-mix(in srgb, var(--fire) 45%, transparent);
   font-variant-numeric: tabular-nums;
   animation: pop-in var(--dur-enter) var(--ease-out) both;
 }
@@ -2141,8 +1566,8 @@ a.path-link:hover {
   gap: 10px;
 }
 
-/* Una opción es una fila del panel: borde fino de control y su tecla a la izquierda. Al apuntarla o elegirla se
-   enciende en cian, con un halo apenas visible. */
+/* Una opción es una fila del panel: borde fino de control y su tecla a la izquierda. Al apuntarla o elegirla toma el
+   color del acento. */
 .option {
   display: flex;
   align-items: center;
@@ -2168,7 +1593,7 @@ a.path-link:hover {
 .option.selected {
   border-color: var(--accent);
   background: var(--accent-soft);
-  box-shadow: 0 0 0 1px var(--accent), 0 0 14px var(--glow-soft);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 
 .option.right {
@@ -2237,7 +1662,7 @@ a.path-link:hover {
 .codelab-editor:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent), 0 0 16px var(--glow-soft);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 
 .answer-input {
@@ -2320,7 +1745,6 @@ a.path-link:hover {
   overflow: hidden;
   border: 1px solid var(--border-strong);
   background: var(--code-bg);
-  box-shadow: inset 0 1px 0 var(--glow-soft);
 }
 
 .bug-line {
@@ -2354,7 +1778,6 @@ a.path-link:hover {
 .bug-line.selected {
   background: var(--accent-soft);
   border-left-color: var(--accent);
-  box-shadow: inset 4px 0 10px -4px var(--glow);
 }
 
 .bug-line.right {
@@ -2390,18 +1813,18 @@ a.path-link:hover {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 
-/* El veredicto: la franja de abajo toma el color del resultado y su borde superior brilla. */
+/* El veredicto: la franja de abajo toma el color del resultado. */
 .feedback.is-right {
   background: var(--good-soft);
   border-color: var(--good);
-  box-shadow: var(--shadow-up), 0 -1px 14px color-mix(in srgb, var(--good) 35%, transparent);
+  box-shadow: var(--shadow-up);
   animation: slide-up var(--dur-enter) var(--ease-out) both;
 }
 
 .feedback.is-wrong {
   background: var(--bad-soft);
   border-color: var(--bad);
-  box-shadow: var(--shadow-up), 0 -1px 14px color-mix(in srgb, var(--bad) 35%, transparent);
+  box-shadow: var(--shadow-up);
   animation: slide-up var(--dur-enter) var(--ease-out) both;
 }
 
@@ -2433,8 +1856,6 @@ a.path-link:hover {
   display: block;
   font-family: var(--font-display);
   font-size: var(--text-xl);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   margin-bottom: 4px;
 }
 
@@ -2477,8 +1898,8 @@ a.path-link:hover {
 
 /* ── Resultado ──────────────────────────────────────────────────────────────── */
 
-/* El resultado, con aire de «misión cumplida»: el panel lleva un resplandor detrás de las estrellas, el rótulo es una
-   etiqueta de estado del HUD y, al aparecer, una línea de escaneo lo recorre una vez de arriba abajo. */
+/* El resultado: una tarjeta centrada. Lo que la acompaña al aparecer (un resplandor, una pasada de luz) y la forma de
+   su rótulo los pone el tema. */
 .result-card {
   /* Encima del confeti: cae detrás de la tarjeta y no cruza el botón ni los textos. */
   position: relative;
@@ -2487,63 +1908,8 @@ a.path-link:hover {
   max-width: 520px;
   text-align: center;
   padding: 32px 24px;
-  background:
-    radial-gradient(70% 34% at 50% 34%, color-mix(in srgb, var(--accent) 12%, transparent), color-mix(in srgb, var(--accent) 5%, transparent) 55%, transparent 80%),
-    var(--panel);
+  background: var(--panel);
   animation: rise-in var(--dur-emph) var(--ease-out);
-}
-
-.result-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--accent) 6%, transparent) 70%, var(--glow) 97%, transparent 100%) no-repeat 0 -60% / 100% 22%;
-  opacity: 0;
-}
-
-/* La pasada de escaneo: una vez, al aparecer; con «reducir movimiento», nada. Solo se mueve la posición del fondo. */
-@media (prefers-reduced-motion: no-preference) {
-  .result-card::before {
-    animation: scan-once 1.3s var(--ease-out) 0.15s 1 both;
-  }
-}
-
-@keyframes scan-once {
-  0% {
-    opacity: 0;
-    background-position: 0 -60%;
-  }
-  15% {
-    opacity: 1;
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    background-position: 0 150%;
-  }
-}
-
-.result-card .eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 3px 10px;
-  border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--border));
-  border-radius: var(--radius-xs);
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  margin-bottom: 10px;
-}
-
-.result-card .eyebrow::before {
-  content: '' / '';
-  width: 6px;
-  height: 6px;
-  background: var(--accent);
-  box-shadow: 0 0 6px var(--glow);
 }
 
 .xp-gain {
@@ -2556,7 +1922,6 @@ a.path-link:hover {
   font-size: var(--text-2xl);
   font-weight: 700;
   color: var(--accent-text);
-  text-shadow: 0 0 14px var(--glow);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2594,11 +1959,10 @@ a.path-link:hover {
   gap: 8px;
 }
 
-/* En el teléfono, las dos salidas en mayúsculas caben en un renglón con menos relleno y espaciado. */
+/* En el teléfono, las dos salidas caben en un renglón con menos relleno. */
 @media (max-width: 560px) {
   .result-secondary .btn {
     padding-inline: 10px;
-    letter-spacing: 0.04em;
   }
 }
 
@@ -2642,9 +2006,9 @@ a.path-link:hover {
 
 /* ── Editor Vim ─────────────────────────────────────────────────────────────── */
 
-/* El editor es una consola: una pantalla oscura en los dos temas, con el cursor de bloque en cian que brilla. Al
-   tomar el foco, el marco se enciende. Las medidas (bordes de 2 px, rellenos, letra y alto de línea) no cambian: el
-   editor tiene la misma geometría que en la identidad anterior; solo cambian los colores y el brillo. */
+/* El editor es una consola: una pantalla oscura en los dos modos, con el cursor de bloque. Al tomar el foco, el marco
+   toma el color del acento. Las medidas (bordes de 2 px, rellenos, letra y alto de línea) son fijas: el editor tiene la
+   misma geometría en todos los temas. */
 .vim {
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -2658,7 +2022,6 @@ a.path-link:hover {
 
 .vim.is-focused {
   border-color: var(--accent);
-  box-shadow: 0 0 18px var(--glow-soft);
 }
 
 .vim-buffer {
@@ -2720,7 +2083,6 @@ a.path-link:hover {
   background: var(--vim-cur);
   color: var(--vim-cur-ink);
   border-radius: 1px;
-  box-shadow: 0 0 8px rgb(62 230 255 / 55%);
 }
 
 .mode-normal.is-focused .ch.cur {
@@ -2770,7 +2132,6 @@ a.path-link:hover {
   height: 1.1em;
   vertical-align: -0.15em;
   background: var(--vim-cur);
-  box-shadow: 0 0 6px rgb(62 230 255 / 55%);
   margin-left: 1px;
 }
 
@@ -3026,7 +2387,7 @@ a.path-link:hover {
     grid-template-columns: 1fr;
   }
 
-  /* Relativa y no estática: las esquinas del panel (.card::after) se dibujan respecto de ella. */
+  /* Relativa y no estática: lo que el tema le dibuja encima al panel (::after) se ubica respecto de ella. */
   .cheatsheet {
     position: relative;
     max-height: none;
@@ -3126,7 +2487,6 @@ a.path-link:hover {
 
 .achievement.unlocked {
   border-color: color-mix(in srgb, var(--gold) 50%, var(--border));
-  box-shadow: inset 0 0 18px color-mix(in srgb, var(--gold) 8%, transparent);
 }
 
 /* Un logro nuevo entra como una tarjeta: sube y se aclara. Girar y crecer desde cero es para las estrellas. */
@@ -3171,7 +2531,6 @@ a.path-link:hover {
   display: block;
   font-family: var(--font-display);
   font-weight: 600;
-  letter-spacing: 0.02em;
   margin-bottom: 4px;
 }
 
@@ -3213,6 +2572,622 @@ a.path-link:hover {
   .setting-actions .danger-text {
     margin-left: 14px;
   }
+}
+
+/* ── Vitrina del perfil ─────────────────────────────────────────────────────── */
+
+/* «Tu estilo» (screens/profile/Showcase.tsx): temas, mascotas y la tienda, cada grupo con su rótulo. En cada tarjeta, lo
+   que se toca es el botón del nombre, que la cubre entera (::after). La puesta lleva el acento: relleno, marco y «En uso»
+   escrito (no solo el color). Lo que falta va con el borde punteado y el reto escrito junto al candado; su dibujo se
+   apaga un poco, el texto no. */
+.look-group {
+  margin-top: 16px;
+}
+
+.look-group h3 {
+  font-size: var(--text-base);
+  margin-bottom: 10px;
+}
+
+.look-grid {
+  display: grid;
+  gap: 10px;
+}
+
+/* Los temas, de a dos en el teléfono y los cuatro en fila en la columna del perfil; las mascotas, de a una o de a tres. */
+.look-themes {
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+}
+
+.look-mascots {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.look-tile {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  transition-property: transform, background-color, border-color;
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-out);
+}
+
+.look-themes .look-tile {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.look-tile:hover:not(.is-locked, .is-worn) {
+  background: var(--surface-2);
+}
+
+.look-tile.is-worn {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.look-tile.is-locked {
+  background: transparent;
+  border-style: dashed;
+}
+
+/* El botón es el nombre; su ::after se estira sobre la tarjeta, así se toca en cualquier parte. El marco del foco va
+   en la tarjeta. */
+.look-pick {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.look-pick::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: var(--radius-md);
+}
+
+.look-pick:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.look-pick:focus-visible {
+  outline: none;
+}
+
+.look-pick:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.look-art {
+  flex: none;
+  line-height: 0;
+}
+
+.look-tile.is-locked .look-art {
+  opacity: 0.6;
+}
+
+/* La miniatura de un tema: la ventana de la app en chico, con su propio fondo y una línea fina alrededor. */
+.skin-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 3;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.look-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.look-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+/* «Nuevo»: una etiqueta del tono de lo especial, la primera vez que se ve lo recién abierto. */
+.look-new {
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--special);
+  color: var(--special-ink);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.look-note {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* Textos cortos de una tarjeta angosta: sin una palabra sola en el último renglón. */
+.look-note,
+.look-lock {
+  text-wrap: pretty;
+}
+
+.look-count {
+  white-space: nowrap;
+}
+
+.look-lock,
+.look-state {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: var(--text-sm);
+}
+
+.look-lock .glyph,
+.look-state .glyph {
+  flex: none;
+  margin-top: 0.15em;
+}
+
+.look-state {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+/* El aviso de un tema que no se pudo bajar. Está siempre (un aviso que aparece se anuncia mejor si su región ya
+   estaba), sin ocupar lugar mientras no dice nada. */
+.look-status {
+  margin: 0;
+}
+
+.look-status:not(:empty) {
+  margin-top: 10px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .look-tile:active:not(.is-locked) {
+    transform: scale(0.98);
+  }
+}
+
+/* La tienda: el saldo, cómo se gana y lo que se vende, cada artículo con su miniatura y su botón. */
+.shop {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.shop p {
+  margin: 0;
+}
+
+.shop-balance strong {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.shop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.shop-art {
+  flex: none;
+  width: 112px;
+  line-height: 0;
+}
+
+/* En el teléfono no cabe al lado de la miniatura con un ancho que se lea: baja, a todo el ancho. */
+.shop-info {
+  flex: 1 1 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.shop-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+/* Lo que se puede hacer con el artículo va a la derecha (en el teléfono, debajo y a todo el ancho). */
+.shop-buy,
+.shop-short,
+.shop-owned {
+  margin-left: auto;
+}
+
+/* Sin saldo: no es un botón que se pueda apretar, así que no lo parece (borde punteado, sin relleno), pero se lee
+   entero: dice cuánto falta. */
+.shop-short {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 18px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.shop-owned {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--good-text);
+  font-weight: 600;
+}
+
+/* La pregunta antes de comprar: en el acento, no en el rojo de borrar (comprar no destruye nada, pero no se deshace). */
+.confirm-bar.shop-confirm {
+  margin: 0;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+@media (max-width: 560px) {
+  .shop-buy,
+  .shop-short {
+    width: 100%;
+  }
+}
+
+/* ── Las medallas de las pistas (ui/TrackMedal.tsx) ─────────────────────────────
+   La forma (la cinta en V, el disco con su canto estriado y el logo al centro) y los colores del grado son de la
+   medalla: el componente los pone como variables (--grade-rim, --grade-face, --grade-shade, --grade-light y
+   --grade-ink; la cinta va en el color de la pista, --track). El trazo y los efectos los pone el tema, con estas
+   variables que declara cada capa, sin tocar el color del grado:
+   - --track-medal-stroke y --track-medal-stroke-width: el contorno de la cinta y del canto.
+   - --track-medal-glow: el filtro de la medalla entera (una sombra, un brillo o nada).
+   - --track-medal-backing y --track-medal-backing-width: el borde de calcomanía (la misma forma, más gruesa, detrás).
+   - --track-medal-tilt: lo torcida que va pegada.
+   - --track-medal-holo: la trama de holograma sobre la cara (0: sin trama).
+   - --track-medal-shine: el reflejo de la cara.
+   La que falta va en silueta: plana, con el borde punteado y el logo apagado, sin material ni efectos. */
+.track-medal {
+  flex: none;
+  overflow: visible;
+  filter: var(--track-medal-glow);
+  rotate: var(--track-medal-tilt);
+}
+
+.track-medal-backing {
+  fill: var(--track-medal-backing);
+  stroke: var(--track-medal-backing);
+  stroke-width: var(--track-medal-backing-width);
+  stroke-linejoin: round;
+}
+
+.track-medal-strap,
+.track-medal-rim {
+  stroke: var(--track-medal-stroke);
+  stroke-width: var(--track-medal-stroke-width);
+  stroke-linejoin: round;
+}
+
+.track-medal-strap {
+  fill: var(--track);
+}
+
+.track-medal-stripe {
+  fill: var(--grade-face);
+}
+
+.track-medal-rim {
+  fill: var(--grade-rim);
+}
+
+/* Las estrías del canto, como en una moneda. */
+.track-medal-ridge {
+  fill: none;
+  stroke: var(--grade-shade);
+  stroke-width: 1.6;
+  stroke-dasharray: 1.2 2;
+}
+
+.track-medal-face {
+  fill: var(--grade-face);
+}
+
+.track-medal-shade {
+  fill: var(--grade-shade);
+}
+
+.track-medal-shine {
+  fill: var(--grade-light);
+  opacity: var(--track-medal-shine);
+}
+
+.track-medal-holo {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 0.8;
+  opacity: var(--track-medal-holo);
+}
+
+/* El brillo de la épica: una franja de luz sobre la cara. Quieta, salvo la pasada de abajo. */
+.track-medal-sheen {
+  fill: var(--grade-light);
+  opacity: 0.5;
+}
+
+.track-medal-mark {
+  fill: var(--grade-ink);
+  color: var(--grade-ink);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* En chico (la fila del ranking): el dibujo se acerca al disco (TrackMedal.tsx) y la cinta que sobra se corta en el
+   borde. Va derecha, con la mitad del borde de calcomanía, y sin las estrías ni la trama, que a ese tamaño son ruido
+   sobre el logo. El trazo y el brillo de cada tema siguen. */
+.track-medal.is-small {
+  overflow: hidden;
+  rotate: none;
+}
+
+.track-medal.is-small .track-medal-backing {
+  stroke-width: calc(var(--track-medal-backing-width) / 2);
+}
+
+.track-medal.is-small :is(.track-medal-ridge, .track-medal-holo) {
+  display: none;
+}
+
+.track-medal.is-locked {
+  filter: none;
+  rotate: none;
+}
+
+.track-medal.is-locked :is(.track-medal-strap, .track-medal-rim) {
+  fill: var(--surface-2);
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+.track-medal.is-locked .track-medal-face {
+  fill: var(--surface-2);
+}
+
+.track-medal.is-locked :is(.track-medal-backing, .track-medal-stripe, .track-medal-ridge, .track-medal-shade, .track-medal-shine, .track-medal-holo) {
+  display: none;
+}
+
+.track-medal.is-locked .track-medal-mark {
+  fill: var(--border-strong);
+  color: var(--border-strong);
+}
+
+/* Se mueve poco y una sola vez (WCAG 2.2.2): el brillo de la épica la cruza y vuelve a su lugar; la medalla del
+   festejo entra con un salto. Con «reducir movimiento», quietas: el brillo se ve en su lugar. */
+@media (prefers-reduced-motion: no-preference) {
+  .track-medal-sheen {
+    animation: track-medal-sheen 2.4s var(--ease-out) 0.3s 1 both;
+  }
+
+  .medal-won .track-medal {
+    animation: track-medal-in var(--dur-slow) var(--ease-spring) both;
+  }
+}
+
+/* La franja va girada con la medalla: se mueve a lo largo de su eje, de un borde de la cara al otro. */
+@keyframes track-medal-sheen {
+  0% {
+    translate: -46px 0;
+  }
+
+  50% {
+    translate: 46px 0;
+    opacity: 0.5;
+  }
+
+  51% {
+    translate: 0 0;
+    opacity: 0;
+  }
+
+  100% {
+    translate: 0 0;
+    opacity: 0.5;
+  }
+}
+
+@keyframes track-medal-in {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* El estante del perfil (screens/profile/MedalShelf.tsx): una tarjeta por pista, de a dos en el teléfono. La ganada,
+   con su texto y «Destacar»; la que falta, con el borde punteado, como un logro sin ganar. */
+.medal-rules {
+  margin: -4px 0 12px;
+}
+
+.medal-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.medal-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  text-align: center;
+}
+
+.medal-card.is-locked {
+  background: transparent;
+  border-style: dashed;
+}
+
+.medal-card .track-medal {
+  margin-bottom: 4px;
+}
+
+/* Un nombre largo («Medalla de bronce de Mecanografía») se corta entre palabras, nunca a lo ancho de la tarjeta. */
+.medal-name {
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.medal-next {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+/* «Destacar»: un botón que queda apretado (aria-pressed) en la destacada, con el acento y la marca, no solo el color. */
+.medal-pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 40px;
+  /* Al pie de la tarjeta: en una fila, los botones quedan a la misma altura aunque los textos midan distinto. */
+  margin-top: auto;
+  padding: 6px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.medal-pick:hover {
+  background: var(--surface-2);
+}
+
+.medal-pick[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.medal-pick:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .medal-pick {
+    min-height: 44px;
+  }
+}
+
+/* El festejo de una medalla nueva, en el aviso de fin de partida: la medalla grande, su título y la mascota que la
+   celebra, dentro de un marco dorado. */
+.medal-won {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 4px;
+  padding: 18px 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--border));
+  border-radius: var(--radius-lg);
+}
+
+.medal-won h2 {
+  margin: 0;
+  font-size: var(--text-2xl);
+}
+
+/* Las monedas ganadas, junto a la XP: más chicas y en el dorado de lo que se gana. Cada cifra es su propio elemento:
+   «+25 XP» se lee (y se busca) sola. */
+.xp-gain {
+  flex-wrap: wrap;
+}
+
+/* El rayo y la cifra, con el espacio que cada tema le da a la línea. */
+.xp-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+}
+
+.coin-gain {
+  margin-left: 8px;
+  color: var(--gold-text);
+  font-size: var(--text-lg);
+}
+
+.coin-gain:first-child {
+  margin-left: 0;
+}
+
+/* Lo que abre un logro nuevo, con el enlace para probarlo en la vitrina. */
+.achievement-opens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 6px;
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3328,8 +3303,8 @@ body::before {
   color: var(--bad-text);
 }
 
-/* Un selector de segmentos del panel: un riel con borde fino; el elegido se enciende en cian, con su marco y una
-   barra de luz abajo (no se dice solo con color: cambia el relleno y aparece el marco). */
+/* Un selector de segmentos del panel: un riel con borde fino; el elegido toma el color del acento, con su marco y una
+   barra abajo (no se dice solo con color: cambia el relleno y aparece el marco). */
 .tabs {
   display: inline-flex;
   gap: 4px;
@@ -3350,8 +3325,6 @@ body::before {
   font-family: var(--font-display);
   font-size: var(--text-sm);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--muted);
   cursor: pointer;
   transition-property: transform, color, background-color, box-shadow, border-color;
@@ -3371,7 +3344,7 @@ body::before {
   background: var(--accent-soft);
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   color: var(--accent-text);
-  box-shadow: inset 0 -2px 0 var(--accent), 0 0 12px var(--glow-soft);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 .empty-state p:last-child {
@@ -3419,7 +3392,6 @@ body::before {
 .top-1 .lb-rank {
   background: var(--gold);
   color: color-mix(in srgb, var(--gold) 25%, black);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--gold) 40%, transparent);
 }
 
 .top-2 .lb-rank {
@@ -3439,6 +3411,17 @@ body::before {
   font-weight: 700;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* La medalla que el jugador destaca (screens/Ranking.tsx): junto al nombre, del alto del puesto. */
+.lb-medal {
+  display: inline-flex;
+  flex: none;
+}
+
+.lb-me .lb-medal {
+  margin-left: 8px;
+  vertical-align: middle;
 }
 
 .lb-xp {
@@ -3482,7 +3465,7 @@ body::before {
   color: var(--bad-text);
 }
 
-/* El texto a tipear es una consola, como el editor: pantalla oscura en los dos temas, lo escrito en verde, la letra
+/* El texto a tipear es una consola, como el editor: pantalla oscura en los dos modos, lo escrito en verde, la letra
    que sigue marcada en cian y el error en rojo con su subrayado ondulado (no solo color). Misma geometría que antes:
    borde de 2 px, rellenos y letra sin cambios. */
 .typing-text {
@@ -3502,7 +3485,6 @@ body::before {
 
 .typing.is-focused .typing-text {
   border-color: var(--accent);
-  box-shadow: 0 0 18px var(--glow-soft);
 }
 
 .typing-input {
@@ -3542,7 +3524,7 @@ body::before {
 
 .tc.cur {
   background: var(--vim-cur-soft);
-  box-shadow: inset 0 -3px 0 var(--vim-cur), 0 0 10px rgb(62 230 255 / 35%);
+  box-shadow: inset 0 -3px 0 var(--vim-cur);
 }
 
 .tc.cur.err {
@@ -3587,7 +3569,6 @@ body::before {
   display: block;
   height: 100%;
   background: var(--accent);
-  box-shadow: 0 0 8px var(--glow);
   /* Escala en vez de ancho: avanza en cada tecla y así no obliga a recalcular el diseño de la página. */
   transform-origin: left;
   transition: transform var(--dur-fast) linear;
@@ -3617,7 +3598,7 @@ body::before {
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  /* Teclas de panel: el tono del dedo en el borde y un relleno apenas teñido, oscuro (claro en el tema claro). */
+  /* Teclas de panel: el tono del dedo en el borde y un relleno apenas teñido, oscuro (claro en el modo claro). */
   background: color-mix(in srgb, var(--tone) 14%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--tone) 60%, var(--surface));
   border-bottom-width: 3px;
@@ -3629,7 +3610,7 @@ body::before {
 
 .kb-shift {
   font-size: 0.65rem;
-  /* Un poco más cerca de la tinta que --muted: sobre el tono de cada dedo, en el tema oscuro, el gris no llegaba a
+  /* Un poco más cerca de la tinta que --muted: sobre el tono de cada dedo, en el modo oscuro, el gris no llegaba a
      4.5:1 en el dedo medio y el índice derecho. */
   color: color-mix(in srgb, var(--muted) 70%, var(--text));
 }
@@ -3675,7 +3656,6 @@ body::before {
   transform: translateY(-1px);
   outline: 3px solid var(--accent);
   outline-offset: 1px;
-  box-shadow: 0 0 14px var(--glow);
 }
 
 .kb-key.on .kb-shift {
@@ -4106,6 +4086,7 @@ button.track-card {
 .topnav a,
 .brand,
 .chip-level,
+.chip-coins,
 .track-row,
 .crumbs a,
 .placement-link {
@@ -4113,7 +4094,8 @@ button.track-card {
 }
 
 .brand:active,
-.chip-level:active {
+.chip-level:active,
+.chip-coins:active {
   opacity: 0.8;
 }
 
@@ -4138,11 +4120,6 @@ a.path-link:active {
 /* El movimiento al apretar: corto, chico y que se puede interrumpir (son transiciones, no animaciones). Con
    «reducir movimiento» no se mueve nada: queda el cambio de color y de brillo de cada control. */
 @media (prefers-reduced-motion: no-preference) {
-  /* Un botón sube 1 px al apuntarlo y, al apretarlo, baja 1 px y se achica apenas. */
-  .btn:active:not(:disabled) {
-    transform: translateY(1px) scale(0.985);
-  }
-
   .icon-btn:active,
   .tab:active:not(.active) {
     transform: scale(0.96);
@@ -4163,24 +4140,19 @@ a.path-link:active {
   }
 }
 
-/* La tarjeta y el botón se levantan con el puntero encima y bajan al apretarlos. */
+/* La tarjeta se levanta con el puntero encima y baja al apretarla. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .track-card:hover:not(:active) {
     transform: translateY(-2px);
-  }
-
-  .btn:hover:not(:active, :disabled) {
-    transform: translateY(-1px);
   }
 }
 
 /* ── Reto del día ───────────────────────────────────────────────────────────── */
 
 /* La tarjeta del inicio y de Práctica: el texto a la izquierda y el botón a la derecha (en el celular, debajo). Es
-   lo especial del día: el panel va teñido de magenta, con sus esquinas y su borde en ese tono y un halo apenas
-   visible. El botón sigue en cian, como toda acción. */
+   lo especial del día: el panel va teñido del tono de lo especial, con su borde en ese tono. El botón sigue en el
+   acento, como toda acción. */
 .daily-card {
-  --corner: var(--special);
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
@@ -4188,7 +4160,7 @@ a.path-link:active {
   margin: 16px 0 8px;
   background: color-mix(in srgb, var(--special-soft) 70%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--special) 50%, var(--border));
-  box-shadow: var(--shadow), 0 0 22px var(--special-glow);
+  box-shadow: var(--shadow);
 }
 
 .daily-card-head h2 {
@@ -4206,7 +4178,6 @@ a.path-link:active {
 
 /* Hecho: vuelve a ser una tarjeta común, de una sola columna; ya no pide nada. */
 .daily-card.is-done {
-  --corner: var(--accent);
   grid-template-columns: 1fr;
   background: var(--panel);
   border: 1px solid var(--border);
@@ -4434,10 +4405,6 @@ h2[tabindex='-1']:focus {
   color: var(--accent-text);
 }
 
-.quest-icon .glyph {
-  filter: drop-shadow(0 0 3px var(--glow));
-}
-
 .quest.done .quest-icon {
   border-color: color-mix(in srgb, var(--good) 55%, var(--border));
   background: var(--good-soft);
@@ -4521,12 +4488,12 @@ h2[tabindex='-1']:focus {
   padding-left: 1.2em;
 }
 
-/* Legendario: lo especial, en magenta lleno y con su halo. */
+/* Legendario: lo especial, en su tono lleno. */
 .node.done.legendary {
   background: var(--special);
   border-color: var(--special);
   color: var(--special-ink);
-  box-shadow: inset 0 0 0 5px var(--special), inset 0 0 0 6px color-mix(in srgb, var(--special-ink) 35%, transparent), 0 0 16px var(--special-glow);
+  box-shadow: inset 0 0 0 5px var(--special), inset 0 0 0 6px color-mix(in srgb, var(--special-ink) 35%, transparent);
 }
 
 .legend-link {
@@ -4544,8 +4511,6 @@ h2[tabindex='-1']:focus {
   font-family: var(--font-display);
   font-size: var(--text-xs);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--dur-fast) var(--ease-out);
@@ -4784,7 +4749,7 @@ h2[tabindex='-1']:focus {
 }
 
 /* Un medallón de logro: un hexágono de línea fina en el tono de su tipo, con un relleno apenas teñido, y el ícono
-   adentro, los dos con un halo suave. El ícono va en la mezcla del tono con la tinta, así se lee en los dos temas. */
+   adentro. El ícono va en la mezcla del tono con la tinta, así se lee en los dos modos. */
 .medal {
   --tone: var(--accent);
   position: relative;
@@ -4804,12 +4769,10 @@ h2[tabindex='-1']:focus {
   stroke: color-mix(in srgb, var(--tone) 75%, var(--text));
   stroke-width: 1.75;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--tone) 45%, transparent));
 }
 
 .medal .glyph {
   position: relative;
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--tone) 50%, transparent));
 }
 
 .medal-precision {
@@ -4828,7 +4791,7 @@ h2[tabindex='-1']:focus {
   --tone: var(--gold);
 }
 
-/* Bloqueado: el contorno punteado y apagado, sin brillo. */
+/* Bloqueado: el contorno punteado y apagado. */
 .medal.is-locked {
   color: var(--muted);
 }
@@ -4837,11 +4800,6 @@ h2[tabindex='-1']:focus {
   fill: var(--surface-2);
   stroke: var(--border-strong);
   stroke-dasharray: 3 3;
-  filter: none;
-}
-
-.medal.is-locked .glyph {
-  filter: none;
 }
 
 .banner .glyph {
@@ -4849,36 +4807,123 @@ h2[tabindex='-1']:focus {
   height: 18px;
 }
 
-/* ── Termi, la mascota (ui/Mascot.tsx) ─────────────────────────────────────── */
-
-/* Termi es una proyección: el contorno del monitor y sus cables van en el cian del tema con un halo, el cuerpo es
-   casi transparente y la pantalla es oscura en los dos temas. La cara va en neón (cian, con el cursor magenta), igual
-   en los dos, como el editor. */
+/* ── Las mascotas (ui/Mascot.tsx y ui/mascots/) ──────────────────────────────────
+   Cada mascota trae su forma y sus colores propios (en su archivo, como variables: el amarillo de Cursi, el gris de
+   Termi). El trazo y los efectos los pone el tema, con estas variables que declara cada capa:
+   - --mascot-stroke: el color del contorno y de las líneas (los brazos, las patas, las «z»).
+   - --mascot-glow: el filtro de la figura (`none`, o el brillo del contorno).
+   - El piso, en tres opacidades: --mascot-shadow (una sombra en el color del texto), --mascot-ring (el disco de un
+     proyector, en el del trazo) y --mascot-beam (el haz de luz que sube del disco hasta la figura).
+   Así cada mascota se ve bien en cada tema sin dibujar una versión por tema. */
 .mascot {
   flex: none;
   overflow: visible;
 }
 
-.termi-figure {
-  filter: drop-shadow(0 0 4px var(--glow));
+.mascot-figure {
+  filter: var(--mascot-glow);
 }
 
+/* El piso, con la forma de cada mascota: una sombra, un disco o las dos cosas, según el tema. */
+.mascot-ground {
+  fill: var(--text);
+  fill-opacity: var(--mascot-shadow);
+  stroke: var(--mascot-stroke);
+  stroke-width: 1.5;
+  stroke-opacity: var(--mascot-ring);
+}
+
+.mascot-beam {
+  fill: var(--mascot-stroke);
+  opacity: var(--mascot-beam);
+}
+
+/* Cursi (mascots/cursi.tsx): el cuerpo es su amarillo con el borde del tema; la cara, sobre el amarillo, siempre en su
+   tinta oscura. */
+.cursi-body {
+  fill: var(--cursi-yellow);
+  stroke: var(--mascot-stroke);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+
+.cursi-line {
+  fill: none;
+  stroke: var(--mascot-stroke);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cursi-face {
+  fill: none;
+  stroke: var(--cursi-ink);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cursi-ink {
+  fill: var(--cursi-ink);
+}
+
+/* Después de .cursi-face: los ojos sorprendidos llevan las dos clases (el blanco por dentro, la tinta por fuera). */
+.cursi-white {
+  fill: var(--cursi-white);
+}
+
+.cursi-tongue {
+  fill: var(--cursi-pink);
+}
+
+.cursi-cheek {
+  fill: var(--cursi-pink);
+  opacity: 0.55;
+}
+
+.cursi-shine {
+  fill: none;
+  stroke: var(--cursi-white);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  opacity: 0.65;
+}
+
+.cursi-thought {
+  fill: var(--surface);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2.2;
+}
+
+.cursi-spark {
+  fill: var(--cursi-yellow);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.mascot-cursi {
+  --mascot-hop: -9px;
+}
+
+/* Termi (mascots/termi.tsx): la carcasa es su gris, en todos los temas, con el borde del tema.
+   La pantalla es oscura en todos los temas y la cara va en neón (cian, con el cursor magenta), como el editor. */
 .termi-shell {
-  fill: color-mix(in srgb, var(--accent) 10%, transparent);
-  stroke: var(--accent);
+  fill: var(--termi-gray);
+  stroke: var(--mascot-stroke);
   stroke-width: 2.5;
   stroke-linejoin: round;
 }
 
 .termi-screen {
   fill: var(--screen);
-  stroke: color-mix(in srgb, var(--accent) 45%, transparent);
+  stroke: color-mix(in srgb, var(--mascot-stroke) 45%, transparent);
   stroke-width: 1;
 }
 
 .termi-line {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--mascot-stroke);
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -4910,42 +4955,408 @@ h2[tabindex='-1']:focus {
   opacity: 0.22;
 }
 
-/* El proyector de abajo: un disco de luz y un haz casi transparente. */
-.termi-pad {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.5;
-  opacity: 0.7;
-}
-
-.termi-beam {
-  fill: var(--accent);
-  opacity: 0.08;
-}
-
 .termi-thought {
   fill: var(--surface);
-  stroke: var(--accent);
+  stroke: var(--mascot-stroke);
   stroke-width: 1.8;
 }
 
 .termi-spark {
-  fill: var(--accent);
+  fill: var(--mascot-stroke);
 }
 
 .termi-spark.is-special {
   fill: var(--special);
 }
 
-/* Se mueve poco y por poco tiempo (menos de 5 s, WCAG 2.2.2): la línea de escaneo pasa dos veces, parpadea dos veces,
-   el cursor titila unas veces, salta una vez al celebrar y sus «z» suben dos veces. Con «reducir movimiento», queda
-   quieta: la línea de escaneo se ve detenida arriba de la pantalla. */
+/* Tilde (mascots/tilde.tsx): la ola es un trazo grueso de su coral sobre otro más ancho en el borde del tema; la cara,
+   sobre el coral, siempre en su tinta oscura. */
+.tilde-edge {
+  fill: none;
+  stroke: var(--mascot-stroke);
+  stroke-width: 30;
+  stroke-linecap: round;
+}
+
+.tilde-body {
+  fill: none;
+  stroke: var(--tilde-coral);
+  stroke-width: 24;
+  stroke-linecap: round;
+}
+
+.tilde-line {
+  fill: none;
+  stroke: var(--mascot-stroke);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tilde-face {
+  fill: none;
+  stroke: var(--tilde-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tilde-face.is-thin {
+  stroke-width: 2.2;
+}
+
+.tilde-ink {
+  fill: var(--tilde-ink);
+}
+
+/* Después de .tilde-face: los ojos sorprendidos llevan las dos clases (el blanco por dentro, la tinta por fuera). */
+.tilde-white {
+  fill: var(--tilde-white);
+}
+
+.tilde-tongue {
+  fill: var(--tilde-pink);
+}
+
+.tilde-cheek {
+  fill: var(--tilde-pink);
+  opacity: 0.55;
+}
+
+.tilde-shine {
+  fill: none;
+  stroke: var(--tilde-white);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+
+.tilde-thought {
+  fill: var(--surface);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2.2;
+}
+
+.tilde-spark {
+  fill: var(--tilde-coral);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* Patito (mascots/patito.tsx): el cuerpo y la cabeza en su amarillo, el ala y el pico en sus tonos, con el borde del
+   tema; la cara siempre en su tinta oscura. El agua es suya: celeste en todos los temas. */
+.patito-body,
+.patito-wing,
+.patito-beak {
+  stroke: var(--mascot-stroke);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.patito-body {
+  fill: var(--patito-yellow);
+}
+
+.patito-wing {
+  fill: var(--patito-wing);
+  stroke-width: 2.4;
+}
+
+.patito-beak {
+  fill: var(--patito-beak);
+  stroke-width: 2.6;
+}
+
+.patito-line {
+  fill: none;
+  stroke: var(--mascot-stroke);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.patito-face {
+  fill: none;
+  stroke: var(--patito-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.patito-face.is-thin {
+  stroke-width: 2.2;
+}
+
+.patito-ink {
+  fill: var(--patito-ink);
+}
+
+/* Después de .patito-face, por los ojos sorprendidos (ver Tilde). */
+.patito-white {
+  fill: var(--patito-white);
+}
+
+.patito-tongue {
+  fill: var(--patito-pink);
+}
+
+.patito-cheek {
+  fill: var(--patito-pink);
+  opacity: 0.55;
+}
+
+.patito-shine {
+  fill: none;
+  stroke: var(--patito-white);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.patito-water {
+  fill: none;
+  stroke: var(--patito-water);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.patito-thought {
+  fill: var(--surface);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2.2;
+}
+
+.patito-spark {
+  fill: var(--patito-yellow);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* Bichi (mascots/bichi.tsx): las alas en su rojo y la cabeza en su tinta, con el borde del tema; las patas y las
+   antenas, en el trazo del tema. Los lunares y los signos de código van en su tinta y la cara, sobre la cabeza
+   oscura, en blanco. */
+.bichi-body,
+.bichi-head {
+  stroke: var(--mascot-stroke);
+  stroke-width: 3;
+}
+
+.bichi-body {
+  fill: var(--bichi-red);
+}
+
+.bichi-head {
+  fill: var(--bichi-ink);
+}
+
+.bichi-line {
+  fill: none;
+  stroke: var(--mascot-stroke);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bichi-tip {
+  fill: var(--mascot-stroke);
+}
+
+.bichi-ink {
+  fill: var(--bichi-ink);
+}
+
+.bichi-glyph {
+  fill: none;
+  stroke: var(--bichi-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bichi-face {
+  fill: none;
+  stroke: var(--bichi-white);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bichi-face.is-thin {
+  stroke-width: 2.2;
+}
+
+.bichi-white {
+  fill: var(--bichi-white);
+}
+
+.bichi-tongue {
+  fill: var(--bichi-pink);
+}
+
+.bichi-thought {
+  fill: var(--surface);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2.2;
+}
+
+.bichi-spark {
+  fill: var(--bichi-red);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* Michi (mascots/michi.tsx): el cuerpo en su naranja con el borde del tema, las rayas en su marrón y la cara siempre en
+   su tinta oscura. La tecla Esc es suya (clara en todos los temas) y no salta al celebrar: lleva el brillo del tema
+   aparte de la figura. */
+.michi-body,
+.michi-keycap,
+.michi-keytop {
+  stroke: var(--mascot-stroke);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.michi-body {
+  fill: var(--michi-orange);
+}
+
+.michi-ear {
+  fill: var(--michi-ear);
+}
+
+.michi-stripe {
+  fill: none;
+  stroke: var(--michi-stripe);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.michi-whisker {
+  fill: none;
+  stroke: var(--michi-ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.michi-cheek {
+  fill: var(--michi-pink);
+  opacity: 0.55;
+}
+
+.michi-face {
+  fill: none;
+  stroke: var(--michi-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.michi-face.is-thin {
+  stroke-width: 2.2;
+}
+
+.michi-ink {
+  fill: var(--michi-ink);
+}
+
+/* Después de .michi-face, por los ojos sorprendidos (ver Tilde). */
+.michi-white {
+  fill: var(--michi-white);
+}
+
+.michi-tongue {
+  fill: var(--michi-pink);
+}
+
+/* La cola: el borde del tema, el naranja encima y las rayas, a trechos, sobre el naranja. Erizada, más gruesa. */
+.michi-tail-edge {
+  fill: none;
+  stroke: var(--mascot-stroke);
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+.michi-tail-fur,
+.michi-tail-stripes {
+  fill: none;
+  stroke-width: 5;
+}
+
+.michi-tail-fur {
+  stroke: var(--michi-orange);
+  stroke-linecap: round;
+}
+
+.michi-tail-stripes {
+  stroke: var(--michi-stripe);
+  stroke-dasharray: 2.4 7;
+  stroke-dashoffset: -14;
+}
+
+.michi-tail.is-puffed .michi-tail-edge {
+  stroke-width: 14;
+}
+
+.michi-tail.is-puffed .michi-tail-fur,
+.michi-tail.is-puffed .michi-tail-stripes {
+  stroke-width: 9;
+}
+
+.michi-key {
+  filter: var(--mascot-glow);
+}
+
+.michi-keycap {
+  fill: var(--michi-key);
+}
+
+.michi-keytop {
+  fill: var(--michi-keytop);
+  stroke-width: 2;
+}
+
+.michi-label {
+  fill: none;
+  stroke: var(--michi-ink);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.michi-line {
+  fill: none;
+  stroke: var(--mascot-stroke);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.michi-thought {
+  fill: var(--surface);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2.2;
+}
+
+.michi-spark {
+  fill: var(--michi-orange);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* Se mueven poco y por poco tiempo (menos de 5 s, WCAG 2.2.2): parpadean dos veces, saltan una vez al celebrar y sus
+   «z» suben dos veces; en Termi, además, la línea de escaneo pasa dos veces y el cursor titila unas veces, y Michi,
+   contenta, mueve la cola dos veces. Con «reducir movimiento», quietas: la línea de escaneo se ve detenida arriba de
+   la pantalla. */
 @media (prefers-reduced-motion: no-preference) {
   .termi-scan {
     animation: termi-scan 2.2s linear 0.3s 2 both;
   }
 
-  .termi-eyes {
+  .mascot-eyes {
     transform-box: fill-box;
     transform-origin: center;
     animation: mascot-blink 2.3s ease-in-out 0.6s 2;
@@ -4959,12 +5370,18 @@ h2[tabindex='-1']:focus {
     animation: mascot-hop var(--dur-slow) var(--ease-spring) 0.15s 1 both;
   }
 
-  .termi-z {
+  .mascot-z {
     animation: mascot-z 2.4s ease-in-out 2 both;
   }
 
-  .termi-z2 {
+  .mascot-z2 {
     animation-delay: 0.4s;
+  }
+
+  /* Gira desde donde nace, junto al cuerpo (las coordenadas son las del dibujo de 120 × 120). */
+  .mascot-michi.is-contento .michi-tail {
+    transform-origin: 84px 84px;
+    animation: michi-tail 1.4s ease-in-out 1s 2;
   }
 }
 
@@ -4989,15 +5406,26 @@ h2[tabindex='-1']:focus {
   }
 }
 
+/* La altura del salto es de cada mascota (--mascot-hop): Cursi salta un poco más que Termi, como en 43238ca. */
 @keyframes mascot-hop {
   0% {
     transform: translateY(0);
   }
   40% {
-    transform: translateY(-8px);
+    transform: translateY(var(--mascot-hop, -8px));
   }
   100% {
     transform: translateY(0);
+  }
+}
+
+@keyframes michi-tail {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-9deg);
   }
 }
 
@@ -5013,8 +5441,8 @@ h2[tabindex='-1']:focus {
   }
 }
 
-/* La mascota con su globo: el globo es una salida de la terminal (monoespaciada, con un marco fino y la línea de luz
-   arriba) y apunta hacia Termi con una colita. */
+/* La mascota con su globo: el globo es una salida de la terminal (monoespaciada, con un marco fino) y apunta hacia la
+   mascota con una colita. */
 .mascot-says {
   display: flex;
   align-items: center;
@@ -5030,7 +5458,6 @@ h2[tabindex='-1']:focus {
   border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
   border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: inset 0 1px 0 var(--glow-soft), 0 0 14px var(--glow-soft);
   color: var(--text);
   font: 500 var(--text-sm) / 1.5 var(--mono);
   max-width: 38ch;
@@ -5067,14 +5494,14 @@ h2[tabindex='-1']:focus {
   justify-content: center;
 }
 
-/* En un estado vacío sin frase, Termi solo, centrado sobre el título. */
+/* En un estado vacío sin frase, la mascota sola, centrada sobre el título. */
 .mascot-solo {
   display: flex;
   justify-content: center;
   margin-bottom: 8px;
 }
 
-/* La pantalla de carga: Termi pensando, al lado del texto que anuncia lo que se carga. */
+/* La pantalla de carga: la mascota pensando, al lado del texto que anuncia lo que se carga. */
 .loading-note {
   display: flex;
   align-items: center;
@@ -5100,7 +5527,7 @@ h2[tabindex='-1']:focus {
 /* ── Puzzles (screens/Puzzles.tsx y screens/PuzzlePlay.tsx) ──────────────────────
    Juego libre: todos los puzzles abiertos. Cada tipo es un panel con su medallón; cada puzzle, una ficha con su
    número de módulo, su dificultad (palabra y barras) y sus estrellas. El recomendado lleva el magenta de lo especial,
-   como el «¡Aquí!» del mapa. Solo tokens: los dos temas salen solos. */
+   como el «¡Aquí!» del mapa. Solo tokens: los dos modos salen solos. */
 
 .puzzles-hero {
   display: grid;
@@ -5174,8 +5601,6 @@ h2[tabindex='-1']:focus {
   font-family: var(--font-display);
   font-size: var(--text-sm);
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--accent-text);
 }
 
@@ -5233,7 +5658,6 @@ h2[tabindex='-1']:focus {
   .puzzle-tile:hover {
     border-color: var(--accent);
     background: color-mix(in srgb, var(--accent-soft) 60%, var(--surface));
-    box-shadow: 0 0 14px var(--glow-soft);
   }
 }
 
@@ -5253,10 +5677,10 @@ h2[tabindex='-1']:focus {
   color: var(--muted);
 }
 
-/* El recomendado: borde magenta con su halo y el rótulo de lo especial (el texto lo dice; el color acompaña). */
+/* El recomendado: borde y anillo en el tono de lo especial, y su rótulo (el texto lo dice; el color acompaña). */
 .puzzle-tile.is-next {
   border-color: var(--special);
-  box-shadow: 0 0 0 1px var(--special), 0 0 16px var(--special-glow);
+  box-shadow: 0 0 0 1px var(--special);
 }
 
 .puzzle-tile-top {
@@ -5280,16 +5704,17 @@ h2[tabindex='-1']:focus {
   font-family: var(--font-display);
   font-size: var(--text-xs);
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
+/* Una palabra larga en una ficha angosta («comunicación», con la letra ancha de Misión espacial a 360 px) se parte en
+   sílabas, con su guion (el documento es lang="es"); donde el navegador no sabe, se corta donde sea antes que
+   desbordar. */
 .puzzle-tile-title {
   flex: 1;
   font-family: var(--font-display);
   font-weight: 600;
-  letter-spacing: 0.01em;
   line-height: 1.25;
+  hyphens: auto;
   overflow-wrap: anywhere;
 }
 
@@ -5414,14 +5839,12 @@ h2[tabindex='-1']:focus {
   gap: 10px;
   margin: 0 0 6px;
   font-size: var(--text-base);
-  letter-spacing: 0.14em;
   color: var(--muted);
 }
 
 .puzzle-title {
   margin: 0 0 6px;
   font-size: clamp(1.6rem, 4vw, 2.1rem);
-  letter-spacing: 0.02em;
 }
 
 .puzzle-head .puzzle-diff {
@@ -5495,9 +5918,12 @@ h2[tabindex='-1']:focus {
 }
 
 /* ── Trampas (exercises/TrapView.tsx y exercises/TrapScene.tsx) ──────────────────
-   La escena es una pantalla de simulación: oscura en los dos temas, como el editor, con líneas en neón. Termi va en
-   cian de verdad también en el tema claro (se redefine --accent solo aquí adentro). El peligro va en rojo y la meta en
-   verde, pero lo que pasó también lo dice la consola con ✓ o ✗ y una frase: el color nunca va solo.
+   La escena es una pantalla de simulación: oscura en los dos modos, como el editor, con líneas en el neón de cada tema
+   (--neon-cyan, sobre --screen). Las piezas de la escena son tonos de esa pantalla, escritos aquí como variables
+   propias (--trap-*) hechas con los tokens del tema: así sale bien en los cuatro sin una versión por tema. Termi, el de
+   la historia de las trampas, lleva el trazo que cada capa le pone sobre la pantalla (themes/<id>.css, «Trampas»); los
+   brillos de lo que da luz (el puente, los láseres, el núcleo) son de Holograma y van en su capa. El peligro va en rojo
+   y la meta en verde, pero lo que pasó también lo dice la consola con ✓ o ✗ y una frase: el color nunca va solo.
    Cada pieza que se mueve tiene su estado final como estilo fijo, y la animación solo recorre el camino: con «reducir
    movimiento» (que apaga las animaciones) se ve directo el final. Todo termina en menos de 2,5 s y no se repite. */
 
@@ -5507,12 +5933,16 @@ h2[tabindex='-1']:focus {
 }
 
 .trap-stage {
-  --accent: var(--neon-cyan);
-  --glow: rgb(62 230 255 / 45%);
-  --trap-danger: #ff5b6e;
+  --trap-danger: var(--vim-red);
   --trap-ok: var(--vim-green);
-  --trap-line: rgb(62 230 255 / 70%);
-  --trap-dim: rgb(62 230 255 / 22%);
+  --trap-line: color-mix(in srgb, var(--neon-cyan) 70%, transparent);
+  --trap-dim: color-mix(in srgb, var(--neon-cyan) 22%, transparent);
+  /* Los materiales: la roca, el metal, las compuertas y las paredes que aplastan, cada uno un poco más claro que la
+     pantalla, en el neón o en el rojo del peligro. */
+  --trap-rock: color-mix(in srgb, var(--neon-cyan) 9%, var(--screen));
+  --trap-metal: color-mix(in srgb, var(--neon-cyan) 13%, var(--screen));
+  --trap-door: color-mix(in srgb, var(--neon-cyan) 20%, var(--screen));
+  --trap-wall: color-mix(in srgb, var(--trap-danger) 9%, var(--screen));
   border: 1px solid var(--vim-edge);
   border-radius: var(--radius-md);
   background: var(--screen);
@@ -5526,13 +5956,14 @@ h2[tabindex='-1']:focus {
   max-height: 220px;
   /* La cuadrícula de la simulación: la misma trama tenue del fondo de la app, dentro de la pantalla. */
   background-image:
-    linear-gradient(rgb(62 230 255 / 5%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(62 230 255 / 5%) 1px, transparent 1px);
+    linear-gradient(color-mix(in srgb, var(--neon-cyan) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--neon-cyan) 5%, transparent) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
-.trap-svg .termi-pad,
-.trap-svg .termi-beam {
+/* La escena tiene su propio piso: el de la mascota (la sombra o el disco del proyector, según el tema) sobra. */
+.trap-svg .mascot-ground,
+.trap-svg .mascot-beam {
   display: none;
 }
 
@@ -5565,7 +5996,7 @@ h2[tabindex='-1']:focus {
 }
 
 rect.ts-dim {
-  fill: rgb(62 230 255 / 6%);
+  fill: color-mix(in srgb, var(--neon-cyan) 6%, transparent);
 }
 
 .ts-dim-arc,
@@ -5589,19 +6020,19 @@ rect.ts-dim {
 }
 
 .ts-rock {
-  fill: #0c2333;
+  fill: var(--trap-rock);
   stroke: var(--trap-line);
   stroke-width: 1.5;
 }
 
 .ts-metal {
-  fill: #0f2a3b;
+  fill: var(--trap-metal);
   stroke: var(--trap-line);
   stroke-width: 1.5;
 }
 
 .ts-wall {
-  fill: #1a1f2b;
+  fill: var(--trap-wall);
   stroke: var(--trap-danger);
   stroke-width: 1.5;
 }
@@ -5614,7 +6045,6 @@ rect.ts-dim {
 
 .ts-bridge {
   fill: var(--neon-cyan);
-  filter: drop-shadow(0 0 4px var(--glow));
 }
 
 .ts-goal {
@@ -5624,17 +6054,16 @@ rect.ts-dim {
 
 .ts-goal-light {
   fill: var(--trap-ok);
-  filter: drop-shadow(0 0 4px var(--trap-ok));
 }
 
 .ts-door-ok {
-  fill: rgb(69 227 154 / 10%);
+  fill: color-mix(in srgb, var(--trap-ok) 10%, transparent);
   stroke: var(--trap-ok);
   stroke-width: 1.5;
 }
 
 .ts-door {
-  fill: #12324a;
+  fill: var(--trap-door);
   stroke: var(--trap-line);
   stroke-width: 1.5;
 }
@@ -5648,21 +6077,20 @@ rect.ts-dim {
   stroke: var(--trap-danger);
   stroke-width: 2.5;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 3px var(--trap-danger));
 }
 
 .ts-zap {
-  fill: #fff6a8;
+  fill: var(--vim-yellow);
   opacity: 0;
 }
 
 .ts-smoke {
-  fill: #6b7b88;
+  fill: var(--vim-muted);
   opacity: 0;
 }
 
 .ts-star {
-  fill: #dcf6ff;
+  fill: var(--vim-fg);
 }
 
 .ts-wind {
@@ -5673,21 +6101,20 @@ rect.ts-dim {
 }
 
 .ts-needle {
-  stroke: #dcf6ff;
+  stroke: var(--vim-fg);
   stroke-width: 2.5;
 }
 
 .ts-core {
   fill: var(--gold);
-  filter: drop-shadow(0 0 6px var(--gold));
 }
 
 .ts-beam {
-  fill: rgb(62 230 255 / 7%);
+  fill: color-mix(in srgb, var(--neon-cyan) 7%, transparent);
 }
 
 .ts-beam.is-goal {
-  fill: rgb(69 227 154 / 7%);
+  fill: color-mix(in srgb, var(--trap-ok) 7%, transparent);
 }
 
 .ts-pad {
@@ -5803,12 +6230,10 @@ rect.ts-dim {
 
 .scene-reactor.is-safe .trap-core {
   fill: var(--neon-cyan);
-  filter: drop-shadow(0 0 6px var(--neon-cyan));
 }
 
 .scene-reactor.is-fail .trap-core {
   fill: var(--trap-danger);
-  filter: drop-shadow(0 0 10px var(--trap-danger));
 }
 
 .scene-reactor.is-fail .trap-soot {
@@ -6122,7 +6547,7 @@ rect.ts-dim {
 }
 
 .trap-console.is-fail .trap-mark {
-  color: #ff8b80;
+  color: var(--vim-red);
 }
 
 .trap-outcome {

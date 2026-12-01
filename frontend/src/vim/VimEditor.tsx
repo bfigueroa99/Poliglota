@@ -104,7 +104,9 @@ export function VimEditor(props: VimEditorProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start, cursor?.[0], cursor?.[1], resetToken]);
 
-  useEffect(() => {
+  // En el mismo commit que muestra el editor (no en un useEffect): el cuadro con que App enfoca el título al cambiar
+  // de pantalla (ui/focus.ts) puede llegar antes de los efectos pasivos, y el foco pasaría por el título.
+  useLayoutEffect(() => {
     if (autoFocus) inputRef.current?.focus({ preventScroll: true });
   }, [autoFocus, resetToken]);
 

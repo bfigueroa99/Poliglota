@@ -7,11 +7,13 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, type User } from './api';
-import { mergeProgress, type Progress } from './core/game';
+import { currentLook, type ThemeId } from './core/cosmetics';
+import { adoptSaved, catchUpAchievements, mergeProgress, type Progress } from './core/game';
 import { loadProgress, progressFromStorageEvent, saveProgress } from './core/storage';
 import type { Track, TrackSummary } from './core/types';
 import { BUNDLED_TRACKS, loadBundledTrack } from './content';
 import { toSummary } from './content/summary';
+import { applySkin } from './themes';
 
 // ¿Hay servidor? Se pregunta una vez al abrir la app. Cargar una pista espera la respuesta (como mucho un
 // momento), para preferir el contenido del servidor, que es el que se edita en el admin.
@@ -52,6 +54,11 @@ interface GameState {
   online: boolean;
   /** Todavía no se sabe si hay backend (la primera pregunta no volvió): no hay que afirmar que no lo hay. */
   checking: boolean;
+  /**
+   * El tema que se ve de verdad: el puesto, cuando su capa ya está; el de por defecto, si su capa no bajó (ver
+   * applySkin). `null` mientras baja la capa del puesto.
+   */
+  themeShown: ThemeId | null;
   user: User | null;
   sync: SyncState;
   register: (username: string, password: string) => Promise<string[] | null>;
@@ -62,8 +69,19 @@ interface GameState {
 const GameContext = createContext<GameState | null>(null);
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const [progress, setProgress] = useState<Progress>(loadProgress);
+  // Lo que el progreso ya ganó se anota solo, sin festejo, con cada cambio que no sale de una partida: al abrir la app,
+  // al importar, al fusionar con el servidor o con otra pestaña, y al llegar el contenido del servidor (ver
+  // catchUpAchievements). Va en el mismo cambio, así ninguna pantalla alcanza a dibujar «10 de 10» con candado.
+  const [progress, setCaughtUp] = useState<Progress>(() => catchUpAchievements(loadProgress(), BUNDLED_TRACKS, new Date()));
   const [tracks, setTracks] = useState<TrackSummary[]>(BUNDLED_TRACKS);
+  const tracksNow = useRef(tracks);
+  const setProgress = useCallback((next: Progress | ((prev: Progress) => Progress)) => {
+    setCaughtUp((prev) => catchUpAchievements(typeof next === 'function' ? next(prev) : next, tracksNow.current, new Date()));
+  }, []);
+  useEffect(() => {
+    tracksNow.current = tracks;
+    setCaughtUp((p) => catchUpAchievements(p, tracks, new Date()));
+  }, [tracks]);
   const [online, setOnline] = useState(false);
   const [checking, setChecking] = useState(true);
   const [user, setUser] = useState<User | null>(null);
@@ -75,6 +93,25 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [merged, setMerged] = useState(false);
 
   useEffect(() => saveProgress(progress), [progress]);
+
+  // El tema puesto se aplica al cambiar: al elegir otro, al importar un progreso o al fusionarlo con el de otro
+  // dispositivo (lo que ya no se tiene vuelve al de por defecto, ver currentLook). applySkin dice qué tema quedó: si la
+  // capa del puesto no bajó, se ve el de por defecto, y la vitrina del perfil no puede darlo por puesto.
+  const skin = currentLook(progress, tracks).theme;
+  // Al abrir, main.tsx ya lo puso si su capa llegó a tiempo: data-skin lo dice (applySkin lo pone recién con su capa).
+  const [applied, setApplied] = useState<{ asked: ThemeId; shown: ThemeId } | null>(() =>
+    document.documentElement.dataset.skin === skin ? { asked: skin, shown: skin } : null,
+  );
+  useEffect(() => {
+    let alive = true;
+    void applySkin(skin).then((shown) => {
+      if (alive) setApplied({ asked: skin, shown });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [skin]);
+  const themeShown = applied?.asked === skin ? applied.shown : null;
 
   // Otra pestaña guardó el progreso (jugó, importó o borró): esta lo adopta. Si no, su próximo guardado pisaría
   // lo de la otra con la copia vieja que tiene en memoria.
@@ -148,6 +185,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
       if (res.ok) {
         lastSynced.current = json;
         setSync('saved');
+        // De las compras y del look, el servidor guarda lo que vale (cobra lo de hoy, quita lo que no alcanza, pone lo
+        // de entrada en vez de lo que no se tiene) en vez de rechazar todo: aquí se adopta, y si cambió, se sube de
+        // nuevo ya de acuerdo con el servidor.
+        const saved = res.data.progress;
+        if (saved) setProgress((local) => adoptSaved(local, progress, saved));
       } else setSync(res.offline ? 'offline' : 'error');
     }, 800);
     return () => window.clearTimeout(timer);
@@ -180,13 +222,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
       tracks,
       online,
       checking,
+      themeShown,
       user,
       sync,
       register: (u: string, p: string) => enter('register', u, p),
       login: (u: string, p: string) => enter('login', u, p),
       logout,
     }),
-    [progress, tracks, online, checking, user, sync, enter, logout],
+    [progress, tracks, online, checking, themeShown, user, sync, enter, logout],
   );
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }
@@ -238,11 +281,18 @@ export function useFullTracks(ids: string[]): Track[] | undefined {
 
 // ── Rutas ─────────────────────────────────────────────────────────────────────
 
+/**
+ * Una sección del perfil a la que se puede llegar directo: el id de la sección en la página. `estilo` es la vitrina
+ * («Probarla», en el aviso de un logro que abre algo); `tienda`, la tienda dentro de ella (el saldo de la barra de
+ * arriba). App la desplaza hasta arriba y le da el foco a su título.
+ */
+export type ProfileSection = 'estilo' | 'tienda';
+
 export type Route =
   | { name: 'home' }
   | { name: 'track'; trackId: string }
   | { name: 'level'; trackId: string; levelId: string }
-  | { name: 'profile' }
+  | { name: 'profile'; section?: ProfileSection }
   | { name: 'ranking' }
   | { name: 'dojo' }
   | { name: 'review' }
@@ -258,10 +308,13 @@ export type Route =
 // Las rutas son nombres simples (letras, dígitos y guiones), que también viajan en el enlace de un artefacto:
 // `#pista-rust`, `#nivel-rust--hola-mundo`, `#perfil`, `#ranking`, `#practica`, `#repaso`, `#practica-rust`,
 // `#prueba-rust--2`, `#reto`, `#repaso-adelantado`, `#leyenda-rust--hola-mundo`, `#guia-rust--2`, `#puzzles`,
-// `#puzzle-laberinto--primeros-pasos`. Los ids no llevan `--` (lo revisan el validador y las pruebas de los puzzles).
+// `#puzzle-laberinto--primeros-pasos`, `#perfil-estilo`, `#perfil-tienda`. Los ids no llevan `--` (lo revisan el
+// validador y las pruebas de los puzzles).
 export function parseRoute(hash: string): Route {
   const h = decodeURIComponent(hash.replace(/^#\/?/, ''));
   if (h === 'perfil') return { name: 'profile' };
+  if (h === 'perfil-estilo') return { name: 'profile', section: 'estilo' };
+  if (h === 'perfil-tienda') return { name: 'profile', section: 'tienda' };
   if (h === 'practica' || h === 'dojo') return { name: 'dojo' };
   if (h === 'repaso') return { name: 'review' };
   if (h === 'repaso-adelantado') return { name: 'ahead' };
@@ -303,7 +356,7 @@ export function hrefFor(r: Route): string {
     case 'level':
       return `#nivel-${r.trackId}--${r.levelId}`;
     case 'profile':
-      return '#perfil';
+      return r.section ? `#perfil-${r.section}` : '#perfil';
     case 'dojo':
       return '#practica';
     case 'review':

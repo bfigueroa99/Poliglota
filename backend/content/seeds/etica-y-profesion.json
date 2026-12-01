@@ -1,0 +1,1814 @@
+{
+  "id": "etica-y-profesion",
+  "name": "Ética y profesión",
+  "glyph": "Et",
+  "color": "#78716c",
+  "tagline": "Ética, privacidad, licencias y el impacto social de lo que construyes, con casos concretos.",
+  "syntax": "plain",
+  "area": "computing",
+  "worlds": [
+    {
+      "id": "etica-profesional",
+      "title": "Ética para quien construye software",
+      "description": "Marcos éticos, el código de la ACM y qué hacer cuando te piden algo que no está bien.",
+      "levels": [
+        {
+          "id": "marcos-eticos",
+          "title": "Tres maneras de mirar una decisión",
+          "lesson": "Una decisión técnica casi nunca es solo técnica. Imagina que en una app de delivery te piden guardar la ubicación de los repartidores cada 10 segundos, también fuera de su turno, «por si sirve después». Tres marcos clásicos de la ética te ayudan a mirarla:\n\n- **Consecuencias** (consecuencialismo): ¿qué resultado produce, y para quién? Se pesan los beneficios y los daños de todos los afectados. La empresa gana datos; los repartidores pierden privacidad y quedan expuestos si esos datos se filtran.\n- **Deberes** (deontología): ¿qué reglas o derechos están en juego, aunque el resultado convenga? Vigilar a alguien fuera de su horario sin decírselo lo trata como un medio, no como una persona con derechos.\n- **Virtudes** (ética de la virtud): ¿qué haría una profesional honesta, prudente y competente? ¿Qué clase de ingeniero te vuelves si haces esto sin preguntar?\n\nLos tres no siempre coinciden y no son una fórmula: son preguntas para no pasar por alto a nadie. Aquí apuntan a lo mismo: guardar la ubicación solo durante el turno, y decirlo.\n\n> Una prueba rápida: ¿te sentirías cómodo explicando esta decisión, con todos los detalles, a las personas afectadas?",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un equipo defiende un cambio así: «Aunque moleste a unos pocos, el 95 % de los usuarios va a tener una app más rápida». ¿Qué marco ético usa?",
+              "explain": "Pesar beneficios y daños entre los afectados es razonar por consecuencias. Su riesgo típico: que el daño a «unos pocos» desaparezca en la suma. Por eso conviene mirar también qué deberes y derechos están en juego.",
+              "options": [
+                "Consecuencias",
+                "Deberes",
+                "Virtudes",
+                "Ninguno: es solo una opinión técnica"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los deberes preguntan por reglas y derechos que valen aunque el resultado convenga; este argumento solo compara resultados.",
+                "2": "La ética de la virtud pregunta qué haría una persona íntegra, no cuánta gente sale ganando.",
+                "3": "Decidir que el beneficio de muchos compensa la molestia de pocos ya es un juicio ético, aunque se presente como técnico."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "«No vamos a leer los mensajes privados de los usuarios para entrenar un modelo, aunque mejore el producto: no nos dieron permiso.» ¿Qué marco pesa más en esta frase?",
+              "explain": "La deontología pone límites que no se cruzan aunque el resultado convenga: aquí, respetar lo que el usuario autorizó. La frase incluso reconoce el beneficio y dice que no igual.",
+              "options": [
+                "Deberes",
+                "Consecuencias",
+                "Virtudes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La frase admite que el resultado sería bueno (un producto mejor) y aun así se niega: manda una regla, no el balance.",
+                "2": "No habla del carácter del equipo, sino de un permiso que falta: es un deber hacia el usuario."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el nombre del marco que pregunta qué haría una profesional honesta, prudente y competente.",
+              "explain": "La ética de la virtud mira el carácter: no una regla ni un balance, sino qué tipo de profesional te vuelves con cada decisión. Sirve justo cuando ninguna regla cubre el caso.",
+              "code": "Ética de la ___",
+              "answers": [
+                "virtud",
+                "virtudes",
+                "la virtud",
+                "las virtudes"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Te piden guardar la ubicación de los repartidores las 24 horas, también fuera de turno, «por si sirve». ¿Qué propuesta respetan los tres marcos?",
+              "explain": "Durante el turno, la ubicación tiene un fin claro (asignar pedidos) y el repartidor lo sabe. Fuera de turno no hay fin, el riesgo de una filtración sigue ahí y nadie lo aceptó: falla en consecuencias, en deberes y en lo que haría un profesional prudente.",
+              "options": [
+                "Guardar la ubicación solo durante el turno, y decírselo a los repartidores",
+                "Guardarla las 24 horas, pero cifrada",
+                "Guardarla las 24 horas y decidir más adelante para qué sirve",
+                "No guardar nunca la ubicación, ni siquiera para asignar pedidos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cifrar protege contra filtraciones, pero sigue vigilando a personas fuera de su horario y sin motivo.",
+                "2": "Juntar datos «por si acaso» y buscarles un uso después es justo lo que los tres marcos cuestionan: el daño es real y el beneficio, incierto.",
+                "3": "Sin la ubicación no se pueden asignar pedidos. La ética no pide renunciar a lo necesario, sino a lo que no se justifica."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo razona el consecuencialismo ante una decisión.",
+              "explain": "Todo depende de los resultados. El punto débil está en el segundo y el tercer paso: es fácil olvidar a alguien (los repartidores, los vecinos, quien no usa la app) o subestimar un daño poco probable pero grave.",
+              "lines": [
+                "Lista las opciones que tienes",
+                "Para cada opción, anota a quién afecta",
+                "Estima cuánto gana o pierde cada afectado",
+                "Compara el balance total de las opciones",
+                "Elige la opción con el mejor balance"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este resumen de los marcos éticos tiene una afirmación falsa. ¿Cuál?",
+              "explain": "Los marcos son miradas complementarias, no un trámite: uno puede aprobar lo que otro marca como inaceptable (un buen resultado logrado engañando a alguien). Justo cuando difieren hay que pensar más.",
+              "code": [
+                "Consecuencias: se pesan los beneficios y los daños de todos los afectados.",
+                "Deberes: hay reglas que no se cruzan aunque el resultado convenga.",
+                "Virtudes: se pregunta qué haría una persona honesta y prudente.",
+                "Si un marco aprueba la decisión, ya no hace falta mirar los otros.",
+                "Cuando los marcos no coinciden, conviene pensarlo más y consultarlo."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "4": "Es cierto: el desacuerdo entre marcos es una señal de que el caso es difícil y merece otra mirada."
+              }
+            }
+          ]
+        },
+        {
+          "id": "codigo-acm",
+          "title": "El código de ética de la ACM",
+          "lesson": "La **ACM** (Association for Computing Machinery) es una de las asociaciones de profesionales de la computación más grandes del mundo, y tiene un código de ética, actualizado en 2018. No es una ley: es un acuerdo de la profesión sobre cómo trabajar. Tiene cuatro partes: principios generales, responsabilidades profesionales, liderazgo y cumplimiento del código. Algunos principios que vas a usar a menudo:\n\n- **Evitar daño** (1.2): pensar en quién puede salir perjudicado, y avisar si ves que un sistema puede dañar a alguien.\n- **Ser honesto y confiable** (1.3): no ocultar fallas, no prometer lo que no puedes cumplir, decir los límites de lo que sabes.\n- **Respetar la privacidad** (1.6): usar datos personales solo para fines legítimos y recolectar lo mínimo necesario.\n- **Trabajar en tu área de competencia** (2.6): si te falta experiencia para una tarea, dilo y consigue ayuda o formación.\n\nPor sobre todo, el código pide que el **bien público** sea la preocupación central: también cuentan quienes nunca firmaron un contrato contigo.\n\nEjemplo: te piden integrar pagos con tarjeta y nunca has trabajado en seguridad. Lo honesto y competente no es improvisar en silencio, sino decirlo y pedir que alguien con experiencia revise.\n\n> El código no reemplaza tu juicio: te da un vocabulario común para defender una decisión.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué es el código de ética de la ACM?",
+              "explain": "Es una guía de conducta escrita por y para la profesión. Para la ACM, violarlo es incompatible con ser miembro, pero sirve a cualquiera que construya software: da principios y un vocabulario común para discutir un caso.",
+              "options": [
+                "Un acuerdo de la profesión sobre cómo trabajar de forma ética",
+                "Una ley internacional que obliga a todos los programadores",
+                "Un reglamento que solo aplica a quienes trabajan en la ACM",
+                "Una guía de estilo para escribir código limpio"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No es una ley: ningún Estado te sanciona por no seguirlo. Su peso viene de ser el acuerdo de la profesión.",
+                "2": "Lo deben cumplir los miembros de la ACM, no solo sus empleados, y lo usan como referencia muchos que no son miembros.",
+                "3": "Habla de calidad, pero sobre todo de cómo tu trabajo afecta a las personas, no de cómo nombrar variables."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Te asignan una tarea para la que no tienes experiencia: optimizar la seguridad de un sistema de pagos. Ordena lo que pide el código.",
+              "explain": "El principio 2.6 no prohíbe aprender algo nuevo en el trabajo: pide reconocer la falta de experiencia y decirla antes de que cause daño. Callarla para no quedar mal choca, además, con ser honesto (1.3).",
+              "lines": [
+                "Evaluar qué experiencia exige la tarea y cuál tienes",
+                "Decirle a tu jefatura qué parte no dominas",
+                "Acordar cómo cubrirla: formación, apoyo o revisión experta",
+                "Hacer el trabajo con esa revisión antes de entregarlo"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el principio 1.2 del código de la ACM.",
+              "explain": "*Avoid harm*, evitar daño. Daño incluye lo físico, lo económico y la pérdida de información o de privacidad. Si el daño ocurre sin querer, el código pide repararlo o mitigarlo en lo posible.",
+              "code": "Principio 1.2: ___ daño.",
+              "answers": [
+                "evitar",
+                "evitar el",
+                "no causar",
+                "no hacer"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Para la demo con un inversionista, tu jefe te pide mostrar datos inventados como si fueran clientes reales. ¿Qué principio choca de frente?",
+              "explain": "Presentar datos inventados como reales engaña a quien va a decidir con ellos. Mostrar datos de ejemplo está bien, siempre que se diga que lo son.",
+              "options": [
+                "Ser honesto y confiable",
+                "Respetar la privacidad",
+                "Trabajar en tu área de competencia"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si los datos son inventados, no hay datos personales en juego: el problema es que se presentan como reales.",
+                "2": "Sabes perfectamente cómo hacer la demo: el problema no es de competencia, sino de verdad."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta lista resume el código de la ACM. ¿Qué línea lo contradice?",
+              "explain": "Es al revés: el código pone el bien público en el centro, también por sobre los intereses de quien paga. Cumplir un contrato importa, pero no autoriza a dañar a terceros.",
+              "code": [
+                "El bien público es la preocupación central del trabajo profesional.",
+                "Si ves señales de que un sistema puede causar daño, tienes que avisar.",
+                "Hay que ser honesto sobre los límites de tu experiencia.",
+                "Los datos personales se usan solo para fines legítimos.",
+                "Lo que el cliente pide por contrato está siempre por encima del público."
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Es cierto: el código pide reportar las señales de riesgo de un sistema, no solo evitar el daño propio."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu equipo guarda las contraseñas de los usuarios en texto plano porque así «es más fácil dar soporte». ¿Qué responde mejor el código?",
+              "explain": "El código pide diseñar sistemas robustos y usablemente seguros (2.9). Las contraseñas se guardan con una función de hash lenta y con sal, como bcrypt o Argon2: el soporte no necesita verlas, y un atacante que roba la base no las puede leer.",
+              "options": [
+                "Hay que diseñar sistemas seguros: se guardan con un hash lento y con sal",
+                "Está bien si la base de datos está detrás de un firewall",
+                "Está bien si los usuarios aceptaron los términos de uso",
+                "Es un tema de la empresa, no del programador"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un firewall baja el riesgo, pero si la base se filtra, todas las contraseñas quedan legibles. Y como la gente las reutiliza, el daño llega a otros servicios.",
+                "2": "Aceptar unos términos no vuelve seguro un diseño inseguro; nadie que los lea esperaría eso.",
+                "3": "El código habla de las responsabilidades de cada profesional: quien construye el sistema también responde por él."
+              }
+            }
+          ]
+        },
+        {
+          "id": "dilemas-trabajo",
+          "title": "Cuando te piden algo que no está bien",
+          "lesson": "### Presión por entregar\nEs viernes y el lanzamiento es el lunes. Descubres que el endpoint de pedidos no revisa quién hace la petición: cualquiera podría ver los pedidos de otros. Tu jefa dice: «lo arreglamos en la próxima versión».\n\nNo tienes que elegir entre callar y hacer un escándalo. Lo profesional es **escalar por pasos**:\n\n- Confirma el problema y reúne evidencia: cómo se reproduce y a quién afecta.\n- Explícaselo por escrito a tu jefatura, con el riesgo y una alternativa (desactivar esa parte, un arreglo mínimo, retrasar solo eso).\n- Si no hay respuesta, llévalo a la instancia superior o al canal de seguridad o de ética.\n- Si el daño es grave y nadie actúa, puedes **negarte** a participar y, como último recurso, denunciarlo fuera.\n\n### Patrones oscuros\nUn **patrón oscuro** es un diseño que empuja al usuario a hacer algo que no quería: casillas ya marcadas, el botón de cancelar escondido tras cinco pantallas, una cuenta regresiva falsa, «No, prefiero pagar más» como texto para rechazar. Te los van a pedir porque funcionan. Pero engañan, y el código de la ACM pide honestidad.\n\n> Escribir tus objeciones deja constancia y obliga a que alguien se haga cargo de la decisión.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos diseños es un patrón oscuro?",
+              "explain": "Hacer sentir culpable o tonto a quien rechaza una oferta (*confirmshaming*) es un patrón oscuro: busca que el usuario cambie de opinión por vergüenza, no por información.",
+              "options": [
+                "El botón para rechazar una oferta dice «No, prefiero seguir pagando de más»",
+                "Un aviso que pide confirmar antes de borrar una cuenta",
+                "Un botón para cancelar la suscripción en la configuración de la cuenta",
+                "Un resumen del pedido antes de pagar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Confirmar antes de algo irreversible protege al usuario de un error: no lo empuja a hacer algo que no quería.",
+                "2": "Que cancelar esté a la vista es justo lo contrario de un patrón oscuro.",
+                "3": "Mostrar lo que vas a pagar antes de pagarlo es información, no manipulación."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama un diseño que empuja al usuario a hacer algo que no quería, como una casilla ya marcada para recibir publicidad?",
+              "explain": "El término *dark pattern* lo acuñó el diseñador Harry Brignull en 2010. Varias leyes ya los miran con lupa: según el GDPR europeo, por ejemplo, una casilla ya marcada no vale como consentimiento.",
+              "answers": [
+                "patrón oscuro",
+                "patron oscuro",
+                "un patrón oscuro",
+                "un patron oscuro",
+                "patrones oscuros",
+                "dark pattern",
+                "dark patterns",
+                "patrón engañoso",
+                "patron engañoso",
+                "patron enganoso",
+                "diseño engañoso",
+                "diseno enganoso"
+              ],
+              "placeholder": "nombre del diseño"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este flujo de suscripción a una app de streaming tiene un patrón oscuro. ¿En qué paso?",
+              "explain": "Suscribirse toma un clic y cancelar exige una llamada: esa asimetría es un patrón oscuro clásico (fácil entrar, difícil salir). Lo honesto es que cancelar sea tan fácil como suscribirse.",
+              "code": [
+                "1. El usuario elige un plan y ve el precio mensual.",
+                "2. Ingresa su tarjeta para una prueba gratis de 7 días.",
+                "3. Recibe un correo de aviso antes de que termine la prueba.",
+                "4. Para cancelar, tiene que llamar por teléfono en horario de oficina.",
+                "5. Recibe un comprobante de cada cobro."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Pedir la tarjeta para una prueba gratis es común; si se avisa antes del primer cobro (paso 3), no es un engaño.",
+                "2": "Avisar antes de cobrar es lo honesto: le da al usuario la oportunidad de decidir."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Encontraste la falla del endpoint de pedidos. Ordena cómo escalar.",
+              "explain": "Cada paso le da a la organización la oportunidad de corregir antes del siguiente. Saltar directo a denunciar afuera sin evidencia ni aviso interno puede causar daño por sí mismo (el código de la ACM lo advierte); quedarse callado deja expuestos a los usuarios.",
+              "lines": [
+                "Confirmar el problema y reunir evidencia",
+                "Explicárselo por escrito a tu jefatura, con el riesgo y una alternativa",
+                "Si no responde, llevarlo a la instancia superior o al canal de seguridad",
+                "Si el daño es grave y nadie actúa, negarte a participar",
+                "Como último recurso, denunciarlo fuera de la empresa"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu jefa decide lanzar el lunes con el endpoint de pedidos sin arreglar. ¿Qué haces primero?",
+              "explain": "Lo mejor según el código es hacer visible el riesgo a quien decide, por escrito y con una alternativa realista (desactivar esa ruta, un arreglo mínimo, retrasar solo esa parte). Así cumples con evitar daño y con ser honesto, y das la oportunidad de corregir.",
+              "options": [
+                "Le escribes explicando el riesgo, a quién afecta y una alternativa para lanzar sin exponer los pedidos",
+                "Lanzas como te piden: la responsabilidad es de ella",
+                "Publicas la falla en redes sociales para presionar a la empresa",
+                "Arreglas el problema en secreto el domingo, sin avisarle a nadie"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Obedecer no te quita responsabilidad: el código pide avisar los riesgos que ves. Y los usuarios no eligieron a tu jefa.",
+                "2": "Publicar una falla sin arreglar expone a los usuarios ahora mismo, y te salta a quienes pueden corregirla.",
+                "3": "La intención es buena, pero un cambio sin revisión en producción puede romper otra cosa, y nadie sabría por qué."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿En cuál de estos casos lo correcto es negarte, aunque te lo ordenen?",
+              "explain": "Grabar a personas sin que lo sepan viola su privacidad y, muy probablemente, la ley: es un daño serio a terceros. Ahí el código respalda negarse. Los otros casos se discuten, pero no son dilemas éticos, y confundirlos te resta credibilidad para cuando sí importa.",
+              "options": [
+                "Te piden que la app grabe el micrófono de los usuarios sin avisarles, «para mejorar los anuncios»",
+                "Te piden usar un framework que no te gusta",
+                "Te piden construir una funcionalidad que, según tú, poca gente va a usar",
+                "Te piden reescribir un módulo que ya habías terminado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es una preferencia técnica: puedes dar tu opinión, pero no daña a nadie.",
+                "2": "Puedes argumentar que es una mala inversión, pero equivocarse de producto no es un problema ético.",
+                "3": "Molesta, pero no daña a nadie: es parte del trabajo."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-etica",
+          "title": "Jefe: decidir con criterio",
+          "lesson": "### Repaso\n- Tres miradas: **consecuencias** (quién gana y quién pierde), **deberes** (qué reglas y derechos no se cruzan) y **virtudes** (qué haría un profesional íntegro).\n- El código de la ACM: el **bien público** en el centro; **evitar daño**, ser **honesto**, respetar la **privacidad**, trabajar en tu **competencia**, construir sistemas **seguros**.\n- Ante un problema: evidencia, aviso por escrito con una alternativa, escalar y, solo al final, negarte o denunciar fuera.\n- Un **patrón oscuro** engaña al usuario: no es un recurso de diseño más.\n\n> Busca la opción que protege a los afectados sin saltarte a quien puede corregir.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un servicio de reserva de horas médicas quiere vender a aseguradoras la lista de pacientes que pidieron hora con un psiquiatra. El argumento: «los usuarios aceptaron los términos y con esa plata bajamos los precios». ¿Qué responde mejor el código de la ACM?",
+              "explain": "Respetar la privacidad (1.6) pide usar los datos solo para fines legítimos y esperables. Por consecuencias, el daño a los pacientes es grave (un seguro más caro o negado, estigma); por deberes, se rompe la confianza con que entregaron un dato de salud.",
+              "options": [
+                "No: son datos de salud, se usarían para algo que nadie esperaba y pueden dañar a los pacientes",
+                "Sí: si aceptaron los términos, no hay problema ético",
+                "Sí, si el área legal aprueba la venta",
+                "Depende solo de cuánto paguen las aseguradoras"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Aceptar unos términos que casi nadie lee no vuelve legítimo un uso que el paciente no esperaría y que puede perjudicarlo.",
+                "2": "Que algo sea legal es un piso, no la respuesta: el código pide además evitar daño y respetar la privacidad.",
+                "3": "El balance no es solo dinero: el daño a cada paciente pesa, y el código pone el bien público por delante."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa lo que el código de la ACM pone en el centro de todo trabajo profesional.",
+              "explain": "Incluye a quien no es tu cliente ni tu usuario: los vecinos de un barrio afectado por una app, los peatones frente a un auto autónomo. El contrato dice para quién trabajas; el código recuerda a quién más afecta tu trabajo.",
+              "code": "Que el ___ público sea la preocupación central.",
+              "answers": [
+                "bien",
+                "interés",
+                "interes",
+                "bienestar"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código arma el formulario de registro de una app. ¿Qué línea es un patrón oscuro?",
+              "explain": "La casilla de publicidad viene marcada: si el usuario no la ve, «acepta» sin haber decidido. Es un patrón oscuro, y una casilla ya marcada no vale como consentimiento. Tiene que empezar en `False`.",
+              "code": [
+                "def formulario_registro():",
+                "    campos = {",
+                "        \"email\": \"\",",
+                "        \"password\": \"\",",
+                "        \"acepta_terminos\": False,",
+                "        \"quiere_publicidad\": True,",
+                "    }",
+                "    return render(\"registro.html\", campos)"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "4": "Que los términos empiecen sin marcar es lo correcto: el usuario tiene que aceptarlos a propósito."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Te asignan optimizar las consultas geográficas de un sistema de despacho de ambulancias. Nunca has trabajado con índices espaciales y el plazo es corto. ¿Qué haces?",
+              "explain": "El código pide ser honesto sobre tus límites y trabajar en tu área de competencia, o conseguirla. En un sistema de emergencias un error cuesta caro: decirlo a tiempo permite sumar a alguien con experiencia.",
+              "options": [
+                "Le dices a tu jefe qué no dominas y propones una revisión experta o tiempo para aprender",
+                "Lo haces sin decir nada: buscar en internet es suficiente",
+                "Rechazas la tarea sin dar explicaciones",
+                "Aceptas y, si algo falla, explicas después que no sabías"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Aprender sobre la marcha es normal, pero callar el riesgo en un sistema de emergencias deja a otros confiando en algo que nadie revisó.",
+                "2": "No hace falta negarse: decir tus límites y proponer cómo cubrirlos permite que el trabajo se haga bien.",
+                "3": "Avisar después del daño no lo evita: el código pide decir los límites antes o durante el trabajo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Una app de pasajes te pide mostrar «¡Solo quedan 2 asientos!» siempre, haya los que haya. Ordena cómo responder.",
+              "explain": "Es el mismo camino de escalar: verificar, plantearlo con una alternativa (mostrar el número real de asientos cuando quedan pocos), subir de nivel y solo al final negarte. La alternativa importa: es más fácil que la acepten si no pierden la funcionalidad.",
+              "lines": [
+                "Confirmar que el número no sale de los datos reales",
+                "Escribirle al equipo de producto por qué es engañoso, con una alternativa honesta",
+                "Si insisten, llevarlo a tu jefatura o al área legal",
+                "Si nadie cambia la decisión, negarte a implementarlo"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En la discusión, alguien dice: «Si aceptamos engañar a los usuarios esta vez, ¿en qué clase de equipo nos convertimos?». ¿Qué marco ético usa?",
+              "explain": "La ética de la virtud mira el carácter: cada decisión forma hábitos. Un equipo que acepta un engaño pequeño hoy encuentra más fácil aceptar uno grande mañana.",
+              "options": [
+                "Virtudes",
+                "Consecuencias",
+                "Deberes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No pesa resultados para los afectados: pregunta qué dice la decisión del propio equipo.",
+                "2": "No invoca una regla ni un derecho: pregunta por el carácter de quienes deciden."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este plan para manejar una falla de seguridad tiene un paso equivocado. ¿Cuál?",
+              "explain": "Publicar una falla sin arreglar, mientras la empresa todavía puede corregirla, le entrega la receta a cualquier atacante: el daño cae sobre los mismos usuarios que querías proteger.",
+              "code": [
+                "1. Reproduces la falla y guardas la evidencia.",
+                "2. Se la explicas por escrito a tu jefatura, con el riesgo y una alternativa.",
+                "3. Si no hay respuesta, la llevas al equipo de seguridad.",
+                "4. Mientras tanto, la publicas en redes para que los usuarios se protejan.",
+                "5. Si nadie actúa y el daño es grave, consideras negarte o denunciar fuera."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "4": "Es el último recurso legítimo: cuando el daño es grave y los canales internos fallaron."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En una entrevista dices que dominas Kubernetes, pero nunca lo has usado. Completa el principio del código que rompes.",
+              "explain": "Ser honesto incluye ser claro sobre tus calificaciones y los límites de tu competencia. Exagerar lo que sabes hace que otros confíen en ti para tareas que todavía no puedes hacer bien.",
+              "code": "Ser ___ y confiable.",
+              "answers": [
+                "honesto",
+                "honesta",
+                "honestos",
+                "honestas"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un modelo de recomendaciones subió las ventas un 8 %, pero descubres que lo logra mostrando más créditos de consumo a personas que ya están muy endeudadas. ¿Qué es lo más alineado con el código?",
+              "explain": "El código pide evaluar a fondo los riesgos de un sistema y, cuando los intereses chocan, dar más atención a los menos aventajados. Lo profesional es mostrar el problema con evidencia y una salida.",
+              "hint": "¿Quién paga el costo de ese 8 %?",
+              "options": [
+                "Reportar el efecto con datos y proponer cambiar el objetivo del modelo",
+                "Nada: el modelo hace lo que se le pidió",
+                "Desactivarlo en producción tú mismo, sin avisar",
+                "Guardarte el hallazgo hasta tener una solución perfecta"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cumplir el objetivo no lo vuelve inocuo: empujar más deuda a quien ya no puede pagarla es un daño.",
+                "2": "Actuar solo en producción, sin avisar, puede causar otros daños y te salta a quienes deciden.",
+                "3": "Callar mientras el daño sigue choca con ser honesto: el hallazgo se reporta ya, aunque la solución tarde."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "datos-y-privacidad",
+      "title": "Datos y privacidad",
+      "description": "Qué es un dato personal, qué piden la ética y la ley, y por qué anonimizar es más difícil de lo que parece.",
+      "levels": [
+        {
+          "id": "datos-personales",
+          "title": "Datos personales: cuáles y cuántos",
+          "lesson": "Un **dato personal** es cualquier información sobre una persona identificada o **identificable**. No hace falta el nombre: un RUT, un correo, la ubicación del celular o una dirección IP pueden bastar, solos o combinados con otros datos.\n\nAlgunos son **sensibles**, porque su mal uso puede causar discriminación o un daño serio: la salud, el origen étnico, las creencias religiosas, la afiliación política o sindical, la vida y la orientación sexual, los datos biométricos (la huella, el rostro). Tanto el GDPR europeo como la ley chilena les exigen más cuidado.\n\n### Dos principios de diseño\n- **Finalidad**: recolectas un dato para un fin concreto y explícito, y no lo usas después para otra cosa incompatible.\n- **Minimización**: pides solo lo necesario para ese fin, y lo guardas solo mientras lo necesitas. La ley chilena lo llama **proporcionalidad**.\n\nEjemplo: la app de un gimnasio para reservar clases necesita tu nombre, tu correo y tu plan. ¿La fecha de nacimiento exacta? ¿Tu peso? ¿Los contactos de tu teléfono? Cada dato extra es algo más que proteger, y algo más que se puede filtrar.\n\n> El dato más seguro es el que nunca guardaste.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos es un dato personal?",
+              "explain": "La IP, junto con los registros de la cuenta o del proveedor de internet, permite llegar a una persona: por eso se trata como dato personal. Un total de pedidos en un mes, en cambio, no apunta a nadie.",
+              "options": [
+                "La dirección IP desde la que un cliente entra a su cuenta",
+                "El número total de pedidos que recibió una tienda en marzo",
+                "La temperatura promedio de la bodega",
+                "El precio de un producto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es un agregado: no se puede vincular a ninguna persona en particular.",
+                "2": "Describe un lugar, no a una persona.",
+                "3": "Describe un producto, no a una persona."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos datos es **sensible**?",
+              "explain": "Los datos de salud son sensibles: su mal uso puede costarle a alguien un trabajo o un seguro. Por eso la ley exige más cuidado y una justificación más fuerte para tratarlos.",
+              "options": [
+                "El diagnóstico de diabetes de un paciente",
+                "El correo electrónico de un cliente",
+                "La comuna donde vive un alumno",
+                "El modelo de celular de un usuario"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El correo es personal, pero no sensible: filtrarlo molesta, pero no revela salud, creencias ni origen.",
+                "2": "La comuna es personal y, combinada con otros datos, ayuda a identificar; pero no está entre las categorías sensibles."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama, en el GDPR, el principio de pedir solo los datos necesarios para el fin?",
+              "explain": "En el GDPR es la minimización de datos; la ley chilena lo llama proporcionalidad: datos necesarios, adecuados y pertinentes para el fin, y guardados solo el tiempo que haga falta.",
+              "answers": [
+                "minimización",
+                "minimizacion",
+                "minimización de datos",
+                "minimizacion de datos",
+                "la minimización",
+                "la minimizacion",
+                "proporcionalidad"
+              ],
+              "placeholder": "nombre del principio"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código arma la reserva de una clase en la app del gimnasio. ¿Qué línea rompe la minimización?",
+              "explain": "Para reservar una clase no hace falta la agenda del teléfono: son datos de otras personas, que nunca eligieron entregarlos. Cada campo tiene que justificarse por el fin; si no, no se pide.",
+              "code": [
+                "reserva = {",
+                "    \"nombre\": usuario.nombre,",
+                "    \"correo\": usuario.correo,",
+                "    \"clase\": clase.id,",
+                "    \"horario\": clase.horario,",
+                "    \"contactos\": telefono.leer_contactos(),",
+                "}"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "2": "El correo sirve para confirmar la reserva o avisar si se suspende la clase: tiene un fin claro."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una tienda en línea pidió la dirección de sus clientes para despachar los pedidos. Ahora marketing quiere vender esa base a una inmobiliaria. ¿Qué principio se rompe?",
+              "explain": "El dato se pidió para despachar. Venderlo a un tercero es un fin distinto e incompatible, que el cliente no esperaba ni aceptó.",
+              "options": [
+                "Finalidad",
+                "Minimización",
+                "Exactitud",
+                "Ninguno: el dato ya estaba en la base"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La dirección sí era necesaria para despachar: el problema no es cuántos datos se pidieron, sino usarlos para otra cosa.",
+                "2": "La exactitud pide que el dato sea correcto y esté al día. Aquí el dato está bien; el problema es el uso.",
+                "3": "Tener un dato no autoriza cualquier uso: se recolectó para un fin, y ese fin se informó."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo diseñar el formulario de una funcionalidad nueva respetando la finalidad y la minimización.",
+              "explain": "Todo parte del fin: sin un fin definido no hay cómo decidir qué es necesario. Por eso «por si acaso» no es un fin. Y el plazo de conservación también se decide antes de recolectar, no cuando la base ya está llena.",
+              "lines": [
+                "Definir para qué fin concreto sirve la funcionalidad",
+                "Listar los datos que ese fin necesita de verdad",
+                "Quitar cada campo que el fin no justifica",
+                "Decidir cuánto tiempo se guarda cada dato que queda",
+                "Informar al usuario el fin y el plazo"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "consentimiento-y-derechos",
+          "title": "Consentimiento, ley y derechos",
+          "lesson": "### El marco legal\nEl **GDPR**, el reglamento europeo de protección de datos, es una referencia en todo el mundo: también se aplica a empresas de fuera de Europa que ofrecen servicios a personas en la Unión Europea. En Chile, la **Ley 21.719**, de 2024, actualizó a fondo la Ley 19.628 y creó una **Agencia de Protección de Datos Personales** que fiscaliza su cumplimiento. La idea de fondo es la misma: las personas tienen derechos sobre sus datos, aunque los guarde una empresa.\n\n### Consentimiento\nEl consentimiento es una de las bases que permiten tratar datos; no la única (un contrato o una obligación legal también pueden serlo). Para valer, tiene que ser **libre, informado, específico e inequívoco**: una casilla ya marcada no sirve. Y se puede **revocar**, por medios tan simples como los que se usaron para darlo.\n\n### Derechos\nLas personas pueden pedirle al responsable de sus datos:\n- **Acceso**: saber si tiene datos suyos y cuáles.\n- **Rectificación**: corregir los que están mal o desactualizados.\n- **Supresión**: borrarlos, en los casos que la ley prevé.\n- **Oposición**: que no se usen para cierto fin.\n\nAmbas leyes suman otros, como la portabilidad (llevarte tus datos a otro servicio). Para ti, cada derecho es una funcionalidad: exportar, corregir, borrar de verdad, dejar de usar un dato para un fin.\n\n> Esto es una introducción, no asesoría legal: en un proyecto real, revísalo con quien conozca la normativa.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas formas de pedir consentimiento para enviar ofertas es válida?",
+              "explain": "El consentimiento válido es una acción clara del usuario, para un fin específico: marcar él mismo una casilla que dice para qué es. Si se da por defecto, por silencio o a cambio de algo que no lo necesita, no vale.",
+              "options": [
+                "Una casilla sin marcar: «Quiero recibir ofertas por correo»",
+                "Una casilla ya marcada: «Quiero recibir ofertas por correo»",
+                "Un texto al pie: «Si sigues navegando, aceptas recibir ofertas»",
+                "Aceptar las ofertas como condición obligatoria para comprar un libro"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una casilla ya marcada no es una acción del usuario: si no la ve, «acepta» sin decidir.",
+                "2": "Seguir navegando no es una manifestación clara de voluntad: no es inequívoco.",
+                "3": "Si comprar un libro exige aceptar publicidad, que no hace falta para vender el libro, el consentimiento no es libre."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un usuario ve que su dirección en la app está mal y pide corregirla. ¿Qué derecho ejerce?",
+              "explain": "Rectificar es corregir o completar datos inexactos, incompletos o desactualizados. En la app se traduce en dejar que la persona edite sus datos, o en un canal para pedirlo, y en llevar el cambio a donde se copiaron.",
+              "answers": [
+                "rectificación",
+                "rectificacion",
+                "derecho de rectificación",
+                "derecho de rectificacion",
+                "la rectificación",
+                "la rectificacion",
+                "de rectificación",
+                "de rectificacion"
+              ],
+              "placeholder": "nombre del derecho"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una exalumna le pide a su preuniversitario que deje de mandarle publicidad, pero quiere que conserven su certificado. ¿Qué derecho ejerce?",
+              "explain": "Oponerse es pedir que un dato no se use para cierto fin, como la publicidad, aunque se siga guardando para otros fines legítimos.",
+              "options": [
+                "Oposición",
+                "Supresión",
+                "Acceso",
+                "Rectificación"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Supresión sería pedir que borren sus datos; ella quiere que los conserven, pero que no los usen para publicidad.",
+                "2": "Acceso es saber qué datos tienen de ella; aquí pide que dejen de usarlos para algo.",
+                "3": "Rectificar es corregir un dato equivocado, y nadie dice que sus datos estén mal."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función atiende las solicitudes de supresión de una tienda en línea. ¿Qué línea hace que no cumpla?",
+              "explain": "Marcar la cuenta como inactiva no la borra: los datos siguen ahí y se pueden filtrar o reutilizar. Una supresión elimina (o anonimiza) de verdad, salvo lo que una ley obligue a conservar, como ciertos registros tributarios.",
+              "code": [
+                "def borrar_cuenta(usuario_id):",
+                "    usuario = db.buscar(\"usuarios\", usuario_id)",
+                "    servicio_correos.borrar_contacto(usuario.correo)",
+                "    db.actualizar(\"usuarios\", usuario_id, activo=False)",
+                "    log.info(\"cuenta borrada: %s\", usuario_id)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Esto está bien: los datos copiados a otros servicios, como el de correos, también hay que borrarlos.",
+                "4": "Registrar el id interno de la operación sirve para auditar, y no expone el correo ni el nombre."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hizo la Ley 21.719 en Chile?",
+              "explain": "La Ley 21.719, de 2024, modificó a fondo la Ley 19.628, puso al día sus principios y derechos, y creó la Agencia de Protección de Datos Personales.",
+              "options": [
+                "Actualizó la ley de protección de datos personales y creó una agencia que la fiscaliza",
+                "Prohibió que las empresas guarden datos personales",
+                "Copió el GDPR europeo, tal cual, como ley chilena",
+                "Creó la primera ley de datos personales del país"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las empresas pueden tratar datos: la ley les exige hacerlo con una base legal, siguiendo principios y respetando derechos.",
+                "2": "Comparte principios con el GDPR, pero es una ley chilena, con sus propias reglas.",
+                "3": "Chile ya tenía una: la Ley 19.628, de 1999. La 21.719 la reformó."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Un usuario pide acceso a sus datos. Ordena cómo lo atiende un buen sistema.",
+              "explain": "Verificar la identidad es clave: entregarle los datos de alguien a quien se hace pasar por él sería, en sí mismo, una filtración. Y «todos los sistemas» incluye los registros y los servicios externos que guardan datos suyos.",
+              "lines": [
+                "Recibir la solicitud por un canal claro",
+                "Verificar que quien la hace es de verdad el titular",
+                "Reunir sus datos de todos los sistemas, también los externos",
+                "Entregárselos en un formato que pueda leer"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "anonimizar",
+          "title": "Anonimizar no es seudonimizar",
+          "lesson": "Un hospital quiere publicar sus datos para que investigadores estudien la diabetes. Quitar los nombres no basta.\n\n- **Seudonimizar** es reemplazar los identificadores por un código (`paciente_8812`) y guardar aparte la tabla que permite volver atrás. Protege, pero sigue siendo **dato personal**: con esa tabla, o cruzando con otros datos, se llega a la persona.\n- **Anonimizar** es lograr, de forma irreversible, que ya no se pueda identificar a nadie. Un dato anonimizado deja de ser personal, y por eso es tan difícil hacerlo bien.\n\n### Reidentificación\nLos **cuasi-identificadores** (comuna, fecha de nacimiento, sexo) no identifican solos, pero combinados sí: un estudio clásico en EE. UU. estimó que el código postal, la fecha de nacimiento y el sexo bastan para identificar a la mayoría de las personas.\n\nUna medida simple es la **k-anonimidad**: cada combinación de cuasi-identificadores tiene que repetirse en al menos k filas.\n\n```text\ncomuna   edad    sexo  diagnóstico\nÑuñoa    30-39   F     diabetes\nÑuñoa    30-39   F     asma\nMaipú    40-49   M     diabetes\n```\n\nLa fila de Maipú es única: k = 1, y ese paciente está expuesto. Generalizar (rangos más amplios) o quitar filas sube k, a costa de detalle.\n\n> El hash de un RUT, sin un secreto, no anonimiza: se puede recalcular para cada RUT posible.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una clínica reemplaza el RUT de cada paciente por un código y guarda aparte la lista que une cada código con su RUT. ¿Qué hizo?",
+              "explain": "Seudonimizar baja el riesgo (quien ve la tabla no ve RUT), pero es reversible para quien tiene la lista. Por eso la ley lo sigue tratando como dato personal, con todas sus obligaciones.",
+              "options": [
+                "Seudonimizar: los datos siguen siendo personales",
+                "Anonimizar: los datos dejaron de ser personales",
+                "Cifrar los datos de extremo a extremo",
+                "Minimizar los datos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con la lista guardada aparte se puede volver a cada persona: no es irreversible, así que no es anonimización.",
+                "2": "No se cifró nada: se cambió un identificador por otro y se guardó la tabla para volver.",
+                "3": "Minimizar es pedir o guardar menos datos; aquí están los mismos, con otro rótulo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Los cuasi-identificadores de esta tabla son la comuna y la edad. ¿Cuál es su k?",
+              "explain": "k es el tamaño del grupo más chico: Ñuñoa 20-29 tiene 3 filas y Maipú 30-39 tiene 4, así que k = 3. Cada persona de la tabla se confunde con al menos otras 2.",
+              "hint": "Agrupa las filas que tienen la misma comuna y la misma edad, y fíjate en el grupo más chico.",
+              "code": "comuna   edad    diagnóstico\nÑuñoa    20-29   asma\nÑuñoa    20-29   diabetes\nÑuñoa    20-29   asma\nMaipú    30-39   gripe\nMaipú    30-39   asma\nMaipú    30-39   diabetes\nMaipú    30-39   asma\n\nk = ___",
+              "answers": [
+                "3",
+                "k = 3",
+                "k=3",
+                "tres"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Esta tabla es 3-anónima. Sabes que tu vecino, de 54 años, vive en Providencia y participó en el estudio. ¿Qué averiguas?",
+              "explain": "Es el ataque de homogeneidad: la k-anonimidad no basta si todo un grupo comparte el dato sensible. Por eso existen exigencias extra, como que cada grupo tenga varios valores distintos de ese dato (la *l*-diversidad).",
+              "code": "comuna        edad    diagnóstico\nProvidencia   50-59   depresión\nProvidencia   50-59   depresión\nProvidencia   50-59   depresión\nLa Florida    50-59   asma\nLa Florida    50-59   gripe\nLa Florida    50-59   diabetes",
+              "options": [
+                "Su diagnóstico: las tres filas de su grupo dicen lo mismo",
+                "Nada: la tabla es 3-anónima",
+                "Solo que tiene entre 50 y 59 años",
+                "Nada, porque la tabla no tiene nombres"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La k-anonimidad impide saber cuál de las filas es la suya, pero si todas dicen lo mismo, no hace falta saberlo.",
+                "2": "Eso ya lo sabías; lo nuevo es el diagnóstico, que comparten las tres filas de su grupo.",
+                "3": "Sin nombres igual se puede reidentificar: lo que importa es lo que se puede deducir cruzando datos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una base guarda `sha256(rut)` en vez del RUT. Supón que todos los RUT de la base están entre 1 y 30 millones, y que tu computador calcula 10 millones de hashes por segundo. ¿Cuántos segundos tarda en probarlos todos?",
+              "explain": "30 000 000 / 10 000 000 = 3 segundos, y una tarjeta gráfica lo haría mucho más rápido. Con la tabla de todos los hashes posibles, cada fila de la base vuelve a su RUT: un hash sin secreto de un dato predecible es una seudonimización débil, no una anonimización.",
+              "hint": "Divide cuántos RUT hay que probar por cuántos hashes calcula el computador en un segundo.",
+              "answers": [
+                "3",
+                "3 segundos",
+                "tres",
+                "tres segundos",
+                "3 s",
+                "3s"
+              ],
+              "placeholder": "segundos"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función «anonimiza» pacientes antes de publicar un estudio. ¿Qué línea deja a cada paciente identificable?",
+              "explain": "El hash del RUT es una llave que cualquiera puede recalcular probando todos los RUT posibles, y además permite cruzar esta tabla con cualquier otra que use el mismo hash. Si hace falta un identificador, que sea aleatorio y sin una tabla de vuelta publicada.",
+              "code": [
+                "def anonimizar(paciente):",
+                "    return {",
+                "        \"id\": sha256(paciente.rut),",
+                "        \"edad\": rango_de_edad(paciente.nacimiento),",
+                "        \"region\": paciente.region,",
+                "        \"diagnostico\": paciente.diagnostico,",
+                "    }"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Pasar de la fecha de nacimiento a un rango de edad es generalizar: justo lo que baja el riesgo.",
+                "4": "La región es un dato mucho más grueso que la comuna o la dirección: también es generalizar."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estas versiones de un mismo registro, de la más fácil de identificar a la más difícil.",
+              "explain": "El código quita el nombre, pero la fecha de nacimiento y la comuna juntas siguen funcionando como huella. Los rangos y la región generalizan, y el total por región ya no habla de nadie en particular (salvo que el total sea muy chico).",
+              "lines": [
+                "Nombre, RUT, fecha de nacimiento, comuna y diagnóstico",
+                "Código paciente_8812, fecha de nacimiento, comuna y diagnóstico",
+                "Rango de edad 30-39, región y diagnóstico",
+                "Solo el total de pacientes con diabetes por región"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-privacidad",
+          "title": "Jefe: una app con datos de verdad",
+          "lesson": "### Repaso\n- **Dato personal**: identifica o permite identificar a alguien. **Sensible**: salud, origen, creencias, biometría, vida sexual…\n- **Finalidad** y **minimización** (en Chile, proporcionalidad): un fin claro, solo los datos que ese fin necesita, solo por el tiempo necesario.\n- **Consentimiento** libre, informado, específico e inequívoco, y revocable.\n- Derechos de **acceso, rectificación, supresión y oposición**: en el GDPR y, en Chile, en la Ley 19.628 reformada por la Ley 21.719.\n- **Seudonimizar** es reversible y sigue siendo dato personal; **anonimizar** es irreversible y difícil. La **k** mide el grupo más chico.\n\n> Para cada dato pregunta: ¿para qué?, ¿hasta cuándo?, ¿quién podría reidentificarlo?",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un colegio arma una app para avisar a los apoderados cuando un alumno llega atrasado. ¿Qué conjunto de datos respeta la minimización?",
+              "explain": "Para avisar un atraso basta saber quién llegó tarde y a quién avisarle. Todo lo demás es riesgo sin beneficio para ese fin.",
+              "options": [
+                "Nombre y curso del alumno, y el teléfono o el correo del apoderado",
+                "Lo anterior, más la religión de la familia",
+                "Lo anterior, más la ubicación del celular del alumno durante todo el día",
+                "Lo anterior, más las notas de todas las asignaturas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La religión es un dato sensible y no tiene nada que ver con un atraso.",
+                "2": "Seguir al alumno todo el día excede por mucho el fin: el atraso lo registra el colegio en la entrada.",
+                "3": "Las notas pueden tener otro uso legítimo, pero no hacen falta para avisar un atraso."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta política de privacidad de una app de delivery tiene una frase que contradice los principios. ¿Cuál?",
+              "explain": "Retirar el consentimiento tiene que ser tan fácil como darlo, y no puede costarte un servicio que no lo necesita. Dejar de recibir ofertas no exige cerrar la cuenta: basta un interruptor.",
+              "code": [
+                "Usamos tu dirección solo para entregar tus pedidos.",
+                "Guardamos tu historial de pedidos por 2 años para resolver reclamos.",
+                "Puedes pedir una copia de tus datos o corregirlos desde tu perfil.",
+                "Si retiras tu consentimiento para recibir ofertas, deberás cerrar tu cuenta.",
+                "Usamos tu ubicación solo mientras tienes un pedido en curso."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Guardar el historial por un plazo definido y para un fin concreto, como los reclamos, es razonable. Lo problemático sería guardarlo para siempre y sin motivo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una persona escribe: «Quiero saber qué datos míos tienen». ¿Qué derecho ejerce?",
+              "explain": "El derecho de acceso permite saber si un responsable trata datos tuyos, cuáles son y cómo los usa. Si tu sistema no sabe dónde guarda los datos de cada persona, no puede responderlo.",
+              "answers": [
+                "acceso",
+                "derecho de acceso",
+                "el acceso",
+                "de acceso",
+                "derecho a acceso"
+              ],
+              "placeholder": "nombre del derecho"
+            },
+            {
+              "kind": "choice",
+              "prompt": "El colegio publica esta tabla para un estudio. Los cuasi-identificadores son el curso y el sexo. ¿Cuál es su k?",
+              "explain": "(2°B, M) aparece una sola vez: k = 1. Si sabes que cierto alumno de 2°B participó en el estudio, la tabla te dice su asistencia.",
+              "code": "curso  sexo  asistencia\n1°A    F     92 %\n1°A    F     88 %\n1°A    M     95 %\n1°A    M     71 %\n2°B    F     85 %\n2°B    F     90 %\n2°B    M     60 %",
+              "options": [
+                "1",
+                "2",
+                "3",
+                "7"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La mayoría de los grupos tiene 2 filas, pero k es el tamaño del grupo más chico: (2°B, M) tiene una sola.",
+                "2": "Ningún grupo tiene 3 filas, y k se fija en el grupo más chico.",
+                "3": "7 es el total de filas; k mira el tamaño de cada grupo de cuasi-identificadores."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La app de delivery quiere pasarle a su equipo de datos el historial de pedidos con el RUT reemplazado por `sha256(rut)`. ¿Qué es lo más preciso?",
+              "explain": "Un hash con una clave secreta (un HMAC) o un identificador aleatorio, con la tabla de vuelta bien guardada, son mejores seudónimos. Aun así, el resultado sigue siendo dato personal.",
+              "options": [
+                "Es una seudonimización débil: probando todos los RUT posibles se recupera cada uno",
+                "Es una anonimización: un hash no se puede revertir",
+                "Es cifrado: solo quien tenga la clave puede leerlo",
+                "Es minimización: ya no hay RUT en la tabla"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un hash no se invierte con una fórmula, pero sí probando entradas: con pocos RUT posibles, se prueban todos en segundos.",
+                "2": "Un hash no usa clave: cualquiera puede calcular el hash de un RUT y comparar.",
+                "3": "Cada fila sigue representando a una persona, una por una: no se dejó de tratar ningún dato."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la vida de un dato en una app que pide consentimiento y respeta los principios.",
+              "explain": "Un dato tiene un final: cuando el fin se cumple y vence el plazo, se suprime o se anonimiza. Guardarlo «por si acaso» rompe la finalidad y la minimización.",
+              "lines": [
+                "Se informa al usuario para qué se pide el dato y por cuánto tiempo",
+                "El usuario da su consentimiento con una acción clara",
+                "Se usa solo para el fin informado",
+                "Se cumple el plazo de conservación",
+                "Se borra o se anonimiza"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función cobra un pedido. ¿Qué línea pone en riesgo los datos del cliente?",
+              "explain": "Los registros (logs) se copian, se guardan por mucho tiempo y los lee mucha gente: un número de tarjeta ahí es una filtración esperando a ocurrir. Si hace falta, se registran solo los últimos 4 dígitos.",
+              "code": [
+                "def procesar_pago(pedido, tarjeta):",
+                "    log.info(\"procesando pedido %s\", pedido.id)",
+                "    resultado = pasarela.cobrar(tarjeta, pedido.total)",
+                "    log.info(\"tarjeta usada: %s\", tarjeta.numero)",
+                "    return resultado"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "El id del pedido no es un dato de la tarjeta y sirve para seguir la operación."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "Por eso anonimizar es tan atractivo, y por eso hay que hacerlo bien: si se puede reidentificar, nunca dejó de ser dato personal. La ley chilena lo define como un procedimiento irreversible.",
+              "code": "Un dato ___ deja de ser un dato personal.",
+              "answers": [
+                "anonimizado",
+                "anónimo",
+                "anonimo",
+                "anonimizada"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un cliente pide que una tienda en línea borre su cuenta. ¿Qué respuesta es la correcta?",
+              "explain": "La supresión tiene excepciones legítimas, como las obligaciones tributarias, pero lo que no tiene una razón para quedarse se elimina. Y se le informa a la persona qué se borró, qué no y por qué.",
+              "options": [
+                "Borrar sus datos, salvo lo que la ley obligue a conservar (como las boletas), e informarle",
+                "Desactivar la cuenta y guardar todo por si vuelve",
+                "Negarse: los datos son de la empresa",
+                "Borrar solo su nombre y dejar el resto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Desactivar no es suprimir: los datos siguen ahí, con todo su riesgo.",
+                "2": "Las personas tienen derechos sobre sus datos aunque los guarde una empresa, y la supresión es uno de ellos.",
+                "3": "Sin el nombre, el correo, la dirección y el historial siguen identificándolo."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "propiedad-intelectual",
+      "title": "Propiedad intelectual",
+      "description": "De quién es el código, qué permite cada licencia y qué cuidar con el código ajeno o generado con IA.",
+      "levels": [
+        {
+          "id": "derecho-de-autor",
+          "title": "De quién es el código",
+          "lesson": "El **derecho de autor** protege el código como protege un libro: la *expresión* concreta, no la idea. No protege la idea de ordenar con quicksort, sino cada archivo concreto que alguien escribió para hacerlo. Y nace solo, al escribir el código: no hay que registrar nada.\n\n### ¿De quién es?\nDepende de para quién trabajas. En Chile, la ley de propiedad intelectual dice que el software que escribe un trabajador en sus funciones es del **empleador**, y que el que se hace **por encargo** se entiende cedido a quien lo encargó, salvo que un acuerdo escrito diga otra cosa. Otros países tienen reglas distintas, así que la regla práctica es una: **lee el contrato**.\n\n### El código de otros\nQue un código esté publicado en internet no significa que puedas usarlo. Sin licencia, el autor conserva todos sus derechos: puedes leerlo, pero en principio no copiarlo en tu proyecto. Lo que se publica en Stack Overflow, en cambio, se comparte con una licencia **Creative Commons BY-SA**: pide atribuir (por ejemplo, con un comentario con el enlace a la respuesta y su autor) y compartir lo derivado con la misma licencia.\n\n> Antes de copiar, pregúntate: ¿de quién es esto y qué me permite su licencia?",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué protege el derecho de autor en el software?",
+              "explain": "El derecho de autor cubre la expresión: el texto del código y su estructura concreta. Escribir tu propia implementación de la misma idea es legítimo; copiar el archivo ajeno, no.",
+              "options": [
+                "El código concreto que alguien escribió",
+                "La idea o el algoritmo, aunque se escriba de otra forma",
+                "Solo el código que se registró ante el Estado",
+                "Solo el código que lleva un aviso de copyright"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las ideas y los algoritmos no se protegen con derecho de autor: puedes implementar quicksort a tu manera.",
+                "2": "No hace falta registrar: el derecho nace al crear la obra. El registro sirve, si acaso, como prueba.",
+                "3": "El aviso «Copyright» informa, pero no es obligatorio: sin él, el código igual está protegido."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena qué pasa con un programa nuevo, desde que lo escribes hasta que otros lo usan.",
+              "explain": "La protección es automática; la licencia es una decisión tuya, como titular, sobre qué permites. Sin ese paso, otros pueden ver tu código publicado, pero no tienen permiso para usarlo.",
+              "lines": [
+                "Escribes el código",
+                "Nace el derecho de autor, sin registrar nada",
+                "Eliges una licencia y publicas el código",
+                "Otros lo usan dentro de lo que permite esa licencia"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la licencia con que se comparten los aportes de Stack Overflow.",
+              "explain": "BY pide atribuir al autor; SA (*ShareAlike*, compartir igual) pide compartir lo derivado con la misma licencia. La versión (2.5, 3.0 o 4.0) depende de cuándo se publicó el aporte.",
+              "code": "Creative Commons ___",
+              "answers": [
+                "BY-SA",
+                "BY SA",
+                "BYSA",
+                "CC BY-SA",
+                "CC-BY-SA",
+                "BY-SA 4.0",
+                "BY-SA 3.0",
+                "BY-SA 2.5",
+                "Atribución-CompartirIgual",
+                "Atribucion-CompartirIgual",
+                "Attribution-ShareAlike"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas afirmaciones sobre el código ajeno tienen un error. ¿Cuál?",
+              "explain": "Público no es lo mismo que libre: poder ver un código no te da permiso para copiarlo. Sin licencia, el autor conserva todos sus derechos; si lo necesitas, pídele permiso o que publique una licencia.",
+              "code": [
+                "Un código publicado sin licencia sigue protegido por el derecho de autor.",
+                "Las respuestas de Stack Overflow se comparten con licencia CC BY-SA.",
+                "Si un repositorio de GitHub es público, su código es de dominio público.",
+                "Citar al autor no reemplaza tener permiso para copiar su código.",
+                "Para el derecho de autor, reescribir la misma idea a tu manera es legítimo."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Es cierto: atribuir es una condición de muchas licencias, pero no crea un permiso que el autor no dio."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una pyme chilena le encarga a Tomás, un freelancer, un sistema de inventario. El contrato no dice nada sobre los derechos del software. Según la ley chilena, ¿quién queda como titular?",
+              "explain": "En Chile, el software hecho por encargo se entiende cedido a quien lo encargó, salvo un acuerdo escrito en contrario. Si Tomás quiere reutilizar partes en otros proyectos, tiene que acordarlo por escrito antes.",
+              "options": [
+                "La pyme, porque los derechos se entienden cedidos a quien encargó el software",
+                "Tomás, porque no es empleado de la pyme",
+                "Los dos, por partes iguales",
+                "Nadie, hasta que alguien lo registre"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En otros países podría ser así (en EE. UU., en general, un freelancer conserva los derechos si no los cede por escrito), pero la ley chilena presume la cesión a quien encargó el software.",
+                "2": "La ley no lo reparte: le da los derechos a quien lo encargó, salvo que se acuerde otra cosa por escrito.",
+                "3": "El registro no crea el derecho: nace al escribir el código."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Copias una función de 20 líneas de una respuesta de Stack Overflow. ¿Qué es lo mínimo que pide su licencia?",
+              "explain": "La atribución es la parte que nadie discute: el enlace y el autor en un comentario. La condición de «compartir igual» es más delicada en un producto cerrado, y muchas empresas tienen reglas propias para el código copiado de internet: conviene conocerlas.",
+              "options": [
+                "Atribuir: por ejemplo, un comentario con el enlace a la respuesta y su autor",
+                "Nada: lo que está en Stack Overflow es de dominio público",
+                "Pagarle una regalía al autor",
+                "Publicar tu proyecto completo en Stack Overflow"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Publicado no es dominio público: los aportes tienen licencia CC BY-SA, que pide atribución.",
+                "2": "CC BY-SA permite usar el código sin pagar; lo que pide es atribución y compartir igual.",
+                "3": "CC BY-SA pide compartir lo derivado con la misma licencia, no publicarlo en el sitio."
+              }
+            }
+          ]
+        },
+        {
+          "id": "licencias-libres",
+          "title": "Licencias: permisivas y copyleft",
+          "lesson": "Una licencia es el permiso que da el autor para usar su código, con condiciones. Las de **código abierto** permiten usarlo, estudiarlo, modificarlo y redistribuirlo, también con fines comerciales. Hay dos grandes familias:\n\n- **Permisivas**: casi todo vale, incluso incluir el código en un producto cerrado. **MIT** pide conservar el aviso de copyright y el texto de la licencia. **Apache 2.0** pide eso, más marcar los archivos que modificaste y conservar el archivo `NOTICE` si existe; además, da una licencia explícita sobre las patentes de quienes aportaron.\n- **Copyleft**: si **distribuyes** una obra derivada, tiene que ir con la misma licencia y con su código fuente. La más conocida es la **GPL**. Usar código GPL solo dentro de tu empresa, sin distribuirlo, no activa esa obligación; la **AGPL** la extiende a quien ofrece una versión modificada como servicio en la red.\n\n### Compatibilidad\nCombinar código obliga a cumplir **todas** las licencias a la vez. Código MIT puede entrar en un proyecto GPL, y el conjunto se distribuye como GPL. Al revés no: no puedes meter código GPL en tu producto cerrado ni redistribuirlo como MIT.\n\n```text\nMIT -> proyecto GPL      sí: el conjunto va como GPL\nGPL -> producto cerrado  no: tendrías que liberarlo como GPL\n```\n\n> Los identificadores SPDX (`MIT`, `Apache-2.0`, `GPL-3.0-only`) nombran cada licencia sin ambigüedad.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pide la licencia MIT a quien reutiliza el código?",
+              "explain": "MIT es de las licencias más simples: casi todo está permitido mientras conserves el aviso y la licencia en las copias. Por eso tantas apps tienen una pantalla de «licencias de terceros».",
+              "options": [
+                "Conservar el aviso de copyright y el texto de la licencia",
+                "Publicar el código fuente de todo el producto",
+                "Pagarle al autor si el producto se vende",
+                "Usarlo solo en proyectos sin fines de lucro"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso se parece a lo que pide el copyleft (la GPL) al distribuir; MIT es permisiva y no lo exige.",
+                "2": "MIT permite el uso comercial sin pagar nada.",
+                "3": "MIT no restringe el uso comercial. Una licencia que lo prohíbe ni siquiera se considera de código abierto."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el identificador SPDX de la licencia Apache 2.0.",
+              "explain": "SPDX es un estándar para nombrar licencias sin ambigüedad: `Apache-2.0`, `MIT`, `GPL-3.0-only`, `GPL-3.0-or-later`. Las herramientas que revisan dependencias lo usan para detectar licencias incompatibles.",
+              "answers": [
+                "Apache-2.0"
+              ],
+              "placeholder": "identificador SPDX"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu empresa vende una app de escritorio cerrada: no publica su código. ¿Cuál de estas librerías puede incluir sin tener que publicarlo?",
+              "explain": "MIT es permisiva: se puede incluir en un producto cerrado, conservando su aviso y su licencia. Con GPL o AGPL, distribuir la app con la librería dentro obligaría a liberar el conjunto con la misma licencia.",
+              "options": [
+                "Una con licencia MIT",
+                "Una con licencia GPL-3.0",
+                "Una con licencia AGPL-3.0",
+                "Una sin ninguna licencia, publicada en GitHub"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al distribuir la app con una librería GPL dentro, el conjunto tendría que ir como GPL, con todo su código fuente.",
+                "2": "La AGPL es todavía más exigente que la GPL: también se activa al ofrecer el programa modificado por la red.",
+                "3": "Sin licencia no tienes permiso para usarla, ni en un producto cerrado ni en uno abierto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una empresa modifica un programa GPL-3.0 y lo corre solo en sus servidores, para ofrecer un servicio web. No le entrega el programa a nadie. ¿Tiene que publicar sus cambios?",
+              "explain": "Ofrecer un servicio por la red no es distribuir el programa, así que la GPL no obliga a nada aquí. La AGPL nació para cubrir este caso: con ella, quien ofrece un programa modificado por la red tiene que ofrecerles su código a esos usuarios.",
+              "options": [
+                "No: la GPL se activa al distribuir, y aquí no se distribuye",
+                "Sí: cualquier uso de código GPL obliga a publicar",
+                "Sí, pero solo si cobra por el servicio",
+                "No, porque la GPL no permite modificar el código"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La GPL no limita el uso: sus obligaciones aparecen al distribuir copias.",
+                "2": "Cobrar no cambia nada: la GPL permite vender, y sus obligaciones no dependen del precio.",
+                "3": "Modificar es una de las libertades que la GPL protege."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Antes de publicar una app cerrada, el equipo revisa sus dependencias. ¿Qué conclusión es incorrecta?",
+              "explain": "Nombrar al autor no basta con la GPL: si distribuyes la app con Readline dentro, el conjunto tiene que ir como GPL, con su código fuente. Por eso hay proyectos que usan una alternativa con licencia permisiva, como libedit (BSD).",
+              "code": [
+                "lodash (MIT): incluir su aviso de copyright y su licencia en la app.",
+                "okhttp (Apache-2.0): incluir su licencia y su archivo NOTICE, si trae uno.",
+                "GNU Readline (GPL-3.0-or-later): incluirla sin problema si se nombra al autor.",
+                "Un fragmento de un blog, sin licencia: no usarlo sin permiso del autor."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Correcto: Apache 2.0 pide conservar el archivo NOTICE cuando el proyecto lo trae.",
+                "3": "Correcto: sin licencia no hay permiso, por útil que sea el fragmento."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estas licencias de la que impone menos obligaciones a la que impone más a quien redistribuye o sirve el software.",
+              "explain": "MIT solo pide conservar el aviso. La GPL suma el copyleft: al distribuir una obra derivada, va con la misma licencia y su código. La AGPL agrega la red: también se activa al ofrecer una versión modificada como servicio.",
+              "lines": [
+                "MIT",
+                "GPL-3.0",
+                "AGPL-3.0"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "patentes-marcas-ia",
+          "title": "Patentes, marcas, secretos y código con IA",
+          "lesson": "El derecho de autor no es la única protección. Hay otras tres que vas a encontrar:\n\n- **Patente**: protege una *invención* nueva, con nivel inventivo y aplicación industrial. Hay que pedirla y obtenerla, y dura un tiempo limitado (en general, 20 años). El software como tal suele quedar fuera, pero las reglas cambian mucho de un país a otro.\n- **Marca**: protege un nombre o un logo que distingue un producto. Por eso un *fork* de un proyecto libre a veces tiene que cambiar de nombre: la licencia del código no siempre incluye la marca.\n- **Secreto comercial**: información que vale porque es secreta, como el algoritmo de precios de una empresa. No se registra: se protege con medidas como acuerdos de confidencialidad, y se pierde si se hace pública.\n\n### Código generado con IA\nUn asistente de IA escribe una función en segundos. Tres cuidados:\n\n- Revísala como el código de un desconocido: puede tener errores y fallas de seguridad.\n- Puede reproducir código existente, con su licencia: algunas herramientas avisan cuando lo sugerido coincide con código público.\n- No pegues en una herramienta externa código, claves o datos que tu empresa no permite compartir.\n\nQuién es autor de lo que genera una IA, y si se puede proteger, **sigue en discusión** en tribunales y oficinas de varios países.\n\n> Respondes por el código que integras, lo hayas escrito tú o no.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué protección impide, por un tiempo limitado, que otros usen tu invención, incluso si llegaron a ella por su cuenta?",
+              "explain": "La patente da un derecho exclusivo sobre la invención por un tiempo limitado, a cambio de publicarla. Es la única de estas que vale incluso contra quien inventa lo mismo por su cuenta.",
+              "options": [
+                "Una patente",
+                "El derecho de autor",
+                "Un secreto comercial",
+                "Una marca"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El derecho de autor protege tu texto: no impide que otro llegue a lo mismo escribiendo el suyo.",
+                "2": "Un secreto no impide que otro lo descubra por su cuenta, y se pierde si se hace público.",
+                "3": "Una marca protege un nombre o un logo, no una invención."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Haces un fork de un navegador de código abierto y quieres publicarlo con el mismo nombre y el mismo logo. ¿Qué tienes que revisar?",
+              "explain": "Pasa de verdad: LibreOffice nació como fork de OpenOffice.org con otro nombre, porque la marca original tenía otro dueño. El código era libre; la marca, no.",
+              "options": [
+                "La política de marca del proyecto: la licencia del código no siempre permite usar el nombre ni el logo",
+                "Nada: si la licencia es libre, puedes usar todo, incluido el nombre",
+                "Solo que el código compile",
+                "Que tu fork tenga una patente propia"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La licencia cubre el código; el nombre y el logo suelen ser marcas, con reglas propias.",
+                "2": "Compilar es necesario, pero no responde si puedes usar el nombre de otro.",
+                "3": "Una patente no tiene nada que ver con el nombre: para publicar un fork no hace falta ninguna."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama la protección de una información que vale porque se mantiene en reserva, como la receta de una bebida o el algoritmo de precios de una empresa?",
+              "explain": "Un secreto comercial no se registra ni tiene un plazo fijo, pero se pierde si se hace público. Por eso se protege con medidas concretas: acuerdos de confidencialidad, accesos restringidos, no subirlo a un repositorio público.",
+              "answers": [
+                "secreto comercial",
+                "secretos comerciales",
+                "un secreto comercial",
+                "secreto empresarial",
+                "secreto industrial",
+                "secreto de empresa",
+                "secreto",
+                "trade secret"
+              ],
+              "placeholder": "tipo de protección"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un asistente de IA te sugirió esta función. ¿Qué línea tiene una falla de seguridad?",
+              "explain": "Armar SQL pegando el texto del usuario permite una inyección SQL: con `nombre = \"' OR '1'='1\"`, la consulta devuelve todos los usuarios. Se usan parámetros, como `cursor.execute(\"... WHERE nombre = ?\", (nombre,))` (el marcador depende del conector). Que lo haya escrito una IA no lo vuelve confiable.",
+              "code": [
+                "def buscar_usuario(conn, nombre):",
+                "    cursor = conn.cursor()",
+                "    consulta = f\"SELECT * FROM usuarios WHERE nombre = '{nombre}'\"",
+                "    cursor.execute(consulta)",
+                "    return cursor.fetchall()"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "`execute` está bien: el problema es la consulta que recibe, armada en la línea anterior."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un asistente de IA te sugiere 40 líneas idénticas a una función de un proyecto GPL, con sus comentarios y todo. Tu producto es cerrado. ¿Qué haces?",
+              "explain": "El estatus legal de lo que genera una IA sigue en discusión, pero una copia literal de código GPL es una copia de código GPL. Lo prudente es tratarla como código de terceros: revisar su origen y su licencia, o no usarla.",
+              "options": [
+                "No la usas tal cual: escribes tu propia versión o buscas una librería con licencia compatible",
+                "La usas: lo que genera una IA no tiene licencia",
+                "La usas si les cambias el nombre a las variables",
+                "La usas, porque la herramienta es de pago"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si la sugerencia reproduce código existente, ese código sigue teniendo su licencia, venga de donde venga.",
+                "2": "Renombrar variables no cambia que sea una copia del original.",
+                "3": "Pagar por la herramienta no te da derechos sobre el código de otros que reproduce."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo integrar con cuidado una función sugerida por un asistente de IA.",
+              "explain": "La herramienta acelera el paso de escribir, pero no se salta los demás: lo que pegas en ella puede salir de la empresa, y lo que te devuelve se revisa como cualquier código ajeno.",
+              "lines": [
+                "Confirmar que tu empresa permite usar esa herramienta",
+                "Pedir la función sin pegar claves ni datos de clientes",
+                "Leer y probar el código que te sugiere",
+                "Integrarlo pasando por la revisión de código del equipo"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-propiedad",
+          "title": "Jefe: el código y sus dueños",
+          "lesson": "### Repaso\n- **Derecho de autor**: protege la expresión (el código), no la idea, y nace solo. En Chile, el software de un trabajador en sus funciones es del empleador, y el hecho por encargo, de quien lo encargó, salvo acuerdo escrito.\n- Publicado no es libre: sin licencia, no hay permiso. Stack Overflow usa **CC BY-SA**.\n- **Permisivas** (MIT, Apache-2.0) y **copyleft** (GPL, AGPL): el copyleft se activa al distribuir; el de la AGPL, también al servir por la red.\n- **Patente** (invención), **marca** (nombre y logo), **secreto comercial** (lo que vale por ser secreto).\n- El código con IA se revisa como código ajeno; su estatus legal sigue en discusión.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Camila escribió una librería de gráficos como parte de su trabajo en una empresa chilena. Al irse, quiere publicarla como código abierto en su GitHub. Su contrato no dice nada sobre el software. ¿Puede?",
+              "explain": "El titular es la empresa. Si Camila quiere publicarla, lo correcto es pedirle a la empresa que la libere (muchas lo hacen) o que lo autorice por escrito.",
+              "options": [
+                "No sin permiso: la librería es de la empresa",
+                "Sí: ella la escribió, así que es suya",
+                "Sí, si le cambia el nombre",
+                "Sí, si la publica con licencia MIT"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Escribirla no la hace suya: en Chile, el software hecho por un trabajador en sus funciones es del empleador, salvo acuerdo escrito.",
+                "2": "Cambiar el nombre no cambia quién es el titular del código.",
+                "3": "Solo el titular puede elegir la licencia: publicarla como MIT sería licenciar algo que no es de ella."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el identificador SPDX de la GNU GPL versión 3, sin permitir versiones posteriores.",
+              "explain": "`GPL-3.0-only` fija la versión 3; `GPL-3.0-or-later` permite usar también versiones futuras de la GPL. El antiguo `GPL-3.0`, sin sufijo, quedó obsoleto justamente por ambiguo.",
+              "answers": [
+                "GPL-3.0-only",
+                "GPL-3.0"
+              ],
+              "placeholder": "identificador SPDX"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un equipo prepara el lanzamiento de su app cerrada. ¿Qué afirmación de su revisión es incorrecta?",
+              "explain": "Público no es libre: sin licencia, el autor conserva todos sus derechos. Hay que pedirle permiso, buscar otra librería o escribir una propia.",
+              "code": [
+                "El logo lo diseñó una agencia por encargo: revisamos el contrato de cesión.",
+                "Usamos una librería MIT: incluimos su aviso en la pantalla de licencias.",
+                "Usamos un compilador GPL en el servidor de compilación, y no va dentro de la app.",
+                "Copiamos un módulo de 300 líneas de un repositorio sin licencia: como es público, no hay problema.",
+                "Nuestro algoritmo de precios es secreto: solo lo ven quienes firmaron confidencialidad."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Usar una herramienta GPL para compilar, sin distribuirla, no activa el copyleft: la GPL se activa al distribuir el programa.",
+                "4": "Así se protege un secreto comercial: con medidas concretas para que siga siendo secreto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu empresa ofrece una plataforma web y quiere modificar una librería AGPL-3.0 para usarla en sus servidores. ¿Qué implica?",
+              "explain": "La AGPL cubre el caso del servicio web: quien ofrece por la red una versión modificada tiene que ofrecerles su código fuente a esos usuarios. Por eso muchas empresas revisan con especial cuidado sus dependencias AGPL.",
+              "options": [
+                "Debe ofrecer el código de su versión modificada a los usuarios que la usan por la red",
+                "Nada, porque el software no se distribuye",
+                "Debe pagarle una licencia comercial a la FSF",
+                "No puede usarla con fines comerciales"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso vale para la GPL; la AGPL se activa también al ofrecer una versión modificada por la red.",
+                "2": "La FSF publica la licencia, pero no cobra por usar software AGPL.",
+                "3": "La AGPL permite el uso comercial: lo que exige es compartir el código."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una empresa lanzó una app de rutas con un método nuevo. Tú escribes desde cero una app que hace lo mismo, sin mirar su código. ¿Qué protección de ellos podría, aun así, alcanzarte?",
+              "explain": "Esa es la diferencia clave: el derecho de autor y el secreto comercial te alcanzan si copias o te apropias de lo ajeno; una patente alcanza a cualquiera que use la invención. Que el software se pueda patentar depende mucho del país.",
+              "hint": "¿Cuál de estas protecciones vale contra quien llega a lo mismo por su cuenta?",
+              "options": [
+                "Una patente sobre la invención, si la tienen",
+                "El derecho de autor sobre su código",
+                "Su secreto comercial",
+                "Ninguna: si no copiaste, nada te puede alcanzar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si no copiaste su código, el derecho de autor no te alcanza: protege la expresión, no la idea.",
+                "2": "Un secreto comercial no impide que otro llegue a lo mismo por su cuenta.",
+                "3": "Las patentes valen incluso contra quien inventa lo mismo de forma independiente."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo revisar una dependencia nueva antes de agregarla a una app cerrada.",
+              "explain": "Primero la licencia, después la compatibilidad con tu producto, y recién entonces el código entra. Si la licencia no lo permite, se busca otra dependencia antes de escribir una sola línea que la use.",
+              "lines": [
+                "Ver qué licencia declara la dependencia",
+                "Comprobar si esa licencia permite incluirla en un producto cerrado",
+                "Si lo permite, anotar qué exige (aviso, NOTICE, atribución)",
+                "Agregarla y cumplir esas condiciones en el lanzamiento"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "La licencia del código y la marca van por separado: puedes tener derecho a modificar y redistribuir el programa sin tener derecho a presentarlo con su nombre original. Así se evita que un fork se confunda con el proyecto oficial.",
+              "code": "El nombre y el logo de un proyecto suelen estar protegidos como ___.",
+              "answers": [
+                "marca",
+                "marcas",
+                "marca registrada",
+                "marcas registradas",
+                "una marca",
+                "marca comercial"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este registro de un cambio hecho con un asistente de IA tiene un paso equivocado. ¿Cuál?",
+              "explain": "Lo que pegas en una herramienta externa sale de tu control: las claves de producción quedaron expuestas. Se describe el problema sin secretos y, si una clave se filtró, se cambia de inmediato.",
+              "code": [
+                "1. Usamos el asistente que aprobó la empresa.",
+                "2. Para darle contexto, le pegamos el archivo de configuración con las claves de producción.",
+                "3. Leímos el código sugerido línea por línea y le agregamos tests.",
+                "4. Revisamos que no coincidiera con código público con licencia.",
+                "5. Pasó la revisión de código del equipo como cualquier otro cambio."
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "3": "Es un buen paso: una sugerencia puede reproducir código existente, con su licencia."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué se puede afirmar hoy sobre el código generado con IA?",
+              "explain": "Tribunales y oficinas de distintos países siguen discutiendo quién es autor de lo que genera una IA y qué se puede proteger. Mientras tanto, lo prudente no cambia: revisar lo generado y cuidar las licencias de lo que reproduce.",
+              "options": [
+                "Quién es su autor y si se puede proteger sigue en discusión, así que se trata con cuidado",
+                "Siempre es de dominio público, en todos los países",
+                "Siempre es del dueño de la herramienta de IA",
+                "Siempre es tuyo, aunque copie código ajeno"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Algunas autoridades han dicho que lo generado sin suficiente aporte humano no se puede registrar, pero no es una regla universal ni cerrada.",
+                "2": "Depende de los términos de cada herramienta y de la ley de cada país, y muchas herramientas dicen no reclamar derechos sobre lo generado.",
+                "3": "Si reproduce código ajeno, esa parte sigue teniendo la licencia de su autor."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tecnologia-y-sociedad",
+      "title": "Tecnología y sociedad",
+      "description": "Sesgo, accesibilidad, huella ambiental y responsabilidad: lo que tu software le hace al mundo.",
+      "levels": [
+        {
+          "id": "sesgo-algoritmico",
+          "title": "Sesgo algorítmico",
+          "lesson": "En 2018 se supo que Amazon había abandonado una herramienta experimental para puntuar currículums. Había aprendido de los currículums recibidos durante diez años, en su mayoría de hombres, y castigaba los que incluían la palabra «women's» (como en «capitana del club de ajedrez femenino»). Nadie la programó para discriminar: lo aprendió de los datos.\n\n### De dónde viene el sesgo\n- **Datos históricos**: el modelo imita decisiones pasadas, con sus injusticias.\n- **Representación**: un grupo aparece poco en los datos, y el modelo se equivoca más con él.\n- **Variables proxy**: quitar el género no basta si queda algo que lo delata (una palabra, el colegio, la comuna).\n- **Etiquetas engañosas**: medir «necesidad de atención médica» con «cuánto se gastó» hereda las diferencias de acceso.\n\n### Medirlo\nUna medida simple es comparar la **tasa de selección** de cada grupo. En EE. UU., la regla de los **cuatro quintos** se usa como alerta: si un grupo es seleccionado a una tasa menor que el 80 % de la del grupo con la tasa más alta, hay que revisar.\n\n```text\nGrupo A: 60 de 200 aprobados -> 30 %\nGrupo B: 18 de 100 aprobados -> 18 %\n18 / 30 = 0,6 -> bajo 0,8: alerta\n```\n\n> Un modelo justo no sale solo: se mide por grupo, antes de lanzarlo y después.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué la herramienta de Amazon terminó castigando a las mujeres, si nadie la programó para eso?",
+              "explain": "Es sesgo de **datos históricos**: el modelo aprende a imitar decisiones pasadas y, si esas decisiones favorecían a un grupo, lo aprende como si fuera mérito.",
+              "options": [
+                "Aprendió de diez años de currículums, en su mayoría de hombres, y copió ese patrón",
+                "Un programador le agregó a propósito una regla contra las mujeres",
+                "Los modelos de aprendizaje automático siempre discriminan por género",
+                "Las mujeres enviaron currículums peores"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No hizo falta ninguna regla explícita: el modelo encontró el patrón solo, en los datos.",
+                "2": "No es inevitable: depende de los datos, de qué se mide y de cómo se revisa.",
+                "3": "Nada indica eso: el modelo castigaba palabras asociadas a mujeres, no la calidad del currículum."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un sistema de reconocimiento de voz se entrenó casi solo con grabaciones de Santiago, y falla mucho con hablantes de otras regiones y con personas mayores. ¿Qué fuente de sesgo es?",
+              "explain": "Cuando un grupo está poco representado, el modelo aprende menos de él y se equivoca más. Se corrige reuniendo datos de esos grupos y midiendo el error de cada grupo por separado.",
+              "options": [
+                "Representación: esos grupos aparecen poco en los datos de entrenamiento",
+                "Datos históricos: imita decisiones injustas del pasado",
+                "Una variable proxy",
+                "Una etiqueta engañosa"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Aquí no hay decisiones pasadas que imitar: el problema es que el modelo casi no escuchó a esos grupos.",
+                "2": "No hay una variable que delate a otra: faltan ejemplos de ciertos hablantes.",
+                "3": "La etiqueta (qué palabra se dijo) es correcta; lo que faltan son ejemplos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un banco aprueba créditos con un modelo. Grupo A: 120 aprobados de 300 solicitudes. Grupo B: 50 de 250. ¿Cuál es la razón entre la tasa de B y la de A? Escríbela como decimal.",
+              "explain": "Tasa de A: 120 / 300 = 40 %. Tasa de B: 50 / 250 = 20 %. Razón: 20 / 40 = 0,5, muy por debajo de 0,8: según la regla de los cuatro quintos, una señal fuerte para revisar el modelo.",
+              "hint": "Calcula el porcentaje de aprobados de cada grupo y divide el menor por el mayor.",
+              "answers": [
+                "0,5",
+                "0.5",
+                ",5",
+                ".5",
+                "50 %",
+                "1/2"
+              ],
+              "placeholder": "razón"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Para no discriminar, un equipo quita la columna «género» de los datos de un modelo de contratación. ¿Por qué puede no bastar?",
+              "explain": "Son variables **proxy**: van de la mano con el atributo que se quitó. Por eso no basta con «no mirar» el género: hay que medir los resultados por grupo y, para eso, a veces hace falta justamente conocer el grupo.",
+              "options": [
+                "Otras variables, como ciertas palabras o el colegio, pueden delatar el género",
+                "Porque la ley obliga a incluir el género en todo modelo",
+                "Sí basta: sin esa columna, el modelo no puede discriminar por género",
+                "Porque quitar columnas siempre empeora la precisión"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No existe esa obligación; el problema es técnico: otras variables cargan la misma información.",
+                "2": "Es la intuición más común, y la que falló en el caso de Amazon: la palabra «women's» funcionaba como proxy.",
+                "3": "A veces la empeora y a veces no; en todo caso, no es por eso que el sesgo sobrevive."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este plan para revisar el sesgo de un modelo de crédito tiene un paso equivocado. ¿Cuál?",
+              "explain": "Una precisión global alta puede esconder que el modelo falla mucho más con un grupo pequeño: el promedio lo tapa. La justicia se mide por grupo, no en el total.",
+              "code": [
+                "1. Definir qué grupos podrían verse perjudicados.",
+                "2. Medir la tasa de aprobación y la tasa de error de cada grupo.",
+                "3. Revisar qué variables podrían funcionar como proxy.",
+                "4. Si la precisión global es alta, dar el modelo por justo.",
+                "5. Repetir la medición después del lanzamiento."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "4": "Es necesario: los datos cambian con el tiempo, y un modelo justo al lanzarlo puede dejar de serlo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo se aplica la regla de los cuatro quintos.",
+              "explain": "La regla compara proporciones, no cantidades: un grupo con más seleccionados en total puede tener una tasa menor si tuvo muchos más postulantes. Y es una alerta, no una prueba: una razón baja obliga a investigar por qué.",
+              "lines": [
+                "Contar los seleccionados y los postulantes de cada grupo",
+                "Calcular la tasa de selección de cada grupo",
+                "Dividir cada tasa por la tasa más alta",
+                "Marcar para revisión los grupos con una razón bajo 0,8"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "accesibilidad",
+          "title": "Accesibilidad e inclusión digital",
+          "lesson": "La **brecha digital** no es solo tener o no internet: también es tener un equipo que sirva y saber usarlo. Un trámite que solo funciona en una app pesada deja fuera a quien tiene un celular antiguo, poca señal o pocos datos móviles.\n\nLa **accesibilidad** es que tu software también lo puedan usar las personas con discapacidad: quien usa un lector de pantalla, quien no usa mouse, quien ve poco o no distingue colores, quien no oye. La referencia técnica son las pautas **WCAG** del W3C, que se ordenan en cuatro principios: perceptible, operable, comprensible y robusto. Algunos mínimos:\n\n- Toda imagen que da información lleva un **texto alternativo**.\n- Todo se puede usar con el **teclado**.\n- Cada campo de un formulario tiene una **etiqueta** asociada.\n- El color nunca es la única señal («los campos en rojo son obligatorios»).\n- El texto normal tiene un **contraste** de al menos 4,5:1 con el fondo (nivel AA).\n\nDiseñar para todos ayuda a todos: los subtítulos también le sirven a quien ve videos en el metro sin audífonos.\n\n> Prueba tu app con el lector de pantalla del teléfono y sin mouse: en diez minutos aparecen los problemas.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué es la brecha digital?",
+              "explain": "La brecha tiene varias capas: tener acceso, tener un equipo adecuado y tener las habilidades. Un diseño liviano, simple y que funciona en equipos antiguos la achica; uno que exige lo último, la agranda.",
+              "options": [
+                "Las diferencias en acceso, equipos y habilidades para usar la tecnología",
+                "La diferencia de velocidad entre la fibra óptica y el 4G",
+                "El tiempo que tarda una app en cargar",
+                "Solo la falta de conexión a internet en zonas rurales"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las velocidades distintas son parte del paisaje, pero la brecha es quién puede usar la tecnología y quién no.",
+                "3": "La conexión es una parte, pero alguien con internet y un celular viejo, o sin práctica, también queda fuera."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Según las WCAG, nivel AA, ¿cuál es el contraste mínimo para el texto normal?",
+              "explain": "4,5:1 para el texto normal y 3:1 para el texto grande. Un gris claro sobre blanco, tan de moda, suele quedar bajo el mínimo: se ve elegante y no se lee con poca luz o con baja visión.",
+              "code": "Contraste mínimo: ___:1",
+              "answers": [
+                "4,5",
+                "4.5"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de este formulario es un problema de accesibilidad?",
+              "explain": "La imagen no tiene `alt`: un lector de pantalla no puede decir qué muestra (muchos leen el nombre del archivo). Si da información, `alt` la describe; si es decorativa, va con `alt=\"\"` para que el lector la salte.",
+              "code": [
+                "<form>",
+                "  <label for=\"correo\">Correo</label>",
+                "  <input id=\"correo\" type=\"email\">",
+                "  <img src=\"ayuda-correo.png\">",
+                "  <button type=\"submit\">Enviar</button>",
+                "</form>"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Así se hace: la etiqueta queda asociada al campo con `for` e `id`.",
+                "4": "Un `<button>` de verdad se puede usar con el teclado y el lector lo anuncia como botón."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un formulario avisa: «Los campos con errores aparecen en rojo». ¿Por qué es un problema?",
+              "explain": "El color nunca debe ser la única señal: se suma un ícono y un texto («Falta el correo») asociado al campo, que el lector de pantalla también anuncia. El daltonismo afecta a cerca del 8 % de los hombres en muchas poblaciones.",
+              "options": [
+                "Quien no distingue el rojo, o usa un lector de pantalla, no sabe qué campo falla",
+                "El rojo es un color agresivo para el usuario",
+                "Los formularios no deberían mostrar errores",
+                "No es un problema si el rojo tiene buen contraste"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El problema no es el tono, sino que el color sea la única forma de enterarse.",
+                "2": "Mostrar errores es necesario; el problema es cómo se muestran.",
+                "3": "El contraste ayuda a ver el texto, pero si el color es la única señal, igual falta decir cuál es el error."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo se calcula el contraste entre el color de un texto y el de su fondo.",
+              "explain": "La razón va de 1:1 (mismo color) a 21:1 (negro sobre blanco: 1,05 / 0,05 = 21). Por eso siempre se divide la más clara por la más oscura: así el resultado nunca baja de 1. Hay calculadoras y herramientas del navegador que lo hacen por ti.",
+              "lines": [
+                "Calcular la luminancia relativa de cada color",
+                "Identificar cuál es la más clara (L1) y cuál la más oscura (L2)",
+                "Calcular (L1 + 0,05) / (L2 + 0,05)",
+                "Comparar el resultado con el mínimo, por ejemplo 4,5"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un diseñador usa un gris `#777777` sobre fondo blanco, con un contraste de 4,48:1. ¿Cumple el nivel AA para texto normal?",
+              "explain": "El mínimo es un umbral, y no se redondea: 4,48 no llega a 4,5. Un gris apenas más oscuro, `#767676`, da 4,54:1 y sí cumple.",
+              "options": [
+                "No: queda bajo 4,5:1, aunque sea por poco",
+                "Sí: 4,48 se redondea a 4,5",
+                "Sí: el gris siempre cumple sobre blanco",
+                "Da igual: el contraste solo importa en pantallas oscuras"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las WCAG no redondean el umbral: 4,48 es menos que 4,5.",
+                "2": "Hay grises de todo tipo: `#cccccc` sobre blanco apenas llega a 1,6:1.",
+                "3": "El contraste importa en cualquier pantalla, sobre todo con sol, con brillo bajo o con baja visión."
+              }
+            }
+          ]
+        },
+        {
+          "id": "impacto-y-responsabilidad",
+          "title": "Huella ambiental y responsabilidad",
+          "lesson": "### La huella\nEl software no flota en una nube: corre en centros de datos que gastan electricidad, y muchas veces agua para enfriarse. Según la Agencia Internacional de Energía, en 2024 consumieron cerca del 1,5 % de la electricidad del mundo, y la demanda crece rápido, en parte por la IA: entrenar un modelo grande gasta mucha energía, y responder millones de consultas cada día también.\n\n- **PUE** = energía total del centro de datos / energía de los equipos de cómputo. Con un PUE de 1,2, por cada kWh de cómputo se gastan 0,2 kWh más en enfriar y operar.\n- **Emisiones** = energía × intensidad de carbono de la red. La misma tarea emite mucho menos donde la electricidad es limpia.\n\nLa **basura electrónica** también cuenta, y el software influye: una app que deja de funcionar en equipos de hace cinco años empuja a cambiarlos.\n\n### Cuando algo falla\nEntre 1985 y 1987, la máquina de radioterapia **Therac-25** dio sobredosis masivas a varios pacientes, y algunos murieron. Hubo un error de concurrencia, pero también se habían quitado protecciones de hardware y los primeros reportes se minimizaron. Un sistema falla por una cadena de decisiones de muchas personas, y cada una responde por su parte. Lo mismo al automatizar un trabajo: quien diseña el sistema responde también por sus efectos en las personas.\n\n> Pregúntate: si esto falla, ¿a quién daña y cómo nos vamos a enterar?",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "En un mes, un centro de datos consumió 1 500 MWh en total; sus servidores y equipos de red, 1 200 MWh. ¿Cuál es su PUE?",
+              "explain": "PUE = 1 500 / 1 200 = 1,25: por cada kWh de cómputo se gastaron 0,25 kWh más en enfriar, iluminar y convertir energía. El ideal teórico es 1,0.",
+              "hint": "PUE = energía total / energía de los equipos de cómputo.",
+              "answers": [
+                "1,25",
+                "1.25"
+              ],
+              "placeholder": "PUE"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Entrenar un modelo consume 500 MWh. En la región A, la red emite 0,4 t de CO₂ por MWh; en la región B, 0,05 t. ¿Cuántas toneladas se ahorran entrenando en B?",
+              "explain": "A: 500 × 0,4 = 200 t. B: 500 × 0,05 = 25 t. Diferencia: 175 t. La misma energía emite ocho veces menos en B: por eso importa dónde (y a qué hora) se ejecuta un trabajo pesado.",
+              "options": [
+                "175 t",
+                "200 t",
+                "25 t",
+                "0,35 t"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "200 t es lo que emite en la región A; falta restarle lo que emite en B.",
+                "2": "25 t es lo que emite en B, no lo que se ahorra.",
+                "3": "0,35 es la diferencia por MWh: falta multiplicarla por los 500 MWh."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cómo puede el software contribuir a la basura electrónica?",
+              "explain": "Un celular que ya no recibe actualizaciones de seguridad, o donde las apps nuevas no corren, termina reemplazado aunque su hardware funcione. Según el informe mundial sobre basura electrónica de 2024, en 2022 se generaron unos 62 millones de toneladas, y menos de una cuarta parte se recicló de forma documentada.",
+              "options": [
+                "Exigiendo cada vez más recursos, o dejando sin actualizaciones a equipos que aún funcionan",
+                "No contribuye: la basura electrónica es solo hardware",
+                "Ocupando espacio en los discos de los centros de datos",
+                "Generando demasiados archivos temporales"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los aparatos se botan cuando dejan de servir, y muchas veces lo que deja de servir es el software que corren.",
+                "2": "Ocupar disco no convierte un equipo en basura; lo que lo vuelve inútil es que deje de correr lo que su dueño necesita.",
+                "3": "Los archivos temporales se borran; un equipo que ya no puede actualizarse, no se recupera."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta descripción del caso Therac-25 tiene un error. ¿Cuál?",
+              "explain": "Fue al revés: el Therac-25 quitó protecciones de hardware que tenían modelos anteriores y confió la seguridad al software. Cuando el software falló, no quedó nada que detuviera la dosis.",
+              "code": [
+                "1. Era una máquina de radioterapia de los años ochenta.",
+                "2. Entre 1985 y 1987 dio sobredosis masivas de radiación a varios pacientes.",
+                "3. Una de las causas fue un error de concurrencia en el software.",
+                "4. Tenía más protecciones de hardware que los modelos anteriores.",
+                "5. Sus mensajes de error eran crípticos, y los operadores podían seguir adelante."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "4": "Es cierto: aparecían mensajes como «MALFUNCTION 54», que no explicaban nada, y se podía reanudar el tratamiento con una tecla."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tras el Therac-25, cada parte podía culpar a otra: los programadores, el fabricante, los operadores, los hospitales. ¿Qué lección deja para un equipo de software?",
+              "explain": "Los sistemas complejos fallan por cadenas de decisiones. Responder por tu parte (revisar, avisar, documentar) y que alguien mire el sistema completo es lo que evita que el riesgo se pierda entre las grietas.",
+              "options": [
+                "Cada uno responde por su parte, y alguien tiene que hacerse cargo del sistema completo",
+                "Si la culpa es de muchos, no es de nadie",
+                "La responsabilidad es solo de quien escribió la línea con el error",
+                "La responsabilidad es solo de quien operó la máquina"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es justo el problema de las «muchas manos»: repartir la culpa hasta que desaparece.",
+                "2": "El error de concurrencia fue una causa, pero también lo fueron quitar protecciones y minimizar los reportes: decisiones de varias personas.",
+                "3": "Los operadores hicieron lo que la máquina les permitía: el diseño tendría que haberlo impedido."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Tu equipo va a automatizar la revisión de reclamos que hoy hacen personas. Ordena un despliegue responsable.",
+              "explain": "Automatizar bien no es apretar un botón: se mide antes, se prueba en paralelo, se deja a una persona para lo dudoso y se sigue midiendo. Y queda una pregunta que no es técnica, y que conviene responder antes de lanzar: qué pasa con quienes hacían ese trabajo.",
+              "lines": [
+                "Medir cómo lo hacen hoy las personas, y con qué errores",
+                "Probar el sistema en paralelo, comparando sus decisiones con las humanas",
+                "Lanzarlo con una persona que revise los casos dudosos y un canal para apelar",
+                "Seguir midiendo los errores y su efecto en los clientes"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-sociedad",
+          "title": "Jefe: el software en el mundo",
+          "lesson": "### Repaso\n- **Sesgo**: viene de los datos históricos, de la representación, de variables proxy y de etiquetas engañosas. Se mide por grupo; bajo 0,8 en la regla de los **cuatro quintos**, alerta.\n- **Accesibilidad**: texto alternativo, teclado, etiquetas, color que no sea la única señal y contraste de 4,5:1. La brecha digital es de acceso, de equipos y de habilidades.\n- **Huella**: PUE = total / cómputo; emisiones = energía × intensidad. El software también envejece los equipos.\n- **Responsabilidad**: los sistemas fallan por cadenas de decisiones, y cada uno responde por su parte.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un modelo de crédito no usa el género ni el origen, pero sí la comuna de residencia, y aprueba mucho menos a las personas de ciertas comunas. ¿Qué está pasando?",
+              "explain": "Negar créditos por barrio repite un patrón conocido: en EE. UU. se llamó *redlining*, cuando se marcaban barrios enteros como riesgosos. Se revisa midiendo los resultados por grupo y cuestionando cada variable.",
+              "options": [
+                "La comuna funciona como proxy del nivel socioeconómico o del origen, y arrastra desigualdades pasadas",
+                "Nada: si no usa el género ni el origen, no puede haber sesgo",
+                "El modelo tiene un error de programación",
+                "Si en esas comunas se paga peor, el modelo es justo por definición"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Quitar un atributo no quita su información si otra variable la carga.",
+                "2": "No hace falta un error de código: el modelo puede funcionar tal como se programó y aun así discriminar.",
+                "3": "Aunque haya diferencias en los datos, pueden venir de desventajas pasadas (menos acceso al crédito, peores condiciones), y el modelo las perpetúa."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un proceso de selección eligió a 50 de 200 postulantes del grupo A y a 12 de 60 del grupo B. ¿Cuál es la razón entre la tasa de B y la de A?",
+              "explain": "Tasa de A: 50 / 200 = 25 %. Tasa de B: 12 / 60 = 20 %. Razón: 0,8, justo en el límite. La regla marca alerta *bajo* 0,8, así que aquí no salta, pero un resultado tan al borde merece mirarse igual.",
+              "hint": "Calcula el porcentaje de seleccionados de cada grupo y divide el menor por el mayor.",
+              "answers": [
+                "0,8",
+                "0.8",
+                "0,80",
+                "0.80",
+                "80 %",
+                "4/5"
+              ],
+              "placeholder": "razón"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta barra de navegación de una tienda en línea tiene un problema de accesibilidad. ¿En qué línea?",
+              "explain": "Un `div` con `onclick` no recibe el foco con Tab ni se activa con Enter, y el lector de pantalla no lo anuncia como botón: quien no usa mouse no puede abrir el carro. Un `<button>` de verdad trae todo eso hecho.",
+              "code": [
+                "<nav>",
+                "  <a href=\"/inicio\">Inicio</a>",
+                "  <div class=\"boton\" onclick=\"abrirCarro()\">Carro</div>",
+                "  <a href=\"/cuenta\">Mi cuenta</a>",
+                "</nav>"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Un enlace `<a>` con `href` se puede alcanzar y activar con el teclado."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dos centros de datos hacen el mismo trabajo de cómputo: 1 000 MWh. El X tiene un PUE de 1,6 y el Y, de 1,1. ¿Cuánta energía total ahorra Y?",
+              "explain": "X consume 1 000 × 1,6 = 1 600 MWh, e Y, 1 000 × 1,1 = 1 100 MWh: Y ahorra 500 MWh por el mismo cómputo. Igual, el PUE no dice si ese cómputo era necesario: el código eficiente ahorra antes de llegar al centro de datos.",
+              "options": [
+                "500 MWh",
+                "0,5 MWh",
+                "1 100 MWh",
+                "50 MWh"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "0,5 es la diferencia de PUE: falta multiplicarla por los 1 000 MWh de cómputo.",
+                "2": "1 100 MWh es lo que consume Y en total, no lo que ahorra.",
+                "3": "Revisa la multiplicación: 0,5 × 1 000 = 500."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Una municipalidad va a usar un modelo para priorizar ayudas sociales. Ordena una revisión responsable antes y después de lanzarlo.",
+              "explain": "No se puede medir sin saber a quién mirar, ni corregir sin saber por qué difiere. Y el canal para reclamar no es un detalle: es la forma de enterarse de los errores que las métricas no vieron.",
+              "lines": [
+                "Definir qué grupos podrían quedar perjudicados",
+                "Medir la tasa de selección y de error de cada grupo",
+                "Investigar qué variables o datos explican las diferencias",
+                "Corregir el modelo o los datos, y volver a medir",
+                "Lanzarlo con revisión humana y un canal para reclamar"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un servicio público lanza un trámite que solo funciona en una app de 300 MB para teléfonos recientes. ¿Qué cambio reduce más la brecha digital?",
+              "explain": "La brecha tiene varias capas: equipo, conexión y habilidades. Un canal web liviano y accesible cubre a quien tiene un equipo antiguo o usa lector de pantalla, y la atención presencial o telefónica, a quien no usa internet.",
+              "options": [
+                "Ofrecer también una web liviana y accesible, más atención presencial o telefónica",
+                "Rediseñar la app para que se vea más moderna",
+                "Publicar un video que explique cómo instalarla",
+                "Pedir a los usuarios que cambien de teléfono"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El problema no es la estética: quien no tiene un teléfono reciente o datos suficientes sigue sin poder usarla.",
+                "2": "Un video ayuda con las habilidades, pero no con el equipo ni la conexión.",
+                "3": "Eso traslada el costo a quien menos puede pagarlo: es justo lo que agranda la brecha."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta lista de revisión de accesibilidad tiene un error. ¿Cuál?",
+              "explain": "3:1 es el mínimo para el texto grande; el texto normal necesita al menos 4,5:1 en el nivel AA. Es un error frecuente al revisar diseños.",
+              "code": [
+                "Cada imagen que da información tiene un texto alternativo.",
+                "Todo se puede usar solo con el teclado.",
+                "Las imágenes decorativas llevan alt=\"\" para que el lector las salte.",
+                "El texto normal tiene un contraste de al menos 3:1 con el fondo.",
+                "Los errores se indican con texto, no solo con color."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Es correcto: un `alt` vacío le dice al lector de pantalla que la imagen no aporta información."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Responder las consultas de un modelo gasta 1 000 MWh al año, en una red que emite 0,3 t de CO₂ por MWh. ¿Cuántas toneladas de CO₂ emite al año?",
+              "explain": "1 000 × 0,3 = 300 t. Fíjate en que esto es solo el uso: a gran escala, responder consultas todos los días puede sumar más energía que el entrenamiento, que se hace una vez.",
+              "answers": [
+                "300",
+                "300 t",
+                "300 toneladas",
+                "300t"
+              ],
+              "placeholder": "toneladas"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu equipo quiere quitar una validación manual del sistema que paga los sueldos, porque «el software ya la hace». ¿Qué lección del Therac-25 aplica?",
+              "explain": "En el Therac-25 se quitaron protecciones de hardware confiando en el software. Una capa de protección se retira solo cuando se entiende qué cubría y se comprueba que otra la reemplaza.",
+              "options": [
+                "No retirar una protección sin analizar qué riesgo cubría y qué la reemplaza",
+                "El software nunca falla si tiene tests",
+                "Las validaciones manuales siempre son mejores que el software",
+                "Si algo falla, la culpa será de quien aprobó el cambio"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los tests reducen errores, pero no los eliminan: el Therac-25 trató a muchos pacientes sin problemas antes de las sobredosis.",
+                "2": "No se trata de preferir siempre lo manual, sino de no dejar un riesgo sin cubrir.",
+                "3": "Buscar culpables después no evita el daño: la responsabilidad es pensarlo antes."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -206,31 +206,45 @@ export function Highlighted({ code, syntax }: { code: string; syntax: SyntaxId }
   );
 }
 
+/** Por dónde hay más código en un bloque que se desplaza de lado: a la derecha, a los dos lados o a la izquierda. */
+export type MoreSide = 'despues' | 'ambos' | 'antes';
+
 /**
- * Si un bloque de código no cabe a lo ancho (en el celular, una línea larga), se desplaza de lado: entonces tiene
- * que poder recibir el foco, o con teclado no se llega a ver el final (WCAG 2.1.1; axe: scrollable-region-focusable).
- * Solo entonces: un bloque que cabe no suma una parada más al tabular.
+ * Si un bloque de código no cabe a lo ancho (en el celular, una línea larga), su `<code>` se desplaza de lado: entonces
+ * tiene que poder recibir el foco, o con teclado no se llega a ver el final (WCAG 2.1.1; axe:
+ * scrollable-region-focusable). Solo entonces: un bloque que cabe no suma una parada más al tabular. `more` dice por
+ * qué lado sigue, para la sombra de ese borde (styles.css, «Código»); `undefined` si cabe.
  */
 function useScrollsSideways(code: string) {
-  const ref = useRef<HTMLPreElement>(null);
-  const [scrolls, setScrolls] = useState(false);
+  const ref = useRef<HTMLElement>(null);
+  const [more, setMore] = useState<MoreSide | undefined>(undefined);
   useEffect(() => {
     const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const check = () => setScrolls(el.scrollWidth > el.clientWidth + 1);
+    if (!el) return;
+    const check = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      if (max <= 1) return setMore(undefined);
+      const before = el.scrollLeft > 1;
+      const after = el.scrollLeft < max - 1;
+      setMore(before && after ? 'ambos' : before ? 'antes' : 'despues');
+    };
     check();
-    const observer = new ResizeObserver(check);
-    observer.observe(el);
-    return () => observer.disconnect();
+    el.addEventListener('scroll', check, { passive: true });
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(check);
+    observer?.observe(el);
+    return () => {
+      el.removeEventListener('scroll', check);
+      observer?.disconnect();
+    };
   }, [code]);
-  return { ref, scrolls };
+  return { ref, more };
 }
 
 export function CodeBlock({ code, syntax }: { code: string; syntax: SyntaxId }) {
-  const { ref, scrolls } = useScrollsSideways(code);
+  const { ref, more } = useScrollsSideways(code);
   return (
-    <pre ref={ref} className="code-block" tabIndex={scrolls ? 0 : undefined}>
-      <code>
+    <pre className="code-block" data-more={more}>
+      <code ref={ref} tabIndex={more ? 0 : undefined}>
         <Highlighted code={code} syntax={syntax} />
       </code>
     </pre>
@@ -242,14 +256,14 @@ export function CodeBlock({ code, syntax }: { code: string; syntax: SyntaxId }) 
  * él. Sin `fill`, el hueco se ve vacío, como en `CodeBlock`. Lo usan las trampas: el código cambia al elegir.
  */
 export function SlotCodeBlock({ code, syntax, fill, fillClass }: { code: string; syntax: SyntaxId; fill: string | null; fillClass?: string }) {
-  const { ref, scrolls } = useScrollsSideways(code + (fill ?? ''));
+  const { ref, more } = useScrollsSideways(code + (fill ?? ''));
   const m = /_{3,}/.exec(code);
   if (!m || fill === null) return <CodeBlock code={code} syntax={syntax} />;
   const before = code.slice(0, m.index);
   const after = code.slice(m.index + m[0].length);
   return (
-    <pre ref={ref} className="code-block" tabIndex={scrolls ? 0 : undefined}>
-      <code>
+    <pre className="code-block" data-more={more}>
+      <code ref={ref} tabIndex={more ? 0 : undefined}>
         <Highlighted code={before} syntax={syntax} />
         <mark className={`slot-fill${fillClass ? ` ${fillClass}` : ''}`}>
           <Highlighted code={fill} syntax={syntax} />

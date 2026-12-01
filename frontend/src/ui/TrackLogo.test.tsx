@@ -21,6 +21,16 @@ describe('las insignias de las pistas', () => {
     expect(badge.getAttribute('aria-hidden')).not.toBeNull();
   });
 
+  it('lleva la tinta que se lee sobre su color, para los temas que la rellenan: blanca en Python, la del tema en Rust', () => {
+    const tinta = (id: string) => {
+      const track = BUNDLED_TRACKS.find((t) => t.id === id)!;
+      const { container } = render(<TrackBadge track={track} />);
+      return (container.querySelector('.track-badge') as HTMLElement).style.getPropertyValue('--track-ink');
+    };
+    expect(tinta('python')).toBe('#ffffff');
+    expect(tinta('rust')).toBe('');
+  });
+
   it('sin id (o con una pista nueva sin logo) muestra su glyph de texto, como antes', () => {
     const { container } = render(<TrackBadge track={{ glyph: 'Zz', color: '#336699' }} />);
     expect(container.querySelector('.track-badge')?.textContent).toBe('Zz');

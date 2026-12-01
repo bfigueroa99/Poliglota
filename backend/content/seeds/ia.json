@@ -5,6 +5,7 @@
   "color": "#14b8a6",
   "tagline": "Modelos de lenguaje, prompts, herramientas y agentes, usados con criterio.",
   "syntax": "python",
+  "area": "tools",
   "worlds": [
     {
       "id": "que-es-un-modelo",

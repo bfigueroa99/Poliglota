@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 import type { Progress } from '../../src/core/game';
 
 /** La clave del progreso en localStorage (src/core/storage.ts). */
-const CLAVE_PROGRESO = 'poliglota:progreso:v1';
+export const CLAVE_PROGRESO = 'poliglota:progreso:v1';
 
 export type Seccion = 'Práctica' | 'Puzzles' | 'Ranking' | 'Perfil';
 
@@ -22,6 +22,11 @@ export class App {
 
   get titulo() {
     return this.page.getByRole('heading', { level: 1 });
+  }
+
+  /** El saldo de monedas en la barra de arriba: un enlace que dice «N monedas» (a la vista, solo la cifra). */
+  get monedas() {
+    return this.page.getByRole('banner').getByRole('link', { name: /^\d+ monedas?$/ });
   }
 
   async ir(seccion: Seccion): Promise<void> {

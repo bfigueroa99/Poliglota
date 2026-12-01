@@ -5,6 +5,7 @@ import { TRAP_SCENES, type Exercise, type Track } from '../core/types';
 import { Vim } from '../vim/engine';
 import { keyAllowed, vimGoalReached } from '../vim/goal';
 import { keyCount, parseKeys } from '../vim/keys';
+import { AREA_IDS } from './areas';
 
 export function validateTrack(track: Track): string[] {
   const errors: string[] = [];
@@ -13,6 +14,7 @@ export function validateTrack(track: Track): string[] {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(track.id)) err('', 'el id de la pista tiene que ser kebab-case, sin `--`');
   if (!/^#[0-9a-fA-F]{6}$/.test(track.color)) err('', 'el color tiene que ser #rrggbb');
   if (track.worlds.length === 0) err('', 'la pista no tiene mundos');
+  if (track.area !== undefined && !AREA_IDS.has(track.area)) err('', `el área «${track.area}» no existe (valen: ${[...AREA_IDS].join(', ')})`);
 
   const worldIds = new Set<string>();
   const levelIds = new Set<string>();

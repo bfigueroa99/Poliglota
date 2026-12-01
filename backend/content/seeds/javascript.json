@@ -5,6 +5,7 @@
   "color": "#f7df1e",
   "tagline": "El lenguaje de la web, del navegador al servidor.",
   "syntax": "javascript",
+  "area": "languages",
   "worlds": [
     {
       "id": "fundamentos",

@@ -168,3 +168,26 @@ export function saveDailyShare(day: string, text: string): void {
     // Sin almacenamiento: el texto se puede copiar igual al terminar.
   }
 }
+
+// ── Lo que ya se vio en la vitrina del perfil ─────────────────────────────────
+// La marca «Nuevo» va en lo recién abierto la primera vez que se ve. Lo visto es de este navegador, como el modo y los
+// sonidos: no viaja con el progreso. Sin almacenamiento, no se recuerda nada y la marca vuelve a salir.
+
+const SEEN_KEY = 'poliglota:vitrina-vista:v1';
+
+export function loadSeen(): Set<string> {
+  try {
+    const data: unknown = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]');
+    return new Set(Array.isArray(data) ? data.filter((x): x is string => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function saveSeen(ids: Set<string>): void {
+  try {
+    localStorage.setItem(SEEN_KEY, JSON.stringify([...ids]));
+  } catch {
+    // Sin almacenamiento: la próxima vez lo recién abierto vuelve a decir «Nuevo».
+  }
+}

@@ -52,8 +52,8 @@ de la cookie `csrftoken` (la cookie se lee desde JavaScript).
 | `POST /api/auth/login/` `{"username", "password"}` | 200 `{"user": {…}}`; 400 `{"errors": {"__all__": ["Usuario o contraseña incorrectos."]}}`; 429 `{"errors": {"__all__": ["Demasiados intentos. Espera 10 minutos."]}}` tras 8 fallos con ese nombre en 10 minutos. |
 | `POST /api/auth/logout/` | 200 `{"user": null}`. |
 | `GET /api/progress/` | `{"progress": <Progress o null>, "updated_at": <ISO o null>}`; 401 `{"error": "Inicia sesión para guardar tu progreso."}` sin sesión. |
-| `PUT /api/progress/` `{"progress": <Progress>}` | 200 con la misma forma que el GET, con la XP que quedó guardada (recortada si pasaba los topes: ver «Límites»); 400 `{"errors": ["…"]}` si no es un `Progress` válido; 413 si el cuerpo pasa de 512 KB; 429 `{"error": "Demasiados guardados seguidos. Espera unos segundos."}` y `Retry-After` pasados 20 guardados en 10 s del mismo jugador; 401 sin sesión. |
-| `GET /api/leaderboard/?period=week\|all` | `{"period", "entries": [{"rank", "username", "xp"}], "me": {"rank", "xp"} \| null}`. Los 20 primeros; `week` por omisión. |
+| `PUT /api/progress/` `{"progress": <Progress>}` | 200 con la misma forma que el GET, con la XP que quedó guardada (recortada si pasaba los topes: ver «Límites»); 400 `{"errors": ["…"]}` si no es un `Progress` válido o si trae una compra nueva que no alcanza (ver «Progreso»); 413 si el cuerpo pasa de 512 KB; 429 `{"error": "Demasiados guardados seguidos. Espera unos segundos."}` y `Retry-After` pasados 20 guardados en 10 s del mismo jugador; 401 sin sesión. |
+| `GET /api/leaderboard/?period=week\|all` | `{"period", "entries": [{"rank", "username", "xp", "medal"}], "me": {"rank", "xp", "medal"} \| null}`. Los 20 primeros; `week` por omisión. `medal` es la medalla que el jugador destaca, `{"track", "grade"}` (`grade`: `bronce`, `plata`, `oro` o `epica`), o `null`. |
 | `GET /api/tracks/` | `{"tracks": [Track, …]}` en el orden de la app, con `ETag` (y 304 con `If-None-Match`). |
 | `GET /api/tracks/?summary=1` | `{"tracks": […]}`: las mismas pistas con sus datos y mundos, pero cada nivel es solo `{id, title, boss?, exerciseCount}` (sin lección ni ejercicios). Mismo orden; su propia `ETag` y 304. |
 | `GET /api/tracks/<id>/` | `{"track": Track}`: una pista completa, igual que en la lista, con su `ETag` y 304; 404 `{"error": "No existe esa pista."}`. |
@@ -69,17 +69,47 @@ Detalles que importan al cliente:
   `onboarded` (booleano), `challengeDay` (el último día en que se terminó el reto del día, `"AAAA-MM-DD"`), las
   misiones y el desafío del mes (`quests`, `monthly`), `boosts` (0 a 30), el historial (`history`, `frozenDays`),
   `puzzles` (los puzzles resueltos: `tipo/id` → `{stars 1..3, at}`, con `tipo` uno de `laberinto`, `regex`,
-  `tuberias`, `fantasma`, `invernadero` o `fabrica`, el id en kebab-case y `at` la fecha y hora ISO de la primera vez que se
-  resolvió, como `"2026-11-30T14:05:00.000Z"`; hasta 500) y `skipped` y `legendary` (booleanos) en cada nivel. Cada vez que la XP
-  guardada sube, se anota la
-  diferencia: con eso se arma el ranking semanal. La XP tiene topes de subida (ver «Límites»): un guardado que los
-  pasa responde 200 y se guarda **recortado**; la respuesta trae la XP que quedó, y el resto entra en los guardados
-  siguientes. A lo más 20 guardados cada 10 s por jugador (la app sube 800 ms después del último cambio, así que
-  jugando no se acerca); el contador es de cada proceso, como los del login.
+  `tuberias`, `fantasma`, `invernadero`, `fabrica`, `banco` o `transmisiones`, el id en kebab-case y `at` la fecha y
+  hora ISO de la primera vez que se resolvió, como `"2026-11-30T14:05:00.000Z"`; hasta 500) y `skipped` y
+  `legendary` (booleanos) en cada nivel. Cada vez que la XP guardada sube, se anota la diferencia: con eso se arma el
+  ranking semanal. La XP tiene topes de subida (ver «Límites»): un guardado que los pasa responde 200 y se guarda
+  **recortado**; la respuesta trae la XP que quedó, y el resto entra en los guardados siguientes. A lo más 20 guardados cada 10 s por jugador (la app sube 800 ms después del
+  último cambio, así que jugando no se acerca); el contador es de cada proceso, como los del login.
+
+  Con la personalización, tres campos más, también opcionales:
+  - `counts`: `{review, bugs}`, enteros de 0 a 1.000.000 (los dos juntos). Los ejercicios acertados en el repaso y los
+    errores encontrados en «Encuentra el error»; desde que salió esta versión, porque nada los medía antes. Los
+    usan los logros de Patito y Bichi.
+  - `look`: lo que el jugador lleva puesto, `{theme, mascot, medal, at}`. `theme` es `papel`, `holograma`, `mision` o
+    `cristal`; `mascot`, `cursi`, `termi`, `tilde`, `patito`, `bichi` o `michi`; `medal`, `null` o el id (kebab-case)
+    de la pista cuya medalla destaca; `at`, opcional, la fecha y hora ISO en que se eligió (hasta 40 caracteres): al
+    fusionar dos dispositivos, la app se queda con la elección más nueva. Un tema o una mascota que el jugador no
+    tiene (el logro que lo abre no está en `achievements` o, para Holograma, la compra no está en `purchases`) no da
+    400: se guarda `papel` o `cursi` en su lugar, después de revisar las compras, y la respuesta lo trae. Que la pista
+    de la medalla exista y tenga grado necesita el contenido, y no se rechaza: al guardar se calcula la medalla que el
+    progreso respalda y, si no la respalda, el ranking muestra `null` (el contenido puede cambiar sin que el jugador
+    haga nada).
+  - `purchases`: lo comprado en la tienda, `artículo` → `{at, price}` (la fecha y hora ISO de la compra y lo que
+    costó). Hoy el único artículo es `holograma`, a 150 monedas; otra clave se rechaza.
+- **Monedas y compras**: las monedas no se guardan, se calculan (`progress/economy.py`, la misma cuenta que
+  `frontend/src/core/coins.ts`; los casos de `progress/tests/fixtures/economia.json` los corren las pruebas de los dos
+  lados). Saldo = ganado menos gastado: ganado es 1 por estrella de nivel jugado (no saltado) y de puzzle, 5 por
+  misión cumplida (`monthly`) y 10 por grado de medalla; gastado es la suma de los `price` de `purchases`. Al guardar,
+  con la fila del jugador bloqueada, las compras viejas se conservan tal como estaban (su fecha y su precio) y a cada
+  compra nueva se le cobra lo que cuesta hoy (`price` queda con ese número, mande el cliente el que mande) mientras lo
+  gastado no pase de lo ganado; la que no alcanza **se quita y el resto del progreso se guarda igual**. Las compras
+  nunca dan 400: un rechazo dejaba sin guardar también la XP, los niveles y la racha, y como el navegador vuelve a
+  mandar la compra, también todos los guardados siguientes. La respuesta trae lo que se guardó y la app lo adopta
+  (`adoptSaved` en `frontend/src/core/game.ts`). Las compras viejas no se revisan otra vez: si el contenido cambia y
+  lo ganado baja de lo gastado, lo comprado sigue siendo del jugador. Los precios y lo que abre cada tema y mascota
+  están escritos en los dos lados; `progress/tests/fixtures/catalogo.json`, que corren las pruebas de los dos, los
+  ata.
 - **Ranking**: a igual XP gana quien llegó primero (en `all`, quien alcanzó esa XP antes; en `week`, el de la
   última subida más temprana). Quien tiene 0 XP en el periodo no aparece; `me` solo viene con sesión y XP mayor que 0.
   Para sacar a alguien del ranking, se desactiva su usuario en el admin. La lista de cada periodo puede tener hasta
-  30 s de atraso (se guarda en caché); `me` se calcula siempre en el momento.
+  30 s de atraso (se guarda en caché); `me` se calcula siempre en el momento. `medal` es la que el jugador destaca
+  (`look.medal`) con el grado que respaldan sus niveles guardados: se calcula al guardar el progreso, y si no la
+  respaldan (o no destaca ninguna) va `null`. La app no muestra una medalla de una pista o un grado que no conoce.
 - **Contenido**: cada pista tiene exactamente la forma de `Track` en `src/core/types.ts`, con las claves en el orden
   del tipo. Los opcionales vacíos no se mandan (`hint`, `code`, `placeholder`, `caseSensitive` falso,
   `minAccuracy`, `feedback`, `lineFeedback`) y `boss` solo va cuando es `true`. La lista completa pesa cientos de KB:

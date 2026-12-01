@@ -1,6 +1,7 @@
-/* El tablero de la Fábrica: la cubierta, sus casillas, los edificios y las piezas. Solo usa los tokens de styles.css;
-   lo común (escenario, marcador, controles, editor, consola) está en codigo/programa.css. La cubierta es una pantalla
-   oscura en los dos temas, como el editor Vim (--vim-*). Cada pieza tiene su forma además de su color. */
+/* El tablero de la Fábrica: la cubierta, sus casillas, los edificios y las piezas. Solo usa tokens, que declara cada
+   tema (themes/<id>.css); lo común (escenario, marcador, controles, editor, consola) está en codigo/programa.css. La
+   cubierta es una pantalla oscura en los dos modos, como el editor Vim (--vim-*). Cada pieza tiene su forma además de
+   su color. */
 
 .fab-board {
   display: grid;

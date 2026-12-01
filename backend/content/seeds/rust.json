@@ -5,6 +5,7 @@
   "color": "#f74c00",
   "tagline": "Rápido y seguro: propiedad, préstamos, tipos y errores sin miedo.",
   "syntax": "rust",
+  "area": "languages",
   "worlds": [
     {
       "id": "primeros-pasos",
