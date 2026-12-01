@@ -5,6 +5,7 @@
   "color": "#3776ab",
   "tagline": "El lenguaje que se lee como pseudocódigo.",
   "syntax": "python",
+  "area": "languages",
   "worlds": [
     {
       "id": "fundamentos",

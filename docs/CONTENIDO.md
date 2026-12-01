@@ -19,11 +19,14 @@ Hay dos formas de editar:
 ## La forma de una pista
 
 ```
-Track    id, name, glyph (1-2 letras), color (#rrggbb), tagline, syntax, worlds
+Track    id, name, glyph (1-2 letras), color (#rrggbb), tagline, syntax, area, worlds
 World    id, title, description, levels         ← un capítulo temático
 Level    id, title, lesson, boss?, exercises    ← una lección corta + sus ejercicios
 ```
 
+- **Área** (`area`): la sección del inicio en que aparece la pista: `tools` (herramientas: Vim, mecanografía, IA),
+  `languages` (lenguajes de programación) o `computing` (las áreas de las ciencias de la computación: algoritmos,
+  redes, sistemas operativos…). Dentro de cada sección, las pistas van en el orden de `order.json`.
 - **Ids**: kebab-case, sin tildes ni `--` (el doble guion separa pista y nivel en la URL). El id de un nivel es
   parte de la clave del progreso guardado: una vez publicado, no se renombra. Los ids de nivel no se repiten
   dentro de la pista.

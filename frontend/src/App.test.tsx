@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { emptyProgress } from './core/game';
 import { BUNDLED_TRACKS } from './content';
+import { groupByArea } from './content/areas';
 import { axeViolations, network, renderApp, savedProgress, seedProgress } from './test/utils';
 
 const vim = BUNDLED_TRACKS.find((t) => t.id === 'vim')!;
@@ -27,6 +28,12 @@ describe('un jugador nuevo', () => {
     // Cada pista se elige en su tarjeta, con su descripción y su tamaño: el nombre del botón empieza por la pista.
     const welcome = screen.getByRole('region', { name: '¿Por dónde empiezas?' });
     expect(within(welcome).getAllByRole('button')).toHaveLength(BUNDLED_TRACKS.length);
+    // Agrupadas por área, cada sección con sus pistas en el orden de la app.
+    for (const group of groupByArea(BUNDLED_TRACKS)) {
+      const section = within(welcome).getByRole('region', { name: group.title });
+      const names = within(section).getAllByRole('button').map((b) => b.textContent ?? '');
+      expect(names.map((n, i) => n.startsWith(group.tracks[i].name))).toEqual(group.tracks.map(() => true));
+    }
     const vimCard = within(welcome).getByRole('button', { name: /^Vim/ });
     const vimLevels = vim.worlds.reduce((n, w) => n + w.levels.length, 0);
     expect(vimCard).toHaveTextContent(`Vim${vim.tagline}${vimLevels} niveles · ${vim.worlds.length} mundos`);
@@ -42,6 +49,22 @@ describe('un jugador nuevo', () => {
 });
 
 describe('las pantallas', () => {
+  it('el inicio muestra las pistas agrupadas por área, y después la práctica y los puzzles', async () => {
+    seedProgress();
+    renderApp();
+    const list = await screen.findByRole('region', { name: 'Pistas' });
+    const groups = groupByArea(BUNDLED_TRACKS);
+    expect(groups.map((g) => g.area)).toEqual(expect.arrayContaining(['tools', 'languages']));
+    for (const group of groups) {
+      const section = within(list).getByRole('region', { name: group.title });
+      const links = within(section).getAllByRole('link');
+      expect(links.map((a) => a.getAttribute('href'))).toEqual(group.tracks.map((t) => `#pista-${t.id}`));
+    }
+    const more = within(list).getByRole('region', { name: 'Práctica y puzzles' });
+    expect(within(more).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#practica', '#puzzles']);
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it('el mapa abre el primer nivel y deja el resto bloqueado', async () => {
     seedProgress();
     renderApp('#pista-vim');

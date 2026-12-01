@@ -5,6 +5,7 @@
   "color": "#00add8",
   "tagline": "Simple, concurrente y compilado: goroutines y canales.",
   "syntax": "go",
+  "area": "languages",
   "worlds": [
     {
       "id": "fundamentos",

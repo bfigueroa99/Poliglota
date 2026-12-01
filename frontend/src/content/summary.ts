@@ -11,6 +11,7 @@ export function toSummary(track: Track | TrackSummary): TrackSummary {
     color: track.color,
     tagline: track.tagline,
     syntax: track.syntax,
+    ...(track.area ? { area: track.area } : {}),
     worlds: track.worlds.map((w) => ({
       id: w.id,
       title: w.title,

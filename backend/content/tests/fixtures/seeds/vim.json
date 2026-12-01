@@ -5,6 +5,7 @@
   "color": "#3fb950",
   "tagline": "Edita a la velocidad del pensamiento: modos, movimientos y macros.",
   "syntax": "vim",
+  "area": "tools",
   "worlds": [
     {
       "id": "primeros-pasos",

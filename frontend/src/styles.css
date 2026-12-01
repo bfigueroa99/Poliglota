@@ -1499,6 +1499,21 @@ html:has(.topbar) {
   gap: 14px;
 }
 
+/* Las secciones de la lista de pistas (herramientas, lenguajes, ciencias de la computación…): un rótulo chico sobre
+   cada grilla, más discreto que el título de la sección para que se lea como una subdivisión. */
+.area + .area {
+  margin-top: 22px;
+}
+
+.area-title {
+  margin: 0 0 10px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 /* Una pista: un panel con esquinas, su insignia (la pantallita con el logo) y la barra en el color de la pista. Al
    apuntarla se levanta, su borde y sus esquinas toman el color de la pista y brilla apenas. */
 .track-card {

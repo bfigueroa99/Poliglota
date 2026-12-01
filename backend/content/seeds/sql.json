@@ -5,6 +5,7 @@
   "color": "#e38c00",
   "tagline": "Pregúntale cosas a tus datos.",
   "syntax": "sql",
+  "area": "languages",
   "worlds": [
     {
       "id": "consultas",

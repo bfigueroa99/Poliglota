@@ -52,11 +52,11 @@ class WorldInline(admin.TabularInline):
 
 @admin.register(Track)
 class TrackAdmin(admin.ModelAdmin):
-    list_display = ("name", "slug", "syntax", "order", "world_count")
+    list_display = ("name", "slug", "area", "syntax", "order", "world_count")
     list_editable = ("order",)
-    list_filter = ("syntax",)
+    list_filter = ("area", "syntax")
     search_fields = ("name", "slug", "tagline")
-    fields = ("order", "slug", "name", "glyph", "color", "tagline", "syntax")
+    fields = ("order", "slug", "name", "glyph", "color", "tagline", "syntax", "area")
     inlines = [WorldInline]
 
     def get_queryset(self, request):

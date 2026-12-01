@@ -5,6 +5,7 @@
   "color": "#8250DF",
   "tagline": "Diez dedos, cero miradas al teclado.",
   "syntax": "plain",
+  "area": "tools",
   "worlds": [
     {
       "id": "fila-central",
