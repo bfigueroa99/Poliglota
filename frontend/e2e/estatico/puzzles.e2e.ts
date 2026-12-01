@@ -5,6 +5,7 @@
 import { puzzleValue } from '../../src/core/game';
 import { QUEST_XP } from '../../src/core/quests';
 import { GHOST_PUZZLES } from '../../src/puzzles/fantasma/puzzles';
+import { INVERNADERO } from '../../src/puzzles/invernadero/puzzles';
 import { LABERINTOS } from '../../src/puzzles/laberinto/data';
 import { REGEX_PUZZLES } from '../../src/puzzles/regex/puzzles';
 import { PUZZLES as TUBERIAS } from '../../src/puzzles/tuberias/puzzles';
@@ -18,6 +19,7 @@ const PRIMEROS = [
   { tipo: 'Laberinto Vim', clave: `laberinto/${LABERINTOS[0].id}`, titulo: LABERINTOS[0].title, xp: puzzleValue(LABERINTOS[0].difficulty, 3), resolver: (s: Puzzles) => s.laberinto(LABERINTOS[0]) },
   { tipo: 'Crucigrama de regex', clave: `regex/${REGEX_PUZZLES[0].id}`, titulo: REGEX_PUZZLES[0].title, xp: puzzleValue(REGEX_PUZZLES[0].difficulty, 3), resolver: (s: Puzzles) => s.crucigrama(REGEX_PUZZLES[0]) },
   { tipo: 'Tuberías de Bash', clave: `tuberias/${TUBERIAS[0].id}`, titulo: TUBERIAS[0].title, xp: puzzleValue(TUBERIAS[0].difficulty, 3), resolver: (s: Puzzles) => s.tuberia(TUBERIAS[0]) },
+  { tipo: 'Invernadero', clave: `invernadero/${INVERNADERO[0].id}`, titulo: INVERNADERO[0].title, xp: puzzleValue(INVERNADERO[0].difficulty, 3), resolver: (s: Puzzles) => s.invernadero(INVERNADERO[0]) },
   { tipo: 'Carrera contra el fantasma', clave: `fantasma/${GHOST_PUZZLES[0].id}`, titulo: GHOST_PUZZLES[0].title, xp: puzzleValue(GHOST_PUZZLES[0].difficulty, 3), resolver: (s: Puzzles) => s.carrera(GHOST_PUZZLES[0]) },
 ];
 
@@ -48,7 +50,7 @@ test('el primer puzzle de cada tipo se resuelve con el teclado de verdad y guard
   const misiones = progreso?.quests?.done.length ?? 0;
   expect(progreso?.xp).toBe(PRIMEROS.reduce((n, p) => n + p.xp, 0) + misiones * QUEST_XP);
   expect(Object.keys(progreso?.achievements ?? {})).toEqual(expect.arrayContaining(['primer-puzzle', 'todo-terreno']));
-  await expect(page.getByText(/de 32 puzzles resueltos/)).toContainText('4 de 32 puzzles resueltos');
+  await expect(page.getByText(/de 40 puzzles resueltos/)).toContainText('5 de 40 puzzles resueltos');
 });
 
 for (const ancho of [360, 390]) {

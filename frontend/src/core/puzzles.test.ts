@@ -1,6 +1,8 @@
 // Las reglas de los puzzles (core/game.ts): XP de la primera vez y de mejorar, racha, misiones, XP doble, logros,
 // fusión entre dispositivos y lectura tolerante del progreso. Más el catálogo que usan (puzzles/catalog.ts).
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ALL_PUZZLE_KEYS, PUZZLE_CATALOG, PUZZLE_KIND_IDS } from '../puzzles/catalog';
 import { ALL_PUZZLES, findPuzzle, PUZZLE_KINDS, puzzleAfter } from '../puzzles';
@@ -41,12 +43,18 @@ const solve = (over: Partial<PuzzleOutcome> = {}): PuzzleOutcome => ({
 });
 
 describe('el catálogo de los puzzles', () => {
-  it('son 32, ocho por tipo, en el orden de la sección y con el componente de cada tipo', () => {
-    expect(PUZZLE_KIND_IDS).toEqual(['laberinto', 'regex', 'tuberias', 'fantasma']);
+  it('son 40, ocho por tipo, en el orden de la sección y con el componente de cada tipo', () => {
+    expect(PUZZLE_KIND_IDS).toEqual(['laberinto', 'regex', 'tuberias', 'fantasma', 'invernadero']);
     expect(PUZZLE_KINDS.map((k) => k.id)).toEqual(PUZZLE_KIND_IDS);
     for (const kind of PUZZLE_KINDS) expect(kind.puzzles).toBe(PUZZLE_CATALOG[kind.id]);
-    expect(ALL_PUZZLE_KEYS).toHaveLength(32);
-    expect(ALL_PUZZLES).toHaveLength(32);
+    expect(ALL_PUZZLE_KEYS).toHaveLength(40);
+    expect(ALL_PUZZLES).toHaveLength(40);
+  });
+
+  it('el backend acepta todos los tipos del catálogo (si no, rechaza entero el progreso de quien los juegue)', () => {
+    const source = readFileSync(join(process.cwd(), '..', 'backend', 'progress', 'validation.py'), 'utf8');
+    const tuple = /^PUZZLE_KINDS = \(([^)]*)\)/m.exec(source)?.[1] ?? '';
+    expect([...tuple.matchAll(/"([a-z]+)"/g)].map((m) => m[1])).toEqual([...PUZZLE_KIND_IDS]);
   });
 
   it('cada id es kebab-case, único en su tipo y sin `--` (separa el tipo del id en la ruta)', () => {
@@ -193,7 +201,7 @@ describe('logros de los puzzles', () => {
     expect(unlocked(last)).toEqual(['todo-terreno']);
   });
 
-  it('«Mente maestra» con los 32 en 3 estrellas, no antes', () => {
+  it('«Mente maestra» con los 40 en 3 estrellas, no antes', () => {
     const at = NOON.toISOString();
     const [lastKey, ...rest] = [...ALL_PUZZLE_KEYS].reverse();
     const puzzles = Object.fromEntries(rest.map((k) => [k, { stars: 3 as const, at }]));
@@ -203,7 +211,7 @@ describe('logros de los puzzles', () => {
     expect(unlocked(applyPuzzle(p, solve({ kind, puzzleId, stars: 2 }), [], NOON))).toEqual([]);
     const r = applyPuzzle(p, solve({ kind, puzzleId, stars: 3 }), [], NOON);
     expect(unlocked(r)).toEqual(['mente-maestra']);
-    expect(ACHIEVEMENTS.find((a) => a.id === 'mente-maestra')?.description).toBe('Resuelve los 32 puzzles con 3 estrellas.');
+    expect(ACHIEVEMENTS.find((a) => a.id === 'mente-maestra')?.description).toBe('Resuelve los 40 puzzles con 3 estrellas.');
   });
 });
 

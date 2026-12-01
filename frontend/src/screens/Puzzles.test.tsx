@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dayOf, type Progress } from '../core/game';
 import { GHOST_PUZZLES } from '../puzzles/fantasma/puzzles';
+import { INVERNADERO } from '../puzzles/invernadero/puzzles';
 import { LABERINTOS } from '../puzzles/laberinto/data';
 import { REGEX_PUZZLES } from '../puzzles/regex/puzzles';
 import { axeViolations, renderApp, savedProgress, seedProgress, typed, vimTyped } from '../test/utils';
@@ -53,10 +54,10 @@ describe('el índice', () => {
     renderApp('#puzzles');
     // La sección se carga aparte (React.lazy): la primera vez llega un momento después.
     expect(await screen.findByRole('heading', { level: 1, name: 'Puzzles' })).toBeInTheDocument();
-    expect(screen.getByText(/de 32 puzzles resueltos/)).toHaveTextContent('2 de 32 puzzles resueltos · 5 de 96 estrellas');
+    expect(screen.getByText(/de 40 puzzles resueltos/)).toHaveTextContent('2 de 40 puzzles resueltos · 5 de 120 estrellas');
     expect(await axeViolations()).toEqual([]);
 
-    const names = ['Laberinto Vim', 'Crucigrama de regex', 'Tuberías de Bash', 'Carrera contra el fantasma'];
+    const names = ['Laberinto Vim', 'Crucigrama de regex', 'Tuberías de Bash', 'Carrera contra el fantasma', 'Invernadero'];
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(names);
     for (const name of names) {
       const section = kindSection(name);
@@ -194,6 +195,20 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     await solved(30);
     expect(savedProgress().puzzles?.['tuberias/paginas-perdidas']).toMatchObject({ stars: 3 });
 
+    // Invernadero: la solución de referencia en JavaScript, reproducida al instante.
+    const row = INVERNADERO[0];
+    await open('Invernadero', row.title);
+    const editor = screen.getByRole('textbox', { name: 'Tu programa · JavaScript' });
+    await user.clear(editor);
+    await user.click(editor);
+    await user.paste(row.solution);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Velocidad' }), 'Al instante');
+    await user.click(screen.getByRole('button', { name: 'Ejecutar' }));
+    // El programa corre aparte: el aviso llega cuando termina la reproducción.
+    expect(await screen.findByText('¡Meta cumplida! Gastaste 10 de batería (par 10).')).toBeInTheDocument();
+    await solved(30);
+    expect(savedProgress().puzzles?.[`invernadero/${row.id}`]).toMatchObject({ stars: 3 });
+
     // Fantasma: el texto sin errores, mucho antes que el rival de la primera vez. Con eso, uno de cada tipo.
     const ghost = GHOST_PUZZLES[0];
     await open('Carrera contra el fantasma', ghost.title);
@@ -202,14 +217,14 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     await solved(30, 'Todo terreno');
 
     const saved = savedProgress();
-    expect(saved.xp).toBe(120);
-    expect(Object.keys(saved.puzzles ?? {}).sort()).toEqual(['fantasma/haiku-del-bug', KEY, `regex/${cross.id}`, 'tuberias/paginas-perdidas'].sort());
+    expect(saved.xp).toBe(150);
+    expect(Object.keys(saved.puzzles ?? {}).sort()).toEqual(['fantasma/haiku-del-bug', KEY, `regex/${cross.id}`, 'tuberias/paginas-perdidas', `invernadero/${row.id}`].sort());
     expect(Object.values(saved.puzzles ?? {}).every((r) => r.stars === 3 && !Number.isNaN(Date.parse(r.at)))).toBe(true);
     expect(saved.achievements).toHaveProperty('todo-terreno');
-    // Resolver algo nuevo sostiene la racha; las misiones vieron cuatro aciertos.
+    // Resolver algo nuevo sostiene la racha; las misiones vieron cinco aciertos.
     expect(saved.streak.count).toBe(1);
-    expect(saved.quests?.counts.right).toBe(4);
-    expect(screen.getByText(/de 32 puzzles resueltos/)).toHaveTextContent('4 de 32 puzzles resueltos · 12 de 96 estrellas');
+    expect(saved.quests?.counts.right).toBe(5);
+    expect(screen.getByText(/de 40 puzzles resueltos/)).toHaveTextContent('5 de 40 puzzles resueltos · 15 de 120 estrellas');
   });
 });
 

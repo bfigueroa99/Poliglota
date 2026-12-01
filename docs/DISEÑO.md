@@ -186,9 +186,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Con mesura*: el brillo está en lo que se toca, en lo que avanza y en lo especial, nunca en el texto corrido;
     `backdrop-filter` solo en la barra de arriba en pantallas anchas; nada se repinta en cada tecla salvo el cursor.
     Con «reducir movimiento», nada se mueve.
-- **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): cuatro juegos que usan
+- **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): cinco juegos que usan
   lo aprendido en las pistas de otra forma, ocho puzzles cada uno: el Laberinto Vim, el Crucigrama de regex, las
-  Tuberías de Bash y la Carrera contra el fantasma.
+  Tuberías de Bash, la Carrera contra el fantasma y el Invernadero (más abajo).
   - *Un contrato para todos* (`puzzles/types.ts`): cada tipo trae sus puzzles (id, título, dificultad de 1 a 3) y un
     componente que juega uno y avisa con `onSolved({ stars, detail })`. La sección los muestra todos igual: el
     índice, el «Cómo se juega» (el `howTo` del tipo, plegable; abierto la primera vez que se juega ese tipo, y una sola
@@ -209,7 +209,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Racha*: la sostiene resolver un puzzle por primera vez o mejorar sus estrellas, porque eso es aprender; repetirlo
     no, como repetir un nivel dominado.
   - *Logros*: «Primer puzzle», «Todo terreno» (uno de cada tipo; el pedido decía «Puzzlero», que no es neutro en
-    género) y «Mente maestra» (los 32 con 3 estrellas).
+    género) y «Mente maestra» (todos con 3 estrellas: 40 desde el Invernadero).
   - *En el progreso*: `puzzles`, con clave `tipo/id` y valor `{ stars, at }` (las mejores estrellas y la fecha de la
     primera vez). La fusión entre dispositivos se queda con las mejores estrellas y la fecha más vieja; el servidor
     la valida estricta (tipos conocidos, ids en kebab-case, hasta 500 entradas) y `parseProgress` descarta solo las
@@ -221,6 +221,47 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *En la app*: «Puzzles» en la navegación principal (en el teléfono, la barra de abajo pasa a cuatro destinos, con
     la letra un punto más chica para que quepan en 360 px), una tarjeta en el inicio junto a Práctica y un enlace en
     Práctica. Termi acompaña el índice con una frase del día.
+- **El Invernadero** (`src/puzzles/invernadero/`): programar al bot de la bahía de cultivo de la nave, en **cualquier
+  lenguaje**. Benjamin pidió juegos del género de los que se programa un robot que trabaja una grilla, con el proceso
+  `replica-*` de skillsf99 y que se pudiera usar cualquier lenguaje. El recon, la arquitectura, el diseño, las pruebas,
+  la paridad y la marca están en `docs/replica/invernadero/` (la carpeta de arriba es la de las mecánicas de
+  Duolingo).
+  - *Original, no una copia*: del juego de referencia se tomó el género (un robot en una grilla, actuar cuesta tiempo,
+    mirar no, las órdenes que aparecen de a poco, puntuar por el tiempo simulado) y nada de lo que es suyo: ni el
+    nombre, ni el robot, ni el arte, ni sus puzzles característicos, ni los nombres de su API. El tema sale de la
+    identidad Holograma: la bahía de cultivo de la nave, con un bot de mantenimiento. Lo que sus jugadores critican
+    (errores que pasan callados, documentación incompleta, cambios que se pierden) está resuelto a propósito: cada
+    error explica qué pasó y en qué línea, «Comandos del bot» documenta todas las órdenes en los tres formatos, y el
+    borrador de cada puzzle y lenguaje se guarda en cada tecla.
+  - *Un protocolo de líneas* (`sim.ts`): todo pasa por `Bay.handle(línea) → respuesta` («move east» → «ok»). Por eso
+    cualquier lenguaje sirve: el que corre en el navegador usa una biblioteca chica que arma esas líneas (`api.ts`,
+    `python.ts`), y el que corre afuera las escribe en su salida estándar. El simulador es determinista (sin azar ni
+    reloj): una corrida es su lista de acciones.
+  - *Tres caminos, ningún servidor que corra código*: JavaScript y TypeScript (Sucrase quita los tipos; no se
+    revisan) corren en un worker, como la zona de código; Python corre en el mismo worker con Pyodide, que la app
+    publica en `assets/pyodide-<versión>/` (unos 13 MB que se bajan solo al elegir Python, sin CDN: la CSP y la
+    privacidad lo piden). Cualquier otro lenguaje corre en el computador del jugador con el puente (`invernadero.mjs`,
+    armado con el mismo simulador y los mismos puzzles por `build-bridge.ts`), que al terminar imprime un **código de
+    repetición** (`replay.ts`). El puzzle vuelve a correr esas acciones en su simulador: no tiene que creerle a nadie.
+    Un servidor que corriera código de cualquiera se descartó: es lo más riesgoso que se le podía agregar al backend,
+    que solo guarda progreso.
+  - *Los iniciadores* (`starters.ts`): Python, JavaScript, TypeScript, Rust, Go, C, Bash y Ruby, cada uno con la
+    biblioteca del bot para su lenguaje y un ejemplo que resuelve el primer puzzle. Las pruebas los compilan y los
+    corren con el puente de verdad (`bridge.test.ts`); los que necesitan un compilador que no está instalado se
+    saltan sin que la puerta lo exija.
+  - *Los puzzles* (`puzzles.ts`): cada uno practica una idea (repetir, bucles anidados, condiciones, esperar,
+    funciones, estado, recorrer con listas, búsqueda en anchura) y trae una solución de referencia en JavaScript que
+    las pruebas corren: el par es lo que gasta. En «Ruta entre pilares» el par es el recorrido más corto que existe, y
+    una prueba lo confirma probando todos los órdenes.
+  - *Archivos de Pyodide con `.js`*: nginx sirve `/assets/` con `nosniff`, y un `.mjs` podría llegar con un tipo que
+    el navegador no acepta como módulo. Los dos módulos se publican como `.js` y se cargan pasándole a Pyodide el
+    suyo (`createPyodideModule`). El worker queda vivo entre corridas para no volver a cargar Python; solo se
+    reemplaza cuando hay que cortarlo (8 segundos sin terminar, sin contar la carga).
+  - *El editor*: un textarea con Tab que indenta (Python lo necesita), Enter que mantiene la sangría y Ctrl+Enter que
+    corre. Para no atrapar el foco del teclado, Esc y después Tab sale, y la ayuda bajo el editor lo dice.
+  - *El backend acepta el tipo*: `PUZZLE_KINDS` en `progress/validation.py` ahora incluye `invernadero`. Sin eso, el
+    progreso de quien resolviera un puzzle del Invernadero se rechazaba entero al guardarse; una prueba del frontend
+    compara las dos listas para que no se vuelvan a separar.
 - **Trampas** (`kind: "trap"`; `exercises/TrapView.tsx` y `exercises/TrapScene.tsx`), a pedido: el dueño mostró
   los videos de 99bugs.dev, donde un personaje cae en una trampa por un error sutil del código, y pidió puzzles así
   dentro de las lecciones. Se tomó el formato (código con un error clásico y su consecuencia a la vista) y no sus
