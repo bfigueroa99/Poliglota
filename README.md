@@ -9,7 +9,7 @@ interacción humano-computador, y ética y profesión) jugando. Cada pista se di
 mundos; cada mundo, en niveles con una lección corta y sus ejercicios; y cada mundo termina con un **jefe** que
 mezcla todo lo del mundo. Hay XP, rangos, estrellas, vidas, combos, una racha diaria con protectores, una meta diaria,
 misiones del día, un desafío del mes, un modo legendario, logros, un reto del día, un repaso espaciado de lo que
-costó, práctica de tus teclas débiles en mecanografía, 48 puzzles de juego libre (entre ellos, un bot que programas
+costó, práctica de tus teclas débiles en mecanografía, 68 puzzles de juego libre (entre ellos, un bot que programas
 y una fábrica que armas con código, en el lenguaje que quieras), temas y mascotas para personalizarla, medallas por
 pista, monedas con una tienda, cuentas y un ranking semanal.
 
