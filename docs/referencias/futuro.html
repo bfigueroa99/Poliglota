@@ -1,0 +1,328 @@
+<title>Políglota futurista</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600&family=Unbounded:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500&family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: una hoja de comparación; cada dirección es una maqueta del inicio de la app, con su propio mundo visual. */
+  :root {
+    --bg: #f3f4f6;
+    --fg: #15171c;
+    --muted: #5b6270;
+    --rule: #d9dde4;
+    --chip: #ffffff;
+    --accent: #0a66d8;
+    --sans: 'Inter', system-ui, sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #0e1014; --fg: #eef0f4; --muted: #a3aab8; --rule: #262a33; --chip: #171a20; --accent: #7cb3ff; color-scheme: dark; }
+  }
+  :root[data-theme="dark"] { --bg: #0e1014; --fg: #eef0f4; --muted: #a3aab8; --rule: #262a33; --chip: #171a20; --accent: #7cb3ff; color-scheme: dark; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); line-height: 1.5; }
+  .wrap {
+    max-width: 1180px; margin: 0 auto; padding-block: 36px 64px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: grid; gap: 40px;
+  }
+  .intro { display: grid; gap: 8px; max-width: 70ch; }
+  .intro .kicker { font-family: var(--mono); font-size: 12px; color: var(--muted); letter-spacing: 0.06em; }
+  .intro h1 { margin: 0; font-size: clamp(28px, 4.5vw, 42px); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
+  .intro p { margin: 0; color: var(--muted); text-wrap: pretty; }
+
+  .dir { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 330px); gap: 22px; align-items: start; }
+  .dir header { grid-column: 1 / -1; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  .dir header .letter { font-family: var(--mono); font-weight: 600; border: 1.5px solid var(--fg); border-radius: 6px; padding: 0 8px; }
+  .dir header h2 { margin: 0; font-size: 26px; letter-spacing: -0.01em; }
+  .dir header .rec { font-family: var(--mono); font-size: 12px; background: var(--fg); color: var(--bg); padding: 2px 8px; border-radius: 999px; }
+  .notes { display: grid; gap: 12px; font-size: 15px; min-width: 0; }
+  .notes p { margin: 0; text-wrap: pretty; }
+  .notes dl { margin: 0; display: grid; gap: 8px; }
+  .notes dt { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .notes dd { margin: 0; text-wrap: pretty; }
+  .swatches { display: flex; gap: 6px; flex-wrap: wrap; }
+  .swatches span { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--rule); }
+  @media (max-width: 860px) { .dir { grid-template-columns: 1fr; } }
+
+  /* La maqueta: un marco de ventana con la app adentro. */
+  .frame { border-radius: 18px; overflow: hidden; min-width: 0; box-shadow: 0 18px 40px -18px rgba(0,0,0,0.45); border: 1px solid var(--rule); }
+  .app { padding: 16px; display: grid; gap: 16px; min-height: 520px; position: relative; isolation: isolate; }
+  .bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+  .logo i { font-style: normal; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; font-size: 13px; }
+  .nav { display: flex; gap: 14px; font-size: 14px; flex-wrap: wrap; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) 130px; gap: 12px; align-items: center; }
+  .hero h3 { margin: 0 0 4px; font-size: 30px; line-height: 1.05; }
+  .hero p { margin: 0 0 12px; font-size: 14px; }
+  .btn { display: inline-block; padding: 10px 16px; font-weight: 700; font-size: 14px; text-decoration: none; }
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; }
+  .stat { padding: 8px 12px; font-size: 13px; display: grid; }
+  .stat b { font-size: 18px; }
+  .tracks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .track { padding: 12px; display: grid; gap: 6px; min-width: 0; }
+  .track .badge { width: 34px; height: 34px; display: grid; place-items: center; font-weight: 700; font-size: 13px; border-radius: 9px; }
+  .track b { font-size: 15px; }
+  .track small { font-size: 12px; }
+  .meter { height: 6px; border-radius: 99px; overflow: hidden; }
+  .meter span { display: block; height: 100%; }
+  .puzzle { display: flex; gap: 12px; align-items: center; padding: 12px 14px; font-size: 14px; }
+  .puzzle b { display: block; font-size: 15px; }
+  @media (max-width: 560px) {
+    .hero { grid-template-columns: 1fr; }
+    .hero svg { justify-self: start; }
+    .tracks { grid-template-columns: 1fr; }
+  }
+  .mascot { width: 130px; height: 130px; overflow: visible; }
+
+  /* A · Holograma: interfaz de nave, líneas finas, esquinas marcadas, brillo cian y un toque magenta. */
+  .a { --a-bg: #04070d; --a-panel: rgba(12, 28, 44, 0.72); --a-line: #1d4b63; --a-cyan: #3ee6ff; --a-mag: #ff5bd6; --a-txt: #dcf6ff; --a-mut: #86aec2;
+    background: radial-gradient(120% 80% at 80% 0%, #0b2a3d 0%, transparent 60%), linear-gradient(#04070d, #04070d);
+    color: var(--a-txt); font-family: 'Chakra Petch', var(--sans); }
+  .a::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0.35;
+    background-image: linear-gradient(rgba(62,230,255,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(62,230,255,0.08) 1px, transparent 1px);
+    background-size: 28px 28px; mask-image: linear-gradient(to bottom, transparent, #000 40%); }
+  .a .logo i { border: 1.5px solid var(--a-cyan); color: var(--a-cyan); box-shadow: 0 0 12px rgba(62,230,255,0.45); font-family: 'JetBrains Mono', monospace; }
+  .a .nav a { color: var(--a-mut); text-decoration: none; text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; }
+  .a .nav a.on { color: var(--a-cyan); }
+  .a .hero h3 { text-transform: uppercase; letter-spacing: 0.02em; }
+  .a .hero p { color: var(--a-mut); font-family: 'JetBrains Mono', monospace; font-size: 12.5px; }
+  .a .btn { color: #031018; background: var(--a-cyan); clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); box-shadow: 0 0 18px rgba(62,230,255,0.5); text-transform: uppercase; letter-spacing: 0.06em; }
+  .a .panel { background: var(--a-panel); border: 1px solid var(--a-line); position: relative; }
+  .a .panel::after { content: ''; position: absolute; inset: -1px; pointer-events: none;
+    background: linear-gradient(var(--a-cyan), var(--a-cyan)) top left / 12px 1.5px no-repeat, linear-gradient(var(--a-cyan), var(--a-cyan)) top left / 1.5px 12px no-repeat,
+      linear-gradient(var(--a-cyan), var(--a-cyan)) bottom right / 12px 1.5px no-repeat, linear-gradient(var(--a-cyan), var(--a-cyan)) bottom right / 1.5px 12px no-repeat; }
+  .a .stat b { color: var(--a-cyan); font-family: 'JetBrains Mono', monospace; }
+  .a .stat span, .a .track small { color: var(--a-mut); }
+  .a .track .badge { border: 1.5px solid currentColor; background: transparent; font-family: 'JetBrains Mono', monospace; }
+  .a .meter { background: #0b2333; }
+  .a .meter span { box-shadow: 0 0 10px currentColor; }
+  .a .puzzle b { color: var(--a-mag); text-transform: uppercase; letter-spacing: 0.05em; }
+  .a .puzzle span { color: var(--a-mut); }
+
+  /* B · Misión: control de misión espacial; las pistas son planetas y el avance, una órbita. */
+  .b { --b-bg: #080817; --b-panel: #12122b; --b-line: #2a2a55; --b-sig: #ff8a3d; --b-txt: #f4f2ff; --b-mut: #a9a7cf;
+    color: var(--b-txt); font-family: 'Inter', var(--sans);
+    background:
+      radial-gradient(1.2px 1.2px at 12% 18%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 72% 12%, #fff 50%, transparent 51%),
+      radial-gradient(1.4px 1.4px at 40% 70%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 88% 58%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 25% 90%, #fff 50%, transparent 51%), radial-gradient(1.2px 1.2px at 60% 40%, #fff 50%, transparent 51%),
+      radial-gradient(80% 60% at 100% 100%, #2a1550 0%, transparent 60%), #080817; }
+  .b .logo { font-family: 'Unbounded', var(--sans); font-weight: 700; letter-spacing: -0.01em; }
+  .b .logo i { background: var(--b-sig); color: #1a0d03; border-radius: 50%; font-family: 'IBM Plex Mono', monospace; }
+  .b .nav a { color: var(--b-mut); text-decoration: none; font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; }
+  .b .nav a.on { color: var(--b-txt); border-bottom: 2px solid var(--b-sig); }
+  .b .hero h3 { font-family: 'Unbounded', var(--sans); font-weight: 800; font-size: 28px; }
+  .b .hero p { color: var(--b-mut); }
+  .b .btn { background: var(--b-sig); color: #1a0d03; border-radius: 999px; font-family: 'Unbounded', var(--sans); font-weight: 700; font-size: 12.5px; letter-spacing: 0.02em; }
+  .b .panel { background: var(--b-panel); border: 1px solid var(--b-line); border-radius: 16px; }
+  .b .stat { border-radius: 14px; }
+  .b .stat b { font-family: 'IBM Plex Mono', monospace; }
+  .b .stat span, .b .track small { color: var(--b-mut); font-family: 'IBM Plex Mono', monospace; }
+  .b .track .badge { border-radius: 50%; color: #0b0b1a; box-shadow: inset -6px -6px 0 rgba(0,0,0,0.18); }
+  .b .track b { font-family: 'Unbounded', var(--sans); font-weight: 700; font-size: 14px; }
+  .b .meter { background: #23234a; }
+  .b .puzzle b { font-family: 'Unbounded', var(--sans); font-size: 13.5px; }
+  .b .puzzle span { color: var(--b-mut); }
+
+  /* C · Cristal: futuro limpio, paneles de vidrio esmerilado sobre una aurora suave. */
+  .c { --c-txt: #0d1a24; --c-mut: #4c5d6b; --c-acc: #0a6cff; --c-glass: rgba(255, 255, 255, 0.58); --c-edge: rgba(255, 255, 255, 0.9);
+    color: var(--c-txt); font-family: 'Inter', var(--sans);
+    background:
+      radial-gradient(40% 50% at 15% 20%, #a6f4dc 0%, transparent 70%), radial-gradient(45% 55% at 85% 15%, #b9dcff 0%, transparent 70%),
+      radial-gradient(50% 50% at 70% 95%, #ffd0bd 0%, transparent 70%), #eef3f7; }
+  .c .logo { font-family: 'Sora', var(--sans); font-weight: 800; }
+  .c .logo i { background: linear-gradient(135deg, #0d1a24, #2c4a5e); color: #fff; border-radius: 10px; }
+  .c .nav a { color: var(--c-mut); text-decoration: none; font-weight: 500; }
+  .c .nav a.on { color: var(--c-txt); background: var(--c-glass); padding: 2px 10px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--c-edge); }
+  .c .hero h3 { font-family: 'Sora', var(--sans); font-weight: 800; letter-spacing: -0.03em; }
+  .c .hero p { color: var(--c-mut); }
+  .c .btn { background: var(--c-txt); color: #fff; border-radius: 14px; box-shadow: 0 10px 24px -10px rgba(13,26,36,0.6); }
+  .c .panel { background: var(--c-glass); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); border-radius: 18px; box-shadow: inset 0 0 0 1px var(--c-edge), 0 8px 24px -14px rgba(13,26,36,0.35); }
+  .c .stat b { font-family: 'Sora', var(--sans); }
+  .c .stat span, .c .track small { color: var(--c-mut); }
+  .c .track .badge { border-radius: 12px; color: #fff; }
+  .c .track b { font-family: 'Sora', var(--sans); }
+  .c .meter { background: rgba(13,26,36,0.08); }
+  .c .puzzle b { font-family: 'Sora', var(--sans); }
+  .c .puzzle span { color: var(--c-mut); }
+
+  .glow { animation: float 4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .scan { animation: scan 3.2s linear infinite; }
+  .orbit { animation: spin 18s linear infinite; transform-origin: 65px 65px; }
+  @keyframes float { 50% { transform: translateY(-4px); } }
+  @keyframes scan { 0% { transform: translateY(0); } 100% { transform: translateY(70px); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .glow, .scan, .orbit { animation: none; } }
+</style>
+
+<div class="wrap">
+  <section class="intro">
+    <span class="kicker">POLIGLOTA / IDENTIDAD / FUTURO</span>
+    <h1>Tres futuros para Políglota</h1>
+    <p>Cada maqueta es el inicio de la app con la misma información (racha, XP, tres pistas y un puzzle), vestida con una dirección futurista distinta, y con la mascota reinterpretada para ese mundo. Elige una, o dime qué tomar de cada una.</p>
+  </section>
+
+  <!-- A · Holograma -->
+  <section class="dir" aria-labelledby="t-a">
+    <header><span class="letter">A</span><h2 id="t-a">Holograma</h2><span class="rec">la que recomiendo</span></header>
+    <div class="frame">
+      <div class="app a">
+        <div class="bar">
+          <span class="logo"><i>{ }</i>POLÍGLOTA</span>
+          <nav class="nav"><a class="on" href="#t-a">Inicio</a><a href="#t-a">Práctica</a><a href="#t-a">Puzzles</a><a href="#t-a">Perfil</a></nav>
+        </div>
+        <div class="hero">
+          <div>
+            <h3>¡Sigamos!</h3>
+            <p>&gt; rango_07: programador · faltan 20 XP para la meta de hoy_</p>
+            <a class="btn" href="#t-a">Continuar con «Funciones»</a>
+          </div>
+          <svg class="mascot" viewBox="0 0 130 130" aria-hidden="true">
+            <defs><linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3ee6ff" stop-opacity="0.35" /><stop offset="1" stop-color="#3ee6ff" stop-opacity="0" /></linearGradient>
+              <clipPath id="body-a"><rect x="40" y="18" width="50" height="70" rx="8" /></clipPath></defs>
+            <path d="M48 112 L82 112 L92 126 L38 126 Z" fill="url(#beam)" transform="scale(1,-1) translate(0,-238)" />
+            <ellipse cx="65" cy="118" rx="26" ry="5" fill="none" stroke="#3ee6ff" stroke-width="1.5" opacity="0.7" />
+            <g class="glow" style="filter: drop-shadow(0 0 6px rgba(62,230,255,0.8))">
+              <rect x="40" y="18" width="50" height="70" rx="8" fill="rgba(62,230,255,0.12)" stroke="#3ee6ff" stroke-width="2.5" />
+              <g clip-path="url(#body-a)"><rect class="scan" x="40" y="10" width="50" height="3" fill="#3ee6ff" opacity="0.5" /></g>
+              <rect x="52" y="40" width="6" height="12" rx="2" fill="#dcf6ff" />
+              <rect x="72" y="40" width="6" height="12" rx="2" fill="#dcf6ff" />
+              <path d="M56 64 Q65 72 74 64" fill="none" stroke="#ff5bd6" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M52 88 v12 M78 88 v12" stroke="#3ee6ff" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M40 52 l-12 -8 M90 52 l12 -8" stroke="#3ee6ff" stroke-width="2.5" stroke-linecap="round" />
+            </g>
+          </svg>
+        </div>
+        <div class="stats">
+          <div class="stat panel"><b>30/50</b><span>XP de hoy</span></div>
+          <div class="stat panel"><b>05</b><span>días de racha</span></div>
+          <div class="stat panel"><b>R7</b><span>1340 XP</span></div>
+        </div>
+        <div class="tracks">
+          <div class="track panel" style="color:#5df07a"><span class="badge"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M24 11.986h-.027l-4.318-4.318 4.303-4.414V1.461l-.649-.648h-8.198l-.66.605v1.045L12.015.027V0L12 .014 11.986 0v.027l-1.29 1.291-.538-.539H2.035l-.638.692v1.885l.616.616h.72v5.31L.027 11.987H0L.014 12 0 12.014h.027l2.706 2.706v6.467l.907.523h2.322l1.857-1.904 4.166 4.166V24l.015-.014.014.014v-.028l2.51-2.509h.485c.111 0 .211-.07.25-.179l.146-.426c.028-.084.012-.172-.037-.239l1.462-1.462-.612 1.962c-.043.141.036.289.177.332.025.008.052.012.078.012h1.824c.106-.001.201-.064.243-.163l.165-.394c.025-.065.024-.138-.004-.203-.027-.065-.08-.116-.146-.142-.029-.012-.062-.019-.097-.02h-.075l.84-2.644h1.232l-1.016 3.221c-.043.141.036.289.176.332.025.008.052.012.079.012h2.002c.11 0 .207-.066.248-.17l.164-.428c.051-.138-.021-.29-.158-.341-.029-.011-.06-.017-.091-.017h-.145l1.131-3.673c.027-.082.012-.173-.039-.24l-.375-.504-.003-.005c-.051-.064-.127-.102-.209-.102h-1.436c-.071 0-.141.03-.19.081l-.4.439h-.624l-.042-.046 4.445-4.445H24L23.986 12l.014-.014zM9.838 21.139l1.579-4.509h-.501l.297-.304h1.659l-1.563 4.555h.623l-.079.258H9.838zm3.695-7.516l.15.151-.269.922-.225.226h-.969l-.181-.181.311-.871.288-.247h.895zM5.59 20.829H3.877l-.262-.15V3.091H2.379l-.1-.1V1.815l.143-.154h7.371l.213.214v1.108l-.142.173H8.785v8.688l8.807-8.688h-2.086l-.175-.188V1.805l.121-.111h7.49l.132.133v1.07L12.979 13.25h-.373c-.015-.001-.028 0-.042.001l-.02.003c-.045.01-.086.03-.119.06l-.343.295-.004.003c-.033.031-.059.069-.073.111l-.296.83-6.119 6.276zm14.768-3.952l.474-.519h1.334l.309.415-1.265 4.107h.493l-.08.209H19.84l1.124-3.564h-2.015l-1.077 3.391h.424l-.073.174h-1.605l1.107-3.548h-2.096l-1.062 3.339h.436l-.072.209H13.27l1.514-4.46H14.198l.091-.271h1.65l.519.537h.906l.491-.554h1.061l.489.535h.953z"/></svg></span><b style="color:var(--a-txt)">Vim</b><small>34 niveles · 9 %</small><div class="meter"><span style="width:9%;background:#5df07a"></span></div></div>
+          <div class="track panel" style="color:#ff8a5c"><span class="badge"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.8346 11.7033l-1.0073-.6236a13.7268 13.7268 0 00-.0283-.2936l.8656-.8069a.3483.3483 0 00-.1154-.578l-1.1066-.414a8.4958 8.4958 0 00-.087-.2856l.6904-.9587a.3462.3462 0 00-.2257-.5446l-1.1663-.1894a9.3574 9.3574 0 00-.1407-.2622l.49-1.0761a.3437.3437 0 00-.0274-.3361.3486.3486 0 00-.3006-.154l-1.1845.0416a6.7444 6.7444 0 00-.1873-.2268l.2723-1.153a.3472.3472 0 00-.417-.4172l-1.1532.2724a14.0183 14.0183 0 00-.2278-.1873l.0415-1.1845a.3442.3442 0 00-.49-.328l-1.076.491c-.0872-.0476-.1742-.0952-.2623-.1407l-.1903-1.1673A.3483.3483 0 0016.256.955l-.9597.6905a8.4867 8.4867 0 00-.2855-.086l-.414-1.1066a.3483.3483 0 00-.5781-.1154l-.8069.8666a9.2936 9.2936 0 00-.2936-.0284L12.2946.1683a.3462.3462 0 00-.5892 0l-.6236 1.0073a13.7383 13.7383 0 00-.2936.0284L9.9803.3374a.3462.3462 0 00-.578.1154l-.4141 1.1065c-.0962.0274-.1903.0567-.2855.086L7.744.955a.3483.3483 0 00-.5447.2258L7.009 2.348a9.3574 9.3574 0 00-.2622.1407l-1.0762-.491a.3462.3462 0 00-.49.328l.0416 1.1845a7.9826 7.9826 0 00-.2278.1873L3.8413 3.425a.3472.3472 0 00-.4171.4171l.2713 1.1531c-.0628.075-.1255.1509-.1863.2268l-1.1845-.0415a.3462.3462 0 00-.328.49l.491 1.0761a9.167 9.167 0 00-.1407.2622l-1.1662.1894a.3483.3483 0 00-.2258.5446l.6904.9587a13.303 13.303 0 00-.087.2855l-1.1065.414a.3483.3483 0 00-.1155.5781l.8656.807a9.2936 9.2936 0 00-.0283.2935l-1.0073.6236a.3442.3442 0 000 .5892l1.0073.6236c.008.0982.0182.1964.0283.2936l-.8656.8079a.3462.3462 0 00.1155.578l1.1065.4141c.0273.0962.0567.1914.087.2855l-.6904.9587a.3452.3452 0 00.2268.5447l1.1662.1893c.0456.088.0922.1751.1408.2622l-.491 1.0762a.3462.3462 0 00.328.49l1.1834-.0415c.0618.0769.1235.1528.1873.2277l-.2713 1.1541a.3462.3462 0 00.4171.4161l1.153-.2713c.075.0638.151.1255.2279.1863l-.0415 1.1845a.3442.3442 0 00.49.327l1.0761-.49c.087.0486.1741.0951.2622.1407l.1903 1.1662a.3483.3483 0 00.5447.2268l.9587-.6904a9.299 9.299 0 00.2855.087l.414 1.1066a.3452.3452 0 00.5781.1154l.8079-.8656c.0972.0111.1954.0203.2936.0294l.6236 1.0073a.3472.3472 0 00.5892 0l.6236-1.0073c.0982-.0091.1964-.0183.2936-.0294l.8069.8656a.3483.3483 0 00.578-.1154l.4141-1.1066a8.4626 8.4626 0 00.2855-.087l.9587.6904a.3452.3452 0 00.5447-.2268l.1903-1.1662c.088-.0456.1751-.0931.2622-.1407l1.0762.49a.3472.3472 0 00.49-.327l-.0415-1.1845a6.7267 6.7267 0 00.2267-.1863l1.1531.2713a.3472.3472 0 00.4171-.416l-.2713-1.1542c.0628-.0749.1255-.1508.1863-.2278l1.1845.0415a.3442.3442 0 00.328-.49l-.49-1.076c.0475-.0872.0951-.1742.1407-.2623l1.1662-.1893a.3483.3483 0 00.2258-.5447l-.6904-.9587.087-.2855 1.1066-.414a.3462.3462 0 00.1154-.5781l-.8656-.8079c.0101-.0972.0202-.1954.0283-.2936l1.0073-.6236a.3442.3442 0 000-.5892zm-6.7413 8.3551a.7138.7138 0 01.2986-1.396.714.714 0 11-.2997 1.396zm-.3422-2.3142a.649.649 0 00-.7715.5l-.3573 1.6685c-1.1035.501-2.3285.7795-3.6193.7795a8.7368 8.7368 0 01-3.6951-.814l-.3574-1.6684a.648.648 0 00-.7714-.499l-1.473.3158a8.7216 8.7216 0 01-.7613-.898h7.1676c.081 0 .1356-.0141.1356-.088v-2.536c0-.074-.0536-.0881-.1356-.0881h-2.0966v-1.6077h2.2677c.2065 0 1.1065.0587 1.394 1.2088.0901.3533.2875 1.5044.4232 1.8729.1346.413.6833 1.2381 1.2685 1.2381h3.5716a.7492.7492 0 00.1296-.0131 8.7874 8.7874 0 01-.8119.9526zM6.8369 20.024a.714.714 0 11-.2997-1.396.714.714 0 01.2997 1.396zM4.1177 8.9972a.7137.7137 0 11-1.304.5791.7137.7137 0 011.304-.579zm-.8352 1.9813l1.5347-.6824a.65.65 0 00.33-.8585l-.3158-.7147h1.2432v5.6025H3.5669a8.7753 8.7753 0 01-.2834-3.348zm6.7343-.5437V8.7836h2.9601c.153 0 1.0792.1772 1.0792.8697 0 .575-.7107.7815-1.2948.7815zm10.7574 1.4862c0 .2187-.008.4363-.0243.651h-.9c-.09 0-.1265.0586-.1265.1477v.413c0 .973-.5487 1.1846-1.0296 1.2382-.4576.0517-.9648-.1913-1.0275-.4717-.2704-1.5186-.7198-1.8436-1.4305-2.4034.8817-.5599 1.799-1.386 1.799-2.4915 0-1.1936-.819-1.9458-1.3769-2.3153-.7825-.5163-1.6491-.6195-1.883-.6195H5.4682a8.7651 8.7651 0 014.907-2.7699l1.0974 1.151a.648.648 0 00.9182.0213l1.227-1.1743a8.7753 8.7753 0 016.0044 4.2762l-.8403 1.8982a.652.652 0 00.33.8585l1.6178.7188c.0283.2875.0425.577.0425.8717zm-9.3006-9.5993a.7128.7128 0 11.984 1.0316.7137.7137 0 01-.984-1.0316zm8.3389 6.71a.7107.7107 0 01.9395-.3625.7137.7137 0 11-.9405.3635z"/></svg></span><b style="color:var(--a-txt)">Rust</b><small>28 niveles · 7 %</small><div class="meter"><span style="width:7%;background:#ff8a5c"></span></div></div>
+          <div class="track panel" style="color:#6fb6ff"><span class="badge"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.858 0c-.978.005-1.913.088-2.736.234C6.7.662 6.26 1.558 6.26 3.21v2.182h5.725v.727H4.111c-1.664 0-3.121 1-3.577 2.903-.526 2.181-.549 3.542 0 5.82.407 1.694 1.379 2.902 3.043 2.902h1.969v-2.616c0-1.89 1.635-3.557 3.576-3.557h5.72c1.591 0 2.862-1.31 2.862-2.91v-5.45c0-1.553-1.309-2.718-2.863-2.977A18 18 0 0 0 11.858 0M8.762 1.755c.591 0 1.074.491 1.074 1.095 0 .601-.483 1.087-1.074 1.087A1.08 1.08 0 0 1 7.688 2.85c0-.604.48-1.095 1.074-1.095m9.656 4.364v2.543c0 1.971-1.671 3.63-3.577 3.63H9.122c-1.566 0-2.862 1.34-2.862 2.91v5.452c0 1.551 1.349 2.464 2.862 2.91 1.813.532 3.55.628 5.72 0 1.44-.418 2.862-1.258 2.862-2.91V18.47h-5.719v-.727h8.582c1.664 0 2.284-1.16 2.862-2.903.598-1.793.573-3.518 0-5.819-.41-1.656-1.196-2.903-2.862-2.903zm-3.216 13.807a1.08 1.08 0 0 1 1.074 1.088c0 .604-.48 1.094-1.074 1.094-.592 0-1.075-.49-1.075-1.094 0-.601.483-1.088 1.075-1.088"/></svg></span><b style="color:var(--a-txt)">Python</b><small>25 niveles · 4 %</small><div class="meter"><span style="width:4%;background:#6fb6ff"></span></div></div>
+        </div>
+        <div class="puzzle panel"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M4 8h8v-2a3 3 0 0 1 6 0v2h8v8h-2a3 3 0 0 0 0 6h2v6H4z" fill="none" stroke="#ff5bd6" stroke-width="2" /></svg><span><b>Puzzle · Laberinto Vim</b>Recoge las monedas con hjkl. Par: 18 teclas.</span></div>
+      </div>
+    </div>
+    <div class="notes">
+      <p>La app como el panel de una nave: fondo casi negro, líneas finas con esquinas marcadas, cian que brilla y un toque magenta para lo especial. Letra técnica y rótulos en mayúscula, como un HUD.</p>
+      <dl>
+        <div><dt>Mascota</dt><dd>Cursi como holograma: el mismo cursor, ahora proyectado, con una línea de escaneo que lo recorre.</dd></div>
+        <div><dt>Por qué la recomiendo</dt><dd>Es la que más se siente «futuro» y encaja con el código y la terminal. Lo de Políglota (editor, cursor, consola) se vuelve parte de la estética.</dd></div>
+        <div><dt>Cuidado</dt><dd>Es oscura por naturaleza; habría que diseñar una versión clara aparte, y no abusar del brillo para que se lea bien.</dd></div>
+      </dl>
+      <div class="swatches" aria-hidden="true"><span style="background:#04070d"></span><span style="background:#0c1c2c"></span><span style="background:#3ee6ff"></span><span style="background:#ff5bd6"></span><span style="background:#dcf6ff"></span></div>
+    </div>
+  </section>
+
+  <!-- B · Misión espacial -->
+  <section class="dir" aria-labelledby="t-b">
+    <header><span class="letter">B</span><h2 id="t-b">Misión espacial</h2></header>
+    <div class="frame">
+      <div class="app b">
+        <div class="bar">
+          <span class="logo"><i>P</i>Políglota</span>
+          <nav class="nav"><a class="on" href="#t-b">Base</a><a href="#t-b">Práctica</a><a href="#t-b">Puzzles</a><a href="#t-b">Tripulación</a></nav>
+        </div>
+        <div class="hero">
+          <div>
+            <h3>Misión del día</h3>
+            <p>Rango 7 · Programador. Faltan 20 XP para completar la órbita de hoy.</p>
+            <a class="btn" href="#t-b">Despegar: «Funciones»</a>
+          </div>
+          <svg class="mascot" viewBox="0 0 130 130" aria-hidden="true">
+            <g class="orbit"><ellipse cx="65" cy="65" rx="58" ry="20" fill="none" stroke="#ff8a3d" stroke-width="1.5" stroke-dasharray="4 6" transform="rotate(-18 65 65)" /><circle cx="118" cy="50" r="4" fill="#ff8a3d" /></g>
+            <g class="glow">
+              <rect x="44" y="34" width="42" height="56" rx="8" fill="#ffd43b" stroke="#f4f2ff" stroke-width="2.5" />
+              <circle cx="65" cy="52" r="26" fill="rgba(180,220,255,0.22)" stroke="#f4f2ff" stroke-width="2.5" />
+              <path d="M50 40 q6 -8 16 -10" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.7" />
+              <ellipse cx="57" cy="54" rx="3.6" ry="5" fill="#1a1530" />
+              <ellipse cx="73" cy="54" rx="3.6" ry="5" fill="#1a1530" />
+              <path d="M58 64 Q65 70 72 64" fill="none" stroke="#1a1530" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M65 26 v-10" stroke="#f4f2ff" stroke-width="2" /><circle cx="65" cy="14" r="3.5" fill="#ff8a3d" />
+              <path d="M54 90 v10 h-4 M76 90 v10 h4" stroke="#f4f2ff" stroke-width="2.5" fill="none" stroke-linecap="round" />
+            </g>
+          </svg>
+        </div>
+        <div class="stats">
+          <div class="stat panel"><b>30/50</b><span>combustible</span></div>
+          <div class="stat panel"><b>5 días</b><span>en órbita</span></div>
+          <div class="stat panel"><b>R7</b><span>1340 XP</span></div>
+        </div>
+        <div class="tracks">
+          <div class="track panel"><span class="badge" style="background:#5ad16b"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#0b0b1a" d="M24 11.986h-.027l-4.318-4.318 4.303-4.414V1.461l-.649-.648h-8.198l-.66.605v1.045L12.015.027V0L12 .014 11.986 0v.027l-1.29 1.291-.538-.539H2.035l-.638.692v1.885l.616.616h.72v5.31L.027 11.987H0L.014 12 0 12.014h.027l2.706 2.706v6.467l.907.523h2.322l1.857-1.904 4.166 4.166V24l.015-.014.014.014v-.028l2.51-2.509h.485c.111 0 .211-.07.25-.179l.146-.426c.028-.084.012-.172-.037-.239l1.462-1.462-.612 1.962c-.043.141.036.289.177.332.025.008.052.012.078.012h1.824c.106-.001.201-.064.243-.163l.165-.394c.025-.065.024-.138-.004-.203-.027-.065-.08-.116-.146-.142-.029-.012-.062-.019-.097-.02h-.075l.84-2.644h1.232l-1.016 3.221c-.043.141.036.289.176.332.025.008.052.012.079.012h2.002c.11 0 .207-.066.248-.17l.164-.428c.051-.138-.021-.29-.158-.341-.029-.011-.06-.017-.091-.017h-.145l1.131-3.673c.027-.082.012-.173-.039-.24l-.375-.504-.003-.005c-.051-.064-.127-.102-.209-.102h-1.436c-.071 0-.141.03-.19.081l-.4.439h-.624l-.042-.046 4.445-4.445H24L23.986 12l.014-.014zM9.838 21.139l1.579-4.509h-.501l.297-.304h1.659l-1.563 4.555h.623l-.079.258H9.838zm3.695-7.516l.15.151-.269.922-.225.226h-.969l-.181-.181.311-.871.288-.247h.895zM5.59 20.829H3.877l-.262-.15V3.091H2.379l-.1-.1V1.815l.143-.154h7.371l.213.214v1.108l-.142.173H8.785v8.688l8.807-8.688h-2.086l-.175-.188V1.805l.121-.111h7.49l.132.133v1.07L12.979 13.25h-.373c-.015-.001-.028 0-.042.001l-.02.003c-.045.01-.086.03-.119.06l-.343.295-.004.003c-.033.031-.059.069-.073.111l-.296.83-6.119 6.276zm14.768-3.952l.474-.519h1.334l.309.415-1.265 4.107h.493l-.08.209H19.84l1.124-3.564h-2.015l-1.077 3.391h.424l-.073.174h-1.605l1.107-3.548h-2.096l-1.062 3.339h.436l-.072.209H13.27l1.514-4.46H14.198l.091-.271h1.65l.519.537h.906l.491-.554h1.061l.489.535h.953z"/></svg></span><b>Planeta Vim</b><small>8 mundos · 9 %</small><div class="meter"><span style="width:9%;background:#5ad16b"></span></div></div>
+          <div class="track panel"><span class="badge" style="background:#ff7a3d"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#0b0b1a" d="M23.8346 11.7033l-1.0073-.6236a13.7268 13.7268 0 00-.0283-.2936l.8656-.8069a.3483.3483 0 00-.1154-.578l-1.1066-.414a8.4958 8.4958 0 00-.087-.2856l.6904-.9587a.3462.3462 0 00-.2257-.5446l-1.1663-.1894a9.3574 9.3574 0 00-.1407-.2622l.49-1.0761a.3437.3437 0 00-.0274-.3361.3486.3486 0 00-.3006-.154l-1.1845.0416a6.7444 6.7444 0 00-.1873-.2268l.2723-1.153a.3472.3472 0 00-.417-.4172l-1.1532.2724a14.0183 14.0183 0 00-.2278-.1873l.0415-1.1845a.3442.3442 0 00-.49-.328l-1.076.491c-.0872-.0476-.1742-.0952-.2623-.1407l-.1903-1.1673A.3483.3483 0 0016.256.955l-.9597.6905a8.4867 8.4867 0 00-.2855-.086l-.414-1.1066a.3483.3483 0 00-.5781-.1154l-.8069.8666a9.2936 9.2936 0 00-.2936-.0284L12.2946.1683a.3462.3462 0 00-.5892 0l-.6236 1.0073a13.7383 13.7383 0 00-.2936.0284L9.9803.3374a.3462.3462 0 00-.578.1154l-.4141 1.1065c-.0962.0274-.1903.0567-.2855.086L7.744.955a.3483.3483 0 00-.5447.2258L7.009 2.348a9.3574 9.3574 0 00-.2622.1407l-1.0762-.491a.3462.3462 0 00-.49.328l.0416 1.1845a7.9826 7.9826 0 00-.2278.1873L3.8413 3.425a.3472.3472 0 00-.4171.4171l.2713 1.1531c-.0628.075-.1255.1509-.1863.2268l-1.1845-.0415a.3462.3462 0 00-.328.49l.491 1.0761a9.167 9.167 0 00-.1407.2622l-1.1662.1894a.3483.3483 0 00-.2258.5446l.6904.9587a13.303 13.303 0 00-.087.2855l-1.1065.414a.3483.3483 0 00-.1155.5781l.8656.807a9.2936 9.2936 0 00-.0283.2935l-1.0073.6236a.3442.3442 0 000 .5892l1.0073.6236c.008.0982.0182.1964.0283.2936l-.8656.8079a.3462.3462 0 00.1155.578l1.1065.4141c.0273.0962.0567.1914.087.2855l-.6904.9587a.3452.3452 0 00.2268.5447l1.1662.1893c.0456.088.0922.1751.1408.2622l-.491 1.0762a.3462.3462 0 00.328.49l1.1834-.0415c.0618.0769.1235.1528.1873.2277l-.2713 1.1541a.3462.3462 0 00.4171.4161l1.153-.2713c.075.0638.151.1255.2279.1863l-.0415 1.1845a.3442.3442 0 00.49.327l1.0761-.49c.087.0486.1741.0951.2622.1407l.1903 1.1662a.3483.3483 0 00.5447.2268l.9587-.6904a9.299 9.299 0 00.2855.087l.414 1.1066a.3452.3452 0 00.5781.1154l.8079-.8656c.0972.0111.1954.0203.2936.0294l.6236 1.0073a.3472.3472 0 00.5892 0l.6236-1.0073c.0982-.0091.1964-.0183.2936-.0294l.8069.8656a.3483.3483 0 00.578-.1154l.4141-1.1066a8.4626 8.4626 0 00.2855-.087l.9587.6904a.3452.3452 0 00.5447-.2268l.1903-1.1662c.088-.0456.1751-.0931.2622-.1407l1.0762.49a.3472.3472 0 00.49-.327l-.0415-1.1845a6.7267 6.7267 0 00.2267-.1863l1.1531.2713a.3472.3472 0 00.4171-.416l-.2713-1.1542c.0628-.0749.1255-.1508.1863-.2278l1.1845.0415a.3442.3442 0 00.328-.49l-.49-1.076c.0475-.0872.0951-.1742.1407-.2623l1.1662-.1893a.3483.3483 0 00.2258-.5447l-.6904-.9587.087-.2855 1.1066-.414a.3462.3462 0 00.1154-.5781l-.8656-.8079c.0101-.0972.0202-.1954.0283-.2936l1.0073-.6236a.3442.3442 0 000-.5892zm-6.7413 8.3551a.7138.7138 0 01.2986-1.396.714.714 0 11-.2997 1.396zm-.3422-2.3142a.649.649 0 00-.7715.5l-.3573 1.6685c-1.1035.501-2.3285.7795-3.6193.7795a8.7368 8.7368 0 01-3.6951-.814l-.3574-1.6684a.648.648 0 00-.7714-.499l-1.473.3158a8.7216 8.7216 0 01-.7613-.898h7.1676c.081 0 .1356-.0141.1356-.088v-2.536c0-.074-.0536-.0881-.1356-.0881h-2.0966v-1.6077h2.2677c.2065 0 1.1065.0587 1.394 1.2088.0901.3533.2875 1.5044.4232 1.8729.1346.413.6833 1.2381 1.2685 1.2381h3.5716a.7492.7492 0 00.1296-.0131 8.7874 8.7874 0 01-.8119.9526zM6.8369 20.024a.714.714 0 11-.2997-1.396.714.714 0 01.2997 1.396zM4.1177 8.9972a.7137.7137 0 11-1.304.5791.7137.7137 0 011.304-.579zm-.8352 1.9813l1.5347-.6824a.65.65 0 00.33-.8585l-.3158-.7147h1.2432v5.6025H3.5669a8.7753 8.7753 0 01-.2834-3.348zm6.7343-.5437V8.7836h2.9601c.153 0 1.0792.1772 1.0792.8697 0 .575-.7107.7815-1.2948.7815zm10.7574 1.4862c0 .2187-.008.4363-.0243.651h-.9c-.09 0-.1265.0586-.1265.1477v.413c0 .973-.5487 1.1846-1.0296 1.2382-.4576.0517-.9648-.1913-1.0275-.4717-.2704-1.5186-.7198-1.8436-1.4305-2.4034.8817-.5599 1.799-1.386 1.799-2.4915 0-1.1936-.819-1.9458-1.3769-2.3153-.7825-.5163-1.6491-.6195-1.883-.6195H5.4682a8.7651 8.7651 0 014.907-2.7699l1.0974 1.151a.648.648 0 00.9182.0213l1.227-1.1743a8.7753 8.7753 0 016.0044 4.2762l-.8403 1.8982a.652.652 0 00.33.8585l1.6178.7188c.0283.2875.0425.577.0425.8717zm-9.3006-9.5993a.7128.7128 0 11.984 1.0316.7137.7137 0 01-.984-1.0316zm8.3389 6.71a.7107.7107 0 01.9395-.3625.7137.7137 0 11-.9405.3635z"/></svg></span><b>Planeta Rust</b><small>7 mundos · 7 %</small><div class="meter"><span style="width:7%;background:#ff7a3d"></span></div></div>
+          <div class="track panel"><span class="badge" style="background:#5aa0ff"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#0b0b1a" d="M11.858 0c-.978.005-1.913.088-2.736.234C6.7.662 6.26 1.558 6.26 3.21v2.182h5.725v.727H4.111c-1.664 0-3.121 1-3.577 2.903-.526 2.181-.549 3.542 0 5.82.407 1.694 1.379 2.902 3.043 2.902h1.969v-2.616c0-1.89 1.635-3.557 3.576-3.557h5.72c1.591 0 2.862-1.31 2.862-2.91v-5.45c0-1.553-1.309-2.718-2.863-2.977A18 18 0 0 0 11.858 0M8.762 1.755c.591 0 1.074.491 1.074 1.095 0 .601-.483 1.087-1.074 1.087A1.08 1.08 0 0 1 7.688 2.85c0-.604.48-1.095 1.074-1.095m9.656 4.364v2.543c0 1.971-1.671 3.63-3.577 3.63H9.122c-1.566 0-2.862 1.34-2.862 2.91v5.452c0 1.551 1.349 2.464 2.862 2.91 1.813.532 3.55.628 5.72 0 1.44-.418 2.862-1.258 2.862-2.91V18.47h-5.719v-.727h8.582c1.664 0 2.284-1.16 2.862-2.903.598-1.793.573-3.518 0-5.819-.41-1.656-1.196-2.903-2.862-2.903zm-3.216 13.807a1.08 1.08 0 0 1 1.074 1.088c0 .604-.48 1.094-1.074 1.094-.592 0-1.075-.49-1.075-1.094 0-.601.483-1.088 1.075-1.088"/></svg></span><b>Planeta Python</b><small>7 mundos · 4 %</small><div class="meter"><span style="width:4%;background:#5aa0ff"></span></div></div>
+        </div>
+        <div class="puzzle panel"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="6" fill="#ff8a3d" /><ellipse cx="15" cy="15" rx="13" ry="5" fill="none" stroke="#f4f2ff" stroke-width="1.6" transform="rotate(-20 15 15)" /></svg><span><b>Puzzle · Laberinto Vim</b>Recoge el combustible con hjkl. Par: 18.</span></div>
+      </div>
+    </div>
+    <div class="notes">
+      <p>Políglota como un programa espacial: cada pista es un planeta, cada mundo una luna, y el mapa se vuelve un sistema solar. La XP es combustible y la racha, días en órbita. Naranja de señal sobre espacio profundo.</p>
+      <dl>
+        <div><dt>Mascota</dt><dd>Cursi astronauta: el cursor con casco, antena y una órbita que lo rodea.</dd></div>
+        <div><dt>A favor</dt><dd>Es la que más historia cuenta: el progreso se siente como un viaje, y el mapa de planetas puede ser memorable.</dd></div>
+        <div><dt>Cuidado</dt><dd>Pide reescribir parte del vocabulario (despegar, órbita, tripulación) y rediseñar el mapa; es la más trabajosa. El lenguaje espacial puede cansar si se usa en todo.</dd></div>
+      </dl>
+      <div class="swatches" aria-hidden="true"><span style="background:#080817"></span><span style="background:#12122b"></span><span style="background:#ff8a3d"></span><span style="background:#ffd43b"></span><span style="background:#f4f2ff"></span></div>
+    </div>
+  </section>
+
+  <!-- C · Cristal -->
+  <section class="dir" aria-labelledby="t-c">
+    <header><span class="letter">C</span><h2 id="t-c">Cristal</h2></header>
+    <div class="frame">
+      <div class="app c">
+        <div class="bar">
+          <span class="logo"><i>{ }</i>Políglota</span>
+          <nav class="nav"><a class="on" href="#t-c">Inicio</a><a href="#t-c">Práctica</a><a href="#t-c">Puzzles</a><a href="#t-c">Perfil</a></nav>
+        </div>
+        <div class="hero">
+          <div>
+            <h3>¡Sigamos!</h3>
+            <p>Rango 7 · Programador. Te faltan 20 XP para la meta de hoy.</p>
+            <a class="btn" href="#t-c">Continuar con «Funciones»</a>
+          </div>
+          <svg class="mascot" viewBox="0 0 130 130" aria-hidden="true">
+            <defs>
+              <radialGradient id="orb" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffffff" /><stop offset="0.35" stop-color="#c9f3ea" /><stop offset="0.7" stop-color="#9fc7ff" /><stop offset="1" stop-color="#ffb9a3" /></radialGradient>
+            </defs>
+            <ellipse cx="65" cy="118" rx="24" ry="5" fill="rgba(13,26,36,0.16)" />
+            <g class="glow">
+              <circle cx="65" cy="62" r="40" fill="url(#orb)" />
+              <circle cx="65" cy="62" r="40" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="1.5" />
+              <ellipse cx="50" cy="42" rx="12" ry="7" fill="#fff" opacity="0.8" transform="rotate(-25 50 42)" />
+              <rect x="52" y="56" width="7" height="11" rx="3.5" fill="#0d1a24" />
+              <rect x="71" y="56" width="7" height="11" rx="3.5" fill="#0d1a24" />
+              <path d="M58 76 Q65 82 72 76" fill="none" stroke="#0d1a24" stroke-width="2.6" stroke-linecap="round" />
+            </g>
+          </svg>
+        </div>
+        <div class="stats">
+          <div class="stat panel"><b>30/50</b><span>XP de hoy</span></div>
+          <div class="stat panel"><b>5 días</b><span>de racha</span></div>
+          <div class="stat panel"><b>Rango 7</b><span>1340 XP</span></div>
+        </div>
+        <div class="tracks">
+          <div class="track panel"><span class="badge" style="background:#1f9d55"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffffff" d="M24 11.986h-.027l-4.318-4.318 4.303-4.414V1.461l-.649-.648h-8.198l-.66.605v1.045L12.015.027V0L12 .014 11.986 0v.027l-1.29 1.291-.538-.539H2.035l-.638.692v1.885l.616.616h.72v5.31L.027 11.987H0L.014 12 0 12.014h.027l2.706 2.706v6.467l.907.523h2.322l1.857-1.904 4.166 4.166V24l.015-.014.014.014v-.028l2.51-2.509h.485c.111 0 .211-.07.25-.179l.146-.426c.028-.084.012-.172-.037-.239l1.462-1.462-.612 1.962c-.043.141.036.289.177.332.025.008.052.012.078.012h1.824c.106-.001.201-.064.243-.163l.165-.394c.025-.065.024-.138-.004-.203-.027-.065-.08-.116-.146-.142-.029-.012-.062-.019-.097-.02h-.075l.84-2.644h1.232l-1.016 3.221c-.043.141.036.289.176.332.025.008.052.012.079.012h2.002c.11 0 .207-.066.248-.17l.164-.428c.051-.138-.021-.29-.158-.341-.029-.011-.06-.017-.091-.017h-.145l1.131-3.673c.027-.082.012-.173-.039-.24l-.375-.504-.003-.005c-.051-.064-.127-.102-.209-.102h-1.436c-.071 0-.141.03-.19.081l-.4.439h-.624l-.042-.046 4.445-4.445H24L23.986 12l.014-.014zM9.838 21.139l1.579-4.509h-.501l.297-.304h1.659l-1.563 4.555h.623l-.079.258H9.838zm3.695-7.516l.15.151-.269.922-.225.226h-.969l-.181-.181.311-.871.288-.247h.895zM5.59 20.829H3.877l-.262-.15V3.091H2.379l-.1-.1V1.815l.143-.154h7.371l.213.214v1.108l-.142.173H8.785v8.688l8.807-8.688h-2.086l-.175-.188V1.805l.121-.111h7.49l.132.133v1.07L12.979 13.25h-.373c-.015-.001-.028 0-.042.001l-.02.003c-.045.01-.086.03-.119.06l-.343.295-.004.003c-.033.031-.059.069-.073.111l-.296.83-6.119 6.276zm14.768-3.952l.474-.519h1.334l.309.415-1.265 4.107h.493l-.08.209H19.84l1.124-3.564h-2.015l-1.077 3.391h.424l-.073.174h-1.605l1.107-3.548h-2.096l-1.062 3.339h.436l-.072.209H13.27l1.514-4.46H14.198l.091-.271h1.65l.519.537h.906l.491-.554h1.061l.489.535h.953z"/></svg></span><b>Vim</b><small>34 niveles · 9 %</small><div class="meter"><span style="width:9%;background:#1f9d55"></span></div></div>
+          <div class="track panel"><span class="badge" style="background:#d9480f"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffffff" d="M23.8346 11.7033l-1.0073-.6236a13.7268 13.7268 0 00-.0283-.2936l.8656-.8069a.3483.3483 0 00-.1154-.578l-1.1066-.414a8.4958 8.4958 0 00-.087-.2856l.6904-.9587a.3462.3462 0 00-.2257-.5446l-1.1663-.1894a9.3574 9.3574 0 00-.1407-.2622l.49-1.0761a.3437.3437 0 00-.0274-.3361.3486.3486 0 00-.3006-.154l-1.1845.0416a6.7444 6.7444 0 00-.1873-.2268l.2723-1.153a.3472.3472 0 00-.417-.4172l-1.1532.2724a14.0183 14.0183 0 00-.2278-.1873l.0415-1.1845a.3442.3442 0 00-.49-.328l-1.076.491c-.0872-.0476-.1742-.0952-.2623-.1407l-.1903-1.1673A.3483.3483 0 0016.256.955l-.9597.6905a8.4867 8.4867 0 00-.2855-.086l-.414-1.1066a.3483.3483 0 00-.5781-.1154l-.8069.8666a9.2936 9.2936 0 00-.2936-.0284L12.2946.1683a.3462.3462 0 00-.5892 0l-.6236 1.0073a13.7383 13.7383 0 00-.2936.0284L9.9803.3374a.3462.3462 0 00-.578.1154l-.4141 1.1065c-.0962.0274-.1903.0567-.2855.086L7.744.955a.3483.3483 0 00-.5447.2258L7.009 2.348a9.3574 9.3574 0 00-.2622.1407l-1.0762-.491a.3462.3462 0 00-.49.328l.0416 1.1845a7.9826 7.9826 0 00-.2278.1873L3.8413 3.425a.3472.3472 0 00-.4171.4171l.2713 1.1531c-.0628.075-.1255.1509-.1863.2268l-1.1845-.0415a.3462.3462 0 00-.328.49l.491 1.0761a9.167 9.167 0 00-.1407.2622l-1.1662.1894a.3483.3483 0 00-.2258.5446l.6904.9587a13.303 13.303 0 00-.087.2855l-1.1065.414a.3483.3483 0 00-.1155.5781l.8656.807a9.2936 9.2936 0 00-.0283.2935l-1.0073.6236a.3442.3442 0 000 .5892l1.0073.6236c.008.0982.0182.1964.0283.2936l-.8656.8079a.3462.3462 0 00.1155.578l1.1065.4141c.0273.0962.0567.1914.087.2855l-.6904.9587a.3452.3452 0 00.2268.5447l1.1662.1893c.0456.088.0922.1751.1408.2622l-.491 1.0762a.3462.3462 0 00.328.49l1.1834-.0415c.0618.0769.1235.1528.1873.2277l-.2713 1.1541a.3462.3462 0 00.4171.4161l1.153-.2713c.075.0638.151.1255.2279.1863l-.0415 1.1845a.3442.3442 0 00.49.327l1.0761-.49c.087.0486.1741.0951.2622.1407l.1903 1.1662a.3483.3483 0 00.5447.2268l.9587-.6904a9.299 9.299 0 00.2855.087l.414 1.1066a.3452.3452 0 00.5781.1154l.8079-.8656c.0972.0111.1954.0203.2936.0294l.6236 1.0073a.3472.3472 0 00.5892 0l.6236-1.0073c.0982-.0091.1964-.0183.2936-.0294l.8069.8656a.3483.3483 0 00.578-.1154l.4141-1.1066a8.4626 8.4626 0 00.2855-.087l.9587.6904a.3452.3452 0 00.5447-.2268l.1903-1.1662c.088-.0456.1751-.0931.2622-.1407l1.0762.49a.3472.3472 0 00.49-.327l-.0415-1.1845a6.7267 6.7267 0 00.2267-.1863l1.1531.2713a.3472.3472 0 00.4171-.416l-.2713-1.1542c.0628-.0749.1255-.1508.1863-.2278l1.1845.0415a.3442.3442 0 00.328-.49l-.49-1.076c.0475-.0872.0951-.1742.1407-.2623l1.1662-.1893a.3483.3483 0 00.2258-.5447l-.6904-.9587.087-.2855 1.1066-.414a.3462.3462 0 00.1154-.5781l-.8656-.8079c.0101-.0972.0202-.1954.0283-.2936l1.0073-.6236a.3442.3442 0 000-.5892zm-6.7413 8.3551a.7138.7138 0 01.2986-1.396.714.714 0 11-.2997 1.396zm-.3422-2.3142a.649.649 0 00-.7715.5l-.3573 1.6685c-1.1035.501-2.3285.7795-3.6193.7795a8.7368 8.7368 0 01-3.6951-.814l-.3574-1.6684a.648.648 0 00-.7714-.499l-1.473.3158a8.7216 8.7216 0 01-.7613-.898h7.1676c.081 0 .1356-.0141.1356-.088v-2.536c0-.074-.0536-.0881-.1356-.0881h-2.0966v-1.6077h2.2677c.2065 0 1.1065.0587 1.394 1.2088.0901.3533.2875 1.5044.4232 1.8729.1346.413.6833 1.2381 1.2685 1.2381h3.5716a.7492.7492 0 00.1296-.0131 8.7874 8.7874 0 01-.8119.9526zM6.8369 20.024a.714.714 0 11-.2997-1.396.714.714 0 01.2997 1.396zM4.1177 8.9972a.7137.7137 0 11-1.304.5791.7137.7137 0 011.304-.579zm-.8352 1.9813l1.5347-.6824a.65.65 0 00.33-.8585l-.3158-.7147h1.2432v5.6025H3.5669a8.7753 8.7753 0 01-.2834-3.348zm6.7343-.5437V8.7836h2.9601c.153 0 1.0792.1772 1.0792.8697 0 .575-.7107.7815-1.2948.7815zm10.7574 1.4862c0 .2187-.008.4363-.0243.651h-.9c-.09 0-.1265.0586-.1265.1477v.413c0 .973-.5487 1.1846-1.0296 1.2382-.4576.0517-.9648-.1913-1.0275-.4717-.2704-1.5186-.7198-1.8436-1.4305-2.4034.8817-.5599 1.799-1.386 1.799-2.4915 0-1.1936-.819-1.9458-1.3769-2.3153-.7825-.5163-1.6491-.6195-1.883-.6195H5.4682a8.7651 8.7651 0 014.907-2.7699l1.0974 1.151a.648.648 0 00.9182.0213l1.227-1.1743a8.7753 8.7753 0 016.0044 4.2762l-.8403 1.8982a.652.652 0 00.33.8585l1.6178.7188c.0283.2875.0425.577.0425.8717zm-9.3006-9.5993a.7128.7128 0 11.984 1.0316.7137.7137 0 01-.984-1.0316zm8.3389 6.71a.7107.7107 0 01.9395-.3625.7137.7137 0 11-.9405.3635z"/></svg></span><b>Rust</b><small>28 niveles · 7 %</small><div class="meter"><span style="width:7%;background:#d9480f"></span></div></div>
+          <div class="track panel"><span class="badge" style="background:#2f6fd6"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffffff" d="M11.858 0c-.978.005-1.913.088-2.736.234C6.7.662 6.26 1.558 6.26 3.21v2.182h5.725v.727H4.111c-1.664 0-3.121 1-3.577 2.903-.526 2.181-.549 3.542 0 5.82.407 1.694 1.379 2.902 3.043 2.902h1.969v-2.616c0-1.89 1.635-3.557 3.576-3.557h5.72c1.591 0 2.862-1.31 2.862-2.91v-5.45c0-1.553-1.309-2.718-2.863-2.977A18 18 0 0 0 11.858 0M8.762 1.755c.591 0 1.074.491 1.074 1.095 0 .601-.483 1.087-1.074 1.087A1.08 1.08 0 0 1 7.688 2.85c0-.604.48-1.095 1.074-1.095m9.656 4.364v2.543c0 1.971-1.671 3.63-3.577 3.63H9.122c-1.566 0-2.862 1.34-2.862 2.91v5.452c0 1.551 1.349 2.464 2.862 2.91 1.813.532 3.55.628 5.72 0 1.44-.418 2.862-1.258 2.862-2.91V18.47h-5.719v-.727h8.582c1.664 0 2.284-1.16 2.862-2.903.598-1.793.573-3.518 0-5.819-.41-1.656-1.196-2.903-2.862-2.903zm-3.216 13.807a1.08 1.08 0 0 1 1.074 1.088c0 .604-.48 1.094-1.074 1.094-.592 0-1.075-.49-1.075-1.094 0-.601.483-1.088 1.075-1.088"/></svg></span><b>Python</b><small>25 niveles · 4 %</small><div class="meter"><span style="width:4%;background:#2f6fd6"></span></div></div>
+        </div>
+        <div class="puzzle panel"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M4 8h8v-2a3 3 0 0 1 6 0v2h8v8h-2a3 3 0 0 0 0 6h2v6H4z" fill="#0d1a24" opacity="0.85" /></svg><span><b>Puzzle · Laberinto Vim</b>Recoge las monedas con hjkl. Par: 18 teclas.</span></div>
+      </div>
+    </div>
+    <div class="notes">
+      <p>Un futuro limpio y luminoso: paneles de vidrio esmerilado sobre una aurora suave, letra geométrica, mucho aire. Se siente como un producto de 2030 más que como ciencia ficción.</p>
+      <dl>
+        <div><dt>Mascota</dt><dd>Ori, un orbe de cristal con reflejos tornasol y una cara simple: el «asistente» que te acompaña.</dd></div>
+        <div><dt>A favor</dt><dd>Es la más amable y la que mejor se ve en claro; transmite calidad y calma.</dd></div>
+        <div><dt>Cuidado</dt><dd>Tiene menos personalidad propia: se parece al estilo de muchas apps actuales. El vidrio esmerilado pesa en teléfonos viejos.</dd></div>
+      </dl>
+      <div class="swatches" aria-hidden="true"><span style="background:#eef3f7"></span><span style="background:#a6f4dc"></span><span style="background:#b9dcff"></span><span style="background:#ffd0bd"></span><span style="background:#0d1a24"></span></div>
+    </div>
+  </section>
+</div>
