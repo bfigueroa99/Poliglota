@@ -3,7 +3,8 @@
 Cada vez que se guarda o se borra una pista, un mundo, un nivel o un ejercicio (desde el admin, al importar o desde
 cualquier código que use `save()` o `delete()`), la versión cambia en la misma transacción que el cambio: quien lee
 la versión nueva lee también el contenido nuevo. Lo que no pasa por `save()` ni `delete()` (un `QuerySet.update()`,
-un `bulk_create`) no la cambia: en el contenido no se usan.
+un `bulk_create`, un `bulk_update`) no la cambia: en el contenido solo los usa la importación (`content.sync`), dentro
+de `one_change()`, que la cambia una vez al final.
 """
 
 import uuid
