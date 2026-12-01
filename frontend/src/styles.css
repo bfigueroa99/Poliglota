@@ -736,7 +736,7 @@ html:has(.topbar) {
 }
 
 /* La insignia de una pista: una pantalla chica, oscura en los dos modos, con el logo del lenguaje en el color de la
-   pista. Así cada logo conserva su color y su contraste (3:1 o más contra --screen en las once pistas, en los dos
+   pista. Así cada logo conserva su color y su contraste (3:1 o más contra --screen en todas las pistas, en los dos
    modos), y el borde lleva el mismo tono. */
 .track-badge {
   --track: var(--accent);
@@ -1247,7 +1247,7 @@ a.path-link:hover {
 }
 
 /* Terminado: el disco se tiñe y lleva el ✓ en el tono de la pista. El dorado queda para las estrellas. Borde con 3:1 o
-   más contra el fondo y ✓ con 4.5:1 contra el relleno, en las once pistas y los dos modos. */
+   más contra el fondo y ✓ con 4.5:1 contra el relleno, en todas las pistas y los dos modos. */
 .node.done {
   background: color-mix(in srgb, var(--track) 14%, var(--surface));
   border: 2px solid color-mix(in srgb, var(--track) 60%, var(--text));

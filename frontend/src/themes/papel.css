@@ -761,7 +761,7 @@
 
 /* Terminado: la moneda se aclara y lleva el ✓ en el tono de la pista. El dorado queda para las estrellas: un nodo
    dorado se confundía con el siguiente en las pistas de color cálido (SQL, JavaScript, Rust). Borde con 3:1 o más
-   contra el fondo y ✓ con 4.5:1 contra el relleno, en las once pistas y los dos modos. */
+   contra el fondo y ✓ con 4.5:1 contra el relleno, en todas las pistas y los dos modos. */
 :where(:root[data-skin='papel']) .node.done {
   --ledge: color-mix(in srgb, var(--track) 30%, var(--border));
   background: color-mix(in srgb, var(--track) 16%, var(--surface));

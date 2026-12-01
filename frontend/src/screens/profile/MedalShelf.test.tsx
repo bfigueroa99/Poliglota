@@ -24,9 +24,11 @@ describe('el estante de medallas', () => {
   it('el estante muestra lo ganado y cuánto falta', async () => {
     seedProgress(bronzeInVim());
     renderWithGame(<Profile />);
-    expect(screen.getByRole('heading', { level: 2, name: 'Medallas 1/11' })).toBeInTheDocument();
-    // Las 11 pistas, en el orden del contenido.
-    expect(within(shelf()).getAllByRole('listitem')).toHaveLength(BUNDLED_TRACKS.length);
+    expect(screen.getByRole('heading', { level: 2, name: `Medallas 1/${BUNDLED_TRACKS.length}` })).toBeInTheDocument();
+    // Todas las pistas, en el orden del contenido.
+    expect(within(shelf()).getAllByRole('listitem').map((li) => li.querySelector('.medal-name')?.textContent)).toEqual(
+      BUNDLED_TRACKS.map((t) => (t.id === 'vim' ? 'Medalla de bronce de Vim' : t.name)),
+    );
     // Lo ganado, con su grado, y lo que sigue.
     const vim = card(/Medalla de bronce de Vim/);
     expect(vim).toHaveTextContent(`Plata: 1 de ${VIM_LEVELS} niveles`);
@@ -38,6 +40,21 @@ describe('el estante de medallas', () => {
     expect(rust.querySelector('svg.track-medal')).toHaveClass('is-locked');
     // Solo lo ganado se puede destacar.
     expect(within(rust).queryByRole('button')).toBeNull();
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('las pistas de ciencias de la computación también tienen su medalla, con su ícono al centro', async () => {
+    // Algoritmos: el jefe de su primer mundo da el bronce, como en cualquier pista; su ícono (las barras) va en la cara.
+    const algoritmos = BUNDLED_TRACKS.find((t) => t.id === 'algoritmos')!;
+    const boss = algoritmos.worlds[0].levels.find((l) => l.boss)!;
+    seedProgress({ levels: { [levelKey('algoritmos', boss.id)]: record } });
+    renderWithGame(<Profile />);
+    const card_ = card(/Medalla de bronce de Algoritmos/);
+    expect(card_).toHaveTextContent(`Plata: 1 de ${algoritmos.worlds.flatMap((w) => w.levels).length} niveles`);
+    expect(card_.querySelector('svg.track-medal')).toHaveClass('is-bronce');
+    expect(card_.querySelector('.track-medal-mark svg.glyph')).not.toBeNull();
+    expect(card_.querySelector('.track-medal-mark text')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Destacar la medalla de bronce de Algoritmos' })).toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
   });
 

@@ -1,5 +1,5 @@
-// El estante de medallas del perfil: una por pista (las 11 del contenido), las ganadas con su grado y las que faltan
-// en silueta, cada una con el grado que sigue y cuánto falta. La ganada se puede destacar: sale junto al nombre en el
+// El estante de medallas del perfil: una por pista (todas las del contenido, en su orden), las ganadas con su grado y
+// las que faltan en silueta, cada una con el grado que sigue y cuánto falta. La ganada se puede destacar: sale junto al nombre en el
 // ranking (el look guarda cuál, core/cosmetics.ts). Todo se calcula con el progreso (core/medals.ts): nada se guarda.
 
 import { useId } from 'react';

@@ -94,8 +94,9 @@ const contrast = (a: number[], b: number[]) => {
 /**
  * La tinta del logo en una insignia rellena del color de la pista (como la dibuja Papel). Por omisión la pone el CSS:
  * un tono casi negro (el 22 % del color de la pista). En los colores de marca oscuros (el azul de Python, el de
- * TypeScript) esa tinta no llega a 4.5:1: entonces, blanco, si con blanco se lee mejor. Devuelve undefined para dejar
- * la del CSS.
+ * TypeScript) esa tinta no llega a 4.5:1: entonces, blanco. En los tonos medios, donde ni esa tinta ni el blanco
+ * llegan (los violetas de Matemáticas y Algoritmos), negro: siempre contrasta más que la tinta del 22 %. Devuelve
+ * undefined para dejar la del CSS.
  */
 export function badgeInk(color: string): string | undefined {
   const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
@@ -103,7 +104,9 @@ export function badgeInk(color: string): string | undefined {
   const rgb = m.slice(1).map((h) => parseInt(h, 16));
   const dark = contrast(rgb, rgb.map((v) => v * 0.22));
   if (dark >= 4.5) return undefined;
-  return contrast(rgb, [255, 255, 255]) > dark ? '#ffffff' : undefined;
+  const white = contrast(rgb, [255, 255, 255]);
+  if (white >= 4.5) return '#ffffff';
+  return contrast(rgb, [0, 0, 0]) > white ? '#000000' : '#ffffff';
 }
 
 /**

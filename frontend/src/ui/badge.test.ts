@@ -58,6 +58,11 @@ describe('badgeInk', () => {
     expect(badgeInk('#3178c6')).toBe('#ffffff');
   });
 
+  it('pasa a negro en los violetas de Matemáticas y Algoritmos, donde ni la tinta oscura ni el blanco llegan', () => {
+    expect(badgeInk('#6366f1')).toBe('#000000');
+    expect(badgeInk('#8b5cf6')).toBe('#000000');
+  });
+
   it('no toca lo que no es un hex de seis cifras', () => {
     expect(badgeInk('var(--accent)')).toBeUndefined();
     expect(badgeInk('#abc')).toBeUndefined();

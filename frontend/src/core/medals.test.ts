@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BUNDLED_TRACKS } from '../content';
 import { applyLegendary, applyOutcome, emptyProgress, levelKey, type LevelOutcome, type Progress } from './game';
 import { gradeCount, MEDAL_GRADES, medalGrade, medalGrades, nextMedal } from './medals';
 import type { TrackLike } from './types';
@@ -83,5 +84,27 @@ describe('medallas por pista', () => {
     const r = applyLegendary(before, outcomeFor('bJ'), [T], NOW);
     expect(r.newMedals).toEqual([{ trackId: T.id, grade: 'epica' }]);
     expect(r.newAchievements.map((a) => a.id)).toContain('epica');
+  });
+});
+
+// Todas las pistas del contenido, también las de ciencias de la computación: cada una tiene su jefe en el primer mundo
+// y sube de grado igual que las demás.
+describe.each(BUNDLED_TRACKS.map((t) => [t.id, t] as const))('la medalla de %s', (_, track) => {
+  const levels = track.worlds.flatMap((w) => w.levels);
+  const withAll = (stars: number, legendary: boolean): Progress => {
+    const p = emptyProgress();
+    for (const l of levels) p.levels[levelKey(track.id, l.id)] = record(stars, legendary && l.boss ? { legendary: true } : {});
+    return p;
+  };
+
+  it('bronce con el jefe del primer mundo; plata, oro y épica con toda la pista', () => {
+    const boss = track.worlds[0].levels.find((l) => l.boss);
+    expect(boss, 'el primer mundo tiene jefe').toBeDefined();
+    const p = emptyProgress();
+    p.levels[levelKey(track.id, boss!.id)] = record(1);
+    expect(medalGrade(p, track)).toBe('bronce');
+    expect(medalGrade(withAll(1, false), track)).toBe('plata');
+    expect(medalGrade(withAll(3, false), track)).toBe('oro');
+    expect(medalGrade(withAll(3, true), track)).toBe('epica');
   });
 });
