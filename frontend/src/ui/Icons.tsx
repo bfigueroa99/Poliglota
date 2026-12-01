@@ -10,7 +10,7 @@
 // puntas redondas, como las líneas de un HUD; el tamaño y el color los pone quien los usa, y el brillo, el CSS donde
 // corresponde (medallones, misiones, insignias).
 
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 export type GlyphName =
   | 'prompt' | 'star' | 'stars' | 'flag' | 'flag-down' | 'chat' | 'globe' | 'flame' | 'calendar' | 'calendar-check'
@@ -186,10 +186,18 @@ export function achievementIcon(id: string): { glyph: GlyphName; kind: MedalKind
 /** El contorno del medallón: un hexágono con el vértice arriba, como una pieza de un panel de instrumentos. */
 const HEX = 'M24 2.5L42.6 13.25V34.75L24 45.5L5.4 34.75V13.25Z';
 
-/** Un medallón: un hexágono de línea fina que brilla en el tono de su tipo, con un ícono adentro. */
+/**
+ * Un medallón: un hexágono de línea fina que brilla en el tono de su tipo, con un ícono adentro. El tamaño va también
+ * en --medal-size, para un tema que dibuje el medallón de otra forma y necesite el ícono a otra escala (Papel no usa
+ * el hexágono: lo dibuja como una tecla).
+ */
 export function Medal({ glyph, kind, locked = false, size = 44 }: { glyph: GlyphName; kind: MedalKind; locked?: boolean; size?: number }) {
   return (
-    <span className={`medal medal-${kind}${locked ? ' is-locked' : ''}`} style={{ width: size, height: size }} aria-hidden="true">
+    <span
+      className={`medal medal-${kind}${locked ? ' is-locked' : ''}`}
+      style={{ width: size, height: size, '--medal-size': `${size}px` } as CSSProperties}
+      aria-hidden="true"
+    >
       <svg className="medal-frame" viewBox="0 0 48 48" focusable="false">
         <path d={HEX} />
       </svg>

@@ -27,7 +27,8 @@ function tokensOf(source: string, selector: string): Map<string, string> {
   return tokens;
 }
 
-it('la capa de Holograma está entre las de themes/', () => {
+it('las capas de Papel y Holograma están entre las de themes/', () => {
+  expect(layers).toContain('papel.css');
   expect(layers).toContain('holograma.css');
 });
 
@@ -62,6 +63,37 @@ describe.each(layers)('themes/%s: los dos bloques del modo claro', (file) => {
     expect(media).toBeGreaterThanOrEqual(0);
     const next = clean.slice(media).replace(/\s+/g, ' ');
     expect(next.startsWith(`@media (prefers-color-scheme: light) { ${systemLight} {`)).toBe(true);
+  });
+});
+
+// Las variables que leen la base, el CSS de los puzzles y las pantallas (var(--x) en un estilo en línea) y que ninguno
+// declara: las declara cada tema. Si a una capa le falta una, lo que la usa se ve sin color (o con el del navegador).
+const SRC = fileURLToPath(new URL('../', import.meta.url));
+const sources = (re: RegExp) =>
+  (readdirSync(SRC, { recursive: true }) as string[]).filter(
+    (f) => re.test(f) && !f.startsWith('themes/') && !/\.test\./.test(f),
+  );
+const read_ = (f: string) => readFileSync(`${SRC}${f}`, 'utf8');
+
+function themeTokens(): string[] {
+  const css = sources(/\.css$/).map((f) => uncommented(read_(f)));
+  const code = sources(/\.tsx?$/).map(read_);
+  const used = new Set([...css, ...code].flatMap((t) => [...t.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1])));
+  // Lo que se declara fuera de los temas: en el CSS (una variable de un componente) o desde el código (un estilo en
+  // línea, un setProperty).
+  const local = new Set([
+    ...css.flatMap((t) => [...t.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1])),
+    ...code.flatMap((t) => [...t.matchAll(/['"](--[\w-]+)['"]\s*[:,)]/g)].map((m) => m[1])),
+  ]);
+  return [...used].filter((v) => !local.has(v)).sort();
+}
+
+describe.each(layers)('themes/%s: los tokens', (file) => {
+  it('declara (en su bloque oscuro) todos los que usan la base, los puzzles y las pantallas', () => {
+    const own = tokensOf(read(file), `:root[data-skin='${file.replace(/\.css$/, '')}']`);
+    const needed = themeTokens();
+    expect(needed).toEqual(expect.arrayContaining(['--accent', '--glow', '--panel', '--vim-wall']));
+    expect(needed.filter((v) => !own.has(v))).toEqual([]);
   });
 });
 

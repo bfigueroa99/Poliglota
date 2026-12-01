@@ -7,10 +7,12 @@
    Una pantalla nueva se escribe aquí y sale en todos los temas. Si algo solo tiene sentido en un tema, va en su capa. */
 
 /* ── Tokens ─────────────────────────────────────────────────────────────────────
-   Aquí solo lo que es igual en todos los temas: el movimiento, la escala de letra y los anchos de página (la
-   geometría no cambia con el tema, así ninguna pantalla se desborda en uno y no en otro). El resto lo declara cada
-   capa: los colores (fondo, superficies, bordes, texto, acento, lo especial, los estados, el código, el editor Vim y
-   los dedos del teclado), las sombras, el velo, los radios y las tres letras (--font, --font-display y --mono). */
+   Aquí solo lo que es igual en todos los temas: el movimiento, la escala de letra y los anchos de página. El resto lo
+   declara cada capa: los colores (fondo, superficies, bordes, texto, acento, lo especial, los estados, el código, el
+   editor Vim y los dedos del teclado), las sombras, el velo, los radios y las tres letras (--font, --font-display y
+   --mono). ui/styles.test.ts revisa que cada capa declare todos los que se usan aquí, en los puzzles y en las
+   pantallas. Un tema puede dar otra medida a sus piezas (Papel, el canto de sus teclas): el ancho de las páginas no
+   cambia, y las pruebas en el navegador revisan que ninguna pantalla se desborde en ninguno. */
 :root {
   /* Salida rápida y frenado suave: el movimiento responde en el acto y se asienta sin rebotar. */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -179,37 +181,7 @@ select {
   margin: 0 0 0.35rem;
 }
 
-/* Una línea de estado con aire de prompt: «> » adelante y un cursor que parpadea unas veces al final. Los dos son
-   decorativos: el «/ ''» los deja fuera de lo que lee un lector de pantalla. */
-.hero:not(.hero-welcome) .hero-text > p.muted:first-of-type,
-.puzzles-total {
-  font-family: var(--mono);
-  font-size: var(--text-base);
-}
-
-.hero:not(.hero-welcome) .hero-text > p.muted:first-of-type::before,
-.puzzles-total::before {
-  content: '>' / '';
-  margin-right: 0.6ch;
-  color: var(--accent-text);
-}
-
-.hero:not(.hero-welcome) .hero-text > p.muted:first-of-type::after {
-  content: '';
-  display: inline-block;
-  width: 0.6em;
-  height: 1.05em;
-  margin-left: 0.3ch;
-  vertical-align: -0.17em;
-  background: var(--accent);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .hero:not(.hero-welcome) .hero-text > p.muted:first-of-type::after {
-    animation: caret 1.1s steps(1) 4;
-  }
-}
-
+/* El parpadeo de un cursor de bloque, unas pocas veces (lo usan Termi y los temas que dibujan un cursor). */
 @keyframes caret {
   50% {
     opacity: 0;
@@ -270,8 +242,8 @@ select {
   padding: 20px;
 }
 
-/* El título de una sección, como el rótulo de un bloque del panel: un marcador, el nombre y una línea que sigue hasta
-   el borde. Las dos marcas son decorativas (el «/ ''» las deja fuera del lector de pantalla). */
+/* El título de una sección: en fila, para que el tema le ponga una marca adelante (::before) o una línea después
+   (::after), decorativas. */
 .section-title,
 .welcome h2 {
   margin: 36px 0 14px;
@@ -279,24 +251,6 @@ select {
   align-items: center;
   gap: 10px;
   font-size: var(--text-sm);
-}
-
-.section-title::before,
-.welcome h2::before {
-  content: '' / '';
-  flex: none;
-  width: 8px;
-  height: 8px;
-  background: var(--accent);
-}
-
-.section-title::after,
-.welcome h2::after {
-  content: '' / '';
-  flex: 1;
-  height: 1px;
-  min-width: 24px;
-  background: linear-gradient(to right, var(--border), transparent);
 }
 
 /* ── Barra superior ─────────────────────────────────────────────────────────── */
@@ -354,8 +308,8 @@ select {
   gap: 2px;
 }
 
-/* Las secciones, como las pestañas de un panel. La actual toma el color del acento y lleva una barra debajo (además de
-   aria-current: no se dice solo con color). */
+/* Las secciones, como las pestañas de un panel. La actual toma el color del acento (además de aria-current); la marca
+   que no la dice solo con color la pone el tema. */
 .topnav a {
   position: relative;
   display: inline-flex;
@@ -380,16 +334,6 @@ select {
 
 .topnav a.active {
   color: var(--accent-text);
-}
-
-.topnav a.active::after {
-  content: '';
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 2px;
-  height: 2px;
-  background: var(--accent);
 }
 
 .chips {
@@ -486,12 +430,6 @@ html:has(.topbar) {
     background: var(--accent-soft);
   }
 
-  /* En la barra de abajo, la barra de la sección actual va arriba, pegada al borde. */
-  .topnav a.active::after {
-    top: 0;
-    bottom: auto;
-  }
-
   /* Con el teclado del teléfono abierto, la barra se esconde: si no, quedaría encima del teclado, tapando lo que se
      escribe (el editor Vim, la mecanografía, el código, la cuenta). */
   body:has(:is(input, textarea, select):focus) .topnav {
@@ -567,29 +505,10 @@ html:has(.topbar) {
   transition: background-color var(--dur-base) var(--ease-out);
 }
 
-/* El hover solo con puntero que flota: en el celular quedaría pegado después del toque. El foco del teclado enciende
-   lo mismo en cualquier pantalla. */
-@media (hover: hover) {
-  .btn:hover:not(:disabled) {
-    --btn-line: var(--accent);
-  }
-
-  .btn:not(.primary, .success, .danger):hover:not(:disabled) {
-    --btn-bg: var(--accent-soft);
-  }
-}
-
-.btn:focus-visible {
-  --btn-line: var(--accent);
-}
-
-/* Al apretar, la respuesta es casi inmediata; al soltar vuelve con la duración normal. */
+/* Al apretar, la respuesta es casi inmediata; al soltar vuelve con la duración normal. Cómo responde el botón al
+   apuntarlo, enfocarlo y apretarlo (un color, un brillo, un hundimiento) lo pone el tema. */
 .btn:active:not(:disabled) {
   transition-duration: var(--dur-press);
-}
-
-.btn:not(.primary, .success, .danger):active:not(:disabled) {
-  --btn-bg: var(--accent-soft);
 }
 
 .btn:disabled {
@@ -610,17 +529,6 @@ html:has(.topbar) {
   --btn-ink: var(--accent-ink);
 }
 
-@media (hover: hover) {
-  .btn.primary:hover:not(:disabled) {
-    --btn-bg: color-mix(in srgb, var(--accent-fill) 86%, var(--text));
-    --btn-line: var(--btn-bg);
-  }
-}
-
-.btn.primary:focus-visible {
-  --btn-line: var(--accent-fill);
-}
-
 .btn.success {
   --btn-bg: var(--good);
   --btn-line: var(--good);
@@ -631,13 +539,6 @@ html:has(.topbar) {
   --btn-bg: var(--bad);
   --btn-line: var(--bad);
   --btn-ink: var(--bad-ink);
-}
-
-@media (hover: hover) {
-  .btn.success:hover:not(:disabled),
-  .btn.danger:hover:not(:disabled) {
-    --btn-line: var(--btn-bg);
-  }
 }
 
 .btn.ghost {
@@ -1240,11 +1141,9 @@ html:has(.topbar) {
   color: var(--good-text);
 }
 
-/* El camino es un mapa de navegación: cada nivel, un punto de ruta, y entre uno y otro un trazo en ángulo recto,
-   como una pista de circuito. El tramo ya recorrido va lleno y en el color de la pista; el que falta, punteado y
-   apagado. Cada fila pone su nodo en --x (el centro más su desvío del zigzag, --zz) y dibuja dos trazos: el vertical
-   que pasa por su nodo (::before) y, arriba, el horizontal que viene desde el nodo anterior (::after, hasta --px).
-   Así el trazo no depende del alto de cada fila. */
+/* El camino: los niveles en columna. Cada fila trae en --zz su desvío del zigzag (y en --zz-prev el del anterior, para
+   un tema que dibuje el trazo entre los dos), y la clase is-right si cae a la derecha del centro. Cómo se usa eso lo
+   decide el tema. */
 .path {
   list-style: none;
   margin: 0;
@@ -1255,87 +1154,9 @@ html:has(.topbar) {
 }
 
 .path-item {
-  /* La mitad del nodo más el relleno del enlace: el centro del nodo queda justo en --x. */
-  --nh: 37px;
-  --x: calc(50% + var(--zz, 0%));
-  --px: calc(50% + var(--zz-prev, var(--zz, 0%)));
-  --route: color-mix(in srgb, var(--border-strong) 70%, transparent);
-  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding-left: calc(var(--x) - var(--nh));
-}
-
-.path-item:has(.node.boss) {
-  --nh: 44px;
-}
-
-/* A la derecha del centro, el nombre va a la izquierda del nodo, para que quepa. */
-.path-item.is-right {
-  flex-direction: row-reverse;
-  padding-left: 0;
-  padding-right: calc(100% - var(--x) - var(--nh));
-}
-
-.path-item.is-right .path-link {
-  flex-direction: row-reverse;
-  padding: 6px 6px 6px 14px;
-  text-align: right;
-}
-
-.path-item.is-right .node-label {
-  align-items: flex-end;
-}
-
-/* Lo recorrido: hasta el nivel en curso, el trazo va lleno y en el color de la pista. */
-.path-item:has(.node.done, .node.current) {
-  --route: color-mix(in srgb, var(--track) 80%, var(--text));
-}
-
-.path-item::before,
-.path-item:not(:first-child)::after {
-  content: '';
-  position: absolute;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.path-item::before {
-  left: calc(var(--x) - 1px);
-  top: -7px;
-  bottom: -7px;
-  width: 2px;
-  background: repeating-linear-gradient(to bottom, var(--route) 0 5px, transparent 5px 9px);
-}
-
-.path-item:first-child::before {
-  top: 50%;
-}
-
-.path-item:last-child::before {
-  bottom: 50%;
-}
-
-.path-item:only-child::before {
-  display: none;
-}
-
-.path-item:not(:first-child)::after {
-  top: -7px;
-  height: 2px;
-  left: calc(min(var(--x), var(--px)) - 1px);
-  width: calc(max(var(--x) - var(--px), var(--px) - var(--x)) + 2px);
-  background: repeating-linear-gradient(to right, var(--route) 0 5px, transparent 5px 9px);
-}
-
-.path-item:has(.node.done, .node.current)::before {
-  background: var(--route);
-}
-
-/* El tramo que llega a un nivel ya recorrido también va lleno. */
-.path-item:has(.node.done, .node.current):not(:first-child)::after {
-  background: var(--route);
 }
 
 .path-link {
@@ -1449,29 +1270,6 @@ a.path-link:hover {
   font-weight: 600;
 }
 
-@media (max-width: 560px) {
-  /* En pantallas angostas el zigzag empuja los niveles fuera del borde: un camino recto, con todos los nodos en la
-     misma columna (la del jefe, el nodo más ancho). */
-  .path-item,
-  .path-item.is-right {
-    --x: 44px;
-    --px: 44px;
-    flex-direction: row;
-    padding-left: calc(var(--x) - var(--nh));
-    padding-right: 0;
-  }
-
-  .path-item.is-right .path-link {
-    flex-direction: row;
-    padding: 6px 14px 6px 6px;
-    text-align: left;
-  }
-
-  .path-item.is-right .node-label {
-    align-items: flex-start;
-  }
-}
-
 /* ── Lección ────────────────────────────────────────────────────────────────── */
 
 .lesson {
@@ -1543,7 +1341,8 @@ a.path-link:hover {
   border: 1px solid var(--border);
 }
 
-/* El consejo es un aviso del sistema: un panel teñido del acento, con su rótulo y un marcador. */
+/* El consejo es un aviso del sistema: un panel teñido del acento, con su rótulo (la marca de adelante la pone el
+   tema). */
 .tip {
   margin: 1rem 0;
   padding: 12px 14px;
@@ -1562,13 +1361,6 @@ a.path-link:hover {
   gap: 8px;
   margin-bottom: 2px;
   color: var(--accent-text);
-}
-
-.tip-label::before {
-  content: '' / '';
-  width: 6px;
-  height: 6px;
-  background: var(--accent);
 }
 
 .lesson-actions {
@@ -2040,8 +1832,8 @@ a.path-link:hover {
 
 /* ── Resultado ──────────────────────────────────────────────────────────────── */
 
-/* El resultado: una tarjeta centrada y el rótulo como una etiqueta de estado. Lo que la acompaña al aparecer (un
-   resplandor, una pasada de luz) lo pone el tema. */
+/* El resultado: una tarjeta centrada. Lo que la acompaña al aparecer (un resplandor, una pasada de luz) y la forma de
+   su rótulo los pone el tema. */
 .result-card {
   /* Encima del confeti: cae detrás de la tarjeta y no cruza el botón ni los textos. */
   position: relative;
@@ -2052,25 +1844,6 @@ a.path-link:hover {
   padding: 32px 24px;
   background: var(--panel);
   animation: rise-in var(--dur-emph) var(--ease-out);
-}
-
-.result-card .eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 3px 10px;
-  border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--border));
-  border-radius: var(--radius-xs);
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  margin-bottom: 10px;
-}
-
-.result-card .eyebrow::before {
-  content: '' / '';
-  width: 6px;
-  height: 6px;
-  background: var(--accent);
 }
 
 .xp-gain {
@@ -3652,11 +3425,6 @@ a.path-link:active {
 /* El movimiento al apretar: corto, chico y que se puede interrumpir (son transiciones, no animaciones). Con
    «reducir movimiento» no se mueve nada: queda el cambio de color y de brillo de cada control. */
 @media (prefers-reduced-motion: no-preference) {
-  /* Un botón sube 1 px al apuntarlo y, al apretarlo, baja 1 px y se achica apenas. */
-  .btn:active:not(:disabled) {
-    transform: translateY(1px) scale(0.985);
-  }
-
   .icon-btn:active,
   .tab:active:not(.active) {
     transform: scale(0.96);
@@ -3677,14 +3445,10 @@ a.path-link:active {
   }
 }
 
-/* La tarjeta y el botón se levantan con el puntero encima y bajan al apretarlos. */
+/* La tarjeta se levanta con el puntero encima y baja al apretarla. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .track-card:hover:not(:active) {
     transform: translateY(-2px);
-  }
-
-  .btn:hover:not(:active, :disabled) {
-    transform: translateY(-1px);
   }
 }
 

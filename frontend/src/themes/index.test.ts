@@ -5,7 +5,16 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL as NodeURL } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { THEMES, type ThemeId } from '../core/cosmetics';
-import { applyColorMode, applySkin, DEFAULT_SKIN, loadColorMode, saveColorMode, skinLayers } from './index';
+import {
+  applyColorMode,
+  applySkin,
+  applySkinWithin,
+  DEFAULT_SKIN,
+  FIRST_PAINT_WAIT_MS,
+  loadColorMode,
+  saveColorMode,
+  skinLayers,
+} from './index';
 
 const root = document.documentElement;
 const realLayers = { ...skinLayers };
@@ -16,6 +25,8 @@ function restoreLayers(saved: typeof skinLayers) {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
+  vi.doUnmock('react-dom/client');
   vi.unstubAllGlobals();
   restoreLayers(realLayers);
   root.removeAttribute('data-skin');
@@ -92,6 +103,78 @@ describe('applySkin', () => {
     await applySkin(DEFAULT_SKIN);
     finish();
     await first;
+    expect(root.dataset.skin).toBe(DEFAULT_SKIN);
+  });
+});
+
+describe('applySkinWithin: la capa del tema elegido, con un plazo', () => {
+  it('si la capa llega antes del plazo, la espera y la pone', async () => {
+    vi.useFakeTimers();
+    const finish = slowLayer('cristal');
+    const ready = applySkinWithin('cristal', 1500);
+    await vi.advanceTimersByTimeAsync(500);
+    finish();
+    await ready;
+    expect(root.dataset.skin).toBe('cristal');
+  });
+
+  it('si no llega a tiempo, termina con el tema por defecto y pone la capa cuando llega', async () => {
+    vi.useFakeTimers();
+    const finish = slowLayer('cristal');
+    let done = false;
+    const ready = applySkinWithin('cristal', 1500).then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(1499);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await ready;
+    expect(root.dataset.skin).toBe(DEFAULT_SKIN);
+    finish();
+    await vi.waitFor(() => expect(root.dataset.skin).toBe('cristal'));
+  });
+
+  it('si mientras tanto se pidió otro tema, la capa que llega tarde no lo pisa', async () => {
+    vi.useFakeTimers();
+    const finish = slowLayer('cristal');
+    await Promise.all([applySkinWithin('cristal', 1500), vi.advanceTimersByTimeAsync(1500)]);
+    await applySkin(DEFAULT_SKIN);
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(root.dataset.skin).toBe(DEFAULT_SKIN);
+  });
+});
+
+/** Arranca main.tsx con lo que haya en localStorage, sin dibujar la app: devuelve cuántas veces llamó a render. */
+async function startMain(): Promise<{ renders: () => number; layers: typeof skinLayers }> {
+  vi.resetModules();
+  let renders = 0;
+  vi.doMock('react-dom/client', () => ({ createRoot: () => ({ render: () => void renders++ }) }));
+  document.body.innerHTML = '<div id="root"></div>';
+  // El módulo de temas que va a usar main: el de después de resetModules, para poder simular su capa.
+  const fresh = await import('./index');
+  return { renders: () => renders, layers: fresh.skinLayers };
+}
+
+describe('main.tsx, antes del primer dibujo', () => {
+  it('sin look guardado, la app arranca con Papel', async () => {
+    const app = await startMain();
+    await import('../main');
+    await vi.waitFor(() => expect(app.renders()).toBe(1));
+    expect(root.dataset.skin).toBe('papel');
+  });
+
+  it('no espera sin plazo a una capa: si no llega, dibuja con el tema por defecto', async () => {
+    // Holograma, comprado y puesto: su capa se baja a demanda.
+    const look = { theme: 'holograma', mascot: 'cursi', medal: null };
+    const purchases = { holograma: { at: '2026-12-01T00:00:00.000Z', price: 150 } };
+    localStorage.setItem('poliglota:progreso:v1', JSON.stringify({ version: 1, xp: 0, look, purchases }));
+    vi.useFakeTimers();
+    const app = await startMain();
+    app.layers.holograma = () => new Promise(() => {});
+    await import('../main');
+    await vi.advanceTimersByTimeAsync(FIRST_PAINT_WAIT_MS - 1);
+    expect(app.renders()).toBe(0);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(app.renders()).toBe(1);
     expect(root.dataset.skin).toBe(DEFAULT_SKIN);
   });
 });

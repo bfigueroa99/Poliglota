@@ -3,10 +3,11 @@
    para lo especial y letras técnicas empaquetadas con la app (la CSP no deja traer nada de afuera). El brillo acompaña
    y nunca reemplaza al contraste: todo se lee primero y brilla después.
 
-   Es una capa sobre la base común (styles.css), que tiene la estructura de cada pantalla. Aquí va solo lo de
-   Holograma: sus letras, su paleta en oscuro y en claro, y sus detalles (el fondo, las mayúsculas espaciadas, las
-   esquinas cortadas y marcadas, los brillos y la línea de escaneo). Todo va bajo :root[data-skin='holograma']: con
-   otro tema puesto, nada de esto aplica. */
+   Es una capa sobre la base común (styles.css), que tiene la estructura de cada pantalla, y se baja la primera vez que
+   se pone (themes/index.ts): no viene en el paquete principal. Aquí va solo lo de Holograma: sus letras, su paleta en
+   oscuro y en claro, y sus detalles (el fondo, las mayúsculas espaciadas, las esquinas cortadas y marcadas, los
+   marcadores de los rótulos, el prompt con su cursor, el trazo del mapa, los brillos y la línea de escaneo). Todo va
+   bajo :root[data-skin='holograma']: con otro tema puesto, nada de esto aplica. */
 
 /* ── Letras ─────────────────────────────────────────────────────────────────────
    Tres familias, cada una con un trabajo, todas de Fontsource (licencia OFL 1.1), solo latin (las tildes, la ñ, ¿ y ¡)
@@ -388,9 +389,36 @@
   text-transform: uppercase;
 }
 
-/* El cursor del prompt de la portada brilla como el del editor. */
+/* Una línea de estado con aire de prompt: «> » adelante y un cursor que parpadea unas veces al final y brilla como
+   el del editor. Los dos son decorativos: el «/ ''» los deja fuera de lo que lee un lector de pantalla. */
+:root[data-skin='holograma'] .hero:not(.hero-welcome) .hero-text > p.muted:first-of-type,
+:root[data-skin='holograma'] .puzzles-total {
+  font-family: var(--mono);
+  font-size: var(--text-base);
+}
+
+:root[data-skin='holograma'] .hero:not(.hero-welcome) .hero-text > p.muted:first-of-type::before,
+:root[data-skin='holograma'] .puzzles-total::before {
+  content: '>' / '';
+  margin-right: 0.6ch;
+  color: var(--accent-text);
+}
+
 :root[data-skin='holograma'] .hero:not(.hero-welcome) .hero-text > p.muted:first-of-type::after {
+  content: '';
+  display: inline-block;
+  width: 0.6em;
+  height: 1.05em;
+  margin-left: 0.3ch;
+  vertical-align: -0.17em;
+  background: var(--accent);
   box-shadow: 0 0 8px var(--glow);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-skin='holograma'] .hero:not(.hero-welcome) .hero-text > p.muted:first-of-type::after {
+    animation: caret 1.1s steps(1) 4;
+  }
 }
 
 /* Las esquinas marcadas de los paneles (arriba a la izquierda y abajo a la derecha): una capa encima del borde, así
@@ -417,9 +445,25 @@
   text-transform: uppercase;
 }
 
+/* El título de una sección, como el rótulo de un bloque del panel: un marcador que brilla, el nombre y una línea que
+   sigue hasta el borde. Las dos marcas son decorativas (el «/ ''» las deja fuera del lector de pantalla). */
 :root[data-skin='holograma'] .section-title::before,
 :root[data-skin='holograma'] .welcome h2::before {
+  content: '' / '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
   box-shadow: 0 0 8px var(--glow);
+}
+
+:root[data-skin='holograma'] .section-title::after,
+:root[data-skin='holograma'] .welcome h2::after {
+  content: '' / '';
+  flex: 1;
+  height: 1px;
+  min-width: 24px;
+  background: linear-gradient(to right, var(--border), transparent);
 }
 
 /* ── Barra superior ── */
@@ -444,7 +488,15 @@
   text-transform: uppercase;
 }
 
+/* La sección actual lleva una barra que brilla debajo: no se dice solo con color. */
 :root[data-skin='holograma'] .topnav a.active::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 2px;
+  height: 2px;
+  background: var(--accent);
   box-shadow: 0 0 8px var(--glow);
 }
 
@@ -461,6 +513,12 @@
     letter-spacing: 0.08em;
   }
 
+  /* En la barra de abajo, la barra de la sección actual va arriba, pegada al borde. */
+  :root[data-skin='holograma'] .topnav a.active::after {
+    top: 0;
+    bottom: auto;
+  }
+
   :root[data-skin='holograma'] .brand {
     letter-spacing: 0.08em;
   }
@@ -470,7 +528,8 @@
    Dos esquinas cortadas (arriba a la izquierda y abajo a la derecha) y un halo que se enciende al apuntar o enfocar.
    El cuerpo (::before, en la base) se recorta con clip-path y lleva una línea de 1 px en la diagonal de cada corte (el
    borde de arriba no llega ahí); el botón mismo no se recorta, así que el marco del foco se ve entero. El halo es un
-   drop-shadow del botón entero: sigue la forma cortada. Cada variante cambia solo --btn-glow y --btn-cut. */
+   drop-shadow del botón entero: sigue la forma cortada. Al apuntarlo o enfocarlo se enciende: el borde toma el acento
+   (los de color conservan el suyo) y el halo crece. Cada variante cambia solo sus variables. */
 :root[data-skin='holograma'] .btn {
   --btn-glow: transparent;
   --btn-cut: var(--cut);
@@ -489,12 +548,27 @@
 
 @media (hover: hover) {
   :root[data-skin='holograma'] .btn:hover:not(:disabled) {
+    --btn-line: var(--accent);
     --btn-glow: var(--glow);
+  }
+
+  :root[data-skin='holograma'] .btn:not(.primary, .success, .danger):hover:not(:disabled) {
+    --btn-bg: var(--accent-soft);
   }
 }
 
 :root[data-skin='holograma'] .btn:focus-visible {
   --btn-glow: var(--glow);
+}
+
+/* Con el :not, los de color conservan su borde al enfocarlos: el prefijo del tema le subiría la especificidad a esta
+   regla por encima de la de cada variante, que está en la base. */
+:root[data-skin='holograma'] .btn:not(.primary, .success, .danger):focus-visible {
+  --btn-line: var(--accent);
+}
+
+:root[data-skin='holograma'] .btn:not(.primary, .success, .danger):active:not(:disabled) {
+  --btn-bg: var(--accent-soft);
 }
 
 :root[data-skin='holograma'] .btn.big {
@@ -507,11 +581,14 @@
 
 @media (hover: hover) {
   :root[data-skin='holograma'] .btn.primary:hover:not(:disabled) {
+    --btn-bg: color-mix(in srgb, var(--accent-fill) 86%, var(--text));
+    --btn-line: var(--btn-bg);
     --btn-glow: var(--glow);
   }
 
   :root[data-skin='holograma'] .btn.success:hover:not(:disabled),
   :root[data-skin='holograma'] .btn.danger:hover:not(:disabled) {
+    --btn-line: var(--btn-bg);
     --btn-glow: color-mix(in srgb, var(--btn-bg) 45%, transparent);
   }
 }
@@ -587,11 +664,91 @@
   --corner: var(--border-strong);
 }
 
+/* El camino es un mapa de navegación: cada nivel, un punto de ruta, y entre uno y otro un trazo en ángulo recto,
+   como una pista de circuito. El tramo ya recorrido va lleno, en el color de la pista y con un halo; el que falta,
+   punteado y apagado. Cada fila pone su nodo en --x (el centro más su desvío del zigzag, --zz) y dibuja dos trazos: el
+   vertical que pasa por su nodo (::before) y, arriba, el horizontal que viene desde el nodo anterior (::after, hasta
+   --px). Así el trazo no depende del alto de cada fila. */
+:root[data-skin='holograma'] .path-item {
+  /* La mitad del nodo más el relleno del enlace: el centro del nodo queda justo en --x. */
+  --nh: 37px;
+  --x: calc(50% + var(--zz, 0%));
+  --px: calc(50% + var(--zz-prev, var(--zz, 0%)));
+  --route: color-mix(in srgb, var(--border-strong) 70%, transparent);
+  position: relative;
+  padding-left: calc(var(--x) - var(--nh));
+}
+
+:root[data-skin='holograma'] .path-item:has(.node.boss) {
+  --nh: 44px;
+}
+
+/* A la derecha del centro, el nombre va a la izquierda del nodo, para que quepa. */
+:root[data-skin='holograma'] .path-item.is-right {
+  flex-direction: row-reverse;
+  padding-left: 0;
+  padding-right: calc(100% - var(--x) - var(--nh));
+}
+
+:root[data-skin='holograma'] .path-item.is-right .path-link {
+  flex-direction: row-reverse;
+  padding: 6px 6px 6px 14px;
+  text-align: right;
+}
+
+:root[data-skin='holograma'] .path-item.is-right .node-label {
+  align-items: flex-end;
+}
+
+/* Lo recorrido: hasta el nivel en curso, el trazo va lleno y en el color de la pista. */
+:root[data-skin='holograma'] .path-item:has(.node.done, .node.current) {
+  --route: color-mix(in srgb, var(--track) 80%, var(--text));
+}
+
+:root[data-skin='holograma'] .path-item::before,
+:root[data-skin='holograma'] .path-item:not(:first-child)::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+
+:root[data-skin='holograma'] .path-item::before {
+  left: calc(var(--x) - 1px);
+  top: -7px;
+  bottom: -7px;
+  width: 2px;
+  background: repeating-linear-gradient(to bottom, var(--route) 0 5px, transparent 5px 9px);
+}
+
+:root[data-skin='holograma'] .path-item:first-child::before {
+  top: 50%;
+}
+
+:root[data-skin='holograma'] .path-item:last-child::before {
+  bottom: 50%;
+}
+
+:root[data-skin='holograma'] .path-item:only-child::before {
+  display: none;
+}
+
+:root[data-skin='holograma'] .path-item:not(:first-child)::after {
+  top: -7px;
+  height: 2px;
+  left: calc(min(var(--x), var(--px)) - 1px);
+  width: calc(max(var(--x) - var(--px), var(--px) - var(--x)) + 2px);
+  background: repeating-linear-gradient(to right, var(--route) 0 5px, transparent 5px 9px);
+}
+
 :root[data-skin='holograma'] .path-item:has(.node.done, .node.current)::before {
+  background: var(--route);
   box-shadow: 0 0 6px color-mix(in srgb, var(--track) 45%, transparent);
 }
 
+/* El tramo que llega a un nivel ya recorrido también va lleno. */
 :root[data-skin='holograma'] .path-item:has(.node.done, .node.current):not(:first-child)::after {
+  background: var(--route);
   box-shadow: 0 0 6px color-mix(in srgb, var(--track) 45%, transparent);
 }
 
@@ -613,13 +770,41 @@
   box-shadow: 0 0 10px var(--special-glow);
 }
 
+@media (max-width: 560px) {
+  /* En pantallas angostas el zigzag empuja los niveles fuera del borde: un camino recto, con todos los nodos en la
+     misma columna (la del jefe, el nodo más ancho). */
+  :root[data-skin='holograma'] .path-item,
+  :root[data-skin='holograma'] .path-item.is-right {
+    --x: 44px;
+    --px: 44px;
+    flex-direction: row;
+    padding-left: calc(var(--x) - var(--nh));
+    padding-right: 0;
+  }
+
+  :root[data-skin='holograma'] .path-item.is-right .path-link {
+    flex-direction: row;
+    padding: 6px 14px 6px 6px;
+    text-align: left;
+  }
+
+  :root[data-skin='holograma'] .path-item.is-right .node-label {
+    align-items: flex-start;
+  }
+}
+
 /* ── Lección y código ── */
 :root[data-skin='holograma'] .md h2,
 :root[data-skin='holograma'] .md h3 {
   letter-spacing: 0.02em;
 }
 
+/* El rótulo del consejo lleva adelante un marcador que brilla. */
 :root[data-skin='holograma'] .tip-label::before {
+  content: '' / '';
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
   box-shadow: 0 0 6px var(--glow);
 }
 
@@ -707,7 +892,24 @@
   }
 }
 
+/* El rótulo es una etiqueta de estado del HUD, con su marcador. */
+:root[data-skin='holograma'] .result-card .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--border));
+  border-radius: var(--radius-xs);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  margin-bottom: 10px;
+}
+
 :root[data-skin='holograma'] .result-card .eyebrow::before {
+  content: '' / '';
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
   box-shadow: 0 0 6px var(--glow);
 }
 
@@ -777,6 +979,20 @@
 
 :root[data-skin='holograma'] .kb-key.on {
   box-shadow: 0 0 14px var(--glow);
+}
+
+/* ── Presión ──
+   Un botón sube 1 px al apuntarlo y, al apretarlo, baja 1 px y se achica apenas. Con «reducir movimiento», quieto. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-skin='holograma'] .btn:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root[data-skin='holograma'] .btn:hover:not(:active, :disabled) {
+    transform: translateY(-1px);
+  }
 }
 
 /* ── Reto del día y misiones ── */

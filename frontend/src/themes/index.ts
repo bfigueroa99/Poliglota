@@ -9,14 +9,16 @@
 
 import type { ThemeId } from '../core/cosmetics';
 
-/** El tema que se ve si el elegido no tiene capa o su capa no cargó. */
-export const DEFAULT_SKIN: ThemeId = 'holograma';
+/** El tema que se ve si el elegido no tiene capa o su capa no cargó: Papel, el cuaderno de programador. */
+export const DEFAULT_SKIN: ThemeId = 'papel';
 
 /**
  * Cómo se baja la capa de cada tema que no viene en el paquete principal. Un tema sin entrada todavía no tiene capa: se
  * ve el de por defecto. Las pruebas reemplazan entradas para simular una capa lenta o que no carga.
  */
-export const skinLayers: Partial<Record<ThemeId, () => Promise<unknown>>> = {};
+export const skinLayers: Partial<Record<ThemeId, () => Promise<unknown>>> = {
+  holograma: () => import('./holograma.css'),
+};
 
 // Cada pedido lleva un número: si mientras bajaba una capa se pidió otro tema, el pedido viejo no pisa al nuevo.
 let lastRequest = 0;
@@ -38,6 +40,31 @@ export async function applySkin(theme: ThemeId): Promise<void> {
     }
   }
   if (request === lastRequest) document.documentElement.dataset.skin = skin;
+}
+
+/**
+ * Cuánto espera la app, antes de su primer dibujo, a la capa del tema elegido: lo mismo que espera la primera respuesta
+ * del servidor (state.tsx). Con una red lenta o colgada, más que eso sería una pantalla en blanco.
+ */
+export const FIRST_PAINT_WAIT_MS = 1500;
+
+/**
+ * applySkin con un plazo: termina cuando la capa se puso o cuando pasaron `ms`, lo que ocurra primero. Si se cumple el
+ * plazo, queda el tema por defecto (su capa viene en el paquete principal) y la elegida se pone sola cuando llegue,
+ * salvo que mientras tanto se haya pedido otro tema.
+ */
+export async function applySkinWithin(theme: ThemeId, ms: number): Promise<void> {
+  const applied = applySkin(theme);
+  const request = lastRequest;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      if (request === lastRequest) document.documentElement.dataset.skin = DEFAULT_SKIN;
+      resolve();
+    }, ms);
+  });
+  await Promise.race([applied, late]);
+  clearTimeout(timer);
 }
 
 /** `auto` sigue al sistema (o al visor de artefactos); `light` y `dark` lo fijan. */

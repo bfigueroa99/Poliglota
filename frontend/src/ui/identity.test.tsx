@@ -20,6 +20,11 @@ describe('íconos de los logros', () => {
     expect(achievementIcon('puzzle-1').kind).toBe('reto');
   });
 
+  it('dice su tamaño en --medal-size, para el tema que dibuja el ícono a otra escala', () => {
+    const { container } = render(<AchievementIcon id="jefe" size={56} />);
+    expect((container.querySelector('.medal') as HTMLElement).style.getPropertyValue('--medal-size')).toBe('56px');
+  });
+
   it('es decorativo y, bloqueado, muestra el candado', () => {
     const { container } = render(<AchievementIcon id="jefe" locked />);
     const medal = container.querySelector('.medal');
