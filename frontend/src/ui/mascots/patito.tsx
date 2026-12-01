@@ -171,9 +171,9 @@ export const PATITO: MascotDef = {
       'Hola, soy Patito. Hablo poco y escucho mucho.',
     ],
     celebra: [
-      '¡Cuac! (Significa: impecable.)',
-      'Cuac, cuac. Perfecto.',
-      'Sin un error. No tengo nada que agregar.',
+      '¡Cuac! (Significa: lo lograste.)',
+      'Cuac, cuac. Muy bien.',
+      'Problema resuelto. No tengo nada que agregar.',
       'Bien explicado y bien resuelto. Cuac.',
     ],
     anima: [
@@ -198,9 +198,9 @@ export const PATITO: MascotDef = {
       'Cuac. (Significa: los niveles valen la pena.)',
     ],
     sesion: [
-      'Repaso hecho. Cuac.',
-      'Lo repasado se queda. Hasta mañana.',
-      'Repaso terminado. Ahora, a flotar un rato.',
+      'Sesión terminada. Cuac.',
+      'Gracias por contármelo todo. Hasta mañana.',
+      'Cerramos por hoy. Ahora, a flotar un rato.',
     ],
     repasoVacio: [
       'Nada que repasar. Floto y descanso.',

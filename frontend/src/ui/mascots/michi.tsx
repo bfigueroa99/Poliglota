@@ -178,10 +178,10 @@ export const MICHI: MascotDef = {
       'Soy Michi. Te enseño Vim a cambio de un rincón al sol.',
     ],
     celebra: [
-      'Impecable. Se nota que te estuve mirando.',
+      'Eso es. Se nota que te estuve mirando.',
       'Ronroneo aprobado. Yo te ayudé, claro.',
-      'Perfecto. Lo anoto en mi lista de logros (los míos).',
-      'Eso salió redondo, como yo cuando duermo.',
+      'Hecho. Lo anoto en mi lista de hazañas (las mías).',
+      'Lo celebramos: tú pusiste las teclas, yo el ronroneo.',
     ],
     anima: [
       'Terminado. Los aciertos, míos; lo demás, culpa del teclado.',
@@ -205,9 +205,9 @@ export const MICHI: MascotDef = {
       'Los niveles te esperan, y yo desde mi tecla.',
     ],
     sesion: [
-      'Repaso hecho. Te lo digo yo, que de memoria sé mucho.',
-      'Repaso hecho. Hora de mi siesta (y de la tuya, si quieres).',
-      'Lo repasado no se olvida. Igual que dónde está mi plato.',
+      'Otra sesión para mi colección. Bueno, para la tuya.',
+      'Por hoy, basta. Hora de mi siesta (y de la tuya, si quieres).',
+      'Buen rato de teclado. Yo lo supervisé todo, por supuesto.',
     ],
     repasoVacio: [
       'Nada pendiente. Me hago un ovillo y a dormir.',

@@ -155,8 +155,8 @@ export const TERMI: MascotDef = {
     celebra: [
       'Proceso terminado con código 0. Es lo mejor que te puedo decir.',
       '[##########] 100 %. No conozco una barra de progreso más linda.',
-      'Cero errores, cero warnings. Este log lo guardo para siempre.',
-      'Todas las pruebas en verde. Mi ventilador gira de emoción.',
+      'Despliegue exitoso. Este log lo guardo para siempre.',
+      'make: objetivo cumplido. Mi ventilador gira de emoción.',
     ],
     anima: [
       'Terminado con advertencias. Compila, y eso ya es mucho.',
@@ -181,8 +181,8 @@ export const TERMI: MascotDef = {
     ],
     sesion: [
       'Sesión cerrada. Tu yo del futuro recibe el commit.',
-      'Práctica guardada en disco. Lo que se practica no se oxida.',
-      'Repaso ejecutado. Mañana, otra corrida.',
+      'Todo escrito en disco. Lo que se practica no se oxida.',
+      'Fin de la ejecución. Mañana, otra corrida.',
     ],
     repasoVacio: [
       'Cola vacía: 0 tareas pendientes. Entro en modo de suspensión.',

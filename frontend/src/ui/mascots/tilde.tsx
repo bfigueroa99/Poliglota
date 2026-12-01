@@ -155,8 +155,8 @@ export const TILDE: MascotDef = {
       'Soy Tilde, la ola de la ñ. Elige una pista y te acompaño.',
     ],
     celebra: [
-      '¡Ola perfecta! Y eso que yo de olas sé bastante.',
-      'Impecable. Esto merece una ñ en mayúsculas: Ñ.',
+      '¡Qué ola! Y eso que yo de olas sé bastante.',
+      '¡Así se hace! Esto merece una ñ en mayúsculas: Ñ.',
       '¡En la cresta de la ola! Quédate ahí arriba un rato.',
       '¡Qué maravilla! Hasta la ñ se puso de pie para aplaudir.',
     ],
@@ -182,9 +182,9 @@ export const TILDE: MascotDef = {
       'Saltar no salió, pero recorrer los niveles es la mejor parte del viaje.',
     ],
     sesion: [
-      'Repaso hecho. Lo que se repasa se queda, como la tilde en la ñ.',
+      'Hasta aquí la ola de hoy. La ñ te saluda con el sombrero.',
       'Ola tras ola, así se aprende. Mañana, otra.',
-      'Por hoy, terminado. La marea vuelve mañana con lo que toque repasar.',
+      'La marea se retira por hoy. Gracias por remar conmigo.',
     ],
     repasoVacio: [
       'Nada pendiente: mar en calma. Me echo a dormir una siesta.',

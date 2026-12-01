@@ -119,6 +119,34 @@ describe('las mascotas', () => {
     expect(repeated).toEqual([]);
   });
 
+  // Un momento se dice en más de una pantalla, así que su frase tiene que valer para todas y no decir lo que la pantalla
+  // no dice. `celebra` sale con un nivel de tres estrellas, pero también con la prueba de nivel aprobada con un error
+  // (PLACEMENT_MAX_MISTAKES) y con el reto del día cumplido sin el 100 % de precisión. `sesion` cierra un repaso, un
+  // repaso por adelantado o una práctica del Dojo, con errores o sin ellos.
+  const CLAIMS_NO_MISTAKES = [
+    /\bimpecable\b/i,
+    /\bperfect[oa]\b/i,
+    /\ba la primera\b/i,
+    /\bsali[óo] redond[oa]\b/i,
+    /\bcero (errores|warnings|bugs|fallos)\b/i,
+    /\bsin (errores|warnings|bugs|fallos)\b/i,
+    /\b(sin|ni) (un|una|ningún) (solo |sola )?(error|warning|bug|fallo)\b/i,
+    /\b(errores|bugs|warnings) no encontrad/i,
+    /\btod[oa]s? [^.]*\ben verde\b/i,
+  ];
+
+  it.each(DEFS)('$name celebra cualquier victoria: ni celebra ni sesion dicen que no hubo errores', (m) => {
+    const lines = [...m.lines.celebra, ...m.lines.sesion];
+    expect(lines.filter((l) => CLAIMS_NO_MISTAKES.some((re) => re.test(l)))).toEqual([]);
+  });
+
+  // Ni el nombre de un modo (el título de la pantalla ya lo dice) ni lo que vuelve o no al repaso (lo dice el subtítulo).
+  const NAMES_THE_SESSION = [/\brepas/i, /\bpráctica\b/i, /\b(no vuelven?|no se olvidan?|se queda)\b/i];
+
+  it.each(DEFS)('$name cierra cualquier sesión: sesion no nombra el repaso ni la práctica, ni promete lo que vuelve', (m) => {
+    expect(m.lines.sesion.filter((l) => NAMES_THE_SESSION.some((re) => re.test(l)))).toEqual([]);
+  });
+
   it('lo que dice es texto de la página', () => {
     const { getByText } = render(<MascotSays mascot="cursi" line="Hola" />);
     expect(getByText('Hola').tagName).toBe('P');

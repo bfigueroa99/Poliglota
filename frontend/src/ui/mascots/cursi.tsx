@@ -165,10 +165,10 @@ export const CURSI: MascotDef = {
       'Hola, soy Cursi. Prometo no parpadear cuando te equivoques.',
     ],
     celebra: [
-      '¡Impecable! Ni el linter encontró algo que decir.',
-      'Compiló a la primera. Esto merece un :wq triunfal.',
+      '¡Lo lograste! Me dan ganas de parpadear de alegría.',
+      '¡Qué bien te salió! Esto merece un :wq triunfal.',
       '¡Eso! Voy a enmarcar este commit.',
-      'Sin un solo warning. Me emociono y todo.',
+      'Me emociono y todo. ¿Me das un abrazo de cursor?',
     ],
     anima: [
       'Salió. Todo buen código tuvo antes un par de versiones peores.',

@@ -165,10 +165,10 @@ export const BICHI: MascotDef = {
       'Soy Bichi. Los bugs me tienen miedo: soy la que los delata.',
     ],
     celebra: [
-      'Error 404: errores no encontrados. Impecable.',
-      'Ni un bug a la vista. Mis primos se quedaron sin trabajo.',
-      'Impecable. Voy a tener que buscar bugs en otra app.',
-      'Cero bugs. Me quedé sin trabajo y no podría estar más feliz.',
+      'Error 404: excusas no encontradas. ¡Así se juega!',
+      'Ganaste esta ronda. Los bugs van a pedir revancha.',
+      'Buena jugada. Mis primos ya están tomando apuntes.',
+      'Victoria. Esta la cuento en la reunión familiar de bugs.',
     ],
     anima: [
       'Salió, con algún bug de recuerdo. Los bugs se aprenden mejor de cerca.',
@@ -184,7 +184,7 @@ export const BICHI: MascotDef = {
     legendarioFallido: [
       'De memoria, los bugs se esconden mejor. Ya los vamos a encontrar.',
       'Modo legendario: los bugs también suben de nivel. Otra vez cuando quieras.',
-      'Ese bug sabía que ibas sin ayuda. Qué atrevido. La próxima es tuya.',
+      'Ese bug sabía que ibas sin ayuda. Qué descaro. La próxima es tuya.',
     ],
     pruebaFallida: [
       'El atajo tenía un bug. El camino largo, en cambio, funciona.',
@@ -192,9 +192,9 @@ export const BICHI: MascotDef = {
       'Los niveles tienen bugs que vale la pena conocer. Te los presento.',
     ],
     sesion: [
-      'Repaso hecho. Los bugs viejos ya no te reconocen.',
-      'Cada repaso es un bug que no vuelve. Hasta mañana.',
-      'Repaso hecho y bugs depurados. Así da gusto.',
+      'Hoy les diste guerra a los bugs. Hasta mañana.',
+      'Mis primos ya te tienen respeto. Que siga así.',
+      'Se acabó por hoy. Los bugs se fueron a contar lo que les pasó.',
     ],
     repasoVacio: [
       'Cola vacía y ni un bug a la vista. Siesta de bicho.',
