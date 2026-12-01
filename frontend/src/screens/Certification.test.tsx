@@ -1,0 +1,235 @@
+// @vitest-environment jsdom
+// La certificación desde el lado del jugador: los requisitos con su estado, el examen (sin ayudas, cada pregunta una
+// vez, la nota al final), el reclamo con el nombre y el compromiso de honestidad, el certificado (sin cuenta y con
+// cuenta, con su código) y la página pública para comprobarlo, con el servidor simulado.
+
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { BUNDLED_TRACKS } from '../content';
+import { EXAM_PASS, EXAM_SIZE } from '../core/exams';
+import { dayOf, type Progress } from '../core/game';
+import type { ChoiceExercise } from '../core/types';
+import { axeViolations, network, renderApp, renderWithGame, savedProgress, seedProgress } from '../test/utils';
+import { Player, type PlaySpec } from './Player';
+
+const ISO = '2026-12-01T10:00:00.000Z';
+const C = BUNDLED_TRACKS.find((t) => t.id === 'c')!;
+const allLevels = (): Progress['levels'] =>
+  Object.fromEntries(C.worlds.flatMap((w) => w.levels).map((l) => [`c/${l.id}`, { stars: 3, completions: 1, firstAt: ISO, lastAt: ISO }]));
+const passedExam = { c: { best: 19, total: 20, lastDay: '2026-11-30', passedAt: ISO } };
+
+const step = (name: string) => screen.getByRole('listitem', { name: new RegExp(`^${name}`) });
+
+describe('los requisitos de una certificación', () => {
+  it('sin nada hecho, cada requisito dice qué falta y el examen todavía no se abre', async () => {
+    seedProgress();
+    renderApp('#certificacion-c');
+    expect(screen.getByRole('heading', { level: 1, name: 'Certificación de C' })).toBeInTheDocument();
+    expect(within(step('Todos los niveles')).getByText(/0 de 9 niveles terminados/)).toBeInTheDocument();
+    expect(within(step('Todos los niveles')).getByRole('heading')).toHaveTextContent('Todos los niveles: pendiente');
+    expect(within(step('Todos los niveles')).getByRole('link', { name: 'Ir al mapa de C' })).toHaveAttribute('href', '#pista-c');
+    expect(within(step('El examen')).getByText('Se abre cuando termines lo de arriba.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Rendir el examen' })).not.toBeInTheDocument();
+    // C no tiene talleres: no pide proyectos.
+    expect(screen.queryByText(/Los proyectos/)).not.toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('JavaScript pide además sus talleres y labs, con un enlace a cada uno que falta', () => {
+    seedProgress();
+    renderApp('#certificacion-javascript');
+    const projects = step('Los proyectos: talleres y labs');
+    expect(within(projects).getByText('0 de 4 proyectos terminados.')).toBeInTheDocument();
+    expect(within(projects).getByRole('link', { name: 'Taller: Bitácora de a bordo' })).toHaveAttribute('href', '#taller-bitacora-de-a-bordo');
+    expect(within(projects).getByRole('link', { name: 'Lab: Raciones del viaje' })).toBeInTheDocument();
+  });
+
+  it('con todos los niveles, el examen se abre; reprobado hoy, vuelve mañana', () => {
+    seedProgress({ levels: allLevels() });
+    const first = renderApp('#certificacion-c');
+    expect(within(step('Todos los niveles')).getByRole('heading')).toHaveTextContent('Todos los niveles: listo');
+    expect(screen.getByRole('link', { name: 'Rendir el examen' })).toHaveAttribute('href', '#examen-c');
+    first.unmount();
+
+    seedProgress({ levels: allLevels(), exams: { c: { best: 12, total: 20, lastDay: dayOf(new Date()) } } });
+    renderApp('#certificacion-c');
+    expect(within(step('El examen')).getByText(/Lo rendiste hoy \(mejor nota: 12 de 20\)\. Puedes volver a rendirlo mañana/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Rendir el examen' })).not.toBeInTheDocument();
+  });
+
+  it('el mapa de la pista dice qué falta y lleva a la certificación', () => {
+    seedProgress({ levels: allLevels() });
+    renderApp('#pista-c');
+    expect(screen.getByRole('link', { name: /Certificación de C · Todo listo: rinde el examen/ })).toHaveAttribute('href', '#certificacion-c');
+  });
+});
+
+describe('el examen', () => {
+  const pregunta = (n: number): ChoiceExercise => ({
+    kind: 'choice',
+    prompt: `¿Cuánto es ${n} + ${n}?`,
+    options: [String(n * 2), String(n * 2 + 1)],
+    answer: 0,
+    explain: 'Sumar.',
+    hint: 'Cuenta con los dedos.',
+  });
+  const spec = (pass: number): PlaySpec => ({
+    mode: 'exam',
+    title: 'Examen de C',
+    color: '#336699',
+    items: [1, 2].map((n) => ({ exercise: pregunta(n), key: `c/printf-y-tipos/0000000${n}`, trackId: 'c', levelId: 'printf-y-tipos', syntax: 'c' as const })),
+    hearts: null,
+    backHref: '#certificacion-c',
+    backLabel: 'Volver a la certificación',
+    exam: { trackId: 'c', trackName: 'C', pass },
+  });
+
+  it('sin ayudas, la equivocada no vuelve y al final dice la nota; sin la nota, no aprueba', async () => {
+    seedProgress({ levels: allLevels() });
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec(2)} />);
+    expect(screen.getByText(/2 de 2 para aprobar/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /¿Necesitas ayuda\?/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '3' }));
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    // La segunda pregunta, no la primera de nuevo.
+    expect(screen.getByRole('heading', { name: '¿Cuánto es 2 + 2?' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '4' }));
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Esta vez no alcanzó' })).toBeInTheDocument();
+    expect(screen.getByText(/de 2 bien \(para aprobar, 2\)/)).toHaveTextContent('1 de 2 bien (para aprobar, 2)');
+    expect(savedProgress().exams?.c).toEqual({ best: 1, total: 2, lastDay: dayOf(new Date()) });
+    // Lo que salió mal entra al repaso.
+    expect(Object.keys(savedProgress().review ?? {})).toEqual(['c/printf-y-tipos/00000001']);
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('con la nota, aprueba y lleva a reclamar el certificado', async () => {
+    seedProgress({ levels: allLevels() });
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec(1)} />);
+    for (const answer of ['2', '4']) {
+      await user.click(screen.getByRole('button', { name: answer }));
+      await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+      await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    }
+    expect(screen.getByRole('heading', { level: 1, name: '¡Aprobaste el examen!' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Reclamar el certificado' })).toHaveAttribute('href', '#certificacion-c');
+    expect(savedProgress().exams?.c?.passedAt).toBeTruthy();
+  });
+
+  it('en la app, el examen de la pista tiene 20 preguntas; cerrado, lo dice', async () => {
+    seedProgress({ levels: allLevels() });
+    const open = renderApp('#examen-c');
+    expect(await screen.findByRole('progressbar', { name: 'Avance' }, { timeout: 3000 })).toHaveAttribute('aria-valuetext', `0 de ${EXAM_SIZE} preguntas`);
+    expect(screen.getByText(new RegExp(`${EXAM_PASS} de ${EXAM_SIZE} para aprobar`))).toBeInTheDocument();
+    open.unmount();
+
+    seedProgress();
+    renderApp('#examen-c');
+    expect(await screen.findByRole('heading', { level: 1, name: 'El examen no está abierto' })).toBeInTheDocument();
+  });
+});
+
+describe('reclamar el certificado', () => {
+  it('pide un nombre y el compromiso de honestidad; reclamado, queda en el progreso con el logro', async () => {
+    seedProgress({ levels: allLevels(), exams: passedExam });
+    const user = userEvent.setup();
+    renderApp('#certificacion-c');
+    const claim = screen.getByRole('button', { name: 'Reclamar el certificado' });
+    await user.click(claim);
+    expect(screen.getByRole('alert')).toHaveTextContent('Escribe el nombre que va en el certificado');
+    await user.type(screen.getByLabelText('El nombre que va en el certificado'), '  Ada   Lovelace ');
+    await user.click(claim);
+    expect(screen.getByRole('alert')).toHaveTextContent('marca el compromiso de honestidad');
+    await user.click(screen.getByRole('checkbox', { name: /Compromiso de honestidad/ }));
+    expect(await axeViolations()).toEqual([]);
+    await user.click(claim);
+
+    expect(savedProgress().certificates?.c).toMatchObject({ name: 'Ada Lovelace' });
+    expect(within(step('El certificado')).getByText(/a nombre de/)).toHaveTextContent('a nombre de Ada Lovelace');
+    expect(screen.getByRole('link', { name: 'Ver el certificado' })).toHaveAttribute('href', '#certificado-c');
+    expect(screen.getByText('Certificado')).toBeInTheDocument();
+  });
+});
+
+describe('el certificado', () => {
+  const claimed = () => seedProgress({ levels: allLevels(), exams: passedExam, certificates: { c: { at: ISO, name: 'Ada Lovelace' } } });
+
+  it('sin cuenta: el nombre, la pista, la nota y la fecha, para imprimir; y cómo conseguir el enlace', async () => {
+    claimed();
+    renderApp('#certificado-c');
+    const cert = screen.getByRole('article', { name: 'Certificación de C' });
+    expect(within(cert).getByText('Ada Lovelace')).toBeInTheDocument();
+    expect(within(cert).getByText(/terminó los 9 niveles de la pista C, y aprobó su examen con 19 de 20\./)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Imprimir o guardar como PDF' })).toBeInTheDocument();
+    expect(await screen.findByText(/entra a tu cuenta desde el/)).toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('con cuenta, el servidor le da un código y un enlace para comprobarlo', async () => {
+    const stored = claimed();
+    network.routes = {
+      'GET auth/me/': () => ({ status: 200, json: { user: { username: 'ada' } } }),
+      'GET csrf/': () => ({ status: 204 }),
+      'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: BUNDLED_TRACKS } }),
+      'GET progress/': () => ({ status: 200, json: { progress: stored, updated_at: ISO } }),
+      'PUT progress/': (body) => ({ status: 200, json: { progress: (body as { progress: unknown }).progress, updated_at: ISO } }),
+      'POST certificates/': () => ({
+        status: 201,
+        json: { certificate: { code: 'ABCDEFGHJK', name: 'Ada Lovelace', track: 'c', trackName: 'C', issuedAt: ISO } },
+      }),
+    };
+    renderApp('#certificado-c');
+    const code = await screen.findByText('ABCDEFGHJK', {}, { timeout: 3000 });
+    expect(code.closest('p')).toHaveTextContent('#verificar-ABCDEFGHJK');
+    expect(screen.getByRole('button', { name: 'Copiar el enlace' })).toBeInTheDocument();
+    expect(network.calls.find((c) => c.path === 'certificates/')?.body).toEqual({ track: 'c' });
+    expect(network.unhandled).toEqual([]);
+  });
+
+  it('sin reclamarlo, lleva a la certificación', () => {
+    seedProgress();
+    renderApp('#certificado-c');
+    expect(screen.getByRole('heading', { level: 1, name: 'Todavía no tienes este certificado' })).toBeInTheDocument();
+  });
+});
+
+describe('comprobar un certificado', () => {
+  it('con un código válido, de quién, de qué pista y desde cuándo', async () => {
+    network.routes = {
+      'GET auth/me/': () => ({ status: 200, json: { user: null } }),
+      'GET csrf/': () => ({ status: 204 }),
+      'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: BUNDLED_TRACKS } }),
+      'GET certificates/ABCDEFGHJK/': () => ({
+        status: 200,
+        json: { certificate: { code: 'ABCDEFGHJK', name: 'Ada Lovelace', track: 'c', trackName: 'C', issuedAt: ISO } },
+      }),
+    };
+    seedProgress();
+    renderApp('#verificar-ABCDEFGHJK');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Certificado válido' })).toBeInTheDocument();
+    expect(screen.getByText(/ganó la certificación de/)).toHaveTextContent('Ada Lovelace ganó la certificación de C en Políglota el 1 de diciembre de 2026.');
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('un código que no existe, o sin servidor, lo dice', async () => {
+    network.routes = {
+      'GET auth/me/': () => ({ status: 200, json: { user: null } }),
+      'GET csrf/': () => ({ status: 204 }),
+      'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: BUNDLED_TRACKS } }),
+      'GET certificates/ZZZZZZZZZZ/': () => ({ status: 404, json: { error: 'No hay un certificado con ese código.' } }),
+    };
+    seedProgress();
+    const first = renderApp('#verificar-ZZZZZZZZZZ');
+    expect(await screen.findByRole('heading', { level: 1, name: 'No encontré ese certificado' })).toBeInTheDocument();
+    first.unmount();
+
+    network.routes = null;
+    renderApp('#verificar-ZZZZZZZZZZ');
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'No se puede comprobar ahora' })).toBeInTheDocument());
+  });
+});

@@ -1,12 +1,13 @@
 // El reproductor: una sesión de ejercicios con su corrección. Sirve para un nivel (con lección, vidas y
 // estrellas), para el modo legendario de un nivel (sin lección ni ayudas y sin errores), para el repaso, el repaso
 // por adelantado, la práctica libre y el reto del día (sin vidas) y para la prueba de saltar mundos (el jefe con dos
-// vidas). Lo que cambia entre modos está en `PlaySpec`; las reglas, en src/core.
+// vidas) y para el examen de una certificación (sin ayudas ni segundas vueltas: cada pregunta se responde una vez).
+// Lo que cambia entre modos está en `PlaySpec`; las reglas, en src/core.
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { dailyShareText, gradeDaily, type DailyChallenge, type DailyOutcome } from '../core/daily';
 import { MASCOTS, THEMES } from '../core/cosmetics';
-import { applyDaily, applyLegendary, applyOutcome, applyPlacement, applySession, DAILY_XP, PLACEMENT_MAX_MISTAKES, playerLevel, type AppliedResult } from '../core/game';
+import { applyDaily, applyExam, applyLegendary, applyOutcome, applyPlacement, applySession, DAILY_XP, PLACEMENT_MAX_MISTAKES, playerLevel, type AppliedResult } from '../core/game';
 import type { MedalGrade } from '../core/medals';
 import { BOOST_SESSIONS, boostsLeft, monthName, questText, sessionSeconds } from '../core/quests';
 import { recordKeyStats, saveDailyShare } from '../core/storage';
@@ -48,8 +49,8 @@ export interface SessionItem {
 
 export interface PlaySpec {
   /** `ahead`: repasar por adelantado (se cierra como una práctica); `daily`: el reto del día; `legendary`: el modo
-   * legendario de un nivel. */
-  mode: 'level' | 'legendary' | 'review' | 'practice' | 'placement' | 'ahead' | 'daily';
+   * legendario de un nivel; `exam`: el examen de la certificación de una pista. */
+  mode: 'level' | 'legendary' | 'review' | 'practice' | 'placement' | 'ahead' | 'daily' | 'exam';
   title: string;
   color: string;
   items: SessionItem[];
@@ -68,6 +69,8 @@ export interface PlaySpec {
   onAgain?: () => void;
   /** El reto del día que se juega: con él se califica cada parte al terminar. */
   daily?: DailyChallenge;
+  /** El examen de una certificación: de qué pista y cuántas preguntas tienen que salir bien. */
+  exam?: { trackId: string; trackName: string; pass: number };
 }
 
 type Phase = 'lesson' | 'play' | 'done' | 'failed';
@@ -105,6 +108,7 @@ const LEAVE: Record<PlaySpec['mode'], { label: string; what: string }> = {
   placement: { label: 'Salir de la prueba', what: 'partida' },
   ahead: { label: 'Salir del repaso', what: 'sesión' },
   daily: { label: 'Salir del reto', what: 'partida' },
+  exam: { label: 'Salir del examen', what: 'vuelta (no cuenta como intento)' },
 };
 
 export function Player({ spec }: { spec: PlaySpec }) {
@@ -115,6 +119,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const total = items.length;
 
   const legendary = spec.mode === 'legendary';
+  // En el examen no hay ayudas y cada pregunta se responde una vez: la equivocada no vuelve al final.
+  const exam = spec.mode === 'exam';
   const [phase, setPhase] = useState<Phase>(spec.lesson || spec.intro ? 'lesson' : 'play');
   const [queue, setQueue] = useState<number[]>(() => items.map((_, i) => i));
   const [turn, setTurn] = useState<Turn>(() => newTurn(items, 0, 0));
@@ -312,6 +318,10 @@ export function Player({ spec }: { spec: PlaySpec }) {
       // El detalle no va al progreso: queda en este dispositivo para volver a copiarlo hoy.
       if (first) saveDailyShare(c.day, dailyShareText(c, outcome));
       setDailyOutcome(outcome);
+    } else if (spec.mode === 'exam' && spec.exam) {
+      // Sale bien lo que salió limpio a la primera: Vim dentro del par y sin ver la solución, la mecanografía en la meta.
+      const results = items.map((it, i) => ({ key: it.key, correct: firstTry.includes(i) }));
+      r = applyExam(progress, spec.exam.trackId, results, tracks, now, { combo: maxCombo, seconds, bugs });
     } else if (spec.mode === 'placement' && spec.placement) {
       // Los que costaron (un error, pedir ayuda, ver la solución) van al repaso para mañana, como en un nivel.
       r = applyPlacement(progress, spec.placement.track, spec.placement.worldIndex, mistakes, items.map((it) => it.key), tracks, now, [...costly.current].map(keyOf), seconds);
@@ -336,7 +346,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
       return;
     }
     const rest = queue.slice(1);
-    if (!turn.correct) rest.push(turn.index);
+    if (!turn.correct && !exam) rest.push(turn.index);
     if (rest.length === 0) {
       finish();
       return;
@@ -344,7 +354,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
     attempts.current += 1;
     setQueue(rest);
     setTurn(newTurn(items, rest[0], attempts.current));
-  }, [turn, outOfHearts, queue, items, finish, spec.mode]);
+  }, [turn, outOfHearts, queue, items, finish, spec.mode, exam]);
 
   // Cada fase empieza arriba: si no, una lección larga abre con el título fuera de la pantalla.
   const startButton = useRef<HTMLButtonElement>(null);
@@ -552,6 +562,10 @@ export function Player({ spec }: { spec: PlaySpec }) {
     if (spec.mode === 'daily' && spec.daily && dailyOutcome) {
       return <DailyResults spec={spec} daily={spec.daily} result={result} outcome={dailyOutcome} />;
     }
+    if (spec.mode === 'exam' && spec.exam) {
+      const right = [...firstTryOk.current].filter((i) => !costly.current.has(i)).length;
+      return <ExamResults spec={spec} exam={spec.exam} result={result} right={right} total={total} seconds={elapsed} />;
+    }
     const firstTryRight = [...firstTryOk.current].filter((i) => !costly.current.has(i)).length;
     return <SessionResults spec={spec} result={result} firstTryRight={firstTryRight} total={total} passed={result.passed} seconds={elapsed} onAgain={spec.onAgain} />;
   }
@@ -563,7 +577,13 @@ export function Player({ spec }: { spec: PlaySpec }) {
       <h1 className="sr-only">{spec.title}</h1>
       <header className="play-bar">
         <button ref={leaveButton} className="icon-btn" type="button" onClick={leave} aria-label={leaveLabel}>✕</button>
-        <ProgressBar value={solved} max={total} color={spec.color} label="Avance" valueText={`${solved} de ${total} ejercicios`} />
+        <ProgressBar
+          value={exam ? total - queue.length + (turn.revealed ? 1 : 0) : solved}
+          max={total}
+          color={spec.color}
+          label="Avance"
+          valueText={exam ? `${total - queue.length + (turn.revealed ? 1 : 0)} de ${total} preguntas` : `${solved} de ${total} ejercicios`}
+        />
         {combo >= 2 && <span className="combo" key={combo}>×{combo}</span>}
         {boostsLeft(progress) > 0 && <span className="pill boost" title="Por cumplir las tres misiones de un día">XP doble</span>}
         {spec.lesson && (
@@ -579,6 +599,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
           {item.trackId && <span className="muted"> · {tracks.find((t) => t.id === item.trackId)?.name}</span>}
           {/* La prueba no tiene lección: la regla para pasarla se dice antes de empezar, no al final. */}
           {spec.mode === 'placement' && <span className="muted"> · {plural(PLACEMENT_MAX_MISTAKES, 'error', 'errores')} como máximo</span>}
+          {spec.exam && <span className="muted"> · {spec.exam.pass} de {total} para aprobar</span>}
         </p>
       )}
       {askLeave && (
@@ -616,7 +637,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
           onGiveUp={legendary ? undefined : onGiveUp}
           giveUpCost={withHearts ? '−1 vida' : undefined}
         />
-        {ex.hint && !turn.revealed && !legendary && (
+        {ex.hint && !turn.revealed && !legendary && !exam && (
           turn.hint ? (
             <p className="hint"><strong>Ayuda:</strong> <Inline text={ex.hint} /></p>
           ) : (
@@ -1039,6 +1060,51 @@ function SessionResults({ spec, result, firstTryRight, total, passed, seconds, o
         <div className="result-actions">
           {onAgain && <button className="btn primary big" type="button" onClick={onAgain}>Otra ronda</button>}
           <a className={`btn ${onAgain ? 'ghost' : 'primary big'}`} href={spec.backHref}>{spec.backLabel}</a>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+/** El cierre del examen de una certificación: la nota, si aprobó y qué sigue (reclamar o volver otro día). */
+function ExamResults({ spec, exam, result, right, total, seconds }: {
+  spec: PlaySpec;
+  exam: NonNullable<PlaySpec['exam']>;
+  result: AppliedResult;
+  right: number;
+  total: number;
+  seconds: number;
+}) {
+  const passed = right >= exam.pass;
+  const line = useMascotLine(passed ? 'celebra' : 'pruebaFallida', `examen|${exam.trackId}|${result.progress.xp}`);
+  const wrong = total - right;
+  return (
+    <main className="page narrow center-page">
+      <div className="card result-card">
+        {!wonMedal(result) && <MascotSays mood={passed ? 'celebrando' : 'pensando'} line={line} />}
+        <p className="eyebrow">{spec.title}</p>
+        <h1>{passed ? '¡Aprobaste el examen!' : 'Esta vez no alcanzó'}</h1>
+        <p className="muted">
+          {passed
+            ? `Ya puedes reclamar tu certificado de ${exam.trackName}.`
+            : `Te faltaron ${plural(exam.pass - right, 'pregunta')} para aprobar. Lo que costó vuelve mañana al repaso, y mañana puedes volver a rendirlo.`}
+        </p>
+        <div className="result-stats">
+          <span>
+            <strong>{right}</strong> de {total} bien (para aprobar, {exam.pass})
+          </span>
+          <span><strong>{formatDuration(seconds)}</strong> de tiempo</span>
+        </div>
+        {passed && wrong > 0 && <p className="muted small">{plural(wrong, 'pregunta')} que no salió {wrong === 1 ? 'vuelve' : 'vuelven'} mañana al repaso.</p>}
+        <XpGain result={result} />
+        <DayChips result={result} />
+        <NewMedals result={result} />
+        <NewAchievements result={result} />
+        <div className="result-actions">
+          <a className="btn primary big" href={spec.backHref}>
+            {passed ? 'Reclamar el certificado' : spec.backLabel}
+          </a>
+          {!passed && <a className="btn ghost" href={hrefFor({ name: 'practice', trackId: exam.trackId })}>Practicar {exam.trackName}</a>}
         </div>
       </div>
     </main>

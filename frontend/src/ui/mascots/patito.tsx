@@ -218,5 +218,10 @@ export const PATITO: MascotDef = {
       'Si uno se traba, cuéntamelo. A veces sale solo.',
       'Cuac. (Significa: tómate tu tiempo.)',
     ],
+    talleres: [
+      'Explícame el paso antes de escribirlo. Te escucho.',
+      'Si una prueba no pasa, léemela en voz alta. Cuac.',
+      'Un paso a la vez. Los patitos también caminamos así.',
+    ],
   },
 };

@@ -61,6 +61,11 @@ interface GameState {
   themeShown: ThemeId | null;
   user: User | null;
   sync: SyncState;
+  /**
+   * El último progreso que el servidor dijo tener guardado (al traerlo o al subirlo), o null sin cuenta. Sirve para
+   * pedirle algo que depende de lo guardado, como el código de un certificado, recién cuando ya lo tiene.
+   */
+  serverProgress: Progress | null;
   register: (username: string, password: string) => Promise<string[] | null>;
   login: (username: string, password: string) => Promise<string[] | null>;
   logout: () => Promise<void>;
@@ -86,6 +91,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [checking, setChecking] = useState(true);
   const [user, setUser] = useState<User | null>(null);
   const [sync, setSync] = useState<SyncState>('offline');
+  const [serverProgress, setServerProgress] = useState<Progress | null>(null);
   // Lo último que se subió, para no repetir subidas iguales; y si ya se fusionó con el servidor. `merged` es
   // estado, no una ref: al fusionar tiene que volver a correr la subida aunque el progreso no cambie (una cuenta
   // nueva, sin nada guardado, igual tiene que recibir lo que ya había en el navegador).
@@ -137,6 +143,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         return;
       }
       setMerged(true);
+      setServerProgress(res.data.progress);
       setProgress((local) => (res.data.progress ? mergeProgress(local, res.data.progress) : local));
       lastSynced.current = '';
       setSync('idle');
@@ -185,6 +192,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       if (res.ok) {
         lastSynced.current = json;
         setSync('saved');
+        setServerProgress(res.data.progress ?? progress);
         // De las compras y del look, el servidor guarda lo que vale (cobra lo de hoy, quita lo que no alcanza, pone lo
         // de entrada en vez de lo que no se tiene) en vez de rechazar todo: aquí se adopta, y si cambió, se sube de
         // nuevo ya de acuerdo con el servidor.
@@ -211,6 +219,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     await api.logout();
     setUser(null);
     setMerged(false);
+    setServerProgress(null);
     lastSynced.current = '';
     setSync(online ? 'idle' : 'offline');
   }, [online]);
@@ -225,11 +234,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
       themeShown,
       user,
       sync,
+      serverProgress,
       register: (u: string, p: string) => enter('register', u, p),
       login: (u: string, p: string) => enter('login', u, p),
       logout,
     }),
-    [progress, tracks, online, checking, themeShown, user, sync, enter, logout],
+    [progress, tracks, online, checking, themeShown, user, sync, serverProgress, enter, logout],
   );
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }
@@ -303,13 +313,20 @@ export type Route =
   | { name: 'legendary'; trackId: string; levelId: string }
   | { name: 'guide'; trackId: string; worldIndex: number }
   | { name: 'puzzles' }
-  | { name: 'puzzle'; kind: string; puzzleId: string };
+  | { name: 'puzzle'; kind: string; puzzleId: string }
+  | { name: 'workshops' }
+  | { name: 'workshop'; workshopId: string }
+  | { name: 'certification'; trackId: string }
+  | { name: 'exam'; trackId: string }
+  | { name: 'certificate'; trackId: string }
+  | { name: 'verify'; code: string };
 
 // Las rutas son nombres simples (letras, dígitos y guiones), que también viajan en el enlace de un artefacto:
 // `#pista-rust`, `#nivel-rust--hola-mundo`, `#perfil`, `#ranking`, `#practica`, `#repaso`, `#practica-rust`,
 // `#prueba-rust--2`, `#reto`, `#repaso-adelantado`, `#leyenda-rust--hola-mundo`, `#guia-rust--2`, `#puzzles`,
-// `#puzzle-laberinto--primeros-pasos`, `#perfil-estilo`, `#perfil-tienda`. Los ids no llevan `--` (lo revisan el
-// validador y las pruebas de los puzzles).
+// `#puzzle-laberinto--primeros-pasos`, `#perfil-estilo`, `#perfil-tienda`, `#talleres`, `#taller-bitacora-de-a-bordo`,
+// `#certificacion-rust`, `#examen-rust`, `#certificado-rust`, `#verificar-<código>`. Los ids no llevan `--` (lo revisan
+// el validador y las pruebas de los puzzles y de los talleres).
 export function parseRoute(hash: string): Route {
   const h = decodeURIComponent(hash.replace(/^#\/?/, ''));
   if (h === 'perfil') return { name: 'profile' };
@@ -339,6 +356,12 @@ export function parseRoute(hash: string): Route {
     const sep = rest.indexOf('--');
     if (sep > 0 && sep + 2 < rest.length) return { name: 'puzzle', kind: rest.slice(0, sep), puzzleId: rest.slice(sep + 2) };
   }
+  if (h === 'talleres') return { name: 'workshops' };
+  if (h.startsWith('taller-') && h.length > 7) return { name: 'workshop', workshopId: h.slice(7) };
+  if (h.startsWith('certificacion-') && h.length > 14) return { name: 'certification', trackId: h.slice(14) };
+  if (h.startsWith('examen-') && h.length > 7) return { name: 'exam', trackId: h.slice(7) };
+  if (h.startsWith('certificado-') && h.length > 12) return { name: 'certificate', trackId: h.slice(12) };
+  if (h.startsWith('verificar-') && h.length > 10) return { name: 'verify', code: h.slice(10) };
   if (h === 'ranking') return { name: 'ranking' };
   if (h.startsWith('pista-') && h.length > 6) return { name: 'track', trackId: h.slice(6) };
   if (h.startsWith('nivel-')) {
@@ -379,6 +402,18 @@ export function hrefFor(r: Route): string {
       return '#puzzles';
     case 'puzzle':
       return `#puzzle-${r.kind}--${r.puzzleId}`;
+    case 'workshops':
+      return '#talleres';
+    case 'workshop':
+      return `#taller-${r.workshopId}`;
+    case 'certification':
+      return `#certificacion-${r.trackId}`;
+    case 'exam':
+      return `#examen-${r.trackId}`;
+    case 'certificate':
+      return `#certificado-${r.trackId}`;
+    case 'verify':
+      return `#verificar-${r.code}`;
     default:
       return '#';
   }

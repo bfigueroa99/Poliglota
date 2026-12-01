@@ -200,5 +200,11 @@ export const TERMI: MascotDef = {
       'Entrada: un puzzle. Salida esperada: tu solución. Tiempo límite: ninguno.',
       'Si uno se cuelga, prueba otro y vuelve después. A mí me funciona.',
     ],
+    talleres: [
+      'Compilar de a poco nunca falló: un paso, Ctrl+Enter y el siguiente.',
+      'Las pruebas son mi parte favorita: dicen exactamente qué falta.',
+      'Si sale un error, léelo entero: trae la línea.',
+      'El lab es producción: sin guía, solo las historias y sus pruebas.',
+    ],
   },
 };

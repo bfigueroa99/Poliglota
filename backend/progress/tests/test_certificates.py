@@ -1,0 +1,237 @@
+"""Los talleres, los exámenes y los certificados en el servidor: la validación estricta de sus campos del progreso, las
+constantes que comparten con el navegador (certificacion.json) y la emisión y comprobación de un certificado, que solo
+sale si el progreso guardado lo respalda."""
+
+import json
+from pathlib import Path
+
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.test import TestCase
+
+from content.tests.helpers import make_level
+from progress.certification import CODE_ALPHABET, CODE_LENGTH, EXAM_PASS, EXAM_SIZE, NAME_MAX, NAME_MIN, WORKSHOPS
+from progress.models import Certificate, Progress
+from progress.validation import validate_progress
+
+from .helpers import ApiClient, sample_progress
+
+User = get_user_model()
+FIXTURE = Path(__file__).parent / "fixtures" / "certificacion.json"
+NOW = "2026-12-01T10:00:00.000Z"
+LATER = "2026-12-01T11:30:00.000Z"
+ISSUE = "/api/certificates/"
+
+
+def played() -> dict:
+    return {"stars": 3, "completions": 1, "firstAt": NOW, "lastAt": NOW}
+
+
+def passed_exam(**extra) -> dict:
+    return {"best": 19, "total": 20, "lastDay": "2026-12-01", "passedAt": NOW, **extra}
+
+
+class SharedConstantsTests(TestCase):
+    """Lo que está escrito dos veces (aquí y en el navegador) tiene que ser lo mismo: el fixture lo ata."""
+
+    def test_the_fixture_matches_the_server(self):
+        data = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        self.assertEqual(data["exam"], {"size": EXAM_SIZE, "pass": EXAM_PASS})
+        self.assertEqual(data["name"], {"min": NAME_MIN, "max": NAME_MAX})
+        self.assertEqual({w["id"]: (w["track"], w["steps"]) for w in data["workshops"]}, WORKSHOPS)
+
+
+class ValidationTests(TestCase):
+    def test_workshops_exams_and_certificates_are_accepted(self):
+        progress = sample_progress(
+            workshops={
+                "bitacora-de-a-bordo": {"steps": 3, "at": NOW},
+                "ficha-de-tripulante": {"steps": 1, "at": NOW, "doneAt": NOW},
+            },
+            exams={"rust": passed_exam(), "go": {"best": 12, "total": 20, "lastDay": "2026-12-01"}},
+            certificates={"rust": {"at": LATER, "name": "Ada Lovelace"}},
+        )
+        self.assertEqual(validate_progress(progress), [])
+
+    def test_bad_workshops(self):
+        cases = [
+            ({"Bitacora": {"steps": 1, "at": NOW}}, "kebab-case"),
+            ({"bitacora": {"steps": 0, "at": NOW}}, "workshops.bitacora.steps"),
+            ({"bitacora": {"steps": 101, "at": NOW}}, "workshops.bitacora.steps"),
+            ({"bitacora": {"steps": 1, "at": "ayer"}}, "workshops.bitacora.at"),
+            ({"bitacora": {"steps": 1, "at": NOW, "extra": 1}}, "Campo desconocido"),
+            ([], "«workshops» tiene que ser un objeto"),
+        ]
+        for workshops, expected in cases:
+            with self.subTest(workshops=workshops):
+                errors = validate_progress(sample_progress(workshops=workshops))
+                self.assertTrue(any(expected in e for e in errors), errors)
+
+    def test_bad_exams(self):
+        cases = [
+            ({"rust": {"best": 21, "total": 20, "lastDay": "2026-12-01"}}, "exams.rust.best"),
+            ({"rust": {"best": 1, "total": 0, "lastDay": "2026-12-01"}}, "exams.rust.total"),
+            ({"rust": {"best": 1, "total": 20, "lastDay": "2026-02-30"}}, "exams.rust.lastDay"),
+            ({"rust": {"best": 1, "total": 20}}, "Falta el campo «exams.rust.lastDay»"),
+            ({"rust": passed_exam(passedAt="hoy")}, "exams.rust.passedAt"),
+        ]
+        for exams, expected in cases:
+            with self.subTest(exams=exams):
+                errors = validate_progress(sample_progress(exams=exams))
+                self.assertTrue(any(expected in e for e in errors), errors)
+
+    def test_a_certificate_needs_its_exam_passed(self):
+        failed = {"rust": {"best": 10, "total": 20, "lastDay": "2026-12-01"}}
+        for exams in (None, failed):
+            with self.subTest(exams=exams):
+                changes = {"certificates": {"rust": {"at": NOW, "name": "Ada"}}}
+                if exams is not None:
+                    changes["exams"] = exams
+                errors = validate_progress(sample_progress(**changes))
+                self.assertTrue(any("pide el examen" in e for e in errors), errors)
+
+    def test_certificate_names(self):
+        for name in ("A", "x" * 61, " Ada", "Ada  Lovelace", "Ada\u0000", "Ada\nLovelace", 7, None):
+            with self.subTest(name=name):
+                progress = sample_progress(exams={"rust": passed_exam()}, certificates={"rust": {"at": NOW, "name": name}})
+                errors = validate_progress(progress)
+                self.assertTrue(any("certificates.rust.name" in e for e in errors), errors)
+        for name in ("Al", "x" * 60, "María José Peña-Ñúñez"):
+            with self.subTest(name=name):
+                progress = sample_progress(exams={"rust": passed_exam()}, certificates={"rust": {"at": NOW, "name": name}})
+                self.assertEqual(validate_progress(progress), [])
+
+    def test_the_progress_api_saves_them(self):
+        user = User.objects.create_user("ada", password="clave-larga-de-prueba")
+        api = ApiClient(user)
+        progress = sample_progress(workshops={"turnos-de-guardia": {"steps": 1, "at": NOW, "doneAt": NOW}})
+        res = api.put("/api/progress/", {"progress": progress})
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertEqual(res.json()["progress"]["workshops"], progress["workshops"])
+
+
+class IssueTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        # Rust con dos niveles; JavaScript con uno (y sus cuatro proyectos).
+        make_level("rust", "mundo", "hola")
+        make_level("rust", "mundo", "adios")
+        make_level("javascript", "mundo", "let")
+        self.user = User.objects.create_user("ada", password="clave-larga-de-prueba")
+        self.api = ApiClient(self.user)
+
+    def save(self, **changes):
+        Progress.objects.update_or_create(user=self.user, defaults={"data": sample_progress(**changes)})
+
+    def issue(self, track="rust", api=None):
+        client = (api or self.api).client
+        return client.post(ISSUE, json.dumps({"track": track}), content_type="application/json", headers={"X-CSRFToken": client.cookies["csrftoken"].value})
+
+    def complete_rust(self, **more):
+        self.save(
+            levels={"rust/hola": played(), "rust/adios": {**played(), "skipped": True}},
+            exams={"rust": passed_exam()},
+            certificates={"rust": {"at": LATER, "name": "Ada Lovelace"}},
+            **more,
+        )
+
+    def test_anonymous_gets_401(self):
+        self.assertEqual(self.issue(api=ApiClient()).status_code, 401)
+
+    def test_needs_csrf(self):
+        res = self.api.client.post(ISSUE, json.dumps({"track": "rust"}), content_type="application/json")
+        self.assertEqual(res.status_code, 403)
+
+    def test_bad_bodies_and_unknown_tracks(self):
+        client = self.api.client
+        headers = {"X-CSRFToken": client.cookies["csrftoken"].value}
+        self.assertEqual(client.post(ISSUE, "{", content_type="application/json", headers=headers).status_code, 400)
+        self.assertEqual(client.post(ISSUE, json.dumps({"track": 3}), content_type="application/json", headers=headers).status_code, 400)
+        self.assertEqual(self.issue("klingon").status_code, 404)
+        self.assertEqual(self.api.get(ISSUE).status_code, 405)
+
+    def test_issues_when_the_saved_progress_backs_it(self):
+        self.complete_rust()
+        res = self.issue()
+        self.assertEqual(res.status_code, 201, res.content)
+        cert = res.json()["certificate"]
+        self.assertEqual((cert["name"], cert["track"], cert["trackName"]), ("Ada Lovelace", "rust", "Rust"))
+        self.assertEqual(len(cert["code"]), CODE_LENGTH)
+        self.assertTrue(all(ch in CODE_ALPHABET for ch in cert["code"]))
+        # La fecha es la del reclamo en el navegador, no la de la emisión.
+        self.assertTrue(cert["issuedAt"].startswith("2026-12-01T11:30:00"))
+        # Pedirlo otra vez devuelve el mismo, sin emitir otro.
+        again = self.issue()
+        self.assertEqual(again.status_code, 200)
+        self.assertEqual(again.json()["certificate"]["code"], cert["code"])
+        self.assertEqual(Certificate.objects.count(), 1)
+
+    def test_the_browser_cannot_skip_the_requirements(self):
+        """Un progreso que se dice certificado sin los niveles, sin el examen o sin reclamarlo no recibe certificado."""
+        cases = [
+            ({"levels": {"rust/hola": played()}, "exams": {"rust": passed_exam()}, "certificates": {"rust": {"at": NOW, "name": "Ada"}}}, "nivel"),
+            ({"levels": {"rust/hola": played(), "rust/adios": played()}, "exams": {"rust": passed_exam()}}, "reclamado"),
+            (
+                {
+                    "levels": {"rust/hola": played(), "rust/adios": played()},
+                    "exams": {"rust": {"best": 10, "total": 20, "lastDay": "2026-12-01"}},
+                    "certificates": {"rust": {"at": NOW, "name": "Ada"}},
+                },
+                "examen",
+            ),
+        ]
+        for changes, expected in cases:
+            with self.subTest(expected=expected):
+                self.save(**changes)
+                res = self.issue()
+                self.assertEqual(res.status_code, 409, res.content)
+                self.assertTrue(any(expected in e for e in res.json()["errors"]), res.json())
+        self.assertEqual(Certificate.objects.count(), 0)
+
+    def test_without_a_saved_progress_it_waits(self):
+        self.assertEqual(self.issue().status_code, 409)
+
+    def test_javascript_also_needs_its_workshops(self):
+        base = {
+            "levels": {"javascript/let": played()},
+            "exams": {"javascript": passed_exam()},
+            "certificates": {"javascript": {"at": NOW, "name": "Ada"}},
+        }
+        done = {wid: {"steps": steps, "at": NOW, "doneAt": NOW} for wid, (track, steps) in WORKSHOPS.items() if track == "javascript"}
+        half = {**done, "inventario-de-la-bodega": {"steps": 9, "at": NOW}}
+        self.save(**base, workshops=half)
+        res = self.issue("javascript")
+        self.assertEqual(res.status_code, 409)
+        self.assertTrue(any("taller" in e for e in res.json()["errors"]))
+        self.save(**base, workshops=done)
+        self.assertEqual(self.issue("javascript").status_code, 201)
+
+    def test_rate_limited(self):
+        for _ in range(30):
+            self.issue("klingon")
+        self.assertEqual(self.issue("klingon").status_code, 429)
+
+
+class VerifyTests(TestCase):
+    def setUp(self):
+        make_level("rust", "mundo", "hola")
+        self.user = User.objects.create_user("ada", password="clave-larga-de-prueba")
+        self.cert = Certificate.objects.create(user=self.user, track_id="rust", code="ABCDEFGHJK", name="Ada Lovelace", issued_at=NOW)
+
+    def test_anyone_can_verify_by_code(self):
+        res = ApiClient().get("/api/certificates/ABCDEFGHJK/")
+        self.assertEqual(res.status_code, 200)
+        cert = res.json()["certificate"]
+        self.assertEqual((cert["code"], cert["name"], cert["track"], cert["trackName"]), ("ABCDEFGHJK", "Ada Lovelace", "rust", "Rust"))
+        # Solo eso: ni el usuario ni el progreso.
+        self.assertEqual(set(cert), {"code", "name", "track", "trackName", "issuedAt"})
+
+    def test_unknown_or_malformed_codes_are_404(self):
+        for code in ("ABCDEFGHJ2", "abcdefghjk", "ABC", "ABCDEFGHJK0", "ABCDEFGHI1"):
+            with self.subTest(code=code):
+                self.assertEqual(ApiClient().get(f"/api/certificates/{code}/").status_code, 404)
+
+    def test_only_get(self):
+        client = ApiClient(self.user).client
+        res = client.post("/api/certificates/ABCDEFGHJK/", "{}", content_type="application/json", headers={"X-CSRFToken": client.cookies["csrftoken"].value})
+        self.assertEqual(res.status_code, 405)

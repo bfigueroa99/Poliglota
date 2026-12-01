@@ -1,0 +1,97 @@
+// Cómo es un taller: un programa que se arma paso a paso, como en los currículos que enseñan construyendo proyectos.
+// Cada paso trae sus instrucciones, sus pruebas y la solución de referencia, que es el código de partida del paso
+// siguiente. Un lab es lo mismo en un solo paso y sin guía: las historias de usuario y todas sus pruebas juntas.
+//
+// Las pruebas no leen el código como texto salvo que el paso sea de sintaxis («usa una plantilla»): miran lo que el
+// programa hizo (lo que imprimió, lo que valen sus variables, lo que devuelven sus funciones). Eso lo junta el
+// corredor (run.ts), en el worker de los programas, y lo devuelve como datos: `StepRun`.
+
+import type { OutLine } from '../puzzles/codigo/run';
+
+/** Los lenguajes de los talleres: los dos que corren en el navegador sin quitar tipos. */
+export type WorkshopLang = 'javascript' | 'python';
+
+/** Lo que puede valer una variable para las pruebas: lo que viaja por JSON entre JavaScript y Python. */
+export type WValue = number | string | boolean | null | WValue[] | { [key: string]: WValue };
+
+/** Lo que el corredor vio de un nombre: no existe, un valor, una función (con cuántos parámetros) u otra cosa. */
+export type Seen =
+  | { kind: 'missing' }
+  | { kind: 'value'; value: WValue }
+  | { kind: 'function'; params: number }
+  /** `undefined`, un `NaN`, un objeto de una clase, un `set`…: lo que no es un valor de JSON. `type` dice qué es. */
+  | { kind: 'other'; type: string };
+
+/** Una llamada de prueba a una función del programa: qué devolvió y qué imprimió, o el error que lanzó. */
+export type CallResult = { ok: true; value: Seen; printed: string[] } | { ok: false; error: string };
+
+/** Lo que el paso le pide mirar al corredor después de correr el programa. */
+export interface Inspect {
+  /** Los nombres de arriba del programa cuyo valor leen las pruebas. */
+  vars?: string[];
+  /** Las funciones que se llaman con estos argumentos (una copia cada vez), en este orden. */
+  calls?: { fn: string; args: WValue[] }[];
+}
+
+/** Lo que hizo el programa del jugador: lo que imprimió, el error que lo cortó, sus variables y sus llamadas. */
+export interface StepRun {
+  output: OutLine[];
+  /** El error que cortó el programa, ya explicado («Línea 3: ReferenceError: …»), o null. */
+  error: string | null;
+  vars: Record<string, Seen>;
+  calls: CallResult[];
+}
+
+export interface WorkshopTest {
+  /** Lo que se pide, como una oración que se puede cumplir o no: «Imprimes `Bitácora abierta`». Mini-markdown. */
+  text: string;
+  /** Lo que se dice si no se cumple: una pista, no la respuesta. Mini-markdown. */
+  hint: string;
+  /** Si el programa la cumple. Recibe lo que hizo y el código tal cual (para las pruebas de sintaxis). */
+  check: (run: StepRun, code: string) => boolean;
+}
+
+export interface WorkshopStep {
+  /** Qué hacer en este paso, en mini-markdown (ui/Markdown.tsx), con un ejemplo si hace falta. */
+  instructions: string;
+  tests: WorkshopTest[];
+  /**
+   * El código después de este paso, de referencia. Es el de partida del paso siguiente; las pruebas del contenido
+   * (content.test.ts) exigen que pase todas las pruebas del paso y que el de partida falle al menos una.
+   */
+  solution: string;
+  inspect?: Inspect;
+}
+
+export type WorkshopKind = 'taller' | 'lab';
+
+export interface WorkshopDef {
+  /** Único entre todos los talleres, en kebab-case. Es parte de la clave del progreso guardado: no se renombra. */
+  id: string;
+  kind: WorkshopKind;
+  lang: WorkshopLang;
+  /** La pista de su lenguaje: los talleres y labs de una pista son los proyectos de su certificación. */
+  trackId: string;
+  title: string;
+  /** Una frase: qué se arma. */
+  tagline: string;
+  /** Los temas que practica, en minúscula: «variables», «plantillas»… */
+  topics: string[];
+  /** Lo que se cuenta al abrirlo, en mini-markdown: para qué sirve en la nave lo que se arma. */
+  intro: string;
+  /** El código del primer paso. */
+  start: string;
+  steps: WorkshopStep[];
+}
+
+/** Lo que el índice, las reglas del juego y la certificación necesitan de un taller, sin sus pasos ni sus pruebas. */
+export interface WorkshopSummary {
+  id: string;
+  kind: WorkshopKind;
+  lang: WorkshopLang;
+  trackId: string;
+  title: string;
+  tagline: string;
+  topics: string[];
+  steps: number;
+}

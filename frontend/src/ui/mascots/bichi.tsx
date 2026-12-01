@@ -212,5 +212,10 @@ export const BICHI: MascotDef = {
       'Si uno se resiste, cámbialo. Los bugs odian que los ignoren.',
       'Un puzzle es un bug con buenos modales: te avisa que está ahí.',
     ],
+    talleres: [
+      'Aquí cada prueba es una trampa para bichos como yo.',
+      'Si sale un error, tranquilidad: conozco a toda la familia.',
+      'Un paso chico deja pocos escondites. Así me cuesta colarme.',
+    ],
   },
 };

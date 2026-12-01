@@ -2,7 +2,8 @@
 // Un nivel con 3 estrellas abre su modo legendario; uno superado así se ve distinto.
 
 import { useEffect, type CSSProperties } from 'react';
-import { allLevels, canGoLegendary, isCompleted, isUnlocked, levelKey, nextLevel, PLACEMENT_MAX_MISTAKES, trackStats } from '../core/game';
+import { certificationStatus } from '../core/certification';
+import { allLevels, canGoLegendary, dayOf, isCompleted, isUnlocked, levelKey, nextLevel, PLACEMENT_MAX_MISTAKES, trackStats } from '../core/game';
 import { Glyph } from '../ui/Icons';
 import { Inline } from '../ui/Markdown';
 import { plural } from '../ui/plural';
@@ -41,6 +42,7 @@ export function TrackMap({ trackId }: { trackId: string }) {
           {stats.done}/{stats.total} niveles · {stats.stars}/{stats.maxStars} ★
         </span>
       </div>
+      <CertificationLink track={track} />
 
       {track.worlds.map((world, wi) => {
         const worldDone = world.levels.every((l) => isCompleted(progress, track.id, l.id));
@@ -123,6 +125,31 @@ export function TrackMap({ trackId }: { trackId: string }) {
         );
       })}
     </main>
+  );
+}
+
+/** La certificación de la pista, en una línea: qué falta para ganarla, o el certificado si ya está. */
+function CertificationLink({ track }: { track: Parameters<typeof certificationStatus>[1] & { name: string } }) {
+  const { progress } = useGame();
+  const s = certificationStatus(progress, track, dayOf(new Date()));
+  const text = s.certificate
+    ? 'Ya es tuya: ver el certificado'
+    : s.passed
+      ? 'Aprobaste el examen: reclama el certificado'
+      : s.canTakeExam
+        ? 'Todo listo: rinde el examen'
+        : s.retryTomorrow
+          ? 'Mañana puedes volver a rendir el examen'
+          : s.workshops.total > 0
+            ? `Termina los niveles y los ${s.workshops.total} proyectos, y aprueba el examen`
+            : 'Termina todos los niveles y aprueba el examen';
+  return (
+    <a className={`cert-link ${s.certificate ? 'is-done' : ''}`} href={hrefFor({ name: s.certificate ? 'certificate' : 'certification', trackId: track.id })}>
+      <Glyph name="medal" size={20} />
+      <span>
+        <strong>Certificación de {track.name}</strong> · {text}
+      </span>
+    </a>
   );
 }
 

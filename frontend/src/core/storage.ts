@@ -2,7 +2,9 @@
 // entonces el juego sigue andando, solo que no recuerda nada al recargar.
 
 import { isPuzzleKindId } from '../puzzles/catalog';
+import { cleanName, type CertificateRecord, type ExamRecord } from './exams';
 import { emptyProgress, type Progress, type PuzzleRecord } from './game';
+import type { WorkshopRecord } from './workshops';
 import { addKeyStats, capKeyStats, type KeyStat, type KeyStats } from './typing';
 
 const KEY = 'poliglota:progreso:v1';
@@ -11,6 +13,8 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
 /** La clave de un puzzle: `tipo/id`, con el id en kebab-case. */
 const PUZZLE_KEY = /^([a-z]+)\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** El id de un taller o de una pista: kebab-case. */
+const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export function loadProgress(): Progress {
   try {
@@ -61,6 +65,17 @@ export function parseProgress(raw: string): Progress | null {
       if (puzzles) progress.puzzles = puzzles;
       else delete progress.puzzles;
     }
+    // Y con los talleres, los exámenes y los certificados.
+    for (const [field, parse] of [
+      ['workshops', parseWorkshops],
+      ['exams', parseExams],
+      ['certificates', parseCertificates],
+    ] as const) {
+      if (!(field in progress)) continue;
+      const parsed = parse(progress[field]);
+      if (parsed) (progress as unknown as Record<string, unknown>)[field] = parsed;
+      else delete progress[field];
+    }
     return progress;
   } catch {
     return null;
@@ -81,6 +96,45 @@ function parsePuzzles(data: unknown): Record<string, PuzzleRecord> | undefined {
     if ((stars === 1 || stars === 2 || stars === 3) && typeof at === 'string' && isInstant(at)) out[key] = { stars, at };
   }
   return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** Las entradas `id -> registro` de un objeto, con el id en kebab-case; las que `keep` acepta. Undefined si no queda nada. */
+function entries<T>(data: unknown, keep: (v: Record<string, unknown>) => T | null): Record<string, T> | undefined {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return undefined;
+  const out: Record<string, T> = {};
+  for (const [key, v] of Object.entries(data as Record<string, unknown>)) {
+    if (!KEBAB.test(key) || !v || typeof v !== 'object' || Array.isArray(v)) continue;
+    const kept = keep(v as Record<string, unknown>);
+    if (kept) out[key] = kept;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+const isCount = (n: unknown, min: number, max: number): n is number => typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max;
+
+function parseWorkshops(data: unknown): Record<string, WorkshopRecord> | undefined {
+  return entries(data, ({ steps, at, doneAt }) => {
+    if (!isCount(steps, 1, 100) || typeof at !== 'string' || !isInstant(at)) return null;
+    const r: WorkshopRecord = { steps, at };
+    if (typeof doneAt === 'string' && isInstant(doneAt)) r.doneAt = doneAt;
+    return r;
+  });
+}
+
+function parseExams(data: unknown): Record<string, ExamRecord> | undefined {
+  return entries(data, ({ best, total, lastDay, passedAt }) => {
+    if (!isCount(total, 1, 100) || !isCount(best, 0, total) || typeof lastDay !== 'string' || !DAY.test(lastDay)) return null;
+    const r: ExamRecord = { best, total, lastDay };
+    if (typeof passedAt === 'string' && isInstant(passedAt)) r.passedAt = passedAt;
+    return r;
+  });
+}
+
+function parseCertificates(data: unknown): Record<string, CertificateRecord> | undefined {
+  return entries(data, ({ at, name }) => {
+    if (typeof at !== 'string' || !isInstant(at) || typeof name !== 'string' || cleanName(name) !== name) return null;
+    return { at, name };
+  });
 }
 
 /**

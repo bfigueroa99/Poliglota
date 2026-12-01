@@ -1,0 +1,74 @@
+// Lo que el índice de los talleres, las reglas del juego y la certificación necesitan de cada taller (id, tipo,
+// lenguaje, pista, título y cuántos pasos tiene), sin sus pasos ni sus pruebas: así el JavaScript inicial de la app no
+// carga el contenido de los talleres, que llega con la sección. Una prueba (workshops/content.test.ts) exige que esta
+// lista sea la de ./index.ts, en el mismo orden.
+
+import type { WorkshopSummary } from './types';
+
+export const WORKSHOP_LIST: readonly WorkshopSummary[] = [
+  {
+    id: 'bitacora-de-a-bordo',
+    kind: 'taller',
+    lang: 'javascript',
+    trackId: 'javascript',
+    title: 'Bitácora de a bordo',
+    tagline: 'El programa que escribe en la consola el estado de la nave cada mañana.',
+    topics: ['console.log', 'const y let', 'plantillas', 'reasignar', 'comparaciones'],
+    steps: 8,
+  },
+  {
+    id: 'ficha-de-tripulante',
+    kind: 'lab',
+    lang: 'javascript',
+    trackId: 'javascript',
+    title: 'Ficha de tripulante',
+    tagline: 'La ficha que imprime la nave de cada persona a bordo. Sin guía: solo las historias y sus pruebas.',
+    topics: ['console.log', 'const y let', 'plantillas', 'comparaciones'],
+    steps: 1,
+  },
+  {
+    id: 'inventario-de-la-bodega',
+    kind: 'taller',
+    lang: 'javascript',
+    trackId: 'javascript',
+    title: 'Inventario de la bodega',
+    tagline: 'Listas, objetos y funciones para saber qué hay en la bodega y qué se está acabando.',
+    topics: ['arrays', 'for…of', 'funciones', 'objetos', 'filter y map'],
+    steps: 10,
+  },
+  {
+    id: 'raciones-del-viaje',
+    kind: 'lab',
+    lang: 'javascript',
+    trackId: 'javascript',
+    title: 'Raciones del viaje',
+    tagline: 'Cuatro funciones que dicen si alcanza la comida y qué hay que comprar. Sin guía.',
+    topics: ['funciones', 'Math', 'objetos', 'filter y map'],
+    steps: 1,
+  },
+  {
+    id: 'calculadora-de-combustible',
+    kind: 'taller',
+    lang: 'python',
+    trackId: 'python',
+    title: 'Calculadora de combustible',
+    tagline: 'Cuánto combustible pide cada ruta y a qué destinos se llega con el estanque lleno.',
+    topics: ['print', 'variables', 'f-strings', 'funciones', 'diccionarios', 'comprensiones'],
+    steps: 9,
+  },
+  {
+    id: 'turnos-de-guardia',
+    kind: 'lab',
+    lang: 'python',
+    trackId: 'python',
+    title: 'Turnos de guardia',
+    tagline: 'Cuántas horas hace cada quien de guardia, quién hace más y el horario ordenado. Sin guía.',
+    topics: ['funciones', 'listas', 'diccionarios', 'sorted', 'f-strings'],
+    steps: 1,
+  },
+];
+
+/** Los talleres y labs de una pista: los proyectos que pide su certificación (core/certificates.ts). */
+export function workshopsOf(trackId: string): readonly WorkshopSummary[] {
+  return WORKSHOP_LIST.filter((w) => w.trackId === trackId);
+}

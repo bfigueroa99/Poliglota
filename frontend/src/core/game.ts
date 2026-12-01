@@ -24,7 +24,10 @@ import { addDays, markLearned, markMissed, mergeReview, scheduleReview, type Rev
 import { gradeCount, medalGrades, type MedalGrade } from './medals';
 import { coinsEarned, type ShopItemId } from './coins';
 import type { Look } from './cosmetics';
+import { EXAM_PASS_XP, mergeCertificates, mergeExams, passMark, type CertificateRecord, type ExamRecord } from './exams';
 import type { TrackLike } from './types';
+import { mergeWorkshops, WORKSHOP_STEP_WEIGHT, workshopStepXp, type WorkshopRecord } from './workshops';
+import type { WorkshopKind } from '../workshops/types';
 
 export interface LevelRecord {
   stars: number;
@@ -75,6 +78,12 @@ export interface Progress {
   purchases?: Partial<Record<ShopItemId, { at: string; price: number }>>;
   /** Lo que el jugador tiene puesto (tema, mascota, medalla destacada). Solo aparece al elegir algo. */
   look?: Look;
+  /** Los talleres empezados (workshops/). Clave: el id del taller. Solo aparece al aprobar el primer paso. */
+  workshops?: Record<string, WorkshopRecord>;
+  /** El examen de la certificación de cada pista (core/exams.ts). Clave: el id de la pista. */
+  exams?: Record<string, ExamRecord>;
+  /** Los certificados reclamados. Clave: el id de la pista. */
+  certificates?: Record<string, CertificateRecord>;
 }
 
 /** Un puzzle resuelto: sus mejores estrellas y cuándo se resolvió la primera vez (fecha ISO). */
@@ -421,6 +430,20 @@ export const ACHIEVEMENTS: Achievement[] = [
     title: 'Épica',
     description: 'Gana tu primera medalla épica.',
     check: (p, t) => Object.values(medalGrades(p, t)).includes('epica'),
+  },
+  {
+    id: 'taller',
+    icon: '🛠️',
+    title: 'Manos a la obra',
+    description: 'Termina tu primer taller o lab.',
+    check: (p) => Object.values(p.workshops ?? {}).some((w) => !!w.doneAt),
+  },
+  {
+    id: 'certificado',
+    icon: '📜',
+    title: 'Certificado',
+    description: 'Reclama tu primera certificación.',
+    check: (p) => Object.keys(p.certificates ?? {}).length >= 1,
   },
 ];
 
@@ -839,6 +862,86 @@ export function nextPuzzle<P extends { id: string }>(p: Progress, kind: string, 
   return puzzles.find((pz) => !p.puzzles?.[`${kind}/${pz.id}`]) ?? null;
 }
 
+// ── Talleres ──────────────────────────────────────────────────────────────────
+
+/** Un paso aprobado de un taller (workshops/), con lo que las reglas necesitan saber del taller. */
+export interface WorkshopStepOutcome {
+  workshopId: string;
+  kind: WorkshopKind;
+  /** Cuántos pasos tiene el taller. */
+  steps: number;
+  /** El paso aprobado, desde 0. */
+  step: number;
+  /** Segundos en el paso, sin tope (aquí se les pone el suyo). */
+  seconds?: number;
+}
+
+/**
+ * Cierra un paso aprobado. Solo cuenta el que tocaba (el primero sin aprobar): da WORKSHOP_STEP_XP, y el último paso
+ * además lo de terminar el taller; sostiene la racha, porque es algo nuevo. Volver a aprobar un paso ya hecho no
+ * cambia nada. Para las misiones cuenta como un acierto y su tiempo.
+ */
+export function applyWorkshopStep(prev: Progress, o: WorkshopStepOutcome, tracks: TrackLike[], now: Date): AppliedResult {
+  const before = prev.workshops?.[o.workshopId];
+  const fresh = o.step === (before?.steps ?? 0) && o.step < o.steps;
+  if (!fresh) return finish(prev, prev, 0, false, tracks, now, { stars: 0, improved: false });
+  const iso = now.toISOString();
+  const record: WorkshopRecord = { steps: o.step + 1, at: before?.at ?? iso };
+  if (before?.doneAt) record.doneAt = before.doneAt;
+  else if (o.step === o.steps - 1) record.doneAt = iso;
+  const next: Progress = { ...prev, workshops: { ...prev.workshops, [o.workshopId]: record } };
+  const seconds = Math.max(0, Math.min(Math.round(o.seconds ?? 0), WORKSHOP_STEP_WEIGHT[o.kind] * 120));
+  const activity = { ...NO_ACTIVITY, right: 1, seconds };
+  return finish(prev, next, workshopStepXp(before, o, o.step), true, tracks, now, { stars: 0, improved: true }, activity);
+}
+
+// ── Certificación ─────────────────────────────────────────────────────────────
+
+/**
+ * Cierra un examen de la certificación de una pista. Cada pregunta que salió bien da lo de una práctica y aprobar por
+ * primera vez da EXAM_PASS_XP. Se anota el día (reprobado, el siguiente intento es mañana), la mejor nota y cuándo se
+ * aprobó. Lo que salió mal entra al repaso. Sostiene la racha: son veinte ejercicios de toda la pista.
+ */
+export function applyExam(
+  prev: Progress,
+  trackId: string,
+  results: { key: string; correct: boolean }[],
+  tracks: TrackLike[],
+  now: Date,
+  extra: { combo?: number; seconds?: number; bugs?: number } = {},
+): AppliedResult & { passed: boolean; correct: number; total: number } {
+  const today = dayOf(now);
+  const total = results.length;
+  const correct = results.filter((r) => r.correct).length;
+  const before = prev.exams?.[trackId];
+  const passed = total > 0 && correct >= passMark(total);
+  const first = passed && !before?.passedAt;
+  const better = !before || correct * before.total > before.best * total;
+  const record: ExamRecord = { best: better ? correct : before.best, total: better ? total : before.total, lastDay: today };
+  if (before?.passedAt) record.passedAt = before.passedAt;
+  else if (passed) record.passedAt = now.toISOString();
+  let review = prev.review ?? {};
+  for (const r of results) if (!r.correct) review = markMissed(review, r.key, today);
+  const next: Progress = addCounts(
+    { ...prev, review, exams: { ...prev.exams, [trackId]: record }, stats: { ...prev.stats, correct: prev.stats.correct + correct }, lastTrack: trackId },
+    { bugs: extra.bugs },
+  );
+  const xp = correct * PRACTICE_XP + (first ? EXAM_PASS_XP : 0);
+  const activity = { ...NO_ACTIVITY, combo: extra.combo ?? 0, right: correct, practice: correct, seconds: extra.seconds ?? 0 };
+  return { ...finish(prev, next, xp, total > 0, tracks, now, { stars: 0, improved: first }, activity), passed, correct, total };
+}
+
+/**
+ * Reclama el certificado de una pista con el nombre que llevará (ya limpio: exams.ts, `cleanName`). No da XP: el premio
+ * es el certificado (y el logro). Quien decide si se puede es certification.ts (`canClaim`); aquí solo se exige el
+ * examen aprobado y que no esté reclamado.
+ */
+export function applyCertificate(prev: Progress, trackId: string, name: string, tracks: TrackLike[], now: Date): AppliedResult {
+  if (!prev.exams?.[trackId]?.passedAt || prev.certificates?.[trackId]) return finish(prev, prev, 0, false, tracks, now, { stars: 0, improved: false });
+  const next: Progress = { ...prev, certificates: { ...prev.certificates, [trackId]: { at: now.toISOString(), name } } };
+  return finish(prev, next, 0, false, tracks, now, { stars: 0, improved: true });
+}
+
 /** Junta las compras de dos dispositivos: se unen, y de cada una queda la fecha más temprana. */
 export function mergePurchases(a: Progress['purchases'], b: Progress['purchases']): NonNullable<Progress['purchases']> {
   const out: NonNullable<Progress['purchases']> = { ...b };
@@ -977,6 +1080,9 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.puzzles || b.puzzles ? { puzzles: mergePuzzles(a.puzzles, b.puzzles) } : {}),
     ...(a.purchases || b.purchases ? { purchases: mergePurchases(a.purchases, b.purchases) } : {}),
     ...(a.look || b.look ? { look: newerLook(a.look, b.look) } : {}),
+    ...(a.workshops || b.workshops ? { workshops: mergeWorkshops(a.workshops, b.workshops) } : {}),
+    ...(a.exams || b.exams ? { exams: mergeExams(a.exams, b.exams) } : {}),
+    ...(a.certificates || b.certificates ? { certificates: mergeCertificates(a.certificates, b.certificates) } : {}),
   };
 }
 

@@ -5,7 +5,7 @@ import json
 from django.contrib import admin
 from django.utils.html import format_html
 
-from .models import Progress, XpEvent
+from .models import Certificate, Progress, XpEvent
 
 
 class ReadOnlyAdmin(admin.ModelAdmin):
@@ -46,3 +46,12 @@ class XpEventAdmin(ReadOnlyAdmin):
     search_fields = ("user__username",)
     list_select_related = ("user",)
     date_hierarchy = "created_at"
+
+
+@admin.register(Certificate)
+class CertificateAdmin(ReadOnlyAdmin):
+    # Se emiten desde la app, con lo que respalda el progreso. Para anular uno, se borra (el permiso de borrar queda).
+    list_display = ("code", "name", "track_id", "user", "issued_at", "created_at")
+    list_filter = ("track_id",)
+    search_fields = ("code", "name", "user__username")
+    list_select_related = ("user",)

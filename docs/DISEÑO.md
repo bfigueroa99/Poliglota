@@ -17,9 +17,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 ## No-metas (por ahora)
 
 - Ejecutar código en los ejercicios de las pistas: se corrigen sin compilar (elegir, completar, ordenar, encontrar
-  el error). El código que se ejecuta vive en Práctica y en Puzzles (la zona de código, el Invernadero, la Fábrica, el
-  Banco de pruebas y las Transmisiones), siempre en el navegador o en el computador de quien juega, nunca en el
-  servidor. Ver «Lo que queda abierto».
+  el error). El código que se ejecuta vive en Práctica, en Puzzles (la zona de código, el Invernadero, la Fábrica, el
+  Banco de pruebas y las Transmisiones) y en los Talleres, siempre en el navegador o en el computador de quien juega,
+  nunca en el servidor. Ver «Lo que queda abierto».
 - Cubrir «todos» los lenguajes desde el día uno: empezó con once pistas y el formato está pensado para sumar más.
   Ya suma 29: las de ciencias de la computación (algoritmos, redes, sistemas operativos…) son pistas como las
   demás, sin un motor aparte; el inicio las agrupa por área (`area` en cada semilla).
@@ -427,6 +427,15 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   si algo funciona.
 - **Seguridad del backend**: límites de intentos en el login y el registro (nginx y Django), claves de ejemplo
   rechazadas, tope de XP por envío, cabeceras de seguridad en nginx; para internet, ver `backend/README.md`.
+- **Talleres con pruebas que miran lo que hace el programa**, no su texto: el worker de los programas corre el paso y
+  devuelve lo que imprimió, el error, el valor de los nombres que el paso pide y lo que devuelven las llamadas que pide
+  (`workshops/run.ts`); las pruebas, funciones del contenido, corren en la página con eso. Así el worker no carga el
+  contenido, y una prueba de Vitest exige que cada paso falle con su código de partida y pase con su solución. Solo
+  los pasos de sintaxis («usa una plantilla») miran el código, y sin comentarios ni textos (`codeOnly`).
+- **Una certificación que el servidor respalda**: el navegador decide cuándo se reclama, pero el código para
+  comprobarla lo emite Django mirando el progreso guardado y el contenido de la pista. El examen se rinde en la app,
+  sin vigilancia y con un compromiso de honestidad: Políglota no vigila a nadie, así que el certificado dice qué
+  respaldaba el progreso, no que alguien lo controló. Ver `docs/replica/freecodecamp/architecture.md`.
 
 ## Lo que queda abierto
 
@@ -434,8 +443,11 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   hicieron. Si se quieren, el ranking semanal ya suma la XP por semana y es la base. Tampoco hay amigos, meta ni
   reparación de racha, ni desafíos contra reloj (`docs/replica/parity.md`).
 
-- Ejercicios de las pistas que ejecuten código de verdad: el Banco de pruebas y las Transmisiones ya corren
-  JavaScript, TypeScript y Python con pruebas; faltaría llevarlo a los niveles (y SQL con sql.js).
+- Ejercicios de las pistas que ejecuten código de verdad: el Banco de pruebas, las Transmisiones y los Talleres ya
+  corren JavaScript, TypeScript y Python con pruebas; faltaría llevarlo a los niveles (y SQL con sql.js).
+- Del recon de freeCodeCamp (`docs/replica/freecodecamp/parity.md`): un reto de código en el reto del día (una función
+  con cinco pruebas, sobre el corredor de los talleres), su archivo por mes, una línea de tiempo en el perfil y más
+  talleres (Go, Rust, SQL), que piden correr esos lenguajes en el navegador.
 - Del recon de los sitios de práctica (`docs/replica/retos/parity.md`): una ronda contra el reloj en solitario, con
   katas del banco, y diseños para replicar en HTML y CSS.
 - Ejercicios de arreglar el error escribiendo la línea corregida, no solo encontrándola.
