@@ -5,7 +5,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import type { ChoiceExercise, InputExercise } from '../core/types';
+import type { BugExercise, ChoiceExercise, InputExercise } from '../core/types';
 import { dayOf } from '../core/game';
 import { axeViolations, renderWithGame, savedProgress, seedProgress } from '../test/utils';
 import { Player, type PlaySpec } from './Player';
@@ -254,5 +254,64 @@ describe('el resultado de un nivel', () => {
     const lastAt = `${dayOf(new Date())}T12:00:00.000Z`;
     await playClean({ levels: { 'vim/prueba': { stars: 3, completions: 1, firstAt: lastAt, lastAt } } });
     expect(screen.getByText('Hoy ya lo jugaste: mejora tus estrellas para volver a ganar XP.')).toBeInTheDocument();
+  });
+});
+
+describe('el conteo de errores encontrados', () => {
+  const error: BugExercise = {
+    kind: 'bug',
+    prompt: '¿Qué línea tiene el error?',
+    code: ['let a = 1;', 'let b = ;', 'let c = 3;'],
+    answer: 1,
+    explain: 'Falta el valor de `b`.',
+  };
+  const line = (index: number) => screen.getByRole('button', { name: new RegExp(`^Línea\\s*${index + 1}`) });
+  const bugSpec = (patch: Partial<PlaySpec>): PlaySpec =>
+    spec({
+      items: [error, suma].map((exercise, i) => ({ exercise, key: `vim/prueba/${i}`, trackId: 'vim', levelId: 'prueba', syntax: 'plain' as const })),
+      ...patch,
+    });
+
+  /** Resuelve el de la línea (a la primera si `firstPick` es la línea buena) y luego el de opciones sin errores. */
+  async function play(patch: Partial<PlaySpec>, firstPick: number) {
+    seedProgress();
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={bugSpec(patch)} />);
+    if (patch.lesson !== undefined || patch.mode === undefined) await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    await user.click(line(firstPick));
+    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    if (firstPick !== error.answer) {
+      // Equivocado: el ejercicio vuelve al final; se pasa el de opciones y luego se acierta la línea buena.
+      await user.click(option('4'));
+      await user.keyboard('{Enter}');
+      await user.click(screen.getByRole('button', { name: 'Continuar' }));
+      await user.click(line(error.answer));
+      await user.keyboard('{Enter}');
+    } else {
+      await user.click(option('4'));
+      await user.keyboard('{Enter}');
+    }
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+  }
+
+  it('en un nivel, el error encontrado a la primera suma uno', async () => {
+    await play({}, error.answer);
+    expect(savedProgress().counts).toEqual({ review: 0, bugs: 1 });
+  });
+
+  it('en un nivel, el error que costó un intento no suma', async () => {
+    await play({}, 0);
+    expect(savedProgress().counts).toBeUndefined();
+  });
+
+  it('en una práctica, el error encontrado a la primera suma uno y el repaso no', async () => {
+    await play({ mode: 'practice', title: 'Práctica', lesson: undefined, level: undefined, hearts: null }, error.answer);
+    expect(savedProgress().counts).toEqual({ review: 0, bugs: 1 });
+  });
+
+  it('en un repaso, el error fallado no suma pero los aciertos sí', async () => {
+    await play({ mode: 'review', title: 'Repaso', lesson: undefined, level: undefined, hearts: null }, 0);
+    expect(savedProgress().counts).toEqual({ review: 1, bugs: 0 });
   });
 });
