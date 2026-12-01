@@ -96,6 +96,20 @@ describe('las mascotas', () => {
     expect(Object.values(m.lines).flat().filter((l) => others.some((name) => name.test(l)))).toEqual([]);
   });
 
+  it('ninguna frase se repite entre dos mascotas distintas: cada una tiene su banco', () => {
+    // DEFS ya junta las entradas que son la misma definición (las que todavía caen en Cursi): se comparan mascotas.
+    const owner = new Map<string, string>();
+    const repeated: string[] = [];
+    for (const m of DEFS) {
+      for (const line of new Set(Object.values(m.lines).flat())) {
+        const first = owner.get(line);
+        if (first === undefined) owner.set(line, m.id);
+        else repeated.push(`${first} y ${m.id}: ${line}`);
+      }
+    }
+    expect(repeated).toEqual([]);
+  });
+
   it('lo que dice es texto de la página', () => {
     const { getByText } = render(<MascotSays mascot="cursi" line="Hola" />);
     expect(getByText('Hola').tagName).toBe('P');

@@ -4119,8 +4119,6 @@ h2[tabindex='-1']:focus {
    Termi). El trazo y los efectos los pone el tema, con estas variables que declara cada capa:
    - --mascot-stroke: el color del contorno y de las líneas (los brazos, las patas, las «z»).
    - --mascot-glow: el filtro de la figura (`none`, o el brillo del contorno).
-   - --mascot-casing: cuánto se ve del color propio en la carcasa de una mascota que es un aparato (la de Termi):
-     100 % en un dibujo; menos, y la carcasa se vuelve un velo del color del trazo (0 %: una proyección).
    - El piso, en tres opacidades: --mascot-shadow (una sombra en el color del texto), --mascot-ring (el disco de un
      proyector, en el del trazo) y --mascot-beam (el haz de luz que sube del disco hasta la figura).
    Así cada mascota se ve bien en cada tema sin dibujar una versión por tema. */
@@ -4215,10 +4213,10 @@ h2[tabindex='-1']:focus {
   --mascot-hop: -9px;
 }
 
-/* Termi (mascots/termi.tsx): la carcasa es su gris (o, según --mascot-casing, un velo del trazo) con el borde del tema.
+/* Termi (mascots/termi.tsx): la carcasa es su gris, en todos los temas, con el borde del tema.
    La pantalla es oscura en todos los temas y la cara va en neón (cian, con el cursor magenta), como el editor. */
 .termi-shell {
-  fill: color-mix(in srgb, var(--termi-gray) var(--mascot-casing), color-mix(in srgb, var(--mascot-stroke) 10%, transparent));
+  fill: var(--termi-gray);
   stroke: var(--mascot-stroke);
   stroke-width: 2.5;
   stroke-linejoin: round;

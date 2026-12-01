@@ -204,10 +204,9 @@
   --neon-cyan: #38bdf8;
   --neon-magenta: #f58fb8;
   /* La mascota (styles.css, «Las mascotas»): un dibujo a mano en el cuaderno, como en 43238ca. La línea en la tinta,
-     una sombra tenue en el piso, sin brillo ni proyector, y la carcasa de Termi en su gris. */
+     una sombra tenue en el piso, sin brillo ni proyector. */
   --mascot-stroke: var(--text);
   --mascot-glow: none;
-  --mascot-casing: 100%;
   --mascot-shadow: 0.12;
   --mascot-ring: 0;
   --mascot-beam: 0;

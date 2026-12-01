@@ -2,11 +2,10 @@
 // boca, el prompt «>_» con su cursor; pensando muestra «…» y celebrando abre la boca. Su voz es humor seco de terminal
 // (códigos de salida, colas, barras de progreso), pero se alegra de verdad. Se abre con el logro `termi`.
 //
-// Aquí va lo suyo: la forma y su color, el gris de la carcasa. La pantalla es oscura en todos los temas, como el editor
-// Vim, y la cara va en sus dos colores de fiesta (--screen, --neon-cyan y --neon-magenta, de cada capa). El trazo, el
-// brillo, el piso y lo que se ve de la carcasa los pone el tema (las variables --mascot-*): en Holograma es la
-// proyección de 2026-12-01 (el contorno cian que brilla, la carcasa casi transparente y el disco del proyector); en
-// Papel, un dibujo a tinta con la carcasa gris.
+// Aquí va lo suyo: la forma y su color, el gris de la carcasa, el mismo en todos los temas. La pantalla es oscura en
+// todos, como el editor Vim, y la cara va en sus dos colores de fiesta (--screen, --neon-cyan y --neon-magenta, de cada
+// capa). El trazo, el brillo y el piso los pone el tema (las variables --mascot-*): en Holograma, el contorno cian que
+// brilla sobre el disco del proyector; en Papel, la tinta del cuaderno y una sombra tenue.
 
 import type { CSSProperties } from 'react';
 import type { MascotDef, MascotMood } from './types';
@@ -193,12 +192,12 @@ export const TERMI: MascotDef = {
     sinServidor: [
       'Ping al servidor: sin respuesta. Mientras tanto, ahorro energía.',
       'Error 503: la tabla duerme. Lo entiendo perfectamente.',
-      'El servidor no contesta. Debe estar en una reunión.',
+      'Conexión rechazada: el servidor no está escuchando. Reintento después.',
     ],
     puzzles: [
       'Aquí no hay vidas ni reloj: el proceso corre a tu ritmo.',
       'Todos abiertos, sin orden de ejecución. Empieza por el que te llame.',
-      'Un buen puzzle es un bug que alguien dejó a propósito.',
+      'Entrada: un puzzle. Salida esperada: tu solución. Tiempo límite: ninguno.',
       'Si uno se cuelga, prueba otro y vuelve después. A mí me funciona.',
     ],
   },

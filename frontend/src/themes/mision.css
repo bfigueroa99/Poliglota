@@ -259,10 +259,9 @@
   --vim-cur-soft: #3a2418;
   --vim-err-soft: #3a1420;
   /* La mascota (styles.css, «Las mascotas») flota en el espacio: el contorno en el texto, un halo tenue del naranja de
-     señal y, en vez de piso, su órbita (solo dibujo). La carcasa de Termi, en su gris de metal. */
+     señal y, en vez de piso, su órbita (solo dibujo). */
   --mascot-stroke: var(--text);
   --mascot-glow: drop-shadow(0 0 5px var(--glow-soft));
-  --mascot-casing: 100%;
   --mascot-shadow: 0;
   --mascot-ring: 0.45;
   --mascot-beam: 0;
