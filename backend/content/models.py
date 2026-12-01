@@ -133,7 +133,8 @@ class Level(models.Model):
             if problems:
                 errors["demo"] = problems
             else:
-                # Se guarda en el orden de la API, como los datos de un ejercicio: exportar da siempre lo mismo.
+                # Se guarda ordenada, como los datos de un ejercicio, aunque PostgreSQL (jsonb) no conserva el orden de
+                # las claves: el de la API y el de las semillas lo pone `demo_rules.ordered` al serializar.
                 self.demo = demo
         if errors:
             raise ValidationError(errors)

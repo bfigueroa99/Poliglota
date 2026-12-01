@@ -8,6 +8,7 @@ from django.test import SimpleTestCase, TestCase
 
 from content import demo_rules
 from content.models import Level
+from content.sync import database_tracks
 
 from .helpers import make_level
 
@@ -110,14 +111,15 @@ class DemoRulesTests(SimpleTestCase):
 
 
 class LevelDemoTests(TestCase):
-    def test_full_clean_saves_the_demo_in_api_order(self):
+    def test_full_clean_saves_the_demo(self):
+        # Se compara lo que dice, no el orden de sus claves: PostgreSQL (jsonb) no lo guarda. El orden de la API y de
+        # las semillas lo pone `demo_rules.ordered` al serializar (lo prueba DemoApiTests).
         level = make_level()
         level.demo = {"steps": [{"say": "Salta.", "keys": "w"}, {"say": "Vuelve.", "keys": "b"}], "start": "hola mundo", "kind": "vim"}
         level.full_clean()
         level.save()
         level.refresh_from_db()
-        self.assertEqual(list(level.demo), ["kind", "start", "steps"])
-        self.assertEqual(list(level.demo["steps"][0]), ["keys", "say"])
+        self.assertEqual(level.demo, {"kind": "vim", "start": "hola mundo", "steps": [{"keys": "w", "say": "Salta."}, {"keys": "b", "say": "Vuelve."}]})
 
     def test_full_clean_rejects_a_bad_demo(self):
         level = make_level()
@@ -153,9 +155,15 @@ class DemoApiTests(TestCase):
         summary = self.client.get("/api/tracks/?summary=1").json()
         self.assertNotIn("demo", json.dumps(summary))
 
-    def test_a_demo_stored_in_any_key_order_is_published_in_api_order(self):
-        # Lo que devolvería PostgreSQL: jsonb guarda las claves en otro orden. Se escribe sin pasar por clean().
+    def test_a_demo_stored_in_any_key_order_is_published_and_exported_in_api_order(self):
+        # Lo que devolvería PostgreSQL: jsonb guarda las claves en otro orden. Se escribe sin pasar por clean(), así
+        # llega desordenada con cualquier base, también dentro de los pasos.
         level = make_level()
-        Level.objects.filter(pk=level.pk).update(demo={"steps": VALID["vim"]["steps"], "start": "hola mundo", "kind": "vim", "cursor": [0, 0]})
-        levels = self.client.get("/api/tracks/vim/").json()["track"]["worlds"][0]["levels"]
-        self.assertEqual(list(levels[0]["demo"]), ["kind", "start", "cursor", "steps"])
+        steps = [{"say": "Salta.", "keys": "w"}, {"say": "Queda ahí."}]
+        Level.objects.filter(pk=level.pk).update(demo={"steps": steps, "start": "hola mundo", "kind": "vim", "cursor": [0, 0]})
+        demo = self.client.get("/api/tracks/vim/").json()["track"]["worlds"][0]["levels"][0]["demo"]
+        self.assertEqual(list(demo), ["kind", "start", "cursor", "steps"])
+        self.assertEqual(list(demo["steps"][0]), ["keys", "say"])
+        # `export_content` escribe lo mismo que publica la API, en el mismo orden.
+        exported = database_tracks()[0]["worlds"][0]["levels"][0]["demo"]
+        self.assertEqual(json.dumps(exported), json.dumps(demo))
