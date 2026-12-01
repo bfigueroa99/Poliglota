@@ -1,5 +1,5 @@
-/* El Laberinto Vim. Solo usa los tokens de styles.css (:root y sus temas): un cambio de paleta le llega solo. El
-   tablero es el editor Vim (una consola oscura en los dos temas); el marcador, lecturas del HUD. */
+/* El Laberinto Vim. Solo usa tokens, que declara cada tema (themes/<id>.css): un cambio de paleta le llega solo. El
+   tablero es el editor Vim (una consola oscura en los dos modos); el marcador, lecturas del HUD. */
 
 .laberinto {
   display: grid;

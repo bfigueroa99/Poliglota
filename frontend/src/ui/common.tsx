@@ -77,11 +77,43 @@ export function Hearts({ left, max }: { left: number; max: number }) {
   );
 }
 
+/** Luminancia relativa (WCAG 2) de un color en [r, g, b], de 0 a 255. */
+function luminance(rgb: number[]): number {
+  const [r, g, b] = rgb.map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+const contrast = (a: number[], b: number[]) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
 /**
- * La insignia de una pista: una pantallita oscura (--screen, igual en los dos temas) con el logo de su lenguaje en el
- * color de la pista (ver TrackLogo.tsx); sin `id`, o si la pista no tiene logo ni ícono propio, su `glyph` de texto.
- * Cada color de pista llega a 3:1 contra esa pantalla (ui/badge.test.ts). Decorativa: el nombre de la pista está
- * siempre al lado.
+ * La tinta del logo en una insignia rellena del color de la pista (como la dibuja Papel). Por omisión la pone el CSS:
+ * un tono casi negro (el 22 % del color de la pista). En los colores de marca oscuros (el azul de Python, el de
+ * TypeScript) esa tinta no llega a 4.5:1: entonces, blanco. En los tonos medios, donde ni esa tinta ni el blanco
+ * llegan (los violetas de Matemáticas y Algoritmos), negro: siempre contrasta más que la tinta del 22 %. Devuelve
+ * undefined para dejar la del CSS.
+ */
+export function badgeInk(color: string): string | undefined {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
+  if (!m) return undefined;
+  const rgb = m.slice(1).map((h) => parseInt(h, 16));
+  const dark = contrast(rgb, rgb.map((v) => v * 0.22));
+  if (dark >= 4.5) return undefined;
+  const white = contrast(rgb, [255, 255, 255]);
+  if (white >= 4.5) return '#ffffff';
+  return contrast(rgb, [0, 0, 0]) > white ? '#000000' : '#ffffff';
+}
+
+/**
+ * La insignia de una pista: el logo de su lenguaje (ver TrackLogo.tsx); sin `id`, o si la pista no tiene logo ni ícono
+ * propio, su `glyph` de texto. Cada tema la dibuja a su manera con el color de la pista (--track) y, si la rellena de
+ * ese color, con la tinta que se lee encima (--track-ink, ver badgeInk): ui/badge.test.ts revisa el contraste de cada
+ * forma. Decorativa: el nombre de la pista está siempre al lado.
  */
 export function TrackBadge({ track, size = 44 }: { track: Pick<Track, 'glyph' | 'color'> & { id?: string }; size?: number }) {
   const mark = trackMark(track.id);
@@ -89,7 +121,7 @@ export function TrackBadge({ track, size = 44 }: { track: Pick<Track, 'glyph' | 
   return (
     <span
       className={mark ? 'track-badge has-mark' : 'track-badge'}
-      style={{ '--track': track.color, width: size, height: size, fontSize: size * 0.4 } as CSSProperties}
+      style={{ '--track': track.color, '--track-ink': badgeInk(track.color), width: size, height: size, fontSize: size * 0.4 } as CSSProperties}
       aria-hidden
     >
       {mark?.kind === 'logo' ? (

@@ -10,15 +10,15 @@
 // puntas redondas, como las líneas de un HUD; el tamaño y el color los pone quien los usa, y el brillo, el CSS donde
 // corresponde (medallones, misiones, insignias).
 
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 export type GlyphName =
   | 'prompt' | 'star' | 'stars' | 'flag' | 'flag-down' | 'chat' | 'globe' | 'flame' | 'calendar' | 'calendar-check'
   | 'trophy' | 'medal' | 'badge' | 'crown' | 'map' | 'check' | 'check-double' | 'bolt' | 'rocket' | 'terminal'
   | 'crab' | 'target' | 'gift' | 'gem' | 'lock' | 'book' | 'link' | 'clock' | 'loop' | 'keyboard' | 'sparkle' | 'database'
-  | 'puzzle' | 'compass' | 'bulb' | 'maze' | 'regex' | 'pipe' | 'ghost' | 'sprout' | 'factory' | 'flask' | 'antenna'
-  | 'sigma' | 'bars' | 'automaton' | 'chip' | 'layers' | 'wifi' | 'table' | 'braces' | 'branch' | 'shield' | 'servers'
-  | 'browser' | 'cloud' | 'pulse' | 'cube' | 'neural' | 'cursor' | 'scales';
+  | 'puzzle' | 'compass' | 'bulb' | 'maze' | 'regex' | 'pipe' | 'ghost' | 'coin' | 'sprout' | 'factory' | 'flask'
+  | 'antenna' | 'sigma' | 'bars' | 'automaton' | 'chip' | 'layers' | 'wifi' | 'table' | 'braces' | 'branch' | 'shield'
+  | 'servers' | 'browser' | 'cloud' | 'pulse' | 'cube' | 'neural' | 'cursor' | 'scales';
 
 const P = (d: string) => <path d={d} />;
 
@@ -83,6 +83,15 @@ const GLYPHS: Record<GlyphName, ReactNode> = {
   target: <>{P('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z')}{P('M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z')}<circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" /></>,
   gift: <>{P('M4.5 11h15v8.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5z')}{P('M3.5 7.5h17V11h-17z')}{P('M12 7.5V21')}{P('M12 7.5C10.5 4 7 3.8 7 5.8s3 1.7 5 1.7c2 0 5 .3 5-1.7s-3.5-1.8-5 1.7z')}</>,
   gem: <>{P('M7 4.5h10L20.5 9 12 20 3.5 9z')}{P('M3.5 9h17')}{P('M9.5 9L12 20l2.5-11M9.5 9L11 4.5M14.5 9L13 4.5')}</>,
+  // Una moneda del juego, de frente: el canto, el borde acuñado y un rombo al centro (no un signo de dinero: las
+  // monedas no se compran).
+  coin: (
+    <>
+      {P('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z')}
+      {P('M12 6.25a5.75 5.75 0 1 0 0 11.5 5.75 5.75 0 0 0 0-11.5z')}
+      <path d="M12 9.25l1.6 2.75-1.6 2.75-1.6-2.75z" fill="currentColor" stroke="none" />
+    </>
+  ),
   lock: <>{P('M6 10.5h12a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19v-7A1.5 1.5 0 0 1 6 10.5z')}{P('M8 10.5v-3a4 4 0 0 1 8 0v3')}{P('M12 14.5v2.5')}</>,
   book: <>{P('M3.5 5.5c3-.8 6-.5 8.5 1.5v13c-2.5-2-5.5-2.3-8.5-1.5z')}{P('M20.5 5.5c-3-.8-6-.5-8.5 1.5v13c2.5-2 5.5-2.3 8.5-1.5z')}</>,
   link: <>{P('M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1')}{P('M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1')}</>,
@@ -218,9 +227,15 @@ export const ACHIEVEMENT_ICONS: Record<string, { glyph: GlyphName; kind: MedalKi
   'dia-redondo': { glyph: 'gift', kind: 'reto' },
   insignia: { glyph: 'badge', kind: 'reto' },
   leyenda: { glyph: 'gem', kind: 'reto' },
+  epica: { glyph: 'crown', kind: 'reto' },
   'primer-puzzle': { glyph: 'puzzle', kind: 'reto' },
   'todo-terreno': { glyph: 'compass', kind: 'avance' },
   'mente-maestra': { glyph: 'bulb', kind: 'precision' },
+  michi: { glyph: 'terminal', kind: 'reto' },
+  tilde: { glyph: 'keyboard', kind: 'reto' },
+  termi: { glyph: 'pipe', kind: 'reto' },
+  patito: { glyph: 'loop', kind: 'reto' },
+  bichi: { glyph: 'ghost', kind: 'reto' },
 };
 
 /** El ícono de un logro que no está en la tabla: por el comienzo de su id, y si no, una estrella de reto. */
@@ -235,10 +250,18 @@ export function achievementIcon(id: string): { glyph: GlyphName; kind: MedalKind
 /** El contorno del medallón: un hexágono con el vértice arriba, como una pieza de un panel de instrumentos. */
 const HEX = 'M24 2.5L42.6 13.25V34.75L24 45.5L5.4 34.75V13.25Z';
 
-/** Un medallón: un hexágono de línea fina que brilla en el tono de su tipo, con un ícono adentro. */
+/**
+ * Un medallón: un hexágono de línea fina que brilla en el tono de su tipo, con un ícono adentro. El tamaño va también
+ * en --medal-size, para un tema que dibuje el medallón de otra forma y necesite el ícono a otra escala (Papel no usa
+ * el hexágono: lo dibuja como una tecla).
+ */
 export function Medal({ glyph, kind, locked = false, size = 44 }: { glyph: GlyphName; kind: MedalKind; locked?: boolean; size?: number }) {
   return (
-    <span className={`medal medal-${kind}${locked ? ' is-locked' : ''}`} style={{ width: size, height: size }} aria-hidden="true">
+    <span
+      className={`medal medal-${kind}${locked ? ' is-locked' : ''}`}
+      style={{ width: size, height: size, '--medal-size': `${size}px` } as CSSProperties}
+      aria-hidden="true"
+    >
       <svg className="medal-frame" viewBox="0 0 48 48" focusable="false">
         <path d={HEX} />
       </svg>

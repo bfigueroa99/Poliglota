@@ -1,5 +1,5 @@
-/* El Crucigrama de regex (RegexCrossword.tsx). Solo usa los tokens de styles.css (:root), así el cambio de paleta
-   y el tema oscuro le llegan solos.
+/* El Crucigrama de regex (RegexCrossword.tsx). Solo usa tokens, que declara cada tema (themes/<id>.css): así el
+   cambio de paleta y el modo oscuro le llegan solos.
 
    La cuadrícula es una grilla de CSS con cuatro tipos de piezas, ubicadas con variables que pone el componente:
    - las casillas (--r, --c), siempre en el mismo lugar;

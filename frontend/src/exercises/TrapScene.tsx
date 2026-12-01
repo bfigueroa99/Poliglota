@@ -9,6 +9,10 @@
 // El dibujo es decorativo (aria-hidden): lo que pasó lo dice el texto de la consola (`TRAP_OUTCOME`), que es texto de
 // la página. Los escenarios y sus dibujos son propios de Políglota. Pisos y techos siguen más allá del cuadro (de -200 a
 // 520): en una pantalla ancha la escena queda al centro y los costados muestran su continuación, no bandas vacías.
+//
+// Termi es el personaje de las trampas, no la mascota puesta: el contenido lo nombra en la historia (las consignas,
+// los comentarios del código y lo que imprime la consola, como «Termi avanza sin puente»), así que la escena dibuja
+// siempre a Termi y la interfaz lo llama por su nombre. Con otra mascota puesta, Termi sigue siendo el de la historia.
 
 import type { ReactElement } from 'react';
 import type { TrapScene } from '../core/types';
@@ -64,7 +68,7 @@ function Actor({ cx, ground, mood }: { cx: number; ground: number; mood: MascotM
   return (
     <g transform={`translate(${cx - SIZE / 2} ${ground - FOOT})`}>
       <g className="trap-actor">
-        <Mascot mood={mood} size={SIZE} />
+        <Mascot mascot="termi" mood={mood} size={SIZE} />
       </g>
     </g>
   );

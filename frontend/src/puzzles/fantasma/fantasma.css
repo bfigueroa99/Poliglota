@@ -1,6 +1,6 @@
-/* La carrera contra el fantasma. Solo los tokens de styles.css (:root), así sigue a los dos temas. Tu cursor y el del
-   fantasma se distinguen por la forma (subrayado lleno o recuadro punteado) y por su etiqueta, no solo por el
-   color. */
+/* La carrera contra el fantasma. Solo usa tokens, que declara cada tema (themes/<id>.css): así sigue a los temas y a
+   sus dos modos. Tu cursor y el del fantasma se distinguen por la forma (subrayado lleno o recuadro punteado) y por su
+   etiqueta, no solo por el color. */
 
 .fg {
   /* El fantasma va en magenta, el tono de lo especial: contrasta con el cian del cursor propio, el verde de lo escrito

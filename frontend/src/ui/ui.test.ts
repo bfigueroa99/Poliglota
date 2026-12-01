@@ -67,6 +67,7 @@ describe('rutas', () => {
       { name: 'track', trackId: 'rust' },
       { name: 'level', trackId: 'vim', levelId: 'modos' },
       { name: 'profile' },
+      { name: 'profile', section: 'estilo' },
       { name: 'dojo' },
       { name: 'review' },
       { name: 'practice', trackId: 'rust' },
@@ -84,6 +85,15 @@ describe('rutas', () => {
     expect(parseRoute('#dojo')).toEqual({ name: 'dojo' });
     expect(hrefFor({ name: 'daily' })).toBe('#reto');
     expect(hrefFor({ name: 'ahead' })).toBe('#repaso-adelantado');
+  });
+
+  it('el perfil abierto en la vitrina o en su tienda: `#perfil-estilo` y `#perfil-tienda`; otra sección no es una ruta', () => {
+    expect(hrefFor({ name: 'profile', section: 'estilo' })).toBe('#perfil-estilo');
+    expect(hrefFor({ name: 'profile', section: 'tienda' })).toBe('#perfil-tienda');
+    expect(hrefFor({ name: 'profile' })).toBe('#perfil');
+    expect(parseRoute('#perfil-estilo')).toEqual({ name: 'profile', section: 'estilo' });
+    expect(parseRoute('#perfil-tienda')).toEqual({ name: 'profile', section: 'tienda' });
+    expect(parseRoute('#perfil-ajustes')).toEqual({ name: 'home' });
   });
 
   it('los puzzles: el índice y uno por tipo e id, separados por `--`', () => {

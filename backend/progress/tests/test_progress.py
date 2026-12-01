@@ -214,6 +214,13 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
         self.assertIn("«history» tiene 420 días y el máximo es 400.", response.json()["errors"])
         self.assertFalse(Progress.objects.exists())
 
+    def test_counts_se_valida(self):
+        self.assertEqual(validate_progress(sample_progress(counts={"review": 3, "bugs": 0})), [])
+        self.assertTrue(validate_progress(sample_progress(counts={"review": -1, "bugs": 0})))
+        self.assertTrue(validate_progress(sample_progress(counts={"review": 1})))  # falta bugs
+        self.assertTrue(validate_progress(sample_progress(counts={"review": 1, "bugs": 0, "x": 1})))
+        self.assertTrue(validate_progress(sample_progress(counts={"review": 1_000_001, "bugs": 0})))
+
     def test_bad_puzzles(self):
         record = {"stars": 3, "at": "2026-11-29T12:00:00.000Z"}
         cases = [
@@ -499,6 +506,75 @@ class ValidatorTests(TestCase):
         # NaN e Infinity los acepta json.loads de Python; nunca son un entero válido.
         progress = json.loads(json.dumps(sample_progress()).replace('"xp": 120', '"xp": NaN'))
         self.assertIn("«xp» tiene que ser un entero entre 0 y 10.000.000.", validate_progress(progress))
+
+
+class LookAndPurchasesTests(TestCase):
+    NOW = "2026-12-01T12:00:00.000Z"
+
+    def look(self, **changes):
+        return {"theme": "papel", "mascot": "cursi", "medal": None, **changes}
+
+    def test_look_valido(self):
+        self.assertEqual(validate_progress(sample_progress(look=self.look(medal="vim"))), [])
+
+    def test_look_con_la_hora_de_la_eleccion(self):
+        # `at`, opcional: cuándo se eligió, para que al fusionar dos dispositivos gane la elección más nueva.
+        self.assertEqual(validate_progress(sample_progress(look=self.look(at=self.NOW))), [])
+
+    def test_look_con_algo_que_no_se_tiene_vale_por_su_forma(self):
+        # Que lo tenga se revisa al guardar, después de las compras: se cambia por lo de entrada (test_economy.py).
+        self.assertEqual(validate_progress(sample_progress(look=self.look(theme="holograma"))), [])
+        self.assertEqual(validate_progress(sample_progress(look=self.look(mascot="michi"))), [])
+
+    def test_look_con_lo_ganado_y_lo_comprado(self):
+        p = sample_progress(
+            achievements={"michi": self.NOW},
+            purchases={"holograma": {"at": self.NOW, "price": 150}},
+            look=self.look(theme="holograma", mascot="michi", medal="vim"),
+        )
+        self.assertEqual(validate_progress(p), [])
+
+    def test_look_con_el_logro_del_tema(self):
+        p = sample_progress(achievements={"mundo": self.NOW}, look=self.look(theme="mision"))
+        self.assertEqual(validate_progress(p), [])
+
+    def test_look_mal_formado(self):
+        cases = [
+            ({"theme": "papel", "mascot": "cursi"}, "Falta el campo «look.medal»."),
+            (self.look(extra=1), "Campo desconocido: «look.extra»."),
+            (self.look(theme="neon"), "«look.theme» tiene que ser uno de"),
+            (self.look(mascot="perro"), "«look.mascot» tiene que ser uno de"),
+            (self.look(theme=None), "«look.theme» tiene que ser uno de"),
+            (self.look(medal="Vim Mal"), "«look.medal» tiene que ser null o el id de una pista"),
+            (self.look(medal=3), "«look.medal» tiene que ser null o el id de una pista"),
+            (self.look(at="ayer"), "«look.at» tiene que ser una fecha y hora ISO"),
+            (self.look(at=None), "«look.at» tiene que ser una fecha y hora ISO"),
+            (self.look(at=self.NOW + "0" * 100), "«look.at» tiene que ser una fecha y hora ISO de hasta 40 caracteres."),
+            ([], "«look» tiene que ser un objeto."),
+        ]
+        for look, expected in cases:
+            with self.subTest(look=look):
+                errors = validate_progress(sample_progress(look=look))
+                self.assertTrue(any(e.startswith(expected) for e in errors), errors)
+
+    def test_compras_desconocidas_o_mal_formadas(self):
+        ok = {"at": self.NOW, "price": 150}
+        cases = [
+            ({"oro": {"at": self.NOW, "price": 1}}, "La clave «oro» de «purchases» no es un artículo de la tienda"),
+            ({"holograma": {"at": self.NOW}}, "Falta el campo «purchases.holograma.price»."),
+            ({"holograma": {"at": self.NOW, "price": -5}}, "«purchases.holograma.price» tiene que ser un entero entre 0 y 100.000."),
+            ({"holograma": {"at": self.NOW, "price": 100_001}}, "«purchases.holograma.price» tiene que ser un entero entre 0 y 100.000."),
+            ({"holograma": {**ok, "at": "ayer"}}, "«purchases.holograma.at» tiene que ser una fecha y hora ISO"),
+            ({"holograma": {**ok, "extra": 1}}, "Campo desconocido: «purchases.holograma.extra»."),
+            ([], "«purchases» tiene que ser un objeto."),
+        ]
+        for purchases, expected in cases:
+            with self.subTest(purchases=purchases):
+                errors = validate_progress(sample_progress(purchases=purchases))
+                self.assertTrue(any(e.startswith(expected) for e in errors), errors)
+
+    def test_compra_valida(self):
+        self.assertEqual(validate_progress(sample_progress(purchases={"holograma": {"at": self.NOW, "price": 150}})), [])
 
 
 class ProgressQueryCountTests(FreshCountersMixin, TestCase):

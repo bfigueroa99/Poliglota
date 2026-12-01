@@ -3,9 +3,11 @@
 // por adelantado, la práctica libre y el reto del día (sin vidas) y para la prueba de saltar mundos (el jefe con dos
 // vidas). Lo que cambia entre modos está en `PlaySpec`; las reglas, en src/core.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { dailyShareText, gradeDaily, type DailyChallenge, type DailyOutcome } from '../core/daily';
+import { MASCOTS, THEMES } from '../core/cosmetics';
 import { applyDaily, applyLegendary, applyOutcome, applyPlacement, applySession, DAILY_XP, PLACEMENT_MAX_MISTAKES, playerLevel, type AppliedResult } from '../core/game';
+import type { MedalGrade } from '../core/medals';
 import { BOOST_SESSIONS, boostsLeft, monthName, questText, sessionSeconds } from '../core/quests';
 import { recordKeyStats, saveDailyShare } from '../core/storage';
 import type { Exercise, SyntaxId, TrackLike } from '../core/types';
@@ -29,10 +31,11 @@ import { CodeBlock } from '../ui/Code';
 import { Bolt, Confetti, Flame, Hearts, ProgressBar, Stars, TrackBadge } from '../ui/common';
 import { AchievementIcon, Glyph, Medal } from '../ui/Icons';
 import { Inline, Markdown } from '../ui/Markdown';
-import { MASCOT_LINES, MascotSays, pickLine } from '../ui/Mascot';
+import { MascotSays, useMascotLine } from '../ui/Mascot';
 import { plural } from '../ui/plural';
 import { ShareBox } from '../ui/Share';
 import { play } from '../ui/sound';
+import { medalCheer, TrackMedal } from '../ui/TrackMedal';
 
 /** Un ejercicio de la sesión, con de dónde viene (para el repaso) y cómo resaltar su código. */
 export interface SessionItem {
@@ -149,8 +152,9 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const outOfHearts = withHearts && hearts <= 0;
 
   // En cada ejercicio nuevo, el foco va a la consigna (así un lector de pantalla la lee). El editor Vim, la
-  // mecanografía y los ejercicios de escribir se enfocan solos.
-  useEffect(() => {
+  // mecanografía y los ejercicios de escribir se enfocan solos. Todos en el commit que muestra el ejercicio, no en un
+  // useEffect: el cuadro con que App enfoca el título (ui/focus.ts) puede llegar antes de los efectos pasivos.
+  useLayoutEffect(() => {
     if (phase === 'play' && (ex.kind === 'choice' || ex.kind === 'order' || ex.kind === 'bug' || ex.kind === 'trap')) {
       promptRef.current?.focus({ preventScroll: true });
     }
@@ -267,6 +271,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
     setElapsed(Math.max(0, Math.round((now.getTime() - started) / 1000)));
     const firstTry = [...firstTryOk.current].filter((i) => !costly.current.has(i));
     const keyOf = (i: number) => items[i].key;
+    // «Encuentra el error» acertado sin ayuda: lo que cuenta el reto de Bichi.
+    const bugs = firstTry.filter((i) => items[i].exercise.kind === 'bug').length;
     let r: AppliedResult & { passed?: boolean };
     if ((spec.mode === 'level' || spec.mode === 'legendary') && spec.level) {
       r = (spec.mode === 'legendary' ? applyLegendary : applyOutcome)(
@@ -285,6 +291,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
           learned: [...firstTry].sort(() => Math.random() - 0.5).slice(0, 2).map(keyOf),
           firstTry: firstTry.length,
           seconds,
+          bugs,
         },
         tracks,
         now,
@@ -312,7 +319,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
       const results = items.map((it, i) => ({ key: it.key, correct: firstTry.includes(i), trackId: it.trackId }));
       // Repasar por adelantado se cierra como una práctica: acertar no adelanta la caja; fallar la devuelve a la 1.
       const due = spec.mode === 'review';
-      r = applySession(progress, results, due ? 'review' : 'practice', tracks, now, due, { combo: maxCombo, seconds });
+      r = applySession(progress, results, due ? 'review' : 'practice', tracks, now, due, { combo: maxCombo, seconds, bugs });
     }
     setProgress(r.progress);
     setResult(r);
@@ -431,6 +438,9 @@ export function Player({ spec }: { spec: PlaySpec }) {
     else window.location.hash = spec.backHref;
   };
 
+  // Lo que dice la mascota si el intento termina antes: en el legendario, al primer error; si no, sin vidas.
+  const failedLine = useMascotLine(legendary ? 'legendarioFallido' : 'sinVidas', `${spec.title}|${solved}|${legendary ? total : mistakes}`);
+
   if (phase === 'lesson' && spec.intro) {
     return (
       <main className="page narrow lesson-page">
@@ -487,7 +497,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
     return (
       <main className="page narrow center-page">
         <div className="card result-card">
-          <MascotSays mood="sorprendido" line={pickLine(MASCOT_LINES.legendarioFallido, `${spec.title}|${solved}|${total}`)} />
+          <MascotSays mood="sorprendido" line={failedLine} />
           <p className="eyebrow">Modo legendario</p>
           <h1>El intento terminó</h1>
           <p className="muted">
@@ -515,7 +525,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
     return (
       <main className="page narrow center-page">
         <div className="card result-card">
-          <MascotSays mood="sorprendido" line={pickLine(MASCOT_LINES.sinVidas, `${spec.title}|${solved}|${mistakes}`)} />
+          <MascotSays mood="sorprendido" line={failedLine} />
           <Hearts left={0} max={maxHearts} />
           <h1>Te quedaste sin vidas</h1>
           <p className="muted">
@@ -805,14 +815,14 @@ function Results({ spec, result, stats, onRetry }: {
       : `Perdiste ${plural(3 - result.stars, 'estrella')} por ${lost}.`;
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const eyebrow = legendary ? 'Modo legendario' : spec.level?.boss ? '¡Jefe vencido!' : 'Nivel terminado';
-  // Termi celebra lo impecable y anima lo demás; en el legendario fallido, se sorprende con quien juega.
+  // La mascota celebra lo impecable y anima lo demás; en el legendario fallido, se sorprende con quien juega.
   const great = legendary ? !!result.passed : result.stars === 3;
-  const lines = great ? MASCOT_LINES.celebra : legendary ? MASCOT_LINES.legendarioFallido : MASCOT_LINES.anima;
+  const line = useMascotLine(great ? 'celebra' : legendary ? 'legendarioFallido' : 'anima', `${spec.title}|${result.progress.xp}`);
   return (
     <main className="page narrow center-page">
       {!reduced && (!legendary || result.passed) && <Confetti />}
       <div className="card result-card">
-        <MascotSays mood={great ? 'celebrando' : legendary ? 'sorprendido' : 'contento'} line={pickLine(lines, `${spec.title}|${result.progress.xp}`)} />
+        {!wonMedal(result) && <MascotSays mood={great ? 'celebrando' : legendary ? 'sorprendido' : 'contento'} line={line} />}
         <p className="eyebrow">{eyebrow}</p>
         <h1>{legendary ? (result.passed ? `¡${spec.title}: legendario!` : spec.title) : spec.title}</h1>
         {legendary ? (
@@ -833,6 +843,7 @@ function Results({ spec, result, stats, onRetry }: {
           {stats.underPar > 0 && <span><strong>{stats.underPar}</strong> bajo el par</span>}
         </div>
         <DayChips result={result} />
+        <NewMedals result={result} />
         <NewAchievements result={result} />
         <div className="result-actions">
           {legendary ? (
@@ -853,12 +864,20 @@ function Results({ spec, result, stats, onRetry }: {
   );
 }
 
-/** La XP ganada: la de la sesión (con la XP doble, si estaba activa) y, aparte, la de las misiones cumplidas. */
+/**
+ * La XP ganada: la de la sesión (con la XP doble, si estaba activa) y, aparte, la de las misiones cumplidas. Junto a
+ * ella, las monedas que dio la partida (core/coins.ts: estrellas nuevas, misiones y grados de medalla).
+ */
 export function XpGain({ result }: { result: AppliedResult }) {
-  if (result.xp === 0 && result.questXp === 0) return null;
+  const xp = result.xp + result.questXp;
+  if (xp === 0 && result.coins === 0) return null;
   return (
     <>
-      <p className="xp-gain"><Bolt /> +{result.xp + result.questXp} XP</p>
+      {/* Sin XP (repetir el mismo día) puede haber monedas: un grado de medalla nuevo. Entonces, solo las monedas. */}
+      <p className="xp-gain">
+        {xp > 0 && <span className="xp-amount"><Bolt /> +{xp} XP</span>}
+        {result.coins > 0 && <> <span className="coin-gain">+{plural(result.coins, 'moneda')}</span></>}
+      </p>
       {(result.boosted || result.questXp > 0) && (
         <p className="muted small">
           {listOf([
@@ -895,18 +914,66 @@ export function DayChips({ result }: { result: AppliedResult }) {
   );
 }
 
+/** Lo que un logro abre en la vitrina (core/cosmetics.ts): una mascota («Probarla») o un tema («Probarlo»). */
+function opensWith(achievementId: string): { what: string; cta: string } | null {
+  const mascot = MASCOTS.find((m) => m.unlock.by === 'achievement' && m.unlock.id === achievementId);
+  if (mascot) return { what: `Abre la mascota ${mascot.name}`, cta: 'Probarla' };
+  const theme = THEMES.find((t) => t.unlock.by === 'achievement' && t.unlock.id === achievementId);
+  return theme ? { what: `Abre el tema ${theme.name}`, cta: 'Probarlo' } : null;
+}
+
 export function NewAchievements({ result }: { result: AppliedResult }) {
   if (result.newAchievements.length === 0) return null;
   return (
     <div className="new-achievements">
       <p className="eyebrow">Logros nuevos</p>
-      {result.newAchievements.map((a) => (
-        <div key={a.id} className="achievement unlocked pop">
-          <AchievementIcon id={a.id} />
-          <span><strong>{a.title}</strong><br /><span className="muted small">{a.description}</span></span>
-        </div>
-      ))}
+      {result.newAchievements.map((a) => {
+        const opens = opensWith(a.id);
+        return (
+          <div key={a.id} className="achievement unlocked pop">
+            <AchievementIcon id={a.id} />
+            <span>
+              <strong>{a.title}</strong>
+              <br />
+              <span className="muted small">{a.description}</span>
+              {/* Lo nuevo se prueba en un toque: el enlace lleva a la vitrina misma, no al comienzo del perfil. */}
+              {opens && (
+                <span className="achievement-opens">
+                  <span>{opens.what}.</span>
+                  <a className="btn ghost small-btn" href={hrefFor({ name: 'profile', section: 'estilo' })}>{opens.cta}</a>
+                </span>
+              )}
+            </span>
+          </div>
+        );
+      })}
     </div>
+  );
+}
+
+/** Si la partida dio una medalla: su festejo trae a la mascota, que entonces no va arriba del aviso. */
+export const wonMedal = (result: AppliedResult) => result.newMedals.length > 0;
+
+/**
+ * El festejo de una medalla nueva, más grande que el de un logro: la medalla grande con su grado y su lenguaje, y la
+ * mascota puesta que la celebra con su voz. Sale una vez por medalla y grado (newMedals trae solo lo que subió). Con
+ * «reducir movimiento», aparece sin animación.
+ */
+export function NewMedals({ result }: { result: AppliedResult }) {
+  return result.newMedals.map((m) => <MedalWon key={`${m.trackId}/${m.grade}`} trackId={m.trackId} grade={m.grade} />);
+}
+
+function MedalWon({ trackId, grade }: { trackId: string; grade: MedalGrade }) {
+  const { tracks } = useGame();
+  const line = useMascotLine('celebra', `medalla|${trackId}|${grade}`);
+  const titleId = useId();
+  const title = medalCheer(tracks.find((t) => t.id === trackId)?.name ?? trackId, grade);
+  return (
+    <section className="medal-won" aria-labelledby={titleId}>
+      <TrackMedal trackId={trackId} grade={grade} size={132} />
+      <h2 id={titleId}>{title}</h2>
+      <MascotSays mood="celebrando" size={56} line={line} />
+    </section>
   );
 }
 
@@ -946,13 +1013,16 @@ function SessionResults({ spec, result, firstTryRight, total, passed, seconds, o
           : 'Todo bien a la primera.'
         : `${plural(wrong, 'ejercicio')} ${wrong === 1 ? 'vuelve' : 'vuelven'} mañana al repaso.`;
   const failedPlacement = spec.mode === 'placement' && !passed;
+  const line = useMascotLine(failedPlacement ? 'pruebaFallida' : spec.mode === 'placement' ? 'celebra' : 'sesion', `${spec.title}|${result.progress.xp}`);
   return (
     <main className="page narrow center-page">
       <div className="card result-card">
-        <MascotSays
-          mood={failedPlacement ? 'pensando' : spec.mode === 'placement' || wrong === 0 ? 'celebrando' : 'contento'}
-          line={pickLine(failedPlacement ? MASCOT_LINES.pruebaFallida : spec.mode === 'placement' ? MASCOT_LINES.celebra : MASCOT_LINES.sesion, `${spec.title}|${result.progress.xp}`)}
-        />
+        {!wonMedal(result) && (
+          <MascotSays
+            mood={failedPlacement ? 'pensando' : spec.mode === 'placement' || wrong === 0 ? 'celebrando' : 'contento'}
+            line={line}
+          />
+        )}
         <p className="eyebrow">{spec.title}</p>
         <h1>{head}</h1>
         <p className="muted">{sub}</p>
@@ -964,6 +1034,7 @@ function SessionResults({ spec, result, firstTryRight, total, passed, seconds, o
         )}
         <XpGain result={result} />
         <DayChips result={result} />
+        <NewMedals result={result} />
         <NewAchievements result={result} />
         <div className="result-actions">
           {onAgain && <button className="btn primary big" type="button" onClick={onAgain}>Otra ronda</button>}
@@ -997,13 +1068,12 @@ function DailyResults({ spec, daily, result, outcome }: { spec: PlaySpec; daily:
   if (daily.track && outcome.trackCorrect !== undefined) {
     rows.push({ key: daily.track.key, name: daily.track.trackName, detail: outcome.trackCorrect ? 'a la primera' : 'no salió a la primera', ok: ok(daily.track.key) });
   }
+  const allOk = rows.every((r) => r.ok);
+  const line = useMascotLine(allOk ? 'celebra' : 'anima', `${spec.title}|${result.progress.xp}`);
   return (
     <main className="page narrow center-page">
       <div className="card result-card">
-        <MascotSays
-          mood={rows.every((r) => r.ok) ? 'celebrando' : 'contento'}
-          line={pickLine(rows.every((r) => r.ok) ? MASCOT_LINES.celebra : MASCOT_LINES.anima, `${spec.title}|${result.progress.xp}`)}
-        />
+        {!wonMedal(result) && <MascotSays mood={allOk ? 'celebrando' : 'contento'} line={line} />}
         <p className="eyebrow">{spec.title}</p>
         <h1>Reto del día terminado</h1>
         {/* Cada parte dice con palabras cómo salió y cuánta XP dio: el ✓ y el ✗ acompañan, no reemplazan. */}
@@ -1018,6 +1088,7 @@ function DailyResults({ spec, daily, result, outcome }: { spec: PlaySpec; daily:
         {rows.some((r) => !r.ok) && <p className="muted small">Lo que no salió vuelve mañana al repaso.</p>}
         <XpGain result={result} />
         <DayChips result={result} />
+        <NewMedals result={result} />
         <NewAchievements result={result} />
         <ShareBox text={dailyShareText(daily, outcome)} />
         <div className="result-actions">

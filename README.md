@@ -9,8 +9,9 @@ interacción humano-computador, y ética y profesión) jugando. Cada pista se di
 mundos; cada mundo, en niveles con una lección corta y sus ejercicios; y cada mundo termina con un **jefe** que
 mezcla todo lo del mundo. Hay XP, rangos, estrellas, vidas, combos, una racha diaria con protectores, una meta diaria,
 misiones del día, un desafío del mes, un modo legendario, logros, un reto del día, un repaso espaciado de lo que
-costó, práctica de tus teclas débiles en mecanografía, 48 puzzles de juego libre (entre ellos, un bot que programas
-y una fábrica que armas con código, en el lenguaje que quieras), cuentas y un ranking semanal.
+costó, práctica de tus teclas débiles en mecanografía, 68 puzzles de juego libre (entre ellos, un bot que programas
+y una fábrica que armas con código, en el lenguaje que quieras), temas y mascotas para personalizarla, medallas por
+pista, monedas con una tienda, cuentas y un ranking semanal.
 
 Contenido: 29 pistas, 129 mundos, 498 niveles y 3555 ejercicios (17 de ellos, trampas), con más de 4700 explicaciones
 para las respuestas equivocadas típicas. El inicio agrupa las pistas en tres secciones: herramientas, lenguajes y
@@ -71,6 +72,27 @@ ciencias de la computación (18 pistas, 296 niveles y 2015 ejercicios).
   su dificultad y sus mejores estrellas (de 10 a 50 XP): la primera vez da su valor y mejorar las estrellas da la
   diferencia, así que resolverlo perfecto a la primera rinde lo mismo que mejorar de a poco; repetirlo no da nada.
   Resolver por primera vez o mejorar suma a la racha.
+- **Personalizar**: en el perfil, la vitrina «Tu estilo» (`#perfil-estilo`) deja elegir cómo se ve la app y quién te
+  acompaña, con un toque. El modo claro, oscuro o automático está aparte, en los ajustes del mismo perfil, y siempre
+  es libre. Lo que no tienes sale con candado, el reto que lo abre y cuánto te falta. Al ganar algo, el aviso de
+  fin de partida lo dice y trae un enlace «Probarla» (o «Probarlo») a la vitrina.
+  - **Temas**: Papel (el de por defecto, un cuaderno de programador), Holograma, Misión espacial y Cristal, cada uno
+    en claro y en oscuro. Un tema cambia los colores, las letras y los detalles, nunca los textos ni la navegación.
+    Misión espacial se abre al jugar todos los niveles de un mundo (el logro «Explorador») y Cristal, al terminar diez
+    niveles con 3 estrellas («Perfeccionista»). Holograma se compra en la tienda.
+  - **Mascotas**: Cursi (la de por defecto), Termi, Tilde, Patito, Bichi y Michi. Cada una tiene su voz y sus
+    frases, y se abre con un reto: Termi, resolver tres puzzles de Tuberías de Bash; Tilde, terminar cinco niveles de
+    Mecanografía; Patito, acertar veinte ejercicios en el repaso; Bichi, encontrar quince errores en «Encuentra el
+    error» (Patito y Bichi cuentan desde que salió esta versión); Michi, terminar diez niveles de Vim.
+  - **Medallas**: una por pista, que sube de grado. **Bronce**, al vencer al jefe del primer mundo; **plata**, al
+    terminar todos los niveles (los saltados con la prueba no cuentan); **oro**, con 3 estrellas en todos; **épica**,
+    además del oro, venciendo en modo legendario a todos los jefes de la pista. Se exhiben en el perfil, y la que
+    elijas va junto a tu nombre en el ranking. Ganar la primera épica da además el logro «Épica».
+  - **Monedas y tienda**: el saldo está en la barra de arriba. Se ganan jugando: 1 por cada estrella de un nivel (la
+    mejor marca de cada nivel; repetirlo no da más, y los niveles saltados con la prueba no dan), 1 por cada estrella
+    de un puzzle, 5 por cada misión del día cumplida y 10 por cada grado de medalla. No se guardan como un saldo: se
+    calculan con tu progreso, así que quien ya jugó tiene monedas desde el primer día. En la tienda, Holograma cuesta
+    150 monedas; comprar pide confirmación y lo comprado queda para siempre. No hay dinero real.
 - **Saltar lo que ya sabes**: en el mapa, cada mundo tiene una prueba para saltarlo (su jefe, con dos vidas); con
   un error como máximo, ese mundo y los anteriores quedan como sabidos.
 
@@ -145,8 +167,8 @@ cuenta con un servidor simulado) y pasan [axe](https://github.com/dequelabs/axe-
 
 Lo que jsdom no ve se prueba en Chromium con [Playwright](https://playwright.dev) (`frontend/e2e/`): el build de
 producción con la CSP de nginx, el teclado de verdad en el editor Vim y en la mecanografía, el Web Worker de la zona
-de código, el diseño a 390 px y las cuentas, el progreso y el ranking contra Django. No entran a la puerta, porque
-necesitan un navegador y el backend:
+de código, el diseño a 390 px, los cuatro temas en claro y en oscuro (axe con el contraste y el diseño a 360 px) y las
+cuentas, el progreso y el ranking contra Django. No entran a la puerta, porque necesitan un navegador y el backend:
 
 ```bash
 npm run e2e

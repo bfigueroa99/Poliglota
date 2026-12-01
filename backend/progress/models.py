@@ -14,6 +14,15 @@ class Progress(models.Model):
     xp = models.PositiveIntegerField("XP", default=0)
     # Cuándo llegó a la XP actual: desempata el ranking (gana quien llegó primero). No cambia si la XP no cambia.
     xp_changed_at = models.DateTimeField("XP alcanzada", default=timezone.now)
+    # La medalla que el jugador destaca (data["look"]["medal"]) con el grado que su progreso respalda, como
+    # "pista:grado", o vacía. Se calcula al guardar (progress/economy.py): el ranking la muestra sin leer el JSON de
+    # nadie ni el contenido.
+    medal = models.CharField(
+        "medalla destacada",
+        max_length=60,
+        blank=True,
+        help_text="«pista:grado» (bronce, plata, oro o epica), o vacía si no destaca ninguna o no la respalda.",
+    )
     updated_at = models.DateTimeField("actualizado", auto_now=True)
 
     class Meta:

@@ -36,8 +36,8 @@ function spec(): PlaySpec {
   };
 }
 
-async function start() {
-  seedProgress();
+async function start(patch: Parameters<typeof seedProgress>[0] = {}) {
+  seedProgress(patch);
   const user = userEvent.setup();
   renderWithGame(<Player spec={spec()} />);
   await user.click(screen.getByRole('button', { name: 'Empezar' }));
@@ -97,5 +97,23 @@ describe('una trampa', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen.getByRole('img', { name: '2 de 3 estrellas' })).toBeInTheDocument();
     expect(savedProgress().levels['rust/bucles']).toMatchObject({ stars: 2, completions: 1 });
+  });
+
+  it('Termi es el de la historia de la trampa: con otra mascota puesta, la escena lo dibuja igual y lo nombra', async () => {
+    // Las semillas nombran a Termi en las consignas, el código y la consola de las trampas («Termi avanza sin
+    // puente»): es un personaje de esa historia, no la mascota del jugador. Con Michi puesta, la escena sigue siendo
+    // la de Termi; Michi acompaña en el resto de la partida.
+    const user = await start({ look: { theme: 'papel', mascot: 'michi', medal: null }, achievements: { michi: '2026-11-30T12:00:00.000Z' } });
+    expect(screen.getByText('Salva a Termi')).toBeInTheDocument();
+    const scene = document.querySelector('.trap-svg') as SVGElement;
+    expect(scene.querySelector('.mascot-termi')).not.toBeNull();
+    expect(scene.querySelector('.mascot-michi')).toBeNull();
+    expect(consoleText()).toContain('Termi espera tu código.');
+
+    await user.click(within(options()).getByRole('button', { name: '1..=10' }));
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    expect(consoleText()).toContain('El puente llegó al otro lado y Termi cruzó.');
+    expect((document.querySelector('.trap-svg') as SVGElement).querySelector('.mascot-termi.is-celebrando')).not.toBeNull();
+    expect(await axeViolations()).toEqual([]);
   });
 });

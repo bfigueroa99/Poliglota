@@ -3,6 +3,7 @@
 // `{ ok: false, offline: true }` y la app sigue funcionando con lo que tiene en el navegador.
 
 import type { Progress } from './core/game';
+import type { MedalGrade } from './core/medals';
 import type { Track, TrackSummary } from './core/types';
 
 export interface User {
@@ -14,16 +15,26 @@ export type ApiResult<T> =
   | { ok: false; offline: true }
   | { ok: false; offline: false; status: number; errors: string[]; fieldErrors: Record<string, string[]> };
 
+/**
+ * La medalla que el jugador destaca en el ranking: la pista y su grado. El servidor solo la manda si el progreso
+ * guardado la respalda; sin medalla, `null` (o nada, de un servidor de antes de las medallas).
+ */
+export interface FeaturedMedal {
+  track: string;
+  grade: MedalGrade;
+}
+
 export interface LeaderboardEntry {
   rank: number;
   username: string;
   xp: number;
+  medal?: FeaturedMedal | null;
 }
 
 export interface Leaderboard {
   period: 'week' | 'all';
   entries: LeaderboardEntry[];
-  me: { rank: number; xp: number } | null;
+  me: { rank: number; xp: number; medal?: FeaturedMedal | null } | null;
 }
 
 function csrfToken(): string {

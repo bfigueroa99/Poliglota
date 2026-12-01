@@ -1,0 +1,1149 @@
+/* Holograma: la app como el panel de una nave. Fondo casi negro con un resplandor azul petróleo y una cuadrícula
+   técnica tenue, paneles de borde fino con las esquinas marcadas en cian, cian que brilla para lo que se toca, magenta
+   para lo especial y letras técnicas empaquetadas con la app (la CSP no deja traer nada de afuera). El brillo acompaña
+   y nunca reemplaza al contraste: todo se lee primero y brilla después.
+
+   Es una capa sobre la base común (styles.css), que tiene la estructura de cada pantalla, y se baja la primera vez que
+   se pone (themes/index.ts): no viene en el paquete principal. Aquí va solo lo de Holograma: sus letras, su paleta en
+   oscuro y en claro, y sus detalles (el fondo, las mayúsculas espaciadas, las esquinas cortadas y marcadas, los
+   marcadores de los rótulos, el prompt con su cursor, el trazo del mapa, los brillos y la línea de escaneo). Todo va
+   bajo :root[data-skin='holograma']: con otro tema puesto, nada de esto aplica. */
+
+/* ── Letras ─────────────────────────────────────────────────────────────────────
+   Tres familias, cada una con un trabajo, todas de Fontsource (licencia OFL 1.1), solo latin (las tildes, la ñ, ¿ y ¡)
+   y latin-ext (el navegador la baja únicamente si una página usa uno de sus caracteres), con font-display: swap.
+   - Chakra Petch 600 (títulos e interfaz: rótulos, botones, navegación, nombres de tarjeta): la voz del HUD, angulosa y
+     técnica. Un solo peso: en mayúsculas y con espaciado no hace falta otro.
+   - Atkinson Hyperlegible Next 400 y 600 (texto corrido: lecciones, explicaciones, opciones, descripciones): Chakra
+     Petch no sirve para leer párrafos. Sus paréntesis parecen corchetes («(&mut)» se lee «[&mut]»), un error grave en
+     una app de código, y sus letras cuadradas se confunden en un texto largo. Atkinson se dibujó para distinguir cada
+     letra (I, l y 1; 0 y O) y pesa poco.
+   - JetBrains Mono variable (código, el editor Vim, la mecanografía, las teclas y las cifras): mide 0,6 em por
+     carácter, como la monoespaciada anterior. Su alto (ascendente y descendente) se ajusta al de aquella, DM Mono
+     (0,992 y 0,31 em, medidos en Chromium): así el editor y el teclado tienen exactamente las mismas cajas. Un archivo
+     variable pesa menos que dos estáticos y trae todos los pesos que el código usa.
+   En total, unos 114 KB entre los dos subconjuntos. */
+@font-face {
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('@fontsource/chakra-petch/files/chakra-petch-latin-ext-600-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('@fontsource/chakra-petch/files/chakra-petch-latin-600-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-ext-600-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-600-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-ext-wght-normal.woff2') format('woff2-variations');
+  ascent-override: 99.2%;
+  descent-override: 31%;
+  line-gap-override: 0%;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
+  ascent-override: 99.2%;
+  descent-override: 31%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ── Tokens ─────────────────────────────────────────────────────────────────────
+   El modo oscuro es el principal y vive aquí; el claro («laboratorio») lo redefine más abajo. Cada par de texto y
+   fondo se midió en los dos: 7:1 o más el texto que se lee, 4.5:1 los rótulos y el texto de estado, 3:1 los bordes de
+   los campos, el foco y los gráficos que dicen algo. El brillo (glow) nunca cuenta como contraste. Además de las
+   variables que usa la base, van las que solo usan los detalles de esta capa y los puzzles (--glow, --corner,
+   --grid-line…). */
+:root[data-skin='holograma'] {
+  /* Pantallas: lo que se ve como una pantalla encendida (el editor Vim, la consola, las insignias de pista, la cara de
+     Termi) es oscuro en los dos modos, con su neón de verdad. Estos cuatro no cambian con el modo. */
+  --neon-cyan: #3ee6ff;
+  --neon-magenta: #ff5bd6;
+  --screen: #061019;
+  --screen-line: #1d4b63;
+  /* El fondo: casi negro, con un resplandor azul petróleo arriba (ver body::after). */
+  --bg: #04070d;
+  --bg-glow: #0b2a3d;
+  /* Paneles: --surface es el panel opaco (barras fijas, diálogos); --panel, el mismo un poco translúcido, deja ver la
+     cuadrícula de atrás. --surface-2 es lo hundido (el riel de una barra, una fila). */
+  --surface: #0a1622;
+  --surface-2: #0f2232;
+  --panel: rgb(10 22 34 / 84%);
+  /* La línea fina de los paneles y la de los campos (3:1 contra --surface, --surface-2, --bg y --code-bg). */
+  --border: #1d4b63;
+  --border-strong: #4f8da8;
+  --text: #dcf6ff;
+  --muted: #8fb6c9;
+  /* Cian: lo que se toca (botones, enlaces, foco) y las esquinas de los paneles. */
+  --accent: #3ee6ff;
+  --accent-fill: #3ee6ff;
+  --accent-ink: #021018;
+  --accent-text: #3ee6ff;
+  --accent-soft: #0b2c39;
+  --corner: #3ee6ff;
+  /* El brillo, en dos intensidades: en reposo y al apuntar o enfocar. */
+  --glow: rgb(62 230 255 / 45%);
+  --glow-soft: rgb(62 230 255 / 20%);
+  /* Magenta: lo especial (el reto del día, lo recomendado, el «¡Aquí!» del mapa, el cursor de Termi). */
+  --special: #ff5bd6;
+  --special-ink: #1c0517;
+  --special-text: #ff7fe0;
+  --special-soft: #2c0f2b;
+  --special-glow: rgb(255 91 214 / 38%);
+  /* Lo que se selecciona con el mouse. */
+  --selection: #1d5d73;
+  /* La cuadrícula técnica: líneas de 1 px en cian casi transparente. */
+  --grid-line: rgb(62 230 255 / 6%);
+  --good: #45e39a;
+  --good-ink: #03140c;
+  --bad-ink: #22060a;
+  --good-soft: #0b2a22;
+  --bad: #ff6b5e;
+  --bad-soft: #33141a;
+  --gold: #ffcc4d;
+  --fire: #ff8a3d;
+  /* Texto de estado sobre la superficie o sobre su -soft: 4.5:1 o más. */
+  --good-text: #45e39a;
+  --bad-text: #ff8b80;
+  --gold-text: #ffcc4d;
+  --fire-text: #ff8a3d;
+  --code-bg: #061019;
+  /* El código, como en una consola: palabras clave en magenta, funciones en cian, cadenas en verde menta. */
+  --tok-kw: #ff7fe0;
+  --tok-type: #5fe0d0;
+  --tok-str: #8df0a8;
+  --tok-num: #ffc46b;
+  --tok-com: #7d9fb2;
+  --tok-fn: #6fe9ff;
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px rgb(0 0 0 / 30%);
+  /* Sombras según la altura: un segmento elegido apenas se despega; lo que flota (un diálogo, el pie fijo) más. */
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 45%);
+  --shadow-lg: 0 2px 4px rgb(0 0 0 / 40%), 0 16px 40px rgb(0 0 0 / 55%);
+  --shadow-up: 0 -6px 24px rgb(0 0 0 / 45%);
+  /* El velo detrás de un diálogo. */
+  --scrim: rgb(2 6 12 / 72%);
+  /* La sombra que avisa que un bloque de código sigue de lado. */
+  --scroll-shade: rgb(62 230 255 / 30%);
+  /* Radios: casi rectos, como un instrumento. xs para piezas dentro del texto, sm para controles chicos, md para
+     controles y bloques, lg para paneles. Los botones no tienen radio: tienen dos esquinas cortadas (--cut). El
+     editor Vim y los teclados no siguen la escala: su geometría queda fija. */
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 3px;
+  --radius-lg: 2px;
+  --radius-pill: 999px;
+  --cut: 9px;
+  /* Las de reserva van detrás: mientras llega la empaquetada (font-display: swap) y en lo que ella no cubre. */
+  --font: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Chakra Petch', 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  /* Tonos de los dedos del teclado de mecanografía, iguales en los dos modos: se mezclan con --surface. */
+  --f-pinky: #f58fb8;
+  --f-ring: #60a5fa;
+  --f-middle: #34d399;
+  --f-index-l: #fb923c;
+  --f-index-r: #fbbf24;
+  --f-thumb: #94a3b8;
+  /* Tinta de la tecla que sigue, sobre su tono lleno. */
+  --kb-ink: #031018;
+  /* Editor Vim, texto meta y consola de código: una pantalla oscura en los dos modos, con el cursor en cian. */
+  --vim-bg: #050d15;
+  --vim-fg: #d6f3ff;
+  --vim-muted: #7799ab;
+  --vim-line: #0b1d2b;
+  --vim-sel: #174a5e;
+  --vim-bar: #02080e;
+  --vim-bar-fg: #a9c9d8;
+  --vim-rule: #12293a;
+  --vim-edge: #3a7590;
+  --vim-key: #0c1a26;
+  --vim-key-edge: #3a7590;
+  --vim-key-down: #133042;
+  /* Las paredes del Laberinto Vim, en el editor. */
+  --vim-wall: #17394b;
+  --vim-green: #45e39a;
+  --vim-blue: #3ee6ff;
+  --vim-rose: #ff5bd6;
+  --vim-yellow: #ffcc4d;
+  --vim-amber: #ffd27a;
+  --vim-red: #ff8f80;
+  /* Tinta oscura sobre los colores de arriba (el cursor y la etiqueta del modo). */
+  --vim-green-ink: #03140c;
+  --vim-blue-ink: #021018;
+  --vim-rose-ink: #1c0517;
+  --vim-yellow-ink: #1a1200;
+  --vim-cur: var(--vim-blue);
+  --vim-cur-ink: var(--vim-blue-ink);
+  /* Los fondos de la letra que sigue y del error en la consola de mecanografía. */
+  --vim-cur-soft: #0f3a4a;
+  --vim-err-soft: #3a1418;
+  /* La mascota (styles.css, «Las mascotas») es una proyección: el contorno en el cian que brilla, flotando sobre el
+     disco del proyector con su haz de luz. */
+  --mascot-stroke: var(--accent);
+  --mascot-glow: drop-shadow(0 0 4px var(--glow));
+  --mascot-shadow: 0;
+  --mascot-ring: 0.7;
+  --mascot-beam: 0.08;
+  /* La medalla de una pista (styles.css, «Las medallas de las pistas»): un holograma que brilla. El contorno en el cian,
+     el halo alrededor y la trama de líneas de escaneo sobre la cara, sin cambiarle el color al grado. */
+  --track-medal-stroke: var(--accent);
+  --track-medal-stroke-width: 1.2;
+  --track-medal-glow: drop-shadow(0 0 6px var(--glow));
+  --track-medal-backing: transparent;
+  --track-medal-backing-width: 0;
+  --track-medal-tilt: 0deg;
+  --track-medal-holo: 0.4;
+  --track-medal-shine: 0.3;
+  color-scheme: dark;
+}
+
+/* El modo claro, «laboratorio»: superficie clara y fría, tinta azul petróleo profunda, y el cian y el magenta
+   oscurecidos hasta cumplir el contraste. No es una inversión: el brillo se vuelve un halo suave y las pantallas
+   (editor, consola, insignias, Termi) siguen oscuras. Se declara dos veces, según el sistema y forzado con
+   data-theme="light" (lo pone desde afuera el visor de artefactos donde también se publica la app): CSS no junta un
+   @media y un selector en una sola regla. ui/styles.test.ts comprueba que los dos bloques sean idénticos. */
+@media (prefers-color-scheme: light) {
+  :root[data-skin='holograma']:not([data-theme='dark']) {
+    --bg: #e9f1f5;
+    --bg-glow: #cfe7f1;
+    --surface: #f9fcfd;
+    --surface-2: #e0ebf1;
+    --panel: rgb(249 252 253 / 92%);
+    --border: #bfd3dd;
+    --border-strong: #6a8a9b;
+    --text: #06293a;
+    --muted: #3d5c6c;
+    --accent: #00758c;
+    --accent-fill: #00758c;
+    --accent-ink: #ffffff;
+    --accent-text: #00687d;
+    --accent-soft: #d4f2f8;
+    --corner: #00758c;
+    --glow: rgb(0 140 168 / 32%);
+    --glow-soft: rgb(0 140 168 / 15%);
+    --special: #b0138f;
+    --special-ink: #ffffff;
+    --special-text: #a3127f;
+    --special-soft: #fae2f4;
+    --special-glow: rgb(176 19 143 / 22%);
+    --selection: #b6eaf5;
+    --grid-line: rgb(6 41 58 / 6%);
+    --good: #0d7f4d;
+    --good-ink: #ffffff;
+    --bad-ink: #ffffff;
+    --good-soft: #dcf3e7;
+    --bad: #c8352b;
+    --bad-soft: #fbe3e0;
+    --gold: #d99a00;
+    --fire: #c2410c;
+    --good-text: #0b6b41;
+    --bad-text: #ad2a20;
+    --gold-text: #855c00;
+    --fire-text: #9a3412;
+    --code-bg: #eef5f9;
+    --tok-kw: #a3127f;
+    --tok-type: #006f78;
+    --tok-str: #1d7a3a;
+    --tok-num: #a14f00;
+    --tok-com: #546c79;
+    --tok-fn: #00687d;
+    --shadow: 0 1px 2px rgb(6 41 58 / 8%), 0 4px 16px rgb(6 41 58 / 7%);
+    --shadow-sm: 0 1px 2px rgb(6 41 58 / 10%), 0 1px 1px rgb(6 41 58 / 6%);
+    --shadow-lg: 0 2px 4px rgb(6 41 58 / 8%), 0 12px 32px rgb(6 41 58 / 14%);
+    --shadow-up: 0 -6px 24px rgb(6 41 58 / 8%);
+    --scrim: rgb(6 20 30 / 50%);
+    --scroll-shade: rgb(6 41 58 / 25%);
+    color-scheme: light;
+  }
+}
+
+/* El mismo modo claro, forzado. Copia exacta del bloque de arriba: ui/styles.test.ts lo comprueba. */
+:root[data-skin='holograma'][data-theme='light'] {
+  --bg: #e9f1f5;
+  --bg-glow: #cfe7f1;
+  --surface: #f9fcfd;
+  --surface-2: #e0ebf1;
+  --panel: rgb(249 252 253 / 92%);
+  --border: #bfd3dd;
+  --border-strong: #6a8a9b;
+  --text: #06293a;
+  --muted: #3d5c6c;
+  --accent: #00758c;
+  --accent-fill: #00758c;
+  --accent-ink: #ffffff;
+  --accent-text: #00687d;
+  --accent-soft: #d4f2f8;
+  --corner: #00758c;
+  --glow: rgb(0 140 168 / 32%);
+  --glow-soft: rgb(0 140 168 / 15%);
+  --special: #b0138f;
+  --special-ink: #ffffff;
+  --special-text: #a3127f;
+  --special-soft: #fae2f4;
+  --special-glow: rgb(176 19 143 / 22%);
+  --selection: #b6eaf5;
+  --grid-line: rgb(6 41 58 / 6%);
+  --good: #0d7f4d;
+  --good-ink: #ffffff;
+  --bad-ink: #ffffff;
+  --good-soft: #dcf3e7;
+  --bad: #c8352b;
+  --bad-soft: #fbe3e0;
+  --gold: #d99a00;
+  --fire: #c2410c;
+  --good-text: #0b6b41;
+  --bad-text: #ad2a20;
+  --gold-text: #855c00;
+  --fire-text: #9a3412;
+  --code-bg: #eef5f9;
+  --tok-kw: #a3127f;
+  --tok-type: #006f78;
+  --tok-str: #1d7a3a;
+  --tok-num: #a14f00;
+  --tok-com: #546c79;
+  --tok-fn: #00687d;
+  --shadow: 0 1px 2px rgb(6 41 58 / 8%), 0 4px 16px rgb(6 41 58 / 7%);
+  --shadow-sm: 0 1px 2px rgb(6 41 58 / 10%), 0 1px 1px rgb(6 41 58 / 6%);
+  --shadow-lg: 0 2px 4px rgb(6 41 58 / 8%), 0 12px 32px rgb(6 41 58 / 14%);
+  --shadow-up: 0 -6px 24px rgb(6 41 58 / 8%);
+  --scrim: rgb(6 20 30 / 50%);
+  --scroll-shade: rgb(6 41 58 / 25%);
+  color-scheme: light;
+}
+
+/* ── Detalles ───────────────────────────────────────────────────────────────────
+   Cada regla repite el selector de la base con el prefijo del tema y trae solo lo propio de Holograma, en el mismo
+   orden que la base. El prefijo suma especificidad: por eso, cuando la base cambia una de estas propiedades en un
+   estado (un error, algo ya hecho), ese cambio también se repite aquí, después de la regla que pisa. */
+
+/* El fondo de la nave: un resplandor azul petróleo arriba a la derecha y una cuadrícula técnica de 32 px que se
+   desvanece hacia abajo. Es una capa fija detrás de todo: no se repinta al desplazarse ni al escribir (el editor, la
+   mecanografía y los paneles tienen su propio fondo). El resplandor tiene varias paradas para que no se vean anillos. */
+:root[data-skin='holograma'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 75% at 85% -12%, var(--bg-glow) 0%, color-mix(in srgb, var(--bg-glow) 62%, transparent) 22%, color-mix(in srgb, var(--bg-glow) 28%, transparent) 42%, color-mix(in srgb, var(--bg-glow) 8%, transparent) 58%, transparent 72%),
+    linear-gradient(to bottom, transparent 30%, var(--bg) 95%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px) -1px -1px / 32px 32px,
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) -1px -1px / 32px 32px;
+}
+
+/* Los títulos y los rótulos, en mayúsculas espaciadas: la voz de un panel de instrumentos. */
+:root[data-skin='holograma'] h1,
+:root[data-skin='holograma'] h2,
+:root[data-skin='holograma'] h3 {
+  letter-spacing: 0.01em;
+}
+
+:root[data-skin='holograma'] h1 {
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+:root[data-skin='holograma'] .eyebrow,
+:root[data-skin='holograma'] .world-num,
+:root[data-skin='holograma'] .tip-label,
+:root[data-skin='holograma'] .pane-title,
+:root[data-skin='holograma'] .cheat-group h2,
+:root[data-skin='holograma'] .area-title {
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Una línea de estado con aire de prompt: «> » adelante y un cursor que parpadea unas veces al final y brilla como
+   el del editor. Los dos son decorativos: el «/ ''» los deja fuera de lo que lee un lector de pantalla. */
+:root[data-skin='holograma'] .hero:not(.hero-welcome) .hero-text > p.muted:first-of-type,
+:root[data-skin='holograma'] .puzzles-total {
+  font-family: var(--mono);
+  font-size: var(--text-base);
+}
+
+:root[data-skin='holograma'] .hero:not(.hero-welcome) .hero-text > p.muted:first-of-type::before,
+:root[data-skin='holograma'] .puzzles-total::before {
+  content: '>' / '';
+  margin-right: 0.6ch;
+  color: var(--accent-text);
+}
+
+:root[data-skin='holograma'] .hero:not(.hero-welcome) .hero-text > p.muted:first-of-type::after {
+  content: '';
+  display: inline-block;
+  width: 0.6em;
+  height: 1.05em;
+  margin-left: 0.3ch;
+  vertical-align: -0.17em;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--glow);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-skin='holograma'] .hero:not(.hero-welcome) .hero-text > p.muted:first-of-type::after {
+    animation: caret 1.1s steps(1) 4;
+  }
+}
+
+/* Las esquinas marcadas de los paneles (arriba a la izquierda y abajo a la derecha): una capa encima del borde, así
+   cualquier fondo de panel las conserva. Llevan las mismas las tarjetas de pista, los contadores del inicio y los
+   mundos; --corner cambia su color según el estado. */
+:root[data-skin='holograma'] .card::after,
+:root[data-skin='holograma'] .track-card::after,
+:root[data-skin='holograma'] .stat::after,
+:root[data-skin='holograma'] .world-head::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--corner), var(--corner)) top left / 14px 2px no-repeat,
+    linear-gradient(var(--corner), var(--corner)) top left / 2px 14px no-repeat,
+    linear-gradient(var(--corner), var(--corner)) bottom right / 14px 2px no-repeat,
+    linear-gradient(var(--corner), var(--corner)) bottom right / 2px 14px no-repeat;
+}
+
+:root[data-skin='holograma'] .section-title,
+:root[data-skin='holograma'] .welcome h2 {
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* El título de una sección, como el rótulo de un bloque del panel: un marcador que brilla, el nombre y una línea que
+   sigue hasta el borde. Las dos marcas son decorativas (el «/ ''» las deja fuera del lector de pantalla). */
+:root[data-skin='holograma'] .section-title::before,
+:root[data-skin='holograma'] .welcome h2::before {
+  content: '' / '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--glow);
+}
+
+:root[data-skin='holograma'] .section-title::after,
+:root[data-skin='holograma'] .welcome h2::after {
+  content: '' / '';
+  flex: 1;
+  height: 1px;
+  min-width: 24px;
+  background: linear-gradient(to right, var(--border), transparent);
+}
+
+/* ── Barra superior ── */
+:root[data-skin='holograma'] .topbar {
+  /* Una línea de luz bajo el borde, como el canto de un panel encendido. */
+  box-shadow: 0 1px 0 var(--glow-soft);
+}
+
+:root[data-skin='holograma'] .brand {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* El logo es un indicador encendido; sus llaves, sin el espaciado del nombre. */
+:root[data-skin='holograma'] .brand-mark {
+  box-shadow: 0 0 12px var(--glow-soft), inset 0 0 8px var(--glow-soft);
+  letter-spacing: 0;
+}
+
+:root[data-skin='holograma'] .topnav a {
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* La sección actual lleva una barra que brilla debajo: no se dice solo con color. */
+:root[data-skin='holograma'] .topnav a.active::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 2px;
+  height: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--glow);
+}
+
+:root[data-skin='holograma'] .chip-level {
+  box-shadow: 0 0 10px var(--glow-soft);
+}
+
+@media (max-width: 560px) {
+  :root[data-skin='holograma'] .topnav {
+    box-shadow: var(--shadow-up), 0 -1px 0 var(--glow-soft);
+  }
+
+  :root[data-skin='holograma'] .topnav a {
+    letter-spacing: 0.08em;
+  }
+
+  /* En la barra de abajo, la barra de la sección actual va arriba, pegada al borde. */
+  :root[data-skin='holograma'] .topnav a.active::after {
+    top: 0;
+    bottom: auto;
+  }
+
+  :root[data-skin='holograma'] .brand {
+    letter-spacing: 0.08em;
+  }
+}
+
+/* ── Botones ──
+   Dos esquinas cortadas (arriba a la izquierda y abajo a la derecha) y un halo que se enciende al apuntar o enfocar.
+   El cuerpo (::before, en la base) se recorta con clip-path y lleva una línea de 1 px en la diagonal de cada corte (el
+   borde de arriba no llega ahí); el botón mismo no se recorta, así que el marco del foco se ve entero. El halo es un
+   drop-shadow del botón entero: sigue la forma cortada. Al apuntarlo o enfocarlo se enciende: el borde toma el acento
+   (los de color conservan el suyo) y el halo crece. Cada variante cambia solo sus variables. */
+:root[data-skin='holograma'] .btn {
+  --btn-glow: transparent;
+  --btn-cut: var(--cut);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  filter: drop-shadow(0 0 6px var(--btn-glow));
+}
+
+:root[data-skin='holograma'] .btn::before {
+  background:
+    linear-gradient(to top left, transparent calc(50% - 1.2px), var(--btn-line) calc(50% - 1.2px), var(--btn-line) 50%, transparent 50%) top left / var(--btn-cut) var(--btn-cut) no-repeat border-box,
+    linear-gradient(to bottom right, transparent calc(50% - 1.2px), var(--btn-line) calc(50% - 1.2px), var(--btn-line) 50%, transparent 50%) bottom right / var(--btn-cut) var(--btn-cut) no-repeat border-box,
+    var(--btn-bg);
+  clip-path: polygon(var(--btn-cut) 0, 100% 0, 100% calc(100% - var(--btn-cut)), calc(100% - var(--btn-cut)) 100%, 0 100%, 0 var(--btn-cut));
+}
+
+@media (hover: hover) {
+  :root[data-skin='holograma'] .btn:hover:not(:disabled) {
+    --btn-line: var(--accent);
+    --btn-glow: var(--glow);
+  }
+
+  :root[data-skin='holograma'] .btn:not(.primary, .success, .danger):hover:not(:disabled) {
+    --btn-bg: var(--accent-soft);
+  }
+}
+
+:root[data-skin='holograma'] .btn:focus-visible {
+  --btn-glow: var(--glow);
+}
+
+/* Con el :not, los de color conservan su borde al enfocarlos: el prefijo del tema le subiría la especificidad a esta
+   regla por encima de la de cada variante, que está en la base. */
+:root[data-skin='holograma'] .btn:not(.primary, .success, .danger):focus-visible {
+  --btn-line: var(--accent);
+}
+
+:root[data-skin='holograma'] .btn:not(.primary, .success, .danger):active:not(:disabled) {
+  --btn-bg: var(--accent-soft);
+}
+
+:root[data-skin='holograma'] .btn.big {
+  --btn-cut: 12px;
+}
+
+:root[data-skin='holograma'] .btn.primary {
+  --btn-glow: var(--glow-soft);
+}
+
+@media (hover: hover) {
+  :root[data-skin='holograma'] .btn.primary:hover:not(:disabled) {
+    --btn-bg: color-mix(in srgb, var(--accent-fill) 86%, var(--text));
+    --btn-line: var(--btn-bg);
+    --btn-glow: var(--glow);
+  }
+
+  :root[data-skin='holograma'] .btn.success:hover:not(:disabled),
+  :root[data-skin='holograma'] .btn.danger:hover:not(:disabled) {
+    --btn-line: var(--btn-bg);
+    --btn-glow: color-mix(in srgb, var(--btn-bg) 45%, transparent);
+  }
+}
+
+/* ── Piezas ── */
+:root[data-skin='holograma'] .progress-fill {
+  box-shadow: 0 0 8px color-mix(in srgb, var(--bar) 55%, transparent);
+}
+
+:root[data-skin='holograma'] .stars-lg .star.on {
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--gold) 55%, transparent));
+}
+
+:root[data-skin='holograma'] .track-badge {
+  box-shadow: inset 0 0 12px color-mix(in srgb, var(--track) 18%, transparent);
+}
+
+:root[data-skin='holograma'] .track-badge > svg {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--track) 50%, transparent));
+}
+
+:root[data-skin='holograma'] .ring-fill {
+  filter: drop-shadow(0 0 4px var(--glow));
+}
+
+/* ── Inicio ── */
+:root[data-skin='holograma'] .stat strong {
+  letter-spacing: -0.01em;
+}
+
+:root[data-skin='holograma'] .stat.wide strong {
+  letter-spacing: 0.02em;
+}
+
+:root[data-skin='holograma'] .streak-badge.lit {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--fire) 25%, transparent), inset 0 0 12px color-mix(in srgb, var(--fire) 20%, transparent);
+}
+
+:root[data-skin='holograma'] .lvl-badge {
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+
+:root[data-skin='holograma'] .lvl-badge.big {
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+}
+
+@media (hover: hover) {
+  :root[data-skin='holograma'] .track-card:hover {
+    --corner: var(--track);
+    box-shadow: var(--shadow-lg), 0 0 18px color-mix(in srgb, var(--track) 22%, transparent);
+  }
+}
+
+:root[data-skin='holograma'] .track-card:focus-visible {
+  --corner: var(--track);
+}
+
+:root[data-skin='holograma'] .track-card-title {
+  letter-spacing: 0.02em;
+}
+
+/* ── Mapa de la pista ── */
+:root[data-skin='holograma'] .crumbs a {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:root[data-skin='holograma'] .world.is-current .world-head {
+  --corner: var(--track);
+}
+
+:root[data-skin='holograma'] .world.is-locked .world-head {
+  --corner: var(--border-strong);
+}
+
+/* El camino es un mapa de navegación: cada nivel, un punto de ruta, y entre uno y otro un trazo en ángulo recto,
+   como una pista de circuito. El tramo ya recorrido va lleno, en el color de la pista y con un halo; el que falta,
+   punteado y apagado. Cada fila pone su nodo en --x (el centro más su desvío del zigzag, --zz) y dibuja dos trazos: el
+   vertical que pasa por su nodo (::before) y, arriba, el horizontal que viene desde el nodo anterior (::after, hasta
+   --px). Así el trazo no depende del alto de cada fila. */
+:root[data-skin='holograma'] .path-item {
+  /* La mitad del nodo más el relleno del enlace: el centro del nodo queda justo en --x. */
+  --nh: 37px;
+  --x: calc(50% + var(--zz, 0%));
+  --px: calc(50% + var(--zz-prev, var(--zz, 0%)));
+  --route: color-mix(in srgb, var(--border-strong) 70%, transparent);
+  position: relative;
+  padding-left: calc(var(--x) - var(--nh));
+}
+
+:root[data-skin='holograma'] .path-item:has(.node.boss) {
+  --nh: 44px;
+}
+
+/* A la derecha del centro, el nombre va a la izquierda del nodo, para que quepa. */
+:root[data-skin='holograma'] .path-item.is-right {
+  flex-direction: row-reverse;
+  padding-left: 0;
+  padding-right: calc(100% - var(--x) - var(--nh));
+}
+
+:root[data-skin='holograma'] .path-item.is-right .path-link {
+  flex-direction: row-reverse;
+  padding: 6px 6px 6px 14px;
+  text-align: right;
+}
+
+:root[data-skin='holograma'] .path-item.is-right .node-label {
+  align-items: flex-end;
+}
+
+/* Lo recorrido: hasta el nivel en curso, el trazo va lleno y en el color de la pista. */
+:root[data-skin='holograma'] .path-item:has(.node.done, .node.current) {
+  --route: color-mix(in srgb, var(--track) 80%, var(--text));
+}
+
+:root[data-skin='holograma'] .path-item::before,
+:root[data-skin='holograma'] .path-item:not(:first-child)::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+
+:root[data-skin='holograma'] .path-item::before {
+  left: calc(var(--x) - 1px);
+  top: -7px;
+  bottom: -7px;
+  width: 2px;
+  background: repeating-linear-gradient(to bottom, var(--route) 0 5px, transparent 5px 9px);
+}
+
+:root[data-skin='holograma'] .path-item:first-child::before {
+  top: 50%;
+}
+
+:root[data-skin='holograma'] .path-item:last-child::before {
+  bottom: 50%;
+}
+
+:root[data-skin='holograma'] .path-item:only-child::before {
+  display: none;
+}
+
+:root[data-skin='holograma'] .path-item:not(:first-child)::after {
+  top: -7px;
+  height: 2px;
+  left: calc(min(var(--x), var(--px)) - 1px);
+  width: calc(max(var(--x) - var(--px), var(--px) - var(--x)) + 2px);
+  background: repeating-linear-gradient(to right, var(--route) 0 5px, transparent 5px 9px);
+}
+
+:root[data-skin='holograma'] .path-item:has(.node.done, .node.current)::before {
+  background: var(--route);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--track) 45%, transparent);
+}
+
+/* El tramo que llega a un nivel ya recorrido también va lleno. */
+:root[data-skin='holograma'] .path-item:has(.node.done, .node.current):not(:first-child)::after {
+  background: var(--route);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--track) 45%, transparent);
+}
+
+:root[data-skin='holograma'] .node.current {
+  box-shadow:
+    inset 0 0 0 5px color-mix(in srgb, var(--track) 24%, var(--surface)),
+    inset 0 0 0 6px color-mix(in srgb, var(--track) 60%, transparent),
+    0 0 0 6px color-mix(in srgb, var(--track) 16%, transparent),
+    0 0 20px color-mix(in srgb, var(--track) 45%, transparent);
+}
+
+:root[data-skin='holograma'] .node-title {
+  letter-spacing: 0.01em;
+}
+
+:root[data-skin='holograma'] .start-tag {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow: 0 0 10px var(--special-glow);
+}
+
+@media (max-width: 560px) {
+  /* En pantallas angostas el zigzag empuja los niveles fuera del borde: un camino recto, con todos los nodos en la
+     misma columna (la del jefe, el nodo más ancho). */
+  :root[data-skin='holograma'] .path-item,
+  :root[data-skin='holograma'] .path-item.is-right {
+    --x: 44px;
+    --px: 44px;
+    flex-direction: row;
+    padding-left: calc(var(--x) - var(--nh));
+    padding-right: 0;
+  }
+
+  :root[data-skin='holograma'] .path-item.is-right .path-link {
+    flex-direction: row;
+    padding: 6px 14px 6px 6px;
+    text-align: left;
+  }
+
+  :root[data-skin='holograma'] .path-item.is-right .node-label {
+    align-items: flex-start;
+  }
+}
+
+/* ── Lección y código ── */
+:root[data-skin='holograma'] .md h2,
+:root[data-skin='holograma'] .md h3 {
+  letter-spacing: 0.02em;
+}
+
+/* El rótulo del consejo lleva adelante un marcador que brilla. */
+:root[data-skin='holograma'] .tip-label::before {
+  content: '' / '';
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--glow);
+}
+
+:root[data-skin='holograma'] .code-block {
+  box-shadow: inset 0 1px 0 var(--glow-soft);
+}
+
+/* ── Partida ── */
+:root[data-skin='holograma'] .combo {
+  text-shadow: 0 0 10px color-mix(in srgb, var(--fire) 45%, transparent);
+}
+
+:root[data-skin='holograma'] .option.selected {
+  box-shadow: 0 0 0 1px var(--accent), 0 0 14px var(--glow-soft);
+}
+
+:root[data-skin='holograma'] .answer-input:focus,
+:root[data-skin='holograma'] .account-form input:focus,
+:root[data-skin='holograma'] .setting select:focus,
+:root[data-skin='holograma'] .typing-custom textarea:focus,
+:root[data-skin='holograma'] .codelab-editor:focus {
+  box-shadow: 0 0 0 1px var(--accent), 0 0 16px var(--glow-soft);
+}
+
+:root[data-skin='holograma'] .bug {
+  box-shadow: inset 0 1px 0 var(--glow-soft);
+}
+
+:root[data-skin='holograma'] .bug-line.selected {
+  box-shadow: inset 4px 0 10px -4px var(--glow);
+}
+
+:root[data-skin='holograma'] .feedback.is-right {
+  box-shadow: var(--shadow-up), 0 -1px 14px color-mix(in srgb, var(--good) 35%, transparent);
+}
+
+:root[data-skin='holograma'] .feedback.is-wrong {
+  box-shadow: var(--shadow-up), 0 -1px 14px color-mix(in srgb, var(--bad) 35%, transparent);
+}
+
+:root[data-skin='holograma'] .feedback-title {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ── Trampas ──
+   La escena es una pantalla oscura en los dos modos: Termi va en el cian del neón, como en el modo oscuro, también en
+   el claro (donde el acento se oscurece y no se vería). Lo que da luz brilla: el puente, la baliza, los láseres y el
+   núcleo del reactor, que cambia de brillo con la temperatura (los dos estados se repiten aquí para que ganen a la
+   regla general del núcleo). */
+:root[data-skin='holograma'] .trap-stage {
+  --mascot-stroke: var(--neon-cyan);
+}
+
+:root[data-skin='holograma'] .ts-bridge {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--neon-cyan) 45%, transparent));
+}
+
+:root[data-skin='holograma'] .ts-goal-light {
+  filter: drop-shadow(0 0 4px var(--trap-ok));
+}
+
+:root[data-skin='holograma'] .ts-laser {
+  filter: drop-shadow(0 0 3px var(--trap-danger));
+}
+
+:root[data-skin='holograma'] .ts-core {
+  filter: drop-shadow(0 0 6px var(--gold));
+}
+
+:root[data-skin='holograma'] .scene-reactor.is-safe .trap-core {
+  filter: drop-shadow(0 0 6px var(--neon-cyan));
+}
+
+:root[data-skin='holograma'] .scene-reactor.is-fail .trap-core {
+  filter: drop-shadow(0 0 10px var(--trap-danger));
+}
+
+/* ── Resultado ──
+   Con aire de «misión cumplida»: el panel lleva un resplandor detrás de las estrellas y, al aparecer, una línea de
+   escaneo lo recorre una vez de arriba abajo. */
+:root[data-skin='holograma'] .result-card {
+  background:
+    radial-gradient(70% 34% at 50% 34%, color-mix(in srgb, var(--accent) 12%, transparent), color-mix(in srgb, var(--accent) 5%, transparent) 55%, transparent 80%),
+    var(--panel);
+}
+
+:root[data-skin='holograma'] .result-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--accent) 6%, transparent) 70%, var(--glow) 97%, transparent 100%) no-repeat 0 -60% / 100% 22%;
+  opacity: 0;
+}
+
+/* La pasada de escaneo: una vez, al aparecer; con «reducir movimiento», nada. Solo se mueve la posición del fondo. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-skin='holograma'] .result-card::before {
+    animation: scan-once 1.3s var(--ease-out) 0.15s 1 both;
+  }
+}
+
+@keyframes scan-once {
+  0% {
+    opacity: 0;
+    background-position: 0 -60%;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    background-position: 0 150%;
+  }
+}
+
+/* El rótulo es una etiqueta de estado del HUD, con su marcador. */
+:root[data-skin='holograma'] .result-card .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--border));
+  border-radius: var(--radius-xs);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  margin-bottom: 10px;
+}
+
+:root[data-skin='holograma'] .result-card .eyebrow::before {
+  content: '' / '';
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--glow);
+}
+
+:root[data-skin='holograma'] .xp-gain {
+  text-shadow: 0 0 14px var(--glow);
+}
+
+@media (max-width: 560px) {
+  :root[data-skin='holograma'] .result-secondary .btn {
+    letter-spacing: 0.04em;
+  }
+}
+
+/* ── Editor Vim ── */
+:root[data-skin='holograma'] .vim.is-focused {
+  box-shadow: 0 0 18px var(--glow-soft);
+}
+
+/* Los cursores brillan en el cian del neón: el editor y la consola son una pantalla oscura en los dos modos. */
+:root[data-skin='holograma'] .ch.cur {
+  box-shadow: 0 0 8px rgb(62 230 255 / 55%);
+}
+
+:root[data-skin='holograma'] .cmd-cursor {
+  box-shadow: 0 0 6px rgb(62 230 255 / 55%);
+}
+
+/* ── Perfil, cuenta y ranking ── */
+:root[data-skin='holograma'] .achievement.unlocked {
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--gold) 8%, transparent);
+}
+
+:root[data-skin='holograma'] .row-title {
+  letter-spacing: 0.02em;
+}
+
+:root[data-skin='holograma'] .tab {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:root[data-skin='holograma'] .tab.active {
+  box-shadow: inset 0 -2px 0 var(--accent), 0 0 12px var(--glow-soft);
+}
+
+:root[data-skin='holograma'] .top-1 .lb-rank {
+  box-shadow: 0 0 10px color-mix(in srgb, var(--gold) 40%, transparent);
+}
+
+/* ── Mecanografía ── */
+:root[data-skin='holograma'] .typing.is-focused .typing-text {
+  box-shadow: 0 0 18px var(--glow-soft);
+}
+
+:root[data-skin='holograma'] .tc.cur {
+  box-shadow: inset 0 -3px 0 var(--vim-cur), 0 0 10px rgb(62 230 255 / 35%);
+}
+
+/* El error no brilla: la base lo marca en rojo y aquí se repite, para que gane a la regla de arriba. */
+:root[data-skin='holograma'] .tc.cur.err {
+  box-shadow: inset 0 -3px 0 var(--vim-red);
+}
+
+:root[data-skin='holograma'] .typing-progress span {
+  box-shadow: 0 0 8px var(--glow);
+}
+
+:root[data-skin='holograma'] .kb-key.on {
+  box-shadow: 0 0 14px var(--glow);
+}
+
+/* ── Presión ──
+   Un botón sube 1 px al apuntarlo y, al apretarlo, baja 1 px y se achica apenas. Con «reducir movimiento», quieto. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-skin='holograma'] .btn:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root[data-skin='holograma'] .btn:hover:not(:active, :disabled) {
+    transform: translateY(-1px);
+  }
+}
+
+/* ── Reto del día y misiones ── */
+:root[data-skin='holograma'] .daily-card {
+  --corner: var(--special);
+  box-shadow: var(--shadow), 0 0 22px var(--special-glow);
+}
+
+/* Hecho: vuelve a ser un panel común, sin halo (repetido aquí para que gane a la regla de arriba). */
+:root[data-skin='holograma'] .daily-card.is-done {
+  --corner: var(--accent);
+  box-shadow: var(--shadow);
+}
+
+:root[data-skin='holograma'] .quest-icon .glyph {
+  filter: drop-shadow(0 0 3px var(--glow));
+}
+
+/* ── Modo legendario ── */
+:root[data-skin='holograma'] .node.done.legendary {
+  box-shadow: inset 0 0 0 5px var(--special), inset 0 0 0 6px color-mix(in srgb, var(--special-ink) 35%, transparent), 0 0 16px var(--special-glow);
+}
+
+:root[data-skin='holograma'] .legend-link {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ── Medallones y Termi ── */
+:root[data-skin='holograma'] .medal-frame {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--tone) 45%, transparent));
+}
+
+:root[data-skin='holograma'] .medal .glyph {
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--tone) 50%, transparent));
+}
+
+/* Bloqueado: apagado, sin brillo. */
+:root[data-skin='holograma'] .medal.is-locked .medal-frame {
+  filter: none;
+}
+
+:root[data-skin='holograma'] .medal.is-locked .glyph {
+  filter: none;
+}
+
+:root[data-skin='holograma'] .mascot-bubble {
+  box-shadow: inset 0 1px 0 var(--glow-soft), 0 0 14px var(--glow-soft);
+}
+
+/* ── Puzzles ── */
+:root[data-skin='holograma'] .puzzle-howto summary {
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+@media (hover: hover) {
+  :root[data-skin='holograma'] .puzzle-tile:hover {
+    box-shadow: 0 0 14px var(--glow-soft);
+  }
+}
+
+:root[data-skin='holograma'] .puzzle-tile.is-next {
+  box-shadow: 0 0 0 1px var(--special), 0 0 16px var(--special-glow);
+}
+
+:root[data-skin='holograma'] .puzzle-tile-tag {
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+:root[data-skin='holograma'] .puzzle-tile-title {
+  letter-spacing: 0.01em;
+}
+
+:root[data-skin='holograma'] .puzzle-kind-title {
+  letter-spacing: 0.14em;
+}
+
+:root[data-skin='holograma'] .puzzle-title {
+  letter-spacing: 0.02em;
+}
+
+/* Los rótulos de los juegos de programar, el Banco de pruebas y las Transmisiones (sus hojas se bajan con cada
+   puzzle: el prefijo les gana igual). */
+:root[data-skin='holograma'] .prg-brief-k,
+:root[data-skin='holograma'] .prg-stat-k,
+:root[data-skin='holograma'] .prg-langs legend,
+:root[data-skin='holograma'] .banco-failed dt,
+:root[data-skin='holograma'] .trm-day {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* En la bahía del Invernadero, el bot y lo que está maduro brillan. */
+:root[data-skin='holograma'] .inv-plant.is-ripe path,
+:root[data-skin='holograma'] .inv-plant.is-ripe circle {
+  filter: drop-shadow(0 0 3px currentColor);
+}
+
+:root[data-skin='holograma'] .inv-bot {
+  filter: drop-shadow(0 0 4px var(--vim-blue));
+}

@@ -8,7 +8,7 @@ import { PUZZLE_CATALOG, PUZZLE_KIND_IDS } from '../puzzles/catalog';
 import { hrefFor, useGame } from '../state';
 import { Bolt, Flame, ProgressBar, Ring, TrackBadge } from '../ui/common';
 import { Glyph } from '../ui/Icons';
-import { MASCOT_LINES, MascotSays, pickLine } from '../ui/Mascot';
+import { MascotSays, useMascotLine } from '../ui/Mascot';
 import { plural } from '../ui/plural';
 import { DailyCard } from './DailyCard';
 import { QuestsCard } from '../ui/Quests';
@@ -26,6 +26,7 @@ export function Home() {
   const due = Object.values(progress.review ?? {}).filter((it) => it.due <= dayOf(now)).length;
   const welcome = fresh && !progress.onboarded;
   const protectors = progress.freezes ?? 0;
+  const welcomeLine = useMascotLine('bienvenida', dayOf(now));
 
   return (
     <main className="page">
@@ -56,8 +57,8 @@ export function Home() {
             </p>
           )}
         </div>
-        {/* La primera vez se presenta Termi, la mascota; la frase cambia con el día. */}
-        {welcome && <MascotSays className="hero-mascot" mood="contento" size={124} line={pickLine(MASCOT_LINES.bienvenida, dayOf(now))} />}
+        {/* La primera vez se presenta la mascota puesta; la frase cambia con el día. */}
+        {welcome && <MascotSays className="hero-mascot" mood="contento" size={124} line={welcomeLine} />}
         {/* La primera vez, tres contadores en cero llegaban antes que el primer paso: se muestran desde que se juega. */}
         {!welcome && (
           <div className="hero-stats">

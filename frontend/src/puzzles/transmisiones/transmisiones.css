@@ -1,13 +1,11 @@
 /* Las Transmisiones: el enunciado de cada parte, la entrada (una pantalla oscura, como la consola) y el campo de la
-   respuesta. Lo demás (editor, consola, selector de lenguaje) es de codigo/programa.css. Solo usa los tokens de
-   styles.css. */
+   respuesta. Lo demás (editor, consola, selector de lenguaje) es de codigo/programa.css. Solo usa tokens, que declara
+   cada tema (themes/<id>.css). */
 
 .trm-day {
   margin: 0;
   color: var(--muted);
   font: 600 var(--text-xs) / 1.4 var(--font-display);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .trm-part {

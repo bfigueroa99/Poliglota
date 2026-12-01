@@ -1,9 +1,10 @@
 // El diseño en un teléfono de 390 px (pantalla táctil, sin mouse): ninguna pantalla se desborda a lo ancho. jsdom
 // no calcula diseño; esto solo se ve en un navegador.
 
+import { emptyProgress, type Progress } from '../../src/core/game';
 import { nivel } from '../fixtures/contenido';
 import { expect, test } from '../fixtures/prueba';
-import { App } from '../paginas/App';
+import { App, CLAVE_PROGRESO } from '../paginas/App';
 import { sinScrollHorizontal } from '../paginas/diseno';
 import { Inicio } from '../paginas/Inicio';
 import { Nivel } from '../paginas/Nivel';
@@ -109,4 +110,53 @@ test('perfil, ranking y cada pestaña de la Práctica', async ({ page }) => {
   await practica.correr(`console.log('${'una línea larguísima sin espacios '.replaceAll(' ', '_').repeat(4)}')`);
   await expect(practica.lineasDeConsola).toHaveCount(1);
   await sinScrollHorizontal(page, 'Práctica: consola con una línea larga');
+});
+
+test.describe('en un teléfono de 360 px', () => {
+  test.use({ viewport: { width: 360, height: 780 } });
+
+  test('la barra de arriba con todos sus números no se desborda, y el saldo lleva a la tienda', async ({ page }) => {
+    // Lo más ancho que lleva la barra: una racha de tres cifras, la XP doble, la meta de hoy pasada, miles de monedas
+    // (300 misiones del día) y un rango de dos cifras.
+    const progreso: Progress = {
+      ...emptyProgress(),
+      onboarded: true,
+      xp: 4000,
+      streak: { count: 128, best: 128, lastDay: '2026-11-30' },
+      boosts: 3,
+      dailyGoal: 100,
+      daily: { day: '2026-12-01', xp: 140 },
+      monthly: { '2026-10': { quests: 300 } },
+    };
+    await page.clock.setFixedTime(new Date('2026-12-01T15:00:00.000Z'));
+    await page.addInitScript(
+      ({ clave, progreso }) => {
+        if (localStorage.getItem(clave) === null) localStorage.setItem(clave, JSON.stringify(progreso));
+      },
+      { clave: CLAVE_PROGRESO, progreso },
+    );
+    const app = new App(page);
+    await app.abrir('#practica');
+    await expect(app.monedas).toHaveAccessibleName('1500 monedas');
+    await expect(page.getByText('×2 XP · 3')).toBeVisible();
+    await sinScrollHorizontal(page, 'la barra de arriba con todos sus números');
+    // Cada chip se ve entero, dentro de la pantalla. El nombre de la app deja su lugar (queda el logo), y el enlace al
+    // inicio sigue nombrado.
+    for (const chip of await page.locator('.chips .chip').all()) {
+      const caja = (await chip.boundingBox())!;
+      expect(caja.x, `${await chip.textContent()}: el borde izquierdo`).toBeGreaterThanOrEqual(0);
+      expect(caja.x + caja.width, `${await chip.textContent()}: el borde derecho`).toBeLessThanOrEqual(360);
+    }
+    await expect(page.getByRole('link', { name: 'Políglota' })).toBeVisible();
+
+    // El saldo lleva a la tienda de la vitrina, con su título debajo de la barra (que con todos los números ocupa dos
+    // filas).
+    await app.monedas.click();
+    await expect(page).toHaveURL(/#perfil-tienda$/);
+    const titulo = page.getByRole('heading', { level: 3, name: 'Tienda' });
+    await expect(titulo).toBeFocused();
+    const barra = (await page.locator('.topbar').boundingBox())!;
+    expect((await titulo.boundingBox())!.y, 'el título queda debajo de la barra de arriba').toBeGreaterThanOrEqual(barra.y + barra.height - 1);
+    await expect(page.getByText('Tienes 1500 monedas.')).toBeVisible();
+  });
 });

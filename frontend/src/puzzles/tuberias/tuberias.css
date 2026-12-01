@@ -1,6 +1,6 @@
-/* Tuberías de Bash. Solo tokens de styles.css (:root): los dos temas salen solos. Las salidas son una terminal,
-   oscura en los dos temas como el editor Vim (--vim-*). En el teléfono nada empuja el ancho de la página: los <pre>
-   se desplazan dentro de su caja y los comandos largos se cortan. */
+/* Tuberías de Bash. Solo tokens, que declara cada tema (themes/<id>.css): los temas y sus dos modos salen solos. Las
+   salidas son una terminal, oscura en los dos modos como el editor Vim (--vim-*). En el teléfono nada empuja el ancho
+   de la página: los <pre> se desplazan dentro de su caja y los comandos largos se cortan. */
 
 .tub {
   display: grid;

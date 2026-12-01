@@ -21,12 +21,13 @@ User = get_user_model()
 URL = "/api/leaderboard/"
 
 
-def player(username, xp=0, reached=None, week=(), before_week=(), active=True):
-    """Un jugador con su XP total (`xp`, alcanzada en `reached`) y sus subidas de esta semana y de antes."""
+def player(username, xp=0, reached=None, week=(), before_week=(), active=True, medal=""):
+    """Un jugador con su XP total (`xp`, alcanzada en `reached`), sus subidas de esta semana y de antes, y la medalla
+    que destaca (`"pista:grado"`, como la deja `save_progress`)."""
     user = User.objects.create_user(username, password="x", is_active=active)
     if xp:
         Progress.objects.create(
-            user=user, data=sample_progress(xp=xp), xp=xp, xp_changed_at=reached or timezone.now()
+            user=user, data=sample_progress(xp=xp), xp=xp, xp_changed_at=reached or timezone.now(), medal=medal
         )
     start = week_start()
     for minutes, amount in week:
@@ -64,10 +65,10 @@ class LeaderboardTests(TestCase):
         self.assertEqual(
             body["entries"],
             [
-                {"rank": 1, "username": "bruno", "xp": 500},
-                {"rank": 2, "username": "ana", "xp": 300},
-                {"rank": 3, "username": "carla", "xp": 300},
-                {"rank": 4, "username": "dora", "xp": 50},
+                {"rank": 1, "username": "bruno", "xp": 500, "medal": None},
+                {"rank": 2, "username": "ana", "xp": 300, "medal": None},
+                {"rank": 3, "username": "carla", "xp": 300, "medal": None},
+                {"rank": 4, "username": "dora", "xp": 50, "medal": None},
             ],
         )
         self.assertIsNone(body["me"])
@@ -79,18 +80,18 @@ class LeaderboardTests(TestCase):
         self.assertEqual(
             body["entries"],
             [
-                {"rank": 1, "username": "carla", "xp": 100},
-                {"rank": 2, "username": "bruno", "xp": 100},
-                {"rank": 3, "username": "ana", "xp": 20},
+                {"rank": 1, "username": "carla", "xp": 100, "medal": None},
+                {"rank": 2, "username": "bruno", "xp": 100, "medal": None},
+                {"rank": 3, "username": "ana", "xp": 20, "medal": None},
             ],
         )
 
     def test_me(self):
-        self.assertEqual(self.get("all", user=self.carla)["me"], {"rank": 3, "xp": 300})
-        self.assertEqual(self.get("week", user=self.carla)["me"], {"rank": 1, "xp": 100})
+        self.assertEqual(self.get("all", user=self.carla)["me"], {"rank": 3, "xp": 300, "medal": None})
+        self.assertEqual(self.get("week", user=self.carla)["me"], {"rank": 1, "xp": 100, "medal": None})
         # dora no ganó nada esta semana; eva no tiene XP nunca.
         self.assertIsNone(self.get("week", user=self.dora)["me"])
-        self.assertEqual(self.get("all", user=self.dora)["me"], {"rank": 4, "xp": 50})
+        self.assertEqual(self.get("all", user=self.dora)["me"], {"rank": 4, "xp": 50, "medal": None})
         self.assertIsNone(self.get("all", user=self.eva)["me"])
 
     def test_top_20_and_me_outside_it(self):
@@ -98,11 +99,26 @@ class LeaderboardTests(TestCase):
             player(f"jugador{i:02}", 1000 + i, week=[(1, 1000 + i)])
         body = self.get("all", user=self.dora)
         self.assertEqual(len(body["entries"]), 20)
-        self.assertEqual(body["entries"][0], {"rank": 1, "username": "jugador24", "xp": 1024})
-        self.assertEqual(body["me"], {"rank": 29, "xp": 50})
+        self.assertEqual(body["entries"][0], {"rank": 1, "username": "jugador24", "xp": 1024, "medal": None})
+        self.assertEqual(body["me"], {"rank": 29, "xp": 50, "medal": None})
         body = self.get("week", user=self.ana)
         self.assertEqual(len(body["entries"]), 20)
-        self.assertEqual(body["me"], {"rank": 28, "xp": 20})
+        self.assertEqual(body["me"], {"rank": 28, "xp": 20, "medal": None})
+
+    def test_the_featured_medal(self):
+        Progress.objects.filter(user=self.carla).update(medal="rust:oro")
+        # Subidas sin progreso guardado (no pasa al guardar, pero la medalla no puede sacarlo del ranking).
+        player("fede", week=[(50, 5)])
+        oro = {"track": "rust", "grade": "oro"}
+        week = self.get("week", user=self.carla)
+        self.assertEqual(
+            [(e["username"], e["medal"]) for e in week["entries"]],
+            [("carla", oro), ("bruno", None), ("ana", None), ("fede", None)],
+        )
+        self.assertEqual(week["me"], {"rank": 1, "xp": 100, "medal": oro})
+        everyone = self.get("all", user=self.carla)
+        self.assertEqual(everyone["entries"][2], {"rank": 3, "username": "carla", "xp": 300, "medal": oro})
+        self.assertEqual(everyone["me"], {"rank": 3, "xp": 300, "medal": oro})
 
     def test_bad_period(self):
         response = self.client.get(URL, {"period": "month"})
@@ -139,7 +155,7 @@ class LeaderboardCacheTests(TestCase):
         self.client.force_login(bruno)
         before = {period: self.get(period) for period in PERIODS}
         for body in before.values():
-            self.assertEqual(body["me"], {"rank": 2, "xp": 100})
+            self.assertEqual(body["me"], {"rank": 2, "xp": 100, "medal": None})
         # bruno gana 400 XP: la lista puede seguir en la caché (hasta 30 s), pero su puesto ya cuenta la XP nueva.
         Progress.objects.filter(user=bruno).update(xp=500)
         XpEvent.objects.create(user=bruno, amount=400)
@@ -147,7 +163,7 @@ class LeaderboardCacheTests(TestCase):
             with self.subTest(period=period):
                 body = self.get(period)
                 self.assertEqual(body["entries"], before[period]["entries"])
-                self.assertEqual(body["me"], {"rank": 1, "xp": 500})
+                self.assertEqual(body["me"], {"rank": 1, "xp": 500, "medal": None})
 
 
 class LeaderboardQueryCountTests(TestCase):

@@ -1,8 +1,9 @@
 """Revisa que un progreso tenga exactamente la forma de `Progress` en `src/core/game.ts` (version 1), con sus campos
 opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), `onboarded`, el día del último reto del
 día terminado (`challengeDay`), las misiones del día (`quests`), el desafío de cada mes (`monthly`), las partidas con XP
-doble (`boosts`), el historial (`history` y `frozenDays`), los puzzles resueltos (`puzzles`), y `skipped` y
-`legendary` en cada nivel.
+doble (`boosts`), los aciertos del repaso y los errores encontrados que cuentan los retos de las mascotas (`counts`), el
+historial (`history` y `frozenDays`), los puzzles resueltos (`puzzles`), `skipped` y `legendary` en cada nivel, lo que
+lleva puesto (`look`: tema, mascota, medalla y cuándo se eligió) y las compras de la tienda (`purchases`).
 
 Es estricta a propósito: lo que se guarda aquí vuelve a todos los dispositivos del jugador, así que un campo de más o
 un tipo cambiado se rechaza con un mensaje que diga dónde, en vez de propagarse.
@@ -32,6 +33,8 @@ MAX_MONTH_QUESTS = 93
 MAX_MONTHS = 600
 # Partidas con XP doble guardadas: 3 por cada día con las tres misiones (BOOST_SESSIONS en src/core/quests.ts).
 MAX_BOOSTS = 30
+MAX_COUNT = 1_000_000
+COUNTS = ("review", "bugs")
 # Los puzzles (src/puzzles/catalog.ts): `tipo/id`, de estos tipos. Hay 68; el tope deja lugar para muchos más sin
 # que el progreso crezca sin fin. Un tipo nuevo en la app va aquí también, o el progreso de quien lo juegue se rechaza
 # entero.
@@ -42,6 +45,30 @@ MAX_PUZZLE_KEY = 100
 # Una fecha ISO con hora, como la escribe `toISOString()` en el navegador.
 ISO_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?(?:Z|[+-][0-9]{2}:[0-9]{2})")
 
+# Lo que se personaliza (src/core/cosmetics.ts y src/core/coins.ts): los mismos ids, precios y reglas de desbloqueo que
+# en el navegador, escritos dos veces; progress/tests/fixtures/catalogo.json, que corren las pruebas de los dos lados,
+# los ata. `None` es lo que se tiene desde el principio; ("achievement", id) pide ese logro; ("shop", item), esa compra.
+THEMES = ("papel", "holograma", "mision", "cristal")
+MASCOTS = ("cursi", "termi", "tilde", "patito", "bichi", "michi")
+SHOP_ITEMS = {"holograma": 150}
+THEME_UNLOCK = {
+    "papel": None,
+    "holograma": ("shop", "holograma"),
+    "mision": ("achievement", "mundo"),
+    "cristal": ("achievement", "perfeccionista"),
+}
+MASCOT_UNLOCK = {
+    "cursi": None,
+    "termi": ("achievement", "termi"),
+    "tilde": ("achievement", "tilde"),
+    "patito": ("achievement", "patito"),
+    "bichi": ("achievement", "bichi"),
+    "michi": ("achievement", "michi"),
+}
+# Lo de entrada (`DEFAULT_LOOK` en src/core/cosmetics.ts): lo que se pone en lugar de lo que el jugador no tiene.
+DEFAULT_LOOK = {"theme": "papel", "mascot": "cursi"}
+MAX_PRICE = 100_000
+
 TOP_LEVEL = ("version", "xp", "levels", "streak", "daily", "dailyGoal", "achievements", "stats", "lastTrack")
 TOP_LEVEL_OPTIONAL = (
     "review",
@@ -51,9 +78,12 @@ TOP_LEVEL_OPTIONAL = (
     "quests",
     "monthly",
     "boosts",
+    "counts",
     "history",
     "frozenDays",
     "puzzles",
+    "look",
+    "purchases",
 )
 LEVEL_RECORD = ("stars", "completions", "firstAt", "lastAt")
 LEVEL_RECORD_OPTIONAL = ("skipped", "legendary")
@@ -63,6 +93,13 @@ MONTH_RECORD = ("quests",)
 MONTH_RECORD_OPTIONAL = ("badge",)
 REVIEW_ITEM = ("box", "due", "misses")
 PUZZLE_RECORD = ("stars", "at")
+LOOK = ("theme", "mascot", "medal")
+# Cuándo se eligió (fecha y hora ISO): al fusionar dos dispositivos gana la elección más nueva (`mergeProgress`).
+LOOK_OPTIONAL = ("at",)
+# Una fecha de `toISOString()` tiene 24 caracteres; con microsegundos y zona horaria, 32. Un texto más largo no se
+# mira con la expresión regular: no puede ser una fecha.
+MAX_INSTANT = 40
+PURCHASE = ("at", "price")
 STREAK = ("count", "best", "lastDay")
 DAILY = ("day", "xp")
 STATS = ("perfectLevels", "underPar", "correct", "bosses")
@@ -198,12 +235,19 @@ def validate_progress(progress) -> list[str]:
         _check_monthly(c, p["monthly"])
     if "boosts" in p:
         c.integer(p["boosts"], "boosts", 0, MAX_BOOSTS)
+    if "counts" in p and c.obj(p["counts"], COUNTS, "counts"):
+        for name in COUNTS:
+            c.integer(p["counts"][name], f"counts.{name}", 0, MAX_COUNT)
     if "history" in p:
         _check_history(c, p["history"])
     if "frozenDays" in p:
         _check_days(c, p["frozenDays"], "frozenDays")
     if "puzzles" in p:
         _check_puzzles(c, p["puzzles"])
+    if "purchases" in p:
+        _check_purchases(c, p["purchases"])
+    if "look" in p:
+        _check_look(c, p["look"])
 
     if len(c.errors) > MAX_ERRORS:
         hidden = len(c.errors) - MAX_ERRORS
@@ -331,3 +375,40 @@ def _check_puzzles(c: _Checker, puzzles) -> None:
         if c.obj(record, PUZZLE_RECORD, path):
             c.integer(record["stars"], f"{path}.stars", 1, 3)
             c.instant(record["at"], f"{path}.at")
+
+
+def _check_purchases(c: _Checker, purchases) -> None:
+    """Las compras de la tienda: artículo -> {at: fecha y hora ISO, price: lo que costó}."""
+    if not isinstance(purchases, dict):
+        c.error("«purchases» tiene que ser un objeto.")
+        return
+    for key, record in purchases.items():
+        if key not in SHOP_ITEMS:
+            c.error(f"La clave «{key}» de «purchases» no es un artículo de la tienda ({', '.join(SHOP_ITEMS)}).")
+        path = f"purchases.{key}"
+        if c.obj(record, PURCHASE, path):
+            c.instant(record["at"], f"{path}.at")
+            c.integer(record["price"], f"{path}.price", 0, MAX_PRICE)
+
+
+def _check_look(c: _Checker, look) -> None:
+    """Lo que lleva puesto: {theme, mascot, medal: null o id de pista, at?: cuándo se eligió}, con ids conocidos.
+
+    Aquí se revisa solo la forma. Que el jugador tenga el tema y la mascota depende de sus compras, que se revisan al
+    guardar: lo que no tiene se cambia por lo de entrada en `store.py`, sin rechazar el resto. Que la pista de la
+    medalla exista y tenga grado necesita el contenido, y se revisa donde se lo tiene.
+    """
+    if not c.obj(look, LOOK, "look", optional=LOOK_OPTIONAL):
+        return
+    if "at" in look:
+        if isinstance(look["at"], str) and len(look["at"]) > MAX_INSTANT:
+            c.error(f"«look.at» tiene que ser una fecha y hora ISO de hasta {MAX_INSTANT} caracteres.")
+        else:
+            c.instant(look["at"], "look.at")
+    for field, ids in (("theme", THEMES), ("mascot", MASCOTS)):
+        value = look[field]
+        if not isinstance(value, str) or value not in ids:
+            c.error(f"«look.{field}» tiene que ser uno de: {', '.join(ids)}.")
+    medal = look["medal"]
+    if medal is not None and not (isinstance(medal, str) and re.fullmatch(KEBAB, medal)):
+        c.error("«look.medal» tiene que ser null o el id de una pista (kebab-case).")

@@ -1,0 +1,851 @@
+[
+  {
+    "name": "progreso vacío",
+    "progress": {
+      "version": 1,
+      "xp": 0,
+      "levels": {},
+      "streak": {
+        "count": 0,
+        "best": 0,
+        "lastDay": null
+      },
+      "daily": {
+        "day": "",
+        "xp": 0
+      },
+      "dailyGoal": 50,
+      "achievements": {},
+      "stats": {
+        "perfectLevels": 0,
+        "underPar": 0,
+        "correct": 0,
+        "bosses": 0
+      },
+      "lastTrack": null
+    },
+    "tracks": [
+      {
+        "id": "a",
+        "worlds": [
+          {
+            "levels": [
+              {
+                "id": "a1",
+                "boss": false
+              },
+              {
+                "id": "a2",
+                "boss": false
+              },
+              {
+                "id": "aJ",
+                "boss": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "earned": 0,
+    "grades": {}
+  },
+  {
+    "name": "estrellas de niveles, con uno saltado",
+    "progress": {
+      "version": 1,
+      "xp": 0,
+      "levels": {
+        "a/a1": {
+          "stars": 3,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        },
+        "a/a2": {
+          "stars": 1,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z",
+          "skipped": true
+        },
+        "a/aJ": {
+          "stars": 2,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        }
+      },
+      "streak": {
+        "count": 0,
+        "best": 0,
+        "lastDay": null
+      },
+      "daily": {
+        "day": "",
+        "xp": 0
+      },
+      "dailyGoal": 50,
+      "achievements": {},
+      "stats": {
+        "perfectLevels": 0,
+        "underPar": 0,
+        "correct": 0,
+        "bosses": 0
+      },
+      "lastTrack": null
+    },
+    "tracks": [
+      {
+        "id": "a",
+        "worlds": [
+          {
+            "levels": [
+              {
+                "id": "a1",
+                "boss": false
+              },
+              {
+                "id": "a2",
+                "boss": false
+              },
+              {
+                "id": "aJ",
+                "boss": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "earned": 15,
+    "grades": {
+      "a": "bronce"
+    }
+  },
+  {
+    "name": "puzzles",
+    "progress": {
+      "version": 1,
+      "xp": 0,
+      "levels": {},
+      "streak": {
+        "count": 0,
+        "best": 0,
+        "lastDay": null
+      },
+      "daily": {
+        "day": "",
+        "xp": 0
+      },
+      "dailyGoal": 50,
+      "achievements": {},
+      "stats": {
+        "perfectLevels": 0,
+        "underPar": 0,
+        "correct": 0,
+        "bosses": 0
+      },
+      "lastTrack": null,
+      "puzzles": {
+        "laberinto/x": {
+          "stars": 2,
+          "at": "2026-12-01T10:00:00Z"
+        },
+        "regex/y": {
+          "stars": 3,
+          "at": "2026-12-01T10:00:00Z"
+        }
+      }
+    },
+    "tracks": [],
+    "earned": 5,
+    "grades": {}
+  },
+  {
+    "name": "misiones de dos meses",
+    "progress": {
+      "version": 1,
+      "xp": 0,
+      "levels": {},
+      "streak": {
+        "count": 0,
+        "best": 0,
+        "lastDay": null
+      },
+      "daily": {
+        "day": "",
+        "xp": 0
+      },
+      "dailyGoal": 50,
+      "achievements": {},
+      "stats": {
+        "perfectLevels": 0,
+        "underPar": 0,
+        "correct": 0,
+        "bosses": 0
+      },
+      "lastTrack": null,
+      "monthly": {
+        "2026-11": {
+          "quests": 3
+        },
+        "2026-12": {
+          "quests": 4
+        }
+      }
+    },
+    "tracks": [],
+    "earned": 35,
+    "grades": {}
+  },
+  {
+    "name": "una pista en plata y otra en épica",
+    "progress": {
+      "version": 1,
+      "xp": 0,
+      "levels": {
+        "p/p1": {
+          "stars": 2,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        },
+        "p/pJ": {
+          "stars": 2,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        },
+        "e/e1": {
+          "stars": 3,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        },
+        "e/eJ": {
+          "stars": 3,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z",
+          "legendary": true
+        }
+      },
+      "streak": {
+        "count": 0,
+        "best": 0,
+        "lastDay": null
+      },
+      "daily": {
+        "day": "",
+        "xp": 0
+      },
+      "dailyGoal": 50,
+      "achievements": {},
+      "stats": {
+        "perfectLevels": 0,
+        "underPar": 0,
+        "correct": 0,
+        "bosses": 0
+      },
+      "lastTrack": null
+    },
+    "tracks": [
+      {
+        "id": "p",
+        "worlds": [
+          {
+            "levels": [
+              {
+                "id": "p1",
+                "boss": false
+              },
+              {
+                "id": "pJ",
+                "boss": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "e",
+        "worlds": [
+          {
+            "levels": [
+              {
+                "id": "e1",
+                "boss": false
+              },
+              {
+                "id": "eJ",
+                "boss": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "earned": 70,
+    "grades": {
+      "p": "plata",
+      "e": "epica"
+    }
+  },
+  {
+    "name": "primer mundo sin jefe: el bronce es su último nivel",
+    "progress": {
+      "version": 1,
+      "xp": 0,
+      "levels": {
+        "x/x2": {
+          "stars": 2,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        },
+        "y/y1": {
+          "stars": 3,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        }
+      },
+      "streak": {
+        "count": 0,
+        "best": 0,
+        "lastDay": null
+      },
+      "daily": {
+        "day": "",
+        "xp": 0
+      },
+      "dailyGoal": 50,
+      "achievements": {},
+      "stats": {
+        "perfectLevels": 0,
+        "underPar": 0,
+        "correct": 0,
+        "bosses": 0
+      },
+      "lastTrack": null
+    },
+    "tracks": [
+      {
+        "id": "x",
+        "worlds": [
+          {
+            "levels": [
+              {
+                "id": "x1",
+                "boss": false
+              },
+              {
+                "id": "x2",
+                "boss": false
+              }
+            ]
+          },
+          {
+            "levels": [
+              {
+                "id": "x3",
+                "boss": false
+              },
+              {
+                "id": "xJ",
+                "boss": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "y",
+        "worlds": [
+          {
+            "levels": [
+              {
+                "id": "y1",
+                "boss": false
+              },
+              {
+                "id": "y2",
+                "boss": false
+              }
+            ]
+          },
+          {
+            "levels": [
+              {
+                "id": "y3",
+                "boss": false
+              },
+              {
+                "id": "yJ",
+                "boss": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "earned": 15,
+    "grades": {
+      "x": "bronce"
+    }
+  },
+  {
+    "name": "un mundo vacío al principio: el bronce es del primer mundo con niveles",
+    "progress": {
+      "version": 1,
+      "xp": 0,
+      "levels": {
+        "v/vJ": {
+          "stars": 1,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        }
+      },
+      "streak": {
+        "count": 0,
+        "best": 0,
+        "lastDay": null
+      },
+      "daily": {
+        "day": "",
+        "xp": 0
+      },
+      "dailyGoal": 50,
+      "achievements": {},
+      "stats": {
+        "perfectLevels": 0,
+        "underPar": 0,
+        "correct": 0,
+        "bosses": 0
+      },
+      "lastTrack": null
+    },
+    "tracks": [
+      {
+        "id": "v",
+        "worlds": [
+          {
+            "levels": []
+          },
+          {
+            "levels": [
+              {
+                "id": "v1",
+                "boss": false
+              },
+              {
+                "id": "vJ",
+                "boss": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "earned": 11,
+    "grades": {
+      "v": "bronce"
+    }
+  },
+  {
+    "name": "pistas sin niveles: ni medalla ni monedas",
+    "progress": {
+      "version": 1,
+      "xp": 0,
+      "levels": {},
+      "streak": {
+        "count": 0,
+        "best": 0,
+        "lastDay": null
+      },
+      "daily": {
+        "day": "",
+        "xp": 0
+      },
+      "dailyGoal": 50,
+      "achievements": {},
+      "stats": {
+        "perfectLevels": 0,
+        "underPar": 0,
+        "correct": 0,
+        "bosses": 0
+      },
+      "lastTrack": null
+    },
+    "tracks": [
+      {
+        "id": "z",
+        "worlds": []
+      },
+      {
+        "id": "w",
+        "worlds": [
+          {
+            "levels": []
+          }
+        ]
+      }
+    ],
+    "earned": 0,
+    "grades": {}
+  },
+  {
+    "name": "una pista sin jefes pasa a épica con el oro",
+    "progress": {
+      "version": 1,
+      "xp": 0,
+      "levels": {
+        "s/s1": {
+          "stars": 3,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        },
+        "s/s2": {
+          "stars": 3,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        }
+      },
+      "streak": {
+        "count": 0,
+        "best": 0,
+        "lastDay": null
+      },
+      "daily": {
+        "day": "",
+        "xp": 0
+      },
+      "dailyGoal": 50,
+      "achievements": {},
+      "stats": {
+        "perfectLevels": 0,
+        "underPar": 0,
+        "correct": 0,
+        "bosses": 0
+      },
+      "lastTrack": null
+    },
+    "tracks": [
+      {
+        "id": "s",
+        "worlds": [
+          {
+            "levels": [
+              {
+                "id": "s1",
+                "boss": false
+              },
+              {
+                "id": "s2",
+                "boss": false
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "earned": 46,
+    "grades": {
+      "s": "epica"
+    }
+  },
+  {
+    "name": "un jefe saltado con la prueba no da bronce",
+    "progress": {
+      "version": 1,
+      "xp": 0,
+      "levels": {
+        "j/j1": {
+          "stars": 3,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        },
+        "j/jJ": {
+          "stars": 1,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z",
+          "skipped": true
+        }
+      },
+      "streak": {
+        "count": 0,
+        "best": 0,
+        "lastDay": null
+      },
+      "daily": {
+        "day": "",
+        "xp": 0
+      },
+      "dailyGoal": 50,
+      "achievements": {},
+      "stats": {
+        "perfectLevels": 0,
+        "underPar": 0,
+        "correct": 0,
+        "bosses": 0
+      },
+      "lastTrack": null
+    },
+    "tracks": [
+      {
+        "id": "j",
+        "worlds": [
+          {
+            "levels": [
+              {
+                "id": "j1",
+                "boss": false
+              },
+              {
+                "id": "jJ",
+                "boss": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "earned": 3,
+    "grades": {}
+  },
+  {
+    "name": "todo jugado menos un nivel saltado: no llega a plata",
+    "progress": {
+      "version": 1,
+      "xp": 0,
+      "levels": {
+        "k/k1": {
+          "stars": 2,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        },
+        "k/kJ": {
+          "stars": 2,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        },
+        "k/k2": {
+          "stars": 1,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z",
+          "skipped": true
+        }
+      },
+      "streak": {
+        "count": 0,
+        "best": 0,
+        "lastDay": null
+      },
+      "daily": {
+        "day": "",
+        "xp": 0
+      },
+      "dailyGoal": 50,
+      "achievements": {},
+      "stats": {
+        "perfectLevels": 0,
+        "underPar": 0,
+        "correct": 0,
+        "bosses": 0
+      },
+      "lastTrack": null
+    },
+    "tracks": [
+      {
+        "id": "k",
+        "worlds": [
+          {
+            "levels": [
+              {
+                "id": "k1",
+                "boss": false
+              },
+              {
+                "id": "kJ",
+                "boss": true
+              }
+            ]
+          },
+          {
+            "levels": [
+              {
+                "id": "k2",
+                "boss": false
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "earned": 14,
+    "grades": {
+      "k": "bronce"
+    }
+  },
+  {
+    "name": "oro con un jefe sin legendario: no llega a épica",
+    "progress": {
+      "version": 1,
+      "xp": 0,
+      "levels": {
+        "o/o1": {
+          "stars": 3,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        },
+        "o/oJ": {
+          "stars": 3,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z",
+          "legendary": true
+        },
+        "o/p1": {
+          "stars": 3,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        },
+        "o/pJ": {
+          "stars": 3,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        }
+      },
+      "streak": {
+        "count": 0,
+        "best": 0,
+        "lastDay": null
+      },
+      "daily": {
+        "day": "",
+        "xp": 0
+      },
+      "dailyGoal": 50,
+      "achievements": {},
+      "stats": {
+        "perfectLevels": 0,
+        "underPar": 0,
+        "correct": 0,
+        "bosses": 0
+      },
+      "lastTrack": null
+    },
+    "tracks": [
+      {
+        "id": "o",
+        "worlds": [
+          {
+            "levels": [
+              {
+                "id": "o1",
+                "boss": false
+              },
+              {
+                "id": "oJ",
+                "boss": true
+              }
+            ]
+          },
+          {
+            "levels": [
+              {
+                "id": "p1",
+                "boss": false
+              },
+              {
+                "id": "pJ",
+                "boss": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "earned": 42,
+    "grades": {
+      "o": "oro"
+    }
+  },
+  {
+    "name": "el mismo id de nivel en dos pistas: cada una lee las suyas",
+    "progress": {
+      "version": 1,
+      "xp": 0,
+      "levels": {
+        "rust/modos": {
+          "stars": 3,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        }
+      },
+      "streak": {
+        "count": 0,
+        "best": 0,
+        "lastDay": null
+      },
+      "daily": {
+        "day": "",
+        "xp": 0
+      },
+      "dailyGoal": 50,
+      "achievements": {},
+      "stats": {
+        "perfectLevels": 0,
+        "underPar": 0,
+        "correct": 0,
+        "bosses": 0
+      },
+      "lastTrack": null
+    },
+    "tracks": [
+      {
+        "id": "vim",
+        "worlds": [
+          {
+            "levels": [
+              {
+                "id": "modos",
+                "boss": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "rust",
+        "worlds": [
+          {
+            "levels": [
+              {
+                "id": "modos",
+                "boss": false
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "earned": 43,
+    "grades": {
+      "rust": "epica"
+    }
+  }
+]

@@ -67,6 +67,8 @@ def progress(request):
     errors = validate_progress(body["progress"])
     if errors:
         return JsonResponse({"errors": errors}, status=400)
+    # Las compras nuevas (saldo y precio de hoy) y lo puesto que no se tiene se revisan al guardar, con la fila
+    # bloqueada (progress/store.py): lo que no vale se limpia, sin rechazar el resto, y la respuesta trae lo guardado.
     row = save_progress(request.user, body["progress"])
     return JsonResponse(_payload(row))
 
