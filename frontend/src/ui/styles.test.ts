@@ -108,7 +108,7 @@ it('la comparación nota una variable que falta o un valor distinto', () => {
 // la base sobre esa pieza (.quest.done .progress-fill), si no son más específicos. Por eso la capa repite el estado
 // cuando pisa una propiedad que el estado cambia (o una variable que el estado usaría). En Papel solo cuentan las reglas
 // con el prefijo entero (las que corrigen el CSS de los puzzles): las de :where(…) no suman especificidad.
-type Rule = { selector: string; decls: Map<string, string>; media: string };
+type Rule = { selector: string; decls: Map<string, string>; media: string; body: string };
 
 /** Separa por comas de primer nivel (no las de adentro de :not(…) o :is(…)). */
 function splitTop(source: string): string[] {
@@ -141,7 +141,7 @@ function rulesOf(css: string, media = ''): Rule[] {
     if (/^@(media|supports|container)/.test(head)) rules.push(...rulesOf(body, `${media} ${head}`.trim()));
     else if (!head.startsWith('@')) {
       const decls = new Map([...body.matchAll(/([\w-]+)\s*:\s*([^;]+)/g)].map((m) => [m[1], m[2].trim()] as const));
-      for (const selector of splitTop(head)) rules.push({ selector, decls, media });
+      for (const selector of splitTop(head)) rules.push({ selector, decls, media, body });
     }
     i = j;
   }
@@ -268,6 +268,105 @@ describe.each(layers)('themes/%s: los estados de la base', (file) => {
   it('una regla general de la capa no tapa un estado de la base: si pisa lo que el estado cambia, lo repite', () => {
     expect(hiddenStates(file)).toEqual(KNOWN_HIDDEN[file] ?? []);
   });
+});
+
+// Cada capa escribe todas sus reglas bajo su prefijo, también dentro de @media y @supports y en cada parte de un
+// selector con comas: Papel con :where(:root[data-skin='papel']) (sus bloques de tokens y las correcciones del CSS de
+// los puzzles llevan el prefijo entero, :root[data-skin='papel']); las demás, con :root[data-skin='<id>']. Una regla
+// fuera del prefijo se aplicaría con cualquier tema puesto. Y una capa mal escrita pierde reglas en silencio: un
+// comentario sin cerrar, uno con otro «/*» adentro (el que cierra es el primer «*/» y lo que sigue queda suelto) o
+// texto que cae en un selector o entre las declaraciones hacen que el navegador descarte esa regla. Así se perdió en
+// 589a35d el panel del resultado de Holograma y de Misión espacial; las pruebas de arriba no lo vieron porque leen las
+// capas sin comentarios y solo miran las reglas con el prefijo.
+const prefixesOf = (file: string): string[] => {
+  const id = file.replace(/\.css$/, '');
+  return id === 'papel' ? [":where(:root[data-skin='papel'])", ":root[data-skin='papel']"] : [`:root[data-skin='${id}']`];
+};
+
+/** Separa las declaraciones de una regla por los «;» de primer nivel (no los de adentro de url(…) o de un texto). */
+function declarationsOf(body: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let quote = '';
+  let current = '';
+  for (const c of body) {
+    if (quote) {
+      if (c === quote) quote = '';
+    } else if (c === '"' || c === "'") quote = c;
+    else if (c === '(') depth++;
+    else if (c === ')') depth--;
+    if (c === ';' && depth === 0 && !quote) {
+      out.push(current);
+      current = '';
+    } else current += c;
+  }
+  return [...out, current].map((d) => d.trim()).filter(Boolean);
+}
+
+/** Lo que una capa tiene mal escrito, con dónde: la lista vacía si no hay nada. */
+function layerProblems(file: string, css: string): string[] {
+  const problems: string[] = [];
+  const lineOf = (i: number) => css.slice(0, i).split('\n').length;
+  for (let i = css.indexOf('/*'); i >= 0; ) {
+    const end = css.indexOf('*/', i + 2);
+    if (end < 0) {
+      problems.push(`línea ${lineOf(i)}: un comentario sin cerrar`);
+      break;
+    }
+    if (css.slice(i + 2, end).includes('/*')) problems.push(`línea ${lineOf(i)}: un comentario con otro «/*» adentro`);
+    i = css.indexOf('/*', end + 2);
+  }
+  const clean = uncommented(css);
+  const stray = clean.indexOf('*/');
+  if (stray >= 0) problems.push(`un «*/» fuera de un comentario, en «${clean.slice(Math.max(0, stray - 40), stray + 2).replace(/\s+/g, ' ').trim()}»`);
+  let depth = 0;
+  for (const c of clean) {
+    depth += c === '{' ? 1 : c === '}' ? -1 : 0;
+    if (depth < 0) break;
+  }
+  if (depth !== 0) problems.push(`las llaves no cierran (${depth > 0 ? 'faltan' : 'sobran'})`);
+  if (depth !== 0) return problems;
+  const prefixes = prefixesOf(file);
+  for (const rule of rulesOf(clean)) {
+    const where = `${rule.media ? `${rule.media} ` : ''}«${rule.selector.replace(/\s+/g, ' ').slice(0, 80)}»`;
+    if (!prefixes.some((p) => rule.selector.startsWith(`${p} `) || rule.selector === p || rule.selector.startsWith(`${p}:`) || rule.selector.startsWith(`${p}[`))) {
+      problems.push(`${where} no va bajo ${prefixes[0]}`);
+    }
+    for (const d of declarationsOf(rule.body)) {
+      if (!/^(--[\w-]+|-?[a-z][\w-]*)\s*:[\s\S]*\S/.test(d)) problems.push(`${where}: «${d.replace(/\s+/g, ' ').slice(0, 60)}» no es una declaración`);
+    }
+  }
+  return problems;
+}
+
+describe.each(layers)('themes/%s: lo escrito', (file) => {
+  it('cada regla va bajo el prefijo del tema y nada queda suelto: comentarios cerrados, selectores y declaraciones', () => {
+    expect(layerProblems(file, read(file))).toEqual([]);
+  });
+});
+
+it('la revisión de lo escrito nota lo que el navegador descartaría', () => {
+  const ok = ":root[data-skin='x'] .a, :root[data-skin='x'] .b:hover { color: red; background: url('a;b') }";
+  expect(layerProblems('x.css', ok)).toEqual([]);
+  expect(layerProblems('x.css', `@media (min-width: 1px) { ${ok} }`)).toEqual([]);
+  // Lo de 589a35d: un encabezado de varias líneas que quedó abierto y se cerró con el comentario de la sección de abajo.
+  const roto = "/* ── Resultado ──\n/* ── Trampas ── */\n:root[data-skin='x'] .t { a: b; }\n   Con aire de fiesta. */\n:root[data-skin='x'] .r { c: d; }";
+  expect(layerProblems('x.css', roto)).toEqual([
+    'línea 1: un comentario con otro «/*» adentro',
+    "un «*/» fuera de un comentario, en «x'] .t { a: b; } Con aire de fiesta. */»",
+    "«Con aire de fiesta. */ :root[data-skin='x'] .r» no va bajo :root[data-skin='x']",
+  ]);
+  expect(layerProblems('x.css', "/* sin cerrar\n:root[data-skin='x'] .a { b: c; }")).toContain('línea 1: un comentario sin cerrar');
+  expect(layerProblems('x.css', ":root[data-skin='x'] .a { b: c; } }")).toEqual(['las llaves no cierran (sobran)']);
+  expect(layerProblems('x.css', '.a { b: c; }')).toEqual(["«.a» no va bajo :root[data-skin='x']"]);
+  expect(layerProblems('x.css', ":root[data-skin='x'] .a, .b { c: d; }")).toEqual(["«.b» no va bajo :root[data-skin='x']"]);
+  expect(layerProblems('x.css', ":root[data-skin='x'] .a { b: c; texto suelto; d: e }")).toEqual([
+    "«:root[data-skin='x'] .a»: «texto suelto» no es una declaración",
+  ]);
+  expect(layerProblems('papel.css', ":where(:root[data-skin='papel']) .a { b: c } :root[data-skin='papel'] .fg { d: e }")).toEqual([]);
+  expect(layerProblems('papel.css', ":root[data-skin='mision'] .a { b: c }")).toEqual([
+    "«:root[data-skin='mision'] .a» no va bajo :where(:root[data-skin='papel'])",
+  ]);
 });
 
 it('la búsqueda de estados tapados nota un empate de especificidad y lo da por resuelto cuando la capa lo repite', () => {
