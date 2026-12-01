@@ -2,7 +2,8 @@
 opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), `onboarded`, el día del último reto del
 día terminado (`challengeDay`), las misiones del día (`quests`), el desafío de cada mes (`monthly`), las partidas con XP
 doble (`boosts`), el historial (`history` y `frozenDays`), los puzzles resueltos (`puzzles`), y `skipped` y
-`legendary` en cada nivel.
+`legendary` en cada nivel, lo que lleva puesto (`look`: tema, mascota y medalla) y las compras
+de la tienda (`purchases`).
 
 Es estricta a propósito: lo que se guarda aquí vuelve a todos los dispositivos del jugador, así que un campo de más o
 un tipo cambiado se rechaza con un mensaje que diga dónde, en vez de propagarse.
@@ -43,6 +44,27 @@ MAX_PUZZLE_KEY = 100
 # Una fecha ISO con hora, como la escribe `toISOString()` en el navegador.
 ISO_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?(?:Z|[+-][0-9]{2}:[0-9]{2})")
 
+# Lo que se personaliza (src/core/cosmetics.ts y src/core/coins.ts): los mismos ids y reglas de desbloqueo que en el
+# navegador. `None` es lo que se tiene desde el principio; ("achievement", id) pide ese logro; ("shop", item), esa compra.
+THEMES = ("papel", "holograma", "mision", "cristal")
+MASCOTS = ("cursi", "termi", "tilde", "patito", "bichi", "michi")
+SHOP_ITEMS = {"holograma": 150}
+THEME_UNLOCK = {
+    "papel": None,
+    "holograma": ("shop", "holograma"),
+    "mision": ("achievement", "mundo"),
+    "cristal": ("achievement", "perfeccionista"),
+}
+MASCOT_UNLOCK = {
+    "cursi": None,
+    "termi": ("achievement", "termi"),
+    "tilde": ("achievement", "tilde"),
+    "patito": ("achievement", "patito"),
+    "bichi": ("achievement", "bichi"),
+    "michi": ("achievement", "michi"),
+}
+MAX_PRICE = 100_000
+
 TOP_LEVEL = ("version", "xp", "levels", "streak", "daily", "dailyGoal", "achievements", "stats", "lastTrack")
 TOP_LEVEL_OPTIONAL = (
     "review",
@@ -56,6 +78,8 @@ TOP_LEVEL_OPTIONAL = (
     "history",
     "frozenDays",
     "puzzles",
+    "look",
+    "purchases",
 )
 LEVEL_RECORD = ("stars", "completions", "firstAt", "lastAt")
 LEVEL_RECORD_OPTIONAL = ("skipped", "legendary")
@@ -65,6 +89,8 @@ MONTH_RECORD = ("quests",)
 MONTH_RECORD_OPTIONAL = ("badge",)
 REVIEW_ITEM = ("box", "due", "misses")
 PUZZLE_RECORD = ("stars", "at")
+LOOK = ("theme", "mascot", "medal")
+PURCHASE = ("at", "price")
 STREAK = ("count", "best", "lastDay")
 DAILY = ("day", "xp")
 STATS = ("perfectLevels", "underPar", "correct", "bosses")
@@ -209,6 +235,10 @@ def validate_progress(progress) -> list[str]:
         _check_days(c, p["frozenDays"], "frozenDays")
     if "puzzles" in p:
         _check_puzzles(c, p["puzzles"])
+    if "purchases" in p:
+        _check_purchases(c, p["purchases"])
+    if "look" in p:
+        _check_look(c, p["look"], p)
 
     if len(c.errors) > MAX_ERRORS:
         hidden = len(c.errors) - MAX_ERRORS
@@ -336,3 +366,44 @@ def _check_puzzles(c: _Checker, puzzles) -> None:
         if c.obj(record, PUZZLE_RECORD, path):
             c.integer(record["stars"], f"{path}.stars", 1, 3)
             c.instant(record["at"], f"{path}.at")
+
+
+def _check_purchases(c: _Checker, purchases) -> None:
+    """Las compras de la tienda: artículo -> {at: fecha y hora ISO, price: lo que costó}."""
+    if not isinstance(purchases, dict):
+        c.error("«purchases» tiene que ser un objeto.")
+        return
+    for key, record in purchases.items():
+        if key not in SHOP_ITEMS:
+            c.error(f"La clave «{key}» de «purchases» no es un artículo de la tienda ({', '.join(SHOP_ITEMS)}).")
+        path = f"purchases.{key}"
+        if c.obj(record, PURCHASE, path):
+            c.instant(record["at"], f"{path}.at")
+            c.integer(record["price"], f"{path}.price", 0, MAX_PRICE)
+
+
+def _owned(unlock, progress: dict) -> bool:
+    """Si el progreso tiene lo que abre ese desbloqueo. `purchases` mal formado no abre nada."""
+    if unlock is None:
+        return True
+    kind, key = unlock
+    source = progress.get("achievements" if kind == "achievement" else "purchases")
+    return isinstance(source, dict) and key in source
+
+
+def _check_look(c: _Checker, look, progress: dict) -> None:
+    """Lo que lleva puesto: {theme, mascot, medal: null o id de pista}. Tema y mascota, de los que se tienen.
+
+    Que la pista de la medalla exista y tenga grado necesita el contenido, y se revisa donde se lo tiene.
+    """
+    if not c.obj(look, LOOK, "look"):
+        return
+    for field, ids, unlocks in (("theme", THEMES, THEME_UNLOCK), ("mascot", MASCOTS, MASCOT_UNLOCK)):
+        value = look[field]
+        if not isinstance(value, str) or value not in ids:
+            c.error(f"«look.{field}» tiene que ser uno de: {', '.join(ids)}.")
+        elif not _owned(unlocks[value], progress):
+            c.error(f"«look.{field}» es «{value}», que el jugador todavía no tiene.")
+    medal = look["medal"]
+    if medal is not None and not (isinstance(medal, str) and re.fullmatch(KEBAB, medal)):
+        c.error("«look.medal» tiene que ser null o el id de una pista (kebab-case).")
