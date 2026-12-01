@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-// La identidad visual: los íconos propios de los logros y las mascotas (Cursi, la de por defecto, y Termi) con sus
-// frases.
+// La identidad visual: los íconos propios de los logros y las seis mascotas (Cursi, la de por defecto, Termi, Tilde,
+// Patito, Bichi y Michi) con sus frases.
 
 import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { MASCOTS, type MascotId } from '../core/cosmetics';
 import { ACHIEVEMENTS } from '../core/game';
 import { ACHIEVEMENT_ICONS, AchievementIcon, achievementIcon } from './Icons';
 import { Home } from '../screens/Home';
@@ -57,11 +58,26 @@ const CATEGORIES = Object.keys({
   puzzles: 1,
 } satisfies Record<LineCategory, 1>) as LineCategory[];
 
-// Cada mascota una vez: mientras una no tiene su dibujo (Tilde, Patito, Bichi y Michi, hasta la Tarea 13), su entrada
-// es la misma definición de Cursi y no se prueba dos veces.
-const DEFS = [...new Set(Object.values(MASCOT_DEFS))];
+const DEFS = Object.values(MASCOT_DEFS);
+
+/** Lo que dibuja la mascota en una cara: el contenido del <svg>, sin lo que pone la entrada (sus clases). */
+function figure(id: MascotId, mood: MascotMood): string {
+  const { container, unmount } = render(<Mascot mascot={id} mood={mood} />);
+  const html = container.querySelector('svg')!.innerHTML;
+  unmount();
+  return html;
+}
 
 describe('las mascotas', () => {
+  it.each(MASCOTS)('$name tiene su definición, con su id y el nombre del catálogo', (m) => {
+    expect(MASCOT_DEFS[m.id].id).toBe(m.id);
+    expect(MASCOT_DEFS[m.id].name).toBe(m.name);
+  });
+
+  it.each(MOODS)('cada una tiene su dibujo: ninguna repite la cara %s de otra', (mood) => {
+    expect(new Set(DEFS.map((m) => figure(m.id, mood))).size).toBe(DEFS.length);
+  });
+
   it.each(DEFS)('$name es decorativa en sus cinco caras', (m) => {
     for (const mood of MOODS) {
       const { container, unmount } = render(<Mascot mascot={m.id} mood={mood} />);
@@ -72,13 +88,7 @@ describe('las mascotas', () => {
   });
 
   it.each(DEFS)('$name tiene cinco caras distintas', (m) => {
-    const face = (mood: MascotMood) => {
-      const { container, unmount } = render(<Mascot mascot={m.id} mood={mood} />);
-      const html = container.innerHTML.replace(/ class="[^"]*is-\w+[^"]*"/, '');
-      unmount();
-      return html;
-    };
-    expect(new Set(MOODS.map(face)).size).toBe(MOODS.length);
+    expect(new Set(MOODS.map((mood) => figure(m.id, mood))).size).toBe(MOODS.length);
   });
 
   it.each(DEFS)('$name tiene al menos tres frases en cada momento', (m) => {
@@ -97,7 +107,6 @@ describe('las mascotas', () => {
   });
 
   it('ninguna frase se repite entre dos mascotas distintas: cada una tiene su banco', () => {
-    // DEFS ya junta las entradas que son la misma definición (las que todavía caen en Cursi): se comparan mascotas.
     const owner = new Map<string, string>();
     const repeated: string[] = [];
     for (const m of DEFS) {
@@ -128,11 +137,14 @@ describe('las mascotas', () => {
     expect(face('pensando').match(/<circle/g)?.length).toBeGreaterThanOrEqual(3);
   });
 
-  it('la bienvenida la dice la mascota puesta', async () => {
-    seedProgress({ onboarded: false, look: { theme: 'papel', mascot: 'termi', medal: null }, achievements: { termi: NOW } });
+  // Las que se abren con un logro: puesta y con su logro, la bienvenida es suya, con su dibujo y una frase de su banco.
+  const EARNED = MASCOTS.flatMap((m) => (m.unlock.by === 'achievement' ? [{ ...m, achievement: m.unlock.id }] : []));
+
+  it.each(EARNED)('la bienvenida la dice la mascota puesta: $name', (m) => {
+    seedProgress({ onboarded: false, look: { theme: 'papel', mascot: m.id, medal: null }, achievements: { [m.achievement]: NOW } });
     renderWithGame(<Home />);
-    expect(document.querySelector('.mascot-termi')).not.toBeNull();
-    expect(MASCOT_DEFS.termi.lines.bienvenida).toContain(screen.getByText(/Termi/).textContent);
+    expect(document.querySelector(`.mascot-${m.id}`)).not.toBeNull();
+    expect(MASCOT_DEFS[m.id].lines.bienvenida).toContain(screen.getByText(new RegExp(`\\b${m.name}\\b`)).textContent);
   });
 
   it.each([

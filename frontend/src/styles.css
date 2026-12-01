@@ -4276,9 +4276,388 @@ h2[tabindex='-1']:focus {
   fill: var(--special);
 }
 
+/* Tilde (mascots/tilde.tsx): la ola es un trazo grueso de su coral sobre otro más ancho en el borde del tema; la cara,
+   sobre el coral, siempre en su tinta oscura. */
+.tilde-edge {
+  fill: none;
+  stroke: var(--mascot-stroke);
+  stroke-width: 30;
+  stroke-linecap: round;
+}
+
+.tilde-body {
+  fill: none;
+  stroke: var(--tilde-coral);
+  stroke-width: 24;
+  stroke-linecap: round;
+}
+
+.tilde-line {
+  fill: none;
+  stroke: var(--mascot-stroke);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tilde-face {
+  fill: none;
+  stroke: var(--tilde-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tilde-face.is-thin {
+  stroke-width: 2.2;
+}
+
+.tilde-ink {
+  fill: var(--tilde-ink);
+}
+
+/* Después de .tilde-face: los ojos sorprendidos llevan las dos clases (el blanco por dentro, la tinta por fuera). */
+.tilde-white {
+  fill: var(--tilde-white);
+}
+
+.tilde-tongue {
+  fill: var(--tilde-pink);
+}
+
+.tilde-cheek {
+  fill: var(--tilde-pink);
+  opacity: 0.55;
+}
+
+.tilde-shine {
+  fill: none;
+  stroke: var(--tilde-white);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+
+.tilde-thought {
+  fill: var(--surface);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2.2;
+}
+
+.tilde-spark {
+  fill: var(--tilde-coral);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* Patito (mascots/patito.tsx): el cuerpo y la cabeza en su amarillo, el ala y el pico en sus tonos, con el borde del
+   tema; la cara siempre en su tinta oscura. El agua es suya: celeste en todos los temas. */
+.patito-body,
+.patito-wing,
+.patito-beak {
+  stroke: var(--mascot-stroke);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.patito-body {
+  fill: var(--patito-yellow);
+}
+
+.patito-wing {
+  fill: var(--patito-wing);
+  stroke-width: 2.4;
+}
+
+.patito-beak {
+  fill: var(--patito-beak);
+  stroke-width: 2.6;
+}
+
+.patito-line {
+  fill: none;
+  stroke: var(--mascot-stroke);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.patito-face {
+  fill: none;
+  stroke: var(--patito-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.patito-face.is-thin {
+  stroke-width: 2.2;
+}
+
+.patito-ink {
+  fill: var(--patito-ink);
+}
+
+/* Después de .patito-face, por los ojos sorprendidos (ver Tilde). */
+.patito-white {
+  fill: var(--patito-white);
+}
+
+.patito-tongue {
+  fill: var(--patito-pink);
+}
+
+.patito-cheek {
+  fill: var(--patito-pink);
+  opacity: 0.55;
+}
+
+.patito-shine {
+  fill: none;
+  stroke: var(--patito-white);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.patito-water {
+  fill: none;
+  stroke: var(--patito-water);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.patito-thought {
+  fill: var(--surface);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2.2;
+}
+
+.patito-spark {
+  fill: var(--patito-yellow);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* Bichi (mascots/bichi.tsx): las alas en su rojo y la cabeza en su tinta, con el borde del tema; las patas y las
+   antenas, en el trazo del tema. Los lunares y los signos de código van en su tinta y la cara, sobre la cabeza
+   oscura, en blanco. */
+.bichi-body,
+.bichi-head {
+  stroke: var(--mascot-stroke);
+  stroke-width: 3;
+}
+
+.bichi-body {
+  fill: var(--bichi-red);
+}
+
+.bichi-head {
+  fill: var(--bichi-ink);
+}
+
+.bichi-line {
+  fill: none;
+  stroke: var(--mascot-stroke);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bichi-tip {
+  fill: var(--mascot-stroke);
+}
+
+.bichi-ink {
+  fill: var(--bichi-ink);
+}
+
+.bichi-glyph {
+  fill: none;
+  stroke: var(--bichi-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bichi-face {
+  fill: none;
+  stroke: var(--bichi-white);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bichi-face.is-thin {
+  stroke-width: 2.2;
+}
+
+.bichi-white {
+  fill: var(--bichi-white);
+}
+
+.bichi-tongue {
+  fill: var(--bichi-pink);
+}
+
+.bichi-thought {
+  fill: var(--surface);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2.2;
+}
+
+.bichi-spark {
+  fill: var(--bichi-red);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* Michi (mascots/michi.tsx): el cuerpo en su naranja con el borde del tema, las rayas en su marrón y la cara siempre en
+   su tinta oscura. La tecla Esc es suya (clara en todos los temas) y no salta al celebrar: lleva el brillo del tema
+   aparte de la figura. */
+.michi-body,
+.michi-keycap,
+.michi-keytop {
+  stroke: var(--mascot-stroke);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.michi-body {
+  fill: var(--michi-orange);
+}
+
+.michi-ear {
+  fill: var(--michi-ear);
+}
+
+.michi-stripe {
+  fill: none;
+  stroke: var(--michi-stripe);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.michi-whisker {
+  fill: none;
+  stroke: var(--michi-ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.michi-cheek {
+  fill: var(--michi-pink);
+  opacity: 0.55;
+}
+
+.michi-face {
+  fill: none;
+  stroke: var(--michi-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.michi-face.is-thin {
+  stroke-width: 2.2;
+}
+
+.michi-ink {
+  fill: var(--michi-ink);
+}
+
+/* Después de .michi-face, por los ojos sorprendidos (ver Tilde). */
+.michi-white {
+  fill: var(--michi-white);
+}
+
+.michi-tongue {
+  fill: var(--michi-pink);
+}
+
+/* La cola: el borde del tema, el naranja encima y las rayas, a trechos, sobre el naranja. Erizada, más gruesa. */
+.michi-tail-edge {
+  fill: none;
+  stroke: var(--mascot-stroke);
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+.michi-tail-fur,
+.michi-tail-stripes {
+  fill: none;
+  stroke-width: 5;
+}
+
+.michi-tail-fur {
+  stroke: var(--michi-orange);
+  stroke-linecap: round;
+}
+
+.michi-tail-stripes {
+  stroke: var(--michi-stripe);
+  stroke-dasharray: 2.4 7;
+  stroke-dashoffset: -14;
+}
+
+.michi-tail.is-puffed .michi-tail-edge {
+  stroke-width: 14;
+}
+
+.michi-tail.is-puffed .michi-tail-fur,
+.michi-tail.is-puffed .michi-tail-stripes {
+  stroke-width: 9;
+}
+
+.michi-key {
+  filter: var(--mascot-glow);
+}
+
+.michi-keycap {
+  fill: var(--michi-key);
+}
+
+.michi-keytop {
+  fill: var(--michi-keytop);
+  stroke-width: 2;
+}
+
+.michi-label {
+  fill: none;
+  stroke: var(--michi-ink);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.michi-line {
+  fill: none;
+  stroke: var(--mascot-stroke);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.michi-thought {
+  fill: var(--surface);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2.2;
+}
+
+.michi-spark {
+  fill: var(--michi-orange);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
 /* Se mueven poco y por poco tiempo (menos de 5 s, WCAG 2.2.2): parpadean dos veces, saltan una vez al celebrar y sus
-   «z» suben dos veces; en Termi, además, la línea de escaneo pasa dos veces y el cursor titila unas veces. Con
-   «reducir movimiento», quietas: la línea de escaneo se ve detenida arriba de la pantalla. */
+   «z» suben dos veces; en Termi, además, la línea de escaneo pasa dos veces y el cursor titila unas veces, y Michi,
+   contenta, mueve la cola dos veces. Con «reducir movimiento», quietas: la línea de escaneo se ve detenida arriba de
+   la pantalla. */
 @media (prefers-reduced-motion: no-preference) {
   .termi-scan {
     animation: termi-scan 2.2s linear 0.3s 2 both;
@@ -4304,6 +4683,12 @@ h2[tabindex='-1']:focus {
 
   .mascot-z2 {
     animation-delay: 0.4s;
+  }
+
+  /* Gira desde donde nace, junto al cuerpo (las coordenadas son las del dibujo de 120 × 120). */
+  .mascot-michi.is-contento .michi-tail {
+    transform-origin: 84px 84px;
+    animation: michi-tail 1.4s ease-in-out 1s 2;
   }
 }
 
@@ -4338,6 +4723,16 @@ h2[tabindex='-1']:focus {
   }
   100% {
     transform: translateY(0);
+  }
+}
+
+@keyframes michi-tail {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-9deg);
   }
 }
 

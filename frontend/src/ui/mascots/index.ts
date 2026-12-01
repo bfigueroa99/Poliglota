@@ -1,17 +1,20 @@
-// Las mascotas, por id. Una que todavía no tiene su dibujo ni su voz (Tilde, Patito, Bichi y Michi, que llegan en la
-// Tarea 13 del plan de personalización) apunta a Cursi, la de por defecto: si alguien la tuviera puesta, vería a Cursi
-// entera, con su nombre y sus frases, y no un dibujo de Cursi que se presenta con otro nombre.
+// Las seis mascotas, por id: cada una con su dibujo, sus colores y su banco de frases. Cursi es la de por defecto; las
+// demás se abren con su logro (core/cosmetics.ts).
 
 import type { MascotId } from '../../core/cosmetics';
+import { BICHI } from './bichi';
 import { CURSI } from './cursi';
+import { MICHI } from './michi';
+import { PATITO } from './patito';
 import { TERMI } from './termi';
+import { TILDE } from './tilde';
 import type { MascotDef } from './types';
 
 export const MASCOT_DEFS: Record<MascotId, MascotDef> = {
   cursi: CURSI,
   termi: TERMI,
-  tilde: CURSI,
-  patito: CURSI,
-  bichi: CURSI,
-  michi: CURSI,
+  tilde: TILDE,
+  patito: PATITO,
+  bichi: BICHI,
+  michi: MICHI,
 };
