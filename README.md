@@ -126,6 +126,7 @@ frontend/   la app (React 19 + Vite + TypeScript): el juego, el editor Vim, la m
 backend/    la API (Django): cuentas, progreso sincronizado, ranking y el contenido con su admin
 backend/content/seeds/   el contenido: una semilla JSON por pista (lo carga Django; la app lo empaqueta)
 compose.yaml             todo junto: PostgreSQL, Django y nginx sirviendo la app
+compose.supabase.yaml    lo mismo, con la base en Supabase en vez del PostgreSQL local
 ```
 
 La app funciona también sola, sin backend: entonces usa el contenido empaquetado y guarda el progreso solo en el
@@ -137,7 +138,9 @@ navegador (se puede exportar desde el perfil).
 cp .env.example .env
 ```
 
-Completa las dos claves del `.env` (las instrucciones están en el mismo archivo) y:
+Completa las dos claves del `.env` (las instrucciones están en el mismo archivo). Para tener la base en
+[Supabase](https://supabase.com) en vez del PostgreSQL del contenedor, completa también sus líneas: los pasos están
+en «Con Supabase», en [`backend/README.md`](backend/README.md). Después:
 
 ```bash
 docker compose up --build

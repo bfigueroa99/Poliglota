@@ -6,6 +6,8 @@ Todo lo que cambia entre la máquina de desarrollo y el servidor sale de variabl
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -84,12 +86,53 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 STATEMENT_TIMEOUT_MS = 10_000
 
+# Con estos modos libpq cifra la conexión o no conecta; los demás (disable, allow, prefer) aceptan ir sin cifrar.
+ENCRYPTED_SSLMODES = {"require", "verify-ca", "verify-full"}
+# El pooler compartido de Supabase en modo transacción (ver «Con Supabase» en README.md).
+SUPABASE_TRANSACTION_POOLER_PORT = "6543"
+
 if os.environ.get("POSTGRES_HOST"):
+    POSTGRES_HOST = os.environ["POSTGRES_HOST"].strip()
+    POSTGRES_PORT = os.environ.get("POSTGRES_PORT", "5432").strip()
+    POSTGRES_SSLMODE = os.environ.get("POSTGRES_SSLMODE", "").strip()
+    POSTGRES_SSLROOTCERT = os.environ.get("POSTGRES_SSLROOTCERT", "").strip()
+
+    POSTGRES_ON_SUPABASE = POSTGRES_HOST.lower().endswith((".supabase.com", ".supabase.co"))
+
+    # Supabase está en internet, no en la red de Docker: sin cifrar, la contraseña y el progreso de los jugadores
+    # viajarían a la vista. Como con la clave secreta, mejor no arrancar que arrancar abierto.
+    if POSTGRES_ON_SUPABASE:
+        if POSTGRES_SSLMODE not in ENCRYPTED_SSLMODES:
+            raise ImproperlyConfigured(
+                "PostgreSQL de Supabase sin cifrar: pon POSTGRES_SSLMODE=verify-full (con POSTGRES_SSLROOTCERT, el "
+                "certificado de Supabase) o, al menos, POSTGRES_SSLMODE=require. Ver «Con Supabase» en "
+                "backend/README.md."
+            )
+        # En modo transacción cada transacción puede ir por una conexión distinta de PostgreSQL. El candado de
+        # `migrate_locked` y lo que fija para su sesión (sin tope por consulta) quedarían pegados a una conexión que
+        # después usa otro cliente, y la siguiente consulta no los tendría. Este servidor vive mucho y abre pocas
+        # conexiones: le corresponde el modo sesión, en el puerto 5432 del mismo host.
+        if POSTGRES_PORT == SUPABASE_TRANSACTION_POOLER_PORT:
+            raise ImproperlyConfigured(
+                f"POSTGRES_PORT={SUPABASE_TRANSACTION_POOLER_PORT} es el pooler de Supabase en modo transacción, que "
+                "no sirve para este backend: usa el modo sesión, POSTGRES_PORT=5432 en el mismo host."
+            )
+
+    POSTGRES_OPTIONS = {"connect_timeout": 5}
+    # En Supabase el tope por consulta lo fija el rol (backend/supabase/crear.sql): su pooler no le pasa a PostgreSQL
+    # las `options` de la conexión (en modo transacción las ignora), y no hace falta mandarle lo que no va a usar.
+    if not POSTGRES_ON_SUPABASE:
+        POSTGRES_OPTIONS["options"] = f"-c statement_timeout={STATEMENT_TIMEOUT_MS}"
+    if POSTGRES_SSLMODE:
+        POSTGRES_OPTIONS["sslmode"] = POSTGRES_SSLMODE
+    if POSTGRES_SSLROOTCERT:
+        POSTGRES_OPTIONS["sslrootcert"] = POSTGRES_SSLROOTCERT
+
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
-            "HOST": os.environ["POSTGRES_HOST"],
-            "PORT": os.environ.get("POSTGRES_PORT", "5432"),
+            "HOST": POSTGRES_HOST,
+            "PORT": POSTGRES_PORT,
             "NAME": os.environ.get("POSTGRES_DB", "poliglota"),
             "USER": os.environ.get("POSTGRES_USER", "poliglota"),
             "PASSWORD": os.environ.get("POSTGRES_PASSWORD", ""),
@@ -100,7 +143,7 @@ if os.environ.get("POSTGRES_HOST"):
             # Una base colgada no traba al worker hasta que gunicorn lo mate: conectar tiene 5 s y cada consulta
             # 10 s. Las migraciones largas (un índice sobre una tabla grande) pueden pasar de 10 s: `migrate_locked`
             # le quita el tope a su propia sesión.
-            "OPTIONS": {"connect_timeout": 5, "options": f"-c statement_timeout={STATEMENT_TIMEOUT_MS}"},
+            "OPTIONS": POSTGRES_OPTIONS,
         }
     }
 else:

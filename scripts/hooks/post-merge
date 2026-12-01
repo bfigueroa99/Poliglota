@@ -11,19 +11,26 @@ cd "$(git rev-parse --show-toplevel)"
 
 # Un respaldo antes de que el backend migre, por si hay que volver atrás. Es local y se guardan los 5 últimos: no
 # reemplaza el respaldo diario fuera del servidor (backend/README.md, «Respaldos de PostgreSQL»). Si no se puede
-# hacer, no se actualiza.
-if [ -n "$(docker compose ps -q db 2>/dev/null)" ]; then
+# hacer, no se actualiza. Recibe el comando que escribe el volcado en su salida.
+respaldar() {
     mkdir -p respaldos
     dump="respaldos/antes-de-actualizar-$(date +%Y-%m-%d-%H%M%S).dump"
     echo "post-merge: respaldo de la base en $dump" >&2
     # Primero a un archivo aparte: un volcado que falla a la mitad no puede pisar un respaldo bueno.
-    if ! docker compose exec -T db pg_dump -U poliglota -Fc poliglota > "$dump.parcial"; then
+    if ! "$@" > "$dump.parcial"; then
         rm -f "$dump.parcial"
         echo "post-merge: el respaldo falló y no actualicé. Revisa la base y corre: docker compose up -d --build" >&2
         exit 1
     fi
     mv "$dump.parcial" "$dump"
     ls -1t respaldos/antes-de-actualizar-*.dump | tail -n +6 | while read -r old; do rm -f -- "$old"; done
+}
+
+if [ -n "$(docker compose ps -q db 2>/dev/null)" ]; then
+    respaldar docker compose exec -T db pg_dump -U poliglota -Fc poliglota
+# Con la base en Supabase (compose.supabase.yaml) el db local no corre: el respaldo va por el servicio `respaldo`.
+elif docker compose --profile herramientas config --services 2>/dev/null | grep -qx respaldo; then
+    respaldar docker compose run --rm -T respaldo
 fi
 
 echo "post-merge: docker compose up -d --build" >&2
