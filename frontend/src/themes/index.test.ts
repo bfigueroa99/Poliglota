@@ -13,6 +13,7 @@ import {
   FIRST_PAINT_WAIT_MS,
   forgetSkinLoads,
   loadColorMode,
+  redrawSelectsOnFontLoad,
   saveColorMode,
   skinLayers,
 } from './index';
@@ -86,8 +87,17 @@ describe('applySkin', () => {
 
   it('si la capa no carga, queda el tema por defecto y no lanza', async () => {
     failNextImport();
-    await expect(applySkin('cristal')).resolves.toBeUndefined();
+    await expect(applySkin('cristal')).resolves.toBe(DEFAULT_SKIN);
     expect(root.dataset.skin).toBe(DEFAULT_SKIN);
+  });
+
+  it('dice qué tema quedó puesto: el pedido si su capa bajó, el de por defecto si no', async () => {
+    // La vitrina del perfil no puede mostrar como puesto un tema que no se ve.
+    skinLayers.cristal = () => Promise.resolve();
+    await expect(applySkin('cristal')).resolves.toBe('cristal');
+    await expect(applySkin(DEFAULT_SKIN)).resolves.toBe(DEFAULT_SKIN);
+    skinLayers.mision = () => Promise.reject(new Error('Unable to preload CSS'));
+    await expect(applySkin('mision')).resolves.toBe(DEFAULT_SKIN);
   });
 
   it('una capa que no bajó no se da por puesta aunque se vuelva a pedir', async () => {
@@ -96,7 +106,7 @@ describe('applySkin', () => {
     let requests = 0;
     skinLayers.cristal = () => (++requests === 1 ? Promise.reject(new Error('Unable to preload CSS')) : Promise.resolve());
     await applySkin('cristal');
-    await applySkin('cristal');
+    await expect(applySkin('cristal')).resolves.toBe(DEFAULT_SKIN);
     expect(root.dataset.skin).toBe(DEFAULT_SKIN);
   });
 
@@ -191,6 +201,31 @@ describe('main.tsx, antes del primer dibujo', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(app.renders()).toBe(1);
     expect(root.dataset.skin).toBe(DEFAULT_SKIN);
+  });
+});
+
+describe('los <select> y las letras que llegan tarde', () => {
+  it('al terminar de bajar letras, cada <select> se vuelve a dibujar, con su letra y sin perder el foco', () => {
+    // jsdom no tiene document.fonts: se simula con un EventTarget, que es lo que es.
+    const fonts = new EventTarget();
+    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
+    document.body.innerHTML = '<select style="font-family: Mono"><option>Normal · 50 XP</option></select>';
+    const select = document.querySelector('select')!;
+    select.focus();
+    const changes = new MutationObserver(() => {});
+    changes.observe(select, { attributeFilter: ['style'], attributeOldValue: true });
+    redrawSelectsOnFontLoad(document);
+    fonts.dispatchEvent(new Event('loadingdone'));
+    // Pasó un instante por otra letra (eso obliga a Chromium a volver a dibujarlo) y volvió a la suya.
+    expect(changes.takeRecords().map((r) => r.oldValue)).toEqual(['font-family: Mono', 'font-family: serif;']);
+    expect(select.style.fontFamily).toBe('Mono');
+    expect(document.activeElement).toBe(select);
+    delete (document as { fonts?: unknown }).fonts;
+    document.body.innerHTML = '';
+  });
+
+  it('sin document.fonts no hace nada y no falla', () => {
+    expect(() => redrawSelectsOnFontLoad(document)).not.toThrow();
   });
 });
 

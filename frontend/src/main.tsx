@@ -4,7 +4,7 @@ import { App } from './App';
 import { currentLook } from './core/cosmetics';
 import { loadProgress } from './core/storage';
 import { GameProvider } from './state';
-import { applyColorMode, applySkinWithin, FIRST_PAINT_WAIT_MS, loadColorMode } from './themes';
+import { applyColorMode, applySkinWithin, FIRST_PAINT_WAIT_MS, loadColorMode, redrawSelectsOnFontLoad } from './themes';
 import './styles.css';
 // La capa del tema por defecto, Papel, va siempre en el paquete principal y justo después de la base: si la del tema
 // elegido no carga (o tarda), la app sigue con esta y nunca queda sin colores ni letras.
@@ -17,6 +17,7 @@ import './themes/papel.css';
 // comparte con las pantallas que se cargan a demanda).
 async function start() {
   applyColorMode(loadColorMode());
+  redrawSelectsOnFontLoad();
   await applySkinWithin(currentLook(loadProgress(), []).theme, FIRST_PAINT_WAIT_MS);
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

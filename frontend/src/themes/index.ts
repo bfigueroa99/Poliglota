@@ -44,8 +44,12 @@ let lastRequest = 0;
  * Pone el tema en `<html data-skin>`, después de bajar su capa si hace falta. Si la capa no carga (sin conexión, o un
  * despliegue nuevo borró el archivo viejo), queda el tema por defecto, sin lanzar: la app sigue andando. Y queda así
  * aunque el tema se vuelva a pedir, hasta recargar la página (ver skinLoads).
+ *
+ * Devuelve el tema que puso: el pedido, o el de por defecto si su capa no bajó. Así la vitrina del perfil no marca como
+ * puesto un tema que no se ve. Si mientras bajaba se pidió otro, este pedido no pone nada y lo que devuelve ya no vale:
+ * manda el último (state.tsx descarta la respuesta de un pedido viejo).
  */
-export async function applySkin(theme: ThemeId): Promise<void> {
+export async function applySkin(theme: ThemeId): Promise<ThemeId> {
   const request = ++lastRequest;
   const load = theme === DEFAULT_SKIN ? undefined : skinLayers[theme];
   let skin = DEFAULT_SKIN;
@@ -60,6 +64,7 @@ export async function applySkin(theme: ThemeId): Promise<void> {
     }
   }
   if (request === lastRequest) document.documentElement.dataset.skin = skin;
+  return skin;
 }
 
 /**
@@ -85,6 +90,24 @@ export async function applySkinWithin(theme: ThemeId, ms: number): Promise<void>
   });
   await Promise.race([applied, late]);
   clearTimeout(timer);
+}
+
+/**
+ * Que un `<select>` se vea con la letra del tema aunque llegue tarde. Chromium dibuja el texto de un `<select>` con la
+ * letra de reserva si la del tema todavía no bajó, y no lo vuelve a dibujar cuando llega (el resto del texto, sí): queda
+ * así hasta el próximo cálculo de diseño. Pasa al abrir directo el perfil con un tema que se baja a demanda. Cada vez
+ * que termina de bajar una tanda de letras, cada `<select>` se dibuja de nuevo: se le cambia la letra un instante y se
+ * mide (eso obliga a calcular el diseño), y se le devuelve la suya. Sin tocar `display`, que le quitaría el foco.
+ */
+export function redrawSelectsOnFontLoad(doc: Document = document): void {
+  doc.fonts?.addEventListener('loadingdone', () => {
+    for (const select of doc.querySelectorAll('select')) {
+      const own = select.style.fontFamily;
+      select.style.fontFamily = 'serif';
+      void select.offsetWidth;
+      select.style.fontFamily = own;
+    }
+  });
 }
 
 /** `auto` sigue al sistema (o al visor de artefactos); `light` y `dark` lo fijan. */

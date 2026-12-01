@@ -1,4 +1,5 @@
-// El perfil: la tarjeta de la cuenta (crearla, entrar, salir y el estado de la sincronización) y la XP total.
+// El perfil: la tarjeta de la cuenta (crearla, entrar, salir y el estado de la sincronización), la XP total, la vitrina
+// («Tu estilo») y el modo de «Ajustes».
 
 import { expect, type Page } from '@playwright/test';
 
@@ -45,6 +46,16 @@ export class Perfil {
   /** Espera a que el progreso quede subido al servidor. */
   async esperarGuardado(): Promise<void> {
     await expect(this.cuenta).toContainText('guardado en el servidor');
+  }
+
+  /** La tarjeta de un tema o de una mascota en la vitrina: un botón con su nombre (aria-pressed el puesto). */
+  tarjeta(nombre: string) {
+    return this.page.getByRole('button', { name: nombre, exact: true });
+  }
+
+  /** El modo claro u oscuro, en «Ajustes». */
+  get modo() {
+    return this.page.getByRole('combobox', { name: 'Modo' });
   }
 
   /** La XP total, de «Rango N · X XP en total». */

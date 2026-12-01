@@ -58,11 +58,12 @@ function jugador(): Progress {
 }
 
 /**
- * El progreso de ese jugador con el tema puesto. Lo que lo abre sale del catálogo (THEMES): el logro, o la compra en la
- * tienda, pagada con las misiones del mes pasado. Compra y elección pasan por las mismas reglas que usa la app (`buy`
- * y `setLook`): si el jugador no pudiera pagarlo o no lo tuviera, aquí falla, antes de abrir la página.
+ * El progreso de ese jugador con el tema abierto y, salvo `puesto: false`, puesto. Lo que lo abre sale del catálogo
+ * (THEMES): el logro, o la compra en la tienda, pagada con las misiones del mes pasado. Compra y elección pasan por las
+ * mismas reglas que usa la app (`buy` y `setLook`): si el jugador no pudiera pagarlo o no lo tuviera, aquí falla, antes
+ * de abrir la página.
  */
-export function progresoConTema(theme: ThemeId): Progress {
+export function progresoConTema(theme: ThemeId, { puesto = true } = {}): Progress {
   let p = jugador();
   const { unlock } = THEMES.find((t) => t.id === theme)!;
   if (unlock.by === 'achievement') p.achievements[unlock.id] = FECHA;
@@ -73,16 +74,21 @@ export function progresoConTema(theme: ThemeId): Progress {
     if (!comprado) throw new Error(`El jugador de las pruebas no alcanza a comprar ${unlock.item}`);
     p = comprado;
   }
+  if (!puesto) {
+    expect(setLook(p, { theme }, []).look?.theme, `el jugador sembrado puede ponerse ${theme}`).toBe(theme);
+    return p;
+  }
   p = setLook(p, { theme }, []);
   expect(currentLook(p, []).theme, `el jugador sembrado tiene puesto ${theme}`).toBe(theme);
   return p;
 }
 
 /**
- * Siembra el tema y el modo antes de que cargue la app. Solo la primera vez: al recargar, la app tiene que encontrar lo
- * que quedó guardado. El sistema pide el otro modo, así lo que se ve es el que eligió el jugador.
+ * Siembra el tema (abierto y, salvo `puesto: false`, puesto) y el modo antes de que cargue la app. Solo la primera vez:
+ * al recargar, la app tiene que encontrar lo que quedó guardado. El sistema pide el otro modo, así lo que se ve es el que
+ * eligió el jugador.
  */
-export async function sembrarTema(page: Page, theme: ThemeId, modo: Modo): Promise<void> {
+export async function sembrarTema(page: Page, theme: ThemeId, modo: Modo, { puesto = true } = {}): Promise<void> {
   await page.clock.setFixedTime(AHORA);
   await page.emulateMedia({ colorScheme: modo === 'dark' ? 'light' : 'dark' });
   await page.addInitScript(
@@ -91,7 +97,7 @@ export async function sembrarTema(page: Page, theme: ThemeId, modo: Modo): Promi
       localStorage.setItem(claveProgreso, JSON.stringify(progreso));
       localStorage.setItem(claveModo, modo);
     },
-    { claveProgreso: CLAVE_PROGRESO, claveModo: CLAVE_MODO, progreso: progresoConTema(theme), modo },
+    { claveProgreso: CLAVE_PROGRESO, claveModo: CLAVE_MODO, progreso: progresoConTema(theme, { puesto }), modo },
   );
 }
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadDailyShare, loadKeyStats, parseKeyStats, recordKeyStats, saveDailyShare, saveKeyStats } from './storage';
+import { loadDailyShare, loadKeyStats, loadSeen, parseKeyStats, recordKeyStats, saveDailyShare, saveKeyStats, saveSeen } from './storage';
 import { KEY_DECAY, MAX_STORED_KEYS } from './typing';
 
 const a = { hits: 3, misses: 1, ms: 600, timed: 2 };
@@ -83,5 +83,34 @@ describe('el texto para compartir del reto del día', () => {
       store.set('poliglota:reto:v1', raw);
       expect(loadDailyShare('2026-11-30')).toBeNull();
     }
+  });
+});
+
+describe('lo que ya se vio en la vitrina del perfil', () => {
+  it('se guarda en su propia clave y vuelve igual', () => {
+    const store = memoryStorage();
+    expect(loadSeen()).toEqual(new Set());
+    saveSeen(new Set(['theme:cristal', 'mascot:michi']));
+    expect([...store.keys()]).toEqual(['poliglota:vitrina-vista:v1']);
+    expect(loadSeen()).toEqual(new Set(['theme:cristal', 'mascot:michi']));
+  });
+
+  it('lo que no entiende es como no haber visto nada; de una lista, solo los textos', () => {
+    const store = memoryStorage();
+    for (const raw of ['no es json', '{}', '"theme:cristal"', 'null']) {
+      store.set('poliglota:vitrina-vista:v1', raw);
+      expect(loadSeen()).toEqual(new Set());
+    }
+    store.set('poliglota:vitrina-vista:v1', '["theme:cristal", 5, null, "mascot:michi"]');
+    expect(loadSeen()).toEqual(new Set(['theme:cristal', 'mascot:michi']));
+  });
+
+  it('sin almacenamiento, no se vio nada y guardar no falla', () => {
+    const fail = () => {
+      throw new Error('bloqueado');
+    };
+    vi.stubGlobal('localStorage', { getItem: fail, setItem: fail });
+    expect(loadSeen()).toEqual(new Set());
+    expect(() => saveSeen(new Set(['theme:cristal']))).not.toThrow();
   });
 });

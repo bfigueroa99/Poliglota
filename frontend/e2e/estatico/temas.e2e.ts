@@ -98,15 +98,57 @@ for (const { id: theme } of THEMES) {
 }
 
 test('el tema elegido sigue al recargar', async ({ page }) => {
-  // Cristal, ganado con su logro y puesto, como queda guardado al elegirlo.
-  await sembrarTema(page, 'cristal', 'dark');
-  const app = new App(page);
-  await app.abrir();
+  // Cristal, ganado con su logro pero todavía sin poner: se elige en la vitrina del perfil, y el modo en «Ajustes».
+  await sembrarTema(page, 'cristal', 'light', { puesto: false });
+  const perfil = new Perfil(page);
+  await perfil.abrir();
+  await esperarTema(page, 'papel', 'light');
+  await expect(perfil.tarjeta('Papel')).toHaveAttribute('aria-pressed', 'true');
+  await perfil.tarjeta('Cristal').click();
+  await esperarTema(page, 'cristal', 'light');
+  await expect(perfil.tarjeta('Cristal')).toHaveAttribute('aria-pressed', 'true');
+  await perfil.modo.selectOption('Oscuro');
   await esperarTema(page, 'cristal', 'dark');
-  // Al recargar no se siembra nada: la app tiene que encontrar el tema en lo que quedó guardado.
+
+  // Al recargar no se siembra nada: la app tiene que encontrar el tema y el modo en lo que quedó guardado.
   await page.reload();
   await esperarTema(page, 'cristal', 'dark');
-  expect((await app.progreso())?.look?.theme).toBe('cristal');
+  await expect(perfil.tarjeta('Cristal')).toHaveAttribute('aria-pressed', 'true');
+  await expect(perfil.modo).toHaveValue('dark');
+  expect((await new App(page).progreso())?.look?.theme).toBe('cristal');
+});
+
+// En un computador: con el teléfono simulado (isMobile) no se reproduce.
+test.describe('en un computador', () => {
+  test.use({ isMobile: false, hasTouch: false, viewport: { width: 1280, height: 900 } });
+
+  test('los <select> del perfil se ven con la letra del tema aunque llegue tarde', async ({ page }) => {
+    // Las letras tardan en bajar, así el perfil se dibuja primero con las de reserva. Chromium no volvía a dibujar el
+    // texto de un <select> cuando llegaban (ver redrawSelectsOnFontLoad en src/themes/index.ts).
+    await page.route(/\.woff2$/, async (pedido) => {
+      await new Promise((listo) => setTimeout(listo, 700));
+      await pedido.continue();
+    });
+    await sembrarTema(page, 'holograma', 'dark');
+    await new Perfil(page).abrir();
+    await esperarTema(page, 'holograma', 'dark');
+    await expect
+      .poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.includes('Atkinson') && f.status === 'loaded')))
+      .toBe(true);
+    await page.evaluate(() => document.fonts.ready);
+    const selects = await page.locator('select').all();
+    expect(selects).toHaveLength(2);
+    for (const select of selects) {
+      const visto = await select.screenshot();
+      // Un cálculo de diseño a la fuerza: así se ve el <select> dibujado con las letras que ya están.
+      await select.evaluate((el: HTMLSelectElement) => {
+        el.style.display = 'none';
+        void el.offsetHeight;
+        el.style.display = '';
+      });
+      expect(visto.equals(await select.screenshot()), `el <select> con «${await select.inputValue()}» se ve como recién dibujado`).toBe(true);
+    }
+  });
 });
 
 test('con Papel puesto no se baja nada de los otros temas: ni sus capas ni sus letras', async ({ page }) => {
@@ -157,4 +199,21 @@ test('si la capa del tema no baja, queda el tema por defecto', async ({ page, vi
   await expect.poll(async () => (await puestos()).length).toBeGreaterThanOrEqual(2);
   expect(await puestos()).toEqual(['papel', 'papel']);
   await esperarTema(page, 'papel', 'dark');
+
+  // La app sigue andando, y la vitrina no da por puesto lo que no se ve: deja marcado Papel y lo dice.
+  await new App(page).ir('Perfil');
+  const perfil = new Perfil(page);
+  const aviso = page.getByRole('status').filter({ hasText: 'No se pudo bajar Cristal: se ve Papel hasta que recargues la página.' });
+  await expect(aviso).toBeVisible();
+  await expect(perfil.tarjeta('Papel')).toHaveAttribute('aria-pressed', 'true');
+  await expect(perfil.tarjeta('Cristal')).toHaveAttribute('aria-pressed', 'false');
+  // Volver a elegirlo no lo pone: la capa no se pide de nuevo hasta recargar. Ni directo, ni pasando por Papel.
+  await perfil.tarjeta('Cristal').click();
+  await perfil.tarjeta('Papel').click();
+  await expect(aviso).toBeHidden();
+  await perfil.tarjeta('Cristal').click();
+  await expect(aviso).toBeVisible();
+  await expect(perfil.tarjeta('Papel')).toHaveAttribute('aria-pressed', 'true');
+  await esperarTema(page, 'papel', 'dark');
+  expect(new Set(await puestos()), 'lo que se puso en <html> mientras tanto').toEqual(new Set(['papel']));
 });

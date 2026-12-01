@@ -47,7 +47,7 @@ describe('los datos del perfil', () => {
     const confirm = await screen.findByRole('alertdialog', { name: 'Importar progreso' });
     expect(confirm).toHaveAccessibleDescription(/900 XP, 0 niveles/);
     await user.click(screen.getByRole('button', { name: 'Sí, reemplazar' }));
-    expect(screen.getByRole('status')).toHaveTextContent('Progreso importado.');
+    expect(screen.getByText('Progreso importado.')).toHaveAttribute('role', 'status');
     expect(savedProgress().xp).toBe(900);
   });
 

@@ -975,8 +975,16 @@
   font-weight: bolder;
 }
 
-:where(:root[data-skin='papel']) .row-title {
+:where(:root[data-skin='papel']) .row-title,
+:where(:root[data-skin='papel']) .look-pick,
+:where(:root[data-skin='papel']) .shop-name {
   font-weight: 700;
+}
+
+/* El marco del foco de una tarjeta de la vitrina, como el de todo lo demás en el cuaderno (ver :focus-visible). */
+:where(:root[data-skin='papel']) .look-pick:focus-visible::after {
+  outline-width: 3px;
+  outline-offset: 2px;
 }
 
 /* Un selector de segmentos: el elegido apenas se despega del riel, como una hoja encima. Radio concéntrico con el

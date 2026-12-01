@@ -7,7 +7,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, type User } from './api';
-import { currentLook } from './core/cosmetics';
+import { currentLook, type ThemeId } from './core/cosmetics';
 import { mergeProgress, type Progress } from './core/game';
 import { loadProgress, progressFromStorageEvent, saveProgress } from './core/storage';
 import type { Track, TrackSummary } from './core/types';
@@ -54,6 +54,11 @@ interface GameState {
   online: boolean;
   /** Todavía no se sabe si hay backend (la primera pregunta no volvió): no hay que afirmar que no lo hay. */
   checking: boolean;
+  /**
+   * El tema que se ve de verdad: el puesto, cuando su capa ya está; el de por defecto, si su capa no bajó (ver
+   * applySkin). `null` mientras baja la capa del puesto.
+   */
+  themeShown: ThemeId | null;
   user: User | null;
   sync: SyncState;
   register: (username: string, password: string) => Promise<string[] | null>;
@@ -79,11 +84,23 @@ export function GameProvider({ children }: { children: ReactNode }) {
   useEffect(() => saveProgress(progress), [progress]);
 
   // El tema puesto se aplica al cambiar: al elegir otro, al importar un progreso o al fusionarlo con el de otro
-  // dispositivo (lo que ya no se tiene vuelve al de por defecto, ver currentLook).
+  // dispositivo (lo que ya no se tiene vuelve al de por defecto, ver currentLook). applySkin dice qué tema quedó: si la
+  // capa del puesto no bajó, se ve el de por defecto, y la vitrina del perfil no puede darlo por puesto.
   const skin = currentLook(progress, tracks).theme;
+  // Al abrir, main.tsx ya lo puso si su capa llegó a tiempo: data-skin lo dice (applySkin lo pone recién con su capa).
+  const [applied, setApplied] = useState<{ asked: ThemeId; shown: ThemeId } | null>(() =>
+    document.documentElement.dataset.skin === skin ? { asked: skin, shown: skin } : null,
+  );
   useEffect(() => {
-    void applySkin(skin);
+    let alive = true;
+    void applySkin(skin).then((shown) => {
+      if (alive) setApplied({ asked: skin, shown });
+    });
+    return () => {
+      alive = false;
+    };
   }, [skin]);
+  const themeShown = applied?.asked === skin ? applied.shown : null;
 
   // Otra pestaña guardó el progreso (jugó, importó o borró): esta lo adopta. Si no, su próximo guardado pisaría
   // lo de la otra con la copia vieja que tiene en memoria.
@@ -189,13 +206,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
       tracks,
       online,
       checking,
+      themeShown,
       user,
       sync,
       register: (u: string, p: string) => enter('register', u, p),
       login: (u: string, p: string) => enter('login', u, p),
       logout,
     }),
-    [progress, tracks, online, checking, user, sync, enter, logout],
+    [progress, tracks, online, checking, themeShown, user, sync, enter, logout],
   );
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }
