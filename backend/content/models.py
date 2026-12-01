@@ -54,7 +54,11 @@ class Track(models.Model):
         "resaltado", max_length=20, choices=Syntax.choices, help_text="El lenguaje con que se resalta el código."
     )
     area = models.CharField(
-        "área", max_length=20, choices=Area.choices, default=Area.LANGUAGES, help_text="La sección del inicio en que aparece."
+        "área",
+        max_length=20,
+        choices=Area.choices,
+        default=Area.LANGUAGES,
+        help_text="La sección del inicio en que aparece.",
     )
     order = models.PositiveIntegerField("orden", default=0, help_text=ORDER_HELP)
 
@@ -154,6 +158,34 @@ class ContentVersion(models.Model):
 
     def __str__(self):
         return self.version
+
+
+class ContentImport(models.Model):
+    """Cada importación de las semillas (`sync.import_seeds`): así el arranque sabe si trae algo nuevo.
+
+    `seeds_hash` es la huella de las semillas importadas. Si al arrancar las semillas tienen la misma, no se importa
+    nada y lo editado en el admin sobrevive al reinicio; si cambió (un `git pull` con contenido nuevo), se importan.
+    `previous` guarda el contenido que la importación reemplazó, pero solo si tenía algo que no venía de las semillas
+    de la importación anterior (cambios del admin, o una base sin registro): lo demás ya está en git. Es texto JSON y
+    no un JSONField porque jsonb reordena las claves, y lo recuperado tiene que volver idéntico a como estaba.
+    """
+
+    seeds_hash = models.CharField("huella de las semillas", max_length=64)
+    imported_at = models.DateTimeField("importada", auto_now_add=True)
+    previous = models.TextField(
+        "contenido reemplazado",
+        blank=True,
+        help_text="Las pistas que había antes, si tenían cambios que no estaban en las semillas. Se recuperan con "
+        "manage.py export_content --from-import <número> --dir /tmp/semillas.",
+    )
+
+    class Meta:
+        ordering = ["-pk"]
+        verbose_name = "importación del contenido"
+        verbose_name_plural = "importaciones del contenido"
+
+    def __str__(self):
+        return f"Importación {self.pk} ({self.imported_at:%Y-%m-%d %H:%M})"
 
 
 class ExerciseKind(models.TextChoices):

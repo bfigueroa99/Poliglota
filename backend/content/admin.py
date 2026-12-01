@@ -10,7 +10,7 @@ from django.db.models import Count
 from django.forms.fields import InvalidJSONInput
 
 from . import exercise_rules
-from .models import Exercise, Level, Track, World
+from .models import ContentImport, Exercise, Level, Track, World
 
 MONOSPACE = "font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px;"
 
@@ -175,3 +175,30 @@ class ExerciseAdmin(admin.ModelAdmin):
                 "world__track__order", "world__order", "order", "id"
             )
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+
+@admin.register(ContentImport)
+class ContentImportAdmin(admin.ModelAdmin):
+    """Solo para mirar: cada importación la anota `import_content` (también la del arranque)."""
+
+    list_display = ("pk", "imported_at", "short_hash", "kept_previous")
+    fields = ("imported_at", "seeds_hash", "kept_previous")
+    readonly_fields = fields
+
+    @admin.display(description="huella")
+    def short_hash(self, obj):
+        return obj.seeds_hash[:12]
+
+    @admin.display(description="guardó lo reemplazado", boolean=True)
+    def kept_previous(self, obj):
+        return bool(obj.previous)
+
+    def get_queryset(self, request):
+        # La lista no necesita el contenido guardado, que puede pesar varios MB por fila.
+        return super().get_queryset(request).defer("previous")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Arranque del contenedor: migra, carga el contenido si la base está vacía y entrega el proceso al CMD (gunicorn).
+# Arranque del contenedor: migra, carga el contenido si las semillas cambiaron y entrega el proceso al CMD (gunicorn).
 set -eu
 
 # Con POLIGLOTA_MIGRATE_ON_START=0 este paso se salta y se migra una vez, a mano, antes de levantar el backend (ver
@@ -24,8 +24,10 @@ until python manage.py migrate_locked; do
     sleep 2
 done
 
-# Solo si no hay ninguna pista: lo que se edite en el admin no se pisa al reiniciar el contenedor. Por eso las
-# semillas de una versión nueva no llegan solas a la base (ver «El contenido en producción» en README.md).
-python manage.py import_content --if-empty
+# El contenido de las semillas, si cambió desde la última importación: un `git pull` con contenido nuevo llega solo.
+# Un reinicio con las mismas semillas no importa nada, así que no pisa lo editado en el admin; y si unas semillas
+# nuevas pisan cambios del admin, la importación los guarda y el log dice cómo recuperarlos (ver «El contenido en
+# producción» en README.md).
+python manage.py import_content --if-changed
 
 exec "$@"

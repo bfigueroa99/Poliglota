@@ -12,7 +12,9 @@ Hay dos formas de editar:
 
 - **En el admin de Django** (`/admin/`): cómodo para retocar textos y ejercicios. Después, exporta las semillas
   (`python manage.py export_content`), corre la puerta y commitea el resultado: así el cambio queda en el repo y
-  la puerta revisa los retos de Vim, que solo el motor en TypeScript puede ejecutar.
+  la puerta revisa los retos de Vim, que solo el motor en TypeScript puede ejecutar. Lo que no llegue al repo, el
+  próximo despliegue con semillas nuevas lo reemplaza (lo guarda aparte: «El contenido en producción», en
+  `backend/README.md`).
 - **A mano en el JSON**: para cambios grandes o pistas nuevas. Sumar una pista es escribir su semilla y agregar su
   id a `order.json`; la app no se toca.
 
