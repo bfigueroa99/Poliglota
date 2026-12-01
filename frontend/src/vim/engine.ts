@@ -1517,11 +1517,14 @@ export class Vim {
       this.substitute(sub[1], sub[2], range);
       return;
     }
-    const glob = /^(g!|g|v)(?:lobal)?([^\w\s])(.*)$/.exec(rest);
+    // `:g` lee `restRaw` y al comando solo le quita los espacios del principio: si es un `:normal`, los del final
+    // son teclas (`:g/x/norm I- ` inserta "- "). Los demás comandos los vuelven a recortar al pasar por `ex`.
+    const glob = /^(g!|g|v)(?:lobal)?([^\w\s])(.*)$/.exec(restRaw);
     if (glob) {
       const [pattern, command] = splitDelimited(glob[3], glob[2], 2);
       const all = !hasRange;
-      this.global(pattern, (command ?? '').trim(), glob[1] !== 'g', all ? 0 : from, all ? this.last : to);
+      const cmd = (command ?? '').replace(/^\s+/, '');
+      this.global(pattern, cmd, glob[1] !== 'g', all ? 0 : from, all ? this.last : to);
       return;
     }
     if (/^d(elete)?$/.test(rest)) {
@@ -1626,7 +1629,7 @@ export class Vim {
       this.fail();
       return;
     }
-    if (/^d(elete)?$/.test(command)) {
+    if (/^d(elete)?$/.test(command.trimEnd())) {
       for (const r of [...rows].reverse()) this.lines.splice(r, 1);
       if (this.lines.length === 0) this.lines = [''];
       const r = Math.min(rows[0], this.last);
