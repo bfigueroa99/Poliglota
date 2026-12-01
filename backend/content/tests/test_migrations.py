@@ -20,7 +20,8 @@ class TrackAreaMigrationTests(TransactionTestCase):
         executor.migrate(self.before)
         old = executor.loader.project_state(self.before).apps.get_model("content", "Track")
         for order, slug in enumerate(["vim", "rust", "mecanografia", "ia"]):
-            old.objects.create(slug=slug, name=slug, glyph="X", color="#000000", tagline="t", syntax="plain", order=order)
+            fields = {"name": slug, "glyph": "X", "color": "#000000", "tagline": "t", "syntax": "plain"}
+            old.objects.create(slug=slug, order=order, **fields)
 
         executor = MigrationExecutor(connection)
         executor.loader.build_graph()
