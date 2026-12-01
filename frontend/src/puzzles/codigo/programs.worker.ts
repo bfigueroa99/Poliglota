@@ -8,7 +8,7 @@
 import { runGame, type GameId, type Outcomes } from './games';
 import type { Lang, PythonRuntime } from './run';
 
-export type WorkerRequest = { id: number; game: GameId; puzzleId: string; lang: Lang; code: string; pyodideBase: string };
+export type WorkerRequest = { id: number; game: GameId; puzzleId: string; lang: Lang; code: string; pyodideBase: string; data: string };
 export type WorkerReply =
   | { id: number; kind: 'loading' }
   | { id: number; kind: 'started' }
@@ -44,13 +44,13 @@ async function stripTypes(code: string): Promise<string> {
 }
 
 self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
-  const { id, game, puzzleId, lang, code, pyodideBase } = e.data;
+  const { id, game, puzzleId, lang, code, pyodideBase, data } = e.data;
   try {
     // Lo lento de la primera vez (cargar Python o Sucrase) no cuenta para el tope de tiempo del programa.
     if (lang === 'python') await loadPython(pyodideBase, id);
     if (lang === 'typescript') await import('sucrase');
     post({ id, kind: 'started' });
-    const running = runGame(game, puzzleId, lang, code, { loadPython: () => loadPython(pyodideBase, id), stripTypes });
+    const running = runGame(game, puzzleId, lang, code, { loadPython: () => loadPython(pyodideBase, id), stripTypes }, data);
     if (!running) {
       post({ id, kind: 'failed', message: `No hay un puzzle «${puzzleId}».` });
       return;

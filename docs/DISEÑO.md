@@ -16,8 +16,10 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 
 ## No-metas (por ahora)
 
-- Ejecutar código de los lenguajes: los ejercicios se corrigen sin compilar (elegir, completar, ordenar, encontrar
-  el error). Ver «Lo que queda abierto».
+- Ejecutar código en los ejercicios de las pistas: se corrigen sin compilar (elegir, completar, ordenar, encontrar
+  el error). El código que se ejecuta vive en Práctica y en Puzzles (la zona de código, el Invernadero, la Fábrica, el
+  Banco de pruebas y las Transmisiones), siempre en el navegador o en el computador de quien juega, nunca en el
+  servidor. Ver «Lo que queda abierto».
 - Cubrir «todos» los lenguajes desde el día uno: hay once pistas y el formato está pensado para sumar más.
 - Pagos, ligas, notificaciones insistentes o vidas que se compran: nada que presione a jugar por la razón equivocada.
 
@@ -186,9 +188,10 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Con mesura*: el brillo está en lo que se toca, en lo que avanza y en lo especial, nunca en el texto corrido;
     `backdrop-filter` solo en la barra de arriba en pantallas anchas; nada se repinta en cada tecla salvo el cursor.
     Con «reducir movimiento», nada se mueve.
-- **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): seis juegos que usan
-  lo aprendido en las pistas de otra forma, ocho puzzles cada uno: el Laberinto Vim, el Crucigrama de regex, las
-  Tuberías de Bash, la Carrera contra el fantasma, el Invernadero y la Fábrica (más abajo).
+- **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): ocho juegos que usan
+  lo aprendido en las pistas de otra forma, ocho puzzles cada uno (doce las Transmisiones): el Laberinto Vim, el
+  Crucigrama de regex, las Tuberías de Bash, la Carrera contra el fantasma, el Invernadero, la Fábrica, el Banco de
+  pruebas y las Transmisiones (más abajo).
   - *Un contrato para todos* (`puzzles/types.ts`): cada tipo trae sus puzzles (id, título, dificultad de 1 a 3) y un
     componente que juega uno y avisa con `onSolved({ stars, detail })`. La sección los muestra todos igual: el
     índice, el «Cómo se juega» (el `howTo` del tipo, plegable; abierto la primera vez que se juega ese tipo, y una sola
@@ -209,7 +212,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Racha*: la sostiene resolver un puzzle por primera vez o mejorar sus estrellas, porque eso es aprender; repetirlo
     no, como repetir un nivel dominado.
   - *Logros*: «Primer puzzle», «Todo terreno» (uno de cada tipo; el pedido decía «Puzzlero», que no es neutro en
-    género) y «Mente maestra» (todos con 3 estrellas: 48 desde la Fábrica).
+    género) y «Mente maestra» (todos con 3 estrellas: 68 desde el Banco de pruebas y las Transmisiones).
   - *En el progreso*: `puzzles`, con clave `tipo/id` y valor `{ stars, at }` (las mejores estrellas y la fecha de la
     primera vez). La fusión entre dispositivos se queda con las mejores estrellas y la fecha más vieja; el servidor
     la valida estricta (tipos conocidos, ids en kebab-case, hasta 500 entradas) y `parseProgress` descarta solo las
@@ -285,6 +288,52 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   una vez y cada corrida vuelve a definir la biblioteca de su juego), el puente y su armado (un `.mjs` por juego) y la
   pantalla (`Programa.tsx`: lenguaje, borrador, reproducción, consola, puente, tabla de órdenes). Las pruebas del
   Invernadero siguieron pasando sin cambios de comportamiento.
+- **El Banco de pruebas y las Transmisiones** (`src/puzzles/banco/` y `src/puzzles/transmisiones/`): Benjamin mandó
+  una lista de sitios para practicar programación (los de algoritmos y entrevistas, los de dominar un lenguaje, los de
+  programación competitiva, los de acertijos matemáticos y el calendario de diciembre) y pidió llevar sus ideas a la
+  app con el proceso `replica-*`. Recon, arquitectura, marca, pruebas y paridad en `docs/replica/retos/`. Lo que
+  Políglota no tenía de esos sitios era practicar **escribiendo código que se ejecuta**: los ejercicios de las pistas
+  se corrigen sin correr nada, y los juegos de programar (Invernadero, Fábrica) manejan un mundo, no resuelven un
+  problema con datos. Se sumaron dos tipos de puzzles, sobre el worker que ya corría JavaScript, TypeScript y Python.
+  - *El Banco de pruebas*: ocho katas (una función con su nombre, sus parámetros y lo que devuelve). «Probar» corre
+    los ejemplos y no cuenta; «Enviar» corre también las pruebas ocultas y, en cinco katas, una **prueba grande**
+    (200 000 datos o una grilla de 400 × 400) aparte y con 4 segundos de tope: una solución correcta pero cuadrática
+    no llega, y el veredicto lo dice («correcta, pero lenta»). Un envío fallido muestra el caso que falló, con lo
+    esperado y lo devuelto escritos en la sintaxis del lenguaje. Las estrellas premian probar antes de enviar: 3 a la
+    primera, 2 con uno o dos envíos fallidos, 1 con más (un error de sintaxis o un nombre mal escrito no cuentan).
+  - *Lo esperado lo calcula una referencia*: cada kata trae `reference` en TypeScript, y las pruebas pasan cada
+    solución que se muestra (en JavaScript y en Python, por el mismo juez que el código del jugador) por todas las
+    pruebas. En Python, lo devuelto viaja por JSON: tuplas y listas son iguales, un booleano nunca es un número y un
+    conjunto se explica («devuelve una lista»).
+  - *Aprender de otras soluciones sin comunidad*: los sitios muestran, al resolver, las soluciones de otras personas
+    con votos. Políglota no tiene red social (no-meta), así que trae dos o tres soluciones de referencia con una
+    etiqueta (**Clara**, **Ingeniosa**, **Eficiente**, como los votos de «buenas prácticas» e «ingeniosa»), su idea y
+    su complejidad. Se pueden ver antes, avisando que dejan una estrella (los sitios hacen perder lo que se ganaría).
+  - *Comentarios del banco* (`banco/analyzer.ts`): al aceptar, unas reglas chicas sugieren mejoras de estilo (`var`,
+    `==`, `sort()` sin función, `range(len())` que solo lee esa lista, `== None`, `[]` por defecto…), como el
+    analizador de los sitios por lenguaje. No quitan estrellas. Son pocas y seguras: una regla que se equivoca enseña
+    algo falso, por eso `range(len())` no se comenta si el índice sirve para otra cosa. Las soluciones de referencia
+    no pueden disparar ninguna (una prueba lo exige).
+  - *Políglota también aquí*: resolver la misma kata en otro lenguaje es otra vuelta (no da XP de nuevo si no mejora)
+    y la kata recuerda en qué lenguajes la resolviste, en el dispositivo, como las teclas débiles.
+  - *Las Transmisiones*: un acertijo por día del 1 al 12 de diciembre (el formato del calendario de diciembre, que
+    este año dura doce días y ya no tiene tabla global), en dos partes sobre la misma entrada. Se entrega **solo la
+    respuesta**: por eso sirve cualquier lenguaje, sin puente. En el navegador hay un editor con JavaScript,
+    TypeScript y Python, con la entrada en `INPUT` (y en Python también por la entrada estándar), «Probar con el
+    ejemplo» y la última línea impresa propuesta como respuesta: en el teléfono no hay otro lugar donde correr código.
+  - *Una entrada por dispositivo, sin servidor*: cada día tiene un generador y dos soluciones de referencia; la semilla
+    se crea al azar la primera vez y queda en el navegador (`poliglota.transmisiones.semilla`), y la respuesta se
+    calcula ahí mismo. Que alguien pueda leerla desde el navegador no importa: no hay tabla ni premio fuera de la XP de
+    puzzles. Por eso tampoco hay espera después de una respuesta equivocada (el original la usa contra el que adivina):
+    aquí cuesta una estrella (3 sin equivocarse, 2 con una o dos, 1 con más).
+  - *La única espera de la sección*: los puzzles están abiertos desde el comienzo, salvo las Transmisiones, que llegan
+    una por día (`opensOn` en `PuzzleDef`, en hora local, como la racha). Es lo que hace volver cada día en el
+    original y no castiga a nadie: los días pasados quedan abiertos para siempre (no se cierran en 2027) y no hay
+    reloj. Antes de su día la casilla dice cuándo llega y no es un enlace; «Recomendado» y «Siguiente puzzle» se saltan
+    lo que no llegó.
+  - *Lo que no se llevó*: mentoría humana, foros, soluciones de otras personas, rating y rondas en vivo (comunidad y
+    presión: no-metas), etiquetas por empresa y certificaciones. Quedan abiertos la ronda contra el reloj en solitario
+    y los diseños para replicar en HTML y CSS (`docs/replica/retos/parity.md`).
 - **Trampas** (`kind: "trap"`; `exercises/TrapView.tsx` y `exercises/TrapScene.tsx`), a pedido: el dueño mostró
   los videos de 99bugs.dev, donde un personaje cae en una trampa por un error sutil del código, y pidió puzzles así
   dentro de las lecciones. Se tomó el formato (código con un error clásico y su consecuencia a la vista) y no sus
@@ -317,7 +366,10 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   hicieron. Si se quieren, el ranking semanal ya suma la XP por semana y es la base. Tampoco hay amigos, meta ni
   reparación de racha, ni desafíos contra reloj (`docs/replica/parity.md`).
 
-- Ejercicios que ejecuten código de verdad (la zona de código de la Práctica ya corre JavaScript en un Web Worker): Python con Pyodide; SQL con sql.js.
+- Ejercicios de las pistas que ejecuten código de verdad: el Banco de pruebas y las Transmisiones ya corren
+  JavaScript, TypeScript y Python con pruebas; faltaría llevarlo a los niveles (y SQL con sql.js).
+- Del recon de los sitios de práctica (`docs/replica/retos/parity.md`): una ronda contra el reloj en solitario, con
+  katas del banco, y diseños para replicar en HTML y CSS.
 - Ejercicios de arreglar el error escribiendo la línea corregida, no solo encontrándola.
 - Más retroalimentación por opción equivocada en el contenido (el formato ya existe: `feedback`).
 - Más pistas (Java, C++, Haskell, Kotlin…) y más mundos en las que tienen tres.

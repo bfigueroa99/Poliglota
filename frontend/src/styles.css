@@ -5241,6 +5241,18 @@ h2[tabindex='-1']:focus {
   background: color-mix(in srgb, var(--surface-2) 60%, var(--surface));
 }
 
+/* Una Transmisión que todavía no llega: borde punteado y sin halo, como los logros bloqueados. El texto dice la fecha;
+   el título no se apaga, para que se lea igual. */
+.puzzle-tile.is-locked {
+  border-style: dashed;
+  border-color: var(--border);
+  background: transparent;
+}
+
+.puzzle-tile.is-locked .puzzle-tile-top {
+  color: var(--muted);
+}
+
 /* El recomendado: borde magenta con su halo y el rótulo de lo especial (el texto lo dice; el color acompaña). */
 .puzzle-tile.is-next {
   border-color: var(--special);

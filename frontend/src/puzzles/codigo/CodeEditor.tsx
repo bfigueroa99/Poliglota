@@ -66,7 +66,7 @@ export function CodeEditor({ id, value, onChange, onRun, indent, describedBy }: 
   return (
     <textarea
       id={id}
-      className="inv-editor"
+      className="prg-editor"
       value={value}
       spellCheck={false}
       autoCapitalize="off"
