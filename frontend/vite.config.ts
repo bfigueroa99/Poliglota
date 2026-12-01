@@ -40,6 +40,19 @@ const BACKEND = process.env.POLIGLOTA_BACKEND ?? 'http://127.0.0.1:8000';
 export default defineConfig({
   base: './',
   plugins: [react(), contentManifest()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // React (react, react-dom y su planificador, unos 210 kB) va en un archivo propio, aparte del paquete
+        // principal: son la mitad de lo que se baja al abrir la app y cambian solo cuando se sube su versión, así el
+        // navegador los conserva entre un despliegue y otro. Se bajan igual al abrir (Vite los anuncia con un
+        // modulepreload), en paralelo con el resto. Sin esto el paquete principal pasaba de los 500 kB que vigila Vite.
+        codeSplitting: {
+          groups: [{ name: 'react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ }],
+        },
+      },
+    },
+  },
   server: {
     fs: { allow: ['..'] },
     // Sin `changeOrigin` (el atajo `'/api': BACKEND` lo enciende): Django tiene que ver el mismo Host que el navegador,
