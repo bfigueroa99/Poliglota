@@ -1,11 +1,11 @@
 // El contrato común de los puzzles: cada tipo (laberinto Vim, crucigrama de regex, tuberías de Bash, carrera contra
-// el fantasma) trae su lista de puzzles y el componente que juega uno. La sección Puzzles los muestra todos igual y
+// el fantasma, invernadero) trae su lista de puzzles y el componente que juega uno. La sección Puzzles los muestra todos igual y
 // guarda el resultado; cada tipo solo sabe jugar el suyo.
 
 import type { ReactElement } from 'react';
 
 /** Los tipos de puzzle. Son parte de la clave del progreso guardado: no se renombran. */
-export type PuzzleKindId = 'laberinto' | 'regex' | 'tuberias' | 'fantasma';
+export type PuzzleKindId = 'laberinto' | 'regex' | 'tuberias' | 'fantasma' | 'invernadero';
 
 /** Lo mínimo de un puzzle. Cada tipo agrega sus datos. */
 export interface PuzzleDef {

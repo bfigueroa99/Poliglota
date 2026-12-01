@@ -4,13 +4,14 @@
 // componente de cada tipo.
 
 import { GHOST_PUZZLES } from './fantasma/puzzles';
+import { INVERNADERO } from './invernadero/puzzles';
 import { LABERINTOS } from './laberinto/data';
 import { REGEX_PUZZLES } from './regex/puzzles';
 import { PUZZLES as TUBERIAS } from './tuberias/puzzles';
 import type { PuzzleDef, PuzzleKindId } from './types';
 
 /** Los tipos, en el orden en que los muestra la sección. Son parte de la clave del progreso: no se renombran. */
-export const PUZZLE_KIND_IDS: readonly PuzzleKindId[] = ['laberinto', 'regex', 'tuberias', 'fantasma'];
+export const PUZZLE_KIND_IDS: readonly PuzzleKindId[] = ['laberinto', 'regex', 'tuberias', 'fantasma', 'invernadero'];
 
 /** Los puzzles de cada tipo, de fácil a difícil. */
 export const PUZZLE_CATALOG: Readonly<Record<PuzzleKindId, readonly PuzzleDef[]>> = {
@@ -18,6 +19,7 @@ export const PUZZLE_CATALOG: Readonly<Record<PuzzleKindId, readonly PuzzleDef[]>
   regex: REGEX_PUZZLES,
   tuberias: TUBERIAS,
   fantasma: GHOST_PUZZLES,
+  invernadero: INVERNADERO,
 };
 
 export function isPuzzleKindId(id: string): id is PuzzleKindId {

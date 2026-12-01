@@ -1,0 +1,506 @@
+/* El Invernadero. Solo usa los tokens de styles.css (:root y sus temas): un cambio de paleta le llega solo. La bahía
+   y la consola son pantallas oscuras en los dos temas, como el editor Vim (--vim-*); lo demás, paneles del HUD. */
+
+.inv {
+  display: grid;
+  /* minmax(0, 1fr): un bloque de código largo se desplaza dentro de su caja en vez de ensanchar la página. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.inv > *,
+.inv-steps li,
+.inv-bridge > * {
+  min-width: 0;
+}
+
+.inv-story,
+.inv-tip {
+  margin: 0;
+}
+
+.inv-tip {
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.inv-brief {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inv-brief li {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+.inv-brief-k,
+.inv-stat-k {
+  margin-right: 4px;
+  color: var(--muted);
+  font: 600 var(--text-xs) / 1.4 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ── La bahía ─────────────────────────────────────────────────────────────── */
+
+.inv-stage {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 720px) {
+  .inv-stage {
+    grid-template-columns: minmax(0, 1fr) 200px;
+    align-items: start;
+  }
+}
+
+.inv-board-wrap {
+  padding: 10px;
+  border: 1px solid var(--vim-edge);
+  border-radius: var(--radius-md);
+  background: var(--vim-bg);
+}
+
+.inv-board {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 3px;
+  max-width: calc(var(--cols) * 58px);
+  margin: 0 auto;
+}
+
+.inv-cell {
+  position: relative;
+  aspect-ratio: 1;
+  border: 1px solid var(--vim-rule);
+  border-radius: var(--radius-xs);
+  background: var(--vim-line);
+}
+
+/* La sombra: rayada, para que no dependa solo de lo oscuro. */
+.inv-cell.is-dark {
+  background: repeating-linear-gradient(135deg, var(--vim-bar) 0 5px, var(--vim-line) 5px 9px);
+}
+
+.inv-cell.is-pillar {
+  border-color: var(--vim-edge);
+  background: var(--vim-wall);
+  box-shadow: inset 0 0 0 3px var(--vim-bar);
+}
+
+/* La plaga se ve también en el borde de la casilla, no solo en los puntos. */
+.inv-cell.has-pest {
+  border: 2px dashed var(--vim-rose);
+}
+
+/* El muelle: una esquina marcada, donde se recarga el agua. */
+.inv-cell.is-dock::before {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 30%;
+  height: 30%;
+  border-top: 2px solid var(--vim-blue);
+  border-left: 2px solid var(--vim-blue);
+  content: '';
+}
+
+.inv-plant,
+.inv-bot {
+  position: absolute;
+  inset: 8%;
+  width: 84%;
+  height: 84%;
+}
+
+.inv-plant g path,
+.inv-plant g circle {
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.inv-lettuce path {
+  fill: color-mix(in srgb, var(--vim-green) 35%, transparent);
+  stroke: var(--vim-green);
+}
+
+.inv-lettuce .inv-vein {
+  fill: none;
+}
+
+.inv-tomato circle {
+  fill: color-mix(in srgb, var(--vim-red) 35%, transparent);
+  stroke: var(--vim-red);
+}
+
+.inv-tomato .inv-leaf {
+  fill: none;
+  stroke: var(--vim-green);
+}
+
+.inv-mushroom path {
+  fill: color-mix(in srgb, var(--vim-amber) 35%, transparent);
+  stroke: var(--vim-amber);
+}
+
+.inv-mushroom .inv-stem {
+  fill: none;
+}
+
+/* Madura: llena y con brillo. Verde: solo el contorno. */
+.inv-plant.is-ripe path,
+.inv-plant.is-ripe circle {
+  fill-opacity: 1;
+  filter: drop-shadow(0 0 3px currentColor);
+}
+
+.inv-plant.is-ripe .inv-lettuce path:not(.inv-vein) {
+  fill: var(--vim-green);
+}
+
+.inv-plant.is-ripe .inv-lettuce .inv-vein {
+  stroke: var(--vim-green-ink);
+}
+
+.inv-plant.is-ripe .inv-tomato circle {
+  fill: var(--vim-red);
+}
+
+.inv-plant.is-ripe .inv-mushroom path:not(.inv-stem) {
+  fill: var(--vim-amber);
+}
+
+.inv-plant.is-pest g:first-child {
+  opacity: 0.45;
+}
+
+.inv-pest circle {
+  fill: var(--vim-rose);
+  stroke: var(--vim-bg);
+  stroke-width: 0.6;
+}
+
+.inv-water {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--vim-blue);
+}
+
+.inv-bot {
+  z-index: 1;
+  fill: var(--vim-bg);
+  stroke: var(--vim-blue);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px var(--vim-blue));
+}
+
+.inv-bot .inv-bot-fill {
+  fill: var(--vim-blue);
+  stroke: none;
+}
+
+/* ── El marcador ──────────────────────────────────────────────────────────── */
+
+.inv-hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (min-width: 720px) {
+  .inv-hud {
+    flex-direction: column;
+  }
+}
+
+.inv-stat {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 140px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.inv-stat-v {
+  color: var(--text);
+  font: 600 var(--text-sm) / 1.4 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.inv-stat.is-done {
+  border-color: color-mix(in srgb, var(--good) 45%, var(--border));
+  background: var(--good-soft);
+}
+
+.inv-stat.is-done .inv-stat-v {
+  color: var(--good-text);
+}
+
+.inv-stat.is-bad .inv-stat-v {
+  color: var(--bad-text);
+}
+
+.inv-meter {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+
+.inv-meter-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-fill);
+}
+
+.inv-meter.is-over .inv-meter-fill {
+  background: var(--gold);
+}
+
+.inv-meter-par {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--text);
+}
+
+/* ── Controles ────────────────────────────────────────────────────────────── */
+
+.inv-playback,
+.inv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.inv-speed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.inv-langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.inv-langs legend {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font: 600 var(--text-xs) / 1.4 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.inv-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.inv-lang.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.inv-lang:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.inv-lang input {
+  accent-color: var(--accent);
+}
+
+/* ── El editor y la consola ───────────────────────────────────────────────── */
+
+.inv-code {
+  display: grid;
+  gap: 8px;
+}
+
+.inv-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.inv-editor,
+.inv-replay {
+  width: 100%;
+  min-height: 240px;
+  padding: 12px 14px;
+  border: 1px solid var(--vim-edge);
+  border-radius: var(--radius-md);
+  background: var(--vim-bg);
+  color: var(--vim-fg);
+  font: var(--text-code) / 1.6 var(--mono);
+  tab-size: 4;
+  resize: vertical;
+}
+
+.inv-replay {
+  min-height: 80px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.inv-editor:focus-visible,
+.inv-replay:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.inv-keys {
+  margin: 0;
+}
+
+.inv-console {
+  min-height: 90px;
+  max-height: 320px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--vim-bg);
+  color: var(--vim-fg);
+  font: var(--text-code) / 1.5 var(--mono);
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.inv-console .muted,
+.inv-line.is-note {
+  color: var(--vim-muted);
+}
+
+.inv-line.is-err,
+.inv-line.is-bad {
+  color: var(--vim-red);
+}
+
+.inv-line.is-good {
+  color: var(--vim-green);
+  font-weight: 700;
+}
+
+/* ── Comandos y puente ────────────────────────────────────────────────────── */
+
+.inv-commands summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.inv-table-wrap {
+  overflow-x: auto;
+}
+
+.inv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.inv-table th,
+.inv-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.inv-table tbody th {
+  white-space: nowrap;
+  font-weight: 400;
+}
+
+.inv-new {
+  margin-left: 6px;
+}
+
+.inv-bridge {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.inv-bridge h3 {
+  margin: 0;
+}
+
+.inv-steps {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.inv-steps li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.inv-steps p {
+  margin: 0;
+}
+
+.inv-starter .code-block {
+  max-height: 260px;
+  overflow: auto;
+}
+
+.inv-file {
+  position: relative;
+  cursor: pointer;
+}
+
+.inv-file:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.inv-problem {
+  margin: 0;
+  color: var(--bad-text);
+}
