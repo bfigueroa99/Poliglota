@@ -32,6 +32,8 @@ MAX_MONTH_QUESTS = 93
 MAX_MONTHS = 600
 # Partidas con XP doble guardadas: 3 por cada día con las tres misiones (BOOST_SESSIONS en src/core/quests.ts).
 MAX_BOOSTS = 30
+MAX_COUNT = 1_000_000
+COUNTS = ("review", "bugs")
 # Los puzzles (src/puzzles/catalog.ts): `tipo/id`, de estos tipos. Hay 32; el tope deja lugar para muchos más sin
 # que el progreso crezca sin fin.
 PUZZLE_KINDS = ("laberinto", "regex", "tuberias", "fantasma")
@@ -50,6 +52,7 @@ TOP_LEVEL_OPTIONAL = (
     "quests",
     "monthly",
     "boosts",
+    "counts",
     "history",
     "frozenDays",
     "puzzles",
@@ -197,6 +200,9 @@ def validate_progress(progress) -> list[str]:
         _check_monthly(c, p["monthly"])
     if "boosts" in p:
         c.integer(p["boosts"], "boosts", 0, MAX_BOOSTS)
+    if "counts" in p and c.obj(p["counts"], COUNTS, "counts"):
+        for name in COUNTS:
+            c.integer(p["counts"][name], f"counts.{name}", 0, MAX_COUNT)
     if "history" in p:
         _check_history(c, p["history"])
     if "frozenDays" in p:

@@ -210,6 +210,13 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
         self.assertIn("«history» tiene 420 días y el máximo es 400.", response.json()["errors"])
         self.assertFalse(Progress.objects.exists())
 
+    def test_counts_se_valida(self):
+        self.assertEqual(validate_progress(sample_progress(counts={"review": 3, "bugs": 0})), [])
+        self.assertTrue(validate_progress(sample_progress(counts={"review": -1, "bugs": 0})))
+        self.assertTrue(validate_progress(sample_progress(counts={"review": 1})))  # falta bugs
+        self.assertTrue(validate_progress(sample_progress(counts={"review": 1, "bugs": 0, "x": 1})))
+        self.assertTrue(validate_progress(sample_progress(counts={"review": 1_000_001, "bugs": 0})))
+
     def test_bad_puzzles(self):
         record = {"stars": 3, "at": "2026-11-29T12:00:00.000Z"}
         cases = [

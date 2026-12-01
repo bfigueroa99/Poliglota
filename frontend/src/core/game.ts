@@ -60,6 +60,8 @@ export interface Progress {
   monthly?: Record<string, MonthRecord>;
   /** Partidas que quedan con XP doble, por cumplir las tres misiones de un día. */
   boosts?: number;
+  /** Aciertos acumulados del repaso y errores encontrados en «Encuentra el error»: los retos de las mascotas. */
+  counts?: { review: number; bugs: number };
   /** XP de cada día del último año. Clave: `AAAA-MM-DD`. Un día con entrada es un día jugado. */
   history?: Record<string, number>;
   /** Días del último año que cubrió un protector de racha, `AAAA-MM-DD`. */
@@ -206,6 +208,8 @@ export interface LevelOutcome {
   firstTry?: number;
   /** Segundos jugando, con tope (quests.ts, sessionSeconds): para la misión de tiempo. */
   seconds?: number;
+  /** Ejercicios «Encuentra el error» acertados sin ayuda en la partida. */
+  bugs?: number;
 }
 
 /** 3 estrellas sin errores; cada error o reto sobre el par quita una, hasta un mínimo de 1. */
@@ -445,6 +449,20 @@ function finish(
   };
 }
 
+/** Los contadores del progreso, con ceros si todavía no hay (`counts` solo aparece cuando algo suma). */
+export function countsOf(p: Progress): { review: number; bugs: number } {
+  return { review: p.counts?.review ?? 0, bugs: p.counts?.bugs ?? 0 };
+}
+
+/** Suma a los contadores; si no hay nada que sumar, devuelve el progreso tal cual (sin crear `counts`). */
+function addCounts(p: Progress, add: { review?: number; bugs?: number }): Progress {
+  const review = add.review ?? 0;
+  const bugs = add.bugs ?? 0;
+  if (review === 0 && bugs === 0) return p;
+  const c = countsOf(p);
+  return { ...p, counts: { review: c.review + review, bugs: c.bugs + bugs } };
+}
+
 /** Lo que aporta un nivel terminado a las misiones: cuenta como nivel solo si dio XP (lo nuevo o lo mejorado). */
 function levelActivity(o: LevelOutcome, stars: number, xp: number): Omit<Activity, 'xp'> {
   return {
@@ -494,7 +512,7 @@ export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: TrackLike[
     lastTrack: o.trackId,
     review,
   };
-  return finish(prev, next, xp, improved, tracks, now, { stars, improved }, levelActivity(o, stars, xp));
+  return finish(prev, addCounts(next, { bugs: o.bugs }), xp, improved, tracks, now, { stars, improved }, levelActivity(o, stars, xp));
 }
 
 // ── Modo legendario ───────────────────────────────────────────────────────────
@@ -536,7 +554,7 @@ export function applyLegendary(prev: Progress, o: LevelOutcome, tracks: TrackLik
     lastTrack: o.trackId,
     review,
   };
-  return { ...finish(prev, next, xp, first, tracks, now, { stars: 3, improved: first }, levelActivity(o, 3, xp)), passed: true };
+  return { ...finish(prev, addCounts(next, { bugs: o.bugs }), xp, first, tracks, now, { stars: 3, improved: first }, levelActivity(o, 3, xp)), passed: true };
 }
 
 /** XP por ejercicio acertado en un repaso o en una práctica libre. Nunca se reduce: repasar siempre vale. */
@@ -556,7 +574,7 @@ export function applySession(
   tracks: TrackLike[],
   now: Date,
   emptiedQueue = false,
-  extra: { combo?: number; seconds?: number } = {},
+  extra: { combo?: number; seconds?: number; bugs?: number } = {},
 ): AppliedResult {
   const today = dayOf(now);
   let review = prev.review ?? {};
@@ -565,12 +583,16 @@ export function applySession(
   }
   const right = results.filter((r) => r.correct).length;
   const xp = right * (kind === 'review' ? REVIEW_XP : PRACTICE_XP);
-  const next: Progress = {
-    ...prev,
-    review,
-    stats: { ...prev.stats, correct: prev.stats.correct + right },
-    lastTrack: results[0]?.trackId ?? prev.lastTrack,
-  };
+  // Solo el repaso de verdad suma al contador del repaso: la práctica libre y repasar por adelantado, no.
+  const next: Progress = addCounts(
+    {
+      ...prev,
+      review,
+      stats: { ...prev.stats, correct: prev.stats.correct + right },
+      lastTrack: results[0]?.trackId ?? prev.lastTrack,
+    },
+    { review: kind === 'review' ? right : 0, bugs: extra.bugs },
+  );
   const counts = results.length >= SESSION_MIN_FOR_STREAK || (kind === 'review' && emptiedQueue && results.length > 0);
   const activity = { ...NO_ACTIVITY, combo: extra.combo ?? 0, right, practice: right, seconds: extra.seconds ?? 0 };
   return finish(prev, next, xp, counts, tracks, now, { stars: 0, improved: false }, activity);
@@ -818,6 +840,8 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     // Las partidas con XP doble: las del que tiene más. Si una se gastó sin conexión, puede volver una vez; es
     // mejor eso que perder un premio ganado en el otro dispositivo.
     ...(a.boosts !== undefined || b.boosts !== undefined ? { boosts: Math.max(a.boosts ?? 0, b.boosts ?? 0) } : {}),
+    // Son contadores que solo suben: de cada uno, el mayor.
+    ...(a.counts || b.counts ? { counts: { review: Math.max(countsOf(a).review, countsOf(b).review), bugs: Math.max(countsOf(a).bugs, countsOf(b).bugs) } } : {}),
     ...(a.history || b.history ? { history: mergeHistory(a.history, b.history) } : {}),
     ...(a.frozenDays || b.frozenDays ? { frozenDays: mergeFrozenDays(a.frozenDays, b.frozenDays) } : {}),
     ...(a.puzzles || b.puzzles ? { puzzles: mergePuzzles(a.puzzles, b.puzzles) } : {}),

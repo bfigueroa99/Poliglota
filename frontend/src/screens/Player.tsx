@@ -265,6 +265,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
     setElapsed(Math.max(0, Math.round((now.getTime() - started) / 1000)));
     const firstTry = [...firstTryOk.current].filter((i) => !costly.current.has(i));
     const keyOf = (i: number) => items[i].key;
+    // «Encuentra el error» acertado sin ayuda: lo que cuenta el reto de Bichi.
+    const bugs = firstTry.filter((i) => items[i].exercise.kind === 'bug').length;
     let r: AppliedResult & { passed?: boolean };
     if ((spec.mode === 'level' || spec.mode === 'legendary') && spec.level) {
       r = (spec.mode === 'legendary' ? applyLegendary : applyOutcome)(
@@ -283,6 +285,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
           learned: [...firstTry].sort(() => Math.random() - 0.5).slice(0, 2).map(keyOf),
           firstTry: firstTry.length,
           seconds,
+          bugs,
         },
         tracks,
         now,
@@ -310,7 +313,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
       const results = items.map((it, i) => ({ key: it.key, correct: firstTry.includes(i), trackId: it.trackId }));
       // Repasar por adelantado se cierra como una práctica: acertar no adelanta la caja; fallar la devuelve a la 1.
       const due = spec.mode === 'review';
-      r = applySession(progress, results, due ? 'review' : 'practice', tracks, now, due, { combo: maxCombo, seconds });
+      r = applySession(progress, results, due ? 'review' : 'practice', tracks, now, due, { combo: maxCombo, seconds, bugs });
     }
     setProgress(r.progress);
     setResult(r);

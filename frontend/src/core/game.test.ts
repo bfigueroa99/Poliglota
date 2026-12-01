@@ -7,6 +7,7 @@ import {
   applyOutcome,
   applyPlacement,
   applySession,
+  countsOf,
   currentStreak,
   DAILY_XP,
   emptyProgress,
@@ -20,6 +21,7 @@ import {
   xpFor,
   xpForLevel,
   type LevelOutcome,
+  type Progress,
 } from './game';
 import { parseProgress } from './storage';
 import type { Track } from './types';
@@ -426,5 +428,37 @@ describe('reto del día', () => {
     expect(r.xp).toBe(0);
     expect(r.streakExtended).toBe(false);
     expect(r.progress).not.toHaveProperty('challengeDay');
+  });
+});
+
+describe('contadores del repaso y de «Encuentra el error»', () => {
+  const NOW = day('2026-11-28');
+  const ok = (key: string) => ({ key, correct: true, trackId: 't' });
+  const bad = (key: string) => ({ key, correct: false, trackId: 't' });
+  const withCounts = (review: number, bugs: number): Progress => ({ ...emptyProgress(), counts: { review, bugs } });
+
+  it('el repaso cuenta sus aciertos; la práctica no', () => {
+    const base = emptyProgress();
+    const r = applySession(base, [ok('t/a/00000001'), ok('t/a/00000002'), bad('t/a/00000003')], 'review', [track], NOW);
+    expect(countsOf(r.progress).review).toBe(2);
+    const s = applySession(r.progress, [ok('t/a/00000004')], 'practice', [track], NOW);
+    expect(countsOf(s.progress).review).toBe(2);
+  });
+
+  it('los errores encontrados se suman en niveles y sesiones', () => {
+    const r = applyOutcome(emptyProgress(), outcome({ bugs: 2 }), [track], NOW);
+    expect(countsOf(r.progress).bugs).toBe(2);
+    const s = applySession(r.progress, [ok('t/a/00000001')], 'practice', [track], NOW, false, { bugs: 1 });
+    expect(countsOf(s.progress).bugs).toBe(3);
+  });
+
+  it('sin nada que sumar, el progreso no lleva «counts» y countsOf da ceros', () => {
+    const r = applyOutcome(emptyProgress(), outcome(), [track], NOW);
+    expect(r.progress.counts).toBeUndefined();
+    expect(countsOf(r.progress)).toEqual({ review: 0, bugs: 0 });
+  });
+
+  it('al fusionar, cada contador queda con el mayor', () => {
+    expect(countsOf(mergeProgress(withCounts(5, 1), withCounts(2, 4)))).toEqual({ review: 5, bugs: 4 });
   });
 });
