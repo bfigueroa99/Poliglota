@@ -1,23 +1,31 @@
 """Las semillas: el contenido en archivos JSON, uno por pista, más `order.json` con el orden de las pistas.
 
 `import_seeds` deja la base igual a las semillas (crea, actualiza y borra lo que ya no está) y `export_seeds` hace lo
-inverso. Importar y luego exportar reproduce los archivos byte a byte: tienen la forma y el orden de claves de la
-API, en UTF-8, con sangría de 2 espacios y un salto de línea al final (lo mismo que `JSON.stringify(x, null, 2)`).
+inverso. `import_if_changed` es lo que corre el contenedor al arrancar: importa solo si las semillas cambiaron desde la
+última importación (`ContentImport`), así un `git pull` con contenido nuevo llega solo y un reinicio no pisa el admin.
+Importar y luego exportar reproduce los archivos byte a byte: tienen la forma y el orden de claves de la API, en
+UTF-8, con sangría de 2 espacios y un salto de línea al final (lo mismo que `JSON.stringify(x, null, 2)`).
 """
 
+import hashlib
 import json
+import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import connection, transaction
 
 from . import version
-from .models import Exercise, Level, Track, World
+from .models import ContentImport, Exercise, Level, Track, World
 from .serializers import all_tracks, track_to_dict
 
 ORDER_FILE = "order.json"
+# Cuántas importaciones se recuerdan (con lo que cada una reemplazó, si guardó algo). Las más viejas se borran.
+KEEP_IMPORTS = 10
+# El candado de la importación al arrancar: con varias réplicas, importa una y las demás ven que ya está hecho.
+IMPORT_LOCK_ID = zlib.crc32(b"poliglota:import-content")
 
 
 def default_dir() -> Path:
@@ -39,8 +47,10 @@ def dump(value) -> str:
 # ── Exportar ──────────────────────────────────────────────────────────────────
 
 
-def export_seeds(directory: Path) -> tuple[list[str], list[str]]:
+def export_seeds(directory: Path, tracks: list[dict] | None = None) -> tuple[list[str], list[str]]:
     """Escribe las semillas. Devuelve los ids de las pistas escritas y los archivos viejos que borró.
+
+    Por omisión, las pistas de la base; con `tracks`, esas (por ejemplo, lo que reemplazó una importación).
 
     Exportar borra los .json de pistas que ya no existen, así que solo escribe en una carpeta nueva, vacía de .json o
     que ya tiene un order.json (una carpeta de semillas). Si no, lanza SeedError sin tocar nada: un --dir equivocado
@@ -58,11 +68,10 @@ def export_seeds(directory: Path) -> tuple[list[str], list[str]]:
                 ]
             )
     directory.mkdir(parents=True, exist_ok=True)
-    tracks = list(all_tracks())
-    ids = [track.slug for track in tracks]
-    for track in tracks:
-        _write(directory / f"{track.slug}.json", dump(track_to_dict(track)))
-    _write(directory / ORDER_FILE, dump(ids))
+    files = _files(database_tracks() if tracks is None else tracks)
+    ids = json.loads(files[ORDER_FILE])
+    for name, text in files.items():
+        _write(directory / name, text)
     # Una pista borrada en el admin tiene que desaparecer también de las semillas; si no, volvería al importar.
     removed = []
     for path in sorted(directory.glob("*.json")):
@@ -70,6 +79,42 @@ def export_seeds(directory: Path) -> tuple[list[str], list[str]]:
             path.unlink()
             removed.append(path.name)
     return ids, removed
+
+
+def database_tracks() -> list[dict]:
+    """Las pistas de la base, en orden y con la forma de las semillas."""
+    return [track_to_dict(track) for track in all_tracks()]
+
+
+def _files(tracks: list[dict]) -> dict[str, str]:
+    """Las semillas de estas pistas: nombre de archivo → texto, tal como las escribe `export_seeds`."""
+    files = {f"{track['id']}.json": dump(track) for track in tracks}
+    files[ORDER_FILE] = dump([track["id"] for track in tracks])
+    return files
+
+
+# ── Huellas ───────────────────────────────────────────────────────────────────
+
+
+def _fingerprint(files: dict[str, bytes]) -> str:
+    digest = hashlib.sha256()
+    for name in sorted(files):
+        data = files[name]
+        digest.update(f"{name}\0{len(data)}\0".encode())
+        digest.update(data)
+    return digest.hexdigest()
+
+
+def seeds_fingerprint(directory: Path) -> str:
+    """La huella de una carpeta de semillas: cambia si cambia cualquier .json (o si se agrega o se quita uno)."""
+    return _fingerprint({path.name: path.read_bytes() for path in directory.glob("*.json")})
+
+
+def content_fingerprint(tracks: list[dict] | None = None) -> str:
+    """La huella que tendrían las semillas exportadas de la base (o de `tracks`). Importar y exportar da los mismos
+    bytes, así que una base recién importada tiene la huella de sus semillas."""
+    files = _files(database_tracks() if tracks is None else tracks)
+    return _fingerprint({name: text.encode("utf-8") for name, text in files.items()})
 
 
 def _write(path: Path, text: str) -> None:
@@ -192,19 +237,92 @@ def _check_track(data, track_id: str, errors: list[str]) -> None:
 class ImportSummary:
     seen: dict[str, int] = field(default_factory=lambda: {"tracks": 0, "worlds": 0, "levels": 0, "exercises": 0})
     deleted: dict[str, int] = field(default_factory=lambda: {"tracks": 0, "worlds": 0, "levels": 0, "exercises": 0})
+    # La fila del registro de esta importación; si `record.previous` no está vacío, guardó lo que reemplazó.
+    record: ContentImport | None = None
 
 
 def import_seeds(directory: Path) -> ImportSummary:
-    """Deja la base igual a las semillas, en una transacción: si algo no valida, no cambia nada."""
+    """Deja la base igual a las semillas, en una transacción: si algo no valida, no cambia nada.
+
+    Anota la importación en `ContentImport`. Si la base tenía algo que no venía de las semillas de la importación
+    anterior (cambios del admin, o una base sin registro), lo guarda en esa fila antes de pisarlo.
+    """
     tracks = read_seeds(directory)
+    fingerprint = seeds_fingerprint(directory)
     importer = _Importer()
     # Cada fila guardada cambiaría la versión del contenido (content/version.py): una importación son miles. Se
     # cambia una vez, al final y en la misma transacción; si algo no valida, ni eso.
     with transaction.atomic(), version.one_change():
+        previous = _replaced(fingerprint)
         importer.run(tracks)
         if importer.errors:
             raise SeedError(importer.errors)  # Sale de la transacción y la deshace.
+        importer.summary.record = _log_import(fingerprint, previous)
     return importer.summary
+
+
+@dataclass
+class AutoImport:
+    """Qué hizo el arranque: `unchanged` (las semillas no cambiaron), `same` (cambiaron, pero la base ya era igual)
+    o `imported`."""
+
+    outcome: str
+    record: ContentImport
+    summary: ImportSummary | None = None
+
+
+def import_if_changed(directory: Path) -> AutoImport:
+    """Importa las semillas si cambiaron desde la última importación. Una base vacía siempre se importa.
+
+    Si las semillas son las mismas, no toca nada aunque la base sea distinta: eso son cambios del admin, y un
+    reinicio no los pisa. Llegan semillas nuevas con un `git pull` y un `docker compose up -d --build`.
+    """
+    fingerprint = seeds_fingerprint(directory)
+    with transaction.atomic():
+        _lock_imports()
+        if Track.objects.exists():
+            last = ContentImport.objects.first()
+            if last is not None and last.seeds_hash == fingerprint:
+                return AutoImport("unchanged", last)
+            # Una base cargada antes de que existiera el registro, o con semillas que ya eran estas: basta anotarlo.
+            if content_fingerprint() == fingerprint:
+                return AutoImport("same", _log_import(fingerprint, ""))
+        summary = import_seeds(directory)
+        return AutoImport("imported", summary.record, summary)
+
+
+def _lock_imports() -> None:
+    """Con varias réplicas arrancando juntas, una importa y las demás esperan (el candado se suelta al terminar la
+    transacción) y después ven que ya está hecho. Sin el tope de 10 s por consulta: la importación tarda más."""
+    if connection.vendor != "postgresql":
+        return  # SQLite es un archivo de una sola máquina: no hay réplicas.
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT set_config('statement_timeout', '0', true), set_config('lock_timeout', '600s', true)")
+        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [IMPORT_LOCK_ID])
+
+
+def _replaced(fingerprint: str) -> str:
+    """Lo que esta importación va a reemplazar, como texto JSON, si no se puede sacar de git; si no, vacío.
+
+    La base sale de git si es igual a las semillas de la importación anterior (o a las que se importan ahora). Si no
+    (se editó en el admin, o la base no tiene registro), se guarda: importar borra lo que no está en las semillas.
+    """
+    if not Track.objects.exists():
+        return ""
+    tracks = database_tracks()
+    current = content_fingerprint(tracks)
+    last = ContentImport.objects.first()
+    if current == fingerprint or (last is not None and last.seeds_hash == current):
+        return ""
+    return json.dumps(tracks, ensure_ascii=False)
+
+
+def _log_import(fingerprint: str, previous: str) -> ContentImport:
+    record = ContentImport.objects.create(seeds_hash=fingerprint, previous=previous)
+    old = list(ContentImport.objects.values_list("pk", flat=True)[KEEP_IMPORTS:])
+    if old:
+        ContentImport.objects.filter(pk__in=old).delete()
+    return record
 
 
 class _Importer:

@@ -129,16 +129,20 @@ Las **semillas** viven en `content/seeds/`: un `<pista>.json` por pista (el mism
 de línea final, así que importar y volver a exportar da los mismos bytes.
 
 ```bash
-.venv/bin/python manage.py import_content [--dir CARPETA] [--if-empty]
-.venv/bin/python manage.py export_content [--dir CARPETA]
+.venv/bin/python manage.py import_content [--dir CARPETA] [--if-changed | --if-empty]
+.venv/bin/python manage.py export_content [--dir CARPETA] [--from-import NÚMERO]
 ```
 
 - `import_content` **sincroniza**: crea y actualiza lo que está en las semillas y borra lo que ya no está, todo en
   una transacción. Si algo no valida, no cambia nada y dice dónde está cada problema. Un nivel se reconoce por su id
-  dentro de la pista (si cambia de mundo, conserva su fila); un ejercicio, por su posición en el nivel.
-  `--if-empty` no hace nada si ya hay alguna pista: es lo que corre el contenedor al arrancar.
+  dentro de la pista (si cambia de mundo, conserva su fila); un ejercicio, por su posición en el nivel. Cada
+  importación queda anotada (`ContentImport`, en el admin) con la huella de sus semillas; si pisa algo que no venía
+  de las semillas de la importación anterior (cambios del admin), lo guarda en esa fila. Se recuerdan las 10 últimas.
+  `--if-changed` importa solo si las semillas cambiaron desde la última importación (una base vacía, siempre): es lo
+  que corre el contenedor al arrancar. `--if-empty` no hace nada si ya hay alguna pista.
 - `export_content` escribe la base en las semillas y borra el archivo de una pista que ya no existe. Por eso no
   escribe en una carpeta que tiene archivos `.json` pero no `order.json`: un `--dir` equivocado no pisa ni borra nada.
+  Con `--from-import N` escribe, en vez de la base, lo que guardó la importación N.
 
 Para editar contenido:
 
@@ -179,7 +183,7 @@ no cambia la versión: se ve recién con el cambio siguiente, o después de rein
 
 `Dockerfile` (`python:3.13.18-slim`, versión fija; usuario sin privilegios) instala las dependencias y corre
 `collectstatic` al construirse; `entrypoint.sh` corre `migrate_locked` (reintenta un minuto mientras PostgreSQL arranca),
-`import_content --if-empty` y después gunicorn en el puerto 8000, con su archivo de latido en `/dev/shm`. nginx,
+`import_content --if-changed` y después gunicorn en el puerto 8000, con su archivo de latido en `/dev/shm`. nginx,
 delante, le pasa `/api/`, `/admin/` y `/static/`. gunicorn arranca con un worker; para más, `WEB_CONCURRENCY` (o
 `GUNICORN_CMD_ARGS`), sabiendo que los límites de intentos se cuentan por worker (ver «Límites»).
 
@@ -255,11 +259,15 @@ y restaurar (el formato de los datos cambia entre versiones mayores).
 ### Actualizar y volver atrás
 
 1. Un respaldo (arriba).
-2. `git pull` y `docker compose up -d --build`. El backend migra al arrancar. Mientras se reinicia, la API responde
-   502: la app sigue funcionando sola (lo jugado se guarda en el navegador) y el progreso sube con el siguiente
-   cambio del jugador.
-3. Si la versión trae contenido nuevo, cargarlo (abajo).
-4. `docker compose ps` (el backend tiene que quedar `healthy`) y `docker compose logs --tail 50 backend`.
+2. `git pull` y `docker compose up -d --build`. El backend migra y carga el contenido nuevo al arrancar (abajo).
+   Mientras se reinicia, la API responde 502: la app sigue funcionando sola (lo jugado se guarda en el navegador) y
+   el progreso sube con el siguiente cambio del jugador.
+3. `docker compose ps` (el backend tiene que quedar `healthy`) y `docker compose logs --tail 50 backend`.
+
+**Solo con `git pull`**: en el servidor, una vez, `git config core.hooksPath scripts/hooks`. Desde entonces, cada
+`git pull` que trae cambios corre `scripts/hooks/post-merge`: un respaldo local de la base (en `respaldos/`, los 5
+últimos; si falla, no actualiza) y `docker compose up -d --build`. No reemplaza el respaldo diario fuera del
+servidor. Se apaga con `git config --unset core.hooksPath`; en una máquina de desarrollo, no se activa.
 
 Para volver atrás, `git checkout` de la versión anterior y `docker compose up -d --build`. Si la versión nueva
 migró, el código viejo puede no entender la base: antes de cambiar el código, deshacer la migración
@@ -273,27 +281,30 @@ antes de levantarlas pone `POLIGLOTA_MIGRATE_ON_START=0` en `.env` y, en cada ac
 
 ```bash
 docker compose run --rm backend python manage.py migrate_locked
-docker compose run --rm backend python manage.py import_content --if-empty   # solo la primera vez
+docker compose run --rm backend python manage.py import_content --if-changed
 ```
 
 ### El contenido en producción
 
-Al arrancar, el contenedor carga las semillas solo si la base no tiene ninguna pista (`--if-empty`): las de una
-versión nueva **no llegan solas**, y con servidor la app muestra el contenido de la base (el empaquetado se usa solo
-sin servidor). Después de desplegar contenido nuevo:
+Con servidor, la app muestra el contenido de la base (el empaquetado se usa solo sin servidor). El contenido de una
+versión nueva **llega solo**: al arrancar, el contenedor importa las semillas si cambiaron desde la última
+importación (`import_content --if-changed`). Si no cambiaron, no importa nada, así que reiniciar no pisa lo editado
+en el admin. Con varias réplicas, importa una y las demás esperan su candado.
+
+Lo editado en el admin de producción sí se pisa cuando llega una versión con semillas nuevas: importar sincroniza y
+borra lo que no está en ellas. No se pierde: la importación lo guarda y el log del backend dice en qué número
+(«lo guardé en la importación N»; también se ve en el admin, en «Importaciones del contenido»). Para llevarlo al repo
+(el contenedor no puede escribir en sus propias semillas), exportarlo y seguir los pasos de «El contenido»: revisar
+el diff, la puerta y commit. Mejor aún, exportar antes de actualizar:
 
 ```bash
-docker compose exec backend python manage.py import_content
-```
-
-`import_content` sincroniza: borra lo que no está en las semillas, también lo editado en el admin de producción. Si
-se editó ahí, primero llevarlo al repo (el contenedor no puede escribir en sus propias semillas) y seguir los pasos
-de «El contenido» (revisar el diff, la puerta y commit):
-
-```bash
-docker compose exec backend python manage.py export_content --dir /tmp/semillas
+docker compose exec backend python manage.py export_content --dir /tmp/semillas                 # antes de actualizar
+docker compose exec backend python manage.py export_content --from-import N --dir /tmp/semillas  # después
 docker compose cp backend:/tmp/semillas/. backend/content/seeds/
 ```
+
+Para forzar una importación (por ejemplo, para deshacer cambios del admin): `docker compose exec backend python
+manage.py import_content`.
 
 ### Logs y mantención
 

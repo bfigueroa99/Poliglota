@@ -433,6 +433,19 @@ describe('línea de comandos', () => {
     expect(run('x1\nx2\ny', ':g/^x/normal dd<CR>').text).toBe('y');
   });
 
+  it(':g y :v le pasan a :normal los espacios del final, como Vim', () => {
+    // Comparado con Vim 9 (`vim -Nu NONE -es`): el espacio del final es parte de lo que se teclea.
+    expect(run('a\nb', ':g/a/norm I- <CR>').text).toBe('- a\nb');
+    expect(run('a\nb\na', ':g/a/norm I- <CR>').text).toBe('- a\nb\n- a');
+    expect(run('a\nb', ':v/a/norm A <CR>').text).toBe('a\nb ');
+    expect(run('a\nb', ':g!/a/norm A <CR>').text).toBe('a\nb ');
+    expect(run('a\nb', ':g/a/norm A  <CR>').text).toBe('a  \nb');
+    // Los espacios del principio sí se saltan, y los demás comandos siguen sin mirar los del final.
+    expect(run('a\nb', ':g/a/   norm I- <CR>').text).toBe('- a\nb');
+    expect(run('a\nb', ':g/a/d <CR>').text).toBe('b');
+    expect(run('a\nb', ':g/a/s/a/x/ <CR>').text).toBe('x\nb');
+  });
+
   it(':normal deja de correr las teclas de una línea cuando una falla', () => {
     expect(run('axb\nab', ':%normal fxx<CR>').text).toBe('ab\nab');
   });
