@@ -527,8 +527,9 @@
     box-shadow: var(--shadow-up), 0 -1px 0 var(--glow-soft);
   }
 
+  /* Con cinco destinos en 360 px, el espaciado de las mayúsculas se angosta para que «Práctica» quepa. */
   :root[data-skin='holograma'] .topnav a {
-    letter-spacing: 0.08em;
+    letter-spacing: 0.03em;
   }
 
   /* En la barra de abajo, la barra de la sección actual va arriba, pegada al borde. */

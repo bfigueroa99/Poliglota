@@ -77,6 +77,23 @@ describe('el reproductor de un nivel', () => {
     expect(await axeViolations()).toEqual([]);
   });
 
+  it('la lección y el cajón de la lección muestran la animación del nivel', async () => {
+    const demo = { kind: 'terminal' as const, steps: [{ cmd: 'pwd', out: '/home/ana', say: '`pwd` dice dónde estás.' }, { cmd: 'ls', say: '`ls` lista.' }] };
+    seedProgress();
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec({ lesson: { ...spec().lesson!, demo } })} />);
+    const figure = screen.getByRole('figure', { name: 'Animación de la lección' });
+    expect(within(figure).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['pwd dice dónde estás.', 'ls lista.']);
+    expect(screen.getByRole('heading', { name: 'La idea' })).toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    expect(screen.queryByRole('figure')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Lección' }));
+    expect(within(screen.getByRole('dialog', { name: 'Lección' })).getByRole('figure', { name: 'Animación de la lección' })).toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it('un error cuesta una vida, explica esa opción y el ejercicio vuelve al final', async () => {
     const user = await startLevel();
     expect(screen.getByRole('heading', { level: 2, name: suma.prompt })).toHaveFocus();

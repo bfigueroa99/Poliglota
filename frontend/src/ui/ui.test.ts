@@ -77,6 +77,12 @@ describe('rutas', () => {
       { name: 'puzzles' },
       { name: 'puzzle', kind: 'laberinto', puzzleId: 'primeros-pasos' },
       { name: 'puzzle', kind: 'regex', puzzleId: 'dos-lenguajes' },
+      { name: 'workshops' },
+      { name: 'workshop', workshopId: 'bitacora-de-a-bordo' },
+      { name: 'certification', trackId: 'rust' },
+      { name: 'exam', trackId: 'teoria-de-la-computacion' },
+      { name: 'certificate', trackId: 'rust' },
+      { name: 'verify', code: 'ABCDEFGHJK' },
     ] as const;
     for (const r of routes) expect(parseRoute(hrefFor(r))).toEqual(r);
     expect(parseRoute('#algo-raro')).toEqual({ name: 'home' });
@@ -85,6 +91,9 @@ describe('rutas', () => {
     expect(parseRoute('#dojo')).toEqual({ name: 'dojo' });
     expect(hrefFor({ name: 'daily' })).toBe('#reto');
     expect(hrefFor({ name: 'ahead' })).toBe('#repaso-adelantado');
+    expect(hrefFor({ name: 'workshops' })).toBe('#talleres');
+    expect(hrefFor({ name: 'certification', trackId: 'go' })).toBe('#certificacion-go');
+    expect(parseRoute('#taller-')).toEqual({ name: 'home' });
   });
 
   it('el perfil abierto en la vitrina o en su tienda: `#perfil-estilo` y `#perfil-tienda`; otra sección no es una ruta', () => {

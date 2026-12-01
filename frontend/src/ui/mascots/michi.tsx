@@ -225,5 +225,10 @@ export const MICHI: MascotDef = {
       'Si uno se resiste, déjalo y vuelve después. Los gatos hacemos eso con todo.',
       'Si me paro en hjkl, ¿cuenta como moverme en Vim?',
     ],
+    talleres: [
+      'Un paso, una siesta, otro paso. Así se arma un programa.',
+      'Si el código no pasa, empújalo un poquito. Como yo con las tazas.',
+      'Las pruebas en verde son como un rayo de sol en el teclado.',
+    ],
   },
 };

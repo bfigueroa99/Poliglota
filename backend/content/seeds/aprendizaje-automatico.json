@@ -16,6 +16,182 @@
           "id": "bfs-y-dfs",
           "title": "Buscar en un laberinto",
           "lesson": "Un **agente** percibe su entorno y actúa para lograr una meta. Para que pueda planear, describimos el problema como un **espacio de estados**:\n\n- **Estado**: una foto de la situación (en un laberinto, la casilla donde estás).\n- **Acciones**: lo que puedes hacer desde un estado (subir, bajar, ir a la izquierda o a la derecha).\n- **Estado inicial** y **meta**: de dónde sales y a dónde quieres llegar.\n\nBuscar es explorar ese espacio desde el inicio, guardando en una **frontera** los estados por visitar. Lo que distingue a cada algoritmo es cuál saca primero:\n\n- **BFS** (búsqueda en anchura) usa una **cola**: saca el más antiguo y avanza por capas (todo lo que está a 1 paso, después a 2…). Si todas las acciones cuestan lo mismo, encuentra el camino con **menos pasos**.\n- **DFS** (búsqueda en profundidad) usa una **pila**: saca el más nuevo y sigue un camino hasta el fondo antes de retroceder. Suele gastar menos memoria, pero el primer camino que encuentra puede ser larguísimo.\n\n```python\nfrom collections import deque\n\ndef bfs(start, goal, neighbors):\n    frontier = deque([start])\n    parent = {start: None}          # también marca lo ya visto\n    while frontier:\n        state = frontier.popleft()  # el más antiguo\n        if state == goal:\n            return parent           # con parent se reconstruye el camino\n        for nxt in neighbors(state):\n            if nxt not in parent:\n                parent[nxt] = state\n                frontier.append(nxt)\n    return None\n```\n\n> Marca lo visitado: en un laberinto con ciclos, sin esa marca la búsqueda puede dar vueltas para siempre.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "c00",
+                "label": "S",
+                "x": 0,
+                "y": 0,
+                "shape": "cell"
+              },
+              {
+                "id": "c10",
+                "label": "",
+                "x": 1,
+                "y": 0,
+                "shape": "cell"
+              },
+              {
+                "id": "c20",
+                "label": "#",
+                "x": 2,
+                "y": 0,
+                "shape": "cell"
+              },
+              {
+                "id": "c30",
+                "label": "",
+                "x": 3,
+                "y": 0,
+                "shape": "cell"
+              },
+              {
+                "id": "c01",
+                "label": "",
+                "x": 0,
+                "y": 1,
+                "shape": "cell"
+              },
+              {
+                "id": "c11",
+                "label": "",
+                "x": 1,
+                "y": 1,
+                "shape": "cell"
+              },
+              {
+                "id": "c21",
+                "label": "",
+                "x": 2,
+                "y": 1,
+                "shape": "cell"
+              },
+              {
+                "id": "c31",
+                "label": "G",
+                "x": 3,
+                "y": 1,
+                "shape": "cell"
+              },
+              {
+                "id": "c02",
+                "label": "",
+                "x": 0,
+                "y": 2,
+                "shape": "cell"
+              },
+              {
+                "id": "c12",
+                "label": "#",
+                "x": 1,
+                "y": 2,
+                "shape": "cell"
+              },
+              {
+                "id": "c22",
+                "label": "",
+                "x": 2,
+                "y": 2,
+                "shape": "cell"
+              },
+              {
+                "id": "c32",
+                "label": "",
+                "x": 3,
+                "y": 2,
+                "shape": "cell"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "c00"
+                ],
+                "dim": [
+                  "c20",
+                  "c12"
+                ],
+                "say": "La búsqueda parte en **S**, el estado inicial. La **frontera**, una cola, guarda los estados por visitar: por ahora, solo S."
+              },
+              {
+                "set": {
+                  "c01": "1",
+                  "c10": "1"
+                },
+                "on": [
+                  "c10",
+                  "c01"
+                ],
+                "dim": [
+                  "c20",
+                  "c12"
+                ],
+                "say": "BFS saca a S y mete en la cola a sus vecinos libres: las casillas a 1 paso. Cada una anota de dónde vino (`parent`)."
+              },
+              {
+                "set": {
+                  "c02": "2",
+                  "c11": "2"
+                },
+                "on": [
+                  "c11",
+                  "c02"
+                ],
+                "dim": [
+                  "c20",
+                  "c12"
+                ],
+                "say": "Sale primero el más antiguo. Entran las casillas a 2 pasos; la del medio entra una sola vez, porque ya quedó marcada."
+              },
+              {
+                "set": {
+                  "c21": "3"
+                },
+                "on": [
+                  "c21"
+                ],
+                "dim": [
+                  "c20",
+                  "c12",
+                  "c02"
+                ],
+                "say": "La de abajo a la izquierda es un callejón: no suma a nadie. Desde el medio se llega a la única casilla a 3 pasos."
+              },
+              {
+                "set": {
+                  "c22": "4",
+                  "c31": "G 4"
+                },
+                "on": [
+                  "c22"
+                ],
+                "good": [
+                  "c31"
+                ],
+                "dim": [
+                  "c20",
+                  "c12"
+                ],
+                "say": "Capa por capa, BFS llega a **G** a 4 pasos. No hay un camino más corto: todo lo que está a 3 pasos ya se revisó."
+              },
+              {
+                "good": [
+                  "c00",
+                  "c10",
+                  "c11",
+                  "c21",
+                  "c31"
+                ],
+                "dim": [
+                  "c20",
+                  "c12"
+                ],
+                "say": "Con `parent` se recorre el camino de vuelta, de G a S: 4 pasos, los menos posibles. Un DFS, con su pila, podría haber dado uno más largo."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -124,6 +300,159 @@
           "id": "a-estrella",
           "title": "A* y las heurísticas",
           "lesson": "BFS explora a ciegas, en todas las direcciones. Una **búsqueda informada** usa una **heurística** `h(n)`: una estimación barata de cuánto falta desde el estado `n` hasta la meta.\n\nEl algoritmo A* (se lee «A estrella») ordena la frontera por\n\n```text\nf(n) = g(n) + h(n)\ng(n): lo que ya costó llegar a n (real)\nh(n): lo que se estima que falta (heurística)\n```\n\ny siempre saca el estado con la `f` más baja. Mirar solo `h` es la búsqueda **voraz**: rápida, pero se deja engañar por algo que parece cerca y resulta caro. Mirar solo `g` (o usar `h = 0`) es la búsqueda de **costo uniforme**: encuentra el camino más barato, pero explora mucho más.\n\n### Heurísticas admisibles\n\nUna heurística es **admisible** si nunca sobreestima el costo real que falta. Con una `h` admisible, A* encuentra el camino más barato (en la versión habitual, que vuelve a meter un estado en la frontera cuando le encuentra un camino más barato).\n\nEn una cuadrícula donde te mueves en 4 direcciones y cada paso cuesta 1, la **distancia Manhattan** es admisible:\n\n```python\ndef manhattan(a, b):\n    return abs(a[0] - b[0]) + abs(a[1] - b[1])\n```\n\nCada paso cambia una sola coordenada en 1, así que ningún camino puede ser más corto que esa suma; las paredes solo lo alargan.\n\n> Cuanto más se acerca `h` al costo real sin pasarse, menos estados explora A*.",
+          "demo": {
+            "kind": "table",
+            "code": "def manhattan(a, b):\n    dx = abs(a[0] - b[0])\n    dy = abs(a[1] - b[1])\n    return dx + dy\n\nmeta = (4, 0)\nh = manhattan(n, meta)\nf = g + h",
+            "table": {
+              "name": "frontera",
+              "columns": [
+                "estado",
+                "casilla",
+                "g",
+                "h",
+                "f"
+              ],
+              "rows": [
+                [
+                  "A",
+                  "(4, 1)",
+                  "8",
+                  "",
+                  ""
+                ],
+                [
+                  "B",
+                  "(0, 2)",
+                  "1",
+                  "",
+                  ""
+                ],
+                [
+                  "C",
+                  "(2, 1)",
+                  "3",
+                  "",
+                  ""
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "cols": [
+                  2
+                ],
+                "say": "En la frontera hay tres estados. `g` es lo que ya costó llegar a cada uno: un costo real, no una estimación."
+              },
+              {
+                "line": 7,
+                "table": {
+                  "name": "frontera",
+                  "columns": [
+                    "estado",
+                    "casilla",
+                    "g",
+                    "h",
+                    "f"
+                  ],
+                  "rows": [
+                    [
+                      "A",
+                      "(4, 1)",
+                      "8",
+                      "1",
+                      ""
+                    ],
+                    [
+                      "B",
+                      "(0, 2)",
+                      "1",
+                      "6",
+                      ""
+                    ],
+                    [
+                      "C",
+                      "(2, 1)",
+                      "3",
+                      "3",
+                      ""
+                    ]
+                  ]
+                },
+                "cols": [
+                  3
+                ],
+                "say": "`h` estima lo que falta con la distancia Manhattan hasta la meta, (4, 0). Para B: `|0 − 4| + |2 − 0| = 6`."
+              },
+              {
+                "rows": [
+                  0
+                ],
+                "cols": [
+                  3
+                ],
+                "say": "La búsqueda **voraz** mira solo `h` y sacaría a A, que parece cerca. Pero llegar ahí ya costó 8."
+              },
+              {
+                "rows": [
+                  1
+                ],
+                "cols": [
+                  2
+                ],
+                "say": "La de **costo uniforme** mira solo `g` y sacaría a B, la más barata hasta ahora. Pero le falta mucho."
+              },
+              {
+                "line": 8,
+                "table": {
+                  "name": "frontera",
+                  "columns": [
+                    "estado",
+                    "casilla",
+                    "g",
+                    "h",
+                    "f"
+                  ],
+                  "rows": [
+                    [
+                      "A",
+                      "(4, 1)",
+                      "8",
+                      "1",
+                      "9"
+                    ],
+                    [
+                      "B",
+                      "(0, 2)",
+                      "1",
+                      "6",
+                      "7"
+                    ],
+                    [
+                      "C",
+                      "(2, 1)",
+                      "3",
+                      "3",
+                      "6"
+                    ]
+                  ]
+                },
+                "cols": [
+                  4
+                ],
+                "say": "A* suma las dos: `f = g + h`. A vale 9, B vale 7 y C vale 6."
+              },
+              {
+                "line": 8,
+                "rows": [
+                  2
+                ],
+                "cols": [
+                  4
+                ],
+                "say": "A* saca a **C**, la de menor `f`: barata hasta aquí y cerca de la meta. Con una `h` admisible, así llega al camino más barato."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -232,6 +561,201 @@
           "id": "minimax-y-alfa-beta",
           "title": "Juegos: minimax y alfa-beta",
           "lesson": "En un juego de dos jugadores por turnos, como el gato (tres en raya), no basta con buscar un camino: el rival también juega. **Minimax** supone que el rival juega lo mejor posible.\n\n- Las hojas del árbol se valoran desde tu punto de vista: +1 si ganas, 0 si empatas, −1 si pierdes, o una **función de evaluación** si no puedes mirar hasta el final.\n- En tu turno (**MAX**) te quedas con el hijo de mayor valor.\n- En el del rival (**MIN**), con el de menor valor.\n\n```text\n             MAX\n       /      |      \\\n     MIN     MIN     MIN\n     / \\     / \\     / \\\n    3   5   2   9   6   4\n```\n\nLos MIN valen 3, 2 y 4, así que MAX elige la tercera jugada y se asegura un 4.\n\n```python\ndef minimax(node, is_max):\n    if isinstance(node, int):     # una hoja: su valor\n        return node\n    values = [minimax(child, not is_max) for child in node]\n    return max(values) if is_max else min(values)\n\nprint(minimax([[3, 5], [2, 9], [6, 4]], True))  # 4\n```\n\n### Poda alfa-beta\n\nLlega **al mismo valor** que minimax sin mirar ramas que no pueden cambiar la decisión. **α** es lo mínimo que MAX ya tiene asegurado y **β**, lo máximo que MIN está dispuesto a dejarle; cuando α ≥ β, el resto de esa rama sobra. Cuánto se poda depende del orden en que se revisan los hijos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "root",
+                "label": "MAX",
+                "x": 1.5,
+                "y": 0
+              },
+              {
+                "id": "alfa",
+                "label": "α = 3",
+                "x": 0,
+                "y": 0.2,
+                "shape": "tag",
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "m1",
+                "label": "MIN",
+                "x": 0.1,
+                "y": 1.3
+              },
+              {
+                "id": "m2",
+                "label": "MIN",
+                "x": 1.5,
+                "y": 1.3
+              },
+              {
+                "id": "m3",
+                "label": "MIN",
+                "x": 2.9,
+                "y": 1.3
+              },
+              {
+                "id": "l1",
+                "label": "3",
+                "x": 0,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "l2",
+                "label": "5",
+                "x": 0.6,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "l3",
+                "label": "2",
+                "x": 1.4,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "l4",
+                "label": "9",
+                "x": 2.0,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "l5",
+                "label": "6",
+                "x": 2.8,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "l6",
+                "label": "4",
+                "x": 3.4,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 0.6
+              }
+            ],
+            "edges": [
+              {
+                "from": "root",
+                "to": "m1",
+                "id": "e1",
+                "dir": "none"
+              },
+              {
+                "from": "root",
+                "to": "m2",
+                "id": "e2",
+                "dir": "none"
+              },
+              {
+                "from": "root",
+                "to": "m3",
+                "id": "e3",
+                "dir": "none"
+              },
+              {
+                "from": "m1",
+                "to": "l1",
+                "id": "a1",
+                "dir": "none"
+              },
+              {
+                "from": "m1",
+                "to": "l2",
+                "id": "a2",
+                "dir": "none"
+              },
+              {
+                "from": "m2",
+                "to": "l3",
+                "id": "b1",
+                "dir": "none"
+              },
+              {
+                "from": "m2",
+                "to": "l4",
+                "id": "b2",
+                "dir": "none"
+              },
+              {
+                "from": "m3",
+                "to": "l5",
+                "id": "c1",
+                "dir": "none"
+              },
+              {
+                "from": "m3",
+                "to": "l6",
+                "id": "c2",
+                "dir": "none"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "l1",
+                  "l2",
+                  "l3",
+                  "l4",
+                  "l5",
+                  "l6"
+                ],
+                "say": "Las hojas se valoran desde tu punto de vista: más alto, mejor para ti. Tú, MAX, juegas en la raíz; el rival, MIN, debajo."
+              },
+              {
+                "set": {
+                  "m1": "MIN 3",
+                  "m2": "MIN 2",
+                  "m3": "MIN 4"
+                },
+                "on": [
+                  "m1",
+                  "m2",
+                  "m3",
+                  "a1",
+                  "b1",
+                  "c2",
+                  "l1",
+                  "l3",
+                  "l6"
+                ],
+                "say": "Cada MIN se queda con el **menor** de sus hijos: 3, 2 y 4. El rival juega lo mejor para él, que es lo peor para ti."
+              },
+              {
+                "set": {
+                  "root": "MAX 4"
+                },
+                "good": [
+                  "root",
+                  "e3",
+                  "m3"
+                ],
+                "say": "MAX se queda con el **mayor**: 4. Elige la tercera jugada y se asegura un 4, juegue como juegue el rival."
+              },
+              {
+                "show": [
+                  "alfa"
+                ],
+                "on": [
+                  "alfa",
+                  "m1"
+                ],
+                "say": "La poda **alfa-beta** llega al mismo 4 mirando menos: tras la primera rama, MAX ya tiene asegurado α = 3, y una rama que no lo supere sobra."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "order",
@@ -322,6 +846,244 @@
           "id": "jefe-buscar-y-decidir",
           "title": "Jefe: buscar y decidir",
           "lesson": "### Repaso\n\n- Un problema de búsqueda tiene **estados**, **acciones**, un inicio y una meta.\n- **BFS** (cola) da el camino con menos pasos; **DFS** (pila) no garantiza el más corto. Marca lo visitado.\n- A* saca el estado con la menor `f = g + h`. Con una `h` **admisible** (que nunca sobreestima) encuentra el camino más barato. La distancia Manhattan lo es en una cuadrícula de 4 direcciones.\n- **Minimax**: MAX toma el mayor y MIN el menor, desde las hojas hacia arriba. **Alfa-beta** da el mismo valor revisando menos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "fa",
+                "label": "A",
+                "x": 0.5,
+                "y": 0.3,
+                "shape": "cell"
+              },
+              {
+                "id": "fb",
+                "label": "B",
+                "x": 1.5,
+                "y": 0.3,
+                "shape": "cell"
+              },
+              {
+                "id": "fc",
+                "label": "C",
+                "x": 2.5,
+                "y": 0.3,
+                "shape": "cell"
+              },
+              {
+                "id": "ta",
+                "label": "1.º",
+                "x": 0.5,
+                "y": 1.2,
+                "shape": "tag"
+              },
+              {
+                "id": "tb",
+                "label": "2.º",
+                "x": 1.5,
+                "y": 1.2,
+                "shape": "tag"
+              },
+              {
+                "id": "tc",
+                "label": "3.º",
+                "x": 2.5,
+                "y": 1.2,
+                "shape": "tag"
+              },
+              {
+                "id": "out",
+                "label": "Sale",
+                "x": 1.5,
+                "y": 2.4
+              },
+              {
+                "id": "mx",
+                "label": "MAX 6",
+                "x": 1.5,
+                "y": 0.2,
+                "hidden": true
+              },
+              {
+                "id": "mn1",
+                "label": "MIN 6",
+                "x": 0.5,
+                "y": 1.3,
+                "hidden": true
+              },
+              {
+                "id": "mn2",
+                "label": "MIN 4",
+                "x": 2.5,
+                "y": 1.3,
+                "hidden": true
+              },
+              {
+                "id": "lf1",
+                "label": "6",
+                "x": 0.4,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "lf2",
+                "label": "9",
+                "x": 1.0,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "lf3",
+                "label": "4",
+                "x": 2.4,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "lf4",
+                "label": "8",
+                "x": 3.0,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "mx",
+                "to": "mn1",
+                "dir": "none"
+              },
+              {
+                "from": "mx",
+                "to": "mn2",
+                "dir": "none"
+              },
+              {
+                "from": "mn1",
+                "to": "lf1",
+                "dir": "none"
+              },
+              {
+                "from": "mn1",
+                "to": "lf2",
+                "dir": "none"
+              },
+              {
+                "from": "mn2",
+                "to": "lf3",
+                "dir": "none"
+              },
+              {
+                "from": "mn2",
+                "to": "lf4",
+                "dir": "none"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "fa",
+                  "fb",
+                  "fc"
+                ],
+                "say": "Buscar es sacar estados de la **frontera**, desde el inicio hasta la meta. Aquí hay tres: A entró primero y C, último."
+              },
+              {
+                "set": {
+                  "out": "Sale A"
+                },
+                "good": [
+                  "fa"
+                ],
+                "send": [
+                  {
+                    "from": "fa",
+                    "to": "out",
+                    "label": "A"
+                  }
+                ],
+                "say": "**BFS** usa una cola: saca a A, el más antiguo. Avanza por capas y da el camino con menos pasos."
+              },
+              {
+                "set": {
+                  "out": "Sale C"
+                },
+                "good": [
+                  "fc"
+                ],
+                "send": [
+                  {
+                    "from": "fc",
+                    "to": "out",
+                    "label": "C"
+                  }
+                ],
+                "say": "**DFS** usa una pila: saca a C, el más nuevo, y sigue hasta el fondo. No asegura el camino más corto. Los dos marcan lo visitado."
+              },
+              {
+                "set": {
+                  "ta": "f = 7",
+                  "tb": "f = 5",
+                  "tc": "f = 9",
+                  "out": "Sale B"
+                },
+                "good": [
+                  "fb",
+                  "tb"
+                ],
+                "send": [
+                  {
+                    "from": "fb",
+                    "to": "out",
+                    "label": "B"
+                  }
+                ],
+                "say": "**A*** saca la menor `f = g + h`: B, con 5. Con una `h` admisible, que nunca sobreestima, encuentra el camino más barato."
+              },
+              {
+                "show": [
+                  "mx",
+                  "mn1",
+                  "mn2",
+                  "lf1",
+                  "lf2",
+                  "lf3",
+                  "lf4"
+                ],
+                "hide": [
+                  "fa",
+                  "fb",
+                  "fc",
+                  "ta",
+                  "tb",
+                  "tc",
+                  "out"
+                ],
+                "good": [
+                  "mx"
+                ],
+                "say": "**Minimax**, de las hojas hacia arriba: cada MIN toma el menor, 6 y 4, y MAX el mayor. Se asegura un 6."
+              },
+              {
+                "on": [
+                  "mn2",
+                  "lf3"
+                ],
+                "dim": [
+                  "lf4"
+                ],
+                "say": "**Alfa-beta** llega al mismo 6 sin mirar el 8: con un 4, ese MIN ya no puede superar el 6 que MAX tiene asegurado."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -477,6 +1239,162 @@
           "id": "tipos-de-aprendizaje",
           "title": "Qué es aprender",
           "lesson": "En la programación de siempre escribes las reglas: «si el correo dice *premio* y trae un enlace, es spam». En el **aprendizaje automático** das ejemplos y el programa ajusta un **modelo** que encuentra las reglas por su cuenta. Decimos que aprende si mejora en una tarea con la experiencia, según alguna medida.\n\n### Tres formas de aprender\n\n- **Supervisado**: cada ejemplo trae la respuesta correcta, su **etiqueta**. Si la respuesta es una categoría (spam o no spam), es **clasificación**; si es un número (el precio de una casa), es **regresión**.\n- **No supervisado**: los ejemplos no traen etiqueta y el modelo busca estructura por su cuenta, como grupos de clientes que compran parecido.\n- **Por refuerzo**: un **agente** actúa en un entorno, recibe **recompensas** o castigos y aprende qué hacer en cada situación (su **política**). Así se entrena un programa que juega o un robot que aprende a caminar.\n\n```python\n# supervisado: cada fila de X es un ejemplo, y y trae su respuesta\nX = [[120, 3], [85, 2], [60, 1]]   # metros cuadrados, dormitorios\ny = [310, 205, 150]                # precio, en miles\n```\n\nLas columnas de `X` son las **características** de cada ejemplo; `y` es lo que se quiere predecir.\n\n> Para saber cuál te toca, pregúntate: ¿mis datos traen la respuesta, no la traen o solo hay recompensas después de actuar?",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "ej",
+                "label": "Correo con «premio» y un enlace → spam",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "mod",
+                "label": "Modelo",
+                "x": 1.5,
+                "y": 1.4
+              },
+              {
+                "id": "res",
+                "label": "Aprende a reconocer el spam",
+                "x": 0.5,
+                "y": 2.8,
+                "shape": "note",
+                "w": 3
+              },
+              {
+                "id": "ent",
+                "label": "Entorno",
+                "x": 3,
+                "y": 1.4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "ej",
+                "to": "mod"
+              },
+              {
+                "from": "mod",
+                "to": "res"
+              },
+              {
+                "from": "mod",
+                "to": "ent",
+                "id": "act",
+                "label": "acción",
+                "hidden": true
+              },
+              {
+                "from": "ent",
+                "to": "mod",
+                "id": "rec",
+                "label": "recompensa",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "ej",
+                  "mod"
+                ],
+                "send": [
+                  {
+                    "from": "ej",
+                    "to": "mod",
+                    "label": "spam"
+                  }
+                ],
+                "say": "**Supervisado**: cada ejemplo trae la respuesta correcta, su **etiqueta**. Si es una categoría, como spam o no spam, es **clasificación**."
+              },
+              {
+                "set": {
+                  "ej": "Casa de 120 m² y 3 dormitorios → 310",
+                  "res": "Aprende a predecir el precio"
+                },
+                "on": [
+                  "ej",
+                  "res"
+                ],
+                "send": [
+                  {
+                    "from": "ej",
+                    "to": "mod",
+                    "label": "310"
+                  }
+                ],
+                "say": "Si la etiqueta es un número, como el precio de una casa, es **regresión**. Los metros y los dormitorios son sus **características**."
+              },
+              {
+                "set": {
+                  "ej": "Historial de compras, sin etiqueta",
+                  "res": "Encuentra grupos de clientes parecidos"
+                },
+                "on": [
+                  "res"
+                ],
+                "send": [
+                  {
+                    "from": "ej",
+                    "to": "mod",
+                    "label": "?"
+                  }
+                ],
+                "say": "**No supervisado**: los ejemplos no traen etiqueta, y el modelo busca estructura por su cuenta, como grupos de clientes que compran parecido."
+              },
+              {
+                "set": {
+                  "mod": "Agente"
+                },
+                "move": {
+                  "mod": [
+                    0,
+                    1.4
+                  ]
+                },
+                "show": [
+                  "ent",
+                  "act"
+                ],
+                "hide": [
+                  "ej",
+                  "res"
+                ],
+                "on": [
+                  "mod",
+                  "act"
+                ],
+                "send": [
+                  {
+                    "from": "mod",
+                    "to": "ent"
+                  }
+                ],
+                "say": "**Por refuerzo** no hay ejemplos resueltos: un **agente** actúa en un entorno, como un robot que da un paso."
+              },
+              {
+                "show": [
+                  "rec"
+                ],
+                "good": [
+                  "mod",
+                  "rec"
+                ],
+                "send": [
+                  {
+                    "from": "ent",
+                    "to": "mod",
+                    "label": "+1"
+                  }
+                ],
+                "say": "El entorno le devuelve una **recompensa** o un castigo, y el agente ajusta su **política**: qué hacer en cada situación."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -574,6 +1492,134 @@
           "id": "datos-y-caracteristicas",
           "title": "Datos y características",
           "lesson": "Cada **ejemplo** (una fila) se describe con **características** (las columnas: metros cuadrados, barrio, antigüedad) y, si el aprendizaje es supervisado, trae su **etiqueta**.\n\n### Tres conjuntos\n\n- **Entrenamiento**: con él, el modelo ajusta sus parámetros.\n- **Validación**: para comparar modelos y elegir **hiperparámetros** (las perillas que no se aprenden, como la tasa de aprendizaje).\n- **Prueba**: se mira **una vez**, al final, para estimar cómo le irá con datos nuevos. Si eliges con ella, deja de medir eso.\n\n### Fuga de datos\n\nHay **fuga** cuando al entrenar se cuela información que no tendrás al predecir: una columna que solo existe *después* del resultado, filas repetidas entre entrenamiento y prueba, o estadísticas calculadas con todos los datos. El modelo brilla en la prueba y falla en producción.\n\n### Normalizar\n\nSi una característica va de 0 a 1 y otra de 0 a 100 000, la grande domina cualquier distancia. **Estandarizar** deja cada columna con media 0 y desviación 1: `z = (x − media) / desviación`. **Min-max** la lleva al rango [0, 1]: `(x − mín) / (máx − mín)`.\n\n```python\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.preprocessing import StandardScaler\n\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)\nscaler = StandardScaler().fit(X_train)   # medias y desviaciones: solo del entrenamiento\nX_train = scaler.transform(X_train)\nX_test = scaler.transform(X_test)\n```",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "datos",
+                "label": "Todos los ejemplos, con su etiqueta",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "ent",
+                "label": "Entrenamiento",
+                "x": 0,
+                "y": 1.3,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "val",
+                "label": "Validación",
+                "x": 1.6,
+                "y": 1.3,
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "pru",
+                "label": "Prueba",
+                "x": 2.8,
+                "y": 1.3,
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "esc",
+                "label": "Escalador",
+                "x": 1,
+                "y": 2.8,
+                "w": 2
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "ent",
+                  "val",
+                  "pru"
+                ],
+                "send": [
+                  {
+                    "from": "datos",
+                    "to": "ent"
+                  },
+                  {
+                    "from": "datos",
+                    "to": "val"
+                  },
+                  {
+                    "from": "datos",
+                    "to": "pru"
+                  }
+                ],
+                "say": "Primero se separan: **entrenamiento** para ajustar, **validación** para elegir y **prueba** para medir una sola vez, al final."
+              },
+              {
+                "bad": [
+                  "esc",
+                  "pru"
+                ],
+                "send": [
+                  {
+                    "from": "ent",
+                    "to": "esc"
+                  },
+                  {
+                    "from": "val",
+                    "to": "esc"
+                  },
+                  {
+                    "from": "pru",
+                    "to": "esc"
+                  }
+                ],
+                "say": "Si el escalador saca medias y desviaciones de **todos** los datos, la prueba se cuela en el entrenamiento: es una **fuga**."
+              },
+              {
+                "good": [
+                  "ent",
+                  "esc"
+                ],
+                "send": [
+                  {
+                    "from": "ent",
+                    "to": "esc",
+                    "label": "media y desviación"
+                  }
+                ],
+                "say": "Bien hecho: `fit(X_train)` calcula la media y la desviación **solo con el entrenamiento**."
+              },
+              {
+                "on": [
+                  "ent",
+                  "val",
+                  "pru"
+                ],
+                "send": [
+                  {
+                    "from": "esc",
+                    "to": "ent",
+                    "label": "z"
+                  },
+                  {
+                    "from": "esc",
+                    "to": "val",
+                    "label": "z"
+                  },
+                  {
+                    "from": "esc",
+                    "to": "pru",
+                    "label": "z"
+                  }
+                ],
+                "say": "Con esos mismos números transforma cada conjunto: `z = (x − media) / desviación`. La prueba no influyó en nada: mide de verdad."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -672,6 +1718,71 @@
           "id": "regresion-lineal",
           "title": "Regresión lineal y descenso de gradiente",
           "lesson": "La **regresión lineal** predice un número con una recta: `ŷ = w · x + b`. Aprender es encontrar el **peso** `w` y el **sesgo** `b` que mejor se ajustan a los ejemplos.\n\n### La pérdida\n\nPara saber qué tan mal va, se usa una **función de pérdida**. La más común en regresión es el **error cuadrático medio** (MSE, por sus siglas en inglés): el promedio de los errores al cuadrado, `(ŷ − y)²`. Elevar al cuadrado hace que todo error cuente como positivo y que los grandes pesen mucho más.\n\n### Descenso de gradiente\n\nEl **gradiente** dice hacia dónde sube la pérdida si mueves cada parámetro. Para bajarla, das un paso en contra:\n\n```python\nimport numpy as np\n\nx = np.array([1.0, 2.0, 3.0])\ny = np.array([2.0, 4.0, 6.0])\nw, b, lr = 0.0, 0.0, 0.1              # lr: tasa de aprendizaje\n\nfor epoch in range(100):\n    error = (w * x + b) - y           # predicción menos real\n    grad_w = 2 * np.mean(error * x)   # derivada del MSE respecto de w\n    grad_b = 2 * np.mean(error)       # y respecto de b\n    w -= lr * grad_w\n    b -= lr * grad_b\n# w termina cerca de 2 y b cerca de 0\n```\n\nLa **tasa de aprendizaje** (`lr`) decide el tamaño del paso. Si es muy chica, avanza lentísimo; si es muy grande, se pasa del mínimo, rebota y la pérdida puede crecer sin control.",
+          "demo": {
+            "kind": "code",
+            "code": "import numpy as np\n\nx = np.array([1, 2, 3])\ny = np.array([2, 4, 6])\nw, b, lr = 0, 0, 0.1\n\nfor epoch in range(100):\n    err = w*x + b - y\n    mse = np.mean(err**2)\n    gw = 2*np.mean(err*x)\n    gb = 2*np.mean(err)\n    w -= lr*gw\n    b -= lr*gb",
+            "steps": [
+              {
+                "line": 5,
+                "vars": {
+                  "b": "0",
+                  "w": "0",
+                  "lr": "0.1"
+                },
+                "say": "Parte con `w = 0` y `b = 0`: la recta `ŷ = w · x + b` predice 0 para todo, y los datos siguen `y = 2x`. `lr` es la tasa de aprendizaje."
+              },
+              {
+                "line": 9,
+                "hi": "np.mean(err**2)",
+                "vars": {
+                  "err": "[-2 -4 -6]",
+                  "mse": "18.67",
+                  "epoch": "0"
+                },
+                "say": "Época 0: `err` es predicción menos real, `[-2, -4, -6]`. El MSE promedia sus cuadrados: (4 + 16 + 36) / 3 = 18,67."
+              },
+              {
+                "line": 10,
+                "vars": {
+                  "gb": "-8.0",
+                  "gw": "-18.67"
+                },
+                "say": "El gradiente, `gw` para `w` y `gb` para `b`, sale negativo: si los dos suben, la pérdida baja."
+              },
+              {
+                "line": 12,
+                "hi": "w -= lr*gw",
+                "vars": {
+                  "b": "0.8",
+                  "w": "1.87"
+                },
+                "say": "Un paso en contra del gradiente, del tamaño de `lr`: `w = 0 − 0,1 · (−18,67) ≈ 1,87`, y `b` sube a 0,8."
+              },
+              {
+                "line": 9,
+                "hi": "np.mean(err**2)",
+                "vars": {
+                  "err": "[0.67 0.53 0.4 ]",
+                  "mse": "0.3",
+                  "epoch": "1"
+                },
+                "say": "Época 1: con la recta nueva, el MSE cae de 18,67 a 0,30. Cada vuelta corrige un poco más."
+              },
+              {
+                "line": 13,
+                "vars": {
+                  "b": "0.06",
+                  "w": "1.97",
+                  "gb": "0.02",
+                  "gw": "-0.01",
+                  "err": "[ 0.04  0.01 -0.02]",
+                  "mse": "0.0006",
+                  "epoch": "99"
+                },
+                "say": "Al terminar la época 99, el MSE es 0,0006: `w` vale 1,97 y `b`, 0,06. La recta quedó muy cerca de `y = 2x`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -763,6 +1874,156 @@
           "id": "jefe-aprender-de-datos",
           "title": "Jefe: aprender de datos",
           "lesson": "### Repaso\n\n- **Supervisado** (con etiquetas: clasificación o regresión), **no supervisado** (sin etiquetas: buscar estructura) y **por refuerzo** (acciones y recompensas).\n- **Entrenamiento** para ajustar, **validación** para elegir y **prueba** para medir una sola vez, al final.\n- **Fuga de datos**: información que no tendrás al predecir. Todo lo que aprende de los datos, también el escalador, se ajusta solo con el entrenamiento.\n- **Regresión lineal**: `ŷ = w · x + b`, con pérdida **MSE** y **descenso de gradiente**: `w = w − lr · gradiente`.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "datos",
+                "label": "Datos",
+                "x": 0,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "tipo",
+                "label": "¿Traen la respuesta?",
+                "x": 1.4,
+                "y": 0,
+                "shape": "note",
+                "w": 2.6
+              },
+              {
+                "id": "ent",
+                "label": "Entrenamiento",
+                "x": 0,
+                "y": 1.4,
+                "w": 1.6
+              },
+              {
+                "id": "val",
+                "label": "Validación",
+                "x": 1.6,
+                "y": 1.4,
+                "w": 1.2
+              },
+              {
+                "id": "pru",
+                "label": "Prueba",
+                "x": 2.8,
+                "y": 1.4,
+                "w": 1.2
+              },
+              {
+                "id": "mod",
+                "label": "Modelo",
+                "x": 0.25,
+                "y": 2.8,
+                "w": 1.5
+              },
+              {
+                "id": "mse",
+                "label": "MSE: de 18,67 a 0,0006",
+                "x": 2,
+                "y": 2.8,
+                "shape": "note",
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "tipo": "Sí, con etiquetas: supervisado"
+                },
+                "on": [
+                  "datos",
+                  "tipo"
+                ],
+                "say": "¿Tus datos traen la respuesta? Con etiquetas, **supervisado**; sin ellas, **no supervisado**; con recompensas al actuar, **por refuerzo**."
+              },
+              {
+                "on": [
+                  "ent",
+                  "val",
+                  "pru"
+                ],
+                "send": [
+                  {
+                    "from": "datos",
+                    "to": "ent"
+                  },
+                  {
+                    "from": "datos",
+                    "to": "val"
+                  },
+                  {
+                    "from": "datos",
+                    "to": "pru"
+                  }
+                ],
+                "say": "Se separan en **entrenamiento** para ajustar, **validación** para elegir y **prueba** para medir una sola vez, al final."
+              },
+              {
+                "bad": [
+                  "pru",
+                  "mod"
+                ],
+                "send": [
+                  {
+                    "from": "ent",
+                    "to": "mod",
+                    "label": "fit"
+                  },
+                  {
+                    "from": "pru",
+                    "to": "mod",
+                    "label": "fit"
+                  }
+                ],
+                "say": "Si la prueba entra al ajuste, aunque sea a través del escalador, hay **fuga**: el modelo brilla en la prueba y falla en producción."
+              },
+              {
+                "good": [
+                  "ent",
+                  "mod"
+                ],
+                "send": [
+                  {
+                    "from": "ent",
+                    "to": "mod",
+                    "label": "fit"
+                  }
+                ],
+                "say": "Todo lo que aprende de los datos, también el escalador, se ajusta solo con el entrenamiento."
+              },
+              {
+                "set": {
+                  "mod": "ŷ = w · x + b"
+                },
+                "show": [
+                  "mse"
+                ],
+                "good": [
+                  "mse"
+                ],
+                "say": "La regresión lineal baja su MSE con **descenso de gradiente**: `w = w − lr · gradiente`, época tras época."
+              },
+              {
+                "on": [
+                  "pru",
+                  "mod"
+                ],
+                "send": [
+                  {
+                    "from": "pru",
+                    "to": "mod",
+                    "label": "medir"
+                  }
+                ],
+                "say": "Al final, la prueba se mira **una vez**: estima cómo le irá al modelo con datos que nunca vio."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -912,6 +2173,150 @@
           "id": "clasificadores",
           "title": "Clasificar y agrupar",
           "lesson": "Cuatro modelos clásicos, cada uno con su idea:\n\n- **Regresión logística**: pese al nombre, clasifica. Calcula `z = w · x + b` y lo pasa por la **sigmoide**, `σ(z) = 1 / (1 + e^(−z))`, que lo convierte en una probabilidad entre 0 y 1. Con un **umbral** (casi siempre 0,5) decide la clase.\n- **k vecinos más cercanos (k-NN)**: no aprende una fórmula, guarda los ejemplos. Para uno nuevo busca los `k` más parecidos y los hace votar.\n- **Árbol de decisión**: una serie de preguntas de sí o no sobre las características, que se lee como un conjunto de reglas.\n- **k-means** (no supervisado): no hay etiquetas. Reparte los puntos en `k` grupos repitiendo dos pasos: asigna cada punto al **centroide** más cercano y mueve cada centroide al promedio de sus puntos.\n\n```text\n¿ingreso > 800?\n|-- sí: ¿deudas > 3?\n|        |-- sí: revisar\n|        |-- no: aprobar\n|-- no: rechazar\n```\n\nEn scikit-learn todos se usan igual:\n\n```python\nfrom sklearn.neighbors import KNeighborsClassifier\n\nmodel = KNeighborsClassifier(n_neighbors=3)\nmodel.fit(X_train, y_train)          # k-NN solo guarda los ejemplos\nprint(model.predict([[34, 1200]]))   # votan los 3 más cercanos\n```\n\n> No confundas las dos k: en k-NN es cuántos vecinos votan; en k-means, cuántos grupos buscas.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "cli",
+                "label": "Cliente: ingreso 1200, 2 deudas",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 2
+              },
+              {
+                "id": "q1",
+                "label": "¿ingreso > 800?",
+                "x": 2,
+                "y": 0,
+                "w": 2
+              },
+              {
+                "id": "q2",
+                "label": "¿deudas > 3?",
+                "x": 1,
+                "y": 1.5,
+                "w": 2
+              },
+              {
+                "id": "rech",
+                "label": "rechazar",
+                "x": 3,
+                "y": 1.5
+              },
+              {
+                "id": "rev",
+                "label": "revisar",
+                "x": 0.5,
+                "y": 3
+              },
+              {
+                "id": "apr",
+                "label": "aprobar",
+                "x": 2,
+                "y": 3
+              }
+            ],
+            "edges": [
+              {
+                "from": "q1",
+                "to": "q2",
+                "id": "s1",
+                "label": "sí"
+              },
+              {
+                "from": "q1",
+                "to": "rech",
+                "id": "n1",
+                "label": "no"
+              },
+              {
+                "from": "q2",
+                "to": "rev",
+                "id": "s2",
+                "label": "sí"
+              },
+              {
+                "from": "q2",
+                "to": "apr",
+                "id": "n2",
+                "label": "no"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "q1"
+                ],
+                "send": [
+                  {
+                    "from": "cli",
+                    "to": "q1",
+                    "label": "1200"
+                  }
+                ],
+                "say": "Un **árbol de decisión** es una serie de preguntas de sí o no. La primera mira el ingreso del cliente: 1200 es más que 800."
+              },
+              {
+                "on": [
+                  "s1",
+                  "q2"
+                ],
+                "send": [
+                  {
+                    "from": "q1",
+                    "to": "q2",
+                    "label": "sí"
+                  }
+                ],
+                "say": "Sigue por el «sí». La pregunta siguiente mira las deudas: tiene 2, no más de 3."
+              },
+              {
+                "good": [
+                  "n2",
+                  "apr"
+                ],
+                "send": [
+                  {
+                    "from": "q2",
+                    "to": "apr",
+                    "label": "no"
+                  }
+                ],
+                "say": "Por el «no» llega a una hoja: **aprobar**. El camino se lee como una regla: ingreso mayor que 800 y no más de 3 deudas."
+              },
+              {
+                "set": {
+                  "cli": "Cliente: ingreso 600, 1 deuda"
+                },
+                "on": [
+                  "q1"
+                ],
+                "send": [
+                  {
+                    "from": "cli",
+                    "to": "q1",
+                    "label": "600"
+                  }
+                ],
+                "say": "Otro cliente gana 600. La primera pregunta ya responde que no."
+              },
+              {
+                "on": [
+                  "n1",
+                  "rech"
+                ],
+                "send": [
+                  {
+                    "from": "q1",
+                    "to": "rech",
+                    "label": "no"
+                  }
+                ],
+                "say": "Llega a **rechazar** sin que nadie mire sus deudas: cada pregunta parte a los clientes en dos grupos."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1014,6 +2419,104 @@
           "id": "metricas",
           "title": "Métricas que no engañan",
           "lesson": "Un detector de fraude revisa 1000 transacciones. La **matriz de confusión** cuenta sus aciertos y errores (positivo = fraude):\n\n```text\n               predice fraude   predice normal\nreal fraude       VP = 40          FN = 10\nreal normal       FP = 20          VN = 930\n```\n\n**VP**: fraudes detectados. **FN**: fraudes que se escaparon. **FP**: alarmas falsas. **VN**: transacciones normales que dejó pasar, como corresponde.\n\n### Las métricas\n\n- **Exactitud** = (VP + VN) / total = 970 / 1000 = 0,97.\n- **Precisión** = VP / (VP + FP): de lo que marcó como fraude, cuánto lo era. Aquí, 40 / 60 ≈ 0,67.\n- **Exhaustividad** (*recall*) = VP / (VP + FN): de los fraudes reales, cuántos encontró. Aquí, 40 / 50 = 0,8.\n- **F1** = 2 · P · E / (P + E): la media armónica de precisión y exhaustividad, que cae si cualquiera de las dos es baja.\n\n### Por qué la exactitud engaña\n\nCon clases **desbalanceadas**, la exactitud premia a la clase grande. Si el 1 % de las transacciones es fraude, un modelo que dice siempre «normal» acierta el 99 %… y no detecta ni un fraude: su exhaustividad es 0.\n\n> Antes de mirar un número, pregúntate qué error cuesta más: una alarma falsa (cuida la precisión) o un caso que se escapa (cuida la exhaustividad).",
+          "demo": {
+            "kind": "table",
+            "code": "p = vp / (vp + fp)\nr = vp / (vp + fn)\nf1 = 2 * p * r / (p + r)\nacc = (vp + vn) / total",
+            "table": {
+              "name": "matriz de confusión",
+              "columns": [
+                "",
+                "predice fraude",
+                "predice normal"
+              ],
+              "rows": [
+                [
+                  "real fraude",
+                  "VP = 40",
+                  "FN = 10"
+                ],
+                [
+                  "real normal",
+                  "FP = 20",
+                  "VN = 930"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "say": "Un detector de fraude revisa 1000 transacciones. La matriz de confusión cuenta sus aciertos y sus errores: positivo es fraude."
+              },
+              {
+                "line": 1,
+                "cols": [
+                  1
+                ],
+                "say": "**Precisión** (`p`): de lo que marcó como fraude, cuánto lo era. Es la columna «predice fraude»: 40 / (40 + 20) ≈ 0,67."
+              },
+              {
+                "line": 2,
+                "rows": [
+                  0
+                ],
+                "say": "**Exhaustividad** (`r`, de recall): de los fraudes reales, cuántos encontró. Es la fila «real fraude»: 40 / (40 + 10) = 0,8."
+              },
+              {
+                "line": 3,
+                "say": "**F1**, la media armónica de las dos: 2 · 0,67 · 0,8 / (0,67 + 0,8) ≈ 0,73. Cae si cualquiera de las dos es baja."
+              },
+              {
+                "line": 4,
+                "table": {
+                  "name": "matriz de confusión",
+                  "columns": [
+                    "",
+                    "predice fraude",
+                    "predice normal"
+                  ],
+                  "rows": [
+                    [
+                      "real fraude",
+                      "VP = 40 ✓",
+                      "FN = 10 ✗"
+                    ],
+                    [
+                      "real normal",
+                      "FP = 20 ✗",
+                      "VN = 930 ✓"
+                    ]
+                  ]
+                },
+                "say": "**Exactitud** (`acc`): todos los aciertos sobre el total, (40 + 930) / 1000 = 0,97. Suena excelente…"
+              },
+              {
+                "line": 4,
+                "table": {
+                  "name": "siempre «normal»",
+                  "columns": [
+                    "",
+                    "predice fraude",
+                    "predice normal"
+                  ],
+                  "rows": [
+                    [
+                      "real fraude",
+                      "VP = 0 ✓",
+                      "FN = 50 ✗"
+                    ],
+                    [
+                      "real normal",
+                      "FP = 0 ✗",
+                      "VN = 950 ✓"
+                    ]
+                  ]
+                },
+                "rows": [
+                  0
+                ],
+                "say": "…pero un modelo que dice siempre «normal» saca 0,95 sin detectar ni un fraude: exhaustividad 0. Con clases desbalanceadas, la exactitud engaña."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1118,6 +2621,161 @@
           "id": "sobreajuste",
           "title": "Sobreajuste y validación cruzada",
           "lesson": "Un modelo puede fallar de dos maneras:\n\n- **Subajuste**: es demasiado simple para el patrón, como una recta para datos que forman una curva. Le va mal en el entrenamiento *y* en la validación.\n- **Sobreajuste**: memoriza el entrenamiento, ruido incluido, como un árbol sin límite de profundidad. Acierta casi todo lo que vio y mucho menos de lo nuevo.\n\nEl diagnóstico sale de comparar los dos resultados:\n\n```text\n              entrenamiento   validación\nsubajuste     malo            malo\nsobreajuste   muy bueno       malo\na punto       bueno           bueno, algo peor\n```\n\nContra el sobreajuste: más datos, un modelo más simple (menos profundidad, menos características) o **regularización**, que suma a la pérdida un castigo por los pesos grandes. En `Ridge` ese castigo es la suma de los pesos al cuadrado multiplicada por `alpha`: con más `alpha` los pesos se achican y el modelo se simplifica; con demasiado, cae en subajuste.\n\n### Validación cruzada\n\nUna sola validación puede tener suerte. La **validación cruzada** con k partes divide los datos en k bloques, entrena k veces dejando cada vez un bloque distinto para validar y promedia los k resultados.\n\n```python\nfrom sklearn.model_selection import cross_val_score\nfrom sklearn.tree import DecisionTreeClassifier\n\nfor depth in [2, 5, None]:                  # None: sin límite\n    model = DecisionTreeClassifier(max_depth=depth)\n    scores = cross_val_score(model, X, y, cv=5)\n    print(depth, scores.mean(), scores.std())\n```",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "ent",
+                "label": "Entrenamiento",
+                "x": 0,
+                "y": 0,
+                "w": 2
+              },
+              {
+                "id": "val",
+                "label": "Validación",
+                "x": 2,
+                "y": 0,
+                "w": 2
+              },
+              {
+                "id": "diag",
+                "label": "¿Aprendió o memorizó?",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "b1",
+                "label": "valida",
+                "x": 0.0,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "b2",
+                "label": "entrena",
+                "x": 0.8,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "b3",
+                "label": "entrena",
+                "x": 1.6,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "b4",
+                "label": "entrena",
+                "x": 2.4000000000000004,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "b5",
+                "label": "entrena",
+                "x": 3.2,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "cv",
+                "label": "Resultado: el promedio de las 5 vueltas",
+                "x": 0,
+                "y": 3.6,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "ent": "Entrenamiento: malo",
+                  "val": "Validación: malo",
+                  "diag": "Subajuste: demasiado simple para el patrón"
+                },
+                "bad": [
+                  "ent",
+                  "val",
+                  "diag"
+                ],
+                "say": "Mal en el entrenamiento **y** en la validación: el modelo es demasiado simple, como una recta para datos que forman una curva. Es **subajuste**."
+              },
+              {
+                "set": {
+                  "ent": "Entrenamiento: muy bueno",
+                  "diag": "Sobreajuste: memorizó, ruido incluido"
+                },
+                "good": [
+                  "ent"
+                ],
+                "bad": [
+                  "val",
+                  "diag"
+                ],
+                "say": "Casi perfecto en lo que vio y mucho peor en lo nuevo: memorizó el entrenamiento. Es **sobreajuste**, como un árbol sin límite de profundidad."
+              },
+              {
+                "set": {
+                  "ent": "Entrenamiento: bueno",
+                  "val": "Validación: bueno, algo peor",
+                  "diag": "A punto: aprendió el patrón"
+                },
+                "good": [
+                  "ent",
+                  "val",
+                  "diag"
+                ],
+                "say": "Con un modelo más simple o con **regularización**, que castiga los pesos grandes, los dos resultados quedan buenos y cerca."
+              },
+              {
+                "show": [
+                  "b1",
+                  "b2",
+                  "b3",
+                  "b4",
+                  "b5"
+                ],
+                "on": [
+                  "b1"
+                ],
+                "say": "Una sola validación puede tener suerte. La **validación cruzada** con 5 partes entrena con 4 bloques y valida con el que queda."
+              },
+              {
+                "set": {
+                  "b1": "entrena",
+                  "b2": "valida"
+                },
+                "on": [
+                  "b2"
+                ],
+                "say": "En la vuelta siguiente valida otro bloque, y así hasta 5 vueltas: cada bloque se usa una vez para validar."
+              },
+              {
+                "show": [
+                  "cv"
+                ],
+                "good": [
+                  "cv"
+                ],
+                "say": "Al final se promedian los 5 resultados (`scores.mean()`): una estimación más estable que la de una sola división."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1213,6 +2871,160 @@
           "id": "jefe-clasificar-y-evaluar",
           "title": "Jefe: clasificar y evaluar",
           "lesson": "### Repaso\n\n- **Regresión logística** (sigmoide y umbral), **k-NN** (votan los k más cercanos), **árboles** (preguntas de sí o no) y **k-means** (asignar cada punto al centroide más cercano y mover cada centroide al promedio).\n- **Precisión** = VP / (VP + FP), **exhaustividad** = VP / (VP + FN) y **F1**, su media armónica. Con clases desbalanceadas, la exactitud engaña.\n- **Sobreajuste**: bien en entrenamiento y mal en validación. **Subajuste**: mal en los dos. La **regularización** simplifica; la **validación cruzada** promedia k vueltas.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "m1",
+                "label": "Logística",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "id": "m2",
+                "label": "k-NN",
+                "x": 1,
+                "y": 0
+              },
+              {
+                "id": "m3",
+                "label": "Árbol",
+                "x": 2,
+                "y": 0
+              },
+              {
+                "id": "m4",
+                "label": "k-means",
+                "x": 3,
+                "y": 0
+              },
+              {
+                "id": "vp",
+                "label": "VP 40",
+                "x": 1,
+                "y": 1.3,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "fn",
+                "label": "FN 10",
+                "x": 2,
+                "y": 1.3,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "fp",
+                "label": "FP 20",
+                "x": 1,
+                "y": 2.1,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "vn",
+                "label": "VN 930",
+                "x": 2,
+                "y": 2.1,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "ent",
+                "label": "Entrenamiento: muy bien",
+                "x": 0,
+                "y": 3.4,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "val",
+                "label": "Validación: mal",
+                "x": 2,
+                "y": 3.4,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "cv",
+                "label": "Validación cruzada: el promedio de k vueltas",
+                "x": 0,
+                "y": 4.6,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "m1",
+                  "m2",
+                  "m3"
+                ],
+                "say": "Para clasificar: la **logística** pasa `z` por la sigmoide y usa un umbral, **k-NN** hace votar a los vecinos y el **árbol** encadena preguntas."
+              },
+              {
+                "on": [
+                  "m4"
+                ],
+                "say": "**k-means** no tiene etiquetas: asigna cada punto al centroide más cercano y mueve cada centroide al promedio de sus puntos."
+              },
+              {
+                "show": [
+                  "vp",
+                  "fn",
+                  "fp",
+                  "vn"
+                ],
+                "on": [
+                  "vp",
+                  "fp",
+                  "fn"
+                ],
+                "say": "Para evaluar, la matriz de confusión del detector de fraude: precisión 40 / 60 ≈ 0,67, exhaustividad 40 / 50 = 0,8 y F1 ≈ 0,73."
+              },
+              {
+                "set": {
+                  "fn": "FN 50",
+                  "fp": "FP 0",
+                  "vn": "VN 950",
+                  "vp": "VP 0"
+                },
+                "bad": [
+                  "vp",
+                  "fn"
+                ],
+                "say": "Si dijera siempre «normal», la exactitud sería 0,95 y la exhaustividad, 0. Con clases desbalanceadas, la exactitud engaña."
+              },
+              {
+                "show": [
+                  "ent",
+                  "val"
+                ],
+                "bad": [
+                  "val"
+                ],
+                "say": "Muy bien en el entrenamiento y mal en la validación: **sobreajuste**. Mal en los dos sería **subajuste**."
+              },
+              {
+                "set": {
+                  "ent": "Entrenamiento: bien",
+                  "val": "Validación: bien"
+                },
+                "show": [
+                  "cv"
+                ],
+                "good": [
+                  "ent",
+                  "val",
+                  "cv"
+                ],
+                "say": "Un modelo más simple o la **regularización** ayudan, y la **validación cruzada** promedia k vueltas para no depender de la suerte."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1371,6 +3183,140 @@
           "id": "perceptron",
           "title": "La neurona y el perceptrón",
           "lesson": "Una **neurona artificial** hace dos cosas: una suma ponderada y una activación.\n\n```text\nz = w1·x1 + w2·x2 + … + b      (pesos w, sesgo b)\nsalida = activación(z)\n```\n\nLos **pesos** dicen cuánto importa cada entrada, y el **sesgo** corre el punto en que la neurona «se enciende». El **perceptrón**, uno de los primeros modelos de neurona capaces de aprender, usa un escalón: 1 si `z > 0`, 0 si no.\n\n```python\ndef perceptron(x, w, b):\n    z = sum(wi * xi for wi, xi in zip(w, x)) + b\n    return 1 if z > 0 else 0\n\nw, b = [1, 1], -1.5\nprint([perceptron(x, w, b) for x in [(0, 0), (0, 1), (1, 0), (1, 1)]])\n# [0, 0, 0, 1]: es una compuerta AND\n```\n\nAprende corrigiéndose: cuando se equivoca, mueve cada peso según el error, `w = w + lr · (y − ŷ) · x`, y el sesgo, `b = b + lr · (y − ŷ)`. Si acierta, `y − ŷ = 0` y nada cambia. Como separa las clases con una sola recta, un perceptrón aislado no puede aprender XOR.\n\n### Activaciones\n\nLas redes modernas usan activaciones más útiles que el escalón:\n\n- **ReLU**: `max(0, z)`. Deja pasar lo positivo y apaga lo negativo. Es la opción habitual en las capas ocultas.\n- **Sigmoide**: `1 / (1 + e^(−z))`, siempre entre 0 y 1. Sirve para dar una probabilidad en la salida.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "x1",
+                "label": "x1",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "id": "x2",
+                "label": "x2",
+                "x": 0,
+                "y": 2
+              },
+              {
+                "id": "z",
+                "label": "z",
+                "x": 1.5,
+                "y": 1,
+                "shape": "round"
+              },
+              {
+                "id": "b",
+                "label": "b = −1,5",
+                "x": 1.5,
+                "y": 2.3,
+                "shape": "tag"
+              },
+              {
+                "id": "out",
+                "label": "escalón",
+                "x": 3,
+                "y": 1
+              }
+            ],
+            "edges": [
+              {
+                "from": "x1",
+                "to": "z",
+                "id": "e1",
+                "label": "w1 = 1"
+              },
+              {
+                "from": "x2",
+                "to": "z",
+                "id": "e2",
+                "label": "w2 = 1"
+              },
+              {
+                "from": "b",
+                "to": "z",
+                "id": "eb"
+              },
+              {
+                "from": "z",
+                "to": "out",
+                "id": "eo"
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "z": "−1,5",
+                  "x1": "x1 = 0",
+                  "x2": "x2 = 0",
+                  "out": "escalón: 0"
+                },
+                "on": [
+                  "z"
+                ],
+                "send": [
+                  {
+                    "from": "x1",
+                    "to": "z",
+                    "label": "0"
+                  },
+                  {
+                    "from": "x2",
+                    "to": "z",
+                    "label": "0"
+                  }
+                ],
+                "say": "Entra `(0, 0)`. La neurona suma con pesos y sesgo: `z = 1·0 + 1·0 − 1,5 = −1,5`. No es mayor que 0, y el escalón da 0."
+              },
+              {
+                "set": {
+                  "z": "−0,5",
+                  "x2": "x2 = 1"
+                },
+                "on": [
+                  "e2",
+                  "z"
+                ],
+                "send": [
+                  {
+                    "from": "x2",
+                    "to": "z",
+                    "label": "1"
+                  }
+                ],
+                "say": "Con `(0, 1)`, `z = −0,5`: sigue en 0. Con `(1, 0)` pasa lo mismo: una sola entrada no alcanza a vencer al sesgo."
+              },
+              {
+                "set": {
+                  "z": "0,5",
+                  "x1": "x1 = 1",
+                  "out": "escalón: 1"
+                },
+                "good": [
+                  "z",
+                  "eo",
+                  "out"
+                ],
+                "send": [
+                  {
+                    "from": "x1",
+                    "to": "z",
+                    "label": "1"
+                  }
+                ],
+                "say": "Con `(1, 1)`, `z = 0,5`, mayor que 0: se enciende y da 1. Solo con las dos entradas en 1: es una compuerta **AND**."
+              },
+              {
+                "set": {
+                  "out": "ReLU: 0,5"
+                },
+                "on": [
+                  "out"
+                ],
+                "say": "Con **ReLU**, `max(0, z)`, la misma suma daría 0,5: deja pasar lo positivo y apaga lo negativo. Es la activación habitual en las capas ocultas."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1471,6 +3417,322 @@
           "id": "retropropagacion",
           "title": "Redes profundas y retropropagación",
           "lesson": "Una **red neuronal** apila capas de neuronas: la de entrada, una o más **ocultas** y la de salida. Cada capa calcula `activación(W · x + b)` y le pasa el resultado a la siguiente. Es **profunda** cuando tiene varias capas ocultas.\n\n```text\nentrada (3)  ->  oculta (4, ReLU)  ->  salida (1, sigmoide)\nparámetros:      3·4 + 4 = 16          4·1 + 1 = 5\n```\n\nLas activaciones no lineales le dan el poder: sin ellas, varias capas seguidas equivalen a una sola.\n\n### Entrenar\n\nCada paso tiene cuatro partes: la red predice (**hacia adelante**), se calcula la **pérdida**, la **retropropagación** obtiene el gradiente de la pérdida respecto de cada peso con la regla de la cadena, desde la salida hacia la entrada, y cada peso da un paso de descenso de gradiente.\n\n- Un **lote** (*batch*) es el grupo de ejemplos que se usa en cada paso.\n- Una **época** es una pasada completa por los datos. Con 1000 ejemplos y lotes de 100, una época son 10 pasos.\n\nEn PyTorch, el ciclo se ve así:\n\n```python\nfor epoch in range(10):\n    for X_batch, y_batch in loader:      # un lote por paso\n        pred = model(X_batch)            # hacia adelante\n        loss = loss_fn(pred, y_batch)\n        optimizer.zero_grad()            # borra los gradientes del paso anterior\n        loss.backward()                  # retropropagación\n        optimizer.step()                 # actualiza los pesos\n```\n\n> Más épocas no siempre es mejor: si la pérdida de validación empieza a subir mientras la de entrenamiento baja, la red está sobreajustando.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "i1",
+                "label": "x1",
+                "x": 0,
+                "y": 0.5,
+                "shape": "round"
+              },
+              {
+                "id": "i2",
+                "label": "x2",
+                "x": 0,
+                "y": 1.5,
+                "shape": "round"
+              },
+              {
+                "id": "i3",
+                "label": "x3",
+                "x": 0,
+                "y": 2.5,
+                "shape": "round"
+              },
+              {
+                "id": "h1",
+                "label": "ReLU",
+                "x": 1.2,
+                "y": 0,
+                "shape": "round"
+              },
+              {
+                "id": "h2",
+                "label": "ReLU",
+                "x": 1.2,
+                "y": 1,
+                "shape": "round"
+              },
+              {
+                "id": "h3",
+                "label": "ReLU",
+                "x": 1.2,
+                "y": 2,
+                "shape": "round"
+              },
+              {
+                "id": "h4",
+                "label": "ReLU",
+                "x": 1.2,
+                "y": 3,
+                "shape": "round"
+              },
+              {
+                "id": "o",
+                "label": "ŷ",
+                "x": 2.3,
+                "y": 1.5,
+                "shape": "round"
+              },
+              {
+                "id": "loss",
+                "label": "pérdida",
+                "x": 2.3,
+                "y": 3,
+                "w": 1.4
+              }
+            ],
+            "edges": [
+              {
+                "from": "i1",
+                "to": "h1",
+                "id": "ih11",
+                "dir": "none"
+              },
+              {
+                "from": "i1",
+                "to": "h2",
+                "id": "ih12",
+                "dir": "none"
+              },
+              {
+                "from": "i1",
+                "to": "h3",
+                "id": "ih13",
+                "dir": "none"
+              },
+              {
+                "from": "i1",
+                "to": "h4",
+                "id": "ih14",
+                "dir": "none"
+              },
+              {
+                "from": "i2",
+                "to": "h1",
+                "id": "ih21",
+                "dir": "none"
+              },
+              {
+                "from": "i2",
+                "to": "h2",
+                "id": "ih22",
+                "dir": "none"
+              },
+              {
+                "from": "i2",
+                "to": "h3",
+                "id": "ih23",
+                "dir": "none"
+              },
+              {
+                "from": "i2",
+                "to": "h4",
+                "id": "ih24",
+                "dir": "none"
+              },
+              {
+                "from": "i3",
+                "to": "h1",
+                "id": "ih31",
+                "dir": "none"
+              },
+              {
+                "from": "i3",
+                "to": "h2",
+                "id": "ih32",
+                "dir": "none"
+              },
+              {
+                "from": "i3",
+                "to": "h3",
+                "id": "ih33",
+                "dir": "none"
+              },
+              {
+                "from": "i3",
+                "to": "h4",
+                "id": "ih34",
+                "dir": "none"
+              },
+              {
+                "from": "h1",
+                "to": "o",
+                "id": "ho1",
+                "dir": "none"
+              },
+              {
+                "from": "h2",
+                "to": "o",
+                "id": "ho2",
+                "dir": "none"
+              },
+              {
+                "from": "h3",
+                "to": "o",
+                "id": "ho3",
+                "dir": "none"
+              },
+              {
+                "from": "h4",
+                "to": "o",
+                "id": "ho4",
+                "dir": "none"
+              },
+              {
+                "from": "o",
+                "to": "loss",
+                "id": "ol"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "i1",
+                  "i2",
+                  "i3",
+                  "h1",
+                  "h2",
+                  "h3",
+                  "h4",
+                  "o"
+                ],
+                "say": "Una red con 3 entradas, una capa oculta de 4 neuronas con ReLU y una salida con sigmoide. Con varias capas ocultas, sería profunda."
+              },
+              {
+                "on": [
+                  "ih11",
+                  "ih12",
+                  "ih13",
+                  "ih14",
+                  "ih21",
+                  "ih22",
+                  "ih23",
+                  "ih24",
+                  "ih31",
+                  "ih32",
+                  "ih33",
+                  "ih34",
+                  "h1",
+                  "h2",
+                  "h3",
+                  "h4"
+                ],
+                "say": "Cada línea es un peso. De la entrada a la oculta hay 3 · 4 = 12, más un sesgo por neurona: 16 parámetros. A la salida, 4 + 1 = 5."
+              },
+              {
+                "on": [
+                  "ho1",
+                  "ho2",
+                  "ho3",
+                  "ho4",
+                  "o"
+                ],
+                "send": [
+                  {
+                    "from": "h1",
+                    "to": "o"
+                  },
+                  {
+                    "from": "h2",
+                    "to": "o"
+                  },
+                  {
+                    "from": "h3",
+                    "to": "o"
+                  },
+                  {
+                    "from": "h4",
+                    "to": "o"
+                  }
+                ],
+                "say": "**Hacia adelante**: cada capa calcula `activación(W · x + b)` y le pasa el resultado a la siguiente, hasta la predicción `ŷ`."
+              },
+              {
+                "on": [
+                  "ol"
+                ],
+                "bad": [
+                  "loss"
+                ],
+                "send": [
+                  {
+                    "from": "o",
+                    "to": "loss",
+                    "label": "ŷ"
+                  }
+                ],
+                "say": "Se compara la predicción con la respuesta correcta: la **pérdida** dice cuánto se equivocó."
+              },
+              {
+                "on": [
+                  "ho1",
+                  "ho2",
+                  "ho3",
+                  "ho4",
+                  "ih11",
+                  "ih12",
+                  "ih13",
+                  "ih14",
+                  "ih21",
+                  "ih22",
+                  "ih23",
+                  "ih24",
+                  "ih31",
+                  "ih32",
+                  "ih33",
+                  "ih34",
+                  "ol"
+                ],
+                "send": [
+                  {
+                    "from": "loss",
+                    "to": "o"
+                  },
+                  {
+                    "from": "o",
+                    "to": "h1"
+                  },
+                  {
+                    "from": "o",
+                    "to": "h2"
+                  },
+                  {
+                    "from": "o",
+                    "to": "h3"
+                  },
+                  {
+                    "from": "o",
+                    "to": "h4"
+                  }
+                ],
+                "say": "**Retropropagación**: con la regla de la cadena, el gradiente de la pérdida viaja de la salida hacia la entrada, peso por peso."
+              },
+              {
+                "good": [
+                  "ih11",
+                  "ih12",
+                  "ih13",
+                  "ih14",
+                  "ih21",
+                  "ih22",
+                  "ih23",
+                  "ih24",
+                  "ih31",
+                  "ih32",
+                  "ih33",
+                  "ih34",
+                  "ho1",
+                  "ho2",
+                  "ho3",
+                  "ho4"
+                ],
+                "say": "Cada peso da un paso de descenso de gradiente, y sigue el lote siguiente. Con 1000 ejemplos y lotes de 100, 10 pasos así son una época."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1566,6 +3828,300 @@
           "id": "arquitecturas-y-buen-uso",
           "title": "Arquitecturas y buen uso",
           "lesson": "Cada tipo de dato tiene su forma de red:\n\n- **Convolucionales (CNN)**, para imágenes. Un **filtro** chico (por ejemplo, de 3 × 3) recorre la imagen buscando un patrón con los mismos pesos en todas las posiciones: sobre una imagen en escala de grises tiene 9 pesos y un sesgo, mida lo que mida la foto. Las primeras capas detectan bordes; las siguientes los combinan en formas y partes de objetos.\n- **Recurrentes (RNN, LSTM)**, para secuencias. Leen un elemento por vez y llevan un **estado** al siguiente. Les cuesta recordar lo lejano y no se paralelizan bien.\n- **Transformers**, para secuencias largas, sobre todo texto. Con la **atención**, cada elemento mira a todos los demás y pondera cuáles importan para entenderlo. Procesan la secuencia entera en paralelo y son la base de los modelos de lenguaje.\n\n### Buen uso\n\nUn modelo aprende lo que hay en los datos, **sesgos** incluidos. Entrenado con decisiones de contratación pasadas que favorecían a un grupo, repetirá ese favoritismo. Quitar la columna «género» no basta: otras, como el barrio o los pasatiempos, pueden servirle de **sustituto** (*proxy*).\n\n- Mide las métricas **por grupo**, no solo el total.\n- **Explica** el modelo. La **importancia por permutación** desordena una característica y mide cuánto empeora el modelo: si pesa mucho una columna que no debería importar, algo anda mal.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "p00",
+                "label": "",
+                "x": 0.0,
+                "y": 0.0,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "p10",
+                "label": "",
+                "x": 0.5,
+                "y": 0.0,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "p20",
+                "label": "",
+                "x": 1.0,
+                "y": 0.0,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "p30",
+                "label": "",
+                "x": 1.5,
+                "y": 0.0,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "p01",
+                "label": "",
+                "x": 0.0,
+                "y": 0.7,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "p11",
+                "label": "",
+                "x": 0.5,
+                "y": 0.7,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "p21",
+                "label": "",
+                "x": 1.0,
+                "y": 0.7,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "p31",
+                "label": "",
+                "x": 1.5,
+                "y": 0.7,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "p02",
+                "label": "",
+                "x": 0.0,
+                "y": 1.4,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "p12",
+                "label": "",
+                "x": 0.5,
+                "y": 1.4,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "p22",
+                "label": "",
+                "x": 1.0,
+                "y": 1.4,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "p32",
+                "label": "",
+                "x": 1.5,
+                "y": 1.4,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "filtro",
+                "label": "Filtro 3 × 3: 9 pesos y 1 sesgo",
+                "x": 2,
+                "y": 0,
+                "shape": "note",
+                "w": 2
+              },
+              {
+                "id": "o1",
+                "label": "",
+                "x": 2.6,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "o2",
+                "label": "",
+                "x": 3.1,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "hist",
+                "label": "Contrataciones pasadas que favorecían a hombres",
+                "x": 0,
+                "y": 2.6,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "gen",
+                "label": "Género",
+                "x": 0,
+                "y": 3.7,
+                "w": 1.33
+              },
+              {
+                "id": "bar",
+                "label": "Barrio",
+                "x": 1.33,
+                "y": 3.7,
+                "w": 1.34
+              },
+              {
+                "id": "pas",
+                "label": "Pasatiempos",
+                "x": 2.67,
+                "y": 3.7,
+                "w": 1.33
+              },
+              {
+                "id": "res",
+                "label": "Métricas por grupo: ¿qué columnas pesan?",
+                "x": 0,
+                "y": 4.8,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "o1": "●"
+                },
+                "on": [
+                  "p00",
+                  "p10",
+                  "p20",
+                  "p01",
+                  "p11",
+                  "p21",
+                  "p02",
+                  "p12",
+                  "p22",
+                  "filtro",
+                  "o1"
+                ],
+                "send": [
+                  {
+                    "from": "filtro",
+                    "to": "o1"
+                  }
+                ],
+                "say": "Una **CNN** pasa un filtro de 3 × 3 por la imagen: con sus 9 pesos y su sesgo mira un trozo, y el resultado va al mapa de la capa siguiente."
+              },
+              {
+                "set": {
+                  "o2": "●"
+                },
+                "on": [
+                  "p10",
+                  "p20",
+                  "p30",
+                  "p11",
+                  "p21",
+                  "p31",
+                  "p12",
+                  "p22",
+                  "p32",
+                  "filtro",
+                  "o2"
+                ],
+                "send": [
+                  {
+                    "from": "filtro",
+                    "to": "o2"
+                  }
+                ],
+                "say": "El filtro se corre con los **mismos** pesos: encuentra su patrón en cualquier lugar de la foto, mida lo que mida."
+              },
+              {
+                "on": [
+                  "hist"
+                ],
+                "dim": [
+                  "p00",
+                  "p10",
+                  "p20",
+                  "p30",
+                  "p01",
+                  "p11",
+                  "p21",
+                  "p31",
+                  "p02",
+                  "p12",
+                  "p22",
+                  "p32",
+                  "filtro",
+                  "o1",
+                  "o2"
+                ],
+                "say": "Un modelo aprende lo que hay en los datos, sesgos incluidos. Entrenado con estas contrataciones, repetirá el favoritismo."
+              },
+              {
+                "hide": [
+                  "gen"
+                ],
+                "bad": [
+                  "bar",
+                  "pas"
+                ],
+                "dim": [
+                  "p00",
+                  "p10",
+                  "p20",
+                  "p30",
+                  "p01",
+                  "p11",
+                  "p21",
+                  "p31",
+                  "p02",
+                  "p12",
+                  "p22",
+                  "p32",
+                  "filtro",
+                  "o1",
+                  "o2"
+                ],
+                "say": "Quitar la columna «género» no basta: el barrio o los pasatiempos pueden servirle de **sustituto**, un proxy."
+              },
+              {
+                "show": [
+                  "res"
+                ],
+                "good": [
+                  "res"
+                ],
+                "bad": [
+                  "bar"
+                ],
+                "dim": [
+                  "p00",
+                  "p10",
+                  "p20",
+                  "p30",
+                  "p01",
+                  "p11",
+                  "p21",
+                  "p31",
+                  "p02",
+                  "p12",
+                  "p22",
+                  "p32",
+                  "filtro",
+                  "o1",
+                  "o2"
+                ],
+                "say": "Por eso se mide **por grupo** y se explica el modelo: si desordenar el barrio lo empeora mucho, pesa una columna que no debería."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1661,6 +4217,210 @@
           "id": "jefe-redes-neuronales",
           "title": "Jefe: redes neuronales",
           "lesson": "### Repaso\n\n- Una neurona calcula `z = w · x + b` y le aplica una activación: **ReLU** en las capas ocultas, **sigmoide** para una probabilidad.\n- Una capa densa con `n` entradas y `m` neuronas tiene `n · m + m` parámetros.\n- Entrenar: hacia adelante, pérdida, **retropropagación** y actualización, lote por lote. Una **época** es una pasada por todos los datos.\n- **CNN** para imágenes; **RNN** y **transformers** (atención) para secuencias.\n- Los modelos heredan los **sesgos** de sus datos: mide por grupo y explica qué columnas pesan.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "i1",
+                "label": "x1",
+                "x": 0,
+                "y": 0,
+                "shape": "round"
+              },
+              {
+                "id": "i2",
+                "label": "x2",
+                "x": 0,
+                "y": 1.2,
+                "shape": "round"
+              },
+              {
+                "id": "h1",
+                "label": "ReLU",
+                "x": 1.3,
+                "y": 0,
+                "shape": "round"
+              },
+              {
+                "id": "h2",
+                "label": "ReLU",
+                "x": 1.3,
+                "y": 1.2,
+                "shape": "round"
+              },
+              {
+                "id": "o",
+                "label": "σ",
+                "x": 2.6,
+                "y": 0.6,
+                "shape": "round"
+              },
+              {
+                "id": "foto",
+                "label": "Fotos",
+                "x": 0,
+                "y": 2.6,
+                "w": 1.3,
+                "hidden": true
+              },
+              {
+                "id": "cnn",
+                "label": "CNN",
+                "x": 2.5,
+                "y": 2.6,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "texto",
+                "label": "Texto",
+                "x": 0,
+                "y": 3.6,
+                "w": 1.3,
+                "hidden": true
+              },
+              {
+                "id": "tr",
+                "label": "Transformer",
+                "x": 2.5,
+                "y": 3.6,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "sesgo",
+                "label": "Sesgos de los datos: mide por grupo",
+                "x": 0,
+                "y": 4.8,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "i1",
+                "to": "h1",
+                "id": "a11",
+                "dir": "none"
+              },
+              {
+                "from": "i1",
+                "to": "h2",
+                "id": "a12",
+                "dir": "none"
+              },
+              {
+                "from": "i2",
+                "to": "h1",
+                "id": "a21",
+                "dir": "none"
+              },
+              {
+                "from": "i2",
+                "to": "h2",
+                "id": "a22",
+                "dir": "none"
+              },
+              {
+                "from": "h1",
+                "to": "o",
+                "id": "b1",
+                "dir": "none"
+              },
+              {
+                "from": "h2",
+                "to": "o",
+                "id": "b2",
+                "dir": "none"
+              },
+              {
+                "from": "foto",
+                "to": "cnn",
+                "id": "fc",
+                "hidden": true
+              },
+              {
+                "from": "texto",
+                "to": "tr",
+                "id": "tt",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "h1",
+                  "a11",
+                  "a21"
+                ],
+                "say": "Una neurona calcula `z = w · x + b` y le aplica una activación: **ReLU** en las capas ocultas, **sigmoide** si la salida es una probabilidad."
+              },
+              {
+                "on": [
+                  "a11",
+                  "a12",
+                  "a21",
+                  "a22",
+                  "h1",
+                  "h2"
+                ],
+                "say": "Una capa densa con `n` entradas y `m` neuronas tiene `n · m + m` parámetros: aquí, 2 · 2 + 2 = 6."
+              },
+              {
+                "on": [
+                  "b1",
+                  "b2",
+                  "o"
+                ],
+                "send": [
+                  {
+                    "from": "h1",
+                    "to": "o"
+                  },
+                  {
+                    "from": "h2",
+                    "to": "o"
+                  }
+                ],
+                "say": "Entrenar: hacia adelante, pérdida, **retropropagación** y actualización, lote por lote. Una **época** es una pasada por todos los datos."
+              },
+              {
+                "show": [
+                  "foto",
+                  "cnn",
+                  "texto",
+                  "tr",
+                  "fc",
+                  "tt"
+                ],
+                "on": [
+                  "cnn",
+                  "tr"
+                ],
+                "send": [
+                  {
+                    "from": "foto",
+                    "to": "cnn"
+                  },
+                  {
+                    "from": "texto",
+                    "to": "tr"
+                  }
+                ],
+                "say": "Cada dato, su red: **CNN** para imágenes, con filtros que se repiten; **RNN** o **transformers**, con atención, para secuencias como el texto."
+              },
+              {
+                "show": [
+                  "sesgo"
+                ],
+                "on": [
+                  "sesgo"
+                ],
+                "say": "Y todas heredan los **sesgos** de sus datos: mide las métricas por grupo y explica qué columnas pesan."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

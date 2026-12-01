@@ -1,0 +1,289 @@
+/* La sección Talleres (screens/Workshops.tsx): el índice por lenguaje y la pantalla de un taller, con las
+   instrucciones y las pruebas a un lado y el editor y la consola al otro. El editor, la consola y sus botones son los
+   de los juegos de programar (puzzles/codigo/programa.css). Solo usa tokens, que declara cada tema (themes/<id>.css):
+   los dos modos salen solos. Lo que dice si una prueba pasa va con ✓, ✗ o ·, no solo con color. */
+
+/* ── El índice ────────────────────────────────────────────────────────────── */
+
+.ws-lang + .ws-lang {
+  margin-top: 18px;
+}
+
+.ws-list {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ws-row {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition-property: border-color, background-color;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
+}
+
+.ws-row:hover {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+.ws-row.is-done {
+  border-color: var(--good);
+}
+
+.ws-row-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ws-row-top .glyph {
+  color: var(--good-text);
+}
+
+.ws-row-title {
+  font: 600 var(--text-lg) var(--font-display);
+}
+
+.ws-row-tagline {
+  margin: 0;
+}
+
+.ws-row-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  color: var(--muted);
+}
+
+.ws-status {
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.ws-row .progress {
+  height: 6px;
+}
+
+/* El tipo del proyecto: un taller guía; un lab va sin guía y lleva el tono de lo especial. */
+.ws-kind {
+  font-size: var(--text-xs);
+}
+
+.ws-kind.is-lab {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+/* ── Un taller ────────────────────────────────────────────────────────────── */
+
+.ws-head {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.ws-head h1 {
+  margin: 0;
+}
+
+.ws-head .eyebrow {
+  margin: 6px 0 0;
+}
+
+.ws-steps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-step-count {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.ws-steps .progress {
+  height: 8px;
+}
+
+.ws-layout {
+  display: grid;
+  /* minmax(0, 1fr): un bloque de código largo se desplaza dentro de su caja en vez de ensanchar la página. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .ws-layout {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+
+  /* Las instrucciones acompañan al editor mientras se baja por la consola. */
+  .ws-brief {
+    position: sticky;
+    top: calc(var(--topbar-h, 0px) + 12px);
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+  }
+}
+
+.ws-layout > * {
+  min-width: 0;
+}
+
+.ws-brief {
+  display: grid;
+  /* minmax(0, 1fr): un bloque de código largo se desplaza en su caja en vez de ensanchar la columna (y cortar el texto). */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.ws-brief > * {
+  min-width: 0;
+}
+
+.ws-brief .md p {
+  margin: 0 0 8px;
+}
+
+.ws-intro {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+}
+
+.ws-work {
+  display: grid;
+  gap: 14px;
+}
+
+/* ── Las pruebas ──────────────────────────────────────────────────────────── */
+
+.ws-tests-wrap {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+
+.ws-tests {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: ws-test;
+}
+
+.ws-test {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  counter-increment: ws-test;
+}
+
+.ws-test-mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  font: 700 var(--text-sm) var(--mono);
+  color: var(--muted);
+}
+
+/* En bloque, no en grilla: el texto de una prueba mezcla palabras y código, que tienen que seguir en la misma línea. */
+.ws-test-body {
+  display: block;
+  padding-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.ws-test-body::before {
+  content: counter(ws-test) '. ';
+  float: left;
+  margin-right: 4px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-test.is-pass {
+  background: var(--good-soft);
+}
+
+.ws-test.is-pass .ws-test-mark {
+  border-color: var(--good);
+  color: var(--good-text);
+}
+
+.ws-test.is-fail {
+  background: var(--bad-soft);
+}
+
+.ws-test.is-fail .ws-test-mark {
+  border-color: var(--bad);
+  color: var(--bad-text);
+}
+
+.ws-test-hint {
+  display: block;
+  margin-top: 4px;
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+
+/* ── Pasa, confirmar y el cierre ──────────────────────────────────────────── */
+
+.ws-pass {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-left: 3px solid var(--good);
+}
+
+.ws-pass-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--good-text);
+  font: 600 var(--text-base) var(--font-display);
+}
+
+.ws-confirm {
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+}
+
+.ws-confirm p {
+  margin: 0 0 8px;
+}
+
+.ws-finished {
+  margin: 24px auto 0;
+  max-width: 640px;
+}

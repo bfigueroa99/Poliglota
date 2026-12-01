@@ -236,6 +236,8 @@ export const ACHIEVEMENT_ICONS: Record<string, { glyph: GlyphName; kind: MedalKi
   termi: { glyph: 'pipe', kind: 'reto' },
   patito: { glyph: 'loop', kind: 'reto' },
   bichi: { glyph: 'ghost', kind: 'reto' },
+  taller: { glyph: 'braces', kind: 'avance' },
+  certificado: { glyph: 'medal', kind: 'avance' },
 };
 
 /** El ícono de un logro que no está en la tabla: por el comienzo de su id, y si no, una estrella de reto. */

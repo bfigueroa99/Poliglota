@@ -16,6 +16,125 @@
           "id": "requisitos-e-historias",
           "title": "Requisitos e historias de usuario",
           "lesson": "Un **requisito** es algo que el sistema tiene que cumplir. Hay dos clases:\n\n- **Funcionales**: qué hace. «El cliente puede pagar con tarjeta».\n- **No funcionales**: con qué calidad lo hace o bajo qué condiciones: rendimiento, disponibilidad, seguridad, accesibilidad. «El pago responde en menos de 2 segundos en el 95 % de los casos».\n\nUn requisito no funcional sirve si se puede **medir**: «la app debe ser rápida» no lo puede comprobar nadie.\n\n### Historias de usuario\n\nEn los equipos ágiles, los requisitos funcionales suelen escribirse como historias cortas, desde quien usa el sistema:\n\n```text\nComo cliente de la farmacia,\nquiero repetir mi último pedido,\npara no buscar los mismos medicamentos cada mes.\n```\n\nQuién, qué y para qué. El *para qué* importa: si existe una forma mejor de lograrlo, el equipo puede proponerla.\n\n### Criterios de aceptación\n\nUna historia está terminada cuando cumple sus **criterios de aceptación**: ejemplos concretos que se pueden comprobar. Un formato común es *Dado / Cuando / Entonces*:\n\n```text\nDado que tengo un pedido anterior con 3 productos\nCuando toco «Repetir pedido»\nEntonces el carrito queda con esos 3 productos\n```\n\n> Si no se te ocurre cómo probar un criterio, todavía está demasiado vago.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "req",
+                "label": "El pago debe ser rápido",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "s1",
+                "label": "Como cliente de la farmacia,",
+                "x": 0,
+                "y": 1.1,
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "s2",
+                "label": "quiero repetir mi último pedido,",
+                "x": 0,
+                "y": 1.85,
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "s3",
+                "label": "para no buscar los mismos medicamentos.",
+                "x": 0,
+                "y": 2.6,
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "c1",
+                "label": "Dado: un pedido anterior con 3 productos",
+                "x": 0,
+                "y": 3.5,
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "c2",
+                "label": "Cuando: toco «Repetir pedido»",
+                "x": 0,
+                "y": 4.25,
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "c3",
+                "label": "Entonces: el carrito queda con esos 3",
+                "x": 0,
+                "y": 5,
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "bad": [
+                  "req"
+                ],
+                "say": "Un requisito **no funcional** dice con qué calidad trabaja el sistema. Pero «rápido» no lo puede comprobar nadie."
+              },
+              {
+                "set": {
+                  "req": "El pago responde en menos de 2 s en el 95 %"
+                },
+                "good": [
+                  "req"
+                ],
+                "say": "Así sí sirve, porque se puede **medir**: menos de 2 segundos en el 95 % de los casos."
+              },
+              {
+                "show": [
+                  "s1",
+                  "s2",
+                  "s3"
+                ],
+                "on": [
+                  "s1",
+                  "s2",
+                  "s3"
+                ],
+                "dim": [
+                  "req"
+                ],
+                "say": "Lo que el sistema hace, los requisitos **funcionales**, se escribe como historia: quién, qué y para qué."
+              },
+              {
+                "on": [
+                  "s3"
+                ],
+                "dim": [
+                  "req"
+                ],
+                "say": "El *para qué* importa: si existe una forma mejor de lograrlo, el equipo puede proponerla."
+              },
+              {
+                "show": [
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "good": [
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "dim": [
+                  "req"
+                ],
+                "say": "Está terminada cuando cumple sus **criterios de aceptación**: Dado, Cuando, Entonces. Ejemplos concretos, que se pueden comprobar."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -118,6 +237,146 @@
           "id": "cascada-scrum-kanban",
           "title": "Cascada, Scrum y Kanban",
           "lesson": "En **cascada**, el proyecto avanza por fases, una tras otra: requisitos, diseño, construcción, pruebas y entrega. Sirve cuando los requisitos casi no cambian; si cambian, el problema aparece al final, cuando arreglarlo cuesta más.\n\nLos métodos **ágiles** entregan en ciclos cortos: cada pocas semanas hay algo funcionando que la gente puede usar y comentar.\n\n### Scrum\n\nScrum trabaja en **sprints**: ciclos de largo fijo, de un mes o menos (lo común son dos semanas). Reparte tres responsabilidades:\n\n- **Product Owner**: decide qué se construye y ordena el *Product Backlog*, la lista de trabajo pendiente.\n- **Developers**: deciden cómo hacerlo y lo construyen.\n- **Scrum Master**: ayuda al equipo a aplicar Scrum y quita obstáculos. No es un jefe ni reparte tareas.\n\nSus eventos: **Sprint Planning** (qué se hará y cómo), **Daily Scrum** (15 minutos al día para ajustar el plan), **Sprint Review** (se muestra lo construido) y **Sprint Retrospective** (cómo mejorar la forma de trabajar).\n\n### Kanban\n\nKanban no usa sprints: el trabajo fluye por un tablero, y cada columna tiene un **límite de trabajo en curso** (WIP, por *work in progress*).\n\n```text\nPor hacer | En curso (máx. 3) | En revisión (máx. 2) | Hecho\n```\n\nSi una columna está llena, nadie empieza nada nuevo: primero se ayuda a vaciarla. ¿Por qué? En promedio, *semanas que tarda una tarjeta = tarjetas en curso ÷ tarjetas terminadas por semana*. Menos trabajo a medias, entregas más rápidas.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "h1",
+                "label": "Por hacer",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "id": "h2",
+                "label": "En curso máx. 3",
+                "x": 1,
+                "y": 0
+              },
+              {
+                "id": "h3",
+                "label": "Revisión máx. 2",
+                "x": 2,
+                "y": 0
+              },
+              {
+                "id": "h4",
+                "label": "Hecho",
+                "x": 3,
+                "y": 0
+              },
+              {
+                "id": "cupon",
+                "label": "Cupón",
+                "x": 0.05,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.9
+              },
+              {
+                "id": "menu",
+                "label": "Menú",
+                "x": 0.05,
+                "y": 2.2,
+                "shape": "cell",
+                "w": 0.9
+              },
+              {
+                "id": "mapa",
+                "label": "Mapa",
+                "x": 1.05,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.9
+              },
+              {
+                "id": "pago",
+                "label": "Pago",
+                "x": 1.05,
+                "y": 2.2,
+                "shape": "cell",
+                "w": 0.9
+              },
+              {
+                "id": "login",
+                "label": "Login",
+                "x": 2.05,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.9
+              },
+              {
+                "id": "fotos",
+                "label": "Fotos",
+                "x": 2.05,
+                "y": 2.2,
+                "shape": "cell",
+                "w": 0.9
+              },
+              {
+                "id": "perfil",
+                "label": "Perfil",
+                "x": 3.05,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.9
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "pago"
+                ],
+                "bad": [
+                  "h3"
+                ],
+                "say": "Bruno termina de programar «Pago». Tendría que pasar a revisión, pero esa columna ya tiene 2 tarjetas: su límite."
+              },
+              {
+                "on": [
+                  "h3"
+                ],
+                "dim": [
+                  "cupon",
+                  "menu"
+                ],
+                "say": "Tampoco empieza «Cupón»: si una columna está llena, nadie empieza nada nuevo. Primero se ayuda a vaciarla."
+              },
+              {
+                "move": {
+                  "login": [
+                    3.05,
+                    2.2
+                  ]
+                },
+                "good": [
+                  "login"
+                ],
+                "say": "Bruno ayuda a revisar «Login», que pasa a Hecho. Queda un lugar libre."
+              },
+              {
+                "move": {
+                  "pago": [
+                    2.05,
+                    1.2
+                  ]
+                },
+                "on": [
+                  "pago"
+                ],
+                "say": "Ahora «Pago» sí entra a revisión, sin pasar el límite."
+              },
+              {
+                "on": [
+                  "h2",
+                  "h3",
+                  "mapa",
+                  "pago",
+                  "fotos"
+                ],
+                "say": "Menos trabajo a medias, entregas más rápidas: semanas que tarda una tarjeta = tarjetas en curso ÷ terminadas por semana."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -228,6 +487,184 @@
           "id": "estimacion-y-deuda",
           "title": "Estimación y deuda técnica",
           "lesson": "### Por qué se subestima\n\nCasi todos estimamos de menos, incluso con experiencia: imaginamos el camino feliz y olvidamos el resto (pruebas, revisión, despliegue, imprevistos). Se llama **falacia de la planificación**.\n\n### Puntos de historia\n\nPor eso muchos equipos no estiman en horas, sino en **puntos**: un tamaño *relativo* que junta esfuerzo, complejidad e incertidumbre. «Esta historia es como el doble de aquella». La escala tiene huecos, como 1, 2, 3, 5, 8, 13: mientras más grande la tarea, menos precisión tiene sentido.\n\nLa **velocidad** es cuántos puntos termina el equipo por sprint, en promedio. Sirve para proyectar: con 90 puntos pendientes y una velocidad de 30, faltan unos 3 sprints. Los puntos de un equipo no se comparan con los de otro.\n\n### Deuda técnica\n\nTomar un atajo para entregar antes es pedir prestado: el código queda más difícil de cambiar, y cada cambio posterior paga **intereses**, porque tarda más y falla más. La deuda se paga refactorizando.\n\n¿Cuándo pagarla? Donde duelen los intereses: en el código que se cambia seguido o sobre el que vas a construir. Un módulo estable que nadie toca puede esperar.\n\n> Cada vez que pases por un código, déjalo un poco mejor de lo que estaba.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "f1",
+                "label": "1",
+                "x": 0,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.66
+              },
+              {
+                "id": "f2",
+                "label": "2",
+                "x": 0.66,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.66
+              },
+              {
+                "id": "f3",
+                "label": "3",
+                "x": 1.32,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.66
+              },
+              {
+                "id": "f5",
+                "label": "5",
+                "x": 1.98,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.66
+              },
+              {
+                "id": "f8",
+                "label": "8",
+                "x": 2.64,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.66
+              },
+              {
+                "id": "f13",
+                "label": "13",
+                "x": 3.3,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.66
+              },
+              {
+                "id": "back",
+                "label": "Pendiente: 90 puntos",
+                "x": 0,
+                "y": 1.2,
+                "w": 2
+              },
+              {
+                "id": "vel",
+                "label": "Velocidad: 30",
+                "x": 2,
+                "y": 1.2,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "sp1",
+                "label": "Sprint 1",
+                "x": 0,
+                "y": 2.3,
+                "shape": "cell",
+                "w": 1.33,
+                "hidden": true
+              },
+              {
+                "id": "sp2",
+                "label": "Sprint 2",
+                "x": 1.33,
+                "y": 2.3,
+                "shape": "cell",
+                "w": 1.33,
+                "hidden": true
+              },
+              {
+                "id": "sp3",
+                "label": "Sprint 3",
+                "x": 2.66,
+                "y": 2.3,
+                "shape": "cell",
+                "w": 1.34,
+                "hidden": true
+              },
+              {
+                "id": "atajo",
+                "label": "Atajo",
+                "x": 0,
+                "y": 3.6,
+                "hidden": true
+              },
+              {
+                "id": "deuda",
+                "label": "Cada cambio tarda más y falla más: intereses",
+                "x": 1.2,
+                "y": 3.6,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "pagar",
+                "label": "Se paga refactorizando, donde más duele",
+                "x": 0,
+                "y": 4.8,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "f1",
+                  "f2",
+                  "f3",
+                  "f5",
+                  "f8",
+                  "f13"
+                ],
+                "say": "Se estima en **puntos**: un tamaño relativo, «esta es como el doble de aquella». La escala tiene huecos: en lo grande, la precisión no tiene sentido."
+              },
+              {
+                "show": [
+                  "vel"
+                ],
+                "on": [
+                  "vel"
+                ],
+                "say": "La **velocidad** es cuántos puntos termina el equipo por sprint, en promedio: aquí, 30."
+              },
+              {
+                "set": {
+                  "back": "Pendiente: 0 puntos"
+                },
+                "show": [
+                  "sp1",
+                  "sp2",
+                  "sp3"
+                ],
+                "on": [
+                  "sp1",
+                  "sp2",
+                  "sp3"
+                ],
+                "say": "Con 90 puntos pendientes y una velocidad de 30, faltan unos 3 sprints. Los puntos de un equipo no se comparan con los de otro."
+              },
+              {
+                "show": [
+                  "atajo",
+                  "deuda"
+                ],
+                "bad": [
+                  "atajo",
+                  "deuda"
+                ],
+                "say": "Un **atajo** para entregar antes es pedir prestado: cada cambio posterior paga **intereses**, porque tarda más y falla más."
+              },
+              {
+                "show": [
+                  "pagar"
+                ],
+                "good": [
+                  "pagar"
+                ],
+                "say": "La deuda se paga refactorizando donde duelen los intereses: el código que se cambia seguido. Un módulo que nadie toca puede esperar."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -326,6 +763,169 @@
           "id": "jefe-requisitos-y-proceso",
           "title": "Jefe: requisitos y proceso",
           "lesson": "### Repaso\n\n- Requisitos **funcionales** (qué hace el sistema) y **no funcionales** (con qué calidad), siempre medibles.\n- Historias *Como… quiero… para…*, con criterios de aceptación *Dado / Cuando / Entonces*.\n- **Scrum**: sprints de largo fijo; Product Owner, Developers y Scrum Master; Planning, Daily, Review y Retrospective.\n- **Kanban**: límites de trabajo en curso. Tiempo promedio = tarjetas en curso ÷ tarjetas terminadas por semana.\n- **Puntos** relativos y **velocidad** para proyectar; la **deuda técnica** se paga donde cobra intereses.\n\n> Todo el jefe ocurre en el mismo proyecto: una app de delivery de comida.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "t1",
+                "label": "Requisitos",
+                "x": 0,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "n1",
+                "label": "Medibles: pago en menos de 2 s en el 95 %",
+                "x": 1.2,
+                "y": 0,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "label": "Historias",
+                "x": 0,
+                "y": 1,
+                "w": 1.2
+              },
+              {
+                "id": "n2",
+                "label": "Como… quiero… para…; Dado, Cuando, Entonces",
+                "x": 1.2,
+                "y": 1,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "label": "Scrum",
+                "x": 0,
+                "y": 2,
+                "w": 1.2
+              },
+              {
+                "id": "n3",
+                "label": "Planning, Daily, Review y Retrospective",
+                "x": 1.2,
+                "y": 2,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t4",
+                "label": "Kanban",
+                "x": 0,
+                "y": 3,
+                "w": 1.2
+              },
+              {
+                "id": "n4",
+                "label": "Columna llena: nadie empieza nada nuevo",
+                "x": 1.2,
+                "y": 3,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t5",
+                "label": "Puntos",
+                "x": 0,
+                "y": 4,
+                "w": 1.2
+              },
+              {
+                "id": "n5",
+                "label": "90 pendientes ÷ 30 por sprint ≈ 3 sprints",
+                "x": 1.2,
+                "y": 4,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t6",
+                "label": "Deuda",
+                "x": 0,
+                "y": 5,
+                "w": 1.2
+              },
+              {
+                "id": "n6",
+                "label": "Se paga donde cobra intereses",
+                "x": 1.2,
+                "y": 5,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "t1",
+                  "n1"
+                ],
+                "say": "**Requisitos**: funcionales (qué hace el sistema) y no funcionales (con qué calidad), siempre medibles."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "t2",
+                  "n2"
+                ],
+                "say": "**Historias**: quién, qué y para qué. Terminan cuando cumplen sus criterios de aceptación."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "t3",
+                  "n3"
+                ],
+                "say": "**Scrum**: sprints de largo fijo, con Product Owner, Developers y Scrum Master, y sus cuatro eventos."
+              },
+              {
+                "show": [
+                  "n4"
+                ],
+                "on": [
+                  "t4",
+                  "n4"
+                ],
+                "say": "**Kanban**: límites de trabajo en curso. Menos tarjetas a medias, y cada una tarda menos."
+              },
+              {
+                "show": [
+                  "n5"
+                ],
+                "on": [
+                  "t5",
+                  "n5"
+                ],
+                "say": "**Puntos** relativos y **velocidad** para proyectar. Los de un equipo no se comparan con los de otro."
+              },
+              {
+                "show": [
+                  "n6"
+                ],
+                "on": [
+                  "t6",
+                  "n6"
+                ],
+                "say": "**Deuda técnica**: un atajo que cobra intereses en cada cambio. Se paga primero donde más duele."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -482,6 +1082,171 @@
           "id": "acoplamiento-y-cohesion",
           "title": "Acoplamiento y cohesión",
           "lesson": "Un buen diseño hace que los cambios sean **locales**: tocas una pieza y las demás ni se enteran. Dos medidas lo explican:\n\n- **Cohesión**: cuánto tienen que ver entre sí las partes de un módulo. Mejor alta: todo lo del módulo trabaja para lo mismo.\n- **Acoplamiento**: cuánto depende un módulo de los detalles de otro. Mejor bajo: si el otro cambia por dentro, este no se rompe.\n\n```ts\n// Acoplado: la caja sabe cómo guarda el carrito sus productos\nconst total = carrito.items.reduce((s, i) => s + i.precio * i.cantidad, 0);\n\n// Mejor: el carrito responde lo que sabe\nconst total = carrito.total();\n```\n\nEn la primera versión, si el carrito cambia su arreglo `items` por un `Map`, se rompe cada lugar que hacía la cuenta por su lado.\n\n### Interfaces pequeñas\n\nUn buen módulo muestra poco y esconde mucho. Su **interfaz**, lo que exporta, es pequeña y estable; los detalles quedan adentro y se pueden cambiar sin avisar a nadie.\n\n```ts\n// envio.ts: solo calcularEnvio es público\nconst TARIFA_BASE = 2500;\n\nfunction recargoPorPeso(kg: number): number {\n  return kg > 5 ? (kg - 5) * 300 : 0;\n}\n\nexport function calcularEnvio(pesoKg: number): number {\n  return TARIFA_BASE + recargoPorPeso(pesoKg);\n}\n```\n\n> Pregunta útil: si cambio esto, ¿cuántos archivos más tengo que tocar?",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "car",
+                "label": "Carrito",
+                "x": 2.4,
+                "y": 0,
+                "w": 1.6
+              },
+              {
+                "id": "it",
+                "label": "items: arreglo",
+                "x": 2.4,
+                "y": 1.5,
+                "shape": "cell",
+                "w": 1.6
+              },
+              {
+                "id": "tot",
+                "label": "total()",
+                "x": 2.4,
+                "y": 3,
+                "shape": "cell",
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "caja",
+                "label": "Caja",
+                "x": 0,
+                "y": 0.75
+              },
+              {
+                "id": "bol",
+                "label": "Boleta",
+                "x": 0,
+                "y": 2.25
+              },
+              {
+                "id": "cor",
+                "label": "Correo",
+                "x": 0,
+                "y": 3.75
+              }
+            ],
+            "edges": [
+              {
+                "from": "car",
+                "to": "it",
+                "dir": "none"
+              },
+              {
+                "from": "car",
+                "to": "tot",
+                "id": "ct",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "caja",
+                "to": "it",
+                "id": "c1"
+              },
+              {
+                "from": "bol",
+                "to": "it",
+                "id": "c2"
+              },
+              {
+                "from": "cor",
+                "to": "it",
+                "id": "c3"
+              },
+              {
+                "from": "caja",
+                "to": "tot",
+                "id": "t1",
+                "hidden": true
+              },
+              {
+                "from": "bol",
+                "to": "tot",
+                "id": "t2",
+                "hidden": true
+              },
+              {
+                "from": "cor",
+                "to": "tot",
+                "id": "t3",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "c1",
+                  "c2",
+                  "c3",
+                  "it"
+                ],
+                "say": "Tres módulos suman `carrito.items` por su cuenta: dependen de cómo guarda el carrito sus productos. **Acoplamiento** alto."
+              },
+              {
+                "set": {
+                  "it": "items: Map"
+                },
+                "bad": [
+                  "c1",
+                  "c2",
+                  "c3",
+                  "caja",
+                  "bol",
+                  "cor"
+                ],
+                "say": "El carrito cambia su arreglo por un `Map`, un detalle interno... y se rompen los tres."
+              },
+              {
+                "set": {
+                  "it": "items: arreglo"
+                },
+                "show": [
+                  "tot",
+                  "ct",
+                  "t1",
+                  "t2",
+                  "t3"
+                ],
+                "hide": [
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "on": [
+                  "t1",
+                  "t2",
+                  "t3",
+                  "tot"
+                ],
+                "say": "Mejor: el carrito responde lo que sabe. Los tres llaman a `carrito.total()`, una interfaz pequeña y estable."
+              },
+              {
+                "set": {
+                  "it": "items: Map"
+                },
+                "on": [
+                  "it"
+                ],
+                "good": [
+                  "caja",
+                  "bol",
+                  "cor"
+                ],
+                "say": "Ahora el cambio es **local**: `items` pasa a ser un `Map` y nadie más se entera."
+              },
+              {
+                "on": [
+                  "car",
+                  "it",
+                  "tot"
+                ],
+                "say": "Y el carrito gana **cohesión**: sus productos y la cuenta de su total viven en el mismo módulo."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -588,6 +1353,171 @@
           "id": "principios-solid",
           "title": "Principios SOLID",
           "lesson": "SOLID son cinco principios para escribir clases y módulos fáciles de cambiar:\n\n- **S**, responsabilidad única: una clase tiene una sola razón para cambiar. Si `Factura` calcula los montos *y* arma el PDF, la cambian tanto contabilidad como diseño.\n- **O**, abierto/cerrado: puedes agregar comportamiento nuevo sin editar el código que ya funciona.\n- **L**, sustitución de Liskov: un subtipo tiene que poder usarse donde se espera su tipo base, sin sorpresas.\n- **I**, segregación de interfaces: nadie debería depender de métodos que no usa.\n- **D**, inversión de dependencias: la lógica importante depende de abstracciones, no de detalles concretos.\n\nAsí se ve la **D** en TypeScript:\n\n```ts\ninterface Notificador {\n  enviar(destino: string, texto: string): Promise<void>;\n}\n\nclass ConfirmarPedido {\n  constructor(private notificador: Notificador) {}\n\n  async ejecutar(pedido: Pedido): Promise<void> {\n    // ...guardar el pedido...\n    await this.notificador.enviar(pedido.email, \"Pedido confirmado\");\n  }\n}\n```\n\n`ConfirmarPedido` no sabe si el aviso sale por correo, por SMS o como notificación push: recibe cualquier objeto que cumpla `Notificador`. Para cambiar de proveedor, o para probarla con uno falso, no se toca. Y de paso cumple la **O**: un canal nuevo es una clase nueva, no un `if` más.\n\n> Los principios son guías para decidir, no reglas para aplicar a ciegas.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "conf",
+                "label": "ConfirmarPedido",
+                "x": 1,
+                "y": 0,
+                "w": 2
+              },
+              {
+                "id": "notif",
+                "label": "interface Notificador",
+                "x": 1,
+                "y": 1.5,
+                "w": 2
+              },
+              {
+                "id": "correo",
+                "label": "Correo",
+                "x": 0,
+                "y": 3.2,
+                "hidden": true
+              },
+              {
+                "id": "sms",
+                "label": "SMS",
+                "x": 1,
+                "y": 3.2,
+                "hidden": true
+              },
+              {
+                "id": "push",
+                "label": "Push",
+                "x": 2,
+                "y": 3.2,
+                "hidden": true
+              },
+              {
+                "id": "falso",
+                "label": "Falso",
+                "x": 3,
+                "y": 3.2,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "conf",
+                "to": "notif",
+                "id": "dep",
+                "label": "depende de"
+              },
+              {
+                "from": "correo",
+                "to": "notif",
+                "id": "e1",
+                "dashed": true,
+                "hidden": true
+              },
+              {
+                "from": "sms",
+                "to": "notif",
+                "id": "e2",
+                "dashed": true,
+                "hidden": true
+              },
+              {
+                "from": "push",
+                "to": "notif",
+                "id": "e3",
+                "dashed": true,
+                "hidden": true
+              },
+              {
+                "from": "falso",
+                "to": "notif",
+                "id": "e4",
+                "dashed": true,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "conf",
+                  "notif",
+                  "dep"
+                ],
+                "say": "`ConfirmarPedido` guarda el pedido y avisa. No sabe por qué canal: solo depende de la interfaz `Notificador`."
+              },
+              {
+                "show": [
+                  "correo",
+                  "e1"
+                ],
+                "on": [
+                  "correo"
+                ],
+                "send": [
+                  {
+                    "from": "conf",
+                    "to": "correo",
+                    "label": "Pedido confirmado"
+                  }
+                ],
+                "say": "En producción le pasan un notificador por correo, que cumple `Notificador`. El aviso sale por ahí."
+              },
+              {
+                "show": [
+                  "sms",
+                  "e2"
+                ],
+                "on": [
+                  "sms"
+                ],
+                "dim": [
+                  "correo",
+                  "e1"
+                ],
+                "send": [
+                  {
+                    "from": "conf",
+                    "to": "sms",
+                    "label": "Pedido confirmado"
+                  }
+                ],
+                "say": "¿Otro proveedor? Le pasan uno por SMS y `ConfirmarPedido` no se toca: depende de la abstracción, no del detalle (**D**)."
+              },
+              {
+                "show": [
+                  "falso",
+                  "e4"
+                ],
+                "on": [
+                  "falso"
+                ],
+                "dim": [
+                  "correo",
+                  "sms",
+                  "e1",
+                  "e2"
+                ],
+                "send": [
+                  {
+                    "from": "conf",
+                    "to": "falso",
+                    "label": "Pedido confirmado"
+                  }
+                ],
+                "say": "En la prueba recibe uno falso, que solo anota el mensaje: se prueba sin enviar nada."
+              },
+              {
+                "show": [
+                  "push",
+                  "e3"
+                ],
+                "good": [
+                  "push",
+                  "e3"
+                ],
+                "say": "Un canal nuevo es una clase nueva, no un `if` más: abierto a extender, cerrado a modificar (**O**)."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -692,6 +1622,39 @@
           "id": "patrones-de-diseno",
           "title": "Patrones de diseño",
           "lesson": "Un **patrón** es una solución con nombre para un problema que se repite. El nombre ahorra explicaciones: «aquí va una estrategia» dice mucho en pocas palabras.\n\n- **Estrategia**: varias formas intercambiables de hacer lo mismo, detrás de una interfaz. Cada tarifa de envío es una estrategia.\n- **Observador**: un objeto anuncia un evento y quienes se suscribieron reaccionan, sin que él los conozca. «Pedido pagado»: facturar, avisar a bodega, sumar puntos.\n- **Fábrica**: una función decide qué clase concreta crear, y quien la llama no necesita saberlo.\n- **Adaptador**: envuelve algo que tiene la interfaz equivocada para que encaje en la tuya, como un enchufe de viaje.\n\n```ts\ntype Envio = (pesoKg: number) => number;\n\nconst normal: Envio = (kg) => 3000 + 500 * kg;\nconst express: Envio = (kg) => 6000 + 800 * kg;\n\nfunction cobrar(subtotal: number, pesoKg: number, envio: Envio): number {\n  return subtotal + envio(pesoKg);\n}\n```\n\nEn TypeScript, una estrategia puede ser una simple función: no hace falta una jerarquía de clases.\n\n### Cuándo sobra\n\nUn patrón tiene costo: más archivos y más saltos para seguir el código. Si hay una sola forma de calcular el envío y nada indica que vendrán otras, una función directa es mejor que una estrategia con una sola implementación.\n\n> Usa un patrón cuando el problema ya está ahí, no por si acaso.",
+          "demo": {
+            "kind": "code",
+            "code": "type Envio = (pesoKg: number) => number;\n\nconst normal: Envio = (kg) => 3000 + 500 * kg;\nconst express: Envio = (kg) => 6000 + 800 * kg;\n\nfunction cobrar(\n  subtotal: number, pesoKg: number, envio: Envio,\n): number {\n  return subtotal + envio(pesoKg);\n}\n\nconsole.log(cobrar(15000, 4, normal));\nconsole.log(cobrar(15000, 4, express));",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "(pesoKg: number) => number",
+                "say": "`Envio` es la forma que comparten las estrategias: una función que recibe el peso y devuelve el costo."
+              },
+              {
+                "line": 4,
+                "hi": "express",
+                "say": "`normal` y `express` son dos **estrategias**: la misma forma, otra cuenta. Bastan dos funciones, sin clases."
+              },
+              {
+                "line": 12,
+                "hi": "cobrar(15000, 4, normal)",
+                "out": "20000",
+                "say": "`cobrar` recibe la estrategia como un argumento más y la llama sin saber cuál es: 15000 + 3000 + 500 · 4."
+              },
+              {
+                "line": 13,
+                "hi": "cobrar(15000, 4, express)",
+                "out": "24200",
+                "say": "Misma función, otra estrategia: 15000 + 6000 + 800 · 4 = 24200."
+              },
+              {
+                "line": 9,
+                "hi": "envio(pesoKg)",
+                "say": "`cobrar` no cambia con un envío nuevo: basta otra función `Envio`. Con una sola forma de enviar, el patrón sobraría."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -799,6 +1762,143 @@
           "id": "jefe-diseno",
           "title": "Jefe: diseño",
           "lesson": "### Repaso\n\n- **Alta cohesión y bajo acoplamiento**, con interfaces pequeñas que esconden los detalles.\n- **SOLID**: una razón para cambiar (S), extender sin editar (O), subtipos que se pueden sustituir (L), interfaces a la medida de quien las usa (I) y depender de abstracciones inyectadas (D).\n- Patrones: **estrategia** (formas intercambiables), **observador** (avisar a los suscriptores), **fábrica** (decidir qué crear) y **adaptador** (traducir una interfaz ajena).\n- Un patrón se usa cuando el problema existe, no por si acaso.\n\n> La pregunta de siempre: si esto cambia, ¿cuántas cosas más tengo que tocar?",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "t1",
+                "label": "Módulos",
+                "x": 0,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "n1",
+                "label": "carrito.total(): pregunta, no hurga en items",
+                "x": 1.2,
+                "y": 0,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "label": "SOLID",
+                "x": 0,
+                "y": 1,
+                "w": 1.2
+              },
+              {
+                "id": "n2",
+                "label": "Una razón para cambiar; depende de Notificador",
+                "x": 1.2,
+                "y": 1,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "label": "Estrategia",
+                "x": 0,
+                "y": 2,
+                "w": 1.2
+              },
+              {
+                "id": "n3",
+                "label": "normal o express: misma forma, otra cuenta",
+                "x": 1.2,
+                "y": 2,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t4",
+                "label": "Observador",
+                "x": 0,
+                "y": 3,
+                "w": 1.2
+              },
+              {
+                "id": "n4",
+                "label": "Pagado: facturar, avisar a bodega, sumar puntos",
+                "x": 1.2,
+                "y": 3,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t5",
+                "label": "¿Patrón?",
+                "x": 0,
+                "y": 4,
+                "w": 1.2
+              },
+              {
+                "id": "n5",
+                "label": "Un solo envío: una función directa",
+                "x": 1.2,
+                "y": 4,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "t1",
+                  "n1"
+                ],
+                "say": "**Alta cohesión, bajo acoplamiento**: el carrito responde lo que sabe y esconde cómo guarda sus productos."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "t2",
+                  "n2"
+                ],
+                "say": "**SOLID**: una sola razón para cambiar (S), y la lógica importante depende de una abstracción inyectada (D)."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "t3",
+                  "n3"
+                ],
+                "say": "**Estrategia**: formas intercambiables de hacer lo mismo, detrás de una interfaz. En TypeScript basta una función."
+              },
+              {
+                "show": [
+                  "n4"
+                ],
+                "on": [
+                  "t4",
+                  "n4"
+                ],
+                "say": "**Observador**: el pedido anuncia que se pagó y cada suscriptor reacciona, sin que el pedido los conozca."
+              },
+              {
+                "show": [
+                  "n5"
+                ],
+                "on": [
+                  "t5",
+                  "n5"
+                ],
+                "say": "Un patrón se usa cuando el problema ya está ahí. Y la pregunta de siempre: si esto cambia, ¿cuántas cosas más tengo que tocar?"
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -973,6 +2073,91 @@
           "id": "piramide-de-pruebas",
           "title": "La pirámide de pruebas",
           "lesson": "### Tres alturas\n\n- **Unitarias**: prueban una pieza pequeña (una función, una clase) aislada. Corren en milisegundos y, cuando fallan, señalan el lugar exacto.\n- **De integración**: prueban varias piezas juntas, con algo real de por medio: la base de datos, una API, el sistema de archivos.\n- **De extremo a extremo** (*end-to-end*, E2E): prueban el sistema entero como lo usaría una persona, por ejemplo con un navegador que recorre la tienda hasta pagar.\n\n### La pirámide\n\n```text\n        /\\         E2E: pocas, lentas\n       /  \\\n      /----\\       integración: algunas\n     /      \\\n    /--------\\     unitarias: muchas, rápidas\n```\n\nMientras más arriba, más se parece cada prueba al uso real, pero más lenta es, más cuesta mantenerla y peor señala la causa de una falla. Por eso conviene tener muchas abajo y pocas arriba. Al revés, muchas E2E y casi ninguna unitaria, se le llama «cono de helado».\n\n### Pruebas de regresión\n\nUna **regresión** es algo que funcionaba y dejó de funcionar. Antes de arreglar un bug, escribe una prueba que lo reproduzca y mírala fallar; después lo arreglas y la prueba pasa. Se queda ahí para siempre: si el bug vuelve, te enteras antes que el cliente.\n\n> Las E2E, para los caminos que más importan; los detalles, abajo.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "e2e",
+                "label": "E2E: pocas, lentas",
+                "x": 1.25,
+                "y": 0,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "int",
+                "label": "Integración: algunas",
+                "x": 0.75,
+                "y": 1.2,
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "uni",
+                "label": "Unitarias: muchas, rápidas",
+                "x": 0.25,
+                "y": 2.4,
+                "w": 3.5,
+                "hidden": true
+              },
+              {
+                "id": "reg",
+                "label": "Prueba del bug: falla",
+                "x": 0.75,
+                "y": 3.9,
+                "shape": "cell",
+                "w": 2.5,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "uni"
+                ],
+                "on": [
+                  "uni"
+                ],
+                "say": "Abajo, muchas **unitarias**: una pieza aislada. Corren en milisegundos y, si fallan, señalan el lugar exacto."
+              },
+              {
+                "show": [
+                  "int"
+                ],
+                "on": [
+                  "int"
+                ],
+                "say": "Al medio, algunas de **integración**: varias piezas juntas, con algo real de por medio, como la base de datos."
+              },
+              {
+                "show": [
+                  "e2e"
+                ],
+                "on": [
+                  "e2e"
+                ],
+                "say": "Arriba, pocas **E2E**: el sistema entero, como lo usaría una persona. Se parecen más al uso real, pero son lentas y caras."
+              },
+              {
+                "show": [
+                  "reg"
+                ],
+                "bad": [
+                  "reg"
+                ],
+                "say": "Llega un bug: una **regresión**. Antes de arreglarlo, escribes una prueba que lo reproduzca y la ves fallar."
+              },
+              {
+                "set": {
+                  "reg": "Prueba del bug: pasa"
+                },
+                "good": [
+                  "reg"
+                ],
+                "say": "Lo arreglas y la prueba pasa. Se queda en la suite: si el bug vuelve, te enteras antes que el cliente."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1069,6 +2254,39 @@
           "id": "buenas-pruebas",
           "title": "Escribir buenas pruebas",
           "lesson": "### Preparar, actuar, comprobar\n\nUna buena prueba se lee en tres bloques, el patrón *arrange-act-assert*:\n\n```ts\ntest(\"aplica 10 % de descuento desde 50 000\", () => {\n  // Preparar\n  const carrito = new Carrito();\n  carrito.agregar({ precio: 50000, cantidad: 1 });\n  // Actuar\n  const total = carrito.totalConDescuento();\n  // Comprobar\n  expect(total).toBe(45000);\n});\n```\n\nCada prueba revisa **un** comportamiento, y su nombre dice cuál. Y da siempre el mismo resultado: si algo varía, como la fecha o el azar, lo fijas al preparar.\n\n### Casos borde\n\nLos errores viven en los bordes: la lista vacía, el cero, los negativos y el límite exacto de una regla. Si el descuento empieza en 50 000, prueba con 49 999 y con 50 000.\n\n### Dobles de prueba\n\nPara aislar lo que pruebas, reemplazas sus dependencias por **dobles**:\n\n- **Stub**: devuelve respuestas fijas. «El tipo de cambio es 950».\n- **Mock**: además, comprueba cómo lo llamaron. «¿Se envió un correo a ana@ejemplo.com?».\n- **Fake**: una versión que funciona de verdad, pero simplificada, como un repositorio que guarda en un `Map` en vez de en la base.\n\n> Si una prueba necesita diez dobles, el código que prueba depende de demasiadas cosas.",
+          "demo": {
+            "kind": "code",
+            "code": "test(\"aplica 10 % de descuento desde 50 000\", () => {\n  // Preparar\n  const carrito = new Carrito();\n  carrito.agregar({ precio: 50000, cantidad: 1 });\n  // Actuar\n  const total = carrito.totalConDescuento();\n  // Comprobar\n  expect(total).toBe(45000);\n});",
+            "steps": [
+              {
+                "line": 3,
+                "say": "**Preparar**: un carrito nuevo..."
+              },
+              {
+                "line": 4,
+                "hi": "precio: 50000",
+                "say": "...con un producto de 50 000: justo el borde de la regla."
+              },
+              {
+                "line": 6,
+                "vars": {
+                  "total": "45000"
+                },
+                "say": "**Actuar**: una sola llamada, la del comportamiento que se prueba."
+              },
+              {
+                "line": 8,
+                "hi": "expect(total).toBe(45000)",
+                "out": "✓ aplica 10 % de descuento desde 50 000",
+                "say": "**Comprobar**: 45 000 es lo esperado y la prueba pasa. Su nombre dice qué comportamiento revisa."
+              },
+              {
+                "line": 4,
+                "hi": "50000",
+                "say": "Los errores viven en los bordes: si el descuento empieza en 50 000, va otra prueba igual con 49 999, donde no hay descuento."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "order",
@@ -1165,6 +2383,125 @@
           "id": "tdd-y-cobertura",
           "title": "TDD, cobertura y propiedades",
           "lesson": "### TDD: rojo, verde, refactorizar\n\nEn el desarrollo guiado por pruebas (*test-driven development*, TDD), la prueba se escribe **antes** que el código, en ciclos cortos:\n\n- **Rojo**: escribe una prueba pequeña de algo que todavía no existe, y mírala fallar.\n- **Verde**: escribe el código mínimo para que pase.\n- **Refactorizar**: mejora el código sin cambiar lo que hace, con todo en verde.\n\nVerla fallar importa: una prueba que nunca falló puede no estar probando nada.\n\n### Cobertura\n\nLa **cobertura** mide qué parte del código ejecutan las pruebas: las líneas, o las ramas de cada `if` (la que se cumple y la que no). Sirve para encontrar código *sin* pruebas, pero no dice si las pruebas comprueban algo:\n\n```ts\ntest(\"total\", () => {\n  carrito.total(); // ejecuta todo total() y no comprueba nada\n});\n```\n\n### Pruebas basadas en propiedades\n\nEn vez de elegir ejemplos, describes una **propiedad** que se cumple siempre, y una herramienta (en TypeScript, `fast-check`) la prueba con cientos de entradas al azar:\n\n```ts\nfc.assert(\n  fc.property(fc.array(fc.integer()), (xs) => ordenar(xs).length === xs.length),\n);\n```\n\nSi encuentra una entrada que falla, la achica hasta el ejemplo más simple que sigue fallando.\n\n> La cobertura dice qué código no está probado; no dice que el resto sí lo esté.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "rojo",
+                "label": "Rojo",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "id": "verde",
+                "label": "Verde",
+                "x": 3,
+                "y": 0
+              },
+              {
+                "id": "refac",
+                "label": "Refactorizar",
+                "x": 1.25,
+                "y": 1.3,
+                "w": 1.5
+              },
+              {
+                "id": "cov",
+                "label": "test(\"total\", () => { carrito.total(); })",
+                "x": 0,
+                "y": 2.7,
+                "shape": "cell",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "covp",
+                "label": "cobertura: 100 %",
+                "x": 2.2,
+                "y": 3.8,
+                "shape": "cell",
+                "w": 1.8,
+                "hidden": true
+              },
+              {
+                "id": "prop",
+                "label": "ordenar(xs).length === xs.length",
+                "x": 0,
+                "y": 5,
+                "shape": "cell",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "rojo",
+                "to": "verde",
+                "id": "r1"
+              },
+              {
+                "from": "verde",
+                "to": "refac",
+                "id": "r2"
+              },
+              {
+                "from": "refac",
+                "to": "rojo",
+                "id": "r3"
+              }
+            ],
+            "steps": [
+              {
+                "bad": [
+                  "rojo"
+                ],
+                "say": "**Rojo**: escribes una prueba pequeña de algo que todavía no existe, y la ves fallar."
+              },
+              {
+                "on": [
+                  "r1"
+                ],
+                "good": [
+                  "verde"
+                ],
+                "say": "**Verde**: el código mínimo para que pase. Verla fallar antes importa: una prueba que nunca falló puede no probar nada."
+              },
+              {
+                "on": [
+                  "refac",
+                  "r2",
+                  "r3"
+                ],
+                "say": "**Refactorizar**: mejoras el código sin cambiar lo que hace, con todo en verde. Y otra vuelta."
+              },
+              {
+                "show": [
+                  "cov",
+                  "covp"
+                ],
+                "on": [
+                  "covp"
+                ],
+                "bad": [
+                  "cov"
+                ],
+                "say": "La **cobertura** mide qué código ejecutan las pruebas. Esta ejecuta todo `total()`... y no comprueba nada."
+              },
+              {
+                "show": [
+                  "prop"
+                ],
+                "on": [
+                  "prop"
+                ],
+                "dim": [
+                  "cov",
+                  "covp"
+                ],
+                "say": "Una **propiedad** se cumple siempre: `fast-check` la prueba con cientos de listas al azar y, si una falla, la achica."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "order",
@@ -1265,6 +2602,169 @@
           "id": "jefe-pruebas",
           "title": "Jefe: pruebas",
           "lesson": "### Repaso\n\n- La **pirámide**: muchas unitarias, algunas de integración, pocas E2E. Cada bug arreglado deja su prueba de **regresión**.\n- Una buena prueba: *preparar, actuar, comprobar*; un comportamiento, un resultado repetible y los **casos borde**.\n- **Dobles**: stub (respuestas fijas), mock (verifica las llamadas) y fake (una versión simple que funciona).\n- **TDD**: rojo, verde, refactorizar.\n- La **cobertura** encuentra lo que no está probado; las **propiedades** prueban cientos de entradas.\n\n> Todo el jefe ocurre en la app de delivery de comida.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "t1",
+                "label": "Pirámide",
+                "x": 0,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "n1",
+                "label": "Muchas abajo, pocas E2E arriba",
+                "x": 1.2,
+                "y": 0,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "label": "Buena prueba",
+                "x": 0,
+                "y": 1,
+                "w": 1.2
+              },
+              {
+                "id": "n2",
+                "label": "Preparar, actuar, comprobar: un comportamiento",
+                "x": 1.2,
+                "y": 1,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "label": "Bordes",
+                "x": 0,
+                "y": 2,
+                "w": 1.2
+              },
+              {
+                "id": "n3",
+                "label": "Si empieza en 50 000: 49 999 y 50 000",
+                "x": 1.2,
+                "y": 2,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t4",
+                "label": "Dobles",
+                "x": 0,
+                "y": 3,
+                "w": 1.2
+              },
+              {
+                "id": "n4",
+                "label": "Stub responde, mock verifica, fake funciona",
+                "x": 1.2,
+                "y": 3,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t5",
+                "label": "TDD",
+                "x": 0,
+                "y": 4,
+                "w": 1.2
+              },
+              {
+                "id": "n5",
+                "label": "Rojo, verde, refactorizar",
+                "x": 1.2,
+                "y": 4,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t6",
+                "label": "Cobertura",
+                "x": 0,
+                "y": 5,
+                "w": 1.2
+              },
+              {
+                "id": "n6",
+                "label": "Dice qué falta probar, no qué está bien",
+                "x": 1.2,
+                "y": 5,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "t1",
+                  "n1"
+                ],
+                "say": "**La pirámide**: muchas unitarias, algunas de integración y pocas E2E. Cada bug arreglado deja su prueba de regresión."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "t2",
+                  "n2"
+                ],
+                "say": "**Una buena prueba**: preparar, actuar y comprobar, un solo comportamiento y el mismo resultado cada vez."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "t3",
+                  "n3"
+                ],
+                "say": "**Casos borde**: los errores viven en el límite exacto de una regla, en el cero y en la lista vacía."
+              },
+              {
+                "show": [
+                  "n4"
+                ],
+                "on": [
+                  "t4",
+                  "n4"
+                ],
+                "say": "**Dobles**: el stub da respuestas fijas, el mock comprueba cómo lo llamaron y el fake es una versión simple que funciona."
+              },
+              {
+                "show": [
+                  "n5"
+                ],
+                "on": [
+                  "t5",
+                  "n5"
+                ],
+                "say": "**TDD**: primero la prueba, que falla; después el código mínimo; después la limpieza, con todo en verde."
+              },
+              {
+                "show": [
+                  "n6"
+                ],
+                "on": [
+                  "t6",
+                  "n6"
+                ],
+                "say": "**Cobertura**: encuentra el código sin pruebas, pero no dice que el resto esté bien probado."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1413,6 +2913,206 @@
           "id": "git-en-equipo",
           "title": "Git en equipo",
           "lesson": "### Commits pequeños\n\nUn buen commit hace **una** cosa y lo dice: «Corrige el redondeo de la propina», no «cambios varios». Se revisa fácil y, si algo sale mal, se revierte solo eso. Con `git add -p` eliges qué trozos entran.\n\n### Ramas\n\nCada cambio se trabaja en su rama y vuelve a la principal cuando está listo:\n\n```bash\ngit switch -c propina-redondeo   # crea la rama y se cambia a ella\ngit commit -am \"Corrige el redondeo de la propina\"\ngit switch main\ngit merge propina-redondeo\n```\n\n### Merge o rebase\n\nSi `main` avanzó mientras trabajabas, tienes dos formas de juntar:\n\n- `git merge main` crea un **commit de merge**, con dos padres. No reescribe nada.\n- `git rebase main` vuelve a aplicar tus commits encima de `main`: la historia queda en línea recta, pero tus commits pasan a ser otros, con otros hashes.\n\nPor eso, no hagas rebase de commits que otras personas ya tienen.\n\n### Conflictos\n\nSi los dos lados cambiaron las mismas líneas, Git se detiene y marca el archivo:\n\n```text\n<<<<<<< HEAD\nconst propina = Math.round(total * 0.1);\n=======\nconst propina = Math.floor(total * 0.1);\n>>>>>>> propina-redondeo\n```\n\nDejas la versión correcta, borras las marcas, haces `git add` y terminas con `git commit` (en un merge) o con `git rebase --continue` (en un rebase).",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "tm",
+                "label": "main",
+                "x": 0.5,
+                "y": 0,
+                "shape": "tag"
+              },
+              {
+                "id": "tp",
+                "label": "propina",
+                "x": 2.5,
+                "y": 0,
+                "shape": "tag"
+              },
+              {
+                "id": "a",
+                "label": "A",
+                "x": 0.7,
+                "y": 0.8,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "b",
+                "label": "B",
+                "x": 0.7,
+                "y": 1.8,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "c",
+                "label": "C",
+                "x": 0.7,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p1",
+                "label": "P1",
+                "x": 2.7,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "p2",
+                "label": "P2",
+                "x": 2.7,
+                "y": 3.5,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "m",
+                "label": "M",
+                "x": 2.7,
+                "y": 4.6,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "q1",
+                "label": "P1'",
+                "x": 2.7,
+                "y": 4.1,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "q2",
+                "label": "P2'",
+                "x": 2.7,
+                "y": 5,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "a",
+                "to": "b"
+              },
+              {
+                "from": "b",
+                "to": "c",
+                "id": "bc",
+                "hidden": true
+              },
+              {
+                "from": "b",
+                "to": "p1"
+              },
+              {
+                "from": "p1",
+                "to": "p2"
+              },
+              {
+                "from": "p2",
+                "to": "m",
+                "id": "pm",
+                "hidden": true
+              },
+              {
+                "from": "c",
+                "to": "m",
+                "id": "cm",
+                "hidden": true
+              },
+              {
+                "from": "c",
+                "to": "q1",
+                "id": "cq",
+                "hidden": true
+              },
+              {
+                "from": "q1",
+                "to": "q2",
+                "id": "qq",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "p1",
+                  "p2"
+                ],
+                "say": "Tu rama `propina` sale de `main` en B, con dos commits pequeños: cada uno hace una sola cosa."
+              },
+              {
+                "show": [
+                  "c",
+                  "bc"
+                ],
+                "on": [
+                  "c"
+                ],
+                "say": "Mientras tanto, `main` avanzó: llegó el commit C."
+              },
+              {
+                "show": [
+                  "m",
+                  "pm",
+                  "cm"
+                ],
+                "good": [
+                  "m"
+                ],
+                "say": "`git merge main` crea un **commit de merge**, M, con dos padres: P2 y C. No reescribe nada."
+              },
+              {
+                "move": {
+                  "p1": [
+                    3.4,
+                    2.5
+                  ],
+                  "p2": [
+                    3.4,
+                    3.5
+                  ]
+                },
+                "show": [
+                  "q1",
+                  "q2",
+                  "cq",
+                  "qq"
+                ],
+                "hide": [
+                  "m",
+                  "pm",
+                  "cm"
+                ],
+                "on": [
+                  "q1",
+                  "q2"
+                ],
+                "dim": [
+                  "p1",
+                  "p2"
+                ],
+                "say": "`git rebase main`, en cambio, vuelve a aplicar tus commits encima de C: línea recta, pero son commits nuevos, con otros hashes."
+              },
+              {
+                "bad": [
+                  "p1",
+                  "p2"
+                ],
+                "say": "Por eso no se hace rebase de commits que otros ya tienen: ellos se quedan con P1 y P2, y tu rama ya no."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1511,6 +3211,41 @@
           "id": "revision-y-refactorizacion",
           "title": "Revisión y refactorización",
           "lesson": "### Olores de código\n\nUn **olor** no es un error: es una señal de que el diseño está pidiendo un cambio. Algunos clásicos:\n\n- **Función larga**: hace muchas cosas, y cuesta leerla y probarla.\n- **Código duplicado**: la misma lógica en dos lugares; un día alguien cambia una y olvida la otra.\n- **Números mágicos**: un `0.19` suelto, sin un nombre que diga qué es.\n- **Lista larga de parámetros**: `crearPedido(id, nombre, calle, numero, ciudad, telefono)`.\n- **Nombres que no dicen nada**: `data`, `tmp`, `procesar2`.\n\n### Refactorizar\n\n**Refactorizar** es cambiar la estructura del código sin cambiar lo que hace. Se avanza en pasos pequeños, con las pruebas en verde antes y después de cada uno:\n\n```ts\n// Antes\nconst total = neto + neto * 0.19;\n\n// Después: el número mágico ahora tiene nombre\nconst TASA_IMPUESTO = 0.19;\nconst total = neto + neto * TASA_IMPUESTO;\n```\n\nSi un paso deja una prueba en rojo, lo deshaces: cambiaste algo más que la forma.\n\n### Revisión de código\n\nOtra persona lee tu cambio antes de que entre a la rama principal. Funciona mejor con cambios pequeños (cien líneas se revisan con cuidado; dos mil, no) y con comentarios sobre el código, no sobre la persona. Lo mecánico, como el formato, que lo revise una herramienta: un *linter* o un formateador.",
+          "demo": {
+            "kind": "code",
+            "code": "const neto = 10000;\n\n// Antes\nconst antes = neto + neto * 0.19;\n\n// Después: el número mágico ahora tiene nombre\nconst TASA_IMPUESTO = 0.19;\nconst despues = neto + neto * TASA_IMPUESTO;\n\nconsole.log(antes, despues, antes === despues);",
+            "steps": [
+              {
+                "line": 4,
+                "hi": "0.19",
+                "vars": {
+                  "neto": "10000",
+                  "antes": "11900"
+                },
+                "say": "Un **olor**: el número mágico `0.19`, suelto. ¿Es un impuesto, un descuento, una comisión?"
+              },
+              {
+                "line": 7,
+                "vars": {
+                  "TASA_IMPUESTO": "0.19"
+                },
+                "say": "Refactorizar, en un paso pequeño: el número recibe un nombre que dice qué es."
+              },
+              {
+                "line": 8,
+                "hi": "TASA_IMPUESTO",
+                "vars": {
+                  "despues": "11900"
+                },
+                "say": "La cuenta usa el nombre. Cambió la estructura; lo que hace, no."
+              },
+              {
+                "line": 10,
+                "out": "11900 11900 true",
+                "say": "Mismo resultado: las pruebas siguen en verde. Si un paso deja una en rojo, se deshace: cambiaste algo más que la forma."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1621,6 +3356,187 @@
           "id": "integracion-y-versiones",
           "title": "Integración continua y versiones",
           "lesson": "### Integración continua\n\nCon **integración continua** (CI), todos integran sus cambios a la rama principal seguido, al menos una vez al día, y cada push dispara un **pipeline** automático:\n\n```text\npush -> instalar -> lint -> pruebas -> build -> desplegar a staging\n```\n\nCada etapa es una **puerta de calidad**: si falla, el pipeline se detiene y el cambio no avanza. Un pipeline en rojo se arregla antes de seguir con otra cosa.\n\n- **Entrega continua**: todo lo que pasa el pipeline queda listo para producción, y una persona decide cuándo desplegar.\n- **Despliegue continuo**: todo lo que pasa el pipeline llega a producción solo.\n\n### Versionado semántico\n\nUna librería publica versiones `MAJOR.MINOR.PATCH`:\n\n- **PATCH** (1.4.2 → 1.4.3): corrige errores sin cambiar lo que ofrece.\n- **MINOR** (1.4.2 → 1.5.0): agrega funciones; lo que ya funcionaba sigue igual.\n- **MAJOR** (1.4.2 → 2.0.0): un cambio incompatible; quien la usa quizás tenga que cambiar su código.\n\nAl subir un número, los de su derecha vuelven a 0. Las versiones `0.x.y` son de desarrollo inicial: en ellas cualquier cosa puede cambiar.\n\nEn el `package.json` de npm, `^1.4.2` acepta cualquier `1.x.y` desde la 1.4.2, pero no la 2.0.0; `~1.4.2` acepta solo las `1.4.x` desde la 1.4.2.\n\n> Renombrar una función pública es un cambio MAJOR, aunque sea de una línea.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "push",
+                "label": "push",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "id": "ins",
+                "label": "instalar",
+                "x": 1,
+                "y": 0
+              },
+              {
+                "id": "lint",
+                "label": "lint",
+                "x": 2,
+                "y": 0
+              },
+              {
+                "id": "pru",
+                "label": "pruebas",
+                "x": 3,
+                "y": 0
+              },
+              {
+                "id": "bld",
+                "label": "build",
+                "x": 3,
+                "y": 1.3
+              },
+              {
+                "id": "stg",
+                "label": "staging",
+                "x": 2,
+                "y": 1.3
+              },
+              {
+                "id": "ver",
+                "label": "1.4.2",
+                "x": 1,
+                "y": 3,
+                "shape": "cell",
+                "w": 2
+              },
+              {
+                "id": "vn",
+                "label": "MAJOR.MINOR.PATCH",
+                "x": 0,
+                "y": 4.2,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "push",
+                "to": "ins",
+                "id": "p1"
+              },
+              {
+                "from": "ins",
+                "to": "lint",
+                "id": "p2"
+              },
+              {
+                "from": "lint",
+                "to": "pru",
+                "id": "p3"
+              },
+              {
+                "from": "pru",
+                "to": "bld",
+                "id": "p4"
+              },
+              {
+                "from": "bld",
+                "to": "stg",
+                "id": "p5"
+              }
+            ],
+            "steps": [
+              {
+                "good": [
+                  "ins",
+                  "lint"
+                ],
+                "send": [
+                  {
+                    "from": "push",
+                    "to": "ins",
+                    "label": "commit"
+                  }
+                ],
+                "say": "Cada push dispara el **pipeline**. Cada etapa es una puerta de calidad: instalar y lint pasan."
+              },
+              {
+                "bad": [
+                  "pru"
+                ],
+                "dim": [
+                  "bld",
+                  "stg",
+                  "p4",
+                  "p5"
+                ],
+                "say": "Una prueba falla: el pipeline se detiene y el cambio no avanza. Un pipeline en rojo se arregla antes de seguir con otra cosa."
+              },
+              {
+                "good": [
+                  "pru",
+                  "bld",
+                  "stg"
+                ],
+                "send": [
+                  {
+                    "from": "bld",
+                    "to": "stg",
+                    "label": "versión"
+                  }
+                ],
+                "say": "Con el arreglo pasa todas las puertas y llega a staging. Con **entrega continua**, una persona decide cuándo va a producción."
+              },
+              {
+                "set": {
+                  "vn": "PATCH: corrige errores",
+                  "ver": "1.4.3"
+                },
+                "on": [
+                  "ver"
+                ],
+                "dim": [
+                  "push",
+                  "ins",
+                  "lint",
+                  "pru",
+                  "bld",
+                  "stg"
+                ],
+                "say": "Al publicar una librería, `MAJOR.MINOR.PATCH`. Un arreglo sube el PATCH: 1.4.2 pasa a 1.4.3."
+              },
+              {
+                "set": {
+                  "vn": "MINOR: agrega funciones",
+                  "ver": "1.5.0"
+                },
+                "on": [
+                  "ver"
+                ],
+                "dim": [
+                  "push",
+                  "ins",
+                  "lint",
+                  "pru",
+                  "bld",
+                  "stg"
+                ],
+                "say": "Una función nueva, sin romper nada, sube el MINOR, y el PATCH vuelve a 0: 1.5.0."
+              },
+              {
+                "set": {
+                  "vn": "MAJOR: un cambio incompatible",
+                  "ver": "2.0.0"
+                },
+                "bad": [
+                  "ver"
+                ],
+                "dim": [
+                  "push",
+                  "ins",
+                  "lint",
+                  "pru",
+                  "bld",
+                  "stg"
+                ],
+                "say": "Un cambio incompatible sube el MAJOR: 2.0.0. Renombrar una función pública ya lo es, aunque sea una línea."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1706,6 +3622,143 @@
           "id": "jefe-equipo-y-entrega",
           "title": "Jefe: equipo y entrega",
           "lesson": "### Repaso\n\n- **Git**: commits pequeños de una sola idea y una rama por cambio. `merge` no reescribe; `rebase` sí, así que nunca sobre commits compartidos. Un conflicto se resuelve, se marca con `git add` y se continúa.\n- **Refactorizar**: cambiar la forma sin cambiar lo que hace, en pasos pequeños y con pruebas en verde. Los **olores** dicen por dónde empezar.\n- **Revisión**: cambios pequeños y comentarios sobre el código.\n- **CI/CD**: un pipeline con puertas de calidad que detienen lo roto.\n- **Semver**: `MAJOR.MINOR.PATCH`; `^` acepta MINOR y PATCH.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "t1",
+                "label": "Git",
+                "x": 0,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "n1",
+                "label": "merge no reescribe; rebase sí",
+                "x": 1.2,
+                "y": 0,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "label": "Refactorizar",
+                "x": 0,
+                "y": 1,
+                "w": 1.2
+              },
+              {
+                "id": "n2",
+                "label": "Cambiar la forma, no lo que hace",
+                "x": 1.2,
+                "y": 1,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "label": "Revisión",
+                "x": 0,
+                "y": 2,
+                "w": 1.2
+              },
+              {
+                "id": "n3",
+                "label": "Cambios pequeños, comentarios sobre el código",
+                "x": 1.2,
+                "y": 2,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t4",
+                "label": "CI/CD",
+                "x": 0,
+                "y": 3,
+                "w": 1.2
+              },
+              {
+                "id": "n4",
+                "label": "Una puerta que falla detiene el cambio",
+                "x": 1.2,
+                "y": 3,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t5",
+                "label": "Semver",
+                "x": 0,
+                "y": 4,
+                "w": 1.2
+              },
+              {
+                "id": "n5",
+                "label": "^1.4.2 acepta 1.x.y desde 1.4.2, no 2.0.0",
+                "x": 1.2,
+                "y": 4,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "t1",
+                  "n1"
+                ],
+                "say": "**Git**: commits pequeños de una sola idea y una rama por cambio. `rebase` reescribe: nunca sobre commits que otros ya tienen."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "t2",
+                  "n2"
+                ],
+                "say": "**Refactorizar**: pasos pequeños, con las pruebas en verde antes y después. Los olores dicen por dónde empezar."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "t3",
+                  "n3"
+                ],
+                "say": "**Revisión**: cien líneas se revisan con cuidado; dos mil, no. Lo mecánico, como el formato, lo revisa una herramienta."
+              },
+              {
+                "show": [
+                  "n4"
+                ],
+                "on": [
+                  "t4",
+                  "n4"
+                ],
+                "say": "**CI/CD**: cada push corre el pipeline, y lo que está roto no avanza."
+              },
+              {
+                "show": [
+                  "n5"
+                ],
+                "on": [
+                  "t5",
+                  "n5"
+                ],
+                "say": "**Semver**: `MAJOR.MINOR.PATCH`. Con `^`, npm acepta subidas de MINOR y de PATCH, nunca de MAJOR."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

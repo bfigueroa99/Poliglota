@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { Exercise, Track, TrapScene } from '../core/types';
+import type { Demo, Exercise, Track, TrapScene } from '../core/types';
 import { BUNDLED_TRACKS } from './index';
 import { toSummary } from './summary';
 import { validateTrack } from './validate';
@@ -33,6 +33,9 @@ describe('contenido', () => {
   });
 });
 
+// Una animación cualquiera que valga, para los niveles de las pruebas del validador.
+const DEMO: Demo = { kind: 'terminal', steps: [{ cmd: 'ls', say: 'Lista.' }, { out: 'a b', say: 'Responde.' }] };
+
 describe('validador: trampas', () => {
   const trap = {
     kind: 'trap' as const,
@@ -51,7 +54,7 @@ describe('validador: trampas', () => {
     color: '#123456',
     tagline: 't',
     syntax: 'plain' as const,
-    worlds: [{ id: 'm', title: 'M', description: 'd', levels: [{ id: 'n', title: 'N', lesson: 'x'.repeat(50), exercises }] }],
+    worlds: [{ id: 'm', title: 'M', description: 'd', levels: [{ id: 'n', title: 'N', lesson: 'x'.repeat(50), demo: DEMO, exercises }] }],
   });
   const choice = { kind: 'choice' as const, prompt: 'p', explain: 'e', options: ['a', 'b'], answer: 0 };
 

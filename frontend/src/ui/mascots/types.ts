@@ -18,7 +18,8 @@ export type LineCategory =
   | 'sesion'
   | 'repasoVacio'
   | 'sinServidor'
-  | 'puzzles';
+  | 'puzzles'
+  | 'talleres';
 
 export interface MascotDef {
   id: MascotId;

@@ -16,6 +16,149 @@
           "id": "modelos-de-nube",
           "title": "IaaS, PaaS, SaaS y serverless",
           "lesson": "Imagina una tienda online. Para ponerla en internet puedes hacerte cargo de todo o alquilar partes: cuanto más alquilas, menos administras y menos controlas.\n\n- **On-premises**: compras los servidores y los tienes en tu oficina o en un centro de datos. Todo es tuyo.\n- **IaaS** (infraestructura como servicio): alquilas máquinas virtuales, discos y redes. El sistema operativo y lo que corre encima los instalas y los mantienes al día tú.\n- **PaaS** (plataforma como servicio): subes tu código y la plataforma pone el sistema operativo, el runtime y el escalado.\n- **SaaS** (software como servicio): usas una aplicación terminada, como un correo web o un CRM.\n- **Serverless** (funciones como servicio): subes funciones que corren cuando llega un evento. Pagas por ejecución y, si no hay eventos, normalmente no hay nada encendido. La primera llamada tras un rato sin uso puede tardar más: es el *arranque en frío*.\n\n### Responsabilidad compartida\n\nEl proveedor responde por la seguridad **de** la nube; tú, por lo que pones **en** ella:\n\n```text\nCapa                 On-premises  IaaS   PaaS   SaaS\nAplicación           tú          tú     tú     prov.\nSistema operativo    tú          tú     prov.  prov.\nVirtualización       tú          prov.  prov.  prov.\nHardware y edificio  tú          prov.  prov.  prov.\n```\n\n> Fíjate en lo que no aparece en el cuadro: hay algo que es tuyo en todos los modelos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "modelo",
+                "label": "On-premises",
+                "x": 0,
+                "y": 0,
+                "w": 4
+              },
+              {
+                "id": "c1",
+                "label": "Aplicación",
+                "x": 0,
+                "y": 1,
+                "w": 2.4
+              },
+              {
+                "id": "c2",
+                "label": "Sistema operativo",
+                "x": 0,
+                "y": 2,
+                "w": 2.4
+              },
+              {
+                "id": "c3",
+                "label": "Virtualización",
+                "x": 0,
+                "y": 3,
+                "w": 2.4
+              },
+              {
+                "id": "c4",
+                "label": "Hardware y edificio",
+                "x": 0,
+                "y": 4,
+                "w": 2.4
+              },
+              {
+                "id": "c0",
+                "label": "Tus datos y sus accesos",
+                "x": 0,
+                "y": 5,
+                "w": 2.4
+              },
+              {
+                "id": "o1",
+                "label": "tú",
+                "x": 2.6,
+                "y": 1,
+                "w": 1.4
+              },
+              {
+                "id": "o2",
+                "label": "tú",
+                "x": 2.6,
+                "y": 2,
+                "w": 1.4
+              },
+              {
+                "id": "o3",
+                "label": "tú",
+                "x": 2.6,
+                "y": 3,
+                "w": 1.4
+              },
+              {
+                "id": "o4",
+                "label": "tú",
+                "x": 2.6,
+                "y": 4,
+                "w": 1.4
+              },
+              {
+                "id": "o0",
+                "label": "tú",
+                "x": 2.6,
+                "y": 5,
+                "w": 1.4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "modelo",
+                  "o1",
+                  "o2",
+                  "o3",
+                  "o4",
+                  "o0"
+                ],
+                "say": "**On-premises**: compras los servidores y los tienes en tu oficina. Todo es tuyo, del edificio a la aplicación."
+              },
+              {
+                "set": {
+                  "o3": "proveedor",
+                  "o4": "proveedor",
+                  "modelo": "IaaS"
+                },
+                "on": [
+                  "modelo"
+                ],
+                "good": [
+                  "o3",
+                  "o4"
+                ],
+                "say": "**IaaS**: alquilas máquinas virtuales. El proveedor pone el hardware y la virtualización; el sistema operativo sigue siendo tuyo."
+              },
+              {
+                "set": {
+                  "o2": "proveedor",
+                  "modelo": "PaaS"
+                },
+                "on": [
+                  "modelo"
+                ],
+                "good": [
+                  "o2"
+                ],
+                "say": "**PaaS**: subes tu código, y la plataforma pone también el sistema operativo y el runtime."
+              },
+              {
+                "set": {
+                  "o1": "proveedor",
+                  "modelo": "SaaS"
+                },
+                "on": [
+                  "modelo"
+                ],
+                "good": [
+                  "o1"
+                ],
+                "say": "**SaaS**: usas una aplicación terminada, como un correo web. Hasta la aplicación es del proveedor."
+              },
+              {
+                "on": [
+                  "c0",
+                  "o0"
+                ],
+                "say": "Pero queda una capa que es tuya en todos los modelos: tus **datos** y quién puede acceder a ellos."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -114,6 +257,156 @@
           "id": "contenedores",
           "title": "Máquinas virtuales y contenedores",
           "lesson": "Una **máquina virtual** (VM) simula una máquina completa: trae su propio sistema operativo con su kernel, pesa gigabytes y tarda en arrancar. Un **contenedor** comparte el kernel del anfitrión y solo aísla procesos: empaqueta tu app con sus dependencias, pesa megabytes y arranca en segundos o menos.\n\n### Imagen y contenedor\n\nUna **imagen** es la plantilla, de solo lectura; un **contenedor** es una imagen corriendo, con una capa propia donde escribe y que se pierde al borrarlo. La imagen se describe en un `Dockerfile`:\n\n```text\nFROM python:3.12.7-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nCMD [\"python\", \"app.py\"]\n```\n\nCada `RUN`, `COPY` o `ADD` agrega una **capa**. Docker guarda las capas en caché: si una cambia, se rehacen esa y todas las que vienen después.\n\n```bash\n# construye la imagen y la sube a un registro\ndocker build -t reg.ejemplo.com/tienda:1.4.0 .\ndocker push reg.ejemplo.com/tienda:1.4.0\n# publica el puerto 8000 del contenedor en el 8080 de tu máquina\ndocker run -d -p 8080:8000 reg.ejemplo.com/tienda:1.4.0\n```\n\n### Fija las versiones\n\n`python:latest` apunta a otra imagen cada vez que sale una versión nueva: el mismo Dockerfile puede dar otra imagen mañana. Usa una etiqueta concreta o, para bytes exactos, un **digest** (`python@sha256:…`), que identifica el contenido y no se puede reasignar.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "c1",
+                "label": "contenedor 1",
+                "x": 0,
+                "y": 0,
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "c2",
+                "label": "contenedor 2",
+                "x": 2.1,
+                "y": 0,
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "w1",
+                "label": "su capa de escritura",
+                "x": 0,
+                "y": 0.85,
+                "shape": "cell",
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "w2",
+                "label": "su capa de escritura",
+                "x": 2.1,
+                "y": 0.85,
+                "shape": "cell",
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "l1",
+                "label": "FROM python:3.12.7-slim",
+                "x": 0,
+                "y": 1.9,
+                "shape": "cell",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "label": "COPY requirements.txt .",
+                "x": 0,
+                "y": 2.5999999999999996,
+                "shape": "cell",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "label": "RUN pip install -r requirements.txt",
+                "x": 0,
+                "y": 3.3,
+                "shape": "cell",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "label": "COPY . .",
+                "x": 0,
+                "y": 3.9999999999999996,
+                "shape": "cell",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "kernel",
+                "label": "Kernel del anfitrión",
+                "x": 0,
+                "y": 5,
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "l1",
+                  "l2",
+                  "l3",
+                  "l4"
+                ],
+                "on": [
+                  "l1",
+                  "l2",
+                  "l3",
+                  "l4"
+                ],
+                "say": "`docker build` lee el `Dockerfile` y arma la **imagen**: cada `COPY` y cada `RUN` agregan una capa, de solo lectura, sobre la base."
+              },
+              {
+                "show": [
+                  "c1",
+                  "w1"
+                ],
+                "on": [
+                  "c1",
+                  "w1"
+                ],
+                "say": "`docker run` arranca un **contenedor**: la imagen corriendo, con una capa propia donde escribe."
+              },
+              {
+                "show": [
+                  "c2",
+                  "w2"
+                ],
+                "on": [
+                  "c2",
+                  "w2"
+                ],
+                "say": "Otro `docker run` de la misma imagen da otro contenedor, con su propia capa: no ve lo que escribe el primero."
+              },
+              {
+                "show": [
+                  "kernel"
+                ],
+                "on": [
+                  "kernel"
+                ],
+                "say": "Los dos comparten el kernel del anfitrión: por eso pesan megabytes y arrancan en segundos. Una VM traería el suyo."
+              },
+              {
+                "hide": [
+                  "c1",
+                  "w1"
+                ],
+                "good": [
+                  "l1",
+                  "l2",
+                  "l3",
+                  "l4"
+                ],
+                "say": "Al borrar el contenedor 1, su capa de escritura se pierde con él. La imagen queda intacta."
+              },
+              {
+                "on": [
+                  "l1"
+                ],
+                "say": "`FROM python:3.12.7-slim` fija la versión. Con `python:latest`, el mismo `Dockerfile` podría dar otra imagen mañana."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -213,6 +506,223 @@
           "id": "kubernetes",
           "title": "Orquestar con Kubernetes",
           "lesson": "Para un contenedor en una máquina te basta `docker run`. Para decenas de contenedores en varias máquinas necesitas un **orquestador** que los reparta, los reinicie y los conecte. El más usado es **Kubernetes**.\n\nFunciona por **estado deseado**: le describes lo que quieres, y él compara una y otra vez lo que hay con lo pedido y corrige la diferencia.\n\n- **Pod**: la unidad mínima. Uno o más contenedores que comparten red y volúmenes. Es desechable: si muere, se crea otro, con otra IP.\n- **Deployment**: mantiene N **réplicas** de un pod y las actualiza poco a poco.\n- **Service**: un nombre y una IP estables que reparten el tráfico entre los pods que tienen cierta etiqueta.\n\n```text\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: tienda\nspec:\n  replicas: 3\n  selector:\n    matchLabels: { app: tienda }\n  template:\n    metadata:\n      labels: { app: tienda }\n    spec:\n      containers:\n        - name: web\n          image: tienda:1.4.0\n          readinessProbe:\n            httpGet: { path: /listo, port: 8000 }\n          livenessProbe:\n            httpGet: { path: /vivo, port: 8000 }\n```\n\n### Sondas de salud\n\n- **readiness**: ¿puede recibir tráfico? Si falla, el Service deja de mandarle peticiones, sin reiniciarlo.\n- **liveness**: ¿sigue vivo? Si falla varias veces seguidas, Kubernetes reinicia el contenedor.\n\n```bash\nkubectl apply -f tienda.yaml\nkubectl get pods\n```",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "dep",
+                "label": "Deployment tienda: 3 réplicas",
+                "x": 0.6,
+                "y": 0,
+                "w": 2.8
+              },
+              {
+                "id": "p1",
+                "label": "pod 10.0.1.4",
+                "x": 0,
+                "y": 1.4,
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "p2",
+                "label": "pod 10.0.1.5",
+                "x": 1.4,
+                "y": 1.4,
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "p3",
+                "label": "pod 10.0.1.6",
+                "x": 2.8,
+                "y": 1.4,
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "p4",
+                "label": "pod 10.0.1.9",
+                "x": 1.4,
+                "y": 1.4,
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "svc",
+                "label": "Service tienda",
+                "x": 1.4,
+                "y": 2.9,
+                "w": 1.2
+              }
+            ],
+            "edges": [
+              {
+                "from": "dep",
+                "to": "p1",
+                "id": "d1",
+                "dir": "none",
+                "dashed": true,
+                "hidden": true
+              },
+              {
+                "from": "dep",
+                "to": "p2",
+                "id": "d2",
+                "dir": "none",
+                "dashed": true,
+                "hidden": true
+              },
+              {
+                "from": "dep",
+                "to": "p3",
+                "id": "d3",
+                "dir": "none",
+                "dashed": true,
+                "hidden": true
+              },
+              {
+                "from": "dep",
+                "to": "p4",
+                "id": "d4",
+                "dir": "none",
+                "dashed": true,
+                "hidden": true
+              },
+              {
+                "from": "svc",
+                "to": "p1",
+                "id": "s1",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "svc",
+                "to": "p2",
+                "id": "s2",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "svc",
+                "to": "p3",
+                "id": "s3",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "svc",
+                "to": "p4",
+                "id": "s4",
+                "dir": "none",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "dep"
+                ],
+                "say": "`kubectl apply -f tienda.yaml` registra el **estado deseado**: un Deployment con 3 réplicas de `tienda:1.4.0`."
+              },
+              {
+                "show": [
+                  "p1",
+                  "p2",
+                  "p3",
+                  "d1",
+                  "d2",
+                  "d3",
+                  "s1",
+                  "s2",
+                  "s3"
+                ],
+                "on": [
+                  "p1",
+                  "p2",
+                  "p3"
+                ],
+                "say": "El Deployment crea 3 pods con su plantilla. Cada uno tiene su IP, y es desechable."
+              },
+              {
+                "on": [
+                  "svc"
+                ],
+                "send": [
+                  {
+                    "from": "svc",
+                    "to": "p1"
+                  },
+                  {
+                    "from": "svc",
+                    "to": "p2"
+                  },
+                  {
+                    "from": "svc",
+                    "to": "p3"
+                  }
+                ],
+                "say": "El **Service** da un nombre estable y reparte el tráfico entre los pods con la etiqueta `app: tienda`."
+              },
+              {
+                "set": {
+                  "p2": "pod caído"
+                },
+                "on": [
+                  "dep"
+                ],
+                "bad": [
+                  "p2"
+                ],
+                "say": "Un pod muere. Lo que hay (2 pods) ya no es lo pedido (3)."
+              },
+              {
+                "show": [
+                  "p4",
+                  "d4",
+                  "s4"
+                ],
+                "hide": [
+                  "p2"
+                ],
+                "dim": [
+                  "p4",
+                  "s4"
+                ],
+                "send": [
+                  {
+                    "from": "svc",
+                    "to": "p1"
+                  },
+                  {
+                    "from": "svc",
+                    "to": "p3"
+                  }
+                ],
+                "say": "Kubernetes corrige la diferencia: crea otro pod, con **otra** IP. Mientras su readiness en `/listo` no pasa, no recibe tráfico."
+              },
+              {
+                "good": [
+                  "p4"
+                ],
+                "send": [
+                  {
+                    "from": "svc",
+                    "to": "p1"
+                  },
+                  {
+                    "from": "svc",
+                    "to": "p3"
+                  },
+                  {
+                    "from": "svc",
+                    "to": "p4"
+                  }
+                ],
+                "say": "Cuando `/listo` responde bien, el Service también le manda tráfico. Si fallara la liveness (`/vivo`), lo reiniciaría."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -315,6 +825,105 @@
           "id": "jefe-infraestructura",
           "title": "Jefe: Infraestructura",
           "lesson": "### Repaso del mundo\n\n- **IaaS, PaaS, SaaS y serverless**: cuanto más alquilas, menos administras. Tus datos y sus accesos son siempre tuyos.\n- **VM y contenedor**: la VM trae su sistema operativo; el contenedor comparte el kernel del anfitrión.\n- **Imagen**: plantilla de solo lectura, hecha de capas en caché. El contenedor escribe en una capa propia que se pierde al borrarlo.\n- **Versiones fijas**: nada de `latest`; un digest identifica bytes exactos.\n- **Kubernetes**: el Deployment mantiene las réplicas, el Service las une por etiqueta, la readiness decide el tráfico y la liveness, los reinicios.\n\n> En cada caso, pregúntate quién se hace cargo y qué pasa si una pieza muere.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "mod",
+                "label": "Modelos",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "vm",
+                "label": "VM o contenedor",
+                "x": 1.35,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "img",
+                "label": "Imagen y capas",
+                "x": 2.7,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "ver",
+                "label": "Versiones fijas",
+                "x": 0.6,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "k8s",
+                "label": "Kubernetes",
+                "x": 2.1,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "nota",
+                "label": "",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "nota": "más alquilas, menos administras"
+                },
+                "show": [
+                  "nota"
+                ],
+                "on": [
+                  "mod"
+                ],
+                "say": "IaaS, PaaS, SaaS y serverless: cuanto más alquilas, menos administras. Tus datos y sus accesos son siempre tuyos."
+              },
+              {
+                "set": {
+                  "nota": "VM: su kernel · contenedor: el del anfitrión"
+                },
+                "on": [
+                  "vm"
+                ],
+                "say": "La VM trae su propio sistema operativo con su kernel; el contenedor comparte el kernel del anfitrión y arranca en segundos."
+              },
+              {
+                "set": {
+                  "nota": "cambia una capa → se rehacen ella y las de abajo"
+                },
+                "on": [
+                  "img"
+                ],
+                "say": "La imagen es una plantilla de capas en caché: si una cambia, se rehacen esa y las que vienen después."
+              },
+              {
+                "set": {
+                  "nota": "tienda@sha256:9f86d081884c7d65…"
+                },
+                "on": [
+                  "ver"
+                ],
+                "say": "Nada de `latest`: una etiqueta concreta o, para bytes exactos, un **digest** que no se puede reasignar."
+              },
+              {
+                "set": {
+                  "nota": "un pod muere → el Deployment crea otro"
+                },
+                "on": [
+                  "k8s"
+                ],
+                "say": "El Deployment mantiene las réplicas, el Service las une por etiqueta, la readiness decide el tráfico y la liveness, los reinicios."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -471,6 +1080,115 @@
           "id": "infra-como-codigo",
           "title": "Infraestructura como código",
           "lesson": "Crear servidores con clics en una consola web no deja rastro: después nadie sabe qué se cambió ni puede repetirlo. La **infraestructura como código** (IaC) describe redes, máquinas y bases de datos en archivos que van al repositorio y se revisan como cualquier código.\n\n### Imperativo o declarativo\n\n- **Imperativo**: das los pasos. «Crea una máquina. Crea otra.» Si lo corres dos veces, tienes cuatro.\n- **Declarativo**: describes el resultado. «Quiero dos máquinas.» La herramienta compara con lo que hay y hace solo la diferencia.\n\nTerraform (y OpenTofu, su bifurcación de código abierto) es declarativo. Un recurso, con AWS como ejemplo:\n\n```text\nresource \"aws_instance\" \"web\" {\n  count         = 2\n  ami           = \"ami-0abc1234\"\n  instance_type = \"t3.small\"\n}\n```\n\n```bash\nterraform init    # descarga los proveedores\nterraform plan    # muestra qué haría, sin tocar nada\nterraform apply   # lo hace, después de pedir confirmación\n```\n\nEl plan marca cada recurso: `+` crear, `~` cambiar en el lugar, `-` destruir y `-/+` reemplazar (destruir y volver a crear). Cierra con un resumen: `Plan: 2 to add, 0 to change, 0 to destroy.`\n\n### Estado y deriva\n\nEl **estado** es donde Terraform anota qué recurso real corresponde a cada bloque del código. En equipo vive en un almacenamiento remoto con bloqueo, y nunca en git: puede tener secretos. Si alguien cambia algo a mano, hay **deriva**: lo real ya no coincide con el código.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "cod",
+                "label": "Código: count = 2",
+                "x": 0,
+                "y": 0,
+                "w": 1.8
+              },
+              {
+                "id": "real",
+                "label": "Nube: 0 máquinas",
+                "x": 2.2,
+                "y": 0,
+                "w": 1.8
+              },
+              {
+                "id": "plan",
+                "label": "Plan: 2 to add, 0 to change, 0 to destroy.",
+                "x": 0,
+                "y": 1.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "est",
+                "label": "Estado: web[0] y web[1], con su id real",
+                "x": 0,
+                "y": 2.4,
+                "shape": "note",
+                "w": 1.8,
+                "hidden": true
+              },
+              {
+                "id": "m1",
+                "label": "web[0]",
+                "x": 2,
+                "y": 2.4,
+                "hidden": true
+              },
+              {
+                "id": "m2",
+                "label": "web[1]",
+                "x": 3,
+                "y": 2.4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "cod",
+                  "real"
+                ],
+                "say": "El código **declara** el resultado: dos máquinas `t3.small`. En la nube todavía no hay ninguna."
+              },
+              {
+                "show": [
+                  "plan"
+                ],
+                "on": [
+                  "plan"
+                ],
+                "say": "`terraform plan` compara y muestra qué haría, sin tocar nada: `+` crear dos."
+              },
+              {
+                "set": {
+                  "real": "Nube: 2 máquinas"
+                },
+                "show": [
+                  "m1",
+                  "m2",
+                  "est"
+                ],
+                "on": [
+                  "est"
+                ],
+                "good": [
+                  "m1",
+                  "m2",
+                  "real"
+                ],
+                "say": "`terraform apply` lo hace, después de pedir confirmación. El **estado** anota qué máquina real corresponde a cada bloque."
+              },
+              {
+                "set": {
+                  "plan": "No changes."
+                },
+                "good": [
+                  "plan"
+                ],
+                "say": "Otro `plan`, sin cambiar nada: ya hay dos máquinas, y no queda diferencia que hacer."
+              },
+              {
+                "set": {
+                  "m2": "web[1]\nt3.large"
+                },
+                "on": [
+                  "cod"
+                ],
+                "bad": [
+                  "m2"
+                ],
+                "say": "Alguien agranda `web[1]` a mano, desde la consola: hay **deriva**. Lo real ya no coincide con el código."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -562,6 +1280,149 @@
           "id": "pipelines",
           "title": "Pipelines de CI/CD",
           "lesson": "Un **pipeline** es la cadena de pasos que corre sola con cada cambio. Hay tres ideas de nombre parecido:\n\n- **Integración continua (CI)**: cada push se construye y se prueba solo, y los cambios se integran a menudo a la rama principal, en trozos pequeños.\n- **Entrega continua**: cada cambio que pasa el pipeline queda listo para producción; una persona decide cuándo sale.\n- **Despliegue continuo**: si pasa todo, llega a producción sin que nadie apriete un botón.\n\n```text\npush --> probar --> construir --> publicar --> staging --> producción\n         lint       imagen         registro\n         tests      tienda:a1b2c3d\n```\n\nLas etapas baratas van primero: si el lint falla en 20 segundos, no gastas 10 minutos en construir.\n\n### Construir una vez\n\nLa construcción produce un **artefacto**: una imagen, un binario, un `.jar`. Se etiqueta con el hash del commit y viaja **sin cambios** de staging a producción. Si lo reconstruyes para cada entorno, lo que probaste no es lo que despliegas.\n\n### Builds reproducibles\n\nEl mismo commit tiene que dar el mismo artefacto hoy y dentro de un mes:\n\n- dependencias desde un lockfile, con versiones exactas (`npm ci`, por ejemplo);\n- imagen base con versión fija;\n- nada descargado «a la última» durante el build.\n\n> La sintaxis cambia entre GitHub Actions, GitLab CI y otros; las etapas son las mismas.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "push",
+                "label": "push",
+                "x": 0,
+                "y": 0,
+                "w": 1.6
+              },
+              {
+                "id": "probar",
+                "label": "probar: lint y tests",
+                "x": 0,
+                "y": 1,
+                "w": 1.6
+              },
+              {
+                "id": "construir",
+                "label": "construir",
+                "x": 0,
+                "y": 2,
+                "w": 1.6
+              },
+              {
+                "id": "publicar",
+                "label": "publicar en el registro",
+                "x": 0,
+                "y": 3,
+                "w": 1.6
+              },
+              {
+                "id": "staging",
+                "label": "staging",
+                "x": 0,
+                "y": 4,
+                "w": 1.6
+              },
+              {
+                "id": "prod",
+                "label": "producción",
+                "x": 0,
+                "y": 5,
+                "w": 1.6
+              },
+              {
+                "id": "art",
+                "label": "imagen tienda:a1b2c3d",
+                "x": 2.1,
+                "y": 2,
+                "shape": "cell",
+                "w": 1.9,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "push",
+                "to": "probar"
+              },
+              {
+                "from": "probar",
+                "to": "construir"
+              },
+              {
+                "from": "construir",
+                "to": "publicar"
+              },
+              {
+                "from": "publicar",
+                "to": "staging"
+              },
+              {
+                "from": "staging",
+                "to": "prod"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "push",
+                  "probar"
+                ],
+                "send": [
+                  {
+                    "from": "push",
+                    "to": "probar",
+                    "label": "a1b2c3d"
+                  }
+                ],
+                "say": "Cada push dispara el pipeline. Primero lo barato: si el lint falla en 20 segundos, no se gastan 10 minutos en construir."
+              },
+              {
+                "show": [
+                  "art"
+                ],
+                "on": [
+                  "construir",
+                  "art"
+                ],
+                "say": "**Construir** produce un **artefacto**: la imagen, etiquetada con el hash del commit."
+              },
+              {
+                "move": {
+                  "art": [
+                    2.1,
+                    3
+                  ]
+                },
+                "on": [
+                  "publicar",
+                  "art"
+                ],
+                "say": "**Publicar** la sube al registro."
+              },
+              {
+                "move": {
+                  "art": [
+                    2.1,
+                    4
+                  ]
+                },
+                "on": [
+                  "staging",
+                  "art"
+                ],
+                "say": "**Staging** despliega esa misma imagen, sin construirla otra vez."
+              },
+              {
+                "move": {
+                  "art": [
+                    2.1,
+                    5
+                  ]
+                },
+                "good": [
+                  "prod",
+                  "art"
+                ],
+                "say": "Y **producción** recibe la misma: lo que se probó es lo que se despliega. Con entrega continua, una persona decide cuándo; con despliegue continuo, sale sola."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -659,6 +1520,148 @@
           "id": "estrategias-de-despliegue",
           "title": "Estrategias de despliegue",
           "lesson": "Desplegar es cambiar la versión que atiende a los usuarios. Hacerlo de golpe y sin vuelta atrás es la forma más rápida de tener un mal día. Hay estrategias para bajar el riesgo:\n\n```text\nRolling:     v1 v1 v1 v1 → v2 v1 v1 v1 → v2 v2 v1 v1 → … → v2 v2 v2 v2\nBlue-green:  azul (v1) 100 % ──cambio en el balanceador──▶ verde (v2) 100 %\nCanary:      v2 al 5 % → 25 % → 50 % → 100 %, mirando métricas en cada paso\n```\n\n- **Rolling**: reemplaza las instancias poco a poco. Es lo que hace por omisión un Deployment de Kubernetes. Por un rato conviven las dos versiones.\n- **Blue-green**: levantas la versión nueva completa al lado de la vieja y cambias todo el tráfico de una vez. Volver atrás es cambiarlo de vuelta. Mientras tanto, pagas el doble de capacidad.\n- **Canary**: mandas una pequeña parte del tráfico a la versión nueva y comparas sus errores y su latencia con los de la vieja antes de seguir.\n- **Feature flags**: el código nuevo se despliega apagado y se enciende aparte, para todos o para algunos. Separa *desplegar* de *lanzar*.\n\n### Rollback\n\nVolver a la versión anterior tiene que ser rápido y estar ensayado:\n\n```bash\nkubectl rollout undo deployment/tienda\n```\n\n> Cuidado con la base de datos: si la versión nueva cambia el esquema de una forma que la vieja no entiende, el rollback ya no te salva.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "lb",
+                "label": "Balanceador",
+                "x": 1.25,
+                "y": 0,
+                "w": 1.5
+              },
+              {
+                "id": "t1",
+                "label": "100 %",
+                "x": 0.5,
+                "y": 1.15,
+                "shape": "tag"
+              },
+              {
+                "id": "t2",
+                "label": "0 %",
+                "x": 2.5,
+                "y": 1.15,
+                "shape": "tag",
+                "hidden": true
+              },
+              {
+                "id": "v1",
+                "label": "v1",
+                "x": 0.5,
+                "y": 2,
+                "shape": "round"
+              },
+              {
+                "id": "v2",
+                "label": "v2",
+                "x": 2.5,
+                "y": 2,
+                "shape": "round",
+                "hidden": true
+              },
+              {
+                "id": "m1",
+                "label": "errores: 0,1 %",
+                "x": 0.25,
+                "y": 3.1,
+                "shape": "note",
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "m2",
+                "label": "errores: 0,1 %",
+                "x": 2.25,
+                "y": 3.1,
+                "shape": "note",
+                "w": 1.5,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "lb",
+                "to": "v1",
+                "id": "e1"
+              },
+              {
+                "from": "lb",
+                "to": "v2",
+                "id": "e2",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "v2",
+                  "t2",
+                  "e2"
+                ],
+                "on": [
+                  "v2"
+                ],
+                "say": "La **v1** atiende todo el tráfico. Despliegas la **v2** al lado, sin tráfico."
+              },
+              {
+                "set": {
+                  "t1": "95 %",
+                  "t2": "5 %"
+                },
+                "on": [
+                  "t2",
+                  "e2"
+                ],
+                "send": [
+                  {
+                    "from": "lb",
+                    "to": "v2",
+                    "label": "5 %"
+                  }
+                ],
+                "say": "**Canary**: el balanceador manda una pequeña parte, el 5 %, a la v2."
+              },
+              {
+                "show": [
+                  "m1",
+                  "m2"
+                ],
+                "on": [
+                  "m1",
+                  "m2"
+                ],
+                "say": "Antes de seguir, comparas los errores y la latencia de la v2 con los de la v1."
+              },
+              {
+                "set": {
+                  "t1": "50 %",
+                  "t2": "50 %"
+                },
+                "on": [
+                  "t1",
+                  "t2"
+                ],
+                "say": "Se ven iguales: subes la v2 al 50 %."
+              },
+              {
+                "set": {
+                  "t1": "0 %",
+                  "t2": "100 %"
+                },
+                "good": [
+                  "v2",
+                  "t2"
+                ],
+                "dim": [
+                  "v1",
+                  "e1",
+                  "m1"
+                ],
+                "say": "Pasas el 100 % a la v2 y retiras la v1. Si la v2 hubiera fallado, bastaba con devolverle el tráfico a la v1."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -764,6 +1767,105 @@
           "id": "jefe-automatizar",
           "title": "Jefe: Automatizar",
           "lesson": "### Repaso del mundo\n\n- **IaC declarativa**: describes el resultado; `plan` muestra la diferencia y `apply` la aplica. Lo que se cambia a mano es deriva.\n- **Estado**: remoto, con bloqueo y fuera de git.\n- **Pipeline**: lo barato primero; un artefacto construido una vez y etiquetado con el commit; builds reproducibles con versiones fijas.\n- **Despliegues**: rolling (conviven versiones), blue-green (cambio de golpe, doble capacidad), canary (un porcentaje y métricas) y feature flags (desplegar no es lanzar).\n- **Rollback**: rápido, ensayado y con cambios de base de datos compatibles con la versión anterior.\n\n> Lee cada caso buscando el paso que no se puede repetir o no se puede deshacer.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "iac",
+                "label": "IaC",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "est",
+                "label": "Estado",
+                "x": 1.35,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "pip",
+                "label": "Pipeline",
+                "x": 2.7,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "des",
+                "label": "Despliegues",
+                "x": 0.6,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "rb",
+                "label": "Rollback",
+                "x": 2.1,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "nota",
+                "label": "",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "nota": "plan → revisar → apply"
+                },
+                "show": [
+                  "nota"
+                ],
+                "on": [
+                  "iac"
+                ],
+                "say": "IaC **declarativa**: describes el resultado, `plan` muestra la diferencia y `apply` la aplica. Lo que se cambia a mano es deriva."
+              },
+              {
+                "set": {
+                  "nota": "remoto · con bloqueo · fuera de git"
+                },
+                "on": [
+                  "est"
+                ],
+                "say": "El estado de Terraform vive en un almacenamiento remoto, con bloqueo, y nunca en git: puede tener secretos."
+              },
+              {
+                "set": {
+                  "nota": "lint → tests → tienda:a1b2c3d → staging → prod"
+                },
+                "on": [
+                  "pip"
+                ],
+                "say": "El pipeline corre lo barato primero y construye **una** vez: el mismo artefacto, con el hash del commit, va a staging y a producción."
+              },
+              {
+                "set": {
+                  "nota": "canary: 5 % → 50 % → 100 %, mirando errores"
+                },
+                "on": [
+                  "des"
+                ],
+                "say": "Rolling (conviven versiones), blue-green (cambio de golpe, doble capacidad), canary (un porcentaje y métricas) y feature flags."
+              },
+              {
+                "set": {
+                  "nota": "kubectl rollout undo deployment/tienda"
+                },
+                "on": [
+                  "rb"
+                ],
+                "say": "Volver atrás tiene que ser rápido y estar ensayado, y la base de datos tiene que seguir sirviéndole a la versión anterior."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -909,6 +2011,148 @@
           "id": "observabilidad",
           "title": "Logs, métricas y trazas",
           "lesson": "Cuando algo falla en producción no puedes poner un breakpoint: dependes de lo que el sistema cuenta de sí mismo, su **observabilidad**. Se apoya en tres señales:\n\n- **Logs**: eventos con detalle. Escríbelos **estructurados**, con campos, para poder filtrarlos y contarlos.\n- **Métricas**: números agregados en el tiempo, como peticiones por segundo. Son baratas de guardar y alimentan paneles y alertas.\n- **Trazas**: el recorrido de *una* petición por todos los servicios que toca, con lo que tardó cada tramo. Un `trace_id` viaja con la petición y une las piezas.\n\n```text\nTexto libre:   ERROR pago fallido pedido 812 usuario 55\nEstructurado:  {\"nivel\":\"error\",\"evento\":\"pago_fallido\",\"pedido_id\":812,\"trace_id\":\"4bf92f35\"}\n```\n\n### Las cuatro señales doradas\n\nSi solo puedes medir cuatro cosas de un servicio, que sean estas:\n\n- **Latencia**: cuánto tarda. Mírala en percentiles: el p99 es el tiempo bajo el cual queda el 99 % de las peticiones.\n- **Tráfico**: cuánta demanda recibe.\n- **Errores**: qué parte de las peticiones falla.\n- **Saturación**: qué tan lleno está (CPU, memoria, disco, colas).\n\n> Nunca escribas en un log contraseñas, tokens ni números de tarjeta: los logs los lee mucha gente y se guardan por meses.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "met",
+                "label": "Métricas",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "id": "logs",
+                "label": "Logs",
+                "x": 1.5,
+                "y": 0
+              },
+              {
+                "id": "traz",
+                "label": "Trazas",
+                "x": 3,
+                "y": 0
+              },
+              {
+                "id": "nota",
+                "label": "",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "api",
+                "label": "API",
+                "x": 0,
+                "y": 2.4
+              },
+              {
+                "id": "pag",
+                "label": "Pagos",
+                "x": 1.5,
+                "y": 2.4
+              },
+              {
+                "id": "bd",
+                "label": "Base de datos",
+                "x": 3,
+                "y": 2.4
+              },
+              {
+                "id": "t1",
+                "label": "3,0 s",
+                "x": 0,
+                "y": 3.4,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "label": "2,7 s",
+                "x": 1.5,
+                "y": 3.4,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "label": "0,1 s",
+                "x": 3,
+                "y": 3.4,
+                "shape": "cell",
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "api",
+                "to": "pag"
+              },
+              {
+                "from": "pag",
+                "to": "bd"
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "nota": "errores en /pagar: 0,1 % → 5 %"
+                },
+                "show": [
+                  "nota"
+                ],
+                "on": [
+                  "met",
+                  "nota"
+                ],
+                "say": "Una **métrica**, la tasa de errores, sube al 5 % y dispara una alerta: avisa que algo pasa, no por qué."
+              },
+              {
+                "set": {
+                  "nota": "{\"evento\":\"pago_fallido\",\"trace_id\":\"4bf92f35\"}"
+                },
+                "on": [
+                  "logs",
+                  "nota"
+                ],
+                "say": "Filtras los **logs** de error de `/pagar`: como son estructurados, se buscan por campo, y cada uno trae su `trace_id`."
+              },
+              {
+                "on": [
+                  "traz"
+                ],
+                "send": [
+                  {
+                    "from": "api",
+                    "to": "pag",
+                    "label": "4bf92f35"
+                  },
+                  {
+                    "from": "pag",
+                    "to": "bd",
+                    "label": "4bf92f35"
+                  }
+                ],
+                "say": "La **traza** de ese `trace_id` sigue una petición por cada servicio que toca."
+              },
+              {
+                "show": [
+                  "t1",
+                  "t2",
+                  "t3"
+                ],
+                "on": [
+                  "traz"
+                ],
+                "bad": [
+                  "pag",
+                  "t2"
+                ],
+                "say": "Y dice cuánto tardó cada tramo: de los 3 segundos de la compra, 2,7 se van en el servicio de pagos."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1002,6 +2246,107 @@
           "id": "slo-y-presupuesto",
           "title": "SLI, SLO, SLA y presupuesto de error",
           "lesson": "¿Cuánto tiene que funcionar un servicio? «Siempre» no es una respuesta: el 100 % no existe, y cada nueve extra cuesta mucho más. Se acuerda un número con cuatro términos:\n\n- **SLI** (indicador): lo que mides. Por ejemplo, el porcentaje de peticiones que responden bien y en menos de 300 ms.\n- **SLO** (objetivo): la meta interna para ese indicador. «El 99,9 % de las peticiones, en ventanas de 30 días.»\n- **SLA** (acuerdo): el contrato con los clientes, con compensaciones si no se cumple. Suele ser más laxo que el SLO.\n- **Presupuesto de error**: lo que el SLO deja fallar: 100 % − SLO.\n\n### Calcular el presupuesto\n\nUn mes de 30 días tiene 30 × 24 × 60 = 43 200 minutos. Con un SLO de 99 %:\n\n```text\npresupuesto = 100 % − 99 % = 1 % = 0,01\n43 200 min × 0,01 = 432 min = 7,2 horas al mes\n```\n\nCada nueve extra divide el presupuesto por diez. La cuenta para 99,9 % te toca a ti en los ejercicios.\n\n### Gastar el presupuesto\n\nEl presupuesto se *gasta*: en despliegues, experimentos y fallas. Si sobra, puedes arriesgar más. Si se acaba, la política habitual es frenar los cambios riesgosos y dedicarse a la confiabilidad hasta recuperar margen.\n\n> Un SLO se mide en lo que vive el usuario: una petición que falla cuenta aunque el servidor «esté arriba».",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "mes",
+                "label": "Un mes de 30 días: 43 200 minutos",
+                "x": 0,
+                "y": 0,
+                "shape": "cell",
+                "w": 4
+              },
+              {
+                "id": "ok",
+                "label": "99 %: responde bien",
+                "x": 0,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 3.4,
+                "hidden": true
+              },
+              {
+                "id": "err",
+                "label": "1 %",
+                "x": 3.4,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "calc",
+                "label": "43 200 min × 0,01 = 432 min = 7,2 horas",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "pres",
+                "label": "Presupuesto: 432 min",
+                "x": 0,
+                "y": 3.4,
+                "shape": "cell",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "mes"
+                ],
+                "say": "Un mes de 30 días tiene 30 × 24 × 60 = 43 200 minutos."
+              },
+              {
+                "show": [
+                  "ok",
+                  "err"
+                ],
+                "good": [
+                  "ok"
+                ],
+                "bad": [
+                  "err"
+                ],
+                "say": "El **SLO** es la meta: 99 %. Lo que deja fallar, 100 % − 99 % = 1 %, es el **presupuesto de error**."
+              },
+              {
+                "show": [
+                  "calc"
+                ],
+                "on": [
+                  "calc",
+                  "err"
+                ],
+                "say": "En minutos: 43 200 × 0,01 = 432 minutos, o sea 7,2 horas al mes."
+              },
+              {
+                "set": {
+                  "pres": "Presupuesto: quedan 312 de 432 min"
+                },
+                "show": [
+                  "pres"
+                ],
+                "on": [
+                  "pres"
+                ],
+                "say": "El presupuesto se **gasta**: un despliegue que falla durante 2 horas se come 120 minutos."
+              },
+              {
+                "set": {
+                  "pres": "Presupuesto: quedan 0 de 432 min"
+                },
+                "bad": [
+                  "pres"
+                ],
+                "say": "Si se acaba, se frenan los cambios riesgosos y el equipo se dedica a la confiabilidad hasta recuperar margen."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1120,6 +2465,143 @@
           "id": "alertas-e-incidentes",
           "title": "Alertas e incidentes",
           "lesson": "Una alerta que despierta a alguien a las 3 de la mañana tiene que valer la pena. Antes de crearla, tres preguntas: ¿es urgente?, ¿afecta a los usuarios?, ¿se puede hacer algo ahora?\n\n### Síntomas, no causas\n\nAlerta sobre lo que sienten los usuarios: errores, latencia, un presupuesto de error que se gasta demasiado rápido. Una CPU al 90 % es una causa posible, pero si los usuarios están bien, no es urgente. Cada cosa en su canal:\n\n- **Página**: urgente; despierta a alguien.\n- **Ticket**: hay que hacerlo, pero puede esperar a mañana.\n- **Panel**: información para mirar cuando haga falta.\n\nLas alertas que suenan sin motivo enseñan a ignorarlas.\n\n### Guardias e incidentes\n\nLa persona de **guardia** recibe las páginas por turnos y tiene a mano un **runbook**: un documento que dice, para cada alerta, qué revisar y cómo mitigar. En un incidente, primero se **mitiga** (rollback, apagar un flag, sumar capacidad) y después se busca la causa.\n\n```text\n14:02  despliegue v2.3           14:05  alerta: 30 % de errores en /pagar\n14:09  la guardia la reconoce    14:40  rollback; los errores vuelven a 0,1 %\n```\n\n### Postmortem sin culpables\n\nDespués se escribe un **postmortem**: impacto, línea de tiempo, causas y acciones con responsable. Es **sin culpables**: no pregunta quién se equivocó, sino qué permitió que el error llegara a producción. Si castigas al que se equivocó, la próxima vez nadie cuenta lo que pasó.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "h1",
+                "label": "14:02",
+                "x": 0,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.9,
+                "hidden": true
+              },
+              {
+                "id": "h2",
+                "label": "14:05",
+                "x": 0,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.9,
+                "hidden": true
+              },
+              {
+                "id": "h3",
+                "label": "14:09",
+                "x": 0,
+                "y": 2,
+                "shape": "cell",
+                "w": 0.9,
+                "hidden": true
+              },
+              {
+                "id": "h4",
+                "label": "14:40",
+                "x": 0,
+                "y": 3,
+                "shape": "cell",
+                "w": 0.9,
+                "hidden": true
+              },
+              {
+                "id": "e1",
+                "label": "Despliegue de la v2.3",
+                "x": 1,
+                "y": 0,
+                "shape": "note",
+                "w": 3,
+                "hidden": true
+              },
+              {
+                "id": "e2",
+                "label": "Página: 30 % de errores en /pagar",
+                "x": 1,
+                "y": 1,
+                "shape": "note",
+                "w": 3,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "label": "La guardia la reconoce y abre el runbook",
+                "x": 1,
+                "y": 2,
+                "shape": "note",
+                "w": 3,
+                "hidden": true
+              },
+              {
+                "id": "e4",
+                "label": "Rollback: los errores vuelven al 0,1 %",
+                "x": 1,
+                "y": 3,
+                "shape": "note",
+                "w": 3,
+                "hidden": true
+              },
+              {
+                "id": "e5",
+                "label": "Postmortem sin culpables",
+                "x": 1,
+                "y": 4.2,
+                "shape": "note",
+                "w": 3,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "h1",
+                  "e1"
+                ],
+                "on": [
+                  "e1"
+                ],
+                "say": "14:02: sale el despliegue de la v2.3."
+              },
+              {
+                "show": [
+                  "h2",
+                  "e2"
+                ],
+                "bad": [
+                  "e2"
+                ],
+                "say": "14:05: suena una **página**. El 30 % de los pagos falla: es un síntoma que sienten los usuarios, urgente, y despierta a la guardia."
+              },
+              {
+                "show": [
+                  "h3",
+                  "e3"
+                ],
+                "on": [
+                  "e3"
+                ],
+                "say": "14:09: la **guardia** reconoce la alerta y abre el **runbook**, que dice qué revisar y cómo mitigar."
+              },
+              {
+                "show": [
+                  "h4",
+                  "e4"
+                ],
+                "good": [
+                  "e4"
+                ],
+                "say": "14:40: primero se **mitiga**. Con el rollback, los errores vuelven al 0,1 %; la causa se busca después."
+              },
+              {
+                "show": [
+                  "e5"
+                ],
+                "on": [
+                  "e5"
+                ],
+                "say": "Después, el **postmortem**: no pregunta quién se equivocó, sino qué permitió que el error llegara a producción."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1219,6 +2701,121 @@
           "id": "jefe-operar",
           "title": "Jefe: Operar",
           "lesson": "### Repaso del mundo\n\n- **Señales**: logs estructurados para el caso puntual, métricas para tendencias y alertas, trazas para seguir una petición.\n- **Señales doradas**: latencia (en percentiles), tráfico, errores y saturación.\n- **SLI, SLO y SLA**: lo que mides, tu meta y el contrato, que es más laxo que la meta.\n- **Presupuesto**: 100 % − SLO. Un mes de 30 días tiene 43 200 minutos.\n- **Alertas**: páginas solo por síntomas urgentes; lo demás, ticket o panel.\n- **Incidentes**: primero se mitiga; después, postmortem sin culpables.\n\n> En las cuentas, pasa el porcentaje a decimal antes de multiplicar: 0,1 % es 0,001.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "sen",
+                "label": "Señales",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "dor",
+                "label": "Doradas",
+                "x": 1.35,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "slo",
+                "label": "SLI, SLO y SLA",
+                "x": 2.7,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "pre",
+                "label": "Presupuesto",
+                "x": 0,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "ale",
+                "label": "Alertas",
+                "x": 1.35,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "inc",
+                "label": "Incidentes",
+                "x": 2.7,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "nota",
+                "label": "",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "nota": "pedido_id = 812 → logs · tramo lento → traza"
+                },
+                "show": [
+                  "nota"
+                ],
+                "on": [
+                  "sen"
+                ],
+                "say": "Logs estructurados para el caso puntual, métricas para tendencias y alertas, trazas para seguir una petición."
+              },
+              {
+                "set": {
+                  "nota": "latencia · tráfico · errores · saturación"
+                },
+                "on": [
+                  "dor"
+                ],
+                "say": "Las cuatro señales doradas: latencia (en percentiles, como el p99), tráfico, errores y saturación."
+              },
+              {
+                "set": {
+                  "nota": "SLA más laxo que el SLO"
+                },
+                "on": [
+                  "slo"
+                ],
+                "say": "El SLI es lo que mides, el SLO tu meta y el SLA el contrato con los clientes, más laxo que la meta."
+              },
+              {
+                "set": {
+                  "nota": "99 %: 43 200 × 0,01 = 432 min"
+                },
+                "on": [
+                  "pre"
+                ],
+                "say": "El presupuesto de error es 100 % − SLO. Pasa el porcentaje a decimal antes de multiplicar: 0,1 % es 0,001."
+              },
+              {
+                "set": {
+                  "nota": "página · ticket · panel"
+                },
+                "on": [
+                  "ale"
+                ],
+                "say": "Una página solo por síntomas urgentes que sienten los usuarios; lo que puede esperar, ticket o panel."
+              },
+              {
+                "set": {
+                  "nota": "mitigar → confirmar → postmortem"
+                },
+                "on": [
+                  "inc"
+                ],
+                "say": "En un incidente, primero se mitiga; después, un postmortem sin culpables, con acciones y responsables."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1368,6 +2965,168 @@
           "id": "escalado",
           "title": "Escalar: vertical u horizontal",
           "lesson": "Tu app de delivery se pone lenta los viernes por la noche. Tienes dos caminos:\n\n- **Escalar en vertical**: una máquina más grande, con más CPU y memoria. Es simple, pero tiene techo, suele pedir un reinicio y sigue siendo un solo punto de falla.\n- **Escalar en horizontal**: más máquinas iguales, con un **balanceador de carga** delante que reparte las peticiones. Casi no tiene techo y, si una se cae, las demás siguen.\n\n```text\n                  +--> app-1 --+\nusuarios --> LB --+--> app-2 --+--> Redis (sesiones) y base de datos\n                  +--> app-3 --+\n```\n\nEl balanceador reparte (por turnos, o a la instancia con menos conexiones) y hace **chequeos de salud**: si una instancia no responde, deja de mandarle tráfico.\n\n### Sin estado\n\nPara escalar en horizontal, cada réplica tiene que ser **sin estado**: cualquier petición puede caer en cualquier réplica. Lo que tiene que durar entre peticiones no puede vivir en la memoria ni en el disco de una réplica:\n\n- las sesiones y los carritos, en un almacén compartido como Redis;\n- los archivos subidos, en un almacenamiento de objetos;\n- los datos, en la base de datos.\n\nCon réplicas sin estado, el **autoescalado** puede sumar o quitar réplicas según la carga, por ejemplo cuando la CPU pasa del 70 %.\n\n> Calcula la capacidad con margen: si pierdes una réplica en la hora pico, las que quedan tienen que aguantar.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "lb",
+                "label": "Balanceador",
+                "x": 1.25,
+                "y": 0,
+                "w": 1.5
+              },
+              {
+                "id": "a1",
+                "label": "app-1",
+                "x": 0,
+                "y": 1.5
+              },
+              {
+                "id": "a2",
+                "label": "app-2",
+                "x": 1,
+                "y": 1.5
+              },
+              {
+                "id": "a3",
+                "label": "app-3",
+                "x": 2,
+                "y": 1.5
+              },
+              {
+                "id": "a4",
+                "label": "app-4",
+                "x": 3,
+                "y": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "redis",
+                "label": "Redis: sesiones",
+                "x": 0.3,
+                "y": 3,
+                "w": 1.5
+              },
+              {
+                "id": "bd",
+                "label": "Base de datos",
+                "x": 2.2,
+                "y": 3,
+                "w": 1.5
+              }
+            ],
+            "edges": [
+              {
+                "from": "lb",
+                "to": "a1",
+                "id": "e1",
+                "dir": "none"
+              },
+              {
+                "from": "lb",
+                "to": "a2",
+                "id": "e2",
+                "dir": "none"
+              },
+              {
+                "from": "lb",
+                "to": "a3",
+                "id": "e3",
+                "dir": "none"
+              },
+              {
+                "from": "lb",
+                "to": "a4",
+                "id": "e4",
+                "dir": "none",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "send": [
+                  {
+                    "from": "lb",
+                    "to": "a1"
+                  },
+                  {
+                    "from": "lb",
+                    "to": "a2"
+                  },
+                  {
+                    "from": "lb",
+                    "to": "a3"
+                  }
+                ],
+                "say": "Escalar en **horizontal**: varias réplicas iguales, y un balanceador delante que les reparte las peticiones por turnos."
+              },
+              {
+                "on": [
+                  "a2"
+                ],
+                "send": [
+                  {
+                    "from": "a2",
+                    "to": "redis",
+                    "label": "sesión"
+                  },
+                  {
+                    "from": "a2",
+                    "to": "bd",
+                    "label": "pedidos"
+                  }
+                ],
+                "say": "Las réplicas son **sin estado**: la sesión vive en Redis y los datos en la base. Cualquier réplica puede atender cualquier petición."
+              },
+              {
+                "set": {
+                  "a2": "app-2 no responde"
+                },
+                "bad": [
+                  "a2",
+                  "e2"
+                ],
+                "say": "`app-2` se cuelga y deja de responder. El **chequeo de salud** del balanceador lo nota."
+              },
+              {
+                "dim": [
+                  "a2",
+                  "e2"
+                ],
+                "send": [
+                  {
+                    "from": "lb",
+                    "to": "a1"
+                  },
+                  {
+                    "from": "lb",
+                    "to": "a3"
+                  }
+                ],
+                "say": "El balanceador deja de mandarle tráfico: las otras dos siguen atendiendo."
+              },
+              {
+                "show": [
+                  "a4",
+                  "e4"
+                ],
+                "good": [
+                  "a4"
+                ],
+                "dim": [
+                  "a2",
+                  "e2"
+                ],
+                "send": [
+                  {
+                    "from": "lb",
+                    "to": "a4"
+                  }
+                ],
+                "say": "Viernes por la noche, la CPU pasa del 70 %: el **autoescalado** suma una réplica más."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1465,6 +3224,112 @@
           "id": "cache-y-cdn",
           "title": "Caché y CDN",
           "lesson": "Una **caché** guarda una copia de un resultado cerca de quien lo pide, para no repetir un trabajo caro. Puede vivir en varios lugares, del más cercano al usuario al más lejano:\n\n- el **navegador**, que obedece la cabecera `Cache-Control`;\n- una **CDN**, una red de servidores repartidos por el mundo que entrega imágenes, CSS y JavaScript desde cerca del usuario;\n- la **app**, con un almacén en memoria como Redis para consultas caras;\n- la **base de datos**, con su caché interna.\n\nSi la caché tiene lo pedido, es un **acierto** (hit); si no, un **fallo** (miss), y hay que ir al origen.\n\n### Cache-aside\n\n```python\ndef producto(producto_id):\n    clave = f\"producto:{producto_id}\"\n    dato = redis.get(clave)\n    if dato is None:                           # fallo: vamos a la base\n        dato = db.buscar_producto(producto_id)\n        redis.set(clave, dato, ex=300)         # vale por 5 minutos\n    return dato\n```\n\n### Invalidar\n\nLo difícil es que la copia no quede vieja. Hay tres herramientas:\n\n- un **TTL** (`ex=300`): la copia vence sola;\n- **borrar la clave** cuando cambias el dato en la base;\n- **cambiar el nombre**: `app.3f9a2c.js` lleva un hash del contenido, así que cada versión nueva es otro archivo.\n\n```text\n/static/app.3f9a2c.js   Cache-Control: public, max-age=31536000, immutable\n/api/mi-cuenta          Cache-Control: private, no-store\n```\n\n> Lo privado de cada usuario nunca va a una caché compartida.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "app",
+                "label": "App",
+                "x": 0,
+                "y": 1.5
+              },
+              {
+                "id": "redis",
+                "label": "Redis",
+                "x": 2.8,
+                "y": 0.5,
+                "w": 1.2
+              },
+              {
+                "id": "bd",
+                "label": "Base de datos",
+                "x": 2.8,
+                "y": 2.5,
+                "w": 1.2
+              },
+              {
+                "id": "copia",
+                "label": "producto:7 → {'id': 7, 'precio': 2990} · ex=300",
+                "x": 0,
+                "y": 3.7,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "send": [
+                  {
+                    "from": "app",
+                    "to": "redis",
+                    "label": "get producto:7"
+                  }
+                ],
+                "say": "`producto(7)` primero le pregunta a Redis por la clave `'producto:7'`."
+              },
+              {
+                "bad": [
+                  "redis"
+                ],
+                "send": [
+                  {
+                    "from": "redis",
+                    "to": "app",
+                    "label": "None"
+                  }
+                ],
+                "say": "No está: es un **fallo** (miss), y `redis.get` devuelve `None`."
+              },
+              {
+                "on": [
+                  "bd"
+                ],
+                "send": [
+                  {
+                    "from": "bd",
+                    "to": "app",
+                    "label": "{'id': 7, 'precio': 2990}"
+                  }
+                ],
+                "say": "Entonces va al origen, la base de datos: el trabajo caro que la caché quiere evitar."
+              },
+              {
+                "show": [
+                  "copia"
+                ],
+                "on": [
+                  "copia",
+                  "redis"
+                ],
+                "send": [
+                  {
+                    "from": "app",
+                    "to": "redis",
+                    "label": "set …, ex=300"
+                  }
+                ],
+                "say": "Guarda una copia en Redis con `ex=300`, un **TTL** de 300 segundos: en 5 minutos vence sola."
+              },
+              {
+                "good": [
+                  "redis",
+                  "copia"
+                ],
+                "dim": [
+                  "bd"
+                ],
+                "send": [
+                  {
+                    "from": "redis",
+                    "to": "app",
+                    "label": "{'id': 7, …}"
+                  }
+                ],
+                "say": "Un minuto después, la misma pregunta encuentra la copia: un **acierto** (hit), y la base ni se entera."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1562,6 +3427,162 @@
           "id": "confiabilidad-y-costos",
           "title": "Confiabilidad y costos",
           "lesson": "### Regiones y zonas\n\nUna **región** es un área geográfica del proveedor, como São Paulo o Virginia. Dentro de cada región hay **zonas de disponibilidad**: centros de datos separados, con energía y red propias, unidos por enlaces rápidos.\n\n- Réplicas en **varias zonas**: sobrevives a que se caiga un centro de datos, con poca latencia extra.\n- Réplicas en **varias regiones**: sobrevives a un desastre regional, pero cuesta más y complica los datos.\n\n### Respaldos, RPO y RTO\n\nUna réplica no es un respaldo: si alguien borra una tabla, la réplica la borra también. Los respaldos se guardan aparte, por ejemplo en otra región, y se **prueba restaurarlos**: un respaldo que nunca restauraste es una esperanza, no un plan.\n\n- **RPO**: cuántos datos, medidos en tiempo, puedes perder. Con un respaldo diario, hasta 24 horas.\n- **RTO**: cuánto puedes tardar en volver a funcionar.\n\nBajar el RPO y el RTO cuesta: respaldos más frecuentes, réplicas en espera, ensayos.\n\n### Pagar por lo que usas\n\nEn la nube pagas por hora, por petición o por GB:\n\n- apaga lo que no usas, como los entornos de prueba fuera de horario;\n- para una carga base estable, comprometerte a un uso por uno o tres años trae descuento;\n- para los picos, autoescalado y pago por uso.\n\n> Mira también el tráfico de salida: sacar datos de la nube suele cobrarse aparte.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "zA",
+                "label": "Zona A",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "id": "zB",
+                "label": "Zona B",
+                "x": 1.5,
+                "y": 0
+              },
+              {
+                "id": "zC",
+                "label": "Zona C",
+                "x": 3,
+                "y": 0
+              },
+              {
+                "id": "r1",
+                "label": "app",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "id": "r2",
+                "label": "app",
+                "x": 1.5,
+                "y": 1
+              },
+              {
+                "id": "r3",
+                "label": "app",
+                "x": 3,
+                "y": 1
+              },
+              {
+                "id": "base",
+                "label": "Base",
+                "x": 1.5,
+                "y": 2.3
+              },
+              {
+                "id": "rep",
+                "label": "Réplica",
+                "x": 3,
+                "y": 2.3
+              },
+              {
+                "id": "resp",
+                "label": "Respaldo en otra región",
+                "x": 2.6,
+                "y": 3.8,
+                "w": 1.4,
+                "hidden": true
+              },
+              {
+                "id": "rpo",
+                "label": "Respaldo diario: RPO de hasta 24 h",
+                "x": 0,
+                "y": 3.8,
+                "shape": "note",
+                "w": 2.4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "zA",
+                "to": "r1",
+                "dir": "none"
+              },
+              {
+                "from": "zB",
+                "to": "r2",
+                "dir": "none"
+              },
+              {
+                "from": "zC",
+                "to": "r3",
+                "dir": "none"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "zA",
+                  "zB",
+                  "zC"
+                ],
+                "say": "Una región, como São Paulo, tiene **zonas de disponibilidad**: centros de datos separados, con energía y red propias."
+              },
+              {
+                "on": [
+                  "r1",
+                  "r2",
+                  "r3",
+                  "rep"
+                ],
+                "send": [
+                  {
+                    "from": "base",
+                    "to": "rep"
+                  }
+                ],
+                "say": "Repartes las réplicas de la app en las tres zonas. La base vive en la B, con una réplica en espera en la C."
+              },
+              {
+                "set": {
+                  "r1": "caída"
+                },
+                "good": [
+                  "r2",
+                  "r3"
+                ],
+                "bad": [
+                  "zA",
+                  "r1"
+                ],
+                "say": "Si se cae la zona A, las réplicas de B y C siguen atendiendo."
+              },
+              {
+                "set": {
+                  "r1": "app"
+                },
+                "bad": [
+                  "base",
+                  "rep"
+                ],
+                "send": [
+                  {
+                    "from": "base",
+                    "to": "rep",
+                    "label": "DROP TABLE"
+                  }
+                ],
+                "say": "Pero una réplica no es un respaldo: si alguien borra una tabla, la réplica la borra también."
+              },
+              {
+                "show": [
+                  "resp",
+                  "rpo"
+                ],
+                "on": [
+                  "rpo"
+                ],
+                "good": [
+                  "resp"
+                ],
+                "say": "El **respaldo** se guarda aparte, en otra región, y se prueba restaurarlo. Con uno diario, el **RPO** llega a 24 horas."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1674,6 +3695,121 @@
           "id": "jefe-escalar",
           "title": "Jefe: Escalar y costear",
           "lesson": "### Repaso del mundo\n\n- **Vertical u horizontal**: una máquina más grande tiene techo; más réplicas detrás de un balanceador piden una app sin estado.\n- **Capacidad**: redondea hacia arriba y deja margen para perder una réplica, o una zona entera.\n- **Caché**: navegador, CDN, app y base. Se invalida con TTL, borrando la clave o cambiando el nombre. Lo privado, nunca en una caché compartida.\n- **Zonas y regiones**: cuanto más repartes, a más fallas sobrevives, y más pagas.\n- **RPO y RTO**: cuántos datos pierdes y cuánto tardas en volver. Una réplica no es un respaldo.\n- **Costos**: paga por lo que usas; compromete solo lo estable.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "hor",
+                "label": "Horizontal",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "cap",
+                "label": "Capacidad",
+                "x": 1.35,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "cac",
+                "label": "Caché",
+                "x": 2.7,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "zon",
+                "label": "Zonas",
+                "x": 0,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "rpo",
+                "label": "RPO y RTO",
+                "x": 1.35,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "cos",
+                "label": "Costos",
+                "x": 2.7,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "nota",
+                "label": "",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "nota": "sesiones en Redis, fotos en objetos"
+                },
+                "show": [
+                  "nota"
+                ],
+                "on": [
+                  "hor"
+                ],
+                "say": "Una máquina más grande tiene techo; más réplicas detrás de un balanceador piden una app **sin estado**."
+              },
+              {
+                "set": {
+                  "nota": "1200 por s ÷ 300 = 4 réplicas, + 1 de margen"
+                },
+                "on": [
+                  "cap"
+                ],
+                "say": "Redondea hacia arriba y deja margen para perder una réplica, o una zona entera."
+              },
+              {
+                "set": {
+                  "nota": "/api/mi-cuenta: private, no-store"
+                },
+                "on": [
+                  "cac"
+                ],
+                "say": "Caché en el navegador, la CDN, la app y la base. Se invalida con TTL, borrando la clave o cambiando el nombre. Lo privado, nunca compartido."
+              },
+              {
+                "set": {
+                  "nota": "una zona < varias zonas < varias regiones"
+                },
+                "on": [
+                  "zon"
+                ],
+                "say": "Varias zonas sobreviven a que se caiga un centro de datos; varias regiones, a un desastre regional, y cuestan más."
+              },
+              {
+                "set": {
+                  "nota": "respaldo diario: hasta 24 h de datos perdidos"
+                },
+                "on": [
+                  "rpo"
+                ],
+                "say": "El **RPO** es cuántos datos pierdes y el **RTO**, cuánto tardas en volver. Una réplica no es un respaldo."
+              },
+              {
+                "set": {
+                  "nota": "base: compromiso · picos: pago por uso"
+                },
+                "on": [
+                  "cos"
+                ],
+                "say": "Paga por lo que usas: apaga lo que no se usa, compromete solo la carga estable y deja los picos al autoescalado."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

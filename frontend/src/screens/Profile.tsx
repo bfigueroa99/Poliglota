@@ -1,5 +1,5 @@
-// El perfil: nivel, estadísticas, la semana y el calendario de la racha, insignias del mes, logros, avance por
-// pista, la vitrina («Tu estilo»: temas, mascotas y la tienda), el estante de medallas y los ajustes (meta diaria,
+// El perfil: nivel, estadísticas, la semana y el calendario de la racha, insignias del mes, logros, certificaciones,
+// avance por pista, la vitrina («Tu estilo»: temas, mascotas y la tienda), el estante de medallas y los ajustes (meta diaria,
 // modo, sonido, exportar, importar y reiniciar).
 
 import { useRef, useState, type CSSProperties } from 'react';
@@ -15,6 +15,33 @@ import { plural } from '../ui/plural';
 import { setSoundEnabled, soundEnabled } from '../ui/sound';
 import { MedalShelf } from './profile/MedalShelf';
 import { Showcase } from './profile/Showcase';
+
+/** Las certificaciones ganadas, con el enlace a cada certificado. Sin ninguna, dónde se ganan. */
+function Certificates() {
+  const { progress, tracks } = useGame();
+  const earned = tracks.filter((t) => progress.certificates?.[t.id]);
+  return (
+    <>
+      <h2 className="section-title">
+        Certificaciones <span className="muted small">{earned.length}</span>
+      </h2>
+      <div className="card badges">
+        {earned.length > 0 && (
+          <ul className="badge-list" aria-label="Certificaciones ganadas">
+            {earned.map((t) => (
+              <li key={t.id} className="month-badge">
+                <Glyph name="medal" size={18} /> <a href={hrefFor({ name: 'certificate', trackId: t.id })}>{t.name}</a>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="muted small">
+          Cada pista tiene su certificación: termina sus niveles (y sus talleres, si tiene), aprueba su examen y reclámala desde el mapa de la pista.
+        </p>
+      </div>
+    </>
+  );
+}
 
 export function Profile() {
   const { progress, setProgress, tracks, user } = useGame();
@@ -131,6 +158,8 @@ export function Profile() {
           );
         })}
       </div>
+
+      <Certificates />
 
       <h2 className="section-title">Avance por pista</h2>
       <div className="card track-list">

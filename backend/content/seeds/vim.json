@@ -16,6 +16,32 @@
           "id": "modos",
           "title": "Una tecla, dos modos",
           "lesson": "### Las teclas cambian de oficio\n\nEn casi todos los editores, pulsar una letra la escribe. En Vim depende del **modo** en que estés. Vim arranca en **modo normal**, donde las teclas son órdenes: si pulsas [[w]], el cursor salta a la palabra siguiente y no aparece ninguna w.\n\nPara escribir entras al **modo insertar** con [[i]]. Ahí [[w]] sí escribe una w, como en cualquier editor. Para volver al modo normal pulsas [[Esc]].\n\n```\nmodo normal:    w  salta a la palabra siguiente\nmodo insertar:  w  escribe la letra w\n```\n\n¿Por qué tanta ceremonia? Porque al editar pasas mucho más tiempo moviéndote, borrando y corrigiendo que escribiendo texto nuevo. En modo normal tienes el teclado entero para eso, sin acordes como Ctrl+Mayús+Flecha.\n\nUn reto se da por resuelto cuando el texto queda bien **y** estás de vuelta en modo normal: salir con [[Esc]] es parte del trabajo.\n\n> Ante la duda, pulsa [[Esc]]. En modo normal no hace daño y te devuelve a terreno conocido.",
+          "demo": {
+            "kind": "vim",
+            "start": "una eb",
+            "cursor": [
+              0,
+              0
+            ],
+            "steps": [
+              {
+                "keys": "w",
+                "say": "Vim arranca en modo **normal**: ahí [[w]] es una orden. El cursor salta a la palabra siguiente y no se escribe nada."
+              },
+              {
+                "keys": "i",
+                "say": "[[i]] entra al modo **insertar**: la barra de abajo dice INSERTAR y el cursor se vuelve una raya."
+              },
+              {
+                "keys": "w",
+                "say": "Ahora la misma [[w]] sí se escribe, delante del cursor: queda `web`."
+              },
+              {
+                "keys": "<Esc>",
+                "say": "[[Esc]] te devuelve al modo normal. Ante la duda, [[Esc]]."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -113,6 +139,36 @@
           "id": "hjkl",
           "title": "h j k l",
           "lesson": "### Las flechas de Vim\n\nVim viene de vi, un editor escrito en una terminal que tenía las flechas dibujadas sobre [[h]] [[j]] [[k]] [[l]]. Ahí se quedaron porque es cómodo: la mano derecha no sale de la fila central.\n\n- [[h]] va a la izquierda: es la de más a la izquierda.\n- [[l]] va a la derecha: es la de más a la derecha.\n- [[j]] baja: la j tiene una cola que cuelga hacia abajo.\n- [[k]] sube.\n\nAl bajar a una línea más corta, el cursor se acomoda en su último carácter. Pero Vim recuerda la columna en la que venías: si después llegas a una línea larga, vuelve a ella.\n\nEn estos retos solo valen esas cuatro teclas. Más adelante vas a saltar mucho más lejos de una vez, pero primero tus dedos tienen que encontrar el camino solos.\n\n> Si te sorprendes buscando las flechas del teclado, vuelve la mano a la fila central. A los pocos días ya no lo piensas.",
+          "demo": {
+            "kind": "vim",
+            "start": "gato\nperro\npez",
+            "cursor": [
+              0,
+              0
+            ],
+            "steps": [
+              {
+                "keys": "j",
+                "say": "[[j]] baja una línea: la j tiene una cola que cuelga hacia abajo. El cursor pasa a `perro`."
+              },
+              {
+                "keys": "llll",
+                "say": "[[l]] va a la derecha, de a un carácter: con cuatro, el cursor llega a la `o` final de `perro`."
+              },
+              {
+                "keys": "j",
+                "say": "[[j]] baja a `pez`, que es más corta: el cursor se acomoda en su último carácter, la `z`."
+              },
+              {
+                "keys": "k",
+                "say": "[[k]] sube de vuelta a `perro`, y Vim recuerda la columna en que venías: el cursor vuelve a la `o`."
+              },
+              {
+                "keys": "hh",
+                "say": "[[h]] va a la izquierda: dos veces y el cursor queda en la primera `r`. La mano no salió de la fila central."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -247,6 +303,36 @@
           "id": "insertar-y-corregir",
           "title": "Insertar y corregir",
           "lesson": "### Antes o después\n\n[[i]] entra a insertar **antes** del cursor y [[a]] (de *append*, agregar) entra **después**. Con el cursor sobre la `l` de `hol`, [[a]][[a]][[Esc]] deja `hola`; con [[i]] habría quedado `hoal`.\n\n### Arreglos sin salir del modo normal\n\nPara corregir una letra no hace falta entrar a insertar:\n\n- [[x]] borra el carácter que está bajo el cursor.\n- [[r]] seguido de una letra **reemplaza** el carácter bajo el cursor, y te deja en modo normal.\n\n```\ngatto   x sobre una t      ->  gato\ngeto    r a sobre la e     ->  gato\n```\n\nFíjate en que [[r]][[a]] son solo dos teclas: no hay que salir con [[Esc]] porque nunca entraste a insertar.\n\n> Cuando dudes entre [[i]] y [[a]], piensa dónde quieres que aparezca lo que escribes: a la izquierda del cursor o a su derecha.",
+          "demo": {
+            "kind": "vim",
+            "start": "hol\ngatto\ngeto",
+            "cursor": [
+              0,
+              2
+            ],
+            "steps": [
+              {
+                "keys": "aa<Esc>",
+                "say": "El cursor está sobre la `l`. [[a]] entra a insertar **después** de él: la `a` queda al final, `hola`. Con [[i]] habría quedado `hoal`."
+              },
+              {
+                "keys": "j",
+                "say": "[[j]] baja a `gatto`: el cursor cae justo en la `t` que sobra."
+              },
+              {
+                "keys": "x",
+                "say": "[[x]] borra el carácter bajo el cursor: queda `gato`, sin entrar a insertar."
+              },
+              {
+                "keys": "jhh",
+                "say": "[[j]] baja a `geto` y [[h]][[h]] lleva el cursor a la `e` equivocada."
+              },
+              {
+                "keys": "ra",
+                "say": "[[r]][[a]] reemplaza la `e` por una `a`: `gato`. Son dos teclas y sigues en modo normal: no hace falta [[Esc]]."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -337,6 +423,32 @@
           "id": "jefe-primeros-pasos",
           "title": "Jefe: el primer día",
           "lesson": "### Todo lo del primer día\n\nLlegó la hora de juntar lo que aprendiste:\n\n- Vim arranca en modo normal; [[i]] y [[a]] entran a insertar, antes o después del cursor, y [[Esc]] vuelve.\n- [[h]] [[j]] [[k]] [[l]] mueven el cursor sin que la mano salga de la fila central.\n- [[x]] borra un carácter y [[r]] lo reemplaza, sin salir del modo normal.\n\nCada reto tiene un **par**: las teclas que usaría alguien con práctica. Si lo resuelves con más, no pasa nada, pero pierdes una estrella. Antes de tocar el teclado, piensa un segundo: ¿cuál es el camino más corto?\n\n> Una pregunta útil antes de cada arreglo: ¿necesito escribir texto nuevo o me basta con [[x]] o [[r]]?",
+          "demo": {
+            "kind": "vim",
+            "start": "es rápido\nholaa!!\nx = 4",
+            "cursor": [
+              0,
+              0
+            ],
+            "steps": [
+              {
+                "keys": "la muy<Esc>",
+                "say": "[[l]] pasa a la `s` y [[a]] escribe después de ella un espacio y `muy`. [[Esc]] vuelve al modo normal: `es muy rápido`."
+              },
+              {
+                "keys": "j",
+                "say": "[[j]] baja a `holaa!!`. El cursor sigue en la misma columna, sobre el primer `!`."
+              },
+              {
+                "keys": "xhx",
+                "say": "[[x]] borra el `!` que sobra, [[h]] pasa a la `a` repetida y otra [[x]] la borra: `hola!`."
+              },
+              {
+                "keys": "jr2",
+                "say": "[[j]] baja justo sobre el `4` y [[r]][[2]] lo reemplaza: `x = 2`, sin salir del modo normal."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -496,6 +608,28 @@
           "id": "i-y-a-mayusculas",
           "title": "I y A: los extremos",
           "lesson": "### Escribe en los bordes de la línea\n\nMuchas ediciones pasan en los bordes de una línea: el `;` que falta al final, el `#` que comenta una línea de Python. Para eso no hace falta caminar hasta allá:\n\n- [[A]] entra a insertar al **final** de la línea, esté donde esté el cursor.\n- [[I]] entra a insertar al **comienzo**, después de la sangría.\n\n```\n    total = suma(a, b)     A ; Esc   ->     total = suma(a, b);\n    total = suma(a, b)     I # Esc   ->     #total = suma(a, b)\n```\n\nSon las versiones grandes de [[a]] e [[i]]: [[a]] agrega después del cursor y [[A]] después de toda la línea; [[i]] inserta antes del cursor e [[I]] antes de todo el texto de la línea.\n\n> [[I]] respeta la sangría: empieza en el primer carácter que no es un espacio. Casi siempre es justo lo que quieres en el código.",
+          "demo": {
+            "kind": "vim",
+            "start": "    let total = suma(a, b)\n    console.log(total)",
+            "cursor": [
+              0,
+              16
+            ],
+            "steps": [
+              {
+                "keys": "A;<Esc>",
+                "say": "El cursor está en el medio, sobre la `s` de `suma`. [[A]] entra a insertar al **final** de la línea: el `;` queda en su lugar."
+              },
+              {
+                "keys": "j",
+                "say": "[[j]] baja a la otra línea: el cursor queda al final, sobre el `)`."
+              },
+              {
+                "keys": "I// <Esc>",
+                "say": "[[I]] entra al **comienzo**, después de la sangría: `// ` queda delante de `console` y los cuatro espacios no se tocan."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -597,6 +731,32 @@
           "id": "abrir-lineas",
           "title": "o y O: líneas nuevas",
           "lesson": "### Abre una línea y escribe\n\nEn otros editores, para agregar una línea vas al final de la actual y pulsas Enter. En Vim hay una tecla para eso:\n\n- [[o]] abre una línea nueva **debajo** de la actual y entra a insertar.\n- [[O]] abre una línea nueva **arriba**.\n\nLa o es de *open*, abrir. No importa dónde esté el cursor dentro de la línea: la línea actual no se parte.\n\n```python\ndef saludar():\n    print(\"hola\")    # o aquí abre una línea debajo,\n                     # ya con la sangría puesta\n```\n\nLa línea nueva copia la sangría de la actual, así que en código casi nunca tienes que escribir los espacios del comienzo.\n\n> [[o]][[Esc]] deja una línea vacía debajo sin salir del modo normal. Sirve para separar párrafos o bloques.",
+          "demo": {
+            "kind": "vim",
+            "start": "def saludar():\n    print(\"hola\")",
+            "cursor": [
+              1,
+              11
+            ],
+            "steps": [
+              {
+                "keys": "o",
+                "say": "Con el cursor en el medio de la línea, [[o]] abre una línea **debajo** y entra a insertar. La línea actual no se parte."
+              },
+              {
+                "keys": "return True<Esc>",
+                "say": "La línea nueva copió la sangría: escribes `return True` sin teclear los espacios, y [[Esc]] vuelve."
+              },
+              {
+                "keys": "kkO",
+                "say": "[[k]][[k]] sube a `def` y [[O]] abre una línea **arriba**, otra vez en modo insertar."
+              },
+              {
+                "keys": "# saluda a todos<Esc>",
+                "say": "El comentario queda sobre la función, y [[Esc]] vuelve al modo normal."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -704,6 +864,32 @@
           "id": "sustituir-y-contar",
           "title": "s, S y los conteos",
           "lesson": "### Borrar y escribir de una vez\n\n- [[s]] borra el carácter bajo el cursor y entra a insertar. Es [[x]] seguido de [[i]], en una tecla.\n- [[S]] vacía la línea entera, conserva la sangría y entra a insertar. Ideal para reescribir una línea desde cero.\n\nSi [[r]] cambia un carácter por **otro carácter**, [[s]] lo cambia por **lo que quieras escribir**: `5` por `10`, por ejemplo.\n\n### Conteos\n\nCasi todo en Vim acepta un número delante. Con las inserciones, el número repite lo que escribes:\n\n```\n20i-<Esc>     escribe veinte guiones\n3s            borra tres caracteres y entra a insertar\n3o- [ ]<Esc>  abre tres líneas con \"- [ ]\"\n```\n\nEl texto repetido aparece cuando sales con [[Esc]]: hasta entonces ves una sola copia.\n\n> Si tienes que escribir algo repetido, cuenta antes de teclear. Diez teclas pueden convertirse en cuatro.",
+          "demo": {
+            "kind": "vim",
+            "start": "Compras\n\ncafé: 5 euros\npendiente",
+            "cursor": [
+              1,
+              0
+            ],
+            "steps": [
+              {
+                "keys": "7i-",
+                "say": "[[7]][[i]] entra a insertar con un conteo. Escribes un solo `-` y, por ahora, se ve una sola copia."
+              },
+              {
+                "keys": "<Esc>",
+                "say": "Al salir con [[Esc]] aparecen las siete: el número repite lo que escribiste. `Compras` queda subrayado."
+              },
+              {
+                "keys": "js10<Esc>",
+                "say": "[[j]] baja justo al `5`. [[s]] lo borra y entra a insertar: escribes `10`. Con [[r]] solo cabría **un** carácter."
+              },
+              {
+                "keys": "jSpan: 2 euros<Esc>",
+                "say": "[[j]] baja y [[S]] vacía la línea entera para reescribirla desde cero: `pendiente` pasa a ser `pan: 2 euros`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -810,6 +996,32 @@
           "id": "jefe-insertar",
           "title": "Jefe: el escritor veloz",
           "lesson": "### Elige la puerta correcta\n\nYa conoces muchas formas de entrar a modo insertar. Cada una te deja en un lugar distinto:\n\n- [[i]] y [[a]]: antes o después del cursor.\n- [[I]] y [[A]]: al comienzo (después de la sangría) o al final de la línea.\n- [[o]] y [[O]]: en una línea nueva, debajo o arriba, con la sangría copiada.\n- [[s]] y [[S]]: borrando primero un carácter o la línea entera.\n\nY un número delante repite lo que escribes.\n\nEl truco de alguien con práctica no es escribir rápido: es entrar a insertar **en el lugar justo**, sin caminar antes. En este repaso, antes de cada reto pregúntate cuál de estas puertas te deja más cerca.\n\n> En modo insertar, [[Tab]] escribe una sangría (cuatro espacios en este editor).",
+          "demo": {
+            "kind": "vim",
+            "start": "def suma(a, b)\n    pass\nprint(suma(2, 3))",
+            "cursor": [
+              0,
+              4
+            ],
+            "steps": [
+              {
+                "keys": "O# suma dos números<Esc>",
+                "say": "[[O]] abre una línea **arriba** de `def` y entra a insertar: el comentario queda sobre la función."
+              },
+              {
+                "keys": "jA:<Esc>",
+                "say": "[[j]] baja a `def` y [[A]] escribe al final de la línea, esté donde esté el cursor: llegan los dos puntos."
+              },
+              {
+                "keys": "jSreturn a + b<Esc>",
+                "say": "[[S]] vacía `pass` pero conserva la sangría: escribes `return a + b` desde cero."
+              },
+              {
+                "keys": "jhs10<Esc>",
+                "say": "[[j]][[h]] llega al `3` y [[s]] lo cambia por `10`: borra un carácter y deja escribir lo que quieras."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -949,6 +1161,40 @@
           "id": "palabras",
           "title": "Palabras y PALABRAS",
           "lesson": "### De palabra en palabra\n\n- [[w]] va al comienzo de la palabra siguiente.\n- [[b]] vuelve al comienzo de la palabra (o de la anterior, si ya estás en el comienzo).\n- [[e]] va al final de la palabra.\n\nPara Vim, una **palabra** es una tira de letras, números y `_`, **o** una tira de signos de puntuación. Por eso `foo.bar(baz)` tiene seis: `foo`, `.`, `bar`, `(`, `baz` y `)`.\n\n### Las PALABRAS\n\nLas mayúsculas [[W]] [[B]] [[E]] hacen lo mismo con **PALABRAS**: todo lo que no sea espacio, cortado solo por espacios. Para ellas, `foo.bar(baz)` es una sola.\n\n```\nx = foo.bar(baz) + 1\n  ^ ^  ^^  ^^  ^ ^ ^    paradas de w\n  ^ ^            ^ ^    paradas de W\n```\n\nUsa las minúsculas para moverte con precisión dentro de una expresión y las mayúsculas para cruzarla de un salto.\n\n> En rutas, URLs y llamadas encadenadas, [[W]] y [[E]] te ahorran muchas teclas.",
+          "demo": {
+            "kind": "vim",
+            "start": "x = foo.bar(baz) + 1",
+            "cursor": [
+              0,
+              4
+            ],
+            "steps": [
+              {
+                "keys": "w",
+                "say": "Desde `foo`, [[w]] para en el `.`: para Vim, una tira de signos también es una palabra."
+              },
+              {
+                "keys": "ww",
+                "say": "Dos [[w]] más: `bar` y el `(`. Con las minúsculas, `foo.bar(baz)` tiene seis paradas."
+              },
+              {
+                "keys": "e",
+                "say": "[[e]] va al final de la palabra siguiente: la `z` de `baz`."
+              },
+              {
+                "keys": "b",
+                "say": "[[b]] vuelve al comienzo de la palabra: la `b` de `baz`."
+              },
+              {
+                "keys": "B",
+                "say": "[[B]] vuelve al comienzo de la PALABRA: para las mayúsculas, `foo.bar(baz)` es una sola, cortada solo por espacios."
+              },
+              {
+                "keys": "W",
+                "say": "[[W]] la cruza de un salto y cae en el `+`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -1117,6 +1363,32 @@
           "id": "extremos-de-linea",
           "title": "0, ^ y $",
           "lesson": "### De punta a punta\n\nTres teclas para los extremos de la línea:\n\n- [[0]] va a la columna 0, el comienzo de verdad.\n- [[^]] va al primer carácter que no es un espacio.\n- [[$]] va al último carácter.\n\n```\n    return total;\n|   |           |\n0   ^           $\n```\n\nEn código con sangría, [[^]] suele ser lo que buscas: te deja sobre la primera letra, no sobre los espacios. Si conoces las expresiones regulares, la asociación es inmediata: `^` es el comienzo y `$` el final.\n\nAhora entiendes mejor a [[I]] y [[A]]: [[A]] es [[$]][[a]] en una tecla, e [[I]] es [[^]][[i]].\n\n> [[0]] es un movimiento, pero también puede ser parte de un número: en `10j`, el 0 es el segundo dígito del conteo.",
+          "demo": {
+            "kind": "vim",
+            "start": "    return total;;",
+            "cursor": [
+              0,
+              11
+            ],
+            "steps": [
+              {
+                "keys": "0",
+                "say": "[[0]] va a la columna 0, el comienzo de verdad: el cursor queda sobre el primer espacio de la sangría."
+              },
+              {
+                "keys": "^",
+                "say": "[[^]] salta la sangría y queda sobre la `r` de `return`, el primer carácter que no es un espacio."
+              },
+              {
+                "keys": "$",
+                "say": "[[$]] va al último carácter: el `;` que sobra."
+              },
+              {
+                "keys": "x",
+                "say": "Muévete al extremo y actúa: [[x]] borra el `;` de más y la línea queda bien."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -1253,6 +1525,36 @@
           "id": "buscar-en-la-linea",
           "title": "f, t y compañía",
           "lesson": "### Salta a lo que estás viendo\n\n[[f]] seguido de un carácter salta a la próxima aparición de ese carácter **en la línea**: [[f]][[(]] te deja sobre el paréntesis y [[f]][[,]], sobre la próxima coma.\n\n- [[F]] hace lo mismo hacia atrás.\n- [[t]] (de *till*, hasta) se detiene **justo antes** del carácter; [[T]], hacia atrás, se detiene justo después.\n- [[;]] repite el último salto en la misma dirección y [[,]] en la dirección contraria.\n\n```\nsuma(precio, iva)        cursor sobre la s\nf(   ->  sobre el (\nt,   ->  sobre la o de precio, justo antes de la coma\n```\n\nParece que [[t]] es un [[f]] que se queda corto, pero brilla con los operadores del próximo mundo: «borra hasta el paréntesis» se dice con [[t]].\n\n> Apunta a un carácter poco común: así es más probable que el primer salto acierte.",
+          "demo": {
+            "kind": "vim",
+            "start": "suma(precio, iva, envio)",
+            "cursor": [
+              0,
+              0
+            ],
+            "steps": [
+              {
+                "keys": "f,",
+                "say": "[[f]][[,]] salta a la próxima coma de la línea y queda **sobre** ella."
+              },
+              {
+                "keys": ";",
+                "say": "[[;]] repite el salto en la misma dirección: la coma siguiente."
+              },
+              {
+                "keys": ",",
+                "say": "[[,]] lo repite en la dirección contraria: el cursor vuelve a la primera coma."
+              },
+              {
+                "keys": "t)",
+                "say": "[[t]][[)]] se detiene **justo antes** del paréntesis: sobre la `o` de `envio`."
+              },
+              {
+                "keys": "T(",
+                "say": "[[T]][[(]] va hacia atrás y se detiene justo después del `(`: sobre la `p` de `precio`. [[F]][[(]] quedaría encima."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -1422,6 +1724,36 @@
           "id": "jefe-movimientos",
           "title": "Jefe: el explorador",
           "lesson": "### Elige el salto\n\nYa tienes un buen repertorio para moverte dentro de una línea:\n\n- [[w]] [[b]] [[e]] por palabras, y [[W]] [[B]] [[E]] por PALABRAS.\n- [[0]] [[^]] [[$]] a los extremos.\n- [[f]] [[F]] [[t]] [[T]] hasta un carácter, con [[;]] y [[,]] para repetir.\n\nCasi siempre hay varias formas de llegar. Una regla práctica: si ves el carácter al que vas, apunta con [[f]] o [[t]]; si cuentas pocas palabras, usa [[w]] o [[e]]; si vas a un extremo, no lo pienses: [[^]] o [[$]].\n\nEn este repaso también vas a editar. Muévete primero, edita después: el par cuenta las dos cosas.\n\n> Mira el destino antes de pulsar nada. Un segundo de mirar ahorra cinco teclas de corregir.",
+          "demo": {
+            "kind": "vim",
+            "start": "ver https://ejemplo.com/docs ahora\n    if (x > 0) { return x; }",
+            "cursor": [
+              0,
+              0
+            ],
+            "steps": [
+              {
+                "keys": "EE",
+                "say": "[[E]][[E]]: para las PALABRAS la URL es una sola, y el segundo salto cae en su última letra, la `s` de `docs`."
+              },
+              {
+                "keys": "j^",
+                "say": "[[j]] baja y [[^]] salta la sangría: el cursor queda en la `i` de `if`."
+              },
+              {
+                "keys": "fx",
+                "say": "Ves el destino, así que apuntas: [[f]][[x]] salta a la primera `x`, la de la condición."
+              },
+              {
+                "keys": ";",
+                "say": "[[;]] repite el salto y llega a la `x` del `return`."
+              },
+              {
+                "keys": "i-<Esc>",
+                "say": "Muévete primero, edita después: [[i]] escribe el `-` y [[Esc]] vuelve. Ahora devuelve `-x`."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1567,6 +1899,32 @@
           "id": "verbo-y-movimiento",
           "title": "Verbo + movimiento",
           "lesson": "### Vim se habla\n\nLos comandos de Vim se arman como frases: un **verbo** (el operador) y un **sustantivo** (el movimiento).\n\n- Verbos: [[d]] borra (*delete*), [[c]] cambia (*change*: borra y entra a insertar), [[y]] copia (*yank*).\n- Sustantivos: los movimientos que ya conoces, como [[w]], [[e]], [[b]], [[$]] o [[t]][[)]].\n\n[[d]][[w]] se lee «borra hasta la palabra siguiente»; [[c]][[e]], «cambia hasta el final de la palabra»; [[d]][[t]][[)]], «borra hasta el paréntesis». No hay que memorizar combinaciones: con tres verbos y diez movimientos ya sabes treinta comandos.\n\n### Con números\n\nUn conteo dice cuántas veces: [[d]][[2]][[w]] («borra dos palabras») hace lo mismo que [[2]][[d]][[w]] («dos veces, borra una palabra»). Elige la que se te haga más natural de leer.\n\n> [[c]][[w]] tiene una excepción amable: cambia hasta el final de la palabra sin llevarse el espacio que sigue, como [[c]][[e]].",
+          "demo": {
+            "kind": "vim",
+            "start": "foo(bar, baz)\nun gato negro y gordo",
+            "cursor": [
+              0,
+              4
+            ],
+            "steps": [
+              {
+                "keys": "dt)",
+                "say": "[[d]][[t]][[)]] se lee «borra hasta el paréntesis»: se van los argumentos y queda `foo()`."
+              },
+              {
+                "keys": "jw",
+                "say": "[[j]] baja y [[w]] lleva el cursor a `negro`."
+              },
+              {
+                "keys": "d2w",
+                "say": "[[d]][[2]][[w]], «borra dos palabras»: se van `negro` y `y`, con sus espacios."
+              },
+              {
+                "keys": "cwflaco<Esc>",
+                "say": "[[c]][[w]] cambia: borra `gordo` y entra a insertar. Escribes `flaco` y [[Esc]] vuelve."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -1668,6 +2026,32 @@
           "id": "lineas-enteras",
           "title": "Líneas enteras",
           "lesson": "### El verbo doble\n\nSi repites el operador, actúa sobre la línea entera: [[d]][[d]] la borra, [[c]][[c]] la vacía y te deja escribiendo (como [[S]]) y [[y]][[y]] la copia. Con conteo, [[3]][[d]][[d]] borra tres líneas.\n\n### Hasta el final\n\n[[D]] borra desde el cursor hasta el final de la línea: es [[d]][[$]] abreviado. [[C]] hace lo mismo y entra a insertar: es [[c]][[$]].\n\n### Movimientos que van por líneas\n\n[[j]] y [[k]] mueven por líneas, así que con un operador trabajan con líneas completas: [[d]][[j]] borra la línea actual y la de abajo; [[d]][[k]], la actual y la de arriba. No importa en qué columna esté el cursor.\n\n```\ndd   borra la línea          D   borra hasta el final\ncc   cambia la línea         C   cambia hasta el final\ndj   borra esta y la de abajo\n```\n\n> Las mayúsculas suelen ser la versión «hasta el final de la línea» o «de toda la línea» de su minúscula.",
+          "demo": {
+            "kind": "vim",
+            "start": "total = 10 # revisar\nERROR\n# borrar\n# borrar también\nfin",
+            "cursor": [
+              0,
+              10
+            ],
+            "steps": [
+              {
+                "keys": "D",
+                "say": "[[D]] borra desde el cursor hasta el final de la línea: el comentario se va. Es [[d]][[$]] abreviado."
+              },
+              {
+                "keys": "jdd",
+                "say": "[[j]] baja a `ERROR` y [[d]][[d]] borra la línea entera, sin importar la columna del cursor."
+              },
+              {
+                "keys": "dj",
+                "say": "[[d]][[j]] borra la línea actual y la de abajo: los dos comentarios, de un golpe."
+              },
+              {
+                "keys": "ccprint(total)<Esc>",
+                "say": "[[c]][[c]] vacía la línea `fin` y te deja escribiendo, como [[S]]: queda `print(total)`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -1766,6 +2150,36 @@
           "id": "copiar-y-pegar",
           "title": "Copiar y pegar",
           "lesson": "### Copiar se dice *yank*\n\n[[y]] es el operador de copiar y se combina como los demás: [[y]][[w]] copia una palabra, [[y]][[$]] hasta el final, [[y]][[y]] la línea entera.\n\nPara pegar:\n\n- [[p]] pega **después** del cursor; si copiaste líneas, debajo de la línea actual.\n- [[P]] pega **antes**; con líneas, arriba.\n\nLo que borras con [[d]] o [[x]] también queda guardado, listo para pegar: en otros editores eso se llama cortar. De ahí salen dos clásicos:\n\n```\nxp    intercambia dos letras:   lso -> los\nddp   intercambia dos líneas\n```\n\nDespués de copiar, el cursor vuelve al comienzo de lo copiado, así que puedes seguir moviéndote desde ahí.\n\n> Si pegaste del lado equivocado, deshaz con [[u]] y prueba con la otra: [[p]] y [[P]] son la misma idea, a un lado o al otro.",
+          "demo": {
+            "kind": "vim",
+            "start": "segundo\nprimero\nmuy bien\nlso",
+            "cursor": [
+              0,
+              0
+            ],
+            "steps": [
+              {
+                "keys": "dd",
+                "say": "[[d]][[d]] borra `segundo`, pero no se pierde: queda guardado, listo para pegar."
+              },
+              {
+                "keys": "p",
+                "say": "[[p]] lo pega **debajo** de la línea actual: las dos líneas quedaron en orden. Eso es [[d]][[d]][[p]]."
+              },
+              {
+                "keys": "jywP",
+                "say": "En `muy bien`, [[y]][[w]] copia `muy` con su espacio y [[P]] lo pega **antes** del cursor: `muy muy bien`."
+              },
+              {
+                "keys": "jhx",
+                "say": "[[j]] baja a `lso`, [[h]] se pone sobre la `s` y [[x]] la corta: también queda guardada."
+              },
+              {
+                "keys": "p",
+                "say": "[[p]] la pega después del cursor, tras la `o`: se lee `los`. Eso es [[x]][[p]]."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -1869,6 +2283,36 @@
           "id": "deshacer-y-repetir",
           "title": "Deshacer, rehacer y el punto",
           "lesson": "### Deshacer y rehacer\n\n[[u]] deshace el último cambio y [[C-r]] lo rehace. Un cambio es una orden completa: un [[d]][[w]], o todo lo que escribiste desde que entraste a insertar hasta el [[Esc]]. Puedes pulsar [[u]] varias veces para volver más atrás.\n\n### El punto\n\n[[.]] repite el último cambio, sea cual sea. Quizás sea la tecla más poderosa de Vim:\n\n```\nA;<Esc>   agrega ; al final\nj.        baja y lo repite\nj.        y otra vez\n```\n\nLa receta: haz el cambio una vez, **muévete** y pulsa [[.]]. El punto repite el cambio, no el movimiento que hiciste antes. Por eso [[A]][[;]][[Esc]] se repite bien desde cualquier columna y [[$]][[a]][[;]][[Esc]] no: el [[$]] no forma parte del cambio.\n\n> Combínalo con [[;]]: salta con [[f]], cambia, y después alterna [[;]] y [[.]] por toda la línea.",
+          "demo": {
+            "kind": "vim",
+            "start": "a = 1\nb = 2\nc = 3",
+            "cursor": [
+              0,
+              0
+            ],
+            "steps": [
+              {
+                "keys": "A;<Esc>",
+                "say": "[[A]][[;]][[Esc]] agrega `;` al final. Ese es el cambio: todo lo que va de [[A]] a [[Esc]]."
+              },
+              {
+                "keys": "j.",
+                "say": "[[j]] baja y [[.]] repite el cambio entero: otro `;` al final, aunque el cursor esté en otra columna."
+              },
+              {
+                "keys": "j.",
+                "say": "Y otra vez: [[j]][[.]]. Haz el cambio una vez, muévete y repite."
+              },
+              {
+                "keys": "u",
+                "say": "[[u]] deshace el último cambio: el `;` de `c = 3` se va."
+              },
+              {
+                "keys": "<C-r>",
+                "say": "[[C-r]] lo rehace: el `;` vuelve."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1980,6 +2424,32 @@
           "id": "jefe-operadores",
           "title": "Jefe: la gramática completa",
           "lesson": "### Ya hablas Vim\n\nRepasa la gramática:\n\n- Verbos: [[d]] borra, [[c]] cambia, [[y]] copia.\n- Sustantivos: cualquier movimiento, como [[w]], [[e]], [[$]], [[t]][[(]], [[j]] o [[k]].\n- Verbo doble para la línea entera: [[d]][[d]], [[c]][[c]], [[y]][[y]]. Abreviaturas hasta el final: [[D]] y [[C]].\n- Conteos donde quieras: [[d]][[2]][[w]] es igual a [[2]][[d]][[w]].\n- [[p]] y [[P]] pegan; [[u]] y [[C-r]] deshacen y rehacen; [[.]] repite el último cambio.\n\nLo importante no es la lista, es el reflejo: antes de editar, di la frase en voz baja. «Cambia hasta el paréntesis»: [[c]][[t]][[(]]. «Borra hasta el final»: [[D]]. Si la frase es buena, el comando sale solo.\n\n> Si vas a hacer lo mismo varias veces, piensa primero en cómo hacer el cambio para que [[.]] lo pueda repetir.",
+          "demo": {
+            "kind": "vim",
+            "start": "import sys\nimport os\nborrar\nborrar\ntotal = calcular_total(items)  # quitar",
+            "cursor": [
+              0,
+              0
+            ],
+            "steps": [
+              {
+                "keys": "ddp",
+                "say": "[[d]][[d]][[p]] corta `import sys` y la pega debajo: los imports quedan en orden."
+              },
+              {
+                "keys": "j2dd",
+                "say": "[[j]] baja y [[2]][[d]][[d]], un conteo delante del verbo doble, borra las dos líneas `borrar` de una vez."
+              },
+              {
+                "keys": "fcct(sumar<Esc>",
+                "say": "[[f]][[c]] llega a `calcular_total`; «cambia hasta el paréntesis», [[c]][[t]][[(]], y escribes `sumar`."
+              },
+              {
+                "keys": "f D",
+                "say": "[[f]] y un espacio llevan el cursor al espacio que sigue al `)`, y [[D]] borra hasta el final: adiós al comentario."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -2131,6 +2601,40 @@
           "id": "saltos-verticales",
           "title": "Conteos, gg y G",
           "lesson": "### Cuenta antes de moverte\n\nUn número delante de un movimiento lo repite: [[5]][[j]] baja cinco líneas y [[3]][[k]] sube tres. Mucha gente activa los números de línea relativos justamente para ver de un vistazo cuánto contar.\n\n### Al principio, al final, a la línea N\n\n- [[g]][[g]] va a la primera línea; [[G]], a la última.\n- Con un número delante, [[G]] va a esa línea: [[4]][[2]][[G]] te lleva a la 42.\n- Lo mismo desde la línea de comandos: `:42` y [[Enter]].\n\nTodos estos saltos dejan el cursor en el primer carácter que no es un espacio.\n\n### También son sustantivos\n\n[[G]] y [[g]][[g]] se combinan con los operadores: [[d]][[G]] borra desde la línea actual hasta el final del archivo y [[y]][[g]][[g]] copia desde el comienzo hasta aquí.\n\n> Cuando el compilador te dice en qué línea está el error, `:N` y [[Enter]] es el camino más directo para ir a verlo.",
+          "demo": {
+            "kind": "vim",
+            "start": "lunes\nmartes\nmiércoles\njueves\nviernes\nsábado\ndomingo",
+            "cursor": [
+              0,
+              0
+            ],
+            "steps": [
+              {
+                "keys": "5j",
+                "say": "Los números de la izquierda dicen a qué distancia está cada línea: `sábado` está a 5. [[5]][[j]] baja cinco de un salto."
+              },
+              {
+                "keys": "3k",
+                "say": "[[3]][[k]] sube tres: el cursor llega a `miércoles`."
+              },
+              {
+                "keys": "G",
+                "say": "[[G]] va a la última línea, `domingo`."
+              },
+              {
+                "keys": "gg",
+                "say": "[[g]][[g]] vuelve a la primera, `lunes`."
+              },
+              {
+                "keys": "4G",
+                "say": "Con un número delante, [[G]] va a esa línea: [[4]][[G]] te deja en la 4, `jueves`. Lo mismo hace `:4` y [[Enter]]."
+              },
+              {
+                "keys": "dG",
+                "say": "[[G]] también es un sustantivo: [[d]][[G]] borra desde `jueves` hasta el final del archivo."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -2305,6 +2809,40 @@
           "id": "parrafos-y-pares",
           "title": "Párrafos y pares",
           "lesson": "### Párrafos\n\nPara Vim, un párrafo es un bloque de líneas seguidas, separado de los demás por una línea vacía. En código, un párrafo suele ser una función o un grupo de instrucciones.\n\n- [[}]] baja hasta la próxima línea vacía.\n- [[{]] sube hasta la línea vacía anterior.\n\n### Pares\n\n[[%]] salta del paréntesis, corchete o llave bajo el cursor a su pareja, aunque esté en otra línea. Si el cursor no está sobre uno, busca el primero que haya más adelante en la línea y salta a su pareja.\n\n```rust\nfn main() {          // % sobre esta llave...\n    println!(\"hola\");\n}                    // ...te trae aquí, y de vuelta\n```\n\nLos dos sirven de sustantivo: [[d]][[}]] borra hasta el final del párrafo y [[d]][[%]] borra un grupo entre paréntesis completo.\n\n> Cuando no sabes dónde se cierra un bloque, [[%]] te lo dice en una tecla.",
+          "demo": {
+            "kind": "vim",
+            "start": "fn main() {\n    saludar();\n}\n\nfn vieja() {\n    println!(\"chao\");\n}\n\n// fin",
+            "cursor": [
+              0,
+              10
+            ],
+            "steps": [
+              {
+                "keys": "%",
+                "say": "Sobre la `{`, [[%]] salta a su pareja: la `}` que cierra `main`, aunque esté en otra línea."
+              },
+              {
+                "keys": "%",
+                "say": "Otra [[%]] y vuelve a la que abre. Así sabes dónde termina un bloque."
+              },
+              {
+                "keys": "}",
+                "say": "[[}]] baja hasta la próxima línea vacía: el final del párrafo, que en código suele ser una función."
+              },
+              {
+                "keys": "}",
+                "say": "Otra [[}]] y cruza `vieja` entera, hasta la línea vacía que sigue."
+              },
+              {
+                "keys": "{",
+                "say": "[[{]] sube hasta la línea vacía anterior: el cursor vuelve a la que está sobre `vieja`."
+              },
+              {
+                "keys": "d}",
+                "say": "Como sustantivo, [[d]][[}]] borra hasta el final del párrafo: la función `vieja` entera se va."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -2433,6 +2971,40 @@
           "id": "busqueda",
           "title": "Buscar: / ? n N * #",
           "lesson": "### Buscar en todo el archivo\n\n[[/]] abre la búsqueda: escribes un patrón y [[Enter]], y el cursor salta a la próxima coincidencia. [[?]] busca hacia atrás. Después:\n\n- [[n]] va a la siguiente coincidencia, en la misma dirección.\n- [[N]] va a la anterior.\n\nAl llegar al final del archivo, la búsqueda da la vuelta y sigue desde el comienzo.\n\n### La palabra bajo el cursor\n\n[[*]] busca hacia adelante la palabra que está bajo el cursor, como palabra completa: `total` no encuentra `subtotal`. [[#]] hace lo mismo hacia atrás. No hay que escribir nada.\n\n```\n*              busca la palabra del cursor\ncwnuevo<Esc>   cambia esa aparición\nn.             siguiente aparición, repite el cambio\n```\n\nEse último es un clásico: buscar, cambiar una vez y alternar [[n]] y [[.]] por cada lugar que quieras tocar.\n\n> No hace falta escribir la palabra entera: con unas pocas letras que solo aparezcan ahí, la búsqueda acierta.",
+          "demo": {
+            "kind": "vim",
+            "start": "color = rojo\nfondo = rojo\nborde = azul\ntexto = rojo",
+            "cursor": [
+              0,
+              0
+            ],
+            "steps": [
+              {
+                "keys": "/rojo<CR>",
+                "say": "[[/]] abre la búsqueda: escribes `rojo` y [[Enter]], y el cursor salta a la primera coincidencia."
+              },
+              {
+                "keys": "*",
+                "say": "[[*]] busca la palabra que está bajo el cursor, sin escribirla: salta al `rojo` siguiente."
+              },
+              {
+                "keys": "N",
+                "say": "[[N]] va a la coincidencia anterior: de vuelta al primer `rojo`."
+              },
+              {
+                "keys": "cwverde<Esc>",
+                "say": "[[c]][[w]] cambia esa aparición: escribes `verde` y [[Esc]] vuelve."
+              },
+              {
+                "keys": "n.",
+                "say": "[[n]] salta a la siguiente y [[.]] repite el cambio: otro `verde`."
+              },
+              {
+                "keys": "n.",
+                "say": "[[n]] se salta `azul`, que no calza, y [[.]] cambia el último `rojo`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -2585,6 +3157,40 @@
           "id": "jefe-saltos",
           "title": "Jefe: el saltamontes",
           "lesson": "### Cruza el archivo\n\nYa no tienes que caminar línea por línea:\n\n- [[5]][[j]], [[3]][[k]]: conteos con cualquier movimiento.\n- [[g]][[g]], [[G]], [[4]][[2]][[G]] o `:42`: al principio, al final o a una línea.\n- [[{]] y [[}]]: de párrafo en párrafo.\n- [[%]]: a la pareja del paréntesis, corchete o llave.\n- [[/]] [[?]] [[n]] [[N]] [[*]] [[#]]: buscar y repetir.\n\nY todos funcionan como sustantivos para [[d]], [[c]] e [[y]].\n\nEn el día a día, la búsqueda es la forma más usada de llegar a un lugar lejano: miras lo que quieres tocar y lo escribes. Los conteos y los números de línea brillan cuando sabes exactamente cuánto saltar.\n\n> Si vas a repetir un cambio en varios lugares, búscalos con [[n]] y repite con [[.]].",
+          "demo": {
+            "kind": "vim",
+            "start": "paso 1\nERROR grave\npaso 2\nERROR leve\npaso 3\nvalor = (a + b) * (c - d)",
+            "cursor": [
+              0,
+              0
+            ],
+            "steps": [
+              {
+                "keys": "/ERROR<CR>",
+                "say": "[[/]] busca `ERROR`: escribes lo que quieres tocar y el cursor salta ahí."
+              },
+              {
+                "keys": "dd",
+                "say": "[[d]][[d]] borra esa línea."
+              },
+              {
+                "keys": "n.",
+                "say": "[[n]] salta al próximo `ERROR` y [[.]] repite el [[d]][[d]]: los dos errores se fueron."
+              },
+              {
+                "keys": "G",
+                "say": "[[G]] va de un salto a la última línea."
+              },
+              {
+                "keys": "%",
+                "say": "El cursor no está sobre un paréntesis: [[%]] busca el primero de la línea y salta a su pareja, el `)` de `(a + b)`."
+              },
+              {
+                "keys": "lD",
+                "say": "[[l]] da un paso y [[D]] borra hasta el final: queda `valor = (a + b)`."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -2729,6 +3335,32 @@
           "id": "objetos-palabra",
           "title": "Dentro y alrededor: iw y aw",
           "lesson": "### Sustantivos que no dependen del cursor\n\n[[c]][[w]] cambia desde el cursor hasta el final de la palabra. Pero si el cursor está en el medio de la palabra, la mitad de atrás se salva. Los **objetos de texto** resuelven eso: nombran una cosa entera, estés donde estés dentro de ella.\n\nSe escriben después de un operador, con dos teclas: [[i]] (*inner*, lo de adentro) o [[a]] (*around*, con lo de alrededor), y la clase de objeto. La primera es la palabra:\n\n- [[i]][[w]]: la palabra, sola.\n- [[a]][[w]]: la palabra y el espacio que la sigue (o el que la precede, si es la última).\n\n```\nciw   cambia la palabra entera\ndaw   borra la palabra de la frase, sin dejar espacios dobles\nyiw   copia la palabra\n```\n\nAdemás, como no dependen de dónde esté el cursor, se llevan muy bien con [[.]]: el cambio se repite igual en cualquier parte de otra palabra.\n\n> Para cambiar, [[i]][[w]]; para borrar de una frase, [[a]][[w]]. Así nunca te sobran ni te faltan espacios.",
+          "demo": {
+            "kind": "vim",
+            "start": "es muy muy importante\nlos gatos y otros gatos",
+            "cursor": [
+              0,
+              8
+            ],
+            "steps": [
+              {
+                "keys": "daw",
+                "say": "Con el cursor en el medio del segundo `muy`, [[d]][[a]][[w]] borra la palabra **y** su espacio: no quedan espacios dobles."
+              },
+              {
+                "keys": "j",
+                "say": "[[j]] baja y el cursor cae en el medio de `gatos`, sobre la `o`."
+              },
+              {
+                "keys": "ciwperros<Esc>",
+                "say": "[[c]][[i]][[w]] cambia la palabra **entera**, no solo desde el cursor: escribes `perros`."
+              },
+              {
+                "keys": "$.",
+                "say": "[[$]] va a la última letra de la otra `gatos` y [[.]] repite el cambio: el objeto no depende de dónde esté el cursor."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -2831,6 +3463,28 @@
           "id": "objetos-delimitadores",
           "title": "Comillas y paréntesis",
           "lesson": "### Entre dos signos\n\nLos objetos más útiles son los que están entre un par de signos. Funcionan igual que [[i]][[w]] y [[a]][[w]]:\n\n- [[i]][[\"]] lo de adentro de las comillas; [[a]][[\"]] con las comillas. También [[i]][[']] y [[a]][[']].\n- [[i]][[(]] lo de adentro de los paréntesis; [[a]][[(]] con los paréntesis. [[i]][[)]] y [[i]][[b]] son lo mismo.\n- [[i]][[[]] corchetes, [[i]][[{]] llaves, [[i]][[<]] signos de menor y mayor.\n\n```\nprint(\"hola mundo\")     ci\"  ->  print(\"|\")\ncalcular(a, b, c)       di(  ->  calcular()\nmanejar(evento)         da(  ->  manejar\n```\n\nCon las comillas, Vim es generoso: si el cursor está antes de ellas en la línea, busca el primer par que viene. Con los paréntesis, el cursor tiene que estar adentro (o encima de uno).\n\n> [[c]][[i]][[\"]] es probablemente el objeto de texto más usado: cambiar el contenido de un texto entre comillas sin tocar las comillas.",
+          "demo": {
+            "kind": "vim",
+            "start": "print(\"hola mundo\")\ncalcular(a, b, c)\nmanejar(evento)",
+            "cursor": [
+              0,
+              0
+            ],
+            "steps": [
+              {
+                "keys": "ci\"chao<Esc>",
+                "say": "[[c]][[i]][[\"]] cambia lo de adentro de las comillas. El cursor estaba antes: Vim busca el primer par de la línea."
+              },
+              {
+                "keys": "jdi(",
+                "say": "[[j]] deja el cursor dentro de los paréntesis y [[d]][[i]][[(]] borra lo de adentro: queda `calcular()`."
+              },
+              {
+                "keys": "jda(",
+                "say": "[[d]][[a]][[(]] borra también los paréntesis: queda `manejar`, la función sin llamar."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -2935,6 +3589,32 @@
           "id": "bloques-y-parrafos",
           "title": "Bloques y párrafos",
           "lesson": "### Bloques de varias líneas\n\n[[i]][[{]] también funciona cuando las llaves están en líneas distintas. Si la llave que abre termina una línea y la que cierra está sola en la suya, [[d]][[i]][[{]] borra las líneas de adentro completas y las llaves quedan en su lugar.\n\n```rust\nfn main() {          // di{ desde cualquier línea de adentro...\n    let x = 1;\n    println!(\"{x}\");\n}                    // ...deja solo la primera y la última\n```\n\nY [[c]][[i]][[{]] deja una línea vacía con la sangría puesta, lista para escribir el cuerpo nuevo. Lo mismo vale para [[i]][[(]] y [[i]][[[]] en listas de varias líneas.\n\n### Párrafos\n\n[[i]][[p]] es el párrafo donde está el cursor; [[a]][[p]], el párrafo con la línea vacía que lo sigue. [[d]][[a]][[p]] borra un párrafo sin dejar dos líneas vacías juntas, y [[y]][[a]][[p]] copia una función entera para duplicarla.\n\n> No hace falta llegar a la primera línea del bloque: cualquier lugar adentro sirve.",
+          "demo": {
+            "kind": "vim",
+            "start": "fn vieja() {\n    return;\n}\n\nfn main() {\n    let x = 1;\n    println!(\"{x}\");\n}",
+            "cursor": [
+              0,
+              0
+            ],
+            "steps": [
+              {
+                "keys": "dap",
+                "say": "[[d]][[a]][[p]] borra el párrafo del cursor, la función `vieja`, junto con la línea vacía que lo sigue."
+              },
+              {
+                "keys": "jj",
+                "say": "[[j]][[j]] baja al cuerpo de `main`. No hace falta llegar a la primera línea del bloque."
+              },
+              {
+                "keys": "ci{",
+                "say": "[[c]][[i]][[{]] vacía el cuerpo, deja las llaves en su lugar y una línea con la sangría puesta, lista para escribir."
+              },
+              {
+                "keys": "saludar();<Esc>",
+                "say": "Escribes el cuerpo nuevo y [[Esc]] vuelve al modo normal."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -3038,6 +3718,36 @@
           "id": "jefe-objetos",
           "title": "Jefe: el cirujano",
           "lesson": "### Precisión quirúrgica\n\nUn objeto de texto nombra una cosa entera: [[i]] lo de adentro y [[a]] con lo de alrededor.\n\n- [[w]] y [[W]]: palabras y PALABRAS.\n- [[\"]], [[']]: textos entre comillas.\n- [[(]] [[[]] [[{]] [[<]]: lo que hay entre pares, en una o varias líneas.\n- [[p]]: párrafos.\n\nSe combinan con todos los verbos que conoces: [[d]], [[c]] e [[y]]. Y como no dependen de dónde esté el cursor dentro del objeto, son los mejores compañeros de [[.]].\n\nEste jefe repasa todo el camino hasta aquí: movimientos, operadores, búsqueda y objetos. Piensa en la frase antes de cada reto: «cambia lo de adentro de las comillas», «borra la palabra», «copia el párrafo».\n\n> Si un objeto de paréntesis no hace nada, revisa que el cursor esté adentro: a diferencia de las comillas, no los busca más adelante.",
+          "demo": {
+            "kind": "vim",
+            "start": "user.name = user.email\nsaludo = \"hola mundo\"\nif (x > 10 && y < 5) {\n    borrar(esto)\n}",
+            "cursor": [
+              0,
+              0
+            ],
+            "steps": [
+              {
+                "keys": "ciwcliente<Esc>",
+                "say": "«Cambia la palabra»: [[c]][[i]][[w]] reemplaza `user` por `cliente`."
+              },
+              {
+                "keys": "fu.",
+                "say": "[[f]][[u]] salta a la otra `user` y [[.]] repite el cambio entero."
+              },
+              {
+                "keys": "jci\"chao<Esc>",
+                "say": "Abajo, el cursor queda sobre la comilla final. «Cambia lo de adentro de las comillas»: [[c]][[i]][[\"]] y escribes `chao`."
+              },
+              {
+                "keys": "jf(ci(listo<Esc>",
+                "say": "[[j]][[f]][[(]] llega al paréntesis y [[c]][[i]][[(]] reemplaza la condición entera por `listo`."
+              },
+              {
+                "keys": "jdi{",
+                "say": "[[j]] baja al cuerpo y «borra lo de adentro de las llaves»: [[d]][[i]][[{]] vacía el bloque y las llaves quedan."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -3191,6 +3901,36 @@
           "id": "visual-caracteres",
           "title": "v: selecciona y actúa",
           "lesson": "### Primero ves, después actúas\n\n[[v]] entra al **modo visual**: el cursor marca un extremo de la selección y cualquier movimiento estira el otro. Cuando la selección es la que quieres, aplicas un operador: [[d]] borra, [[c]] cambia, [[y]] copia. En visual el orden se invierte: primero el sustantivo, después el verbo.\n\n```\nv e d       selecciona hasta el final de la palabra y la borra\nv t . c     selecciona hasta antes del punto y la cambia\n```\n\nTodos los movimientos sirven: [[w]], [[e]], [[$]], [[f]], [[t]], [[%]], [[}]]… Si empezaste la selección en el lugar equivocado, [[o]] lleva el cursor al **otro** extremo para que también puedas ajustarlo.\n\nEn visual, [[p]] reemplaza la selección por lo que tengas copiado. Y [[Esc]] sale sin hacer nada.\n\n> Cuando el cambio tiene un nombre claro, como «borra hasta el punto», [[d]][[t]][[.]] es más corto. El visual brilla cuando quieres ver la zona antes de tocarla, o cuando no tiene un nombre fácil.",
+          "demo": {
+            "kind": "vim",
+            "start": "La reunión es el lunes a las 10.",
+            "cursor": [
+              0,
+              18
+            ],
+            "steps": [
+              {
+                "keys": "v",
+                "say": "[[v]] entra al modo **visual**: el cursor marca un extremo de la selección, aquí sobre la `u` de `lunes`."
+              },
+              {
+                "keys": "t.",
+                "say": "[[t]][[.]] estira el otro extremo hasta antes del punto. Primero ves la zona; después actúas."
+              },
+              {
+                "keys": "oh",
+                "say": "Falta la `l`: [[o]] lleva el cursor al **otro** extremo y [[h]] estira la selección una letra."
+              },
+              {
+                "keys": "c",
+                "say": "Ahora el verbo: [[c]] borra la selección y entra a insertar."
+              },
+              {
+                "keys": "martes<Esc>",
+                "say": "Escribes `martes` y [[Esc]] vuelve: la reunión es el martes."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -3284,6 +4024,36 @@
           "id": "visual-lineas",
           "title": "V: líneas enteras",
           "lesson": "### Selecciona por líneas\n\n[[V]] (mayúscula) selecciona líneas completas, sin importar la columna del cursor. [[j]] y [[k]] suman líneas a la selección, y también sirven [[}]], [[G]] o una búsqueda.\n\nCon las líneas seleccionadas:\n\n- [[d]] las borra, [[y]] las copia y [[c]] las reemplaza por lo que escribas.\n- [[>]] les agrega una sangría y [[<]] se la quita.\n- [[J]] las une en una sola línea, separadas por espacios.\n- [[:]] abre la línea de comandos con el rango de la selección. Lo usarás en el último mundo.\n\n```python\ndef f():\nprint(1)      # V j > en estas dos líneas...\nprint(2)      # ...las deja con cuatro espacios de sangría\n```\n\nEn modo normal, [[>]][[>]] sangra una línea y [[<]][[<]] le quita la sangría. Con [[V]] lo haces con muchas a la vez, y ves cuáles antes de actuar.\n\n> [[J]] también existe en modo normal: une la línea actual con la siguiente. [[3]][[J]] une tres.",
+          "demo": {
+            "kind": "vim",
+            "start": "def f():\nprint(1)\nprint(2)\nEste texto quedó\npartido en dos.",
+            "cursor": [
+              1,
+              3
+            ],
+            "steps": [
+              {
+                "keys": "V",
+                "say": "[[V]] selecciona la línea entera, sin importar en qué columna esté el cursor."
+              },
+              {
+                "keys": "j",
+                "say": "[[j]] suma la línea de abajo a la selección."
+              },
+              {
+                "keys": ">",
+                "say": "[[>]] les agrega una sangría a las dos: los `print` quedan dentro de la función."
+              },
+              {
+                "keys": "jjVj",
+                "say": "[[j]][[j]] baja a la frase partida y [[V]][[j]] marca sus dos líneas."
+              },
+              {
+                "keys": "J",
+                "say": "[[J]] las une en una sola línea, separadas por un espacio."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -3387,6 +4157,36 @@
           "id": "visual-objetos",
           "title": "Objetos y mayúsculas",
           "lesson": "### Objetos en visual\n\nEn modo visual, los objetos de texto **seleccionan**: [[v]][[i]][[w]] marca la palabra, [[v]][[i]][[(]] lo de adentro de los paréntesis, [[v]][[i]][[\"]] un texto entre comillas y [[v]][[i]][[p]] un párrafo. Así ves exactamente qué vas a tocar.\n\n### Mayúsculas y minúsculas\n\nCon una selección:\n\n- [[U]] la pasa a mayúsculas.\n- [[u]] la pasa a minúsculas. Ojo: en visual, [[u]] no deshace.\n- [[~]] invierte: las mayúsculas pasan a minúsculas y al revés.\n\nEn modo normal existen como operadores, seguidos de un sustantivo: [[g]][[U]] mayúsculas, [[g]][[u]] minúsculas y [[g]][[~]] invertir. [[g]][[U]][[i]][[w]] es lo mismo que [[v]][[i]][[w]][[U]]. Y [[~]] solo, en modo normal, invierte el carácter bajo el cursor y avanza.\n\n```\nconst max = 10;      gUiw sobre max   ->   const MAX = 10;\n```\n\n> Los objetos en visual también sirven con [[>]]: [[v]][[i]][[{]][[>]] sangra el cuerpo de un bloque.",
+          "demo": {
+            "kind": "vim",
+            "start": "const max = 10;\nhOLA mUNDO\nnota: revisar",
+            "cursor": [
+              0,
+              7
+            ],
+            "steps": [
+              {
+                "keys": "viw",
+                "say": "En visual, un objeto **selecciona**: [[v]][[i]][[w]] marca la palabra entera y ves qué vas a tocar."
+              },
+              {
+                "keys": "U",
+                "say": "[[U]] pasa la selección a mayúsculas: `MAX`, como se escriben las constantes."
+              },
+              {
+                "keys": "j0v$",
+                "say": "Abajo, alguien dejó puesto el Bloq Mayús. [[0]] va al comienzo y [[v]][[$]] selecciona hasta el final."
+              },
+              {
+                "keys": "~",
+                "say": "[[~]] invierte mayúsculas y minúsculas: `hOLA mUNDO` pasa a `Hola Mundo`."
+              },
+              {
+                "keys": "jgUiw",
+                "say": "Sin selección, [[g]][[U]] es un operador: [[g]][[U]][[i]][[w]] pone `nota` en mayúsculas."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -3489,6 +4289,36 @@
           "id": "jefe-visual",
           "title": "Jefe: el escultor",
           "lesson": "### Ver antes de cortar\n\nEl modo visual en resumen:\n\n- [[v]] selecciona caracteres y [[V]] líneas completas. Cualquier movimiento estira la selección y [[o]] cambia de extremo.\n- Los objetos de texto seleccionan de un golpe: [[i]][[w]], [[i]][[\"]], [[i]][[(]], [[i]][[{]]…\n- Después, un verbo: [[d]] [[c]] [[y]] [[p]], [[>]] y [[<]] para la sangría, [[J]] para unir, [[U]] [[u]] [[~]] para las mayúsculas.\n\nMuchas veces el modo normal es una tecla más corto, y vale la pena saberlo. Pero el visual tiene una ventaja: ves el resultado antes de decidir. Úsalo cuando la zona sea irregular o cuando quieras estar seguro.\n\nEn este jefe, el par está calculado con el modo visual. Si encuentras un camino más corto en modo normal, ¡mejor todavía!\n\n> Después de [[>]] o [[<]], el cursor vuelve al comienzo del bloque: listo para seguir.",
+          "demo": {
+            "kind": "vim",
+            "start": "El resultado final es 42.\ntitulo = 'borrador'\nEste texto quedó\npartido en dos.",
+            "cursor": [
+              0,
+              0
+            ],
+            "steps": [
+              {
+                "keys": "wvee",
+                "say": "[[w]] llega a `resultado`, [[v]] empieza la selección y [[e]][[e]] la estira hasta el final de `final`."
+              },
+              {
+                "keys": "U",
+                "say": "Ves la zona y actúas: [[U]] la pasa a mayúsculas."
+              },
+              {
+                "keys": "jvi'cfinal<Esc>",
+                "say": "[[j]] baja y [[v]][[i]][[']] selecciona lo de adentro de las comillas, aunque el cursor esté antes; [[c]] lo cambia por `final`."
+              },
+              {
+                "keys": "jVj",
+                "say": "[[j]] baja, [[V]] selecciona la línea entera y otra [[j]] suma la segunda mitad de la frase."
+              },
+              {
+                "keys": "J",
+                "say": "[[J]] las une en una sola línea."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -3626,6 +4456,40 @@
           "id": "registros-y-marcas",
           "title": "Registros y marcas",
           "lesson": "### Muchos portapapeles\n\nTodo lo que copias o borras va a un **registro**. Hasta ahora usaste el que no tiene nombre, pero hay muchos más. Se eligen con [[\"]] y una letra, **antes** del comando:\n\n- [[\"]][[a]][[y]][[y]] copia la línea en el registro `a` y [[\"]][[a]][[p]] la pega. Hay uno por cada letra.\n- [[\"]][[A]], en mayúscula, **agrega** al registro `a` en lugar de reemplazarlo.\n- [[\"]][[0]] guarda siempre lo último que **copiaste**, aunque después hayas borrado otras cosas.\n- [[\"]][[_]] es el agujero negro: lo que borras ahí desaparece sin pisar lo que tenías copiado.\n\n### Marcas: puntos de regreso\n\n[[m]][[a]] deja una marca llamada `a` donde está el cursor. Después, [[`]][[a]] te devuelve a esa posición exacta y [[']][[a]] al comienzo de esa línea. Las marcas también son sustantivos: [[y]][[']][[a]] copia desde la línea de la marca hasta la actual.\n\n> El problema clásico: copias algo, borras una línea para hacerle lugar y al pegar aparece la línea borrada. La solución es [[\"]][[0]][[p]], o borrar con [[\"]][[_]].",
+          "demo": {
+            "kind": "vim",
+            "start": "importante\nbasura\nhueco",
+            "cursor": [
+              0,
+              0
+            ],
+            "steps": [
+              {
+                "keys": "yy",
+                "say": "[[y]][[y]] copia `importante`. No cambia nada a la vista: la copia va al registro sin nombre y al `0`."
+              },
+              {
+                "keys": "jdd",
+                "say": "[[j]][[d]][[d]] borra `basura`. Lo borrado también va al registro sin nombre, y pisa la copia."
+              },
+              {
+                "keys": "P",
+                "say": "Por eso [[P]] pega `basura` de vuelta: es el problema clásico."
+              },
+              {
+                "keys": "\"_dd",
+                "say": "[[\"]][[_]][[d]][[d]] la borra en el agujero negro: desaparece sin pisar ningún registro."
+              },
+              {
+                "keys": "\"0P",
+                "say": "[[\"]][[0]][[P]] pega desde el `0`, que guarda lo último que **copiaste**: `importante`, en su lugar."
+              },
+              {
+                "keys": "ftmaG`a",
+                "say": "Marcas: [[f]][[t]] va a la `t`, [[m]][[a]] la marca, [[G]] se va al final y [[`]][[a]] te devuelve a esa posición exacta."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -3720,6 +4584,36 @@
           "id": "macros",
           "title": "Macros",
           "lesson": "### Graba una vez, repite muchas\n\nUna **macro** es una secuencia de teclas grabada en un registro:\n\n- [[q]][[a]] empieza a grabar en el registro `a`, y [[q]] termina.\n- [[@]][[a]] la reproduce; [[3]][[@]][[a]], tres veces; [[@]][[@]] repite la última macro que usaste.\n\nLa receta de una buena macro:\n\n- Empieza desde un lugar predecible, como [[0]] o [[^]].\n- Muévete con teclas que no dependan del largo del texto ([[A]], [[f]], [[w]]…), no con [[l]] contados a mano.\n- Termina dejando el cursor listo para la próxima vuelta, casi siempre con [[j]].\n\n```\nqa                 empieza a grabar en el registro a\nI\"<Esc>A\",<Esc>    comilla al comienzo; comilla y coma al final\nj                  baja a la línea siguiente\nq                  termina de grabar\n3@a                repite en las tres líneas siguientes\n```\n\n### Sumar y restar\n\n[[C-a]] suma 1 al primer número que hay desde el cursor en la línea y [[C-x]] le resta 1. Con conteo, [[1]][[0]][[C-a]] suma 10. Dentro de una macro, sirven para numerar.\n\n> Si una macro sale mal, deshaz con [[u]] y vuelve a grabarla: grabar en el mismo registro la reemplaza.",
+          "demo": {
+            "kind": "vim",
+            "start": "rojo\nverde\nazul\nnegro",
+            "cursor": [
+              0,
+              0
+            ],
+            "steps": [
+              {
+                "keys": "qa",
+                "say": "[[q]][[a]] empieza a grabar en el registro `a`: abajo aparece «grabando @a»."
+              },
+              {
+                "keys": "I\"<Esc>A\",<Esc>",
+                "say": "Lo que tecleas se hace y se graba: [[I]] pone una comilla al comienzo y [[A]], comilla y coma al final."
+              },
+              {
+                "keys": "j",
+                "say": "[[j]] deja el cursor en la línea siguiente, listo para la próxima vuelta."
+              },
+              {
+                "keys": "q",
+                "say": "[[q]] termina de grabar. La macro quedó en el registro `a`."
+              },
+              {
+                "keys": "3@a",
+                "say": "[[3]][[@]][[a]] la reproduce tres veces: las otras tres líneas quedan igual que la primera."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -3826,6 +4720,32 @@
           "id": "linea-de-comandos",
           "title": "Sustituir con :s",
           "lesson": "### Sustituir\n\n`:s/viejo/nuevo/` cambia la **primera** aparición de `viejo` en la línea del cursor. Al final van las banderas: con `g` (de *global*) cambia todas las de la línea.\n\n### Rangos\n\nDelante de la `s` va un rango, que dice en qué líneas trabajar:\n\n- `%` es todo el archivo.\n- `2,4` va de la línea 2 a la 4.\n- Con líneas seleccionadas con [[V]], [[:]] escribe solo el rango `'<,'>`: la selección.\n\n```\n:s/a/b/       la primera a de la línea\n:s/a/b/g      todas las a de la línea\n:%s/a/b/g     todas las a del archivo\n:2,4s/a/b/g   todas las a de las líneas 2 a 4\n```\n\n### Anclas\n\nEl patrón es una expresión regular: `^` es el comienzo de la línea y `$`, el final. No son caracteres, son lugares: `:%s/^/# /` comenta todas las líneas.\n\n> Si el patrón no aparece, Vim te avisa y no cambia nada. Y la sustitución entera se deshace con un solo [[u]].",
+          "demo": {
+            "kind": "vim",
+            "start": "a = 0, 0\nb = 0, 0\nc = 0, 0",
+            "cursor": [
+              0,
+              0
+            ],
+            "steps": [
+              {
+                "keys": ":s/0/1/<CR>",
+                "say": "`:s/0/1/` cambia solo la **primera** aparición, y solo en la línea del cursor."
+              },
+              {
+                "keys": ":s/0/1/g<CR>",
+                "say": "Con la bandera `g` cambia todas las de la línea: el otro `0` también."
+              },
+              {
+                "keys": ":2,3s/0/2/g<CR>",
+                "say": "El rango `2,3` trabaja en las líneas 2 y 3, aunque el cursor esté en la primera."
+              },
+              {
+                "keys": ":%s/^/# /<CR>",
+                "say": "`%` es todo el archivo y `^` no es un carácter sino un lugar, el comienzo: `:%s/^/# /` comenta las tres líneas."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -3933,6 +4853,32 @@
           "id": "comandos-avanzados",
           "title": "Patrones, :g y :normal",
           "lesson": "### Patrones más finos\n\n- `\\<` y `\\>` marcan el borde de una palabra: `:%s/\\<i\\>/n/g` cambia la variable `i` sin tocar `if` ni `items`. [[*]] busca así, como palabra completa. Y si después dejas vacío el patrón de `:s`, Vim usa el último que buscaste: [[*]] y `:%s//nuevo/g` renombran sin escribir el nombre viejo.\n- `\\(` y `\\)` capturan un trozo, y en el reemplazo `\\1` lo vuelve a escribir (`\\2`, el segundo grupo). Con `.*`, «cualquier cosa», sirven para reordenar: `:%s/\\(.*\\) = \\(.*\\)/\\2 = \\1/` da vuelta una asignación.\n\n### Línea por línea\n\n- `:g/patrón/d` borra las líneas que tienen el patrón y `:v/patrón/d`, las que **no** lo tienen.\n- `:normal` (o `:norm`) ejecuta teclas de modo normal en cada línea del rango: `:%norm A;` agrega un `;` a todas. Se combina con `:g`: `:g/let/norm A;` solo toca las líneas que tienen `let`.\n\n> Cada uno de estos comandos se deshace con un solo [[u]]: prueba sin miedo.",
+          "demo": {
+            "kind": "vim",
+            "start": "let suma = 0\nfor (const x of sumas)\n    suma = suma + x\n\nconsole.log(suma)",
+            "cursor": [
+              0,
+              4
+            ],
+            "steps": [
+              {
+                "keys": "*",
+                "say": "[[*]] busca `suma` como palabra entera, `\\<suma\\>`: el cursor salta a la siguiente y se salta `sumas`."
+              },
+              {
+                "keys": ":%s//total/g<CR>",
+                "say": "Con el patrón vacío, `:s` usa el último que buscaste: `:%s//total/g` renombra sin escribir el nombre viejo."
+              },
+              {
+                "keys": ":g/^$/d<CR>",
+                "say": "`:g/^$/d` borra cada línea que calza con `^$`: la vacía."
+              },
+              {
+                "keys": ":g/total/norm A;<CR>",
+                "say": "`:g/total/norm A;` teclea [[A]][[;]] en cada línea que tiene `total`. El `for` no calza y queda sin `;`, como debe."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "vim",
@@ -4038,6 +4984,36 @@
           "id": "jefe-final",
           "title": "Jefe final: maestro de Vim",
           "lesson": "### El último jefe\n\nLlegaste al final del camino. Repasa tus superpoderes:\n\n- Registros: [[\"]][[a]] para nombrar, [[\"]][[A]] para agregar, [[\"]][[0]] para lo último copiado y [[\"]][[_]] para borrar sin pisar nada.\n- Marcas: [[m]][[a]] para marcar; [[`]][[a]] y [[']][[a]] para volver.\n- Macros: [[q]][[a]]…[[q]] para grabar; [[@]][[a]] y [[@]][[@]] para repetir, con conteo. Y [[C-a]] y [[C-x]] para los números.\n- Línea de comandos: `:s` con rangos y banderas, `\\(` `\\)` para reordenar, `\\<` `\\>` para palabras enteras, el patrón vacío después de [[*]], y `:g`, `:v` y `:normal` para trabajar línea por línea.\n\nEste jefe mezcla todo, desde los movimientos hasta las macros. Cada reto empieza como cuando abres el archivo, con el cursor al comienzo: llegar también es parte del trabajo. El par es exigente, pero ya tienes las herramientas.\n\n> Cuando una tarea se repite más de tres veces, piensa en [[.]], en una macro o en `:normal`. Para eso existen.",
+          "demo": {
+            "kind": "vim",
+            "start": "Pérez, Ana\nGómez, Luis\nid: 100",
+            "cursor": [
+              0,
+              0
+            ],
+            "steps": [
+              {
+                "keys": ":%s/\\(.*\\), \\(.*\\)/\\2 \\1/<CR>",
+                "say": "`\\(.*\\)` captura cada lado de la coma y `\\2 \\1` los escribe al revés, en las líneas que calzan: `Ana Pérez`."
+              },
+              {
+                "keys": "Gqa",
+                "say": "[[G]] baja a `id: 100` y [[q]][[a]] empieza a grabar una macro."
+              },
+              {
+                "keys": "yyp10<C-a>q",
+                "say": "[[y]][[y]][[p]] duplica la línea, [[1]][[0]][[C-a]] le suma 10 y [[q]] termina de grabar: `id: 110`."
+              },
+              {
+                "keys": "2@a",
+                "say": "[[2]][[@]][[a]] reproduce la macro dos veces: `id: 120` e `id: 130`."
+              },
+              {
+                "keys": ":v/id/s/^/- /<CR>",
+                "say": "`:v/id/` elige las líneas **sin** `id` y les aplica `s/^/- /`: los nombres quedan en lista."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

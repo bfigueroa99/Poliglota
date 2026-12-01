@@ -16,6 +16,139 @@
           "id": "modo-kernel",
           "title": "Kernel y llamadas al sistema",
           "lesson": "Tu programa no toca el disco, la red ni la pantalla: eso lo hace el **kernel**, el núcleo del sistema operativo, que corre con privilegios que tu programa no tiene.\n\nLa CPU tiene (al menos) dos modos:\n\n- **Modo usuario**: aquí corren tus programas. Si uno intenta una instrucción privilegiada, como hablar directo con un dispositivo, la CPU lanza una excepción y el kernel toma el control.\n- **Modo kernel**: aquí corre el kernel, con acceso a todo.\n\nPara pedirle algo al kernel, un programa hace una **llamada al sistema** (*syscall*): una instrucción especial que pasa a modo kernel por una puerta fija. El kernel revisa el pedido, lo cumple y vuelve a modo usuario con el resultado.\n\n```c\n#include <unistd.h>\n\nint main(void) {\n    write(1, \"hola\\n\", 5);  // 1 es la salida estándar\n    return 0;\n}\n```\n\n`printf` no es una syscall: es una función de la biblioteca de C que arma el texto y, tarde o temprano, llama a `write`. Con `strace` ves las syscalls de un programa:\n\n```bash\n$ strace -e trace=write ./hola > /dev/null\nwrite(1, \"hola\\n\", 5)                   = 5\n+++ exited with 0 +++\n```\n\n> Cambiar de modo tiene un costo: por eso la biblioteca de C junta el texto en un búfer y llama a `write` lo menos posible.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "zu",
+                "label": "modo usuario",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "prog",
+                "label": "tu programa",
+                "x": 0.2,
+                "y": 1,
+                "w": 1.6
+              },
+              {
+                "id": "pf",
+                "label": "printf\n(biblioteca de C)",
+                "x": 2.3,
+                "y": 1,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "zk",
+                "label": "modo kernel",
+                "x": 0,
+                "y": 2.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "kern",
+                "label": "kernel",
+                "x": 0.2,
+                "y": 3.3,
+                "w": 1.6
+              },
+              {
+                "id": "disp",
+                "label": "pantalla",
+                "x": 2.4,
+                "y": 3.3,
+                "w": 1.4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "zu",
+                  "prog"
+                ],
+                "dim": [
+                  "zk",
+                  "kern"
+                ],
+                "say": "Tu programa corre en **modo usuario**: no puede tocar la pantalla, el disco ni la red por su cuenta."
+              },
+              {
+                "on": [
+                  "zk",
+                  "kern"
+                ],
+                "send": [
+                  {
+                    "from": "prog",
+                    "to": "kern",
+                    "label": "write"
+                  }
+                ],
+                "say": "Para escribir hace una **syscall**: `write(1, \"hola\\n\", 5)` pasa la CPU a modo kernel por una puerta fija."
+              },
+              {
+                "on": [
+                  "kern",
+                  "zk"
+                ],
+                "say": "El kernel revisa el pedido: que el descriptor 1, la salida estándar, y la dirección del texto sean válidos."
+              },
+              {
+                "on": [
+                  "zk"
+                ],
+                "good": [
+                  "disp"
+                ],
+                "send": [
+                  {
+                    "from": "kern",
+                    "to": "disp",
+                    "label": "hola"
+                  }
+                ],
+                "say": "Lo cumple con sus privilegios: los 5 bytes, `hola` y el salto de línea, llegan a la pantalla."
+              },
+              {
+                "on": [
+                  "zu",
+                  "prog"
+                ],
+                "dim": [
+                  "zk"
+                ],
+                "send": [
+                  {
+                    "from": "kern",
+                    "to": "prog",
+                    "label": "5"
+                  }
+                ],
+                "say": "Y vuelve a modo usuario con el resultado: `write` devuelve 5, los bytes que escribió."
+              },
+              {
+                "show": [
+                  "pf"
+                ],
+                "on": [
+                  "pf"
+                ],
+                "send": [
+                  {
+                    "from": "pf",
+                    "to": "kern",
+                    "label": "write"
+                  }
+                ],
+                "say": "`printf` no es una syscall: es de la biblioteca de C, que junta el texto en un búfer y, tarde o temprano, llama a `write`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -114,6 +247,141 @@
           "id": "fork-exec-wait",
           "title": "fork, exec y wait",
           "lesson": "### fork: copiar\n\n`fork()` crea un proceso hijo, copia del que la llama. Desde ahí hay dos procesos corriendo el mismo código, y `fork` **vuelve dos veces**: al hijo le devuelve `0` y al padre, el PID del hijo (o `-1` si falló).\n\n### exec: cambiar de programa\n\n`execlp` (y sus parientes, como `execvp`) reemplaza el programa del proceso por otro. Si funciona, no vuelve.\n\n### wait: esperar\n\n`waitpid` duerme al padre hasta que el hijo termina y le entrega su estado. Así lanza programas una shell:\n\n```c\npid_t pid = fork();\nif (pid == 0) {\n    execlp(\"ls\", \"ls\", \"-l\", NULL);  // el hijo se convierte en ls\n    perror(\"exec\");                    // solo si exec falló\n    exit(1);\n}\nint status;\nwaitpid(pid, &status, 0);              // el padre espera\nprintf(\"ls salió con %d\\n\", WEXITSTATUS(status));\n```\n\n### La vida de un proceso\n\n```text\nnuevo --> listo <--> ejecutando --> terminado\n            ^            |\n            |            v\n            +------- bloqueado\n```\n\nUn proceso **listo** solo espera la CPU; uno **bloqueado** espera algo más lento, como el disco o la red. Un hijo que terminó, pero cuyo padre aún no llamó a `wait`, queda **zombi**: ya no corre, pero su entrada sigue en la tabla de procesos, guardando el código de salida. `ps` lo muestra con estado `Z`.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "pad",
+                "label": "shell\nPID 500",
+                "x": 0,
+                "y": 0,
+                "w": 1.6
+              },
+              {
+                "id": "hij",
+                "label": "hijo\nPID 501",
+                "x": 2.4,
+                "y": 0,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "ep",
+                "label": "ejecutando",
+                "x": 0,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 1.6
+              },
+              {
+                "id": "eh",
+                "label": "listo",
+                "x": 2.4,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "ret",
+                "label": "fork(): 501 al padre, 0 al hijo",
+                "x": 0,
+                "y": 2.3,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "pad"
+                ],
+                "say": "La shell, con PID 500, va a correr `ls -l`. Primero llama a `fork()`."
+              },
+              {
+                "show": [
+                  "hij",
+                  "eh",
+                  "ret"
+                ],
+                "on": [
+                  "hij",
+                  "ret"
+                ],
+                "send": [
+                  {
+                    "from": "pad",
+                    "to": "hij",
+                    "label": "copia"
+                  }
+                ],
+                "say": "`fork` crea un hijo, copia del padre, y vuelve dos veces: al padre le devuelve 501, el PID del hijo, y al hijo, 0."
+              },
+              {
+                "set": {
+                  "eh": "ejecutando",
+                  "hij": "hijo, PID 501\nahora es ls"
+                },
+                "on": [
+                  "hij",
+                  "eh"
+                ],
+                "dim": [
+                  "ret"
+                ],
+                "say": "El hijo llama a `execlp`: su programa se reemplaza por `ls`. Si funciona, no vuelve."
+              },
+              {
+                "set": {
+                  "ep": "bloqueado"
+                },
+                "on": [
+                  "ep"
+                ],
+                "dim": [
+                  "ret"
+                ],
+                "say": "El padre llama a `waitpid` y queda **bloqueado**: no usa la CPU mientras espera al hijo."
+              },
+              {
+                "set": {
+                  "eh": "zombi (Z)"
+                },
+                "on": [
+                  "eh"
+                ],
+                "dim": [
+                  "ret"
+                ],
+                "say": "`ls` muestra el listado y termina con código 0. Hasta que lo recojan, queda **zombi**: su entrada sigue en la tabla."
+              },
+              {
+                "set": {
+                  "ep": "ejecutando"
+                },
+                "hide": [
+                  "hij",
+                  "eh"
+                ],
+                "good": [
+                  "pad",
+                  "ep"
+                ],
+                "dim": [
+                  "ret"
+                ],
+                "send": [
+                  {
+                    "from": "hij",
+                    "to": "pad",
+                    "label": "0"
+                  }
+                ],
+                "say": "`waitpid` le entrega al padre ese código, el zombi desaparece y la shell imprime `ls salió con 0`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -236,6 +504,185 @@
           "id": "hilos-y-procesos",
           "title": "Hilos y procesos",
           "lesson": "Un **proceso** es un programa en ejecución con su propia memoria. Un **hilo** (*thread*) es una línea de ejecución dentro de un proceso: un proceso puede tener varios, y todos comparten su memoria.\n\n```c\nint x = 1;\n\nvoid *trabajo(void *arg) {\n    x = 2;                    // la misma x que ve main\n    return NULL;\n}\n\nint main(void) {\n    pthread_t t;\n    pthread_create(&t, NULL, trabajo, NULL);\n    pthread_join(t, NULL);    // espera a que el hilo termine\n    printf(\"x = %d\\n\", x);    // x = 2\n    return 0;\n}\n```\n\nCon `fork` sería distinto: el hijo recibe una **copia** de la memoria, y lo que cambie no lo ve el padre.\n\n### Lo que comparten los hilos de un proceso\n\n- El código, las variables globales y el heap (lo pedido con `malloc`).\n- Los archivos abiertos.\n\n### Lo que tiene cada hilo\n\n- Su propia **pila**: sus variables locales y las llamadas en curso.\n- Sus registros, incluido el contador de programa (por dónde va).\n\nCrear un hilo cuesta menos que crear un proceso, y compartir datos es tan simple como escribir una variable. El precio: si un hilo escribe donde no debe, se lo hace a todos, y si uno provoca un *segmentation fault*, cae el proceso entero.\n\n> Compila con `gcc -pthread`.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "mem",
+                "label": "memoria del proceso\nx = 1",
+                "x": 0.6,
+                "y": 0,
+                "shape": "cell",
+                "w": 2.8
+              },
+              {
+                "id": "tm",
+                "label": "hilo main",
+                "x": 0,
+                "y": 1.3,
+                "w": 1.5
+              },
+              {
+                "id": "th",
+                "label": "hilo trabajo",
+                "x": 2.5,
+                "y": 1.3,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "pm",
+                "label": "su pila",
+                "x": 0,
+                "y": 2.3,
+                "shape": "cell",
+                "w": 1.5
+              },
+              {
+                "id": "ph",
+                "label": "su pila",
+                "x": 2.5,
+                "y": 2.3,
+                "shape": "cell",
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "hj",
+                "label": "hijo de fork",
+                "x": 0,
+                "y": 3.6,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "hx",
+                "label": "su copia\nx = 2",
+                "x": 2.2,
+                "y": 3.6,
+                "shape": "cell",
+                "w": 1.8,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "tm",
+                "to": "mem",
+                "dir": "both"
+              },
+              {
+                "from": "th",
+                "to": "mem",
+                "id": "eth",
+                "dir": "both",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "mem",
+                  "tm"
+                ],
+                "say": "Un proceso con un solo hilo, `main`, y en su memoria la variable global `x = 1`."
+              },
+              {
+                "show": [
+                  "th",
+                  "ph",
+                  "eth"
+                ],
+                "on": [
+                  "th",
+                  "ph"
+                ],
+                "send": [
+                  {
+                    "from": "tm",
+                    "to": "th",
+                    "label": "crear"
+                  }
+                ],
+                "say": "`pthread_create` lanza otro hilo en el mismo proceso. Trae su propia pila y sus registros."
+              },
+              {
+                "set": {
+                  "mem": "memoria del proceso\nx = 2"
+                },
+                "on": [
+                  "mem",
+                  "th"
+                ],
+                "send": [
+                  {
+                    "from": "th",
+                    "to": "mem",
+                    "label": "x = 2"
+                  }
+                ],
+                "say": "El hilo escribe `x = 2`. No hay copia: es la misma `x` que ve `main`."
+              },
+              {
+                "on": [
+                  "tm"
+                ],
+                "good": [
+                  "mem"
+                ],
+                "dim": [
+                  "th",
+                  "ph"
+                ],
+                "send": [
+                  {
+                    "from": "mem",
+                    "to": "tm",
+                    "label": "2"
+                  }
+                ],
+                "say": "`pthread_join` espera a que el hilo termine; después, `main` imprime `x = 2`."
+              },
+              {
+                "show": [
+                  "hj",
+                  "hx"
+                ],
+                "on": [
+                  "hj",
+                  "hx"
+                ],
+                "dim": [
+                  "th",
+                  "ph"
+                ],
+                "send": [
+                  {
+                    "from": "mem",
+                    "to": "hx",
+                    "label": "copia"
+                  }
+                ],
+                "say": "Con `fork` sería distinto: el hijo recibe una **copia** de la memoria."
+              },
+              {
+                "set": {
+                  "hx": "su copia\nx = 5"
+                },
+                "on": [
+                  "hx"
+                ],
+                "good": [
+                  "mem"
+                ],
+                "dim": [
+                  "th",
+                  "ph"
+                ],
+                "say": "Si el hijo cambia su `x` a 5, el padre no lo ve: la suya sigue en 2."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -343,6 +790,199 @@
           "id": "jefe-procesos",
           "title": "Jefe: el kernel y los procesos",
           "lesson": "### Repaso\n\n- Tus programas corren en **modo usuario**; el kernel, en **modo kernel**. Para pedirle algo se hace una **syscall**: `write` y `read` lo son; `printf` y `fopen` son de la biblioteca de C y las usan por dentro.\n- `fork` copia el proceso y vuelve dos veces: 0 al hijo y el PID del hijo al padre. `exec` cambia el programa y, si funciona, no vuelve. `wait` espera al hijo y recoge su código de salida; sin él, el hijo queda **zombi**.\n- Un proceso pasa por listo, ejecutando y bloqueado hasta terminar.\n- Los **hilos** de un proceso comparten la memoria y los archivos; cada uno tiene su pila y sus registros.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "l0",
+                "label": "write(1, …)",
+                "x": 0,
+                "y": 0,
+                "w": 1.7
+              },
+              {
+                "id": "r0",
+                "label": "modo kernel",
+                "x": 2.4,
+                "y": 0,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l1",
+                "label": "fork()",
+                "x": 0,
+                "y": 1,
+                "w": 1.7
+              },
+              {
+                "id": "r1",
+                "label": "0 al hijo,\nsu PID al padre",
+                "x": 2.4,
+                "y": 1,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "label": "exec",
+                "x": 0,
+                "y": 2,
+                "w": 1.7
+              },
+              {
+                "id": "r2",
+                "label": "otro programa",
+                "x": 2.4,
+                "y": 2,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "label": "el hijo termina\nsin wait",
+                "x": 0,
+                "y": 3,
+                "w": 1.7
+              },
+              {
+                "id": "r3",
+                "label": "zombi (Z)",
+                "x": 2.4,
+                "y": 3,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "label": "espera el disco",
+                "x": 0,
+                "y": 4,
+                "w": 1.7
+              },
+              {
+                "id": "r4",
+                "label": "bloqueado",
+                "x": 2.4,
+                "y": 4,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l5",
+                "label": "dos hilos",
+                "x": 0,
+                "y": 5,
+                "w": 1.7
+              },
+              {
+                "id": "r5",
+                "label": "la misma memoria,\nsu propia pila",
+                "x": 2.4,
+                "y": 5,
+                "w": 1.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "r0"
+                ],
+                "on": [
+                  "l0",
+                  "r0"
+                ],
+                "send": [
+                  {
+                    "from": "l0",
+                    "to": "r0"
+                  }
+                ],
+                "say": "Una syscall como `write` pasa la CPU a modo kernel. `printf` es de la biblioteca de C y la usa por dentro."
+              },
+              {
+                "show": [
+                  "r1"
+                ],
+                "on": [
+                  "l1",
+                  "r1"
+                ],
+                "send": [
+                  {
+                    "from": "l1",
+                    "to": "r1"
+                  }
+                ],
+                "say": "`fork` copia el proceso y vuelve dos veces: 0 al hijo y el PID del hijo al padre."
+              },
+              {
+                "show": [
+                  "r2"
+                ],
+                "on": [
+                  "l2",
+                  "r2"
+                ],
+                "send": [
+                  {
+                    "from": "l2",
+                    "to": "r2"
+                  }
+                ],
+                "say": "`exec` reemplaza el programa del proceso y, si funciona, no vuelve."
+              },
+              {
+                "show": [
+                  "r3"
+                ],
+                "on": [
+                  "l3",
+                  "r3"
+                ],
+                "send": [
+                  {
+                    "from": "l3",
+                    "to": "r3"
+                  }
+                ],
+                "say": "Si el padre no llama a `wait`, el hijo que terminó queda zombi, guardando su código de salida."
+              },
+              {
+                "show": [
+                  "r4"
+                ],
+                "on": [
+                  "l4",
+                  "r4"
+                ],
+                "send": [
+                  {
+                    "from": "l4",
+                    "to": "r4"
+                  }
+                ],
+                "say": "Un proceso que espera algo lento, como el disco, está bloqueado; uno que solo espera la CPU está listo."
+              },
+              {
+                "show": [
+                  "r5"
+                ],
+                "on": [
+                  "l5",
+                  "r5"
+                ],
+                "send": [
+                  {
+                    "from": "l5",
+                    "to": "r5"
+                  }
+                ],
+                "say": "Los hilos de un proceso comparten la memoria y los archivos abiertos; cada uno tiene su pila y sus registros."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -510,6 +1150,135 @@
           "id": "planificar-la-cpu",
           "title": "Planificar la CPU",
           "lesson": "Casi siempre hay más procesos listos que núcleos. El **planificador** del kernel decide cuál corre y por cuánto tiempo. Una forma de comparar estrategias es el **tiempo de espera**: cuánto pasa cada proceso listo sin CPU.\n\nLlegan juntos tres trabajos: A dura 8 ms, B 4 ms y C 2 ms.\n\n### FIFO: el primero que llega\n\nCada uno corre hasta terminar, en orden de llegada:\n\n```text\nA: 0 -> 8\nB: 8 -> 12\nC: 12 -> 14\n```\n\nEsperas: A 0, B 8 y C 12. Promedio: 20/3 ≈ 6,7 ms. Los cortos quedan atrapados detrás del largo: es el **efecto convoy**.\n\n### SJF: el más corto primero\n\nEl mismo caso, en orden C, B, A. Esperas: 0, 2 y 6. Promedio: 8/3 ≈ 2,7 ms. Si todos llegan a la vez, ningún orden da un promedio menor; el problema es que hay que adivinar cuánto va a durar cada uno.\n\n### Round robin: por turnos\n\nCada proceso corre a lo más un **quantum** (digamos, 2 ms) y vuelve al final de la fila. Nadie acapara la CPU: por eso tu editor responde aunque otro programa esté calculando.\n\n### Prioridades\n\nCorre primero el más importante. El riesgo: que uno de baja prioridad no llegue a correr nunca.\n\n> No confundas la espera con el tiempo de **retorno**, que va desde que el proceso llega hasta que termina.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "tl",
+                "label": "listos",
+                "x": 0,
+                "y": 0,
+                "shape": "tag",
+                "w": 1
+              },
+              {
+                "id": "A",
+                "label": "A\n8 ms",
+                "x": 0,
+                "y": 0.6,
+                "shape": "cell",
+                "w": 2.29
+              },
+              {
+                "id": "B",
+                "label": "B\n4 ms",
+                "x": 2.29,
+                "y": 0.6,
+                "shape": "cell",
+                "w": 1.14
+              },
+              {
+                "id": "C",
+                "label": "C\n2 ms",
+                "x": 3.43,
+                "y": 0.6,
+                "shape": "cell",
+                "w": 0.57
+              },
+              {
+                "id": "tc",
+                "label": "CPU",
+                "x": 0,
+                "y": 1.8,
+                "shape": "tag",
+                "w": 1
+              },
+              {
+                "id": "res",
+                "label": "",
+                "x": 0,
+                "y": 3.6,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "say": "Llegan juntos tres trabajos: A dura 8 ms, B 4 ms y C 2 ms. El planificador decide en qué orden usan la CPU."
+              },
+              {
+                "move": {
+                  "A": [
+                    0,
+                    2.4
+                  ],
+                  "B": [
+                    2.29,
+                    2.4
+                  ],
+                  "C": [
+                    3.43,
+                    2.4
+                  ]
+                },
+                "on": [
+                  "tc"
+                ],
+                "say": "**FIFO**: corren en orden de llegada. A ocupa la CPU de 0 a 8, B de 8 a 12 y C de 12 a 14."
+              },
+              {
+                "set": {
+                  "res": "FIFO: esperas 0, 8 y 12 → promedio 6,7 ms"
+                },
+                "show": [
+                  "res"
+                ],
+                "bad": [
+                  "B",
+                  "C"
+                ],
+                "say": "Esperas: A 0, B 8 y C 12 ms; en promedio, 6,7 ms. Los cortos quedan atrapados detrás del largo: el **efecto convoy**."
+              },
+              {
+                "move": {
+                  "A": [
+                    1.71,
+                    2.4
+                  ],
+                  "B": [
+                    0.57,
+                    2.4
+                  ],
+                  "C": [
+                    0,
+                    2.4
+                  ]
+                },
+                "on": [
+                  "C",
+                  "B"
+                ],
+                "say": "**SJF**, el más corto primero: C corre de 0 a 2, B de 2 a 6 y A de 6 a 14."
+              },
+              {
+                "set": {
+                  "res": "SJF: esperas 0, 2 y 6 → promedio 2,7 ms"
+                },
+                "good": [
+                  "res",
+                  "C",
+                  "B"
+                ],
+                "say": "Esperas: C 0, B 2 y A 6 ms; en promedio, 2,7 ms. Si todos llegan a la vez, ningún orden da menos."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -605,6 +1374,178 @@
           "id": "condiciones-de-carrera",
           "title": "Carreras y mutex",
           "lesson": "Dos hilos suman un millón cada uno al mismo contador:\n\n```c\nint contador = 0;\n\nvoid *sumar(void *arg) {\n    for (int i = 0; i < 1000000; i++)\n        contador++;\n    return NULL;\n}\n```\n\nEsperas 2000000. Compilado sin optimizar (`gcc -O0`) en una máquina con varios núcleos, salen cosas como 1316883 o 1881678, distintas en cada ejecución. El motivo: `contador++` no es un paso, son tres: **leer** el valor, **sumarle** 1 y **escribirlo**. Si los dos hilos leen el mismo valor antes de que el otro escriba, una suma se pierde.\n\nEso es una **condición de carrera**: el resultado depende de cómo el planificador intercala los hilos. El trozo de código que toca el dato compartido es la **sección crítica**, y solo un hilo a la vez debe estar dentro.\n\n### El mutex\n\nUn **mutex** es un candado: `lock` lo toma (o espera si lo tiene otro) y `unlock` lo suelta.\n\n```c\npthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;\n\nvoid *sumar(void *arg) {\n    for (int i = 0; i < 1000000; i++) {\n        pthread_mutex_lock(&m);\n        contador++;              // sección crítica\n        pthread_mutex_unlock(&m);\n    }\n    return NULL;\n}\n```\n\n> Un error que no aparece en todas las ejecuciones sigue siendo un error. Con optimizaciones, el compilador puede reescribir el bucle y esconderlo en tus pruebas, pero la carrera sigue ahí.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "cnt",
+                "label": "contador = 5",
+                "x": 1.1,
+                "y": 0,
+                "shape": "cell",
+                "w": 1.8
+              },
+              {
+                "id": "hA",
+                "label": "hilo A",
+                "x": 0,
+                "y": 1.3,
+                "w": 1.3
+              },
+              {
+                "id": "hB",
+                "label": "hilo B",
+                "x": 2.7,
+                "y": 1.3,
+                "w": 1.3
+              },
+              {
+                "id": "mx",
+                "label": "mutex\nlibre",
+                "x": 1.4,
+                "y": 1.3,
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "rA",
+                "label": "registro",
+                "x": 0,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 1.3
+              },
+              {
+                "id": "rB",
+                "label": "registro",
+                "x": 2.7,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 1.3
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "rA": "leyó 5",
+                  "rB": "leyó 5"
+                },
+                "on": [
+                  "rA",
+                  "rB"
+                ],
+                "send": [
+                  {
+                    "from": "cnt",
+                    "to": "rA",
+                    "label": "5"
+                  },
+                  {
+                    "from": "cnt",
+                    "to": "rB",
+                    "label": "5"
+                  }
+                ],
+                "say": "`contador++` son tres pasos. El primero, **leer**: en dos núcleos, A y B leen el mismo 5 a la vez."
+              },
+              {
+                "set": {
+                  "rA": "5 + 1 = 6",
+                  "rB": "5 + 1 = 6"
+                },
+                "on": [
+                  "rA",
+                  "rB"
+                ],
+                "say": "**Sumar**: cada uno le suma 1 a su copia, en su registro."
+              },
+              {
+                "set": {
+                  "cnt": "contador = 6"
+                },
+                "bad": [
+                  "cnt"
+                ],
+                "send": [
+                  {
+                    "from": "rA",
+                    "to": "cnt",
+                    "label": "6"
+                  },
+                  {
+                    "from": "rB",
+                    "to": "cnt",
+                    "label": "6"
+                  }
+                ],
+                "say": "**Escribir**: los dos escriben 6. Hubo dos sumas, pero el contador subió una: es una **condición de carrera**."
+              },
+              {
+                "set": {
+                  "mx": "mutex\nde A",
+                  "rA": "registro",
+                  "rB": "espera"
+                },
+                "show": [
+                  "mx"
+                ],
+                "on": [
+                  "mx",
+                  "hA"
+                ],
+                "dim": [
+                  "hB"
+                ],
+                "say": "Con un **mutex**, solo un hilo a la vez entra a la sección crítica. A hace `lock` y lo toma; B llega después y espera."
+              },
+              {
+                "set": {
+                  "rA": "6 + 1 = 7",
+                  "cnt": "contador = 7"
+                },
+                "on": [
+                  "hA",
+                  "cnt"
+                ],
+                "dim": [
+                  "hB"
+                ],
+                "send": [
+                  {
+                    "from": "rA",
+                    "to": "cnt",
+                    "label": "7"
+                  }
+                ],
+                "say": "A lee 6, suma 1 y escribe 7, sin que nadie se meta entre sus pasos."
+              },
+              {
+                "set": {
+                  "mx": "mutex\nde B",
+                  "rB": "7 + 1 = 8",
+                  "cnt": "contador = 8"
+                },
+                "on": [
+                  "hB",
+                  "mx"
+                ],
+                "good": [
+                  "cnt"
+                ],
+                "dim": [
+                  "hA"
+                ],
+                "send": [
+                  {
+                    "from": "rB",
+                    "to": "cnt",
+                    "label": "8"
+                  }
+                ],
+                "say": "A hace `unlock` y recién entonces entra B: lee 7 y escribe 8. Ninguna suma se pierde."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -709,6 +1650,252 @@
           "id": "semaforos-e-interbloqueos",
           "title": "Semáforos e interbloqueos",
           "lesson": "### Semáforos\n\nUn **semáforo** es un contador con dos operaciones: `sem_wait` lo baja en 1, o espera si está en 0, y `sem_post` lo sube y despierta a alguien que esperaba. Sirve para limitar cuántos entran a la vez:\n\n```c\nsem_t lugares;\nsem_init(&lugares, 0, 3);   // un estacionamiento con 3 lugares\n\nsem_wait(&lugares);         // entrar (o esperar un lugar)\nestacionar();\nsem_post(&lugares);         // salir y devolver el lugar\n```\n\n### Variables de condición\n\nPara esperar a que algo sea cierto («que haya un pedido en la cola»), un hilo llama a `pthread_cond_wait(&hay_pedido, &m)`: suelta el mutex y se duerme, en un solo paso. Quien agrega un pedido llama a `pthread_cond_signal(&hay_pedido)`. Al despertar, el hilo recupera el mutex.\n\n### Interbloqueos\n\nEl hilo 1 tiene el lock A y pide B; el hilo 2 tiene B y pide A. Ninguno avanza nunca: es un **interbloqueo** (*deadlock*). Solo puede pasar si se cumplen a la vez las cuatro **condiciones de Coffman**:\n\n- **Exclusión mutua**: el recurso es de uno a la vez.\n- **Retener y esperar**: se pide uno mientras se retiene otro.\n- **Sin expropiación**: nadie le quita un lock a quien lo tiene.\n- **Espera circular**: cada uno espera al siguiente, en ciclo.\n\n> Rompe una y no hay interbloqueo. Lo más práctico: tomar los locks siempre en el mismo orden.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "sem",
+                "label": "lugares = 3",
+                "x": 0,
+                "y": 0,
+                "shape": "cell",
+                "w": 1.4
+              },
+              {
+                "id": "p0",
+                "label": "libre",
+                "x": 1.6,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "p1",
+                "label": "libre",
+                "x": 2.4,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "p2",
+                "label": "libre",
+                "x": 3.2,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "c0",
+                "label": "auto 1",
+                "x": 0,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "c1",
+                "label": "auto 2",
+                "x": 1,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "c2",
+                "label": "auto 3",
+                "x": 2,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "c3",
+                "label": "auto 4",
+                "x": 3,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "h1",
+                "label": "hilo 1",
+                "x": 0,
+                "y": 2.8,
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "lB",
+                "label": "B",
+                "x": 3,
+                "y": 2.8,
+                "shape": "round",
+                "hidden": true
+              },
+              {
+                "id": "h2",
+                "label": "hilo 2",
+                "x": 2.8,
+                "y": 4.3,
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "lA",
+                "label": "A",
+                "x": 0.1,
+                "y": 4.3,
+                "shape": "round",
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "lA",
+                "to": "h1",
+                "id": "tA",
+                "label": "tiene",
+                "hidden": true
+              },
+              {
+                "from": "h1",
+                "to": "lB",
+                "id": "p1B",
+                "label": "pide",
+                "dashed": true,
+                "hidden": true
+              },
+              {
+                "from": "lB",
+                "to": "h2",
+                "id": "tB",
+                "label": "tiene",
+                "hidden": true
+              },
+              {
+                "from": "h2",
+                "to": "lA",
+                "id": "p2A",
+                "label": "pide",
+                "dashed": true,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "sem": "lugares = 2"
+                },
+                "move": {
+                  "c0": [
+                    1.6,
+                    0
+                  ]
+                },
+                "hide": [
+                  "p0"
+                ],
+                "on": [
+                  "sem",
+                  "c0"
+                ],
+                "say": "Un estacionamiento con 3 lugares: un semáforo que parte en 3. `sem_wait` lo baja en 1 y entra el auto 1."
+              },
+              {
+                "set": {
+                  "sem": "lugares = 0"
+                },
+                "move": {
+                  "c1": [
+                    2.4,
+                    0
+                  ],
+                  "c2": [
+                    3.2,
+                    0
+                  ]
+                },
+                "hide": [
+                  "p1",
+                  "p2"
+                ],
+                "on": [
+                  "sem",
+                  "c1",
+                  "c2"
+                ],
+                "say": "Entran el auto 2 y el 3. El semáforo llega a 0: no quedan lugares."
+              },
+              {
+                "on": [
+                  "sem"
+                ],
+                "bad": [
+                  "c3"
+                ],
+                "say": "El auto 4 llama a `sem_wait` con el semáforo en 0: espera."
+              },
+              {
+                "move": {
+                  "c3": [
+                    1.6,
+                    0
+                  ]
+                },
+                "hide": [
+                  "c0"
+                ],
+                "on": [
+                  "sem"
+                ],
+                "good": [
+                  "c3"
+                ],
+                "say": "El auto 1 sale con `sem_post`: el semáforo sube a 1 y despierta al 4, que lo baja otra vez y entra."
+              },
+              {
+                "show": [
+                  "h1",
+                  "h2",
+                  "lA",
+                  "lB",
+                  "tA",
+                  "tB",
+                  "p1B",
+                  "p2A"
+                ],
+                "on": [
+                  "p1B",
+                  "p2A"
+                ],
+                "dim": [
+                  "sem",
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "say": "Otro problema: el hilo 1 tiene el lock A y pide B; el hilo 2 tiene B y pide A."
+              },
+              {
+                "bad": [
+                  "tA",
+                  "tB",
+                  "p1B",
+                  "p2A",
+                  "h1",
+                  "h2"
+                ],
+                "dim": [
+                  "sem",
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "say": "Cada uno espera al otro, en círculo, y ninguno avanza nunca: es un **interbloqueo**."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -825,6 +2012,199 @@
           "id": "jefe-concurrencia",
           "title": "Jefe: planificación y concurrencia",
           "lesson": "### Repaso\n\n- El **planificador** elige qué proceso listo corre: FIFO por orden de llegada, SJF el más corto primero, round robin por turnos de un **quantum**, o por **prioridad** (ojo con la inanición). El tiempo de espera es lo que un proceso pasa listo sin CPU.\n- Hay una **condición de carrera** cuando el resultado depende de cómo se intercalan los hilos: protege la **sección crítica** con un **mutex**.\n- Un **semáforo** cuenta permisos; una **variable de condición** se espera dentro de un `while`.\n- Un **interbloqueo** necesita las cuatro condiciones de Coffman: tomar los locks en un orden fijo rompe la espera circular.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "l0",
+                "label": "A 8, B 4, C 2",
+                "x": 0,
+                "y": 0,
+                "w": 1.7
+              },
+              {
+                "id": "r0",
+                "label": "SJF: C, B, A",
+                "x": 2.4,
+                "y": 0,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l1",
+                "label": "round robin",
+                "x": 0,
+                "y": 1,
+                "w": 1.7
+              },
+              {
+                "id": "r1",
+                "label": "turnos de\nun quantum",
+                "x": 2.4,
+                "y": 1,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "label": "contador++\nen dos hilos",
+                "x": 0,
+                "y": 2,
+                "w": 1.7
+              },
+              {
+                "id": "r2",
+                "label": "se pierden\nsumas",
+                "x": 2.4,
+                "y": 2,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "label": "lock … unlock",
+                "x": 0,
+                "y": 3,
+                "w": 1.7
+              },
+              {
+                "id": "r3",
+                "label": "uno a la vez",
+                "x": 2.4,
+                "y": 3,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "label": "semáforo en 0",
+                "x": 0,
+                "y": 4,
+                "w": 1.7
+              },
+              {
+                "id": "r4",
+                "label": "sem_wait espera",
+                "x": 2.4,
+                "y": 4,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l5",
+                "label": "1 tiene A, pide B\n2 tiene B, pide A",
+                "x": 0,
+                "y": 5,
+                "w": 1.7
+              },
+              {
+                "id": "r5",
+                "label": "interbloqueo",
+                "x": 2.4,
+                "y": 5,
+                "w": 1.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "r0"
+                ],
+                "on": [
+                  "l0",
+                  "r0"
+                ],
+                "send": [
+                  {
+                    "from": "l0",
+                    "to": "r0"
+                  }
+                ],
+                "say": "SJF corre primero al más corto: si todos llegan juntos, da la menor espera promedio. FIFO respeta el orden de llegada."
+              },
+              {
+                "show": [
+                  "r1"
+                ],
+                "on": [
+                  "l1",
+                  "r1"
+                ],
+                "send": [
+                  {
+                    "from": "l1",
+                    "to": "r1"
+                  }
+                ],
+                "say": "Round robin reparte la CPU por turnos de un quantum, y nadie la acapara. Con prioridades, ojo con la inanición."
+              },
+              {
+                "show": [
+                  "r2"
+                ],
+                "on": [
+                  "l2",
+                  "r2"
+                ],
+                "send": [
+                  {
+                    "from": "l2",
+                    "to": "r2"
+                  }
+                ],
+                "say": "Hay una condición de carrera cuando el resultado depende de cómo se intercalan los hilos."
+              },
+              {
+                "show": [
+                  "r3"
+                ],
+                "on": [
+                  "l3",
+                  "r3"
+                ],
+                "send": [
+                  {
+                    "from": "l3",
+                    "to": "r3"
+                  }
+                ],
+                "say": "Un mutex deja a un solo hilo a la vez dentro de la sección crítica."
+              },
+              {
+                "show": [
+                  "r4"
+                ],
+                "on": [
+                  "l4",
+                  "r4"
+                ],
+                "send": [
+                  {
+                    "from": "l4",
+                    "to": "r4"
+                  }
+                ],
+                "say": "Un semáforo cuenta permisos: `sem_wait` lo baja o espera, y `sem_post` lo sube. Una variable de condición se espera en un `while`."
+              },
+              {
+                "show": [
+                  "r5"
+                ],
+                "on": [
+                  "l5",
+                  "r5"
+                ],
+                "send": [
+                  {
+                    "from": "l5",
+                    "to": "r5"
+                  }
+                ],
+                "say": "Un interbloqueo necesita las cuatro condiciones de Coffman; tomar los locks en un orden fijo rompe la espera circular."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -977,6 +2357,186 @@
           "id": "espacio-de-direcciones",
           "title": "El espacio de direcciones",
           "lesson": "Cada proceso ve la memoria como si fuera solo suya: un **espacio de direcciones** propio, ordenado más o menos así:\n\n```text\ndirecciones altas\n+------------------+\n|       pila       |  variables locales y llamadas en curso\n|        |         |  (crece hacia abajo)\n|        v         |\n|                  |\n|        ^         |\n|        |         |  (crece hacia arriba)\n|       heap       |  lo que pides con malloc\n+------------------+\n|  datos globales  |\n+------------------+\n|      código      |\n+------------------+\ndirecciones bajas\n```\n\nEsas direcciones son **virtuales**. En cada acceso, el hardware (la MMU) las traduce a direcciones físicas de la RAM, con tablas que el kernel arma para cada proceso. Por eso dos procesos pueden usar la misma dirección sin pisarse:\n\n```c\nint x = 0;\n\nint main(void) {\n    if (fork() == 0) {\n        x = 42;\n        printf(\"hijo:  %p %d\\n\", (void *)&x, x);\n        return 0;\n    }\n    wait(NULL);\n    printf(\"padre: %p %d\\n\", (void *)&x, x);\n    return 0;\n}\n```\n\n```text\nhijo:  0x55a046954014 42\npadre: 0x55a046954014 0\n```\n\nLa misma dirección virtual, dos lugares distintos de la RAM. Y si un proceso usa una dirección que no le corresponde, la traducción falla y el kernel lo detiene: no hay forma de leer la memoria de otro.\n\n> En Linux, las direcciones cambian en cada ejecución: el kernel las sortea (ASLR) para dificultar los ataques.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "pila",
+                "label": "pila",
+                "x": 0.5,
+                "y": 0.0,
+                "shape": "cell",
+                "w": 3
+              },
+              {
+                "id": "libre",
+                "label": "",
+                "x": 0.5,
+                "y": 0.9,
+                "shape": "cell",
+                "w": 3
+              },
+              {
+                "id": "heap",
+                "label": "heap",
+                "x": 0.5,
+                "y": 1.8,
+                "shape": "cell",
+                "w": 3
+              },
+              {
+                "id": "datos",
+                "label": "datos globales: x",
+                "x": 0.5,
+                "y": 2.7,
+                "shape": "cell",
+                "w": 3
+              },
+              {
+                "id": "codigo",
+                "label": "código",
+                "x": 0.5,
+                "y": 3.6,
+                "shape": "cell",
+                "w": 3
+              },
+              {
+                "id": "pad",
+                "label": "padre\n&x = 0x55a046954014",
+                "x": 0,
+                "y": 0,
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "hij",
+                "label": "hijo\n&x = 0x55a046954014",
+                "x": 2.1,
+                "y": 0,
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "r1",
+                "label": "RAM: x = 0",
+                "x": 0,
+                "y": 2.2,
+                "shape": "cell",
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "r2",
+                "label": "RAM: x = 0",
+                "x": 2.1,
+                "y": 2.2,
+                "shape": "cell",
+                "w": 1.9,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "pad",
+                "to": "r1",
+                "label": "MMU"
+              },
+              {
+                "from": "hij",
+                "to": "r2",
+                "label": "MMU"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "codigo",
+                  "datos"
+                ],
+                "dim": [
+                  "libre"
+                ],
+                "say": "Cada proceso ve su propio **espacio de direcciones**. Abajo van el código y los datos globales, como `int x`."
+              },
+              {
+                "set": {
+                  "heap": "heap ↑ (malloc)"
+                },
+                "on": [
+                  "heap"
+                ],
+                "dim": [
+                  "libre"
+                ],
+                "say": "Lo que pides con `malloc` va al **heap**, que crece hacia arriba."
+              },
+              {
+                "set": {
+                  "pila": "pila ↓ (variables locales)"
+                },
+                "on": [
+                  "pila"
+                ],
+                "dim": [
+                  "libre"
+                ],
+                "say": "Las variables locales y las llamadas en curso van en la **pila**, que crece hacia abajo desde las direcciones altas."
+              },
+              {
+                "show": [
+                  "pad",
+                  "hij",
+                  "r1",
+                  "r2"
+                ],
+                "hide": [
+                  "pila",
+                  "libre",
+                  "heap",
+                  "datos",
+                  "codigo"
+                ],
+                "on": [
+                  "pad",
+                  "hij"
+                ],
+                "say": "Tras un `fork`, padre e hijo ven `x` en la misma dirección, `0x55a046954014`. Es una dirección **virtual**."
+              },
+              {
+                "set": {
+                  "r2": "RAM: x = 42"
+                },
+                "on": [
+                  "hij",
+                  "r2"
+                ],
+                "send": [
+                  {
+                    "from": "hij",
+                    "to": "r2",
+                    "label": "x = 42"
+                  }
+                ],
+                "say": "La MMU la traduce con la tabla de cada proceso: el hijo llega a su lugar de la RAM y escribe 42."
+              },
+              {
+                "on": [
+                  "pad"
+                ],
+                "good": [
+                  "r1"
+                ],
+                "send": [
+                  {
+                    "from": "pad",
+                    "to": "r1",
+                    "label": "¿x?"
+                  }
+                ],
+                "say": "El padre, con la misma dirección, llega a otro lugar de la RAM, donde `x` sigue en 0."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1080,6 +2640,167 @@
           "id": "paginas-y-tlb",
           "title": "Páginas y TLB",
           "lesson": "La traducción no se hace byte por byte: la memoria virtual se divide en **páginas** y la física en **marcos**, todos del mismo tamaño. El más común es 4 KiB: 4096 bytes, o sea, 2¹² (hay sistemas con páginas más grandes).\n\nComo 4096 = 2¹², los 12 bits bajos de una dirección son el **desplazamiento** dentro de la página, y el resto es el **número de página**. En hexadecimal, 12 bits son justo los 3 últimos dígitos:\n\n```text\ndirección virtual   0x3A7C\nnúmero de página    0x3      (0x3A7C >> 12)\ndesplazamiento      0xA7C    (0x3A7C & 0xFFF)\n```\n\nLa **tabla de páginas** del proceso dice en qué marco está cada página. Si la página 0x3 está en el marco 0x9, la dirección física es ese marco seguido del mismo desplazamiento: **0x9A7C**. El desplazamiento no cambia nunca.\n\nEn decimal sale igual: página = dirección / 4096 (división entera) y desplazamiento = dirección % 4096.\n\n### La TLB\n\nConsultar la tabla en cada acceso costaría lecturas extra de memoria: en x86-64, la tabla suele tener cuatro niveles. Por eso la CPU guarda las traducciones recientes en la **TLB**, una caché pequeña y muy rápida. Como los programas usan una y otra vez las mismas páginas (es la *localidad*), casi todos los accesos encuentran ahí su traducción.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "va",
+                "label": "virtual\n0x3A7C",
+                "x": 0,
+                "y": 0,
+                "shape": "cell",
+                "w": 1.5
+              },
+              {
+                "id": "pg",
+                "label": "página\n0x3",
+                "x": 1.7,
+                "y": 0,
+                "shape": "cell",
+                "w": 1.0,
+                "hidden": true
+              },
+              {
+                "id": "of",
+                "label": "despl.\n0xA7C",
+                "x": 2.7,
+                "y": 0,
+                "shape": "cell",
+                "w": 1.3,
+                "hidden": true
+              },
+              {
+                "id": "tlb",
+                "label": "TLB",
+                "x": 0,
+                "y": 1.5,
+                "w": 1.5
+              },
+              {
+                "id": "pt",
+                "label": "tabla de páginas",
+                "x": 2.3,
+                "y": 1.5,
+                "w": 1.7
+              },
+              {
+                "id": "pa",
+                "label": "física 0x9A7C",
+                "x": 0.75,
+                "y": 3,
+                "shape": "cell",
+                "w": 2.5,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "tlb",
+                "to": "pt",
+                "dashed": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "pg",
+                  "of"
+                ],
+                "on": [
+                  "va",
+                  "pg",
+                  "of"
+                ],
+                "say": "Con páginas de 4 KiB, los 12 bits bajos (3 dígitos hex) son el desplazamiento: `0x3A7C` es la página `0x3`, byte `0xA7C`."
+              },
+              {
+                "bad": [
+                  "tlb"
+                ],
+                "send": [
+                  {
+                    "from": "pg",
+                    "to": "tlb",
+                    "label": "¿0x3?"
+                  }
+                ],
+                "say": "La CPU busca esa página en la **TLB**, su caché de traducciones. Es la primera vez: no está."
+              },
+              {
+                "set": {
+                  "pt": "tabla de páginas\n0x3 → 0x9"
+                },
+                "on": [
+                  "pt"
+                ],
+                "send": [
+                  {
+                    "from": "tlb",
+                    "to": "pt",
+                    "label": "¿0x3?"
+                  }
+                ],
+                "say": "Entonces consulta la **tabla de páginas** del proceso: la página `0x3` está en el marco `0x9`."
+              },
+              {
+                "show": [
+                  "pa"
+                ],
+                "on": [
+                  "of"
+                ],
+                "good": [
+                  "pa"
+                ],
+                "send": [
+                  {
+                    "from": "pt",
+                    "to": "pa",
+                    "label": "0x9"
+                  }
+                ],
+                "say": "La dirección física es el marco seguido del mismo desplazamiento: `0x9A7C`. El desplazamiento no cambia nunca."
+              },
+              {
+                "set": {
+                  "tlb": "TLB\n0x3 → 0x9"
+                },
+                "on": [
+                  "tlb"
+                ],
+                "send": [
+                  {
+                    "from": "pt",
+                    "to": "tlb",
+                    "label": "0x3 → 0x9"
+                  }
+                ],
+                "say": "La traducción queda guardada en la TLB."
+              },
+              {
+                "set": {
+                  "of": "despl.\n0xB10",
+                  "pa": "física 0x9B10",
+                  "va": "virtual\n0x3B10"
+                },
+                "good": [
+                  "tlb",
+                  "pa"
+                ],
+                "dim": [
+                  "pt"
+                ],
+                "send": [
+                  {
+                    "from": "pg",
+                    "to": "tlb",
+                    "label": "¿0x3?"
+                  }
+                ],
+                "say": "La lectura siguiente en la misma página, `0x3B10`, encuentra la traducción en la TLB: va a `0x9B10` sin consultar la tabla."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1185,6 +2906,236 @@
           "id": "fallos-de-pagina",
           "title": "Fallos de página y reemplazo",
           "lesson": "No todas las páginas de un proceso están en la RAM: algunas nunca se cargaron y otras el kernel las mandó al disco (al *swap*) para hacer espacio. Si el programa toca una de esas, la MMU no encuentra el marco y genera un **fallo de página**. El kernel toma el control: si la dirección es válida, trae la página del disco y repite la instrucción. Si no lo es, el proceso recibe `SIGSEGV`.\n\n### A quién sacar\n\nSi no quedan marcos libres, hay que sacar una página **víctima**:\n\n- **FIFO**: la que entró hace más tiempo.\n- **LRU**: la que lleva más tiempo sin usarse. Aprovecha la localidad; los sistemas reales usan aproximaciones baratas, como el algoritmo del reloj.\n- **Óptimo**: la que se va a usar más tarde. Imposible en la práctica (habría que conocer el futuro), pero sirve para comparar.\n\nCon 3 marcos y las referencias `1 2 3 1 4 1 2`, cuando llega el 4 la memoria tiene 1, 2 y 3:\n\n```text\nFIFO saca el 1 (entró primero)      -> el 1 vuelve a fallar enseguida\nLRU  saca el 2 (el 1 se usó recién) -> el 1 sigue en memoria\n```\n\nFIFO termina con 6 fallos y LRU con 5.\n\n### Thrashing\n\nSi los procesos necesitan a la vez más páginas de las que caben en la RAM, cada fallo saca una página que se va a necesitar enseguida. El sistema pasa más tiempo moviendo páginas que trabajando: eso es **thrashing** (hiperpaginación).",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "r0",
+                "label": "1",
+                "x": 0.0,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.57
+              },
+              {
+                "id": "r1",
+                "label": "2",
+                "x": 0.57,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.57
+              },
+              {
+                "id": "r2",
+                "label": "3",
+                "x": 1.14,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.57
+              },
+              {
+                "id": "r3",
+                "label": "1",
+                "x": 1.71,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.57
+              },
+              {
+                "id": "r4",
+                "label": "4",
+                "x": 2.28,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.57
+              },
+              {
+                "id": "r5",
+                "label": "1",
+                "x": 2.85,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.57
+              },
+              {
+                "id": "r6",
+                "label": "2",
+                "x": 3.42,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.57
+              },
+              {
+                "id": "tf",
+                "label": "FIFO",
+                "x": 0.4,
+                "y": 0.95,
+                "shape": "tag",
+                "w": 1
+              },
+              {
+                "id": "tl",
+                "label": "LRU",
+                "x": 2.6,
+                "y": 0.95,
+                "shape": "tag",
+                "w": 1
+              },
+              {
+                "id": "f0",
+                "label": "libre",
+                "x": 0,
+                "y": 1.6,
+                "shape": "cell",
+                "w": 1.8
+              },
+              {
+                "id": "f1",
+                "label": "libre",
+                "x": 0,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 1.8
+              },
+              {
+                "id": "f2",
+                "label": "libre",
+                "x": 0,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 1.8
+              },
+              {
+                "id": "l0",
+                "label": "libre",
+                "x": 2.2,
+                "y": 1.6,
+                "shape": "cell",
+                "w": 1.8
+              },
+              {
+                "id": "l1",
+                "label": "libre",
+                "x": 2.2,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 1.8
+              },
+              {
+                "id": "l2",
+                "label": "libre",
+                "x": 2.2,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 1.8
+              },
+              {
+                "id": "cf",
+                "label": "fallos: 0",
+                "x": 0,
+                "y": 4.2,
+                "shape": "cell",
+                "w": 1.8
+              },
+              {
+                "id": "cl",
+                "label": "fallos: 0",
+                "x": 2.2,
+                "y": 4.2,
+                "shape": "cell",
+                "w": 1.8
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "cf": "fallos: 3",
+                  "cl": "fallos: 3",
+                  "f0": "1",
+                  "f1": "2",
+                  "f2": "3",
+                  "l0": "1",
+                  "l1": "2",
+                  "l2": "3"
+                },
+                "on": [
+                  "r0",
+                  "r1",
+                  "r2"
+                ],
+                "bad": [
+                  "f0",
+                  "f1",
+                  "f2",
+                  "l0",
+                  "l1",
+                  "l2"
+                ],
+                "say": "Con 3 marcos vacíos, `1`, `2` y `3` fallan: cada página se trae del disco a un marco libre."
+              },
+              {
+                "on": [
+                  "r3"
+                ],
+                "good": [
+                  "f0",
+                  "l0"
+                ],
+                "say": "Llega el `1`: ya está en la RAM, es un acierto. Para LRU, ahora el 1 es el que se usó más recién."
+              },
+              {
+                "set": {
+                  "cf": "fallos: 4",
+                  "cl": "fallos: 4",
+                  "f0": "4",
+                  "l1": "4"
+                },
+                "on": [
+                  "r4"
+                ],
+                "bad": [
+                  "f0",
+                  "l1"
+                ],
+                "say": "Llega el `4` y no quedan marcos. FIFO saca el 1, que entró primero; LRU saca el 2, que lleva más tiempo sin usarse."
+              },
+              {
+                "set": {
+                  "cf": "fallos: 5",
+                  "f1": "1"
+                },
+                "on": [
+                  "r5"
+                ],
+                "good": [
+                  "l0"
+                ],
+                "bad": [
+                  "f1"
+                ],
+                "say": "Llega el `1`: FIFO lo acaba de sacar y vuelve a fallar. En LRU sigue en memoria: acierto."
+              },
+              {
+                "set": {
+                  "cf": "fallos: 6",
+                  "cl": "fallos: 5",
+                  "f2": "2",
+                  "l2": "2"
+                },
+                "on": [
+                  "r6"
+                ],
+                "good": [
+                  "cl"
+                ],
+                "bad": [
+                  "f2",
+                  "l2"
+                ],
+                "say": "Llega el `2` y falla en los dos. FIFO termina con 6 fallos y LRU con 5."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "order",
@@ -1283,6 +3234,199 @@
           "id": "jefe-memoria",
           "title": "Jefe: memoria",
           "lesson": "### Repaso\n\n- Cada proceso tiene su **espacio de direcciones** virtual: código, datos globales, heap (`malloc`) y pila (variables locales).\n- La MMU traduce cada página a un marco con la **tabla de páginas**. Con páginas de 4 KiB, los 12 bits bajos (3 dígitos hex) son el desplazamiento y no cambian. La **TLB** guarda las traducciones recientes.\n- Un **fallo de página** trae del disco una página válida; una dirección inválida termina en `SIGSEGV`. Para hacer espacio, FIFO saca la que entró primero y LRU la que lleva más tiempo sin usarse. Si lo que se usa no cabe en la RAM, llega el **thrashing**.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "l0",
+                "label": "malloc(100)",
+                "x": 0,
+                "y": 0,
+                "w": 1.7
+              },
+              {
+                "id": "r0",
+                "label": "heap",
+                "x": 2.4,
+                "y": 0,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l1",
+                "label": "página 0x3,\nmarco 0x9: 0x3A7C",
+                "x": 0,
+                "y": 1,
+                "w": 1.7
+              },
+              {
+                "id": "r1",
+                "label": "0x9A7C",
+                "x": 2.4,
+                "y": 1,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "label": "traducción\nreciente",
+                "x": 0,
+                "y": 2,
+                "w": 1.7
+              },
+              {
+                "id": "r2",
+                "label": "acierto\nen la TLB",
+                "x": 2.4,
+                "y": 2,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "label": "página válida\nen el disco",
+                "x": 0,
+                "y": 3,
+                "w": 1.7
+              },
+              {
+                "id": "r3",
+                "label": "fallo de página",
+                "x": 2.4,
+                "y": 3,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "label": "dirección\ninválida",
+                "x": 0,
+                "y": 4,
+                "w": 1.7
+              },
+              {
+                "id": "r4",
+                "label": "SIGSEGV",
+                "x": 2.4,
+                "y": 4,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l5",
+                "label": "sin marcos libres",
+                "x": 0,
+                "y": 5,
+                "w": 1.7
+              },
+              {
+                "id": "r5",
+                "label": "FIFO o LRU\nsacan una",
+                "x": 2.4,
+                "y": 5,
+                "w": 1.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "r0"
+                ],
+                "on": [
+                  "l0",
+                  "r0"
+                ],
+                "send": [
+                  {
+                    "from": "l0",
+                    "to": "r0"
+                  }
+                ],
+                "say": "Cada proceso tiene su espacio de direcciones virtual: código, datos globales, el heap de `malloc` y la pila de las variables locales."
+              },
+              {
+                "show": [
+                  "r1"
+                ],
+                "on": [
+                  "l1",
+                  "r1"
+                ],
+                "send": [
+                  {
+                    "from": "l1",
+                    "to": "r1"
+                  }
+                ],
+                "say": "La MMU traduce cada página a un marco con la tabla de páginas. Los 12 bits bajos, el desplazamiento, no cambian."
+              },
+              {
+                "show": [
+                  "r2"
+                ],
+                "on": [
+                  "l2",
+                  "r2"
+                ],
+                "send": [
+                  {
+                    "from": "l2",
+                    "to": "r2"
+                  }
+                ],
+                "say": "La TLB guarda las traducciones recientes: casi todos los accesos la encuentran ahí."
+              },
+              {
+                "show": [
+                  "r3"
+                ],
+                "on": [
+                  "l3",
+                  "r3"
+                ],
+                "send": [
+                  {
+                    "from": "l3",
+                    "to": "r3"
+                  }
+                ],
+                "say": "Si la página está en el disco, hay un fallo de página: el kernel la trae a la RAM y repite la instrucción."
+              },
+              {
+                "show": [
+                  "r4"
+                ],
+                "on": [
+                  "l4",
+                  "r4"
+                ],
+                "send": [
+                  {
+                    "from": "l4",
+                    "to": "r4"
+                  }
+                ],
+                "say": "Una dirección que no le corresponde al proceso termina en `SIGSEGV`."
+              },
+              {
+                "show": [
+                  "r5"
+                ],
+                "on": [
+                  "l5",
+                  "r5"
+                ],
+                "send": [
+                  {
+                    "from": "l5",
+                    "to": "r5"
+                  }
+                ],
+                "say": "Sin marcos libres, sale una víctima: FIFO, la que entró primero; LRU, la que lleva más tiempo sin usarse."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1431,6 +3575,174 @@
           "id": "inodos-y-permisos",
           "title": "Inodos, enlaces y permisos",
           "lesson": "En un sistema de archivos tipo Unix (como ext4), cada archivo es un **inodo**: una ficha con el tamaño, el dueño, los permisos, las fechas, cuántos nombres tiene y dónde están sus bloques en el disco. El inodo **no guarda el nombre**. Los nombres viven en los **directorios**, que son listas de pares «nombre → número de inodo».\n\n### Enlaces\n\n- `ln notas.txt copia.txt` crea un **enlace duro**: otro nombre para el mismo inodo. No hay copia: es el mismo archivo con dos nombres.\n- `ln -s notas.txt atajo.txt` crea un **enlace simbólico**: un archivo aparte cuyo contenido es una ruta.\n\n```bash\n$ ls -li\n762729 lrwxrwxrwx 1 ana ana 9 dic  1 11:24 atajo.txt -> notas.txt\n762710 -rw-r--r-- 2 ana ana 5 dic  1 11:24 copia.txt\n762710 -rw-r--r-- 2 ana ana 5 dic  1 11:24 notas.txt\n```\n\nLa primera columna es el inodo, y el número que sigue a los permisos cuenta los enlaces duros. `rm` borra un nombre: los datos se liberan cuando no queda ninguno (y ningún proceso tiene el archivo abierto).\n\n### Permisos\n\n`rw-r--r--` son tres grupos de `rwx`: dueño, grupo y otros. Cada letra es un bit (r = 4, w = 2, x = 1), así que `rw-r--r--` es **644**. En un directorio, `r` deja listar los nombres, `w` crear y borrar nombres, y `x` entrar o pasar a través de él.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "e1",
+                "label": "notas.txt\n→ 762710",
+                "x": 0,
+                "y": 0,
+                "shape": "cell",
+                "w": 1.6
+              },
+              {
+                "id": "e2",
+                "label": "copia.txt\n→ 762710",
+                "x": 0,
+                "y": 0.9,
+                "shape": "cell",
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "label": "atajo.txt\n→ 762729",
+                "x": 0,
+                "y": 1.8,
+                "shape": "cell",
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "i1",
+                "label": "inodo 762710\n1 enlace",
+                "x": 2.4,
+                "y": 0.45,
+                "w": 1.6
+              },
+              {
+                "id": "i2",
+                "label": "inodo 762729\nruta: notas.txt",
+                "x": 2.4,
+                "y": 1.8,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "p1",
+                "label": "dueño\nrw-",
+                "x": 0,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 1.33,
+                "hidden": true
+              },
+              {
+                "id": "p2",
+                "label": "grupo\nr--",
+                "x": 1.33,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 1.34,
+                "hidden": true
+              },
+              {
+                "id": "p3",
+                "label": "otros\nr--",
+                "x": 2.67,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 1.33,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "e1",
+                "to": "i1"
+              },
+              {
+                "from": "e2",
+                "to": "i1",
+                "id": "k2",
+                "hidden": true
+              },
+              {
+                "from": "e3",
+                "to": "i2",
+                "id": "k3",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "e1",
+                  "i1"
+                ],
+                "say": "El directorio guarda pares nombre → inodo. El inodo 762710 tiene el tamaño, el dueño y los permisos, pero no el nombre."
+              },
+              {
+                "set": {
+                  "i1": "inodo 762710\n2 enlaces"
+                },
+                "show": [
+                  "e2",
+                  "k2"
+                ],
+                "on": [
+                  "e2",
+                  "k2",
+                  "i1"
+                ],
+                "say": "`ln notas.txt copia.txt` agrega otro nombre para el mismo inodo: su cuenta de enlaces sube a 2. No hay copia."
+              },
+              {
+                "show": [
+                  "e3",
+                  "i2",
+                  "k3"
+                ],
+                "on": [
+                  "e3",
+                  "i2",
+                  "k3"
+                ],
+                "say": "`ln -s notas.txt atajo.txt` crea un archivo aparte, el inodo 762729, cuyo contenido es una ruta."
+              },
+              {
+                "show": [
+                  "p1",
+                  "p2",
+                  "p3"
+                ],
+                "on": [
+                  "p1",
+                  "p2",
+                  "p3"
+                ],
+                "dim": [
+                  "e1",
+                  "e2",
+                  "e3",
+                  "i1",
+                  "i2"
+                ],
+                "say": "Los permisos `rw-r--r--` son tres grupos de `rwx`: para el dueño, para el grupo y para los otros."
+              },
+              {
+                "set": {
+                  "p1": "dueño\n4 + 2 = 6",
+                  "p2": "grupo\n4",
+                  "p3": "otros\n4"
+                },
+                "good": [
+                  "p1",
+                  "p2",
+                  "p3"
+                ],
+                "dim": [
+                  "e1",
+                  "e2",
+                  "e3",
+                  "i1",
+                  "i2"
+                ],
+                "say": "Cada letra es un bit, r = 4, w = 2 y x = 1: `rw-r--r--` es **644**."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1526,6 +3838,146 @@
           "id": "entrada-y-salida",
           "title": "Entrada y salida",
           "lesson": "Los dispositivos (disco, red, teclado) son lentísimos comparados con la CPU, y el kernel no se queda mirándolos:\n\n- **Sondeo** (*polling*): preguntar una y otra vez «¿terminaste?». Gasta CPU.\n- **Interrupciones**: el dispositivo avisa cuando termina; mientras tanto, la CPU corre otros procesos.\n- **DMA**: el controlador copia los datos directo a la RAM, sin que la CPU mueva byte por byte, e interrumpe una sola vez al final.\n\n### Búferes y fsync\n\nCuando llamas a `write`, el kernel copia los datos a su caché en RAM (la *page cache*) y vuelve enseguida; los escribe en el disco más tarde. Es rápido, pero si se corta la luz antes, se pierden. `fsync` espera hasta que el dispositivo confirma que están guardados:\n\n```c\nint fd = open(\"pedido.json\", O_WRONLY | O_CREAT | O_TRUNC, 0644);\nwrite(fd, datos, n);\nfsync(fd);    // ahora sí: en el disco\nclose(fd);\n```\n\nOjo: `fflush` vacía el búfer de la biblioteca de C (de tu programa al kernel), no el del kernel al disco.\n\n### Discos y SSD\n\nUn disco duro tiene platos que giran y un brazo que se mueve: leer un bloque en un lugar al azar cuesta milisegundos (mover el brazo y esperar el giro), mientras que leer bloques seguidos es mucho más rápido. Un SSD no tiene partes móviles: un acceso al azar toma del orden de decenas de microsegundos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "prog",
+                "label": "tu programa",
+                "x": 0,
+                "y": 0,
+                "w": 1.6
+              },
+              {
+                "id": "otro",
+                "label": "otro proceso",
+                "x": 2.4,
+                "y": 0,
+                "w": 1.6
+              },
+              {
+                "id": "cache",
+                "label": "page cache\n(RAM)",
+                "x": 0,
+                "y": 1.5,
+                "shape": "cell",
+                "w": 1.6
+              },
+              {
+                "id": "nota",
+                "label": "si se corta la luz, se pierde",
+                "x": 2.2,
+                "y": 1.5,
+                "shape": "note",
+                "w": 1.8,
+                "hidden": true
+              },
+              {
+                "id": "disco",
+                "label": "disco",
+                "x": 0,
+                "y": 3
+              }
+            ],
+            "edges": [
+              {
+                "from": "prog",
+                "to": "cache"
+              },
+              {
+                "from": "cache",
+                "to": "disco"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "cache"
+                ],
+                "dim": [
+                  "otro"
+                ],
+                "send": [
+                  {
+                    "from": "prog",
+                    "to": "cache",
+                    "label": "datos"
+                  }
+                ],
+                "say": "`write(fd, datos, n)` copia los datos a la *page cache*, en la RAM del kernel, y vuelve enseguida."
+              },
+              {
+                "show": [
+                  "nota"
+                ],
+                "bad": [
+                  "cache",
+                  "nota"
+                ],
+                "dim": [
+                  "otro"
+                ],
+                "say": "Todavía no están en el disco: si se corta la luz ahora, se pierden. El kernel los escribirá más tarde."
+              },
+              {
+                "set": {
+                  "nota": "copiando al disco…",
+                  "prog": "tu programa\nespera en fsync"
+                },
+                "on": [
+                  "otro",
+                  "disco"
+                ],
+                "dim": [
+                  "prog"
+                ],
+                "send": [
+                  {
+                    "from": "cache",
+                    "to": "disco",
+                    "label": "DMA"
+                  }
+                ],
+                "say": "`fsync` pide escribirlos y espera. El controlador los copia por **DMA**, y mientras tanto la CPU corre otro proceso."
+              },
+              {
+                "set": {
+                  "nota": "guardado en el disco",
+                  "prog": "tu programa"
+                },
+                "good": [
+                  "disco",
+                  "prog",
+                  "nota"
+                ],
+                "dim": [
+                  "otro"
+                ],
+                "send": [
+                  {
+                    "from": "disco",
+                    "to": "prog",
+                    "label": "interrupción"
+                  }
+                ],
+                "say": "Al terminar, el disco avisa con una **interrupción** y `fsync` vuelve: ahora sí, los datos están guardados."
+              },
+              {
+                "set": {
+                  "nota": "fflush llega solo hasta la page cache"
+                },
+                "on": [
+                  "nota",
+                  "cache"
+                ],
+                "dim": [
+                  "otro",
+                  "disco"
+                ],
+                "say": "Ojo: `fflush` solo pasa los datos del búfer de la biblioteca de C al kernel. Llega hasta la page cache, no al disco."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1623,6 +4075,200 @@
           "id": "vm-y-contenedores",
           "title": "Máquinas virtuales y contenedores",
           "lesson": "### Máquinas virtuales\n\nUn **hipervisor** reparte una máquina física entre varias **máquinas virtuales** (VM). Cada VM cree tener su propio hardware y arranca **su propio kernel**: puedes correr Windows y Linux lado a lado. Algunos hipervisores corren directo sobre el hardware (*tipo 1*, como los de las nubes) y otros, como un programa dentro de un sistema operativo (*tipo 2*, como VirtualBox). Las CPU modernas traen ayuda para esto, como Intel VT-x y AMD-V.\n\n### Contenedores\n\nUn **contenedor** no tiene kernel propio: es un grupo de procesos normales del kernel anfitrión, aislados con dos mecanismos de Linux:\n\n- **Namespaces**: qué ve. El contenedor tiene su propia lista de procesos, su red, sus puntos de montaje, su nombre de equipo y sus usuarios. Adentro, tu app puede ser el PID 1.\n- **cgroups**: cuánto usa. Límites de CPU, memoria, E/S y cantidad de procesos.\n\n```bash\n$ docker run --memory=256m --cpus=1 mi-app\n```\n\nEse `--memory` es un límite de cgroup: el contenedor no puede tener más de 256 MiB en RAM, y si necesita más y no hay de dónde sacar, el kernel mata uno de sus procesos (el *OOM killer*).\n\nComo no arranca un kernel, un contenedor parte mucho más rápido que una VM y ocupa menos. El precio: todos comparten el kernel del anfitrión. Una falla de seguridad en ese kernel los alcanza a todos, y un contenedor de Linux necesita un kernel Linux (en Mac o Windows, Docker usa por debajo una VM con Linux).",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "a1",
+                "label": "app",
+                "x": 0,
+                "y": 1,
+                "w": 0.95
+              },
+              {
+                "id": "a2",
+                "label": "app",
+                "x": 0.95,
+                "y": 1,
+                "w": 0.95
+              },
+              {
+                "id": "k1",
+                "label": "kernel Linux",
+                "x": 0,
+                "y": 2,
+                "w": 0.95,
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "label": "kernel Windows",
+                "x": 0.95,
+                "y": 2,
+                "w": 0.95,
+                "hidden": true
+              },
+              {
+                "id": "hyp",
+                "label": "hipervisor",
+                "x": 0,
+                "y": 3,
+                "w": 1.9
+              },
+              {
+                "id": "hw1",
+                "label": "hardware",
+                "x": 0,
+                "y": 4,
+                "shape": "cell",
+                "w": 1.9
+              },
+              {
+                "id": "c1",
+                "label": "contenedor",
+                "x": 2.1,
+                "y": 2,
+                "w": 0.95,
+                "hidden": true
+              },
+              {
+                "id": "c2",
+                "label": "contenedor",
+                "x": 3.05,
+                "y": 2,
+                "w": 0.95,
+                "hidden": true
+              },
+              {
+                "id": "hk",
+                "label": "kernel del anfitrión",
+                "x": 2.1,
+                "y": 3,
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "hw2",
+                "label": "hardware",
+                "x": 2.1,
+                "y": 4,
+                "shape": "cell",
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "tv",
+                "label": "máquinas virtuales",
+                "x": 0,
+                "y": 0.2,
+                "shape": "note",
+                "w": 1.9
+              },
+              {
+                "id": "tc",
+                "label": "contenedores",
+                "x": 2.1,
+                "y": 0.2,
+                "shape": "note",
+                "w": 1.9,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "hyp",
+                  "a1",
+                  "a2"
+                ],
+                "say": "Un **hipervisor** reparte una máquina física entre varias **máquinas virtuales**."
+              },
+              {
+                "show": [
+                  "k1",
+                  "k2"
+                ],
+                "on": [
+                  "k1",
+                  "k2"
+                ],
+                "say": "Cada VM cree tener su propio hardware y arranca **su propio kernel**: Linux y Windows, lado a lado."
+              },
+              {
+                "show": [
+                  "c1",
+                  "c2",
+                  "hk",
+                  "hw2",
+                  "tc"
+                ],
+                "on": [
+                  "c1",
+                  "c2",
+                  "hk"
+                ],
+                "dim": [
+                  "a1",
+                  "a2",
+                  "k1",
+                  "k2",
+                  "hyp",
+                  "hw1"
+                ],
+                "say": "Un **contenedor** no tiene kernel propio: es un grupo de procesos normales del kernel del anfitrión."
+              },
+              {
+                "set": {
+                  "c1": "app\nPID 1"
+                },
+                "on": [
+                  "c1"
+                ],
+                "dim": [
+                  "a1",
+                  "a2",
+                  "k1",
+                  "k2",
+                  "hyp",
+                  "hw1"
+                ],
+                "say": "Los **namespaces** deciden qué ve: su lista de procesos, su red, su nombre de equipo. Adentro, tu app puede ser el PID 1."
+              },
+              {
+                "set": {
+                  "c2": "≤ 256 MiB"
+                },
+                "on": [
+                  "c2"
+                ],
+                "dim": [
+                  "a1",
+                  "a2",
+                  "k1",
+                  "k2",
+                  "hyp",
+                  "hw1"
+                ],
+                "say": "Los **cgroups** deciden cuánto usa: con `--memory=256m`, no puede tener más de 256 MiB en RAM."
+              },
+              {
+                "on": [
+                  "hk",
+                  "c1",
+                  "c2"
+                ],
+                "dim": [
+                  "a1",
+                  "a2",
+                  "k1",
+                  "k2",
+                  "hyp",
+                  "hw1"
+                ],
+                "say": "Sin arrancar un kernel, un contenedor parte mucho más rápido que una VM. El precio: todos comparten el kernel del anfitrión."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1721,6 +4367,199 @@
           "id": "jefe-archivos",
           "title": "Jefe: archivos, E/S y aislamiento",
           "lesson": "### Repaso\n\n- Un archivo es un **inodo** (metadatos y bloques, sin nombre); un directorio asocia nombres con inodos. Un enlace duro es otro nombre del mismo inodo; uno simbólico guarda una ruta. Los permisos `rwx` van en tres grupos (dueño, grupo y otros) y valen r = 4, w = 2 y x = 1.\n- El kernel hace la E/S con interrupciones y DMA, y guarda lo escrito en su *page cache*: `fsync` lo lleva al disco. En un disco duro, lo caro es saltar de un lugar a otro.\n- Una VM arranca su propio kernel; un contenedor usa el del anfitrión y se aísla con **namespaces** (qué ve) y **cgroups** (cuánto usa).",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "l0",
+                "label": "notas.txt y\ncopia.txt",
+                "x": 0,
+                "y": 0,
+                "w": 1.7
+              },
+              {
+                "id": "r0",
+                "label": "el mismo inodo",
+                "x": 2.4,
+                "y": 0,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l1",
+                "label": "ln -s",
+                "x": 0,
+                "y": 1,
+                "w": 1.7
+              },
+              {
+                "id": "r1",
+                "label": "un archivo\ncon una ruta",
+                "x": 2.4,
+                "y": 1,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "label": "rw-r-----",
+                "x": 0,
+                "y": 2,
+                "w": 1.7
+              },
+              {
+                "id": "r2",
+                "label": "640",
+                "x": 2.4,
+                "y": 2,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "label": "write",
+                "x": 0,
+                "y": 3,
+                "w": 1.7
+              },
+              {
+                "id": "r3",
+                "label": "page cache;\nfsync, al disco",
+                "x": 2.4,
+                "y": 3,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "label": "leer del disco",
+                "x": 0,
+                "y": 4,
+                "w": 1.7
+              },
+              {
+                "id": "r4",
+                "label": "DMA e\ninterrupción",
+                "x": 2.4,
+                "y": 4,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l5",
+                "label": "contenedor",
+                "x": 0,
+                "y": 5,
+                "w": 1.7
+              },
+              {
+                "id": "r5",
+                "label": "namespaces\ny cgroups",
+                "x": 2.4,
+                "y": 5,
+                "w": 1.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "r0"
+                ],
+                "on": [
+                  "l0",
+                  "r0"
+                ],
+                "send": [
+                  {
+                    "from": "l0",
+                    "to": "r0"
+                  }
+                ],
+                "say": "Un archivo es un inodo, sin nombre; los directorios asocian nombres con inodos. Un enlace duro es otro nombre del mismo."
+              },
+              {
+                "show": [
+                  "r1"
+                ],
+                "on": [
+                  "l1",
+                  "r1"
+                ],
+                "send": [
+                  {
+                    "from": "l1",
+                    "to": "r1"
+                  }
+                ],
+                "say": "Un enlace simbólico es un archivo aparte que guarda una ruta."
+              },
+              {
+                "show": [
+                  "r2"
+                ],
+                "on": [
+                  "l2",
+                  "r2"
+                ],
+                "send": [
+                  {
+                    "from": "l2",
+                    "to": "r2"
+                  }
+                ],
+                "say": "Los permisos van en tres grupos, dueño, grupo y otros, con r = 4, w = 2 y x = 1: `rw-r-----` es 640."
+              },
+              {
+                "show": [
+                  "r3"
+                ],
+                "on": [
+                  "l3",
+                  "r3"
+                ],
+                "send": [
+                  {
+                    "from": "l3",
+                    "to": "r3"
+                  }
+                ],
+                "say": "`write` deja los datos en la page cache del kernel y vuelve; `fsync` espera a que lleguen al disco."
+              },
+              {
+                "show": [
+                  "r4"
+                ],
+                "on": [
+                  "l4",
+                  "r4"
+                ],
+                "send": [
+                  {
+                    "from": "l4",
+                    "to": "r4"
+                  }
+                ],
+                "say": "El controlador copia los datos a la RAM por DMA y avisa con una interrupción; mientras, la CPU corre otros procesos."
+              },
+              {
+                "show": [
+                  "r5"
+                ],
+                "on": [
+                  "l5",
+                  "r5"
+                ],
+                "send": [
+                  {
+                    "from": "l5",
+                    "to": "r5"
+                  }
+                ],
+                "say": "Una VM arranca su propio kernel; un contenedor usa el del anfitrión. Los namespaces deciden qué ve, y los cgroups, cuánto usa."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

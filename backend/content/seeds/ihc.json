@@ -16,6 +16,244 @@
           "id": "que-es-usabilidad",
           "title": "Qué es la usabilidad",
           "lesson": "Una pantalla es **usable** cuando las personas que la necesitan logran lo que vinieron a hacer, sin perder tiempo y sin terminar frustradas. La norma ISO 9241-11 lo resume en tres medidas, siempre para usuarios, objetivos y contextos concretos:\n\n- **Eficacia**: ¿lo logra? ¿Completo y sin errores?\n- **Eficiencia**: ¿cuánto le cuesta? Tiempo, pasos, esfuerzo.\n- **Satisfacción**: ¿cómo se siente al usarla? ¿La volvería a usar?\n\n```text\nTarea: transferir $20.000 a un amigo desde la app del banco\nEficacia      8 de 10 personas lo logran\nEficiencia    quienes lo logran tardan 2 minutos y 11 toques\nSatisfacción  4,1 de 5 en una encuesta al terminar\n```\n\nJakob Nielsen suma otros componentes que ayudan a diagnosticar:\n\n- **Aprendibilidad**: qué tan fácil es hacerlo bien la primera vez.\n- **Memorabilidad**: si vuelves después de meses, ¿te acuerdas de cómo se hacía?\n- **Errores**: cuántos se cometen, qué tan graves son y qué tan fácil es salir de ellos.\n\nUsable no es lo mismo que bonito ni que útil: una app puede ser preciosa y desesperante, o hacer justo lo que necesitas y esconderlo tras diez pantallas.\n\n> «Usable» siempre es *para alguien*: lo que a un cajero experto le resulta rápido puede ser imposible para un turista que usa la máquina por primera vez.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "tarea",
+                "label": "Tarea: transferir $20.000 a un amigo desde la app del banco",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "p0",
+                "label": "",
+                "x": 0.0,
+                "y": 1.1,
+                "shape": "round",
+                "w": 0.8
+              },
+              {
+                "id": "p1",
+                "label": "",
+                "x": 0.8,
+                "y": 1.1,
+                "shape": "round",
+                "w": 0.8
+              },
+              {
+                "id": "p2",
+                "label": "",
+                "x": 1.6,
+                "y": 1.1,
+                "shape": "round",
+                "w": 0.8
+              },
+              {
+                "id": "p3",
+                "label": "",
+                "x": 2.4000000000000004,
+                "y": 1.1,
+                "shape": "round",
+                "w": 0.8
+              },
+              {
+                "id": "p4",
+                "label": "",
+                "x": 3.2,
+                "y": 1.1,
+                "shape": "round",
+                "w": 0.8
+              },
+              {
+                "id": "p5",
+                "label": "",
+                "x": 0.0,
+                "y": 2.0,
+                "shape": "round",
+                "w": 0.8
+              },
+              {
+                "id": "p6",
+                "label": "",
+                "x": 0.8,
+                "y": 2.0,
+                "shape": "round",
+                "w": 0.8
+              },
+              {
+                "id": "p7",
+                "label": "",
+                "x": 1.6,
+                "y": 2.0,
+                "shape": "round",
+                "w": 0.8
+              },
+              {
+                "id": "p8",
+                "label": "",
+                "x": 2.4000000000000004,
+                "y": 2.0,
+                "shape": "round",
+                "w": 0.8
+              },
+              {
+                "id": "p9",
+                "label": "",
+                "x": 3.2,
+                "y": 2.0,
+                "shape": "round",
+                "w": 0.8
+              },
+              {
+                "id": "ef",
+                "label": "Eficacia",
+                "x": 0,
+                "y": 3.2,
+                "w": 1.33
+              },
+              {
+                "id": "efi",
+                "label": "Eficiencia",
+                "x": 1.33,
+                "y": 3.2,
+                "w": 1.34
+              },
+              {
+                "id": "sat",
+                "label": "Satisfacción",
+                "x": 2.67,
+                "y": 3.2,
+                "w": 1.33
+              },
+              {
+                "id": "v1",
+                "label": "8 de 10",
+                "x": 0,
+                "y": 4.1,
+                "w": 1.33,
+                "hidden": true
+              },
+              {
+                "id": "v2",
+                "label": "2 min, 11 toques",
+                "x": 1.33,
+                "y": 4.1,
+                "w": 1.34,
+                "hidden": true
+              },
+              {
+                "id": "v3",
+                "label": "4,1 de 5",
+                "x": 2.67,
+                "y": 4.1,
+                "w": 1.33,
+                "hidden": true
+              },
+              {
+                "id": "nie",
+                "label": "Nielsen: aprendibilidad, memorabilidad, errores",
+                "x": 0,
+                "y": 5,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "tarea",
+                  "p0",
+                  "p1",
+                  "p2",
+                  "p3",
+                  "p4",
+                  "p5",
+                  "p6",
+                  "p7",
+                  "p8",
+                  "p9"
+                ],
+                "say": "Usable siempre es **para alguien**, con un objetivo y en un contexto. Aquí, 10 personas intentan una transferencia en la app del banco."
+              },
+              {
+                "set": {
+                  "p0": "✓",
+                  "p1": "✓",
+                  "p2": "✓",
+                  "p3": "✓",
+                  "p4": "✓",
+                  "p5": "✓",
+                  "p6": "✓",
+                  "p7": "✓",
+                  "p8": "✗",
+                  "p9": "✗"
+                },
+                "show": [
+                  "v1"
+                ],
+                "on": [
+                  "ef"
+                ],
+                "good": [
+                  "p0",
+                  "p1",
+                  "p2",
+                  "p3",
+                  "p4",
+                  "p5",
+                  "p6",
+                  "p7",
+                  "v1"
+                ],
+                "bad": [
+                  "p8",
+                  "p9"
+                ],
+                "say": "**Eficacia**: ¿lo logran, completo y sin errores? 8 de 10 terminan la transferencia; 2 no."
+              },
+              {
+                "show": [
+                  "v2"
+                ],
+                "on": [
+                  "efi",
+                  "v2",
+                  "p0",
+                  "p1",
+                  "p2",
+                  "p3",
+                  "p4",
+                  "p5",
+                  "p6",
+                  "p7"
+                ],
+                "say": "**Eficiencia**: ¿cuánto les cuesta? Quienes lo logran tardan 2 minutos y 11 toques."
+              },
+              {
+                "show": [
+                  "v3"
+                ],
+                "on": [
+                  "sat",
+                  "v3"
+                ],
+                "say": "**Satisfacción**: ¿cómo se sienten al usarla? Un 4,1 de 5 en una encuesta al terminar."
+              },
+              {
+                "show": [
+                  "nie"
+                ],
+                "on": [
+                  "nie"
+                ],
+                "say": "Para diagnosticar, Nielsen suma **aprendibilidad** (hacerlo bien la primera vez), **memorabilidad** (acordarse después) y **errores**."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -111,6 +349,103 @@
           "id": "modelos-mentales",
           "title": "Modelos mentales y significantes",
           "lesson": "### Lo que la persona cree\n\nCada persona llega a una pantalla con un **modelo mental**: lo que cree que pasa por dentro, armado con todo lo que usó antes. Quien diseña tiene otro modelo en la cabeza, y los problemas aparecen cuando no coinciden. Si arrastras un archivo a la papelera, esperas poder sacarlo de ahí; si la papelera lo borra para siempre, el sistema traicionó tu modelo.\n\n### Affordances y significantes\n\nUna **affordance** es lo que un objeto permite hacer a alguien: una puerta permite empujarla o tirar de ella; un botón en la pantalla permite tocarlo. Un **significante** es la señal perceptible que indica qué hacer y dónde: una manija, una placa plana, un subrayado, una sombra.\n\n```text\nManija vertical           -> invita a tirar\nPlaca plana de metal      -> invita a empujar\nManija + cartel EMPUJE    -> el diseño dice una cosa y el cartel otra\n```\n\nSi una puerta necesita un cartel que diga «empuje», sus significantes fallaron: la manija invita a tirar y la gente tira, aunque el cartel diga lo contrario. En las pantallas pasa lo mismo con un texto azul subrayado que no es un enlace o con un botón que parece texto plano.\n\n> Cuando muchas personas se equivocan de la misma forma, el problema suele estar en el diseño, no en ellas.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "cree",
+                "label": "Lo que cree: «si tiene manija, se tira»",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 2.2,
+                "hidden": true
+              },
+              {
+                "id": "per",
+                "label": "Persona",
+                "x": 0,
+                "y": 1.4
+              },
+              {
+                "id": "puerta",
+                "label": "Puerta con manija",
+                "x": 2.5,
+                "y": 1.4,
+                "w": 1.5
+              },
+              {
+                "id": "cartel",
+                "label": "EMPUJE",
+                "x": 2.5,
+                "y": 2.4,
+                "shape": "tag",
+                "w": 1.5,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "puerta"
+                ],
+                "say": "La puerta tiene una manija vertical: un **significante**, la señal de qué hacer. Invita a tirar, pero la puerta solo se abre empujando."
+              },
+              {
+                "show": [
+                  "cree"
+                ],
+                "bad": [
+                  "puerta"
+                ],
+                "send": [
+                  {
+                    "from": "per",
+                    "to": "puerta",
+                    "label": "tira"
+                  }
+                ],
+                "say": "Cada persona trae su **modelo mental**, armado con todas las puertas que usó: si tiene manija, se tira. Tira, y no se abre."
+              },
+              {
+                "show": [
+                  "cartel"
+                ],
+                "bad": [
+                  "puerta",
+                  "cartel"
+                ],
+                "send": [
+                  {
+                    "from": "per",
+                    "to": "puerta",
+                    "label": "tira"
+                  }
+                ],
+                "say": "Le pegan un cartel: EMPUJE. La gente sigue tirando: la manija dice una cosa, el cartel otra, y gana la manija."
+              },
+              {
+                "set": {
+                  "puerta": "Puerta con placa plana"
+                },
+                "hide": [
+                  "cartel"
+                ],
+                "good": [
+                  "puerta",
+                  "per"
+                ],
+                "send": [
+                  {
+                    "from": "per",
+                    "to": "puerta",
+                    "label": "empuja"
+                  }
+                ],
+                "say": "El arreglo está en el diseño: una placa plana invita a empujar, y el cartel sobra. Si muchos se equivocan igual, el problema es el diseño."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -211,6 +546,103 @@
           "id": "heuristicas-nielsen",
           "title": "Las 10 heurísticas de Nielsen",
           "lesson": "Las **heurísticas de Nielsen** son diez reglas generales para revisar una interfaz sin usuarios. Cada evaluador recorre las pantallas por su cuenta y anota qué regla rompe cada problema; después se juntan las listas, se quitan los repetidos y se le da una gravedad a cada problema.\n\n- **Visibilidad del estado del sistema**: muestra qué está pasando. «Procesando tu pago…» con una barra.\n- **Relación entre el sistema y el mundo real**: palabras y orden de la persona, no de la base de datos.\n- **Control y libertad del usuario**: salidas claras para cancelar, deshacer o volver.\n- **Consistencia y estándares**: lo mismo se llama y se ve igual en toda la app, y como en otras apps.\n- **Prevención de errores**: mejor evitar el error que explicarlo. Un calendario que no deja elegir fechas pasadas.\n- **Reconocer antes que recordar**: muestra las opciones en vez de obligar a memorizarlas.\n- **Flexibilidad y eficiencia de uso**: atajos para quien ya sabe, como «Repetir última recarga».\n- **Diseño estético y minimalista**: cada elemento de más compite con lo importante.\n- **Ayudar a reconocer, diagnosticar y recuperarse de errores**: mensajes simples que dicen qué pasó y cómo seguir.\n- **Ayuda y documentación**: si hace falta, fácil de encontrar y pensada para la tarea.\n\n> Son heurísticas, no leyes: un mismo problema puede romper más de una. Anota la que mejor lo explica y por qué.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "pant",
+                "label": "Pago en una tienda: fecha de entrega y pago",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "fecha",
+                "label": "Fecha de entrega",
+                "x": 0,
+                "y": 1.3,
+                "w": 2
+              },
+              {
+                "id": "pagar",
+                "label": "Pagar",
+                "x": 2.2,
+                "y": 1.3,
+                "w": 1.8
+              },
+              {
+                "id": "h1",
+                "label": "Prevención de errores",
+                "x": 0,
+                "y": 2.6,
+                "shape": "note",
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "h2",
+                "label": "Visibilidad del estado del sistema",
+                "x": 2,
+                "y": 2.6,
+                "shape": "note",
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "pant"
+                ],
+                "say": "Un evaluador recorre la pantalla de pago, sin usuarios, con las 10 heurísticas en la mano, y anota qué regla rompe cada problema."
+              },
+              {
+                "set": {
+                  "pagar": "Pagar: tocado, sin respuesta"
+                },
+                "bad": [
+                  "pagar"
+                ],
+                "say": "Toca «Pagar» y la pantalla sigue igual. ¿Se hizo el pago? Sin ninguna señal, es fácil volver a tocar y pagar dos veces."
+              },
+              {
+                "set": {
+                  "pagar": "Procesando tu pago…"
+                },
+                "show": [
+                  "h2"
+                ],
+                "good": [
+                  "pagar",
+                  "h2"
+                ],
+                "say": "Rompe la **visibilidad del estado del sistema**. El arreglo: mostrar qué está pasando, «Procesando tu pago…», con una barra."
+              },
+              {
+                "set": {
+                  "fecha": "Fecha: deja elegir ayer"
+                },
+                "bad": [
+                  "fecha"
+                ],
+                "say": "El campo de fecha deja elegir un día que ya pasó: el error está a un toque de distancia."
+              },
+              {
+                "set": {
+                  "fecha": "Calendario sin días pasados"
+                },
+                "show": [
+                  "h1"
+                ],
+                "good": [
+                  "fecha",
+                  "h1"
+                ],
+                "say": "**Prevención de errores**: mejor evitar el error que explicarlo. El calendario ya no deja elegir fechas pasadas."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -304,6 +736,75 @@
           "id": "jefe-usabilidad",
           "title": "Jefe: personas y usabilidad",
           "lesson": "### Repaso\n\n- Usabilidad: **eficacia**, **eficiencia** y **satisfacción**, para usuarios, objetivos y contextos concretos. Nielsen suma aprendibilidad, memorabilidad y errores.\n- La gente trae un **modelo mental**. Los **significantes** indican qué hacer y dónde: si hace falta un cartel, el significante falló.\n- Las **10 heurísticas** sirven para revisar pantallas: nombra la que mejor explica cada problema.\n\n> Si muchas personas se equivocan de la misma forma, mira el diseño antes que a las personas.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "med",
+                "label": "Transferir: 8 de 10 lo logran, en 2 minutos y con un 4,1 de 5",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "btn",
+                "label": "«Transferir»: texto gris, sin borde",
+                "x": 0.5,
+                "y": 1.4,
+                "w": 3
+              },
+              {
+                "id": "conf",
+                "label": "Confirmar transferencia",
+                "x": 0.5,
+                "y": 2.8,
+                "w": 3,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "med"
+                ],
+                "say": "La usabilidad se mide para una tarea concreta: **eficacia** (8 de 10 lo logran), **eficiencia** (2 minutos) y **satisfacción** (4,1 de 5)."
+              },
+              {
+                "bad": [
+                  "btn"
+                ],
+                "say": "En la pantalla, «Transferir» se ve como texto plano: su **significante** no dice que se puede tocar, y no calza con lo que la gente espera."
+              },
+              {
+                "set": {
+                  "btn": "«Transferir»: botón con borde y fondo"
+                },
+                "good": [
+                  "btn"
+                ],
+                "say": "Con borde y fondo se ve como un botón. Si muchas personas se equivocan igual, el problema está en el diseño, no en ellas."
+              },
+              {
+                "show": [
+                  "conf"
+                ],
+                "bad": [
+                  "conf"
+                ],
+                "say": "En la confirmación no hay cómo volver atrás. Rompe la heurística de **control y libertad del usuario**."
+              },
+              {
+                "set": {
+                  "conf": "Confirmar · Cancelar"
+                },
+                "good": [
+                  "conf"
+                ],
+                "say": "El arreglo es una salida clara: «Cancelar» junto a «Confirmar», para salir sin hacer la transferencia."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -451,6 +952,133 @@
           "id": "memoria-hick-fitts",
           "title": "Memoria, Hick y Fitts",
           "lesson": "### Memoria de trabajo\n\nMientras usas una pantalla, sostienes datos en la **memoria de trabajo**: el código que llegó por SMS, el monto, en qué paso ibas. Cabe poco (se suele hablar de entre 4 y 7 elementos) y se borra en segundos si te distraes. Todo lo que la interfaz te obliga a recordar es **carga cognitiva** que no aporta a tu tarea. Agrupar ayuda: `9 8765 4321` se recuerda mejor que `987654321`.\n\n### Ley de Hick\n\nCon opciones igual de probables, el tiempo para decidir crece con el **logaritmo** de cuántas hay (`a` y `b` dependen de la persona y la tarea):\n\n```text\nT = a + b · log2(n + 1)\n```\n\nPasar de 7 a 15 opciones no duplica el tiempo: le suma un `b`. Aun así, cada opción cuesta: agrupa, destaca la más común y esconde lo raro.\n\n### Ley de Fitts\n\nEl tiempo para alcanzar un objetivo crece con la distancia `D` y baja con su ancho `W`:\n\n```text\nT = a + b · log2(D / W + 1)\n```\n\nLos objetivos **grandes y cercanos** se alcanzan rápido. Con el mouse, los bordes de la pantalla son objetivos enormes: el puntero se detiene ahí aunque te pases.\n\n> El término `log2(D / W + 1)` se llama índice de dificultad y se mide en bits: con él comparas dos diseños sin conocer `a` ni `b`.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "mem",
+                "label": "Código por SMS: 987654321",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "menu",
+                "label": "Menú de 7 opciones: log2(8) = 3",
+                "x": 0,
+                "y": 1.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "ptr",
+                "label": "Puntero",
+                "x": 0,
+                "y": 2.6
+              },
+              {
+                "id": "btn",
+                "label": "Pagar",
+                "x": 3.1,
+                "y": 2.6,
+                "w": 0.9,
+                "hidden": true
+              },
+              {
+                "id": "btn2",
+                "label": "Pagar",
+                "x": 1.3,
+                "y": 2.6,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "fit",
+                "label": "Índice: log2(280 / 40 + 1) = 3 bits",
+                "x": 0,
+                "y": 3.8,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "bad": [
+                  "mem"
+                ],
+                "say": "Lo que la pantalla te obliga a recordar ocupa la **memoria de trabajo**, que es chica y se borra en segundos. Nueve dígitos seguidos cuestan."
+              },
+              {
+                "set": {
+                  "mem": "Código por SMS: 9 8765 4321"
+                },
+                "good": [
+                  "mem"
+                ],
+                "say": "Agrupados, `9 8765 4321` se recuerdan mejor: tres trozos en vez de nueve dígitos sueltos."
+              },
+              {
+                "show": [
+                  "menu"
+                ],
+                "on": [
+                  "menu"
+                ],
+                "say": "**Hick**: con opciones igual de probables, decidir cuesta `a + b · log2(n + 1)`. Con 7 opciones, `log2(8) = 3`."
+              },
+              {
+                "set": {
+                  "menu": "Menú de 15 opciones: log2(16) = 4"
+                },
+                "on": [
+                  "menu"
+                ],
+                "say": "Con 15, `log2(16) = 4`. Pasar de 7 a 15 opciones no duplica el tiempo: le suma un `b`."
+              },
+              {
+                "show": [
+                  "btn",
+                  "fit"
+                ],
+                "on": [
+                  "btn",
+                  "fit"
+                ],
+                "send": [
+                  {
+                    "from": "ptr",
+                    "to": "btn"
+                  }
+                ],
+                "say": "**Fitts**: un botón de 40 px de ancho a 280 px del puntero tiene un índice de dificultad de `log2(280 / 40 + 1) = 3` bits."
+              },
+              {
+                "set": {
+                  "fit": "Índice: log2(120 / 120 + 1) = 1 bit"
+                },
+                "show": [
+                  "btn2"
+                ],
+                "hide": [
+                  "btn"
+                ],
+                "good": [
+                  "btn2",
+                  "fit"
+                ],
+                "send": [
+                  {
+                    "from": "ptr",
+                    "to": "btn2"
+                  }
+                ],
+                "say": "Más grande y más cerca, 120 px de ancho a 120 px: `log2(120 / 120 + 1) = 1` bit. Se alcanza más rápido."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -544,6 +1172,105 @@
           "id": "percepcion-visual",
           "title": "Jerarquía, Gestalt y color",
           "lesson": "### Jerarquía\n\nAntes de leer, el ojo escanea. La **jerarquía visual** decide qué se ve primero: tamaño, peso, contraste, color, posición y espacio en blanco. En la pantalla de pago, el total y el botón «Pagar» tienen que ganarle a la letra chica.\n\n### Gestalt\n\nAgrupamos lo que vemos sin pensarlo, según los principios de la **Gestalt**:\n\n- **Proximidad**: lo que está cerca parece del mismo grupo.\n- **Semejanza**: lo que se parece (color, forma) parece hacer lo mismo.\n- **Región común**: lo que comparte un fondo o un borde va junto.\n- **Cierre**: completamos las formas incompletas.\n- **Figura y fondo**: separamos lo que está delante de lo que está detrás.\n\nUna etiqueta que queda más cerca del campo de abajo que del suyo se lee como parte del de abajo.\n\n### Color y contraste\n\nEl color atrae la mirada, pero no todos lo ven igual: en muchas poblaciones, cerca de 1 de cada 12 hombres distingue mal el rojo del verde. Y un texto con poco **contraste** con su fondo cuesta leerlo, sobre todo al sol.\n\n> No dependas solo del color: un campo con error lleva el borde rojo **y** un ícono y un texto que lo digan.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "l1",
+                "label": "Nombre",
+                "x": 0,
+                "y": 0,
+                "shape": "tag",
+                "w": 1.2
+              },
+              {
+                "id": "f1",
+                "label": "",
+                "x": 0,
+                "y": 0.55,
+                "w": 3
+              },
+              {
+                "id": "l2",
+                "label": "Correo",
+                "x": 0,
+                "y": 1.25,
+                "shape": "tag",
+                "w": 1.2
+              },
+              {
+                "id": "f2",
+                "label": "",
+                "x": 0,
+                "y": 2.3,
+                "w": 3
+              },
+              {
+                "id": "err",
+                "label": "⚠ Al correo le falta la @",
+                "x": 0,
+                "y": 3.4,
+                "shape": "note",
+                "w": 3,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "l2"
+                ],
+                "say": "La etiqueta «Correo» quedó más cerca del campo de arriba que del suyo. Por **proximidad**, se lee como parte del de arriba."
+              },
+              {
+                "set": {
+                  "f1": "ana@example.com"
+                },
+                "bad": [
+                  "f1",
+                  "l2"
+                ],
+                "say": "Y la gente escribe su correo en el campo del nombre. Cuando muchos se equivocan igual, el problema está en el diseño."
+              },
+              {
+                "set": {
+                  "f1": ""
+                },
+                "move": {
+                  "l2": [
+                    0,
+                    1.8
+                  ]
+                },
+                "good": [
+                  "l2",
+                  "f2"
+                ],
+                "say": "El arreglo: la etiqueta pegada a su campo, con más aire entre un par y el siguiente. Lo que está cerca parece del mismo grupo."
+              },
+              {
+                "set": {
+                  "f2": "ana.example.com"
+                },
+                "bad": [
+                  "f2"
+                ],
+                "say": "Ahora el correo está mal escrito, y el campo solo se pone rojo. Cerca de 1 de cada 12 hombres distingue mal el rojo del verde."
+              },
+              {
+                "show": [
+                  "err"
+                ],
+                "on": [
+                  "err"
+                ],
+                "bad": [
+                  "f2"
+                ],
+                "say": "No dependas solo del color: el borde rojo **y** un ícono y un texto que digan qué pasa."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -640,6 +1367,75 @@
           "id": "formularios-y-errores",
           "title": "Formularios, errores y microcopy",
           "lesson": "### Prevenir antes que explicar\n\nLos errores tienen dos orígenes: **deslices** (sabías qué hacer y el dedo tocó otra cosa) y **equivocaciones** (tu idea de lo que había que hacer era incorrecta). Contra ambos, lo mejor es que el error no pueda ocurrir:\n\n- Restricciones: un selector de fechas que no deja elegir el pasado.\n- Buenos valores por defecto: la dirección guardada ya marcada.\n- Confirmar o, mejor, poder deshacer las acciones destructivas.\n\n### Mensajes que ayudan\n\nCuando el error ocurre, el mensaje dice **qué pasó** y **cómo seguir**, con las palabras de la persona, junto al campo y sin culparla. Y no borra lo que ya escribió.\n\n```text\nMal:   Error 422: entrada inválida.\nBien:  La tarjeta venció en marzo de 2024. Prueba con otra tarjeta.\n```\n\n### Microcopy\n\nLos textos chicos hacen mucho trabajo:\n\n- Etiquetas siempre visibles: el texto de ejemplo dentro del campo (el *placeholder*) desaparece al escribir.\n- Botones con verbo y objeto: «Pagar $12.990», no «Aceptar».\n- El formato se explica antes del error, no después.\n\n> Valida cuando la persona sale del campo, no mientras escribe: marcar en rojo un correo a medio escribir solo asusta.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "campo",
+                "label": "Tarjeta: vence 03/2024",
+                "x": 0,
+                "y": 0,
+                "w": 3
+              },
+              {
+                "id": "msg",
+                "label": "Error 422: entrada inválida.",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 3,
+                "hidden": true
+              },
+              {
+                "id": "btn",
+                "label": "Aceptar",
+                "x": 0.5,
+                "y": 2.5,
+                "w": 2
+              }
+            ],
+            "steps": [
+              {
+                "bad": [
+                  "btn"
+                ],
+                "say": "El botón del pago dice «Aceptar». ¿Aceptar qué? ¿Cuánto se va a cobrar?"
+              },
+              {
+                "set": {
+                  "btn": "Pagar $12.990"
+                },
+                "good": [
+                  "btn"
+                ],
+                "say": "Con verbo y objeto, el botón dice qué hace: «Pagar $12.990». Los textos chicos hacen mucho trabajo."
+              },
+              {
+                "show": [
+                  "msg"
+                ],
+                "bad": [
+                  "msg"
+                ],
+                "send": [
+                  {
+                    "from": "btn",
+                    "to": "campo"
+                  }
+                ],
+                "say": "Pero la tarjeta está vencida, y aparece «Error 422: entrada inválida». No dice qué pasó ni cómo seguir."
+              },
+              {
+                "set": {
+                  "msg": "La tarjeta venció en marzo de 2024. Prueba con otra tarjeta."
+                },
+                "good": [
+                  "msg"
+                ],
+                "say": "Mejor: qué pasó y cómo seguir, con las palabras de la persona, junto al campo y sin culparla. Y sin borrar lo que ya escribió."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -737,6 +1533,120 @@
           "id": "jefe-mente",
           "title": "Jefe: diseñar para la mente",
           "lesson": "### Repaso\n\n- La **memoria de trabajo** es chica: muestra en vez de pedir que se recuerde, y agrupa.\n- **Hick**: más opciones, más tiempo, pero con un logaritmo. **Fitts**: lo grande y cercano es rápido; el índice es `log2(D / W + 1)`.\n- **Jerarquía** y **Gestalt** (proximidad, semejanza, región común) deciden qué se ve primero y qué va junto. **No dependas solo del color.**\n- Previene errores, escribe mensajes que digan qué pasó y cómo seguir, y usa microcopy concreto.\n\n> Ante una pantalla confusa, pregunta: ¿qué tiene que recordar, buscar o adivinar la persona?",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "lN",
+                "label": "Nombre",
+                "x": 0,
+                "y": 0,
+                "shape": "tag",
+                "w": 1.2
+              },
+              {
+                "id": "fN",
+                "label": "",
+                "x": 0,
+                "y": 0.55,
+                "w": 2.1
+              },
+              {
+                "id": "btn",
+                "label": "Aceptar",
+                "x": 2.2,
+                "y": 0.3,
+                "w": 0.8
+              },
+              {
+                "id": "lC",
+                "label": "Correo",
+                "x": 0,
+                "y": 1.25,
+                "shape": "tag",
+                "w": 1.2
+              },
+              {
+                "id": "fC",
+                "label": "ana.example.com",
+                "x": 0,
+                "y": 2.3,
+                "w": 3
+              },
+              {
+                "id": "err",
+                "label": "⚠ Al correo le falta la @",
+                "x": 0,
+                "y": 3.35,
+                "shape": "note",
+                "w": 3,
+                "hidden": true
+              },
+              {
+                "id": "btn2",
+                "label": "Aceptar",
+                "x": 0,
+                "y": 4.5,
+                "w": 3,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "bad": [
+                  "lC",
+                  "fC",
+                  "btn"
+                ],
+                "say": "Una pantalla de pago con tres problemas: una etiqueta lejos de su campo, un error marcado solo en rojo y un botón chico y lejano."
+              },
+              {
+                "move": {
+                  "lC": [
+                    0,
+                    1.8
+                  ]
+                },
+                "good": [
+                  "lC"
+                ],
+                "say": "**Proximidad**: la etiqueta «Correo» se pega a su campo. Lo que está cerca parece del mismo grupo."
+              },
+              {
+                "show": [
+                  "err"
+                ],
+                "on": [
+                  "err"
+                ],
+                "bad": [
+                  "fC"
+                ],
+                "say": "**No solo color**: el error lleva el borde rojo **y** un ícono y un texto que dicen qué pasó."
+              },
+              {
+                "show": [
+                  "btn2"
+                ],
+                "hide": [
+                  "btn"
+                ],
+                "good": [
+                  "btn2"
+                ],
+                "say": "**Fitts**: el botón crece y baja hasta donde está el pulgar. Lo grande y cercano se alcanza rápido: `log2(D / W + 1)` baja."
+              },
+              {
+                "set": {
+                  "btn2": "Pagar $12.990"
+                },
+                "good": [
+                  "btn2"
+                ],
+                "say": "**Microcopy**: con verbo y objeto, el botón dice qué hace. «Pagar $12.990», no «Aceptar»."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -886,6 +1796,185 @@
           "id": "wcag-y-pour",
           "title": "Discapacidad y WCAG",
           "lesson": "### Una cuestión de contexto\n\nLa discapacidad aparece cuando el diseño no encaja con la persona, y no siempre es para siempre:\n\n```text\n         Permanente     Temporal            Situacional\nBrazos   sin un brazo   brazo enyesado      cargando un bebé\nOído     sordera        otitis              andén ruidoso\nVista    ceguera        pupilas dilatadas   sol sobre la pantalla\n```\n\nLo que se diseña para la columna de la izquierda ayuda también a las otras dos.\n\n### Las WCAG\n\nLas **WCAG** (Pautas de Accesibilidad para el Contenido Web, del W3C) dicen qué cumplir. Al escribir esto, la versión vigente es la 2.2. Sus criterios tienen tres niveles, **A**, **AA** y **AAA**, y lo habitual es que leyes y contratos exijan **AA**. Se ordenan en cuatro principios, **POUR**:\n\n- **Perceptible**: la información llega por algún sentido. Texto alternativo, subtítulos, contraste.\n- **Operable**: se puede usar con distintos medios. Teclado, tiempo suficiente, nada que destelle más de tres veces por segundo.\n- **Comprensible**: se entiende y se comporta como se espera. Lenguaje claro, etiquetas, errores explicados.\n- **Robusto**: funciona con las tecnologías de apoyo, como los lectores de pantalla, porque cada control declara qué es y en qué estado está.\n\n> Los subtítulos se pensaron para personas sordas, y los usa también quien ve videos en el metro sin audífonos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "video",
+                "label": "Video con audio, sin subtítulos",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "p1",
+                "label": "Persona sorda",
+                "x": 0,
+                "y": 1.3,
+                "w": 1.33
+              },
+              {
+                "id": "p2",
+                "label": "Con otitis",
+                "x": 1.33,
+                "y": 1.3,
+                "w": 1.34
+              },
+              {
+                "id": "p3",
+                "label": "En un andén ruidoso",
+                "x": 2.67,
+                "y": 1.3,
+                "w": 1.33
+              },
+              {
+                "id": "t1",
+                "label": "Permanente",
+                "x": 0,
+                "y": 2.2,
+                "shape": "tag",
+                "w": 1.33,
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "label": "Temporal",
+                "x": 1.33,
+                "y": 2.2,
+                "shape": "tag",
+                "w": 1.34,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "label": "Situacional",
+                "x": 2.67,
+                "y": 2.2,
+                "shape": "tag",
+                "w": 1.33,
+                "hidden": true
+              },
+              {
+                "id": "P",
+                "label": "Perceptible",
+                "x": 0,
+                "y": 3.4,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "O",
+                "label": "Operable",
+                "x": 2,
+                "y": 3.4,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "C",
+                "label": "Comprensible",
+                "x": 0,
+                "y": 4.3,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "R",
+                "label": "Robusto",
+                "x": 2,
+                "y": 4.3,
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "bad": [
+                  "p1",
+                  "p2",
+                  "p3"
+                ],
+                "send": [
+                  {
+                    "from": "video",
+                    "to": "p1"
+                  },
+                  {
+                    "from": "video",
+                    "to": "p2"
+                  },
+                  {
+                    "from": "video",
+                    "to": "p3"
+                  }
+                ],
+                "say": "Un video sin subtítulos deja fuera a tres personas: una sorda, una con otitis y otra en un andén ruidoso."
+              },
+              {
+                "show": [
+                  "t1",
+                  "t2",
+                  "t3"
+                ],
+                "on": [
+                  "t1",
+                  "t2",
+                  "t3"
+                ],
+                "say": "La misma barrera, tres tipos de discapacidad: **permanente**, **temporal** y **situacional**. Aparece cuando el diseño no encaja con la persona."
+              },
+              {
+                "set": {
+                  "video": "Video con subtítulos"
+                },
+                "good": [
+                  "video",
+                  "p1",
+                  "p2",
+                  "p3"
+                ],
+                "send": [
+                  {
+                    "from": "video",
+                    "to": "p1",
+                    "label": "Aa"
+                  },
+                  {
+                    "from": "video",
+                    "to": "p2",
+                    "label": "Aa"
+                  },
+                  {
+                    "from": "video",
+                    "to": "p3",
+                    "label": "Aa"
+                  }
+                ],
+                "say": "Con subtítulos, pensados para personas sordas, llegan las tres: lo que se diseña para la discapacidad permanente ayuda también a las otras."
+              },
+              {
+                "show": [
+                  "P",
+                  "O",
+                  "C",
+                  "R"
+                ],
+                "on": [
+                  "P"
+                ],
+                "say": "Las WCAG ordenan sus criterios en cuatro principios, **POUR**. Los subtítulos son de **Perceptible**: la información llega por algún sentido."
+              },
+              {
+                "on": [
+                  "O",
+                  "C",
+                  "R"
+                ],
+                "say": "**Operable**: se usa con teclado y con tiempo. **Comprensible**: se entiende y se comporta como se espera. **Robusto**: funciona con lectores de pantalla."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -979,6 +2068,130 @@
           "id": "accesibilidad-en-practica",
           "title": "Lector de pantalla, teclado y contraste",
           "lesson": "### Lectores de pantalla\n\nUn **lector de pantalla** (VoiceOver, TalkBack, NVDA) lee en voz alta, o en braille, cada elemento con su nombre, su rol y su estado: «Pagar, botón»; «Recordarme, casilla, no marcada». Si un ícono no tiene nombre, solo dice «botón».\n\n- Una imagen que informa lleva un **texto alternativo** con lo que aporta en ese contexto: «Mapa: la estación Central está cerrada». No empieces con «imagen de»: el lector ya lo anuncia.\n- Una imagen decorativa lleva el texto alternativo vacío (`alt=\"\"`) para que el lector la salte.\n\n### Teclado\n\nMucha gente navega sin mouse: `Tab` avanza al siguiente elemento interactivo, `Shift+Tab` retrocede, `Enter` activa enlaces y botones, y `Espacio` marca casillas. El **foco** tiene que verse siempre y avanzar en el orden en que se lee la pantalla. Al abrir un diálogo, el foco entra en él; al cerrarlo (con `Esc`, por ejemplo), vuelve al botón que lo abrió.\n\n### Contraste\n\nEl nivel AA pide un contraste de al menos **4,5:1** para el texto normal y **3:1** para el texto grande (desde 24 px, o desde 18,7 px en negrita) y para lo que permite reconocer un control, como el borde de un campo. El máximo es 21:1, negro sobre blanco. No se redondea: 4,48:1 no cumple.\n\n> Recorre tu pantalla solo con el teclado: si te pierdes tú, se pierde cualquiera.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "mapa",
+                "label": "Mapa",
+                "x": 0,
+                "y": 0,
+                "w": 2
+              },
+              {
+                "id": "cas",
+                "label": "☐ Recordarme",
+                "x": 0,
+                "y": 1.2,
+                "w": 2
+              },
+              {
+                "id": "btn",
+                "label": "→",
+                "x": 0,
+                "y": 2.4
+              },
+              {
+                "id": "foco",
+                "label": "← foco",
+                "x": 2.1,
+                "y": 1.2,
+                "shape": "tag",
+                "w": 0.9,
+                "hidden": true
+              },
+              {
+                "id": "voz",
+                "label": "Lector de pantalla",
+                "x": 0,
+                "y": 3.6,
+                "shape": "note",
+                "w": 3
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "voz": "«Imagen de un mapa, imagen»"
+                },
+                "on": [
+                  "mapa"
+                ],
+                "bad": [
+                  "voz"
+                ],
+                "say": "El lector de pantalla llega al mapa. Su texto alternativo es «Imagen de un mapa»: repite lo que el lector ya anuncia y no aporta nada."
+              },
+              {
+                "set": {
+                  "voz": "«Mapa: la estación Central está cerrada»"
+                },
+                "good": [
+                  "mapa",
+                  "voz"
+                ],
+                "say": "El texto alternativo dice lo que la imagen aporta en ese lugar: «Mapa: la estación Central está cerrada»."
+              },
+              {
+                "set": {
+                  "voz": "«Recordarme, casilla, no marcada»"
+                },
+                "show": [
+                  "foco"
+                ],
+                "on": [
+                  "cas",
+                  "foco",
+                  "voz"
+                ],
+                "say": "Con [[Tab]], el **foco**, siempre visible, llega a la casilla. El lector dice su nombre, su rol y su estado."
+              },
+              {
+                "set": {
+                  "cas": "☑ Recordarme",
+                  "voz": "«Recordarme, casilla, marcada»"
+                },
+                "on": [
+                  "cas",
+                  "foco",
+                  "voz"
+                ],
+                "say": "[[Espacio]] la marca, y el lector anuncia el estado nuevo."
+              },
+              {
+                "set": {
+                  "voz": "«botón»"
+                },
+                "move": {
+                  "foco": [
+                    1.1,
+                    2.4
+                  ]
+                },
+                "on": [
+                  "foco"
+                ],
+                "bad": [
+                  "btn",
+                  "voz"
+                ],
+                "say": "Otro [[Tab]] lleva el foco al botón de pagar, que es solo un ícono. Sin nombre, el lector solo dice «botón»."
+              },
+              {
+                "set": {
+                  "voz": "«Pagar, botón»"
+                },
+                "on": [
+                  "foco"
+                ],
+                "good": [
+                  "btn",
+                  "voz"
+                ],
+                "say": "Con un nombre, el lector dice «Pagar, botón»: quien no ve el ícono sabe qué hace."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1079,6 +2292,135 @@
           "id": "diseno-inclusivo",
           "title": "Diseño inclusivo",
           "lesson": "### Accesible no es lo mismo que inclusivo\n\nLa **accesibilidad** es un resultado que se puede revisar: cumplir las WCAG, por ejemplo. El **diseño inclusivo** es una forma de trabajar: tener en cuenta la diversidad de las personas desde el principio, en vez de poner parches al final.\n\n### Tres ideas\n\n- **Reconoce la exclusión**: pregunta quién no puede usar esto y por qué. Cada decisión (solo voz, solo color, solo gestos, un tiempo límite) puede dejar a alguien fuera.\n- **Aprende de la diversidad**: incluye en la investigación a personas con discapacidad, mayores, con mala conexión o que hablan otro idioma. Ellas encuentran antes los problemas.\n- **Resuelve para una persona, extiende a muchas**: lo que se diseña para un caso extremo suele servirle a todos.\n\n```text\nRampa en la esquina de la acera\n  pensada para:  sillas de ruedas\n  la usan:       coches de bebé, maletas, repartidores\nSubtítulos\n  pensados para: personas sordas\n  los usan:      quien ve videos en el metro, quien aprende el idioma\n```\n\nEl «usuario promedio» no existe: quien diseña para el promedio no diseña para nadie en particular.\n\n> Ofrece más de un camino: pagar con tarjeta o con el celular, recibir el código por SMS o por correo, tocar o dictar.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "silla",
+                "label": "Silla de ruedas",
+                "x": 0,
+                "y": 0,
+                "w": 1.5
+              },
+              {
+                "id": "coche",
+                "label": "Coche de bebé",
+                "x": 0,
+                "y": 1.1,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "maleta",
+                "label": "Maleta",
+                "x": 0,
+                "y": 2.2,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "repa",
+                "label": "Repartidor",
+                "x": 0,
+                "y": 3.3,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "esq",
+                "label": "Esquina con escalón",
+                "x": 2.5,
+                "y": 1.6,
+                "w": 1.5
+              },
+              {
+                "id": "app",
+                "label": "Código de acceso: solo por SMS",
+                "x": 0,
+                "y": 4.6,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "bad": [
+                  "silla",
+                  "esq"
+                ],
+                "send": [
+                  {
+                    "from": "silla",
+                    "to": "esq"
+                  }
+                ],
+                "say": "Una esquina con escalón: quien va en silla de ruedas no puede bajar. **Reconoce la exclusión**: ¿quién no puede usar esto, y por qué?"
+              },
+              {
+                "set": {
+                  "esq": "Esquina con rampa"
+                },
+                "good": [
+                  "silla",
+                  "esq"
+                ],
+                "send": [
+                  {
+                    "from": "silla",
+                    "to": "esq"
+                  }
+                ],
+                "say": "Se resuelve para una persona: una rampa, pensada para sillas de ruedas."
+              },
+              {
+                "show": [
+                  "coche",
+                  "maleta",
+                  "repa"
+                ],
+                "good": [
+                  "coche",
+                  "maleta",
+                  "repa",
+                  "esq"
+                ],
+                "send": [
+                  {
+                    "from": "coche",
+                    "to": "esq"
+                  },
+                  {
+                    "from": "maleta",
+                    "to": "esq"
+                  },
+                  {
+                    "from": "repa",
+                    "to": "esq"
+                  }
+                ],
+                "say": "Y la usan muchos más: coches de bebé, maletas, repartidores. Lo que se diseña para un caso extremo suele servirle a todos."
+              },
+              {
+                "show": [
+                  "app"
+                ],
+                "bad": [
+                  "app"
+                ],
+                "say": "En una app pasa lo mismo: un código que llega solo por SMS deja fuera a quien no puede recibir mensajes en ese momento."
+              },
+              {
+                "set": {
+                  "app": "Código de acceso: por SMS o por correo"
+                },
+                "good": [
+                  "app"
+                ],
+                "say": "Ofrece más de un camino: el código por SMS **o** por correo. El «usuario promedio» no existe."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1180,6 +2522,104 @@
           "id": "jefe-accesibilidad",
           "title": "Jefe: accesibilidad",
           "lesson": "### Repaso\n\n- La discapacidad puede ser **permanente**, **temporal** o **situacional**.\n- **WCAG** (hoy, la 2.2): niveles A, AA y AAA; lo habitual es exigir AA. Principios **POUR**: perceptible, operable, comprensible, robusto.\n- **Lector de pantalla**: nombre, rol y estado. Texto alternativo útil, o vacío si la imagen es decorativa.\n- **Teclado**: foco visible y en orden de lectura. **Contraste** AA: 4,5:1 para el texto normal, 3:1 para el grande.\n- **Diseño inclusivo**: reconoce la exclusión, aprende de la diversidad, resuelve para uno y extiende a muchos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "mapa",
+                "label": "Mapa",
+                "x": 0,
+                "y": 0,
+                "w": 2
+              },
+              {
+                "id": "campo",
+                "label": "Correo: ana.example.com",
+                "x": 0,
+                "y": 1.2,
+                "w": 2
+              },
+              {
+                "id": "btn",
+                "label": "→",
+                "x": 0,
+                "y": 2.4
+              },
+              {
+                "id": "foco",
+                "label": "← foco",
+                "x": 2.1,
+                "y": 1.2,
+                "shape": "tag",
+                "w": 0.9,
+                "hidden": true
+              },
+              {
+                "id": "voz",
+                "label": "Lector de pantalla",
+                "x": 0,
+                "y": 3.6,
+                "shape": "note",
+                "w": 3
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "voz": "«Mapa: la estación Central está cerrada»"
+                },
+                "good": [
+                  "mapa",
+                  "voz"
+                ],
+                "say": "**Perceptible**: la información llega por algún sentido. La imagen que informa lleva un texto alternativo; la decorativa, uno vacío."
+              },
+              {
+                "set": {
+                  "voz": "«Correo»"
+                },
+                "show": [
+                  "foco"
+                ],
+                "on": [
+                  "campo",
+                  "foco"
+                ],
+                "say": "**Operable**: todo se usa con el teclado. [[Tab]] mueve el **foco**, siempre visible, en el orden en que se lee la pantalla."
+              },
+              {
+                "set": {
+                  "voz": "«Al correo le falta la @»"
+                },
+                "good": [
+                  "voz"
+                ],
+                "bad": [
+                  "campo"
+                ],
+                "say": "**Comprensible**: el error dice qué pasó y cómo seguir, no un «Error» a secas."
+              },
+              {
+                "set": {
+                  "voz": "«Pagar, botón»"
+                },
+                "move": {
+                  "foco": [
+                    1.1,
+                    2.4
+                  ]
+                },
+                "on": [
+                  "foco"
+                ],
+                "good": [
+                  "btn",
+                  "voz"
+                ],
+                "say": "**Robusto**: cada control declara qué es y en qué estado está. El ícono tiene nombre, y el lector dice «Pagar, botón»."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1328,6 +2768,170 @@
           "id": "investigar-con-usuarios",
           "title": "Investigar con usuarios",
           "lesson": "### Entrevistas\n\nAntes de diseñar, entiende a quién: qué intenta lograr, cómo lo hace hoy y qué le molesta. Una **entrevista** sirve para eso si escuchas más de lo que hablas y preguntas por **hechos pasados**, no por opiniones sobre el futuro:\n\n```text\nInduce:      ¿No te parece que sería útil pagar con QR?\nHipotética:  ¿Usarías una app para cargar la tarjeta del metro?\nMejor:       Cuéntame de la última vez que cargaste la tarjeta.\n```\n\nUna pregunta **inductora** sugiere la respuesta que quieres oír, y la gente, por amabilidad, te la da. Además, somos malos prediciendo lo que haremos: lo que alguien dice y lo que hace no siempre coinciden.\n\n### Personas y mapas de recorrido\n\n- Una **persona** es un arquetipo ficticio armado con datos reales de la investigación: nombre, objetivos, contexto y frustraciones. «Camila, 34 años, paga todo desde el celular en el metro y odia las claves largas.» Si se inventa sin datos, solo refleja los prejuicios del equipo.\n- Un **mapa de recorrido** sigue a una persona por las etapas de un objetivo (descubrir, comparar, comprar, usar), con lo que hace, piensa y siente en cada una. Ahí se marcan los **puntos de dolor** y las oportunidades.\n\n> Haz preguntas abiertas («¿cómo…?», «cuéntame…») y aguanta el silencio: lo mejor suele llegar después de la pausa.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "tu",
+                "label": "Tú",
+                "x": 0,
+                "y": 0,
+                "w": 1.5
+              },
+              {
+                "id": "usu",
+                "label": "Usuaria",
+                "x": 3,
+                "y": 0
+              },
+              {
+                "id": "preg",
+                "label": "¿No te parece útil pagar con QR?",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "persona",
+                "label": "Camila, 34 años, paga todo desde el celular en el metro y odia las claves largas",
+                "x": 0,
+                "y": 2.5,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "d1",
+                "label": "Descubrir",
+                "x": 0,
+                "y": 3.7,
+                "hidden": true
+              },
+              {
+                "id": "d2",
+                "label": "Comparar",
+                "x": 1,
+                "y": 3.7,
+                "hidden": true
+              },
+              {
+                "id": "d3",
+                "label": "Comprar",
+                "x": 2,
+                "y": 3.7,
+                "hidden": true
+              },
+              {
+                "id": "d4",
+                "label": "Usar",
+                "x": 3,
+                "y": 3.7,
+                "hidden": true
+              },
+              {
+                "id": "dolor",
+                "label": "Dolor: la clave larga",
+                "x": 1.75,
+                "y": 4.8,
+                "w": 1.5,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "d1",
+                "to": "d2",
+                "dir": "to"
+              },
+              {
+                "from": "d2",
+                "to": "d3"
+              },
+              {
+                "from": "d3",
+                "to": "d4"
+              },
+              {
+                "from": "dolor",
+                "to": "d3",
+                "id": "ed",
+                "dashed": true,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "bad": [
+                  "preg"
+                ],
+                "send": [
+                  {
+                    "from": "usu",
+                    "to": "tu",
+                    "label": "Sí, claro"
+                  }
+                ],
+                "say": "Una pregunta **inductora** sugiere la respuesta que quieres oír, y por amabilidad la gente te la da."
+              },
+              {
+                "set": {
+                  "preg": "¿Usarías una app para cargar la tarjeta del metro?"
+                },
+                "bad": [
+                  "preg"
+                ],
+                "send": [
+                  {
+                    "from": "usu",
+                    "to": "tu",
+                    "label": "Sí, seguro"
+                  }
+                ],
+                "say": "Una pregunta **hipotética** pide predecir, y somos malos para eso: lo que alguien dice y lo que hace no siempre coinciden."
+              },
+              {
+                "set": {
+                  "preg": "Cuéntame de la última vez que cargaste la tarjeta."
+                },
+                "good": [
+                  "preg"
+                ],
+                "send": [
+                  {
+                    "from": "usu",
+                    "to": "tu",
+                    "label": "Lo que pasó de verdad"
+                  }
+                ],
+                "say": "Mejor: una pregunta abierta, por **hechos pasados**. Escucha más de lo que hablas y aguanta el silencio: lo mejor llega después."
+              },
+              {
+                "show": [
+                  "persona"
+                ],
+                "good": [
+                  "persona"
+                ],
+                "say": "Con los datos de las entrevistas se arma una **persona**: un arquetipo con nombre, objetivos, contexto y frustraciones. Sin datos, refleja prejuicios."
+              },
+              {
+                "show": [
+                  "d1",
+                  "d2",
+                  "d3",
+                  "d4",
+                  "dolor",
+                  "ed"
+                ],
+                "bad": [
+                  "d3",
+                  "dolor"
+                ],
+                "say": "Un **mapa de recorrido** la sigue por las etapas de su objetivo. Donde se frustra se marca un **punto de dolor**: ahí hay una oportunidad."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1424,6 +3028,152 @@
           "id": "prototipos-y-pruebas",
           "title": "Prototipos y pruebas de usabilidad",
           "lesson": "### Prototipos\n\nUn **prototipo** es una versión barata de una idea, hecha para aprender. Su **fidelidad** dice cuánto se parece al producto final:\n\n- **Baja fidelidad**: bocetos en papel o cajas grises. Se hace en minutos, se tira sin pena y la gente opina sobre el flujo, no sobre los colores.\n- **Alta fidelidad**: se ve y se comporta casi como la app real. Sirve para afinar textos, detalles e interacciones, pero cuesta más y da pena cambiarlo.\n\nEmpieza bajo y sube a medida que las preguntas se vuelven más finas. En cada vuelta: prototipa, prueba, aprende y ajusta.\n\n### Pruebas de usabilidad\n\nLe das a una persona una **tarea realista** y la observas mientras la hace **pensando en voz alta**. No la ayudas: si pregunta, le devuelves la pregunta («¿qué harías tú?»). La tarea dice el objetivo, no los pasos ni las palabras de la pantalla:\n\n```text\nMal:   Toca «Transferir» y elige un contacto.\nBien:  Le debes $8.000 a tu amiga Paula. Págale desde la app.\n```\n\n¿Cuántas personas? En el modelo de Nielsen y Landauer, si cada una encuentra en promedio el 31 % de los problemas, `n` personas encuentran `1 − 0,69^n`: con 5, cerca del 84 %. Por eso rinden más varias rondas de unas 5 personas, arreglando entre una y otra, que una sola ronda grande.\n\n> El modelo supone personas parecidas entre sí: si tu público tiene grupos muy distintos, prueba con algunas de cada grupo.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "proto",
+                "label": "Boceto en papel",
+                "x": 0,
+                "y": 0,
+                "w": 2
+              },
+              {
+                "id": "tarea",
+                "label": "Toca «Transferir» y elige un contacto.",
+                "x": 0,
+                "y": 1.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "part",
+                "label": "Participante",
+                "x": 0,
+                "y": 2.6,
+                "w": 2
+              },
+              {
+                "id": "mod",
+                "label": "Tú",
+                "x": 3,
+                "y": 2.6
+              },
+              {
+                "id": "r0",
+                "label": "1",
+                "x": 0.0,
+                "y": 3.9,
+                "shape": "round",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "r1",
+                "label": "2",
+                "x": 0.8,
+                "y": 3.9,
+                "shape": "round",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "r2",
+                "label": "3",
+                "x": 1.6,
+                "y": 3.9,
+                "shape": "round",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "r3",
+                "label": "4",
+                "x": 2.4000000000000004,
+                "y": 3.9,
+                "shape": "round",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "r4",
+                "label": "5",
+                "x": 3.2,
+                "y": 3.9,
+                "shape": "round",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "pct",
+                "label": "5 personas: cerca del 84 % de los problemas",
+                "x": 0,
+                "y": 5,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "proto"
+                ],
+                "say": "Primero, **baja fidelidad**: un boceto en papel o cajas grises. Se hace en minutos, se tira sin pena y la gente opina del flujo, no de los colores."
+              },
+              {
+                "bad": [
+                  "tarea"
+                ],
+                "say": "Para probarlo hace falta una tarea, y esta está mal: dice los pasos y las palabras de la pantalla. La persona solo obedece."
+              },
+              {
+                "set": {
+                  "tarea": "Le debes $8.000 a tu amiga Paula. Págale desde la app."
+                },
+                "good": [
+                  "tarea"
+                ],
+                "say": "Bien: una **tarea realista**, que dice el objetivo y no los pasos ni las palabras de la pantalla."
+              },
+              {
+                "on": [
+                  "part"
+                ],
+                "send": [
+                  {
+                    "from": "mod",
+                    "to": "part",
+                    "label": "¿Qué harías tú?"
+                  }
+                ],
+                "say": "La persona lo hace **pensando en voz alta**. Si pregunta qué tocar, no la ayudas: le devuelves la pregunta."
+              },
+              {
+                "show": [
+                  "r0",
+                  "r1",
+                  "r2",
+                  "r3",
+                  "r4",
+                  "pct"
+                ],
+                "good": [
+                  "pct"
+                ],
+                "say": "Con 5 personas se encuentra cerca del 84 % de los problemas, `1 − 0,69^5`. Rinden más varias rondas de 5, arreglando entre una y otra."
+              },
+              {
+                "set": {
+                  "proto": "Alta fidelidad: casi la app real"
+                },
+                "on": [
+                  "proto"
+                ],
+                "say": "Arreglas y vuelves a probar. Cuando las preguntas se afinan, como los textos o las animaciones, subes a **alta fidelidad**."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1516,6 +3266,120 @@
           "id": "metricas-y-ab",
           "title": "Métricas y pruebas A/B",
           "lesson": "### Medir\n\nCuando ya no buscas *qué* falla sino *cuánto* mejora, mides:\n\n- **Tasa de éxito**: tareas logradas sobre intentos. 18 de 24 son el 75 %.\n- **Tiempo en la tarea**: cuánto tardan, normalmente contando solo a quienes la logran.\n- **Errores**: cuántos y de qué tipo.\n- **SUS** (System Usability Scale): un cuestionario de 10 frases que se responden de 1 a 5. Las frases impares están escritas a favor («fue fácil de usar») y las pares, en contra («me pareció enredada»).\n\n```text\nimpares:  respuesta − 1        pares:  5 − respuesta\nSUS = (suma de los 10 aportes) × 2,5   -> de 0 a 100\n```\n\nUn SUS de 68 es un promedio habitual. Ojo: no es un porcentaje.\n\n### Pruebas A/B\n\nCon la app ya en uso, muestras dos versiones **al mismo tiempo**, asignadas **al azar**: A, la actual, y B, con un cambio. Decides **antes** qué métrica manda y cuántas visitas necesitas, y no paras apenas B «va ganando»: al principio, el azar produce ventajas que después desaparecen.\n\nUna A/B dice **qué** versión rinde mejor, no **por qué**. Para el porqué, vuelve a observar personas.\n\n> Para medir con números hacen falta muchas más personas que las 5 de una prueba cualitativa: decenas en una prueba de usabilidad y, a menudo, miles en una A/B.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "tasa",
+                "label": "Tasa de éxito: 18 de 24 = 75 %",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "vis",
+                "label": "Visitas",
+                "x": 0,
+                "y": 1.9
+              },
+              {
+                "id": "A",
+                "label": "A: la actual",
+                "x": 2.5,
+                "y": 1.2,
+                "w": 1.5
+              },
+              {
+                "id": "B",
+                "label": "B: con un cambio",
+                "x": 2.5,
+                "y": 2.6,
+                "w": 1.5
+              },
+              {
+                "id": "met",
+                "label": "Antes: qué métrica manda y cuántas visitas",
+                "x": 0,
+                "y": 3.8,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "tasa"
+                ],
+                "say": "Para saber **cuánto** mejora, se mide: tasa de éxito (18 de 24 son el 75 %), tiempo, errores y el SUS, que no es un porcentaje."
+              },
+              {
+                "show": [
+                  "met"
+                ],
+                "on": [
+                  "met"
+                ],
+                "say": "Con la app ya en uso, una **prueba A/B**. Antes de empezar se decide qué métrica manda y cuántas visitas hacen falta."
+              },
+              {
+                "on": [
+                  "A",
+                  "B"
+                ],
+                "send": [
+                  {
+                    "from": "vis",
+                    "to": "A",
+                    "label": "al azar"
+                  },
+                  {
+                    "from": "vis",
+                    "to": "B",
+                    "label": "al azar"
+                  }
+                ],
+                "say": "Al mismo tiempo, cada visita va **al azar** a A, la versión actual, o a B, la que tiene un cambio."
+              },
+              {
+                "set": {
+                  "B": "B: va ganando"
+                },
+                "bad": [
+                  "B"
+                ],
+                "say": "Al principio, B «va ganando». Parar aquí es un error: en los primeros días, el azar produce ventajas que después desaparecen."
+              },
+              {
+                "set": {
+                  "B": "B: con un cambio",
+                  "met": "Con todas las visitas planeadas, se compara"
+                },
+                "good": [
+                  "met"
+                ],
+                "send": [
+                  {
+                    "from": "vis",
+                    "to": "A"
+                  },
+                  {
+                    "from": "vis",
+                    "to": "B"
+                  }
+                ],
+                "say": "Se sigue hasta juntar las visitas que se planearon, y recién ahí se compara la métrica que se eligió."
+              },
+              {
+                "on": [
+                  "A",
+                  "B"
+                ],
+                "say": "La A/B dice **qué** versión rinde mejor, no **por qué**. Para el porqué, vuelve a observar a las personas."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1606,6 +3470,151 @@
           "id": "jefe-evaluar",
           "title": "Jefe: investigar y evaluar",
           "lesson": "### Repaso\n\n- Entrevista sobre **hechos pasados**, con preguntas abiertas que no induzcan. Las **personas** y los **mapas de recorrido** se arman con datos reales.\n- Prototipa en **baja fidelidad** para decidir el flujo y en **alta** para afinar detalles, e itera.\n- Prueba con **tareas realistas** y **pensando en voz alta**; unas 5 personas por ronda encuentran la mayoría de los problemas grandes.\n- Mide con **tasa de éxito**, **tiempo**, errores y **SUS**. Una **A/B** dice qué versión gana, no por qué.\n\n> Primero entiende, después prototipa, prueba y mide, y vuelve a empezar.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "en",
+                "label": "Entender",
+                "x": 0,
+                "y": 0,
+                "w": 1.5
+              },
+              {
+                "id": "pr",
+                "label": "Prototipar",
+                "x": 2.5,
+                "y": 0,
+                "w": 1.5
+              },
+              {
+                "id": "pb",
+                "label": "Probar",
+                "x": 2.5,
+                "y": 2,
+                "w": 1.5
+              },
+              {
+                "id": "me",
+                "label": "Medir",
+                "x": 0,
+                "y": 2,
+                "w": 1.5
+              },
+              {
+                "id": "nota",
+                "label": "«Cuéntame de la última vez que…»",
+                "x": 1,
+                "y": 1,
+                "shape": "note",
+                "w": 2
+              }
+            ],
+            "edges": [
+              {
+                "from": "en",
+                "to": "pr",
+                "id": "e1"
+              },
+              {
+                "from": "pr",
+                "to": "pb",
+                "id": "e2"
+              },
+              {
+                "from": "pb",
+                "to": "me",
+                "id": "e3"
+              },
+              {
+                "from": "me",
+                "to": "en",
+                "id": "e4"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "en",
+                  "nota"
+                ],
+                "say": "**Entender**: entrevistas sobre hechos pasados, con preguntas abiertas que no induzcan. Con eso se arman personas y mapas de recorrido."
+              },
+              {
+                "set": {
+                  "nota": "Boceto primero; alta fidelidad después"
+                },
+                "on": [
+                  "pr",
+                  "e1",
+                  "nota"
+                ],
+                "send": [
+                  {
+                    "from": "en",
+                    "to": "pr"
+                  }
+                ],
+                "say": "**Prototipar**: en baja fidelidad para decidir el flujo; en alta, para afinar los detalles."
+              },
+              {
+                "set": {
+                  "nota": "Tareas realistas, en voz alta, 5 por ronda"
+                },
+                "on": [
+                  "pb",
+                  "e2",
+                  "nota"
+                ],
+                "send": [
+                  {
+                    "from": "pr",
+                    "to": "pb"
+                  }
+                ],
+                "say": "**Probar**: tareas realistas, pensando en voz alta. Unas 5 personas por ronda encuentran la mayoría de los problemas grandes."
+              },
+              {
+                "set": {
+                  "nota": "Éxito, tiempo, errores, SUS y A/B"
+                },
+                "on": [
+                  "me",
+                  "e3",
+                  "nota"
+                ],
+                "send": [
+                  {
+                    "from": "pb",
+                    "to": "me"
+                  }
+                ],
+                "say": "**Medir**: tasa de éxito, tiempo, errores y SUS. Una A/B dice qué versión gana, no por qué."
+              },
+              {
+                "set": {
+                  "nota": "Y de vuelta a entender"
+                },
+                "good": [
+                  "en",
+                  "pr",
+                  "pb",
+                  "me",
+                  "e1",
+                  "e2",
+                  "e3",
+                  "e4"
+                ],
+                "send": [
+                  {
+                    "from": "me",
+                    "to": "en"
+                  }
+                ],
+                "say": "Lo que se midió abre preguntas nuevas, y el ciclo vuelve a empezar: entiende, prototipa, prueba y mide."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

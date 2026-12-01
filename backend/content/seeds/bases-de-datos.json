@@ -16,6 +16,113 @@
           "id": "relaciones-y-claves",
           "title": "Relaciones y claves",
           "lesson": "### Relaciones y tuplas\n\nEn el modelo relacional, una tabla es una **relación**: un conjunto de **tuplas** (filas) que tienen los mismos **atributos** (columnas). Cada atributo toma sus valores de un **dominio**: enteros, fechas, textos. Como es un conjunto, el orden de las tuplas no significa nada y no hay dos iguales.\n\n### Claves\n\nEn `alumnos(id, matricula, correo, nombre)`, ni `id`, ni `matricula`, ni `correo` se repiten:\n\n- Una **superclave** es un conjunto de atributos que nunca se repite: `{matricula, nombre}` lo es.\n- Una **clave candidata** es una superclave mínima: si le quitas un atributo, deja de identificar. Aquí hay tres: `{id}`, `{matricula}` y `{correo}`.\n- La **clave primaria** es la candidata que eliges como identificador oficial. A las otras les pones `UNIQUE`.\n- Una **clave foránea** es un atributo que apunta a la clave de otra relación. La **integridad referencial** exige que ese valor exista en la otra relación (o que sea `NULL`, si lo permites).\n\n```sql\nCREATE TABLE inscripciones (\n  alumno_id integer NOT NULL REFERENCES alumnos (id) ON DELETE CASCADE,\n  curso_id  integer NOT NULL REFERENCES cursos (id),\n  PRIMARY KEY (alumno_id, curso_id)\n);\n```\n\nQué pasa al borrar una fila a la que otras apuntan lo decides tú: por omisión (`NO ACTION`) el borrado falla; `CASCADE` borra también las filas que apuntan a ella, y `SET NULL` deja esas referencias en `NULL`.",
+          "demo": {
+            "kind": "table",
+            "table": {
+              "name": "alumnos",
+              "columns": [
+                "id",
+                "matricula",
+                "correo",
+                "nombre"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "A-01",
+                  "ana@u.cl",
+                  "Ana"
+                ],
+                [
+                  "2",
+                  "A-02",
+                  "bruno@u.cl",
+                  "Bruno"
+                ],
+                [
+                  "3",
+                  "A-03",
+                  "carla@u.cl",
+                  "Carla"
+                ],
+                [
+                  "4",
+                  "A-04",
+                  "ana2@u.cl",
+                  "Ana"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "rows": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "say": "Una relación es un conjunto de tuplas con los mismos atributos. El orden de las filas no significa nada."
+              },
+              {
+                "rows": [
+                  0,
+                  3
+                ],
+                "cols": [
+                  3
+                ],
+                "say": "`nombre` se repite: hay dos Ana. Por sí solo, no sirve para identificar a nadie."
+              },
+              {
+                "cols": [
+                  0,
+                  1,
+                  2
+                ],
+                "say": "`id`, `matricula` y `correo` nunca se repiten: cada uno es una **clave candidata**, una superclave mínima."
+              },
+              {
+                "cols": [
+                  1,
+                  3
+                ],
+                "say": "`{matricula, nombre}` tampoco se repite: es una **superclave**, pero no mínima. Sin `nombre`, `matricula` sigue identificando."
+              },
+              {
+                "cols": [
+                  0
+                ],
+                "say": "De las candidatas eliges una como **clave primaria**, `id`. A las otras les pones `UNIQUE`."
+              },
+              {
+                "table": {
+                  "name": "inscripciones",
+                  "columns": [
+                    "alumno_id",
+                    "curso_id"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "10"
+                    ],
+                    [
+                      "3",
+                      "10"
+                    ],
+                    [
+                      "3",
+                      "11"
+                    ]
+                  ]
+                },
+                "cols": [
+                  0
+                ],
+                "say": "En `inscripciones`, `alumno_id` es una **clave foránea**: cada valor tiene que existir en `alumnos.id`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -112,6 +219,172 @@
           "id": "entidad-relacion",
           "title": "Entidades y relaciones",
           "lesson": "Antes de escribir `CREATE TABLE`, conviene dibujar el **modelo entidad-relación** (ER):\n\n- Una **entidad** es algo de lo que guardas datos: Profesor, Curso, Alumno.\n- Sus **atributos** son esos datos: nombre, créditos, correo.\n- Una **relación** une entidades, y su **cardinalidad** dice cuántas de cada lado pueden participar.\n\n```text\nProfesor 1 ---dicta--- N Curso N ---toma--- M Alumno\n```\n\nUn profesor dicta muchos cursos y cada curso tiene un profesor: **1:N**. Un alumno toma muchos cursos y un curso tiene muchos alumnos: **N:M**. Un alumno tiene un casillero y un casillero es de un alumno: **1:1**.\n\n### Del diagrama a tablas\n\n- **1:N**: la clave foránea va en el lado N: `cursos.profesor_id`. Al revés no cabe: un profesor tendría que guardar una lista de cursos.\n- **N:M**: hace falta una **tabla intermedia**, con una clave foránea a cada lado.\n- **1:1**: una clave foránea con `UNIQUE`, en cualquiera de los dos lados.\n\n```sql\nCREATE TABLE inscripciones (\n  alumno_id integer REFERENCES alumnos (id),\n  curso_id  integer REFERENCES cursos (id),\n  PRIMARY KEY (alumno_id, curso_id)\n);\n```\n\nLa tabla intermedia convierte la N:M en dos 1:N: un alumno tiene muchas inscripciones, y un curso también.\n\n> Los datos que son de la relación, y no de una entidad, van en la tabla intermedia. Piensa dónde guardarías la nota.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "prof",
+                "label": "Profesor",
+                "x": 0,
+                "y": 0,
+                "w": 1.1
+              },
+              {
+                "id": "curso",
+                "label": "Curso",
+                "x": 1.45,
+                "y": 0,
+                "w": 1.1
+              },
+              {
+                "id": "alum",
+                "label": "Alumno",
+                "x": 2.9,
+                "y": 0,
+                "w": 1.1
+              },
+              {
+                "id": "cas",
+                "label": "Casillero",
+                "x": 2.9,
+                "y": 1.3,
+                "w": 1.1,
+                "hidden": true
+              },
+              {
+                "id": "tc",
+                "label": "cursos\n(…, profesor_id)",
+                "x": 0,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "ti",
+                "label": "inscripciones\n(alumno_id, curso_id)",
+                "x": 2.1,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 1.9,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "prof",
+                "to": "curso",
+                "id": "rd",
+                "label": "dicta 1:N",
+                "dir": "none"
+              },
+              {
+                "from": "curso",
+                "to": "alum",
+                "id": "rt",
+                "label": "toma N:M",
+                "dir": "none"
+              },
+              {
+                "from": "alum",
+                "to": "cas",
+                "id": "r11",
+                "label": "1:1",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "ti",
+                "to": "alum",
+                "id": "ia",
+                "hidden": true
+              },
+              {
+                "from": "ti",
+                "to": "curso",
+                "id": "ic",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "prof",
+                  "curso",
+                  "rd"
+                ],
+                "say": "Un profesor dicta muchos cursos y cada curso tiene un solo profesor: una relación **1:N**."
+              },
+              {
+                "show": [
+                  "tc"
+                ],
+                "on": [
+                  "tc",
+                  "curso"
+                ],
+                "say": "En una 1:N, la clave foránea va en el lado N: `cursos.profesor_id`. Al revés, un profesor tendría que guardar una lista."
+              },
+              {
+                "on": [
+                  "curso",
+                  "alum",
+                  "rt"
+                ],
+                "dim": [
+                  "tc"
+                ],
+                "say": "Un alumno toma muchos cursos y un curso tiene muchos alumnos: **N:M**."
+              },
+              {
+                "show": [
+                  "ti"
+                ],
+                "on": [
+                  "ti"
+                ],
+                "dim": [
+                  "tc"
+                ],
+                "say": "Una N:M necesita una **tabla intermedia**, `inscripciones`, con una clave foránea hacia cada lado."
+              },
+              {
+                "show": [
+                  "ia",
+                  "ic"
+                ],
+                "on": [
+                  "ia",
+                  "ic",
+                  "ti"
+                ],
+                "dim": [
+                  "tc"
+                ],
+                "say": "Así, la N:M se vuelve dos 1:N: un alumno tiene muchas inscripciones, y un curso también."
+              },
+              {
+                "show": [
+                  "cas",
+                  "r11"
+                ],
+                "hide": [
+                  "ia",
+                  "ic"
+                ],
+                "on": [
+                  "cas",
+                  "alum",
+                  "r11"
+                ],
+                "dim": [
+                  "tc",
+                  "ti"
+                ],
+                "say": "Un alumno y su casillero son **1:1**: basta una clave foránea con `UNIQUE`, en cualquiera de los dos lados."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -203,6 +476,113 @@
           "id": "algebra-relacional",
           "title": "Álgebra relacional",
           "lesson": "Debajo de SQL hay un **álgebra relacional**: operaciones que reciben relaciones y devuelven otra relación, así que se pueden encadenar.\n\n- **Selección** `σ condición (R)`: deja las tuplas que cumplen la condición. Es el `WHERE`.\n- **Proyección** `π atributos (R)`: deja solo esas columnas. Es la lista del `SELECT`.\n- **Producto** `R × S`: cada tupla de R con cada tupla de S. Es `FROM R, S` o `CROSS JOIN`.\n- **Join** `R ⋈[condición] S`: un producto seguido de una selección, `σ condición (R × S)`. Es `JOIN … ON`.\n\nOjo con los nombres: el `SELECT` de SQL es la proyección, y la selección es el `WHERE`.\n\n```text\nπ nombre ( σ ciudad = 'Lima' (alumnos) )\n```\n\n```sql\nSELECT DISTINCT nombre\nFROM alumnos\nWHERE ciudad = 'Lima';\n```\n\n¿Por qué el `DISTINCT`? Una relación es un conjunto, así que la proyección del álgebra quita los repetidos. SQL, en cambio, trabaja con *multiconjuntos*: si dos alumnas de Lima se llaman Ana, `SELECT nombre` devuelve Ana dos veces.\n\n> El optimizador usa las reglas del álgebra para reordenar una consulta (por ejemplo, filtrar antes de juntar) sin cambiar su resultado.",
+          "demo": {
+            "kind": "table",
+            "code": "SELECT DISTINCT nombre\nFROM alumnos\nWHERE ciudad = 'Lima';",
+            "table": {
+              "name": "alumnos",
+              "columns": [
+                "id",
+                "nombre",
+                "ciudad"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "Ana",
+                  "Lima"
+                ],
+                [
+                  "2",
+                  "Bruno",
+                  "Cusco"
+                ],
+                [
+                  "3",
+                  "Ana",
+                  "Lima"
+                ],
+                [
+                  "4",
+                  "Diego",
+                  "Lima"
+                ],
+                [
+                  "5",
+                  "Elena",
+                  "Arequipa"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "line": 2,
+                "say": "`FROM alumnos`: la relación de partida, con sus cinco tuplas."
+              },
+              {
+                "line": 3,
+                "rows": [
+                  0,
+                  2,
+                  3
+                ],
+                "say": "La **selección** `σ ciudad = 'Lima'` deja las tuplas que cumplen la condición: es el `WHERE`."
+              },
+              {
+                "line": 1,
+                "rows": [
+                  0,
+                  2,
+                  3
+                ],
+                "cols": [
+                  1
+                ],
+                "say": "La **proyección** `π nombre` deja solo esa columna: es la lista del `SELECT`."
+              },
+              {
+                "line": 1,
+                "table": {
+                  "columns": [
+                    "nombre"
+                  ],
+                  "rows": [
+                    [
+                      "Ana"
+                    ],
+                    [
+                      "Ana"
+                    ],
+                    [
+                      "Diego"
+                    ]
+                  ]
+                },
+                "rows": [
+                  0,
+                  1
+                ],
+                "say": "Sin `DISTINCT`, SQL devolvería Ana dos veces: trabaja con multiconjuntos."
+              },
+              {
+                "line": 1,
+                "table": {
+                  "columns": [
+                    "nombre"
+                  ],
+                  "rows": [
+                    [
+                      "Ana"
+                    ],
+                    [
+                      "Diego"
+                    ]
+                  ]
+                },
+                "say": "`DISTINCT` quita los repetidos, como la proyección del álgebra, que da un conjunto."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -287,6 +667,199 @@
           "id": "jefe-modelo-relacional",
           "title": "Jefe: el modelo relacional",
           "lesson": "### Repaso\n\n- Una **relación** es un conjunto de tuplas. Sus **claves candidatas** son las superclaves mínimas, y eliges una como **primaria**. Una **clave foránea** apunta a otra clave, y `ON DELETE` decide qué pasa al borrar lo apuntado.\n- En el modelo **ER**, la cardinalidad decide las tablas: en una 1:N la clave foránea va en el lado N; una N:M lleva tabla intermedia; una 1:1, clave foránea con `UNIQUE`.\n- En el **álgebra**, σ es el `WHERE`, π el `SELECT` (con `DISTINCT`), × el producto y ⋈ un producto con condición.\n\nEl caso: una app de delivery con clientes, restaurantes, platos, pedidos y repartidores.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "l0",
+                "label": "superclave\nmínima",
+                "x": 0,
+                "y": 0,
+                "w": 1.7
+              },
+              {
+                "id": "r0",
+                "label": "clave candidata",
+                "x": 2.4,
+                "y": 0,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l1",
+                "label": "pedidos.cliente_id",
+                "x": 0,
+                "y": 1,
+                "w": 1.7
+              },
+              {
+                "id": "r1",
+                "label": "clave foránea",
+                "x": 2.4,
+                "y": 1,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "label": "ON DELETE",
+                "x": 0,
+                "y": 2,
+                "w": 1.7
+              },
+              {
+                "id": "r2",
+                "label": "falla, CASCADE\no SET NULL",
+                "x": 2.4,
+                "y": 2,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "label": "Profesor 1:N\nCurso",
+                "x": 0,
+                "y": 3,
+                "w": 1.7
+              },
+              {
+                "id": "r3",
+                "label": "cursos.\nprofesor_id",
+                "x": 2.4,
+                "y": 3,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "label": "Alumno N:M\nCurso",
+                "x": 0,
+                "y": 4,
+                "w": 1.7
+              },
+              {
+                "id": "r4",
+                "label": "inscripciones",
+                "x": 2.4,
+                "y": 4,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l5",
+                "label": "σ, π, ×, ⋈",
+                "x": 0,
+                "y": 5,
+                "w": 1.7
+              },
+              {
+                "id": "r5",
+                "label": "WHERE, SELECT,\nproducto, JOIN",
+                "x": 2.4,
+                "y": 5,
+                "w": 1.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "r0"
+                ],
+                "on": [
+                  "l0",
+                  "r0"
+                ],
+                "send": [
+                  {
+                    "from": "l0",
+                    "to": "r0"
+                  }
+                ],
+                "say": "Una clave candidata es una superclave mínima. Eliges una como primaria, y a las otras les pones `UNIQUE`."
+              },
+              {
+                "show": [
+                  "r1"
+                ],
+                "on": [
+                  "l1",
+                  "r1"
+                ],
+                "send": [
+                  {
+                    "from": "l1",
+                    "to": "r1"
+                  }
+                ],
+                "say": "Una clave foránea apunta a la clave de otra relación, y su valor tiene que existir allá."
+              },
+              {
+                "show": [
+                  "r2"
+                ],
+                "on": [
+                  "l2",
+                  "r2"
+                ],
+                "send": [
+                  {
+                    "from": "l2",
+                    "to": "r2"
+                  }
+                ],
+                "say": "`ON DELETE` decide qué pasa al borrar lo apuntado: por omisión falla, `CASCADE` borra también y `SET NULL` deja `NULL`."
+              },
+              {
+                "show": [
+                  "r3"
+                ],
+                "on": [
+                  "l3",
+                  "r3"
+                ],
+                "send": [
+                  {
+                    "from": "l3",
+                    "to": "r3"
+                  }
+                ],
+                "say": "En una 1:N, la clave foránea va en el lado N."
+              },
+              {
+                "show": [
+                  "r4"
+                ],
+                "on": [
+                  "l4",
+                  "r4"
+                ],
+                "send": [
+                  {
+                    "from": "l4",
+                    "to": "r4"
+                  }
+                ],
+                "say": "Una N:M lleva una tabla intermedia; una 1:1, una clave foránea con `UNIQUE`."
+              },
+              {
+                "show": [
+                  "r5"
+                ],
+                "on": [
+                  "l5",
+                  "r5"
+                ],
+                "send": [
+                  {
+                    "from": "l5",
+                    "to": "r5"
+                  }
+                ],
+                "say": "En el álgebra, σ es el `WHERE`, π el `SELECT` con `DISTINCT`, × el producto y ⋈ un producto con condición."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -434,6 +1007,199 @@
           "id": "dependencias-y-anomalias",
           "title": "Dependencias y anomalías",
           "lesson": "Una **dependencia funcional** `X → Y` dice: si dos filas coinciden en X, coinciden también en Y. Se lee «X determina Y». Esta tabla de un colegio guarda todo junto:\n\n```text\nalumno_id | alumno | curso_id | curso   | profesor | nota\n1         | Ana    | 10       | Redes   | Rojas    | 8.5\n1         | Ana    | 20       | Álgebra | Díaz     | 6.0\n2         | Bruno  | 10       | Redes   | Rojas    | 7.2\n```\n\nSus dependencias son `alumno_id → alumno`, `curso_id → curso, profesor` y `(alumno_id, curso_id) → nota`. La clave es `(alumno_id, curso_id)`, pero el profesor de Redes se repite en cada inscripción. Esa redundancia trae tres **anomalías**:\n\n- **De actualización**: si Redes cambia de profesor, hay que cambiar todas sus filas; si se te escapa una, la tabla se contradice.\n- **De inserción**: no puedes guardar un curso nuevo hasta que alguien se inscriba, porque la clave necesita un `alumno_id`.\n- **De borrado**: si se borra la última inscripción de Álgebra, se pierde también quién la dicta.\n\n> Una dependencia es una regla del negocio, no una casualidad de los datos de hoy. Los datos pueden mostrar que una dependencia no se cumple, pero nunca demostrar que sí.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "aid",
+                "label": "alumno_id",
+                "x": 0.3,
+                "y": 0,
+                "shape": "cell",
+                "w": 1.4
+              },
+              {
+                "id": "cid",
+                "label": "curso_id",
+                "x": 2.3,
+                "y": 0,
+                "shape": "cell",
+                "w": 1.4
+              },
+              {
+                "id": "al",
+                "label": "alumno",
+                "x": 0,
+                "y": 1.3,
+                "shape": "cell",
+                "w": 0.95
+              },
+              {
+                "id": "no",
+                "label": "nota",
+                "x": 1.0,
+                "y": 1.3,
+                "shape": "cell",
+                "w": 0.95
+              },
+              {
+                "id": "cu",
+                "label": "curso",
+                "x": 2.05,
+                "y": 1.3,
+                "shape": "cell",
+                "w": 0.95
+              },
+              {
+                "id": "pr",
+                "label": "profesor",
+                "x": 3.05,
+                "y": 1.3,
+                "shape": "cell",
+                "w": 0.95
+              },
+              {
+                "id": "f1",
+                "label": "1, Ana, 10, Redes, Rojas, 8.5",
+                "x": 0,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "f2",
+                "label": "1, Ana, 20, Álgebra, Díaz, 6.0",
+                "x": 0,
+                "y": 3.35,
+                "shape": "cell",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "f3",
+                "label": "2, Bruno, 10, Redes, Rojas, 7.2",
+                "x": 0,
+                "y": 4.1,
+                "shape": "cell",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "f4",
+                "label": "?, ?, 30, Bases, Vera, ?",
+                "x": 0,
+                "y": 4.85,
+                "shape": "cell",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "cid",
+                "to": "cu",
+                "id": "dc"
+              },
+              {
+                "from": "cid",
+                "to": "pr",
+                "id": "dp"
+              },
+              {
+                "from": "aid",
+                "to": "al",
+                "id": "da"
+              },
+              {
+                "from": "aid",
+                "to": "no",
+                "id": "dn1"
+              },
+              {
+                "from": "cid",
+                "to": "no",
+                "id": "dn2"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "cid",
+                  "cu",
+                  "pr",
+                  "dc",
+                  "dp"
+                ],
+                "say": "`curso_id → curso, profesor`: si dos filas tienen el mismo `curso_id`, tienen el mismo curso y el mismo profesor."
+              },
+              {
+                "on": [
+                  "aid",
+                  "al",
+                  "no",
+                  "da",
+                  "dn1",
+                  "dn2",
+                  "cid"
+                ],
+                "say": "`alumno_id → alumno`, y la nota depende del par: `(alumno_id, curso_id) → nota`. Ese par es la clave."
+              },
+              {
+                "show": [
+                  "f1",
+                  "f2",
+                  "f3"
+                ],
+                "on": [
+                  "f1",
+                  "f3"
+                ],
+                "say": "En la tabla única, el profesor de Redes se repite en cada inscripción. Esa redundancia trae tres **anomalías**."
+              },
+              {
+                "set": {
+                  "f3": "2, Bruno, 10, Redes, Soto, 7.2"
+                },
+                "bad": [
+                  "f1",
+                  "f3"
+                ],
+                "dim": [
+                  "f2"
+                ],
+                "say": "**De actualización**: Redes pasa a Soto, pero un `UPDATE` cambia solo la fila de Bruno. La tabla se contradice."
+              },
+              {
+                "show": [
+                  "f4"
+                ],
+                "bad": [
+                  "f4"
+                ],
+                "dim": [
+                  "f1",
+                  "f2",
+                  "f3"
+                ],
+                "say": "**De inserción**: el curso Bases no se puede guardar hasta que alguien se inscriba, porque la clave necesita un `alumno_id`."
+              },
+              {
+                "hide": [
+                  "f2",
+                  "f4"
+                ],
+                "bad": [
+                  "pr"
+                ],
+                "dim": [
+                  "f1",
+                  "f3"
+                ],
+                "say": "**De borrado**: si se borra la única inscripción de Álgebra, se pierde también que la dicta Díaz."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -532,6 +1298,197 @@
           "id": "formas-normales",
           "title": "Formas normales",
           "lesson": "Cada **forma normal** quita un tipo de redundancia, y cada una exige la anterior:\n\n- **1FN**: cada celda tiene un solo valor; nada de listas como `'pan, leche'`.\n- **2FN**: ningún atributo depende de **una parte** de la clave. Solo puede fallar si la clave es compuesta.\n- **3FN**: ningún atributo que esté fuera de las claves depende de otro que tampoco es clave (dependencia **transitiva**: `clave → A → B`).\n- **BCNF**: el determinante de toda dependencia es una superclave, sin excepciones.\n\n### Paso a paso\n\n```text\n0   pedidos(pedido_id, fecha, cliente_id, ciudad, productos)\n    con productos = 'pan x2, leche x1'\n1FN lineas(pedido_id, producto, cantidad, fecha, cliente_id, ciudad)\n    clave: (pedido_id, producto)\n2FN fecha, cliente_id y ciudad dependen solo de pedido_id:\n    pedidos(pedido_id, fecha, cliente_id, ciudad)\n    lineas(pedido_id, producto, cantidad)\n3FN pedido_id → cliente_id → ciudad es transitiva:\n    clientes(cliente_id, ciudad)\n    pedidos(pedido_id, fecha, cliente_id)\n```\n\nAl final, cada dato vive en un solo lugar: la ciudad de un cliente se corrige en una fila, aunque tenga cien pedidos.\n\n> Casi siempre, una tabla en 3FN ya está en BCNF. La diferencia aparece cuando hay claves candidatas compuestas que se solapan.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "an",
+                "label": "pedidos",
+                "x": 0,
+                "y": 0,
+                "shape": "tag",
+                "w": 1.2
+              },
+              {
+                "id": "ak",
+                "label": "pedido_id",
+                "x": 0,
+                "y": 0.45,
+                "shape": "cell",
+                "w": 1.5
+              },
+              {
+                "id": "ar",
+                "label": "fecha, cliente_id, ciudad, productos",
+                "x": 1.5,
+                "y": 0.45,
+                "shape": "cell",
+                "w": 2.5
+              },
+              {
+                "id": "bn",
+                "label": "pedidos",
+                "x": 0,
+                "y": 1.6,
+                "shape": "tag",
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "bk",
+                "label": "pedido_id",
+                "x": 0,
+                "y": 2.0500000000000003,
+                "shape": "cell",
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "br",
+                "label": "fecha, cliente_id, ciudad",
+                "x": 1.5,
+                "y": 2.0500000000000003,
+                "shape": "cell",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "cn",
+                "label": "clientes",
+                "x": 0,
+                "y": 3.2,
+                "shape": "tag",
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "ck",
+                "label": "cliente_id",
+                "x": 0,
+                "y": 3.6500000000000004,
+                "shape": "cell",
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "cr",
+                "label": "ciudad",
+                "x": 1.5,
+                "y": 3.6500000000000004,
+                "shape": "cell",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "ex",
+                "label": "productos = 'pan x2, leche x1'",
+                "x": 0,
+                "y": 4.8,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "br",
+                "to": "ck",
+                "id": "fk",
+                "label": "cliente_id",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "ex"
+                ],
+                "on": [
+                  "ar",
+                  "ex"
+                ],
+                "say": "No está en **1FN**: la celda `productos` guarda una lista, `'pan x2, leche x1'`."
+              },
+              {
+                "set": {
+                  "ak": "pedido_id, producto",
+                  "an": "lineas",
+                  "ar": "cantidad, fecha, cliente_id, ciudad"
+                },
+                "hide": [
+                  "ex"
+                ],
+                "on": [
+                  "ak",
+                  "an"
+                ],
+                "say": "**1FN**: una fila por producto, en `lineas`. La clave pasa a ser `(pedido_id, producto)`."
+              },
+              {
+                "on": [
+                  "ak"
+                ],
+                "bad": [
+                  "ar"
+                ],
+                "say": "Pero `fecha`, `cliente_id` y `ciudad` dependen solo de `pedido_id`, una parte de la clave: se repiten en cada línea."
+              },
+              {
+                "set": {
+                  "ar": "cantidad"
+                },
+                "show": [
+                  "bn",
+                  "bk",
+                  "br"
+                ],
+                "good": [
+                  "bn",
+                  "bk",
+                  "br",
+                  "ar"
+                ],
+                "say": "**2FN**: eso se va a `pedidos`, con una fila por pedido. En `lineas` quedan la clave y `cantidad`."
+              },
+              {
+                "on": [
+                  "bk"
+                ],
+                "bad": [
+                  "br"
+                ],
+                "dim": [
+                  "an",
+                  "ak",
+                  "ar"
+                ],
+                "say": "Queda una dependencia transitiva: `pedido_id → cliente_id → ciudad`. La ciudad es del cliente, no del pedido."
+              },
+              {
+                "set": {
+                  "br": "fecha, cliente_id"
+                },
+                "show": [
+                  "cn",
+                  "ck",
+                  "cr",
+                  "fk"
+                ],
+                "good": [
+                  "cn",
+                  "ck",
+                  "cr",
+                  "fk"
+                ],
+                "dim": [
+                  "an",
+                  "ak",
+                  "ar"
+                ],
+                "say": "**3FN**: la ciudad se va a `clientes`. Ahora se corrige en una sola fila, aunque el cliente tenga cien pedidos."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -629,6 +1586,150 @@
           "id": "desnormalizar",
           "title": "Cuándo desnormalizar",
           "lesson": "Normalizar deja cada dato en un solo lugar: escribir es seguro, pero leer puede pedir muchos joins y sumas. **Desnormalizar** es copiar datos a propósito para leer más rápido, aceptando el deber de mantener las copias al día.\n\nFormas habituales:\n\n- **Columnas derivadas**: `pedidos.total` además de las líneas, o `posts.num_comentarios`, para no sumar ni contar en cada lectura.\n- **Tablas para reportes**: una copia aplanada de los datos, pensada para analizar y no para escribir.\n- **Vistas materializadas**: el resultado de una consulta, guardado.\n\n```sql\nCREATE MATERIALIZED VIEW ventas_por_dia AS\nSELECT fecha, sum(total) AS total\nFROM pedidos\nGROUP BY fecha;\n\nREFRESH MATERIALIZED VIEW ventas_por_dia;\n```\n\nUna vista común (`CREATE VIEW`) es solo una consulta con nombre: se ejecuta cada vez que la lees. La materializada es una foto: se lee rápido, pero se queda vieja hasta el próximo `REFRESH`. En PostgreSQL el refresco es manual (o programado por ti); otros motores ofrecen refrescos automáticos, como Oracle, o vistas indexadas que se mantienen solas, como SQL Server.\n\n> Primero normaliza y mide. Desnormaliza solo la lectura que es lenta de verdad, y deja escrito quién mantiene la copia y cuándo.",
+          "demo": {
+            "kind": "table",
+            "code": "CREATE MATERIALIZED VIEW ventas_por_dia AS\nSELECT fecha, sum(total) AS total\nFROM pedidos\nGROUP BY fecha;\n\nREFRESH MATERIALIZED VIEW ventas_por_dia;",
+            "table": {
+              "name": "pedidos",
+              "columns": [
+                "id",
+                "fecha",
+                "total"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "2026-03-01",
+                  "20"
+                ],
+                [
+                  "2",
+                  "2026-03-01",
+                  "15"
+                ],
+                [
+                  "3",
+                  "2026-03-02",
+                  "30"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "line": 3,
+                "rows": [
+                  0,
+                  1,
+                  2
+                ],
+                "say": "Normalizado, sumar las ventas de cada día pide recorrer todos los pedidos en cada lectura."
+              },
+              {
+                "line": 1,
+                "table": {
+                  "name": "ventas_por_dia",
+                  "columns": [
+                    "fecha",
+                    "total"
+                  ],
+                  "rows": [
+                    [
+                      "2026-03-01",
+                      "35"
+                    ],
+                    [
+                      "2026-03-02",
+                      "30"
+                    ]
+                  ]
+                },
+                "say": "Una **vista materializada** guarda el resultado de la consulta. Una vista común, en cambio, se ejecuta cada vez que la lees."
+              },
+              {
+                "table": {
+                  "name": "pedidos",
+                  "columns": [
+                    "id",
+                    "fecha",
+                    "total"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "2026-03-01",
+                      "20"
+                    ],
+                    [
+                      "2",
+                      "2026-03-01",
+                      "15"
+                    ],
+                    [
+                      "3",
+                      "2026-03-02",
+                      "30"
+                    ],
+                    [
+                      "4",
+                      "2026-03-02",
+                      "10"
+                    ]
+                  ]
+                },
+                "rows": [
+                  3
+                ],
+                "say": "Entra un pedido nuevo en `pedidos`, del 2 de marzo, por 10…"
+              },
+              {
+                "table": {
+                  "name": "ventas_por_dia",
+                  "columns": [
+                    "fecha",
+                    "total"
+                  ],
+                  "rows": [
+                    [
+                      "2026-03-01",
+                      "35"
+                    ],
+                    [
+                      "2026-03-02",
+                      "30"
+                    ]
+                  ]
+                },
+                "rows": [
+                  1
+                ],
+                "say": "…y la vista no cambia: es una foto, y se queda vieja hasta el próximo `REFRESH`."
+              },
+              {
+                "line": 6,
+                "table": {
+                  "name": "ventas_por_dia",
+                  "columns": [
+                    "fecha",
+                    "total"
+                  ],
+                  "rows": [
+                    [
+                      "2026-03-01",
+                      "35"
+                    ],
+                    [
+                      "2026-03-02",
+                      "40"
+                    ]
+                  ]
+                },
+                "rows": [
+                  1
+                ],
+                "say": "`REFRESH` vuelve a ejecutar la consulta: ahora el 2 de marzo suma 40."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -724,6 +1825,199 @@
           "id": "jefe-diseno",
           "title": "Jefe: diseño",
           "lesson": "### Repaso\n\n- Una **dependencia funcional** `X → Y` es una regla del negocio. La redundancia que deja trae **anomalías** de actualización, de inserción y de borrado.\n- **1FN**: un valor por celda. **2FN**: nada depende de una parte de la clave. **3FN**: nada depende de un atributo que no es clave. **BCNF**: todo determinante es superclave.\n- **Desnormalizar** copia datos para leer rápido y obliga a mantener las copias: columnas derivadas, tablas para reportes, vistas materializadas.\n\nEl caso: una biblioteca de barrio que guarda sus préstamos en una sola tabla:\n\n```text\nprestamos(socio_id, socio_nombre, socio_telefono,\n          libro_id, titulo, fecha_prestamo, fecha_devolucion)\n```",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "l0",
+                "label": "curso_id →\nprofesor",
+                "x": 0,
+                "y": 0,
+                "w": 1.7
+              },
+              {
+                "id": "r0",
+                "label": "regla del\nnegocio",
+                "x": 2.4,
+                "y": 0,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l1",
+                "label": "el profesor,\nrepetido",
+                "x": 0,
+                "y": 1,
+                "w": 1.7
+              },
+              {
+                "id": "r1",
+                "label": "anomalías",
+                "x": 2.4,
+                "y": 1,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "label": "'pan, leche'",
+                "x": 0,
+                "y": 2,
+                "w": 1.7
+              },
+              {
+                "id": "r2",
+                "label": "no es 1FN",
+                "x": 2.4,
+                "y": 2,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "label": "depende de una\nparte de la clave",
+                "x": 0,
+                "y": 3,
+                "w": 1.7
+              },
+              {
+                "id": "r3",
+                "label": "no es 2FN",
+                "x": 2.4,
+                "y": 3,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "label": "clave → A → B",
+                "x": 0,
+                "y": 4,
+                "w": 1.7
+              },
+              {
+                "id": "r4",
+                "label": "no es 3FN",
+                "x": 2.4,
+                "y": 4,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l5",
+                "label": "vista\nmaterializada",
+                "x": 0,
+                "y": 5,
+                "w": 1.7
+              },
+              {
+                "id": "r5",
+                "label": "lectura rápida,\ncon REFRESH",
+                "x": 2.4,
+                "y": 5,
+                "w": 1.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "r0"
+                ],
+                "on": [
+                  "l0",
+                  "r0"
+                ],
+                "send": [
+                  {
+                    "from": "l0",
+                    "to": "r0"
+                  }
+                ],
+                "say": "Una dependencia funcional `X → Y` es una regla del negocio: si dos filas coinciden en X, coinciden en Y."
+              },
+              {
+                "show": [
+                  "r1"
+                ],
+                "on": [
+                  "l1",
+                  "r1"
+                ],
+                "send": [
+                  {
+                    "from": "l1",
+                    "to": "r1"
+                  }
+                ],
+                "say": "La redundancia trae anomalías de actualización, de inserción y de borrado."
+              },
+              {
+                "show": [
+                  "r2"
+                ],
+                "on": [
+                  "l2",
+                  "r2"
+                ],
+                "send": [
+                  {
+                    "from": "l2",
+                    "to": "r2"
+                  }
+                ],
+                "say": "1FN: un solo valor por celda, nada de listas."
+              },
+              {
+                "show": [
+                  "r3"
+                ],
+                "on": [
+                  "l3",
+                  "r3"
+                ],
+                "send": [
+                  {
+                    "from": "l3",
+                    "to": "r3"
+                  }
+                ],
+                "say": "2FN: ningún atributo depende de una parte de la clave."
+              },
+              {
+                "show": [
+                  "r4"
+                ],
+                "on": [
+                  "l4",
+                  "r4"
+                ],
+                "send": [
+                  {
+                    "from": "l4",
+                    "to": "r4"
+                  }
+                ],
+                "say": "3FN: nada depende de un atributo que no es clave. BCNF: todo determinante es superclave."
+              },
+              {
+                "show": [
+                  "r5"
+                ],
+                "on": [
+                  "l5",
+                  "r5"
+                ],
+                "send": [
+                  {
+                    "from": "l5",
+                    "to": "r5"
+                  }
+                ],
+                "say": "Desnormalizar copia datos para leer rápido y obliga a mantener las copias: una vista materializada hay que refrescarla."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -872,6 +2166,201 @@
           "id": "almacenamiento",
           "title": "Páginas y disco",
           "lesson": "Un motor no lee filas sueltas del disco: lee **páginas**, bloques de tamaño fijo (8 KB en PostgreSQL; 16 KB por omisión en InnoDB, el motor de MySQL). Para darte una fila, trae su página entera a la memoria, a un **buffer** compartido donde queda para la próxima vez. Por eso el costo de una consulta se mide, sobre todo, en páginas leídas.\n\n```text\n+----------------------------------+\n| cabecera | punteros a las filas  |\n|          espacio libre           |\n| fila 3 | fila 2 | fila 1         |\n+----------------------------------+\n```\n\nCuánto cuesta leer, en órdenes de magnitud:\n\n- RAM: unos 100 nanosegundos.\n- SSD, una lectura al azar: decenas a cientos de microsegundos.\n- Disco duro, una lectura al azar: unos 10 milisegundos. Leer seguido es mucho más rápido que saltar.\n\n### Filas o columnas\n\n- **Por filas** (PostgreSQL, MySQL): cada página guarda filas completas. Leer un pedido entero suele tocar una sola página. Ideal para el día a día de una app (OLTP).\n- **Por columnas** (ClickHouse, BigQuery, Redshift): cada columna se guarda aparte. `sum(monto)` sobre millones de filas lee solo la columna `monto`, y los valores parecidos juntos se comprimen mejor. Ideal para reportes (OLAP).\n\n> Un índice o una caché no hacen magia: ahorran páginas.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "q",
+                "label": "quiere la fila 2",
+                "x": 0,
+                "y": 0,
+                "w": 1.7
+              },
+              {
+                "id": "buf",
+                "label": "buffer (RAM)\nvacío",
+                "x": 2.3,
+                "y": 0,
+                "shape": "cell",
+                "w": 1.7
+              },
+              {
+                "id": "p1",
+                "label": "página 1\nfilas 1, 2, 3",
+                "x": 0,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 1.3
+              },
+              {
+                "id": "p2",
+                "label": "página 2\nfilas 4, 5, 6",
+                "x": 1.35,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 1.3
+              },
+              {
+                "id": "p3",
+                "label": "página 3\nfilas 7, 8, 9",
+                "x": 2.7,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 1.3
+              },
+              {
+                "id": "hf",
+                "label": "por filas",
+                "x": 0,
+                "y": 2.5,
+                "shape": "note",
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "f1",
+                "label": "1, Ana, 20",
+                "x": 0,
+                "y": 3.35,
+                "shape": "cell",
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "f2",
+                "label": "2, Luis, 15",
+                "x": 0,
+                "y": 4.1,
+                "shape": "cell",
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "f3",
+                "label": "3, Eva, 30",
+                "x": 0,
+                "y": 4.85,
+                "shape": "cell",
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "hc",
+                "label": "por columnas",
+                "x": 2.1,
+                "y": 2.5,
+                "shape": "note",
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "c1",
+                "label": "id: 1, 2, 3",
+                "x": 2.1,
+                "y": 3.35,
+                "shape": "cell",
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "c2",
+                "label": "cliente: Ana, Luis, Eva",
+                "x": 2.1,
+                "y": 4.1,
+                "shape": "cell",
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "c3",
+                "label": "monto: 20, 15, 30",
+                "x": 2.1,
+                "y": 4.85,
+                "shape": "cell",
+                "w": 1.9,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "buf": "buffer (RAM)\npágina 1"
+                },
+                "on": [
+                  "q",
+                  "p1",
+                  "buf"
+                ],
+                "send": [
+                  {
+                    "from": "p1",
+                    "to": "buf",
+                    "label": "página 1"
+                  }
+                ],
+                "say": "Para darte la fila 2, el motor no la lee sola: trae del disco la **página** entera que la contiene, 8 KB en PostgreSQL."
+              },
+              {
+                "set": {
+                  "q": "quiere la fila 3"
+                },
+                "on": [
+                  "q"
+                ],
+                "good": [
+                  "buf"
+                ],
+                "dim": [
+                  "p1",
+                  "p2",
+                  "p3"
+                ],
+                "say": "La fila 3 ya no toca el disco: está en la misma página, en el **buffer**. Leer de la RAM es miles de veces más rápido."
+              },
+              {
+                "show": [
+                  "hf",
+                  "f1",
+                  "f2",
+                  "f3"
+                ],
+                "on": [
+                  "f1",
+                  "f2",
+                  "f3"
+                ],
+                "dim": [
+                  "p1",
+                  "p2",
+                  "p3",
+                  "buf",
+                  "q"
+                ],
+                "say": "**Por filas**: cada página guarda filas completas. Leer un pedido entero suele tocar una sola página."
+              },
+              {
+                "show": [
+                  "hc",
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "good": [
+                  "c3"
+                ],
+                "dim": [
+                  "p1",
+                  "p2",
+                  "p3",
+                  "buf",
+                  "q",
+                  "c1",
+                  "c2"
+                ],
+                "say": "**Por columnas**: cada columna se guarda aparte. `sum(monto)` lee solo la columna `monto`, y los valores parecidos se comprimen mejor."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -958,6 +2447,161 @@
           "id": "indices",
           "title": "Índices",
           "lesson": "Un **índice** es una estructura aparte que guarda los valores de una o más columnas, ordenados, cada uno con la ubicación de su fila. Sin él, buscar un valor es leer la tabla entera.\n\n### Árbol B+\n\nEs el tipo que crea `CREATE INDEX` por omisión, en PostgreSQL y en MySQL. Cada nodo ocupa una página y tiene cientos de claves, así que el árbol es muy bajo: con 3 o 4 niveles alcanza para millones de filas. Las hojas están ordenadas y enlazadas entre sí.\n\n```text\n                 [ 40 | 80 ]\n               /      |      \\\n[10 20 30] -> [40 50 60] -> [80 90]\n```\n\nPor eso sirve para `=`, para rangos (`<`, `BETWEEN`) y para `ORDER BY`: encuentra el comienzo y sigue por las hojas.\n\n### Hash y compuestos\n\n- Un índice **hash** solo sirve para `=`: no conoce el orden.\n- Uno **compuesto**, `(apellido, nombre)`, ordena por apellido y, a igual apellido, por nombre, como una guía telefónica. Sirve para buscar por apellido, o por apellido y nombre.\n\n### Cuándo no sirve\n\n- La condición transforma la columna: `WHERE lower(correo) = …` no usa un índice sobre `correo`.\n- El patrón empieza con comodín: `LIKE '%@gmail.com'`.\n- La condición trae gran parte de la tabla: leerla seguida sale más barato.\n\n> Cada índice ocupa espacio y hace más lentas las escrituras: todo `INSERT` también lo actualiza.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "root",
+                "label": "40 | 80",
+                "x": 1.25,
+                "y": 0,
+                "shape": "cell",
+                "w": 1.5
+              },
+              {
+                "id": "l1",
+                "label": "10 20 30",
+                "x": 0,
+                "y": 1.5,
+                "shape": "cell",
+                "w": 1.25
+              },
+              {
+                "id": "l2",
+                "label": "40 50 60",
+                "x": 1.375,
+                "y": 1.5,
+                "shape": "cell",
+                "w": 1.25
+              },
+              {
+                "id": "l3",
+                "label": "80 90",
+                "x": 2.75,
+                "y": 1.5,
+                "shape": "cell",
+                "w": 1.25
+              },
+              {
+                "id": "fila",
+                "label": "la fila del 50",
+                "x": 1.0,
+                "y": 2.8,
+                "shape": "cell",
+                "w": 2.0,
+                "hidden": true
+              },
+              {
+                "id": "q",
+                "label": "WHERE id = 50",
+                "x": 0,
+                "y": 4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "root",
+                "to": "l1",
+                "id": "e1"
+              },
+              {
+                "from": "root",
+                "to": "l2",
+                "id": "e2"
+              },
+              {
+                "from": "root",
+                "to": "l3",
+                "id": "e3"
+              },
+              {
+                "from": "l1",
+                "to": "l2",
+                "id": "h12",
+                "dashed": true
+              },
+              {
+                "from": "l2",
+                "to": "l3",
+                "id": "h23",
+                "dashed": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "root",
+                  "q"
+                ],
+                "say": "Sin índice, buscar `id = 50` es leer la tabla entera. Con un **árbol B+**, se parte por la raíz: 50 está entre 40 y 80."
+              },
+              {
+                "on": [
+                  "l2",
+                  "e2"
+                ],
+                "send": [
+                  {
+                    "from": "root",
+                    "to": "l2",
+                    "label": "50"
+                  }
+                ],
+                "say": "Baja a la hoja que cubre ese rango y encuentra el 50, junto con la ubicación de su fila."
+              },
+              {
+                "show": [
+                  "fila"
+                ],
+                "good": [
+                  "fila"
+                ],
+                "send": [
+                  {
+                    "from": "l2",
+                    "to": "fila"
+                  }
+                ],
+                "say": "Con esa ubicación salta a la página de la tabla. Cada nodo es una página con cientos de claves: el árbol es muy bajo."
+              },
+              {
+                "set": {
+                  "q": "WHERE id BETWEEN 20 AND 50"
+                },
+                "hide": [
+                  "fila"
+                ],
+                "on": [
+                  "l1",
+                  "e1"
+                ],
+                "send": [
+                  {
+                    "from": "root",
+                    "to": "l1",
+                    "label": "20"
+                  }
+                ],
+                "say": "Para un rango, como `BETWEEN 20 AND 50`, encuentra el comienzo, el 20…"
+              },
+              {
+                "on": [
+                  "l1",
+                  "l2",
+                  "h12"
+                ],
+                "send": [
+                  {
+                    "from": "l1",
+                    "to": "l2"
+                  }
+                ],
+                "say": "…y sigue por las hojas, que están ordenadas y enlazadas, hasta pasar el 50. Por eso sirve también para `ORDER BY`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1053,6 +2697,120 @@
           "id": "planes-de-consulta",
           "title": "Planes de consulta",
           "lesson": "SQL dice **qué** quieres, no **cómo** conseguirlo. El **optimizador** arma varios planes posibles, estima el costo de cada uno con **estadísticas** de las tablas (cuántas filas hay, qué valores son comunes) y elige el más barato. `EXPLAIN` muestra el plan elegido:\n\n```sql\nEXPLAIN SELECT * FROM pedidos WHERE id = 57;\n```\n\n```text\nIndex Scan using pedidos_pkey on pedidos  (cost=0.42..8.44 rows=1 width=30)\n  Index Cond: (id = 57)\n```\n\n`cost` está en una unidad propia, no en milisegundos, y `rows` es una estimación. `EXPLAIN ANALYZE` además **ejecuta** la consulta y muestra las filas y los tiempos reales.\n\n### Leer una tabla\n\n- **Seq Scan**: recorre la tabla entera, página por página. Gana si buscas gran parte de las filas.\n- **Index Scan**: baja por el índice y salta a cada fila. Gana si buscas pocas.\n\n### Juntar dos tablas\n\n- **Nested loop**: por cada fila de la tabla de afuera, busca sus parejas en la de adentro, idealmente con un índice. Gana si la de afuera es pequeña.\n- **Hash join**: arma una tabla hash con el lado más pequeño y recorre el otro una sola vez, buscando en el hash. Gana con tablas grandes y una condición de igualdad.\n\nUn plan se lee de adentro hacia afuera: cada nodo le entrega sus filas al que está más arriba.\n\n> Si las filas estimadas y las reales difieren mucho, las estadísticas están viejas: `ANALYZE pedidos;` las actualiza.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "sql",
+                "label": "SELECT * FROM pedidos WHERE id = 57",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "opt",
+                "label": "optimizador",
+                "x": 1.15,
+                "y": 1.2,
+                "w": 1.7
+              },
+              {
+                "id": "A",
+                "label": "Seq Scan:\nleer toda la tabla",
+                "x": 0,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "B",
+                "label": "Index Scan:\nbajar por el índice",
+                "x": 2.1,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 1.9,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "opt",
+                "to": "A",
+                "dashed": true
+              },
+              {
+                "from": "opt",
+                "to": "B",
+                "dashed": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "sql",
+                  "opt"
+                ],
+                "say": "SQL dice **qué** quieres, no **cómo** conseguirlo. El **optimizador** arma varios planes para encontrar el pedido 57."
+              },
+              {
+                "show": [
+                  "A",
+                  "B"
+                ],
+                "on": [
+                  "A",
+                  "B"
+                ],
+                "say": "Puede recorrer la tabla entera, página por página, o bajar por el índice de la clave y saltar a la fila."
+              },
+              {
+                "good": [
+                  "B"
+                ],
+                "bad": [
+                  "A"
+                ],
+                "say": "Con las **estadísticas** de la tabla estima el costo de cada plan: una fila entre un millón, el índice es mucho más barato. `EXPLAIN` lo muestra."
+              },
+              {
+                "set": {
+                  "sql": "SELECT * FROM pedidos WHERE total > 0"
+                },
+                "good": [
+                  "A"
+                ],
+                "dim": [
+                  "B"
+                ],
+                "say": "Si la condición trae casi toda la tabla, gana el Seq Scan: leerla seguida sale más barato que saltar fila por fila."
+              },
+              {
+                "set": {
+                  "A": "nested loop",
+                  "B": "hash join",
+                  "sql": "pedidos JOIN clientes ON …"
+                },
+                "on": [
+                  "A"
+                ],
+                "dim": [
+                  "B"
+                ],
+                "say": "Para juntar dos tablas, el **nested loop** busca las parejas de cada fila de afuera, ojalá con un índice. Gana si esa tabla es pequeña."
+              },
+              {
+                "on": [
+                  "B"
+                ],
+                "dim": [
+                  "A"
+                ],
+                "say": "El **hash join** arma una tabla hash con el lado más pequeño y recorre el otro una sola vez. Gana con tablas grandes."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1148,6 +2906,199 @@
           "id": "jefe-por-dentro",
           "title": "Jefe: por dentro",
           "lesson": "### Repaso\n\n- El motor lee **páginas**, no filas, y el disco es miles de veces más lento que la RAM. Por filas para la app; por columnas para los reportes.\n- Un **árbol B+** sirve para igualdades, rangos y orden; un **hash**, solo para igualdades. En un índice compuesto manda la primera columna. Una función sobre la columna o un `LIKE '%…'` lo dejan fuera.\n- El **optimizador** elige el plan con estadísticas: Seq Scan o Index Scan, nested loop o hash join. `EXPLAIN` lo muestra; `EXPLAIN ANALYZE` lo ejecuta.\n\nEl caso: una tienda en línea con 20 millones de pedidos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "l0",
+                "label": "una fila",
+                "x": 0,
+                "y": 0,
+                "w": 1.7
+              },
+              {
+                "id": "r0",
+                "label": "su página\nentera",
+                "x": 2.4,
+                "y": 0,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l1",
+                "label": "sum(monto)",
+                "x": 0,
+                "y": 1,
+                "w": 1.7
+              },
+              {
+                "id": "r1",
+                "label": "por columnas",
+                "x": 2.4,
+                "y": 1,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "label": "=, rangos,\nORDER BY",
+                "x": 0,
+                "y": 2,
+                "w": 1.7
+              },
+              {
+                "id": "r2",
+                "label": "árbol B+;\nhash, solo =",
+                "x": 2.4,
+                "y": 2,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "label": "(apellido,\nnombre)",
+                "x": 0,
+                "y": 3,
+                "w": 1.7
+              },
+              {
+                "id": "r3",
+                "label": "manda\napellido",
+                "x": 2.4,
+                "y": 3,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "label": "pocas filas,\no casi todas",
+                "x": 0,
+                "y": 4,
+                "w": 1.7
+              },
+              {
+                "id": "r4",
+                "label": "Index Scan,\no Seq Scan",
+                "x": 2.4,
+                "y": 4,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l5",
+                "label": "juntar\ntablas",
+                "x": 0,
+                "y": 5,
+                "w": 1.7
+              },
+              {
+                "id": "r5",
+                "label": "nested loop,\no hash join",
+                "x": 2.4,
+                "y": 5,
+                "w": 1.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "r0"
+                ],
+                "on": [
+                  "l0",
+                  "r0"
+                ],
+                "send": [
+                  {
+                    "from": "l0",
+                    "to": "r0"
+                  }
+                ],
+                "say": "El motor lee páginas, no filas, y las guarda en el buffer: el costo de una consulta se mide en páginas leídas."
+              },
+              {
+                "show": [
+                  "r1"
+                ],
+                "on": [
+                  "l1",
+                  "r1"
+                ],
+                "send": [
+                  {
+                    "from": "l1",
+                    "to": "r1"
+                  }
+                ],
+                "say": "Por filas para la app, por columnas para los reportes: `sum(monto)` lee solo esa columna."
+              },
+              {
+                "show": [
+                  "r2"
+                ],
+                "on": [
+                  "l2",
+                  "r2"
+                ],
+                "send": [
+                  {
+                    "from": "l2",
+                    "to": "r2"
+                  }
+                ],
+                "say": "Un árbol B+ sirve para igualdades, rangos y orden; un índice hash, solo para igualdades."
+              },
+              {
+                "show": [
+                  "r3"
+                ],
+                "on": [
+                  "l3",
+                  "r3"
+                ],
+                "send": [
+                  {
+                    "from": "l3",
+                    "to": "r3"
+                  }
+                ],
+                "say": "En un índice compuesto manda la primera columna. Una función sobre la columna o un `LIKE '%…'` lo dejan fuera."
+              },
+              {
+                "show": [
+                  "r4"
+                ],
+                "on": [
+                  "l4",
+                  "r4"
+                ],
+                "send": [
+                  {
+                    "from": "l4",
+                    "to": "r4"
+                  }
+                ],
+                "say": "El optimizador elige con estadísticas: Index Scan para pocas filas, Seq Scan para gran parte de la tabla."
+              },
+              {
+                "show": [
+                  "r5"
+                ],
+                "on": [
+                  "l5",
+                  "r5"
+                ],
+                "send": [
+                  {
+                    "from": "l5",
+                    "to": "r5"
+                  }
+                ],
+                "say": "Nested loop si la tabla de afuera es pequeña; hash join con tablas grandes. `EXPLAIN ANALYZE` ejecuta y mide el plan."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1295,6 +3246,135 @@
           "id": "acid",
           "title": "ACID",
           "lesson": "Transferir 100 de la cuenta de Ana a la de Bruno son dos `UPDATE`:\n\n```sql\nBEGIN;\nUPDATE cuentas SET saldo = saldo - 100 WHERE id = 1;  -- Ana\nUPDATE cuentas SET saldo = saldo + 100 WHERE id = 2;  -- Bruno\nCOMMIT;\n```\n\nSi el servidor se cae entre los dos, ¿se pierden 100? No, porque la transacción es **ACID**:\n\n- **Atomicidad**: todo o nada. Si la transacción no llega al `COMMIT` (falla, la cancelas o se cae el servidor), no queda nada de ella.\n- **Consistencia**: la base pasa de un estado válido a otro válido. La sentencia que viola una restricción, como `CHECK (saldo >= 0)` o una clave foránea, se rechaza.\n- **Aislamiento**: las transacciones simultáneas no ven el trabajo a medias de las otras. Cuánto se protegen, lo decide el nivel de aislamiento.\n- **Durabilidad**: lo confirmado sobrevive a un corte de luz. Antes de responder al `COMMIT`, el motor deja los cambios en disco, en un registro al que solo se agrega por el final: el **WAL** (*write-ahead log*). Al reiniciar, lo relee y rehace lo que faltaba.\n\nSin `BEGIN`, el servidor trata cada sentencia como su propia transacción (*autocommit*), aunque algunas bibliotecas, como las de Python, abren la transacción por ti.\n\n> Qué pasa después de un error dentro de una transacción cambia entre motores. En PostgreSQL, la transacción queda abortada: todo lo que sigue se rechaza hasta que la termines, y terminarla siempre la deshace.",
+          "demo": {
+            "kind": "table",
+            "code": "BEGIN;\nUPDATE cuentas SET saldo = saldo - 100 WHERE id = 1;\nUPDATE cuentas SET saldo = saldo + 100 WHERE id = 2;\nCOMMIT;",
+            "table": {
+              "name": "cuentas",
+              "columns": [
+                "id",
+                "nombre",
+                "saldo"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "Ana",
+                  "500"
+                ],
+                [
+                  "2",
+                  "Bruno",
+                  "300"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "line": 1,
+                "say": "`BEGIN` abre una transacción: transferir 100 de Ana a Bruno son dos `UPDATE`."
+              },
+              {
+                "line": 2,
+                "table": {
+                  "name": "cuentas",
+                  "columns": [
+                    "id",
+                    "nombre",
+                    "saldo"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "Ana",
+                      "400"
+                    ],
+                    [
+                      "2",
+                      "Bruno",
+                      "300"
+                    ]
+                  ]
+                },
+                "rows": [
+                  0
+                ],
+                "cols": [
+                  2
+                ],
+                "say": "El primero le resta 100 a Ana. Mientras no confirme, las otras transacciones no ven este cambio a medias."
+              },
+              {
+                "line": 3,
+                "table": {
+                  "name": "cuentas",
+                  "columns": [
+                    "id",
+                    "nombre",
+                    "saldo"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "Ana",
+                      "400"
+                    ],
+                    [
+                      "2",
+                      "Bruno",
+                      "400"
+                    ]
+                  ]
+                },
+                "rows": [
+                  1
+                ],
+                "cols": [
+                  2
+                ],
+                "say": "El segundo le suma 100 a Bruno."
+              },
+              {
+                "line": 4,
+                "rows": [
+                  0,
+                  1
+                ],
+                "say": "`COMMIT`: antes de responder, el motor deja los cambios en el **WAL**, en disco. Lo confirmado sobrevive a un corte de luz."
+              },
+              {
+                "line": 2,
+                "table": {
+                  "name": "cuentas",
+                  "columns": [
+                    "id",
+                    "nombre",
+                    "saldo"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "Ana",
+                      "500"
+                    ],
+                    [
+                      "2",
+                      "Bruno",
+                      "300"
+                    ]
+                  ]
+                },
+                "rows": [
+                  0,
+                  1
+                ],
+                "cols": [
+                  2
+                ],
+                "say": "Si el servidor se hubiera caído entre los dos `UPDATE`, sin `COMMIT`, al volver no quedaría nada: **atomicidad**, todo o nada."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1387,6 +3467,154 @@
           "id": "aislamiento",
           "title": "Aislamiento",
           "lesson": "Dos transacciones a la vez pueden verse a medias. Las anomalías clásicas:\n\n- **Lectura sucia**: lees un cambio que otra transacción todavía no confirmó, y que quizá deshaga.\n- **Lectura no repetible**: lees una fila dos veces y cambió entre medio, porque otra transacción la modificó y confirmó.\n- **Fantasma**: repites una consulta con un `WHERE` y aparecen (o desaparecen) filas que otra transacción insertó (o borró) y confirmó.\n\nEl estándar SQL define cuatro niveles, y cada uno impide una anomalía más:\n\n```text\nnivel             sucia  no repetible  fantasma\nREAD UNCOMMITTED  puede  puede         puede\nREAD COMMITTED    no     puede         puede\nREPEATABLE READ   no     no            puede\nSERIALIZABLE      no     no            no\n```\n\nEl estándar fija lo mínimo, y cada motor lo cumple a su manera. El nivel por omisión es `READ COMMITTED` en PostgreSQL, Oracle y SQL Server, y `REPEATABLE READ` en MySQL (InnoDB). En PostgreSQL, `READ UNCOMMITTED` funciona como `READ COMMITTED`, y `REPEATABLE READ` tampoco deja ver fantasmas.\n\n### Locks o MVCC\n\n- Con **locks**, quien escribe una fila bloquea a quien quiere leerla hasta que termina.\n- Con **MVCC** (PostgreSQL, Oracle, InnoDB), cada fila guarda versiones: quien lee ve una foto de lo confirmado y no espera a quien escribe. Dos escrituras sobre la misma fila sí se esperan.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "t1",
+                "label": "T1",
+                "x": 0,
+                "y": 0,
+                "w": 1.1
+              },
+              {
+                "id": "t2",
+                "label": "T2",
+                "x": 2.9,
+                "y": 0,
+                "w": 1.1
+              },
+              {
+                "id": "v1",
+                "label": "precio = 1000",
+                "x": 1.25,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 1.5
+              },
+              {
+                "id": "v2",
+                "label": "precio = 1200\nsin confirmar",
+                "x": 1.25,
+                "y": 2.3,
+                "shape": "cell",
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "niv",
+                "label": "nivel: READ COMMITTED",
+                "x": 0,
+                "y": 3.6,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "t1",
+                  "niv"
+                ],
+                "send": [
+                  {
+                    "from": "v1",
+                    "to": "t1",
+                    "label": "1000"
+                  }
+                ],
+                "say": "T1 lee el precio: 1000. El nivel es `READ COMMITTED`, el que PostgreSQL usa por omisión."
+              },
+              {
+                "show": [
+                  "v2"
+                ],
+                "on": [
+                  "t2",
+                  "v2"
+                ],
+                "send": [
+                  {
+                    "from": "t2",
+                    "to": "v2",
+                    "label": "1200"
+                  }
+                ],
+                "say": "T2 lo cambia a 1200, sin confirmar todavía. Con **MVCC**, la fila guarda las dos versiones."
+              },
+              {
+                "on": [
+                  "t1"
+                ],
+                "good": [
+                  "v1"
+                ],
+                "dim": [
+                  "v2"
+                ],
+                "send": [
+                  {
+                    "from": "v1",
+                    "to": "t1",
+                    "label": "1000"
+                  }
+                ],
+                "say": "T1 vuelve a leer y ve 1000, la versión confirmada, sin esperar a T2: no hay **lectura sucia**."
+              },
+              {
+                "set": {
+                  "v2": "precio = 1200\nconfirmado"
+                },
+                "good": [
+                  "v2",
+                  "t2"
+                ],
+                "dim": [
+                  "v1"
+                ],
+                "say": "T2 confirma: la versión nueva pasa a ser la vigente."
+              },
+              {
+                "bad": [
+                  "t1"
+                ],
+                "dim": [
+                  "v1"
+                ],
+                "send": [
+                  {
+                    "from": "v2",
+                    "to": "t1",
+                    "label": "1200"
+                  }
+                ],
+                "say": "T1 lee otra vez y ahora ve 1200: la fila cambió dentro de su transacción. Es una **lectura no repetible**."
+              },
+              {
+                "set": {
+                  "niv": "nivel: REPEATABLE READ"
+                },
+                "on": [
+                  "niv"
+                ],
+                "good": [
+                  "t1",
+                  "v1"
+                ],
+                "dim": [
+                  "v2"
+                ],
+                "send": [
+                  {
+                    "from": "v1",
+                    "to": "t1",
+                    "label": "1000"
+                  }
+                ],
+                "say": "Con `REPEATABLE READ`, T1 habría seguido viendo 1000 hasta terminar: lee siempre la misma foto."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1480,6 +3708,310 @@
           "id": "nosql",
           "title": "NoSQL y CAP",
           "lesson": "**NoSQL** agrupa a las bases que no usan tablas relacionadas con joins. Ganan flexibilidad o escala a cambio de garantías que una relacional da sin pedirlas. Hay cuatro familias:\n\n- **Documentos** (MongoDB): guarda objetos tipo JSON, con lo anidado adentro, como un pedido con sus líneas. Sirve cuando lees y escribes el objeto entero y su forma varía.\n- **Clave-valor** (Redis): un diccionario enorme, con `get(clave)` y `set(clave, valor)`. Rapidísimo para sesiones y cachés; no sabe buscar por el contenido del valor.\n- **Columnas anchas** (Cassandra): filas agrupadas por una clave de partición y repartidas entre muchos servidores. Aguanta escrituras masivas, pero las consultas se diseñan de antemano según esa clave.\n- **Grafos** (Neo4j): nodos y aristas. Recorrer «amigos de amigos» es barato; en SQL serían muchos joins.\n\n### El teorema CAP\n\nUna base repartida en varios servidores quiere tres cosas: **C**, consistencia (todos leen el último dato escrito); **A**, disponibilidad (todo pedido recibe respuesta), y **P**, tolerancia a particiones (sigue funcionando aunque la red entre servidores se corte).\n\nComo la red se corta tarde o temprano, P no se elige. Durante un corte, cada sistema decide entre C, negarse a responder hasta reconectar, y A, responder aunque sea con datos viejos.\n\n> PostgreSQL guarda JSON (`jsonb`) y lo indexa: muchas apps no necesitan un segundo motor.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "f0",
+                "label": "documentos",
+                "x": 0,
+                "y": 0,
+                "w": 1.4,
+                "hidden": true
+              },
+              {
+                "id": "doc",
+                "label": "pedido 7 { líneas: pan x2, leche x1 }",
+                "x": 1.5,
+                "y": 0,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "f1",
+                "label": "clave-valor",
+                "x": 0,
+                "y": 1,
+                "w": 1.4,
+                "hidden": true
+              },
+              {
+                "id": "kv1",
+                "label": "sesion:ab12",
+                "x": 1.5,
+                "y": 1,
+                "shape": "cell",
+                "w": 1.25,
+                "hidden": true
+              },
+              {
+                "id": "kv2",
+                "label": "usuario 5",
+                "x": 2.9,
+                "y": 1,
+                "shape": "cell",
+                "w": 1.1,
+                "hidden": true
+              },
+              {
+                "id": "f2",
+                "label": "columnas\nanchas",
+                "x": 0,
+                "y": 2,
+                "w": 1.4,
+                "hidden": true
+              },
+              {
+                "id": "pa",
+                "label": "servidor 1:\nclaves A a M",
+                "x": 1.5,
+                "y": 2,
+                "shape": "cell",
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "pb",
+                "label": "servidor 2:\nclaves N a Z",
+                "x": 2.8,
+                "y": 2,
+                "shape": "cell",
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "f3",
+                "label": "grafos",
+                "x": 0,
+                "y": 3,
+                "w": 1.4,
+                "hidden": true
+              },
+              {
+                "id": "ana",
+                "label": "Ana",
+                "x": 1.4,
+                "y": 3,
+                "shape": "round",
+                "hidden": true
+              },
+              {
+                "id": "bru",
+                "label": "Bruno",
+                "x": 2.2,
+                "y": 3,
+                "shape": "round",
+                "hidden": true
+              },
+              {
+                "id": "car",
+                "label": "Carla",
+                "x": 3.0,
+                "y": 3,
+                "shape": "round",
+                "hidden": true
+              },
+              {
+                "id": "s1",
+                "label": "servidor 1",
+                "x": 0,
+                "y": 4.5,
+                "w": 1.4,
+                "hidden": true
+              },
+              {
+                "id": "s2",
+                "label": "servidor 2",
+                "x": 2.6,
+                "y": 4.5,
+                "w": 1.4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "kv1",
+                "to": "kv2",
+                "id": "kk",
+                "hidden": true
+              },
+              {
+                "from": "ana",
+                "to": "bru",
+                "id": "g1",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "bru",
+                "to": "car",
+                "id": "g2",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "s1",
+                "to": "s2",
+                "id": "red",
+                "label": "red",
+                "dir": "both",
+                "dashed": true,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "f0",
+                  "doc"
+                ],
+                "on": [
+                  "f0",
+                  "doc"
+                ],
+                "say": "**Documentos** (MongoDB): un pedido se guarda como un objeto tipo JSON, con sus líneas adentro."
+              },
+              {
+                "show": [
+                  "f1",
+                  "kv1",
+                  "kv2",
+                  "kk"
+                ],
+                "on": [
+                  "f1",
+                  "kv1",
+                  "kv2",
+                  "kk"
+                ],
+                "dim": [
+                  "f0",
+                  "doc"
+                ],
+                "send": [
+                  {
+                    "from": "kv1",
+                    "to": "kv2",
+                    "label": "get"
+                  }
+                ],
+                "say": "**Clave-valor** (Redis): un diccionario enorme. Con la clave de la sesión, `get` trae su valor al instante."
+              },
+              {
+                "show": [
+                  "f2",
+                  "pa",
+                  "pb"
+                ],
+                "on": [
+                  "f2",
+                  "pa",
+                  "pb"
+                ],
+                "dim": [
+                  "f0",
+                  "doc",
+                  "f1",
+                  "kv1",
+                  "kv2",
+                  "kk"
+                ],
+                "say": "**Columnas anchas** (Cassandra): las filas se agrupan por una clave de partición y se reparten entre servidores."
+              },
+              {
+                "show": [
+                  "f3",
+                  "ana",
+                  "bru",
+                  "car",
+                  "g1",
+                  "g2"
+                ],
+                "on": [
+                  "f3",
+                  "ana",
+                  "bru",
+                  "car",
+                  "g1",
+                  "g2"
+                ],
+                "dim": [
+                  "f0",
+                  "doc",
+                  "f1",
+                  "kv1",
+                  "kv2",
+                  "kk",
+                  "f2",
+                  "pa",
+                  "pb"
+                ],
+                "send": [
+                  {
+                    "from": "ana",
+                    "to": "bru"
+                  }
+                ],
+                "say": "**Grafos** (Neo4j): nodos y aristas. Llegar de Ana a Carla, la amiga de su amigo, es recorrer dos aristas."
+              },
+              {
+                "show": [
+                  "s1",
+                  "s2",
+                  "red"
+                ],
+                "bad": [
+                  "red"
+                ],
+                "dim": [
+                  "f0",
+                  "doc",
+                  "f1",
+                  "kv1",
+                  "kv2",
+                  "kk",
+                  "f2",
+                  "pa",
+                  "pb",
+                  "f3",
+                  "ana",
+                  "bru",
+                  "car",
+                  "g1",
+                  "g2"
+                ],
+                "say": "CAP: en una base repartida, tarde o temprano se corta la red entre servidores. Esa P no se elige."
+              },
+              {
+                "on": [
+                  "s1",
+                  "s2"
+                ],
+                "bad": [
+                  "red"
+                ],
+                "dim": [
+                  "f0",
+                  "doc",
+                  "f1",
+                  "kv1",
+                  "kv2",
+                  "kk",
+                  "f2",
+                  "pa",
+                  "pb",
+                  "f3",
+                  "ana",
+                  "bru",
+                  "car",
+                  "g1",
+                  "g2"
+                ],
+                "say": "Durante el corte, cada sistema decide: **C**, negarse a responder hasta reconectar, o **A**, responder aunque sea con datos viejos."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1575,6 +4107,199 @@
           "id": "jefe-transacciones",
           "title": "Jefe: transacciones y más allá",
           "lesson": "### Repaso\n\n- **ACID**: atomicidad (todo o nada), consistencia (se cumplen las restricciones), aislamiento (cuánto se ven entre sí las transacciones) y durabilidad (el WAL en disco antes de responder).\n- **Anomalías**: lectura sucia, no repetible y fantasma. Los niveles van de `READ UNCOMMITTED` a `SERIALIZABLE`, y el nivel por omisión depende del motor. Con **MVCC**, quien lee no espera a quien escribe.\n- **NoSQL**: documentos, clave-valor, columnas anchas y grafos. **CAP**: durante un corte de red, consistencia o disponibilidad.\n\nEl caso: una app que vende entradas para conciertos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "l0",
+                "label": "BEGIN … COMMIT",
+                "x": 0,
+                "y": 0,
+                "w": 1.7
+              },
+              {
+                "id": "r0",
+                "label": "todo o nada",
+                "x": 2.4,
+                "y": 0,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l1",
+                "label": "CHECK\n(saldo >= 0)",
+                "x": 0,
+                "y": 1,
+                "w": 1.7
+              },
+              {
+                "id": "r1",
+                "label": "se rechaza",
+                "x": 2.4,
+                "y": 1,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "label": "COMMIT",
+                "x": 0,
+                "y": 2,
+                "w": 1.7
+              },
+              {
+                "id": "r2",
+                "label": "WAL en disco",
+                "x": 2.4,
+                "y": 2,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "label": "leer un cambio\nsin confirmar",
+                "x": 0,
+                "y": 3,
+                "w": 1.7
+              },
+              {
+                "id": "r3",
+                "label": "lectura sucia",
+                "x": 2.4,
+                "y": 3,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "label": "MVCC",
+                "x": 0,
+                "y": 4,
+                "w": 1.7
+              },
+              {
+                "id": "r4",
+                "label": "leer no espera\na escribir",
+                "x": 2.4,
+                "y": 4,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l5",
+                "label": "corte de red",
+                "x": 0,
+                "y": 5,
+                "w": 1.7
+              },
+              {
+                "id": "r5",
+                "label": "C o A",
+                "x": 2.4,
+                "y": 5,
+                "w": 1.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "r0"
+                ],
+                "on": [
+                  "l0",
+                  "r0"
+                ],
+                "send": [
+                  {
+                    "from": "l0",
+                    "to": "r0"
+                  }
+                ],
+                "say": "Atomicidad: si la transacción no llega al `COMMIT`, no queda nada de ella."
+              },
+              {
+                "show": [
+                  "r1"
+                ],
+                "on": [
+                  "l1",
+                  "r1"
+                ],
+                "send": [
+                  {
+                    "from": "l1",
+                    "to": "r1"
+                  }
+                ],
+                "say": "Consistencia: la sentencia que viola una restricción se rechaza."
+              },
+              {
+                "show": [
+                  "r2"
+                ],
+                "on": [
+                  "l2",
+                  "r2"
+                ],
+                "send": [
+                  {
+                    "from": "l2",
+                    "to": "r2"
+                  }
+                ],
+                "say": "Durabilidad: antes de responder al `COMMIT`, el motor deja los cambios en el WAL, en disco."
+              },
+              {
+                "show": [
+                  "r3"
+                ],
+                "on": [
+                  "l3",
+                  "r3"
+                ],
+                "send": [
+                  {
+                    "from": "l3",
+                    "to": "r3"
+                  }
+                ],
+                "say": "Las anomalías son la lectura sucia, la no repetible y el fantasma; los niveles van de `READ UNCOMMITTED` a `SERIALIZABLE`."
+              },
+              {
+                "show": [
+                  "r4"
+                ],
+                "on": [
+                  "l4",
+                  "r4"
+                ],
+                "send": [
+                  {
+                    "from": "l4",
+                    "to": "r4"
+                  }
+                ],
+                "say": "Con MVCC, cada fila guarda versiones: quien lee ve una foto de lo confirmado y no espera a quien escribe."
+              },
+              {
+                "show": [
+                  "r5"
+                ],
+                "on": [
+                  "l5",
+                  "r5"
+                ],
+                "send": [
+                  {
+                    "from": "l5",
+                    "to": "r5"
+                  }
+                ],
+                "say": "NoSQL: documentos, clave-valor, columnas anchas y grafos. CAP: durante un corte de red, consistencia o disponibilidad."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

@@ -1,6 +1,6 @@
 // La sección Puzzles en el build de producción, sin servidor y con el teclado de verdad: el primer puzzle de cada
 // tipo resuelto desde el índice (con su XP, sus estrellas guardadas y los logros), y el diseño en 360 y 390 px, con
-// los cuatro destinos de la barra de abajo.
+// los cinco destinos de la barra de abajo.
 
 import { puzzleValue } from '../../src/core/game';
 import { QUEST_XP } from '../../src/core/quests';
@@ -73,14 +73,14 @@ for (const ancho of [360, 390]) {
   test.describe(`en un teléfono de ${ancho} px`, () => {
     test.use({ viewport: { width: ancho, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 
-    test('el índice y un puzzle de cada tipo no se desbordan, y la barra de abajo trae los cuatro destinos', async ({ page }) => {
+    test('el índice y un puzzle de cada tipo no se desbordan, y la barra de abajo trae los cinco destinos', async ({ page }) => {
       const seccion = new Puzzles(page);
       await seccion.abrir();
       await sinScrollHorizontal(page, 'índice de Puzzles');
-      // Los cuatro destinos caben enteros, cada uno en una línea.
+      // Los cinco destinos caben enteros, cada uno en una línea.
       const nav = page.getByRole('navigation', { name: 'Principal' });
       const destinos = nav.getByRole('link');
-      await expect(destinos).toHaveText(['Práctica', 'Puzzles', 'Ranking', 'Perfil']);
+      await expect(destinos).toHaveText(['Práctica', 'Talleres', 'Puzzles', 'Ranking', 'Perfil']);
       for (const destino of await destinos.all()) {
         const caja = await destino.boundingBox();
         expect(caja!.x).toBeGreaterThanOrEqual(0);

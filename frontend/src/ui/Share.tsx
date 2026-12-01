@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 
-export function ShareBox({ text }: { text: string }) {
+export function ShareBox({ text, label = 'Copiar resultado', copiedNote = 'Resultado copiado al portapapeles.' }: { text: string; label?: string; copiedNote?: string }) {
   const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no');
   const textId = useId();
   const copy = async () => {
@@ -18,12 +18,12 @@ export function ShareBox({ text }: { text: string }) {
       <div className="share-box">
         <p className="share-text" id={textId}>{text}</p>
         <button className="btn ghost" type="button" aria-describedby={textId} onClick={() => void copy()}>
-          {copied === 'yes' ? 'Copiado' : 'Copiar resultado'}
+          {copied === 'yes' ? 'Copiado' : label}
         </button>
       </div>
       {/* El cambio del botón se ve; un lector de pantalla lo oye aquí. Vacío, no ocupa lugar. */}
       <p className="muted small share-note" role="status">
-        {copied === 'yes' ? 'Resultado copiado al portapapeles.' : copied === 'failed' ? 'No se pudo copiar: selecciona el texto y cópialo a mano.' : ''}
+        {copied === 'yes' ? copiedNote : copied === 'failed' ? 'No se pudo copiar: selecciona el texto y cópialo a mano.' : ''}
       </p>
     </div>
   );

@@ -16,6 +16,112 @@
           "id": "select-y-where",
           "title": "SELECT y WHERE",
           "lesson": "### Las tablas de esta pista\n\nToda la pista usa la base de datos de una pequeña universidad, con tres tablas:\n\n```sql\n-- alumnos(id, nombre, edad, ciudad)          6 alumnos: Ana, Bruno, Carla…\n-- cursos(id, nombre, creditos)               4 cursos: Bases de datos, Redes…\n-- inscripciones(alumno_id, curso_id, nota)   quién cursa qué, y con qué nota\n```\n\n### Pedir columnas y filtrar filas\n\n`SELECT` elige las columnas, `FROM` la tabla y `WHERE` se queda con las filas que cumplen la condición:\n\n```sql\nSELECT nombre, edad\nFROM alumnos\nWHERE ciudad = 'Lima' AND edad >= 20;\n```\n\n- Los textos van entre comillas **simples**: `'Lima'`.\n- `AND` exige las dos condiciones; `OR`, al menos una. Si los mezclas, `AND` se evalúa primero, como la multiplicación antes que la suma: `a OR b AND c` significa `a OR (b AND c)`. Pon paréntesis para que diga lo que quieres.\n- `LIKE` compara con un patrón: `%` es cualquier cantidad de caracteres y `_` exactamente uno. `nombre LIKE 'A%'` son los nombres que empiezan con A.\n- `SELECT *` trae todas las columnas.\n\n> Las palabras clave no distinguen mayúsculas: `select` vale lo mismo que `SELECT`. Se escriben en mayúsculas por costumbre, para separarlas de los nombres de tablas y columnas.",
+          "demo": {
+            "kind": "table",
+            "code": "SELECT nombre, edad\nFROM alumnos\nWHERE ciudad = 'Lima' AND edad >= 20;",
+            "table": {
+              "name": "alumnos",
+              "columns": [
+                "id",
+                "nombre",
+                "edad",
+                "ciudad"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "Ana",
+                  "20",
+                  "Lima"
+                ],
+                [
+                  "2",
+                  "Bruno",
+                  "23",
+                  "Quito"
+                ],
+                [
+                  "3",
+                  "Carla",
+                  "19",
+                  "Lima"
+                ],
+                [
+                  "4",
+                  "Diego",
+                  "25",
+                  "Bogotá"
+                ],
+                [
+                  "5",
+                  "Elena",
+                  "22",
+                  "Quito"
+                ],
+                [
+                  "6",
+                  "Fabián",
+                  "21",
+                  "Lima"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "line": 2,
+                "say": "`FROM alumnos`: la consulta parte con todas las filas de la tabla."
+              },
+              {
+                "line": 3,
+                "rows": [
+                  0,
+                  2,
+                  5
+                ],
+                "say": "`ciudad = 'Lima'` deja pasar solo las filas de Lima."
+              },
+              {
+                "line": 3,
+                "rows": [
+                  0,
+                  5
+                ],
+                "say": "`AND edad >= 20` exige también la edad: Carla, con 19, queda fuera."
+              },
+              {
+                "line": 1,
+                "rows": [
+                  0,
+                  5
+                ],
+                "cols": [
+                  1,
+                  2
+                ],
+                "say": "`SELECT nombre, edad` elige qué columnas se muestran."
+              },
+              {
+                "line": 1,
+                "table": {
+                  "columns": [
+                    "nombre",
+                    "edad"
+                  ],
+                  "rows": [
+                    [
+                      "Ana",
+                      "20"
+                    ],
+                    [
+                      "Fabián",
+                      "21"
+                    ]
+                  ]
+                },
+                "say": "El resultado: dos filas y dos columnas."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -125,6 +231,158 @@
           "id": "ordenar-y-resumir",
           "title": "Ordenar y recortar",
           "lesson": "### Ordenar\n\n`ORDER BY` ordena el resultado: de menor a mayor si no dices nada (`ASC`) y de mayor a menor con `DESC`.\n\n```sql\nSELECT nombre, ciudad, edad\nFROM alumnos\nORDER BY ciudad, edad DESC;\n```\n\nCon varias columnas, la segunda solo desempata: primero se ordena por ciudad y, dentro de cada ciudad, por edad. `DESC` afecta **solo** a la columna que lo lleva: aquí las ciudades van de la A a la Z y, dentro de cada una, las edades van de mayor a menor.\n\nSin `ORDER BY`, la base de datos no promete ningún orden, aunque hoy te devuelva siempre el mismo.\n\n### Recortar y quitar repetidos\n\n- `LIMIT 3` se queda con las tres primeras filas del resultado ya ordenado.\n- `DISTINCT` quita las filas repetidas: `SELECT DISTINCT ciudad FROM alumnos` da cada ciudad una vez. Compara la fila completa: con dos columnas, dos filas solo se juntan si coinciden en las dos.\n\n> El orden de las cláusulas es fijo: `SELECT … FROM … WHERE … ORDER BY … LIMIT …`.",
+          "demo": {
+            "kind": "table",
+            "code": "SELECT nombre, ciudad, edad\nFROM alumnos\nORDER BY ciudad, edad DESC\nLIMIT 3;",
+            "table": {
+              "name": "alumnos",
+              "columns": [
+                "id",
+                "nombre",
+                "edad",
+                "ciudad"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "Ana",
+                  "20",
+                  "Lima"
+                ],
+                [
+                  "2",
+                  "Bruno",
+                  "23",
+                  "Quito"
+                ],
+                [
+                  "3",
+                  "Carla",
+                  "19",
+                  "Lima"
+                ],
+                [
+                  "4",
+                  "Diego",
+                  "25",
+                  "Bogotá"
+                ],
+                [
+                  "5",
+                  "Elena",
+                  "22",
+                  "Quito"
+                ],
+                [
+                  "6",
+                  "Fabián",
+                  "21",
+                  "Lima"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "line": 2,
+                "say": "`FROM alumnos`: la consulta parte con las seis filas, en un orden que nadie promete."
+              },
+              {
+                "line": 3,
+                "table": {
+                  "columns": [
+                    "nombre",
+                    "ciudad",
+                    "edad"
+                  ],
+                  "rows": [
+                    [
+                      "Diego",
+                      "Bogotá",
+                      "25"
+                    ],
+                    [
+                      "Fabián",
+                      "Lima",
+                      "21"
+                    ],
+                    [
+                      "Ana",
+                      "Lima",
+                      "20"
+                    ],
+                    [
+                      "Carla",
+                      "Lima",
+                      "19"
+                    ],
+                    [
+                      "Bruno",
+                      "Quito",
+                      "23"
+                    ],
+                    [
+                      "Elena",
+                      "Quito",
+                      "22"
+                    ]
+                  ]
+                },
+                "cols": [
+                  1
+                ],
+                "say": "`ORDER BY ciudad` ordena de menor a mayor, que con textos es de la A a la Z: Bogotá, Lima, Quito."
+              },
+              {
+                "line": 3,
+                "rows": [
+                  1,
+                  2,
+                  3
+                ],
+                "cols": [
+                  2
+                ],
+                "say": "`edad DESC` solo desempata, y solo afecta a la edad: dentro de cada ciudad, las edades van de mayor a menor."
+              },
+              {
+                "line": 4,
+                "rows": [
+                  0,
+                  1,
+                  2
+                ],
+                "say": "`LIMIT 3` se queda con las tres primeras filas del resultado ya ordenado."
+              },
+              {
+                "line": 4,
+                "table": {
+                  "columns": [
+                    "nombre",
+                    "ciudad",
+                    "edad"
+                  ],
+                  "rows": [
+                    [
+                      "Diego",
+                      "Bogotá",
+                      "25"
+                    ],
+                    [
+                      "Fabián",
+                      "Lima",
+                      "21"
+                    ],
+                    [
+                      "Ana",
+                      "Lima",
+                      "20"
+                    ]
+                  ]
+                },
+                "say": "El resultado: tres filas."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -231,6 +489,102 @@
           "id": "funciones-de-resumen",
           "title": "Funciones de resumen",
           "lesson": "### Muchas filas, un valor\n\nUna **función de agregado** resume en un solo valor todas las filas que pasaron el `WHERE`:\n\n```sql\nSELECT COUNT(*), MIN(edad), MAX(edad), AVG(edad)\nFROM alumnos\nWHERE ciudad = 'Quito';\n```\n\nDevuelve **una** fila: 2, 22, 23 y 22.5. El `WHERE` filtra antes de resumir.\n\n- `COUNT(*)` cuenta filas.\n- `SUM` y `AVG` suman y promedian una columna de números.\n- `MIN` y `MAX` buscan el menor y el mayor valor de la columna que les das; con textos, comparan en orden alfabético.\n\n### NULL: el dato que falta\n\n`NULL` significa «sin dato», como una nota que todavía no se puso. No es 0 ni un texto vacío. Los agregados que reciben una columna **saltan** los `NULL`: `COUNT(nota)` cuenta solo las notas que existen, y `AVG(nota)` divide por esa misma cantidad.\n\nPara buscar las filas sin dato se escribe `WHERE nota IS NULL`: con `= NULL` no sale ninguna.\n\n> `COUNT(*)` cuenta filas; `COUNT(columna)` cuenta los valores que no son `NULL`.",
+          "demo": {
+            "kind": "table",
+            "code": "SELECT COUNT(*), MIN(edad), MAX(edad), AVG(edad)\nFROM alumnos\nWHERE ciudad = 'Quito';",
+            "table": {
+              "name": "alumnos",
+              "columns": [
+                "id",
+                "nombre",
+                "edad",
+                "ciudad"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "Ana",
+                  "20",
+                  "Lima"
+                ],
+                [
+                  "2",
+                  "Bruno",
+                  "23",
+                  "Quito"
+                ],
+                [
+                  "3",
+                  "Carla",
+                  "19",
+                  "Lima"
+                ],
+                [
+                  "4",
+                  "Diego",
+                  "25",
+                  "Bogotá"
+                ],
+                [
+                  "5",
+                  "Elena",
+                  "22",
+                  "Quito"
+                ],
+                [
+                  "6",
+                  "Fabián",
+                  "21",
+                  "Lima"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "line": 2,
+                "say": "`FROM alumnos`: las seis filas."
+              },
+              {
+                "line": 3,
+                "rows": [
+                  1,
+                  4
+                ],
+                "say": "El `WHERE` filtra antes de resumir: quedan las dos filas de Quito."
+              },
+              {
+                "line": 1,
+                "rows": [
+                  1,
+                  4
+                ],
+                "cols": [
+                  2
+                ],
+                "say": "Los agregados miran la columna `edad` de esas filas: 23 y 22."
+              },
+              {
+                "line": 1,
+                "table": {
+                  "columns": [
+                    "COUNT(*)",
+                    "MIN(edad)",
+                    "MAX(edad)",
+                    "AVG(edad)"
+                  ],
+                  "rows": [
+                    [
+                      "2",
+                      "22",
+                      "23",
+                      "22.5"
+                    ]
+                  ]
+                },
+                "say": "Devuelve **una** sola fila: `COUNT(*)` cuenta 2 filas, `MIN` y `MAX` dan 22 y 23, y `AVG`, el promedio, 22.5."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -369,6 +723,121 @@
           "id": "jefe-consultas",
           "title": "Jefe: Consultas",
           "lesson": "### Repaso del mundo\n\n```sql\nSELECT DISTINCT ciudad\nFROM alumnos\nWHERE edad > 20 AND nombre LIKE '%o'\nORDER BY ciudad\nLIMIT 5;\n```\n\n- `SELECT` elige columnas; `FROM`, la tabla; `WHERE`, las filas.\n- `AND` se evalúa antes que `OR`: si los mezclas, pon paréntesis.\n- En `LIKE`, `%` es cualquier cantidad de caracteres y `_` exactamente uno.\n- `ORDER BY … DESC` invierte el orden; `LIMIT` recorta; `DISTINCT` quita repetidos.\n- `COUNT`, `SUM`, `AVG`, `MIN` y `MAX` resumen muchas filas en un valor, después de aplicar el `WHERE`, y saltan los `NULL`.\n\n> Para responder «¿qué devuelve?», recorre las filas una por una y aplica las cláusulas en el orden en que se ejecutan: `FROM`, `WHERE`, `SELECT`, `ORDER BY` y `LIMIT`.",
+          "demo": {
+            "kind": "table",
+            "code": "SELECT DISTINCT ciudad\nFROM alumnos\nWHERE edad > 20 AND nombre LIKE '%o'\nORDER BY ciudad\nLIMIT 5;",
+            "table": {
+              "name": "alumnos",
+              "columns": [
+                "id",
+                "nombre",
+                "edad",
+                "ciudad"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "Ana",
+                  "20",
+                  "Lima"
+                ],
+                [
+                  "2",
+                  "Bruno",
+                  "23",
+                  "Quito"
+                ],
+                [
+                  "3",
+                  "Carla",
+                  "19",
+                  "Lima"
+                ],
+                [
+                  "4",
+                  "Diego",
+                  "25",
+                  "Bogotá"
+                ],
+                [
+                  "5",
+                  "Elena",
+                  "22",
+                  "Quito"
+                ],
+                [
+                  "6",
+                  "Fabián",
+                  "21",
+                  "Lima"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "line": 2,
+                "say": "Se ejecuta en otro orden del que se escribe. Primero `FROM`: las seis filas."
+              },
+              {
+                "line": 3,
+                "rows": [
+                  1,
+                  3,
+                  4,
+                  5
+                ],
+                "cols": [
+                  2
+                ],
+                "say": "`edad > 20` deja pasar a Bruno, Diego, Elena y Fabián."
+              },
+              {
+                "line": 3,
+                "rows": [
+                  1,
+                  3
+                ],
+                "cols": [
+                  1
+                ],
+                "say": "`AND` exige además `nombre LIKE '%o'`: que termine en o, con cualquier cantidad de caracteres antes. Quedan Bruno y Diego."
+              },
+              {
+                "line": 1,
+                "table": {
+                  "columns": [
+                    "ciudad"
+                  ],
+                  "rows": [
+                    [
+                      "Quito"
+                    ],
+                    [
+                      "Bogotá"
+                    ]
+                  ]
+                },
+                "say": "`SELECT DISTINCT ciudad` toma solo la ciudad y quita las repetidas: aquí no hay ninguna."
+              },
+              {
+                "line": 4,
+                "table": {
+                  "columns": [
+                    "ciudad"
+                  ],
+                  "rows": [
+                    [
+                      "Bogotá"
+                    ],
+                    [
+                      "Quito"
+                    ]
+                  ]
+                },
+                "say": "`ORDER BY ciudad` las ordena de la A a la Z, y `LIMIT 5` deja hasta cinco: hay dos."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -509,6 +978,120 @@
           "id": "agrupar",
           "title": "GROUP BY y HAVING",
           "lesson": "### Un resumen por grupo\n\n`GROUP BY` junta las filas que comparten un valor y calcula los agregados **por grupo**:\n\n```sql\nSELECT ciudad, COUNT(*) AS cantidad\nFROM alumnos\nGROUP BY ciudad;\n```\n\nDevuelve una fila por ciudad: Lima 3, Quito 2, Bogotá 1. `AS` le pone nombre a una columna del resultado.\n\nCon `GROUP BY`, cada columna del `SELECT` tiene que estar en el `GROUP BY` o dentro de un agregado. Si pidieras `nombre`, ¿cuál de los tres de Lima mostraría?\n\n### Filtrar grupos: HAVING\n\n`WHERE` filtra filas **antes** de agrupar; `HAVING` filtra grupos **después**, y por eso puede usar agregados:\n\n```sql\nSELECT curso_id, AVG(nota)\nFROM inscripciones\nGROUP BY curso_id\nHAVING AVG(nota) >= 7;\n```\n\nLas cláusulas se escriben `SELECT … FROM … WHERE … GROUP BY … HAVING … ORDER BY … LIMIT …`, pero se **ejecutan** en otro orden: `FROM`, `WHERE`, `GROUP BY`, `HAVING`, `SELECT`, `ORDER BY` y `LIMIT`. Por eso el `WHERE` no puede usar agregados: cuando corre, todavía no hay grupos.\n\n> Sin `GROUP BY`, un agregado devuelve una sola fila; con él, una por grupo.",
+          "demo": {
+            "kind": "table",
+            "code": "SELECT ciudad, COUNT(*) AS cantidad\nFROM alumnos\nGROUP BY ciudad;",
+            "table": {
+              "name": "alumnos",
+              "columns": [
+                "id",
+                "nombre",
+                "edad",
+                "ciudad"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "Ana",
+                  "20",
+                  "Lima"
+                ],
+                [
+                  "2",
+                  "Bruno",
+                  "23",
+                  "Quito"
+                ],
+                [
+                  "3",
+                  "Carla",
+                  "19",
+                  "Lima"
+                ],
+                [
+                  "4",
+                  "Diego",
+                  "25",
+                  "Bogotá"
+                ],
+                [
+                  "5",
+                  "Elena",
+                  "22",
+                  "Quito"
+                ],
+                [
+                  "6",
+                  "Fabián",
+                  "21",
+                  "Lima"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "line": 2,
+                "say": "`FROM alumnos`: las seis filas."
+              },
+              {
+                "line": 3,
+                "rows": [
+                  0,
+                  2,
+                  5
+                ],
+                "cols": [
+                  3
+                ],
+                "say": "`GROUP BY ciudad` junta las filas que comparten ciudad. Lima tiene tres."
+              },
+              {
+                "line": 3,
+                "rows": [
+                  1,
+                  4
+                ],
+                "cols": [
+                  3
+                ],
+                "say": "Quito, dos."
+              },
+              {
+                "line": 3,
+                "rows": [
+                  3
+                ],
+                "cols": [
+                  3
+                ],
+                "say": "Y Bogotá, una."
+              },
+              {
+                "line": 1,
+                "table": {
+                  "columns": [
+                    "ciudad",
+                    "cantidad"
+                  ],
+                  "rows": [
+                    [
+                      "Bogotá",
+                      "1"
+                    ],
+                    [
+                      "Lima",
+                      "3"
+                    ],
+                    [
+                      "Quito",
+                      "2"
+                    ]
+                  ]
+                },
+                "say": "`COUNT(*)` cuenta **por grupo**: una fila por ciudad. `AS` le pone nombre a la columna."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -605,6 +1188,222 @@
           "id": "join-y-subconsultas",
           "title": "JOIN y subconsultas",
           "lesson": "### Juntar tablas\n\n`inscripciones` solo guarda ids. Para ver nombres hay que juntarla con las otras tablas:\n\n```sql\nSELECT a.nombre, c.nombre, i.nota\nFROM inscripciones i\nJOIN alumnos a ON a.id = i.alumno_id\nJOIN cursos c ON c.id = i.curso_id;\n```\n\n`i`, `a` y `c` son **alias**, nombres cortos para cada tabla, y `ON` dice qué filas van juntas.\n\n- `INNER JOIN` (o solo `JOIN`) deja únicamente las filas que tienen pareja en las dos tablas.\n- `LEFT JOIN` conserva todas las filas de la tabla de la izquierda; las que no tienen pareja quedan con `NULL` en las columnas de la derecha.\n\nFabián (id 6) no está inscrito en nada: con `JOIN` desaparece, con `LEFT JOIN` aparece con `NULL`.\n\n### Subconsultas\n\nUna consulta entre paréntesis puede ir dentro de otra:\n\n```sql\nSELECT nombre FROM alumnos\nWHERE edad > (SELECT AVG(edad) FROM alumnos);\n```\n\n> `NULL` no es igual a nada, ni siquiera a otro `NULL`: se pregunta con `IS NULL`, nunca con `= NULL`.",
+          "demo": {
+            "kind": "table",
+            "code": "SELECT a.nombre, c.nombre, i.nota\nFROM inscripciones i\nJOIN alumnos a ON a.id = i.alumno_id\nJOIN cursos c ON c.id = i.curso_id;",
+            "table": {
+              "name": "inscripciones",
+              "columns": [
+                "alumno_id",
+                "curso_id",
+                "nota"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "1",
+                  "9"
+                ],
+                [
+                  "1",
+                  "2",
+                  "7"
+                ],
+                [
+                  "2",
+                  "1",
+                  "6"
+                ],
+                [
+                  "2",
+                  "3",
+                  "8"
+                ],
+                [
+                  "3",
+                  "2",
+                  "10"
+                ],
+                [
+                  "4",
+                  "1",
+                  "5"
+                ],
+                [
+                  "5",
+                  "2",
+                  "8"
+                ],
+                [
+                  "5",
+                  "3",
+                  "4"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "line": 2,
+                "say": "`inscripciones` solo guarda ids: quién, en qué curso y con qué nota."
+              },
+              {
+                "line": 3,
+                "table": {
+                  "name": "alumnos",
+                  "columns": [
+                    "id",
+                    "nombre",
+                    "edad",
+                    "ciudad"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "Ana",
+                      "20",
+                      "Lima"
+                    ],
+                    [
+                      "2",
+                      "Bruno",
+                      "23",
+                      "Quito"
+                    ],
+                    [
+                      "3",
+                      "Carla",
+                      "19",
+                      "Lima"
+                    ],
+                    [
+                      "4",
+                      "Diego",
+                      "25",
+                      "Bogotá"
+                    ],
+                    [
+                      "5",
+                      "Elena",
+                      "22",
+                      "Quito"
+                    ],
+                    [
+                      "6",
+                      "Fabián",
+                      "21",
+                      "Lima"
+                    ]
+                  ]
+                },
+                "rows": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4
+                ],
+                "cols": [
+                  0
+                ],
+                "say": "`JOIN alumnos a ON a.id = i.alumno_id` busca la pareja de cada inscripción. Fabián no tiene ninguna: con `JOIN`, queda fuera."
+              },
+              {
+                "line": 4,
+                "table": {
+                  "name": "cursos",
+                  "columns": [
+                    "id",
+                    "nombre",
+                    "creditos"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "Bases de datos",
+                      "6"
+                    ],
+                    [
+                      "2",
+                      "Programación",
+                      "8"
+                    ],
+                    [
+                      "3",
+                      "Redes",
+                      "4"
+                    ],
+                    [
+                      "4",
+                      "Ética",
+                      "2"
+                    ]
+                  ]
+                },
+                "rows": [
+                  0,
+                  1,
+                  2
+                ],
+                "cols": [
+                  0
+                ],
+                "say": "Lo mismo con `cursos`: cada `curso_id` encuentra su nombre. Ética no tiene inscritos."
+              },
+              {
+                "line": 1,
+                "table": {
+                  "columns": [
+                    "a.nombre",
+                    "c.nombre",
+                    "i.nota"
+                  ],
+                  "rows": [
+                    [
+                      "Ana",
+                      "Bases de datos",
+                      "9"
+                    ],
+                    [
+                      "Ana",
+                      "Programación",
+                      "7"
+                    ],
+                    [
+                      "Bruno",
+                      "Bases de datos",
+                      "6"
+                    ],
+                    [
+                      "Bruno",
+                      "Redes",
+                      "8"
+                    ],
+                    [
+                      "Carla",
+                      "Programación",
+                      "10"
+                    ],
+                    [
+                      "Diego",
+                      "Bases de datos",
+                      "5"
+                    ],
+                    [
+                      "Elena",
+                      "Programación",
+                      "8"
+                    ],
+                    [
+                      "Elena",
+                      "Redes",
+                      "4"
+                    ]
+                  ]
+                },
+                "say": "Una fila por inscripción, ya con nombres. Los alias `i`, `a` y `c` dicen de qué tabla sale cada columna."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -720,6 +1519,131 @@
           "id": "jefe-combinar",
           "title": "Jefe: Combinar",
           "lesson": "### Repaso del mundo\n\n```sql\nSELECT a.nombre, AVG(i.nota) AS promedio\nFROM alumnos a\nJOIN inscripciones i ON i.alumno_id = a.id\nWHERE a.ciudad = 'Lima'\nGROUP BY a.id, a.nombre\nHAVING AVG(i.nota) >= 7\nORDER BY promedio DESC;\n```\n\n- `JOIN … ON` junta tablas; `LEFT JOIN` conserva las filas de la izquierda que no tienen pareja, con `NULL` a la derecha.\n- `WHERE` filtra filas antes de agrupar; `GROUP BY` arma los grupos; `HAVING` filtra grupos.\n- Con `GROUP BY`, el `SELECT` solo puede tener columnas agrupadas o agregados.\n- Se ejecuta en otro orden del que se escribe: `FROM` y sus `JOIN`, `WHERE`, `GROUP BY`, `HAVING`, `SELECT` y `ORDER BY`.\n- Una subconsulta entre paréntesis puede dar un valor (`= (SELECT MAX(…) …)`) o una lista (`IN (SELECT …)`).\n\n> Antes de agrupar, piensa qué es una fila después del `JOIN`. Con `COUNT(*)` cuenta filas; con `COUNT(columna)`, solo las que no son `NULL`.",
+          "demo": {
+            "kind": "table",
+            "code": "SELECT a.nombre, AVG(i.nota) AS promedio\nFROM alumnos a\nJOIN inscripciones i ON i.alumno_id = a.id\nWHERE a.ciudad = 'Lima'\nGROUP BY a.id, a.nombre\nHAVING AVG(i.nota) >= 7\nORDER BY promedio DESC;",
+            "table": {
+              "name": "a JOIN i",
+              "columns": [
+                "nombre",
+                "ciudad",
+                "nota"
+              ],
+              "rows": [
+                [
+                  "Ana",
+                  "Lima",
+                  "9"
+                ],
+                [
+                  "Ana",
+                  "Lima",
+                  "7"
+                ],
+                [
+                  "Bruno",
+                  "Quito",
+                  "6"
+                ],
+                [
+                  "Bruno",
+                  "Quito",
+                  "8"
+                ],
+                [
+                  "Carla",
+                  "Lima",
+                  "10"
+                ],
+                [
+                  "Diego",
+                  "Bogotá",
+                  "5"
+                ],
+                [
+                  "Elena",
+                  "Quito",
+                  "8"
+                ],
+                [
+                  "Elena",
+                  "Quito",
+                  "4"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "line": 3,
+                "say": "Primero `FROM` y su `JOIN`: una fila por inscripción, con los datos del alumno al lado. Fabián, sin inscripciones, no está."
+              },
+              {
+                "line": 4,
+                "rows": [
+                  0,
+                  1,
+                  4
+                ],
+                "cols": [
+                  1
+                ],
+                "say": "`WHERE a.ciudad = 'Lima'` filtra filas antes de agrupar: quedan Ana, dos veces, y Carla."
+              },
+              {
+                "line": 5,
+                "rows": [
+                  0,
+                  1,
+                  4
+                ],
+                "cols": [
+                  0,
+                  2
+                ],
+                "say": "`GROUP BY` arma un grupo por alumno: Ana tiene dos notas, 9 y 7; Carla, una."
+              },
+              {
+                "line": 6,
+                "table": {
+                  "columns": [
+                    "nombre",
+                    "promedio"
+                  ],
+                  "rows": [
+                    [
+                      "Ana",
+                      "8"
+                    ],
+                    [
+                      "Carla",
+                      "10"
+                    ]
+                  ]
+                },
+                "say": "`HAVING` filtra grupos, ya con su promedio: Ana tiene 8 y Carla 10, y los dos pasan el 7."
+              },
+              {
+                "line": 7,
+                "table": {
+                  "columns": [
+                    "nombre",
+                    "promedio"
+                  ],
+                  "rows": [
+                    [
+                      "Carla",
+                      "10"
+                    ],
+                    [
+                      "Ana",
+                      "8"
+                    ]
+                  ]
+                },
+                "say": "`ORDER BY` va al final, y por eso puede usar `promedio`, el nombre que le dio el `SELECT`."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -865,6 +1789,248 @@
           "id": "modificar-datos",
           "title": "INSERT, UPDATE y DELETE",
           "lesson": "### Agregar, cambiar y borrar\n\n```sql\nINSERT INTO alumnos (id, nombre, edad, ciudad)\nVALUES (7, 'Gael', 24, 'Bogotá');\n\nUPDATE alumnos\nSET edad = edad + 1, ciudad = 'Lima'\nWHERE id = 7;\n\nDELETE FROM alumnos\nWHERE id = 7;\n```\n\n- `INSERT` agrega filas. Nombrar las columnas hace que la sentencia no dependa del orden en que se crearon.\n- `UPDATE` cambia las filas que cumplen el `WHERE`. A la derecha del `=` puedes usar el valor actual, como en `edad + 1`.\n- `DELETE` borra las filas que cumplen el `WHERE`.\n\n### El WHERE que falta\n\n`UPDATE` y `DELETE` sin `WHERE` no fallan: afectan **todas** las filas. `DELETE FROM alumnos;` vacía la tabla, y no hay papelera de reciclaje.\n\n> Antes de un `UPDATE` o un `DELETE`, corre un `SELECT` con el mismo `WHERE` y mira qué filas vas a tocar.",
+          "demo": {
+            "kind": "table",
+            "code": "INSERT INTO alumnos (id, nombre, edad, ciudad)\nVALUES (7, 'Gael', 24, 'Bogotá');\n\nUPDATE alumnos\nSET edad = edad + 1, ciudad = 'Lima'\nWHERE id = 7;\n\nDELETE FROM alumnos\nWHERE id = 7;",
+            "table": {
+              "name": "alumnos",
+              "columns": [
+                "id",
+                "nombre",
+                "edad",
+                "ciudad"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "Ana",
+                  "20",
+                  "Lima"
+                ],
+                [
+                  "2",
+                  "Bruno",
+                  "23",
+                  "Quito"
+                ],
+                [
+                  "3",
+                  "Carla",
+                  "19",
+                  "Lima"
+                ],
+                [
+                  "4",
+                  "Diego",
+                  "25",
+                  "Bogotá"
+                ],
+                [
+                  "5",
+                  "Elena",
+                  "22",
+                  "Quito"
+                ],
+                [
+                  "6",
+                  "Fabián",
+                  "21",
+                  "Lima"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "line": 1,
+                "table": {
+                  "name": "alumnos",
+                  "columns": [
+                    "id",
+                    "nombre",
+                    "edad",
+                    "ciudad"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "Ana",
+                      "20",
+                      "Lima"
+                    ],
+                    [
+                      "2",
+                      "Bruno",
+                      "23",
+                      "Quito"
+                    ],
+                    [
+                      "3",
+                      "Carla",
+                      "19",
+                      "Lima"
+                    ],
+                    [
+                      "4",
+                      "Diego",
+                      "25",
+                      "Bogotá"
+                    ],
+                    [
+                      "5",
+                      "Elena",
+                      "22",
+                      "Quito"
+                    ],
+                    [
+                      "6",
+                      "Fabián",
+                      "21",
+                      "Lima"
+                    ],
+                    [
+                      "7",
+                      "Gael",
+                      "24",
+                      "Bogotá"
+                    ]
+                  ]
+                },
+                "rows": [
+                  6
+                ],
+                "say": "`INSERT` agrega una fila. Nombrar las columnas hace que la sentencia no dependa del orden en que se crearon."
+              },
+              {
+                "line": 6,
+                "rows": [
+                  6
+                ],
+                "say": "`UPDATE` cambia las filas que cumplen el `WHERE`: solo la 7."
+              },
+              {
+                "line": 5,
+                "table": {
+                  "name": "alumnos",
+                  "columns": [
+                    "id",
+                    "nombre",
+                    "edad",
+                    "ciudad"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "Ana",
+                      "20",
+                      "Lima"
+                    ],
+                    [
+                      "2",
+                      "Bruno",
+                      "23",
+                      "Quito"
+                    ],
+                    [
+                      "3",
+                      "Carla",
+                      "19",
+                      "Lima"
+                    ],
+                    [
+                      "4",
+                      "Diego",
+                      "25",
+                      "Bogotá"
+                    ],
+                    [
+                      "5",
+                      "Elena",
+                      "22",
+                      "Quito"
+                    ],
+                    [
+                      "6",
+                      "Fabián",
+                      "21",
+                      "Lima"
+                    ],
+                    [
+                      "7",
+                      "Gael",
+                      "25",
+                      "Lima"
+                    ]
+                  ]
+                },
+                "rows": [
+                  6
+                ],
+                "cols": [
+                  2,
+                  3
+                ],
+                "say": "`SET edad = edad + 1` usa el valor actual: 24 pasa a 25. Y la ciudad cambia a Lima."
+              },
+              {
+                "line": 9,
+                "rows": [
+                  6
+                ],
+                "say": "`DELETE` borra las filas que cumplen el `WHERE`: otra vez, solo la 7."
+              },
+              {
+                "line": 8,
+                "table": {
+                  "name": "alumnos",
+                  "columns": [
+                    "id",
+                    "nombre",
+                    "edad",
+                    "ciudad"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "Ana",
+                      "20",
+                      "Lima"
+                    ],
+                    [
+                      "2",
+                      "Bruno",
+                      "23",
+                      "Quito"
+                    ],
+                    [
+                      "3",
+                      "Carla",
+                      "19",
+                      "Lima"
+                    ],
+                    [
+                      "4",
+                      "Diego",
+                      "25",
+                      "Bogotá"
+                    ],
+                    [
+                      "5",
+                      "Elena",
+                      "22",
+                      "Quito"
+                    ],
+                    [
+                      "6",
+                      "Fabián",
+                      "21",
+                      "Lima"
+                    ]
+                  ]
+                },
+                "say": "Gael ya no está. Sin el `WHERE`, `DELETE` habría vaciado la tabla entera, sin preguntar ni papelera."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -983,6 +2149,149 @@
           "id": "disenar-tablas",
           "title": "Diseñar tablas",
           "lesson": "### Tablas que se defienden solas\n\n```sql\nCREATE TABLE inscripciones (\n  alumno_id INTEGER NOT NULL REFERENCES alumnos (id),\n  curso_id  INTEGER NOT NULL REFERENCES cursos (id),\n  nota      INTEGER,\n  PRIMARY KEY (alumno_id, curso_id)\n);\n```\n\n- La **clave primaria** identifica cada fila: no se repite y no puede ser `NULL`. Puede tener varias columnas: aquí, un alumno se inscribe una sola vez en cada curso.\n- Una **clave foránea** (`REFERENCES`) exige que el valor exista en la otra tabla: no puede haber inscripciones en un curso inventado.\n- `NOT NULL` obliga a dar un valor. `nota` puede quedar en `NULL` mientras no haya calificación.\n\n### Índices y transacciones\n\nUn **índice** acelera las búsquedas por una columna, a cambio de espacio y de escrituras un poco más lentas:\n\n```sql\nCREATE INDEX idx_inscripciones_curso ON inscripciones (curso_id);\n```\n\nUna **transacción** agrupa cambios que tienen que aplicarse todos o ninguno. Entre `BEGIN` y `COMMIT`, nadie ve los cambios a medias, y `ROLLBACK` los deshace todos.\n\n> En SQLite, las claves foráneas solo se revisan si activas `PRAGMA foreign_keys = ON;`.",
+          "demo": {
+            "kind": "table",
+            "code": "CREATE TABLE inscripciones (\n  alumno_id INTEGER NOT NULL REFERENCES alumnos (id),\n  curso_id  INTEGER NOT NULL REFERENCES cursos (id),\n  nota      INTEGER,\n  PRIMARY KEY (alumno_id, curso_id)\n);",
+            "table": {
+              "name": "inscripciones",
+              "columns": [
+                "alumno_id",
+                "curso_id",
+                "nota"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "1",
+                  "9"
+                ],
+                [
+                  "1",
+                  "2",
+                  "7"
+                ],
+                [
+                  "2",
+                  "1",
+                  "6"
+                ],
+                [
+                  "2",
+                  "3",
+                  "8"
+                ],
+                [
+                  "3",
+                  "2",
+                  "10"
+                ],
+                [
+                  "4",
+                  "1",
+                  "5"
+                ],
+                [
+                  "5",
+                  "2",
+                  "8"
+                ],
+                [
+                  "5",
+                  "3",
+                  "4"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "line": 2,
+                "cols": [
+                  0
+                ],
+                "say": "`alumno_id` es obligatorio (`NOT NULL`) y tiene que existir en `alumnos`: es una **clave foránea**."
+              },
+              {
+                "line": 5,
+                "rows": [
+                  0,
+                  1
+                ],
+                "cols": [
+                  0,
+                  1
+                ],
+                "say": "La clave primaria son las dos columnas juntas: Ana (1) está en dos cursos, y en cada uno una sola vez."
+              },
+              {
+                "line": 5,
+                "table": {
+                  "name": "nueva fila",
+                  "columns": [
+                    "alumno_id",
+                    "curso_id",
+                    "nota"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "1",
+                      "7"
+                    ]
+                  ]
+                },
+                "rows": [],
+                "say": "Otra fila de Ana en el curso 1 repetiría la clave primaria: la base de datos la rechaza."
+              },
+              {
+                "line": 3,
+                "table": {
+                  "name": "nueva fila",
+                  "columns": [
+                    "alumno_id",
+                    "curso_id",
+                    "nota"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "99",
+                      "8"
+                    ]
+                  ]
+                },
+                "rows": [],
+                "cols": [
+                  1
+                ],
+                "say": "Y el curso 99 no existe en `cursos`: la clave foránea también la rechaza. En SQLite, con `PRAGMA foreign_keys = ON`."
+              },
+              {
+                "line": 4,
+                "table": {
+                  "name": "nueva fila",
+                  "columns": [
+                    "alumno_id",
+                    "curso_id",
+                    "nota"
+                  ],
+                  "rows": [
+                    [
+                      "6",
+                      "1",
+                      "NULL"
+                    ]
+                  ]
+                },
+                "rows": [
+                  0
+                ],
+                "cols": [
+                  2
+                ],
+                "say": "`nota` sí puede quedar en `NULL`: Fabián (6) se inscribe y la nota llega después."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1094,6 +2403,114 @@
           "id": "jefe-modificar-y-disenar",
           "title": "Jefe: Modificar y diseñar",
           "lesson": "### Repaso del mundo\n\n- `INSERT INTO … VALUES`, `UPDATE … SET … WHERE` y `DELETE FROM … WHERE`. Sin `WHERE`, `UPDATE` y `DELETE` tocan todas las filas.\n- `PRIMARY KEY`: único y no nulo. `REFERENCES`: el valor tiene que existir en la otra tabla. `NOT NULL`: obligatorio.\n- Un índice acelera las búsquedas y cuesta espacio y escrituras.\n- `BEGIN` … `COMMIT` aplica todo junto; `ROLLBACK` lo deshace.\n\n```sql\nBEGIN;\nINSERT INTO cursos (id, nombre, creditos) VALUES (5, 'Algoritmos', 6);\nINSERT INTO inscripciones (alumno_id, curso_id) VALUES (6, 5);\nCOMMIT;\n```\n\n> Antes de cada sentencia que modifica datos, pregúntate dos cosas: ¿qué filas toca? y ¿qué restricción podría rechazarla?",
+          "demo": {
+            "kind": "table",
+            "code": "BEGIN;\nINSERT INTO cursos (id, nombre, creditos)\n  VALUES (5, 'Algoritmos', 6);\nINSERT INTO inscripciones (alumno_id, curso_id)\n  VALUES (6, 5);\nCOMMIT;",
+            "table": {
+              "name": "cursos",
+              "columns": [
+                "id",
+                "nombre",
+                "creditos"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "Bases de datos",
+                  "6"
+                ],
+                [
+                  "2",
+                  "Programación",
+                  "8"
+                ],
+                [
+                  "3",
+                  "Redes",
+                  "4"
+                ],
+                [
+                  "4",
+                  "Ética",
+                  "2"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "line": 1,
+                "say": "`BEGIN` abre una transacción: lo que siga se aplica todo junto, o nada."
+              },
+              {
+                "line": 2,
+                "table": {
+                  "name": "cursos",
+                  "columns": [
+                    "id",
+                    "nombre",
+                    "creditos"
+                  ],
+                  "rows": [
+                    [
+                      "1",
+                      "Bases de datos",
+                      "6"
+                    ],
+                    [
+                      "2",
+                      "Programación",
+                      "8"
+                    ],
+                    [
+                      "3",
+                      "Redes",
+                      "4"
+                    ],
+                    [
+                      "4",
+                      "Ética",
+                      "2"
+                    ],
+                    [
+                      "5",
+                      "Algoritmos",
+                      "6"
+                    ]
+                  ]
+                },
+                "rows": [
+                  4
+                ],
+                "say": "Se agrega el curso 5. Nadie más lo ve todavía: la transacción no terminó."
+              },
+              {
+                "line": 4,
+                "table": {
+                  "name": "inscripciones de Fabián",
+                  "columns": [
+                    "alumno_id",
+                    "curso_id",
+                    "nota"
+                  ],
+                  "rows": [
+                    [
+                      "6",
+                      "5",
+                      "NULL"
+                    ]
+                  ]
+                },
+                "rows": [
+                  0
+                ],
+                "say": "Fabián (6) se inscribe en el curso 5: la clave foránea lo acepta porque el curso ya existe. Sin nota, queda en `NULL`."
+              },
+              {
+                "line": 6,
+                "say": "`COMMIT` aplica los dos cambios a la vez. Si algo hubiera fallado, `ROLLBACK` los deshacía todos."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

@@ -208,5 +208,11 @@ export const CURSI: MascotDef = {
       'Un buen puzzle es un bug que alguien dejó a propósito.',
       'Si uno se resiste, prueba otro y vuelve después.',
     ],
+    talleres: [
+      'Un programa se escribe como un cuaderno: una línea a la vez.',
+      'Lee el paso, escribe poquito y comprueba. Así se arma todo.',
+      'Si una prueba no pasa, su pista dice por dónde mirar.',
+      'Después del taller viene el lab: lo mismo, pero sin guía.',
+    ],
   },
 };

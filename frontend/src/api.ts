@@ -37,6 +37,19 @@ export interface Leaderboard {
   me: { rank: number; xp: number; medal?: FeaturedMedal | null } | null;
 }
 
+/**
+ * Un certificado emitido por el servidor, como lo ve cualquiera con su código: el nombre que eligió el jugador, la
+ * pista y la fecha. Nada más de la cuenta.
+ */
+export interface IssuedCertificate {
+  code: string;
+  name: string;
+  track: string;
+  trackName: string;
+  /** Fecha y hora ISO en que se reclamó. */
+  issuedAt: string;
+}
+
 function csrfToken(): string {
   const m = /(?:^|;\s*)csrftoken=([^;]+)/.exec(document.cookie);
   return m ? decodeURIComponent(m[1]) : '';
@@ -102,4 +115,11 @@ export const api = {
   trackSummaries: () => request<{ tracks: (TrackSummary | Track)[] }>('GET', 'tracks/?summary=1'),
   /** Una pista completa. */
   track: (id: string) => request<{ track: Track }>('GET', `tracks/${encodeURIComponent(id)}/`),
+  /**
+   * Emite (o devuelve, si ya existe) el certificado de una pista. El servidor lo emite solo si el progreso que tiene
+   * guardado lo respalda: si todavía no le llegó, contesta 409 y se vuelve a pedir después de la próxima subida.
+   */
+  issueCertificate: (track: string) => request<{ certificate: IssuedCertificate }>('POST', 'certificates/', { track }),
+  /** Comprueba un certificado por su código. Es público: no pide cuenta. */
+  verifyCertificate: (code: string) => request<{ certificate: IssuedCertificate }>('GET', `certificates/${encodeURIComponent(code)}/`),
 };

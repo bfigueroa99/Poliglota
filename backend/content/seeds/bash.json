@@ -16,6 +16,39 @@
           "id": "moverse",
           "title": "Moverse",
           "lesson": "### Dónde estás\n\nLa terminal siempre trabaja en una carpeta: el **directorio actual**. `pwd` te dice cuál es, `ls` lista lo que contiene y `cd` te mueve.\n\n```bash\npwd               # /home/ana\nls                # documentos  fotos  notas.txt\nls -l documentos  # en detalle: permisos, tamaño y fecha\ncd documentos\npwd               # /home/ana/documentos\n```\n\n### Rutas absolutas y relativas\n\n- Una ruta **absoluta** empieza en la raíz, `/`: `/home/ana/fotos` vale desde cualquier lugar.\n- Una ruta **relativa** parte del directorio actual: `fotos/2024`.\n- `.` es el directorio actual y `..` el de arriba: `cd ..` sube un nivel y `cd ../fotos` sube y entra en `fotos`.\n- `~` es tu carpeta personal, y `cd` solo, sin nada, te lleva a ella.\n\n`ls -a` muestra también los archivos ocultos, que son los que empiezan con un punto, como `.bashrc`.\n\n> [[Tab]] completa nombres de archivos y carpetas. Úsalo siempre: es más rápido y evita errores al escribir rutas.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "pwd",
+                "out": "/home/ana",
+                "say": "`pwd` dice en qué carpeta estás: el **directorio actual**."
+              },
+              {
+                "cmd": "ls",
+                "out": "documentos  fotos  notas.txt",
+                "say": "`ls` lista lo que hay en ella."
+              },
+              {
+                "cmd": "cd documentos",
+                "say": "`cd documentos` entra a una carpeta con una ruta **relativa**: parte de donde estás."
+              },
+              {
+                "cmd": "pwd",
+                "out": "/home/ana/documentos",
+                "say": "Ahora el directorio actual es otro."
+              },
+              {
+                "cmd": "cd ../fotos",
+                "say": "`..` es la carpeta de arriba: `cd ../fotos` sube un nivel y entra en `fotos`."
+              },
+              {
+                "cmd": "pwd",
+                "out": "/home/ana/fotos",
+                "say": "La ruta **absoluta** empieza en `/` y vale desde cualquier lugar."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -118,6 +151,37 @@
           "id": "archivos",
           "title": "Archivos",
           "lesson": "### Crear, copiar, mover y borrar\n\n```bash\nmkdir -p proyectos/web     # crea la carpeta, y las que falten en el camino\ncp notas.txt copia.txt     # copia un archivo\ncp -r proyectos respaldo   # -r copia una carpeta con todo su contenido\nmv copia.txt vieja.txt     # mover también sirve para renombrar\nrm vieja.txt               # borra: no hay papelera\nrm -r respaldo             # borra una carpeta y todo lo que contiene\n```\n\n`cp` y `mv` reciben primero el origen y después el destino. Si el destino es una carpeta que ya existe, el archivo va adentro con su mismo nombre.\n\n### Mirar archivos\n\n- `cat archivo` lo muestra entero.\n- `head -n 5 archivo` muestra las primeras 5 líneas y `tail -n 5` las últimas. Sin `-n`, son 10.\n- `tail -f registro.log` se queda mirando el archivo y muestra las líneas nuevas a medida que llegan.\n- `less archivo` lo abre para recorrerlo con las flechas; sales con [[q]].\n\n> `rm` no pide confirmación ni se puede deshacer. Con `rm -i`, pregunta antes de borrar cada archivo.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "mkdir -p proyectos/web",
+                "say": "`mkdir -p` crea la carpeta, y también las que falten en el camino: `proyectos` y, adentro, `web`."
+              },
+              {
+                "cmd": "cp notas.txt copia.txt",
+                "say": "`cp` copia un archivo: primero va el origen y después el destino."
+              },
+              {
+                "cmd": "mv copia.txt vieja.txt",
+                "say": "`mv` mueve, y mover dentro de la misma carpeta es renombrar."
+              },
+              {
+                "cmd": "ls",
+                "out": "documentos  fotos  notas.txt  proyectos  vieja.txt",
+                "say": "Ahí están la carpeta nueva y la copia, con su nombre nuevo."
+              },
+              {
+                "cmd": "rm vieja.txt",
+                "say": "`rm` borra sin preguntar, y no hay papelera: no se puede deshacer."
+              },
+              {
+                "cmd": "head -n 2 notas.txt",
+                "out": "comprar pan\nllamar a Luis",
+                "say": "`head -n 2` muestra solo las primeras 2 líneas del archivo."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -223,6 +287,33 @@
           "id": "jefe-terminal",
           "title": "Jefe: La terminal",
           "lesson": "### Repaso del mundo\n\n- `pwd` dice dónde estás, `ls` qué hay y `cd` te mueve. `ls -a` muestra los ocultos.\n- Las rutas absolutas empiezan con `/`; las relativas parten de donde estás. `..` es la carpeta de arriba y `~` tu carpeta personal.\n- `mkdir -p`, `cp` (con `-r` para carpetas), `mv` (mover o renombrar) y `rm` (con `-r` para carpetas, y sin papelera).\n- `cat`, `head`, `tail` (`-f` para seguir un archivo) y `less` (sales con [[q]]) para mirar archivos.\n\n```bash\ncd ~/proyectos\nmkdir -p respaldo/2024\ncp -r web respaldo/2024/\nls respaldo/2024\ntail -n 20 web/error.log\n```\n\n> Antes de un `rm -r`, haz un `ls` de lo mismo que vas a borrar. Cuesta un segundo y te puede ahorrar un día.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "cd ~/proyectos",
+                "say": "`~` es tu carpeta personal: `cd ~/proyectos` te lleva ahí desde cualquier lugar."
+              },
+              {
+                "cmd": "mkdir -p respaldo/2024",
+                "say": "`mkdir -p` crea `respaldo` y, adentro, `2024`, de una vez."
+              },
+              {
+                "cmd": "cp -r web respaldo/2024/",
+                "say": "`cp -r` copia la carpeta con todo su contenido. El destino es una carpeta que existe: `web` va adentro."
+              },
+              {
+                "cmd": "ls respaldo/2024",
+                "out": "web",
+                "say": "Antes de seguir, revisa que la copia esté donde esperas."
+              },
+              {
+                "cmd": "tail -n 2 web/error.log",
+                "out": "[10:02] error: falta config.json\n[10:05] error: puerto 8080 ocupado",
+                "say": "`tail -n 2` muestra las últimas líneas de un archivo: ahí suelen estar los errores más recientes."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -366,6 +457,38 @@
           "id": "redirecciones",
           "title": "Redirecciones",
           "lesson": "### Entrada, salida y errores\n\nCada comando tiene tres canales: la **entrada estándar** (lo que lee), la **salida estándar** (lo que imprime) y la **salida de errores**, aparte. Las redirecciones los conectan con archivos:\n\n```bash\necho \"hola\" > saludo.txt     # crea o REEMPLAZA saludo.txt\necho \"adiós\" >> saludo.txt   # agrega al final\nwc -l < saludo.txt           # wc lee el archivo por su entrada: 2\nls noexiste 2> errores.txt   # solo los errores van al archivo\n```\n\n- `>` sobrescribe sin preguntar; `>>` agrega al final.\n- `<` hace que el comando lea de un archivo.\n- `2>` redirige los errores (el canal número 2), y `2>&1` los manda al mismo lugar que la salida.\n- `/dev/null` es un agujero negro: `2> /dev/null` descarta los errores.\n\n```bash\n./instalar.sh > registro.txt 2>&1   # salida y errores al mismo archivo\n```\n\n> El orden importa: `> registro.txt 2>&1` funciona, pero `2>&1 > registro.txt` deja los errores en la pantalla, porque `2>&1` copia adónde apuntaba la salida en ese momento.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "echo \"hola\" > saludo.txt",
+                "say": "`>` manda la salida a un archivo en vez de a la pantalla: crea `saludo.txt`, o lo reemplaza si ya existía."
+              },
+              {
+                "cmd": "echo \"adiós\" >> saludo.txt",
+                "say": "`>>` agrega al final, sin borrar lo que había."
+              },
+              {
+                "cmd": "cat saludo.txt",
+                "out": "hola\nadiós",
+                "say": "El archivo tiene las dos líneas."
+              },
+              {
+                "cmd": "wc -l < saludo.txt",
+                "out": "2",
+                "say": "`<` hace que `wc` lea el archivo por su entrada: cuenta 2 líneas."
+              },
+              {
+                "cmd": "ls noexiste 2> errores.txt",
+                "say": "`2>` redirige solo los errores, el canal 2: el mensaje va al archivo y la pantalla queda limpia."
+              },
+              {
+                "cmd": "cat errores.txt",
+                "out": "ls: cannot access 'noexiste': No such file or directory",
+                "say": "Ahí quedó el error de `ls`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -491,6 +614,36 @@
           "id": "pipes-y-filtros",
           "title": "Pipes y filtros",
           "lesson": "### Encadenar comandos\n\nUna tubería, `|`, conecta la salida de un comando con la entrada del siguiente. Cada comando hace una sola cosa, y juntos resuelven problemas grandes:\n\n```bash\ncut -d' ' -f1 acceso.log | sort | uniq -c | sort -rn | head -n 3\n```\n\nEso lista las 3 direcciones IP que más visitas hicieron: toma la primera columna, ordena, cuenta los repetidos, ordena por cantidad de mayor a menor y se queda con las primeras.\n\n### Los filtros más usados\n\n- `grep patrón`: deja las líneas que contienen el patrón (`-i` ignora mayúsculas, `-v` invierte, `-c` cuenta).\n- `sort`: ordena líneas (`-n` como números, `-r` al revés).\n- `uniq`: junta líneas repetidas **consecutivas**; por eso casi siempre va después de `sort`. Con `-c` antepone cuántas había.\n- `wc -l`: cuenta líneas (`-w`, palabras).\n- `cut -d, -f2`: corta cada línea en un separador y se queda con un campo.\n\n> `grep error app.log` ya lee el archivo: no hace falta `cat app.log | grep error`.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "cat acceso.log",
+                "out": "10.0.0.7 /inicio\n10.0.0.2 /blog\n10.0.0.7 /blog\n10.0.0.9 /inicio\n10.0.0.2 /contacto\n10.0.0.4 /blog\n10.0.0.7 /tienda",
+                "say": "Cada línea del registro es una visita: la IP y la página."
+              },
+              {
+                "cmd": "cut -d' ' -f1 acceso.log",
+                "out": "10.0.0.7\n10.0.0.2\n10.0.0.7\n10.0.0.9\n10.0.0.2\n10.0.0.4\n10.0.0.7",
+                "say": "`cut -d' ' -f1` corta cada línea en los espacios y se queda con el campo 1: la IP."
+              },
+              {
+                "cmd": "cut -d' ' -f1 acceso.log | sort",
+                "out": "10.0.0.2\n10.0.0.2\n10.0.0.4\n10.0.0.7\n10.0.0.7\n10.0.0.7\n10.0.0.9",
+                "say": "`|` pasa esa salida a `sort`, que la ordena: las IP repetidas quedan juntas."
+              },
+              {
+                "cmd": "cut -d' ' -f1 acceso.log | sort | uniq -c",
+                "out": "      2 10.0.0.2\n      1 10.0.0.4\n      3 10.0.0.7\n      1 10.0.0.9",
+                "say": "`uniq -c` junta las repetidas consecutivas y antepone cuántas había."
+              },
+              {
+                "cmd": "cut -d' ' -f1 acceso.log | sort | uniq -c | sort -rn | head -n 3",
+                "out": "      3 10.0.0.7\n      2 10.0.0.2\n      1 10.0.0.9",
+                "say": "`sort -rn` ordena por cantidad, de mayor a menor, y `head -n 3` se queda con las 3 primeras."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -586,6 +739,212 @@
           "id": "jefe-tuberias",
           "title": "Jefe: Tuberías",
           "lesson": "### Repaso del mundo\n\n- `>` crea o reemplaza, `>>` agrega, `<` lee de un archivo.\n- `2>` redirige los errores; `> archivo 2>&1` junta salida y errores; `2> /dev/null` los descarta.\n- `|` conecta la salida de un comando con la entrada del siguiente.\n- `grep` (`-i`, `-v`, `-c`), `sort` (`-n`, `-r`), `uniq` (`-c`, después de `sort`), `wc -l` y `cut -d -f`.\n\n```bash\ngrep -i error app.log |\n    cut -d' ' -f3 |\n    sort |\n    uniq -c |\n    sort -rn > resumen.txt\n```\n\n> Arma las tuberías paso a paso: agrega un comando, mira la salida y solo entonces agrega el siguiente.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "log",
+                "label": "app.log",
+                "x": 0,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "grep",
+                "label": "grep -i error",
+                "x": 1.4,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "cut",
+                "label": "cut -d' ' -f3",
+                "x": 2.8,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "sort",
+                "label": "sort",
+                "x": 2.8,
+                "y": 1.6,
+                "w": 1.2
+              },
+              {
+                "id": "uniq",
+                "label": "uniq -c",
+                "x": 1.4,
+                "y": 1.6,
+                "w": 1.2
+              },
+              {
+                "id": "sortrn",
+                "label": "sort -rn",
+                "x": 0,
+                "y": 1.6,
+                "w": 1.2
+              },
+              {
+                "id": "res",
+                "label": "resumen.txt",
+                "x": 0,
+                "y": 3.1,
+                "w": 1.2
+              },
+              {
+                "id": "data",
+                "label": "",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "log",
+                "to": "grep",
+                "id": "e1"
+              },
+              {
+                "from": "grep",
+                "to": "cut",
+                "id": "e2",
+                "label": "|"
+              },
+              {
+                "from": "cut",
+                "to": "sort",
+                "id": "e3",
+                "label": "|"
+              },
+              {
+                "from": "sort",
+                "to": "uniq",
+                "id": "e4",
+                "label": "|"
+              },
+              {
+                "from": "uniq",
+                "to": "sortrn",
+                "id": "e5",
+                "label": "|"
+              },
+              {
+                "from": "sortrn",
+                "to": "res",
+                "id": "e6",
+                "label": ">"
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "data": "4 líneas con «error», «ERROR» o «Error»"
+                },
+                "show": [
+                  "data"
+                ],
+                "on": [
+                  "grep"
+                ],
+                "send": [
+                  {
+                    "from": "log",
+                    "to": "grep",
+                    "label": "6 líneas"
+                  }
+                ],
+                "say": "`grep -i error` deja pasar las líneas que dicen «error», sin importar mayúsculas: 4 de las 6."
+              },
+              {
+                "set": {
+                  "data": "db, web, db, pagos"
+                },
+                "on": [
+                  "cut",
+                  "e2"
+                ],
+                "send": [
+                  {
+                    "from": "grep",
+                    "to": "cut",
+                    "label": "4 líneas"
+                  }
+                ],
+                "say": "`|` conecta la salida de `grep` con la entrada de `cut`, que corta en los espacios y se queda con la columna 3: el módulo."
+              },
+              {
+                "set": {
+                  "data": "db, db, pagos, web"
+                },
+                "on": [
+                  "sort",
+                  "e3"
+                ],
+                "send": [
+                  {
+                    "from": "cut",
+                    "to": "sort",
+                    "label": "db, web…"
+                  }
+                ],
+                "say": "`sort` ordena las líneas: los repetidos quedan juntos."
+              },
+              {
+                "set": {
+                  "data": "2 db, 1 pagos, 1 web"
+                },
+                "on": [
+                  "uniq",
+                  "e4"
+                ],
+                "send": [
+                  {
+                    "from": "sort",
+                    "to": "uniq",
+                    "label": "db, db…"
+                  }
+                ],
+                "say": "`uniq -c` junta los repetidos consecutivos y antepone cuántos había: por eso va después de `sort`."
+              },
+              {
+                "set": {
+                  "data": "2 db, 1 web, 1 pagos"
+                },
+                "on": [
+                  "sortrn",
+                  "e5"
+                ],
+                "send": [
+                  {
+                    "from": "uniq",
+                    "to": "sortrn",
+                    "label": "2 db…"
+                  }
+                ],
+                "say": "`sort -rn` ordena por la cantidad, como número (`-n`) y de mayor a menor (`-r`)."
+              },
+              {
+                "set": {
+                  "data": "resumen.txt: 2 db, 1 web, 1 pagos"
+                },
+                "good": [
+                  "res",
+                  "e6"
+                ],
+                "send": [
+                  {
+                    "from": "sortrn",
+                    "to": "res",
+                    "label": "2 db…"
+                  }
+                ],
+                "say": "`> resumen.txt` guarda el resultado en un archivo, no en la pantalla. Si ya existía, lo reemplaza."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -726,6 +1085,30 @@
           "id": "primer-script",
           "title": "Tu primer script",
           "lesson": "### Un archivo que se ejecuta\n\n```bash\n#!/usr/bin/env bash\nnombre=\"mundo\"\necho \"Hola, $nombre\"\necho 'Hola, $nombre'\necho \"Recibí $# argumentos; el primero es $1\"\n```\n\nLa primera línea, el **shebang**, dice qué programa interpreta el archivo. Para correrlo como un comando, dale permiso de ejecución con `chmod +x saludo.sh` y después llámalo: `./saludo.sh uno dos`.\n\n### Variables y comillas\n\n- Se asigna **sin espacios**: `nombre=\"Ana\"`. Con espacios (`nombre = \"Ana\"`), Bash cree que `nombre` es un comando.\n- Se lee con `$`: `$nombre` o `${nombre}`.\n- Entre comillas **dobles**, Bash reemplaza las variables: `\"Hola, $nombre\"` da `Hola, mundo`.\n- Entre comillas **simples**, todo queda literal: `'Hola, $nombre'` da `Hola, $nombre`.\n- `$(comando)` pone la salida de un comando en su lugar: `hoy=$(date +%F)`.\n\n### Argumentos\n\n`$1`, `$2`… son los argumentos del script; `$#` dice cuántos son y `\"$@\"` los trae a todos, cada uno por separado.\n\n> Pon las variables entre comillas dobles: `\"$archivo\"`. Sin comillas, un nombre con espacios se parte en varios argumentos.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "cat saludo.sh",
+                "out": "#!/usr/bin/env bash\nnombre=\"mundo\"\necho \"Hola, $nombre\"\necho 'Hola, $nombre'\necho \"Recibí $# argumentos; el primero es $1\"",
+                "say": "La primera línea, el **shebang**, dice qué programa interpreta el archivo. Las variables se asignan sin espacios."
+              },
+              {
+                "cmd": "chmod +x saludo.sh",
+                "say": "`chmod +x` le da permiso de ejecución: desde ahora se corre como un comando."
+              },
+              {
+                "cmd": "./saludo.sh uno dos",
+                "out": "Hola, mundo\nHola, $nombre\nRecibí 2 argumentos; el primero es uno",
+                "say": "Entre comillas dobles, Bash reemplaza `$nombre`; entre simples, queda literal. `$#` cuenta los argumentos y `$1` es el primero."
+              },
+              {
+                "cmd": "nombre = \"Ana\"",
+                "out": "bash: nombre: command not found",
+                "say": "Con espacios alrededor del `=`, Bash cree que `nombre` es un comando."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -852,6 +1235,50 @@
           "id": "condiciones-y-bucles",
           "title": "Condiciones, bucles y funciones",
           "lesson": "### `$?`: cómo le fue al último comando\n\nTodo comando termina con un **código de salida**: `0` si salió bien y otro número si falló. `$?` guarda el del último, y `if` decide justamente con eso.\n\n### Condiciones con `[[ ]]`\n\n`[[ … ]]` (o el clásico `test`, que también se escribe `[ … ]`) es un comando que evalúa una condición. Los espacios junto a los corchetes son obligatorios.\n\n- Números: `-eq`, `-ne`, `-lt`, `-le`, `-gt`, `-ge`.\n- Textos: `==` y `!=`.\n- Archivos: `-f` (existe un archivo) y `-d` (existe una carpeta).\n\n```bash\nif [[ $# -eq 0 ]]; then\n    echo \"falta el archivo\" >&2\n    exit 1\nelif [[ -f \"$1\" ]]; then\n    echo \"$1 existe\"\nfi\n```\n\n`>&2` manda el mensaje a la salida de errores, y `exit 1` termina el script con un código de error.\n\n### Bucles y funciones\n\n```bash\nsaludar() {\n    echo \"Hola, $1\"\n}\n\nfor nombre in \"$@\"; do\n    saludar \"$nombre\"\ndone\n```\n\n`while` repite mientras su condición salga bien. Una función recibe sus propios `$1`, `$2`…, y `return` fija su código de salida. `$((n - 1))` hace cuentas con enteros.",
+          "demo": {
+            "kind": "code",
+            "code": "#!/usr/bin/env bash\nif [[ $# -eq 0 ]]; then\n    echo \"falta un nombre\" >&2\n    exit 1\nfi\n\nsaludar() {\n    echo \"Hola, $1\"\n}\n\nfor nombre in \"$@\"; do\n    saludar \"$nombre\"\ndone",
+            "steps": [
+              {
+                "line": 2,
+                "hi": "[[ $# -eq 0 ]]",
+                "vars": {
+                  "$#": "2"
+                },
+                "say": "Corres `./saludar.sh Ana Luis`. `-eq` compara números: hay 2 argumentos, la condición sale mal y el `if` no entra."
+              },
+              {
+                "line": 7,
+                "hi": "saludar()",
+                "say": "Define la función `saludar`. Todavía no corre."
+              },
+              {
+                "line": 11,
+                "hi": "\"$@\"",
+                "vars": {
+                  "nombre": "Ana"
+                },
+                "say": "`for` recorre `\"$@\"`: los argumentos, cada uno por separado."
+              },
+              {
+                "line": 8,
+                "vars": {
+                  "$1": "Ana"
+                },
+                "out": "Hola, Ana",
+                "say": "Una función recibe sus propios argumentos: aquí, `$1` es lo que le pasó el bucle."
+              },
+              {
+                "line": 8,
+                "vars": {
+                  "$1": "Luis",
+                  "nombre": "Luis"
+                },
+                "out": "Hola, Luis",
+                "say": "Segunda vuelta, con Luis. Después no quedan argumentos y el bucle termina."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -974,6 +1401,50 @@
           "id": "jefe-scripts",
           "title": "Jefe: Scripts",
           "lesson": "### Repaso del mundo\n\n```bash\n#!/usr/bin/env bash\nif [[ $# -eq 0 ]]; then\n    echo \"uso: $0 archivo...\" >&2\n    exit 1\nfi\n\ncontar() {\n    wc -l < \"$1\"\n}\n\nfor f in \"$@\"; do\n    echo \"$f: $(contar \"$f\") líneas\"\ndone\n```\n\n- Shebang en la primera línea y `chmod +x` para ejecutar.\n- Variables sin espacios al asignar; comillas dobles para reemplazar, simples para dejar literal.\n- `$1`, `$#`, `\"$@\"` para los argumentos y `$?` para el código de salida.\n- `[[ ]]` con `-eq`/`-lt`/`-gt` para números, `==` para textos y `-f`/`-d` para archivos.\n- `for … in …; do … done`, `while …; do … done` y funciones con `nombre() { … }`.\n\n> Si un script se porta raro, córrelo con `bash -x script.sh`: muestra cada comando, ya con las variables reemplazadas, antes de ejecutarlo.",
+          "demo": {
+            "kind": "code",
+            "code": "#!/usr/bin/env bash\nif [[ $# -eq 0 ]]; then\n    echo \"uso: $0 archivo...\" >&2\n    exit 1\nfi\n\ncontar() {\n    wc -l < \"$1\"\n}\n\nfor f in \"$@\"; do\n    echo \"$f: $(contar \"$f\") líneas\"\ndone",
+            "steps": [
+              {
+                "line": 2,
+                "hi": "[[ $# -eq 0 ]]",
+                "vars": {
+                  "$#": "2"
+                },
+                "say": "Corres `./contar.sh notas.txt todo.txt`. Con 2 argumentos, `[[ $# -eq 0 ]]` sale mal y el script sigue."
+              },
+              {
+                "line": 11,
+                "hi": "\"$@\"",
+                "vars": {
+                  "f": "notas.txt"
+                },
+                "say": "`for` recorre `\"$@\"`, un argumento por vuelta."
+              },
+              {
+                "line": 8,
+                "hi": "wc -l < \"$1\"",
+                "vars": {
+                  "$1": "notas.txt"
+                },
+                "say": "`$(contar \"$f\")` corre la función. Con `<`, `wc` lee el archivo por su entrada y responde solo el número."
+              },
+              {
+                "line": 12,
+                "out": "notas.txt: 3 líneas",
+                "say": "`$( )` pone esa salida en el texto, y las comillas dobles reemplazan `$f`."
+              },
+              {
+                "line": 12,
+                "vars": {
+                  "f": "todo.txt",
+                  "$1": "todo.txt"
+                },
+                "out": "todo.txt: 5 líneas",
+                "say": "Segunda vuelta: el otro archivo."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

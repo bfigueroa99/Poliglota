@@ -10,8 +10,9 @@ mundos; cada mundo, en niveles con una lección corta y sus ejercicios; y cada m
 mezcla todo lo del mundo. Hay XP, rangos, estrellas, vidas, combos, una racha diaria con protectores, una meta diaria,
 misiones del día, un desafío del mes, un modo legendario, logros, un reto del día, un repaso espaciado de lo que
 costó, práctica de tus teclas débiles en mecanografía, 68 puzzles de juego libre (entre ellos, un bot que programas
-y una fábrica que armas con código, en el lenguaje que quieras), temas y mascotas para personalizarla, medallas por
-pista, monedas con una tienda, cuentas y un ranking semanal.
+y una fábrica que armas con código, en el lenguaje que quieras), talleres para armar programas paso a paso con sus
+labs, una certificación por pista con examen y certificado verificable, temas y mascotas para personalizarla,
+medallas por pista, monedas con una tienda, cuentas y un ranking semanal.
 
 Contenido: 29 pistas, 129 mundos, 498 niveles y 3555 ejercicios (17 de ellos, trampas), con más de 4700 explicaciones
 para las respuestas equivocadas típicas. El inicio agrupa las pistas en tres secciones: herramientas, lenguajes y
@@ -19,7 +20,10 @@ ciencias de la computación (18 pistas, 296 niveles y 2015 ejercicios).
 
 ## Cómo se juega
 
-- **Lección**: una idea por nivel, explicada en pocas líneas y con un ejemplo.
+- **Lección**: una idea por nivel, explicada en pocas líneas y con un ejemplo, y arriba una **animación** que la
+  muestra en movimiento: el editor Vim tecleando, el teclado marcando el dedo, el código corriendo línea a línea con
+  sus variables, una terminal, una consulta filtrando su tabla, o piezas y mensajes que viajan (una red, un árbol, un
+  autómata). Se reproduce sola, se pausa y se recorre paso a paso.
 - **Ejercicios**: elegir la respuesta, completar el código, predecir la salida, ordenar líneas, encontrar la línea
   con el error, **retos en un editor Vim de verdad** dentro de la app (con el par de teclas, como en el golf) y
   **mecanografía** con un teclado en pantalla que muestra qué dedo usar.
@@ -93,6 +97,25 @@ ciencias de la computación (18 pistas, 296 niveles y 2015 ejercicios).
     de un puzzle, 5 por cada misión del día cumplida y 10 por cada grado de medalla. No se guardan como un saldo: se
     calculan con tu progreso, así que quien ya jugó tiene monedas desde el primer día. En la tienda, Holograma cuesta
     150 monedas; comprar pide confirmación y lo comprado queda para siempre. No hay dinero real.
+- **Talleres** (`#talleres`): armar un programa de verdad, paso a paso, en JavaScript o en Python. Cada paso trae sus
+  instrucciones (una idea, con un ejemplo), el código del paso anterior ya resuelto y sus **pruebas**, que miran lo
+  que hace el programa: lo que imprime, lo que valen sus variables y lo que devuelven sus funciones. «Comprobar» (o
+  Ctrl+Enter) corre el código en el navegador y marca cada prueba con ✓ o ✗, con la pista de la primera que falla y la
+  consola con lo que imprimió; al pasar, «Seguir al paso n» (o Ctrl+Enter otra vez). Después de cada taller viene su
+  **lab**: un programa parecido, sin guía, solo con las historias de usuario y todas sus pruebas. Hay dos talleres y
+  dos labs de JavaScript (la bitácora de a bordo, la ficha de un tripulante, el inventario de la bodega, las raciones
+  del viaje) y un taller y un lab de Python (la calculadora de combustible, los turnos de guardia). Cada paso nuevo da
+  5 XP y sostiene la racha; terminar un taller da 20 más, y un lab, 40. Lo escrito en cada paso queda como borrador en
+  el navegador, y el avance viaja con la cuenta. La idea viene de los currículos que enseñan construyendo proyectos
+  (ver [`docs/replica/freecodecamp/`](docs/replica/freecodecamp/)); los talleres y sus pruebas son propios.
+- **Certificación**: cada pista tiene la suya (`#certificacion-<pista>`; el mapa de la pista dice qué falta). Pide
+  terminar todos sus niveles (los saltados con la prueba de un mundo cuentan) y, en JavaScript y Python, sus talleres
+  y labs; después, aprobar el **examen**: 20 preguntas de todos los mundos, sin vidas ni ayudas, cada una se responde
+  una vez y se aprueba con 18. Si no alcanza, se vuelve a rendir al día siguiente, y lo que costó va al repaso. Aprobado,
+  se reclama el **certificado** con el nombre que quieras y un compromiso de honestidad; se puede imprimir o guardar
+  como PDF. Con una cuenta, el servidor lo emite (solo si el progreso guardado lo respalda) con un **código y un
+  enlace** (`#verificar-<código>`) con que cualquiera comprueba el nombre, la pista y la fecha. El perfil lista las
+  certificaciones ganadas.
 - **Saltar lo que ya sabes**: en el mapa, cada mundo tiene una prueba para saltarlo (su jefe, con dos vidas); con
   un error como máximo, ese mundo y los anteriores quedan como sabidos.
 

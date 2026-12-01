@@ -54,6 +54,8 @@ de la cookie `csrftoken` (la cookie se lee desde JavaScript).
 | `GET /api/progress/` | `{"progress": <Progress o null>, "updated_at": <ISO o null>}`; 401 `{"error": "Inicia sesión para guardar tu progreso."}` sin sesión. |
 | `PUT /api/progress/` `{"progress": <Progress>}` | 200 con la misma forma que el GET, con la XP que quedó guardada (recortada si pasaba los topes: ver «Límites»); 400 `{"errors": ["…"]}` si no es un `Progress` válido o si trae una compra nueva que no alcanza (ver «Progreso»); 413 si el cuerpo pasa de 512 KB; 429 `{"error": "Demasiados guardados seguidos. Espera unos segundos."}` y `Retry-After` pasados 20 guardados en 10 s del mismo jugador; 401 sin sesión. |
 | `GET /api/leaderboard/?period=week\|all` | `{"period", "entries": [{"rank", "username", "xp", "medal"}], "me": {"rank", "xp", "medal"} \| null}`. Los 20 primeros; `week` por omisión. `medal` es la medalla que el jugador destaca, `{"track", "grade"}` (`grade`: `bronce`, `plata`, `oro` o `epica`), o `null`. |
+| `POST /api/certificates/` `{"track"}` | Emite el certificado de esa pista, o devuelve el que ya tiene: 201 (nuevo) o 200 `{"certificate": {"code", "name", "track", "trackName", "issuedAt"}}`. Solo si el progreso **guardado** lo respalda: el reclamo en `certificates`, el examen aprobado en `exams` y todos los niveles de la pista (los saltados cuentan); en JavaScript y Python, además, sus talleres y labs con todos los pasos (`progress/certification.py`). Si no, 409 `{"errors": ["…"]}` con lo que falta. 401 sin sesión, 404 `{"error": "No hay una pista con ese id."}`, 429 pasados 30 pedidos por minuto del mismo jugador. |
+| `GET /api/certificates/<código>/` | Público, sin sesión: `{"certificate": {"code", "name", "track", "trackName", "issuedAt"}}`, o 404 `{"error": "No hay un certificado con ese código."}`. El código son 10 caracteres de `23456789ABCDEFGHJKMNPQRSTUVWXYZ` (sin los que se confunden al copiarlos). Solo eso: ni el usuario ni el progreso. |
 | `GET /api/tracks/` | `{"tracks": [Track, …]}` en el orden de la app, con `ETag` (y 304 con `If-None-Match`). |
 | `GET /api/tracks/?summary=1` | `{"tracks": […]}`: las mismas pistas con sus datos y mundos, pero cada nivel es solo `{id, title, boss?, exerciseCount}` (sin lección ni ejercicios). Mismo orden; su propia `ETag` y 304. |
 | `GET /api/tracks/<id>/` | `{"track": Track}`: una pista completa, igual que en la lista, con su `ETag` y 304; 404 `{"error": "No existe esa pista."}`. |
@@ -91,6 +93,23 @@ Detalles que importan al cliente:
     haga nada).
   - `purchases`: lo comprado en la tienda, `artículo` → `{at, price}` (la fecha y hora ISO de la compra y lo que
     costó). Hoy el único artículo es `holograma`, a 150 monedas; otra clave se rechaza.
+
+  Con los talleres y la certificación, tres más, también opcionales (las claves son ids en kebab-case de hasta 100
+  caracteres, y cada campo admite hasta 200 entradas):
+  - `workshops`: los talleres empezados, `id` → `{steps, at, doneAt?}`: los pasos aprobados (1 a 100, siempre los
+    primeros), cuándo se aprobó el primero y, al terminarlo, cuándo se aprobó el último.
+  - `exams`: el examen de la certificación de cada pista, `pista` → `{best, total, lastDay, passedAt?}`: la mejor nota
+    (no más que `total`, de 1 a 100), el último día en que se rindió (`"AAAA-MM-DD"`) y cuándo se aprobó.
+  - `certificates`: los certificados reclamados, `pista` → `{at, name}`. `name` es el nombre que va en el
+    certificado: de 2 a 60 caracteres, sin caracteres de control ni espacios de sobra. Cada uno pide su examen
+    aprobado (`exams.<pista>.passedAt`): si no, 400.
+- **Certificados**: el navegador decide cuándo se puede reclamar y lo anota en `certificates`; el servidor no le cree
+  al botón. `POST /api/certificates/` mira el progreso que tiene guardado y el contenido de la pista, y solo entonces
+  emite un `Certificate` con un código al azar (uno por jugador y pista). La fecha del certificado es la del reclamo
+  (`certificates.<pista>.at`). Los talleres que pide cada pista, el largo del examen y el del nombre están escritos en
+  los dos lados (`progress/certification.py`, `frontend/src/workshops/list.ts` y `frontend/src/core/exams.ts`);
+  `progress/tests/fixtures/certificacion.json`, que corren las pruebas de los dos, los ata. En el admin se ven y se
+  pueden borrar (eso anula el código), no editar.
 - **Monedas y compras**: las monedas no se guardan, se calculan (`progress/economy.py`, la misma cuenta que
   `frontend/src/core/coins.ts`; los casos de `progress/tests/fixtures/economia.json` los corren las pruebas de los dos
   lados). Saldo = ganado menos gastado: ganado es 1 por estrella de nivel jugado (no saltado) y de puzzle, 5 por
@@ -114,6 +133,10 @@ Detalles que importan al cliente:
   del tipo. Los opcionales vacíos no se mandan (`hint`, `code`, `placeholder`, `caseSensitive` falso,
   `minAccuracy`, `feedback`, `lineFeedback`) y `boss` solo va cuando es `true`. La lista completa pesa cientos de KB:
   conviene que nginx la comprima, o pedir el resumen y después cada pista por su id.
+- **La animación de la lección**: cada nivel puede traer `demo`, después de `lesson` (las semillas la traen en
+  todos): `{kind, …, steps: [{…, say}]}`, con la forma de `Demo` en `src/core/types.ts` y docs/CONTENIDO.md, «La
+  animación». Las claves de cada objeto van en el orden del tipo y las de `vars`, `set` y `move` por largo y después
+  por bytes (el orden de jsonb), con cualquier base. El resumen no la trae.
 - **Comentarios por respuesta**: un ejercicio `choice` puede traer `feedback` y uno `bug`, `lineFeedback`, después de
   `answer`: `{"1": "texto"}`, con el índice (como texto, `"0"`, `"1"`, …) de una opción o línea **incorrecta** y el
   comentario que se muestra al elegirla. El índice existe y no es el de la respuesta; las claves van en orden numérico.
@@ -143,12 +166,14 @@ de línea final, así que importar y volver a exportar da los mismos bytes.
 Para editar contenido:
 
 1. Editar en el admin (`/admin/`): pistas con sus mundos, mundos con sus niveles, niveles con sus ejercicios. Los
-   campos propios de cada tipo de ejercicio van en `datos`, en JSON; la ayuda del campo dice cuáles son.
+   campos propios de cada tipo de ejercicio van en `datos`, en JSON; la ayuda del campo dice cuáles son. La animación
+   de la lección va en el campo `animación` del nivel, también en JSON.
 2. `manage.py export_content` y revisar el diff de `content/seeds/`.
 3. Hacer commit de las semillas.
 4. Correr la puerta del frontend (`npm run verificar`): el admin revisa la forma, las respuestas y que el par alcance
    para la solución, pero **solo el motor de Vim en TypeScript puede ejecutar la solución de un reto de Vim**. Después
-   de editar retos de Vim, la puerta es la que dice si se resuelven.
+   de editar retos de Vim, la puerta es la que dice si se resuelven. Con las animaciones pasa lo mismo: el admin
+   revisa su forma, y la puerta, lo que nombra cada paso y las teclas de las de Vim.
 
 Los ids de pistas y niveles son parte de la clave del progreso guardado (`pista/nivel`): no se renombran.
 
@@ -319,7 +344,9 @@ manage.py import_content`.
   detrás del proxy con TLS del paso 1).
 - **Guardados**: 20 `PUT /api/progress/` cada 10 s por jugador; pasado eso, 429 con `Retry-After` (la app sube 800 ms
   después del último cambio: jugando no se acerca).
-- Los tres contadores viven en la memoria de cada proceso (`CACHES` en `config/settings.py`): con N workers de
+- **Certificados**: 30 `POST /api/certificates/` por minuto por jugador (la pantalla del certificado pide uno cuando
+  el progreso guardado ya tiene el reclamo, y no vuelve a pedirlo).
+- Los cuatro contadores viven en la memoria de cada proceso (`CACHES` en `config/settings.py`): con N workers de
   gunicorn el límite real es N veces el de arriba, y se pierden al reiniciar.
 - **nginx**, por IP: el login y el registro de la API y el login del admin, 10 por minuto entre los tres (con una
   ráfaga de 5); el resto de la API, el admin y sus archivos, 10 por segundo (ráfaga de 30). Pasado eso responde 429;
