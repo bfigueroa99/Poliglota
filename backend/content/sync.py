@@ -327,7 +327,16 @@ def _log_import(fingerprint: str, previous: str) -> ContentImport:
 
 class _Importer:
     """Sincroniza por id: pistas por su id, mundos y niveles por su id dentro de la pista (un nivel que cambió de
-    mundo conserva su fila) y ejercicios por su posición dentro del nivel."""
+    mundo conserva su fila) y ejercicios por su posición dentro del nivel.
+
+    Escribe por lotes: por pista, una lectura de sus mundos, otra de sus niveles y otra de sus ejercicios, y un
+    `bulk_create` y un `bulk_update` por modelo. Fila por fila eran ~9000 consultas para el contenido entero (además,
+    cada `full_clean` revisaba con otra consulta que el padre existiera: aquí no, porque el padre es el que se acaba de
+    guardar): con la base al otro lado de internet (Supabase, desde el mini PC de PantherIA), ~12 min. Los lotes no
+    mandan señales: la versión del contenido la cambia `one_change()`, una vez, al final de la importación.
+    """
+
+    BATCH = 500
 
     def __init__(self):
         self.errors: list[str] = []
@@ -345,7 +354,8 @@ class _Importer:
             track.area = data["area"]
             track.order = position
             self.summary.seen["tracks"] += 1
-            if self._save(track, f"{data['id']}.json"):
+            if self._valid(track, f"{data['id']}.json"):
+                track.save()
                 self._sync_worlds(track, data["worlds"], f"{data['id']}.json")
         for track in existing.values():
             self._count_deleted(track.delete())
@@ -353,6 +363,12 @@ class _Importer:
     def _sync_worlds(self, track: Track, worlds: list[dict], where: str) -> None:
         existing_worlds = {world.slug: world for world in track.worlds.all()}
         existing_levels = {level.slug: level for level in Level.objects.filter(world__track=track)}
+        existing_exercises: dict[int, list[Exercise]] = {}
+        # Por nivel y en el orden de `level.exercises.all()` (el del modelo): se reusan por posición.
+        for exercise in Exercise.objects.filter(level__world__track=track).order_by("level_id", "order", "id"):
+            existing_exercises.setdefault(exercise.level_id, []).append(exercise)
+
+        valid_worlds = []
         for w, data in enumerate(worlds):
             world = existing_worlds.pop(data["id"], None) or World(track=track, slug=data["id"])
             world.title = data["title"]
@@ -360,8 +376,12 @@ class _Importer:
             world.order = w
             self.summary.seen["worlds"] += 1
             where_w = f"{where} › mundo «{data['id']}»"
-            if not self._save(world, where_w):
-                continue
+            if self._valid(world, where_w, exclude=["track"]):
+                valid_worlds.append((world, data, where_w))
+        self._write(World, [world for world, _, _ in valid_worlds], ["title", "description", "order"])
+
+        valid_levels = []
+        for world, data, where_w in valid_worlds:
             for n, level_data in enumerate(data["levels"]):
                 level = existing_levels.pop(level_data["id"], None) or Level(slug=level_data["id"])
                 level.world = world
@@ -372,42 +392,60 @@ class _Importer:
                 level.order = n
                 self.summary.seen["levels"] += 1
                 where_l = f"{where_w} › nivel «{level_data['id']}»"
-                if self._save(level, where_l):
-                    self._sync_exercises(level, level_data["exercises"], where_l)
-        # Primero los niveles sobrantes y después los mundos: los niveles que cambiaron de mundo ya se movieron.
-        for level in existing_levels.values():
-            self._count_deleted(level.delete())
-        for world in existing_worlds.values():
-            self._count_deleted(world.delete())
+                if self._valid(level, where_l, exclude=["world"]):
+                    valid_levels.append((level, level_data, where_l))
+        level_fields = ["world", "title", "lesson", "demo", "boss", "order"]
+        self._write(Level, [level for level, _, _ in valid_levels], level_fields)
 
-    def _sync_exercises(self, level: Level, exercises: list[dict], where: str) -> None:
-        existing = list(level.exercises.all())
-        for i, data in enumerate(exercises):
-            exercise = existing[i] if i < len(existing) else Exercise(level=level)
-            exercise.order = i
-            exercise.kind = data["kind"]
-            exercise.prompt = data["prompt"]
-            exercise.explain = data["explain"]
-            exercise.hint = data.get("hint", "")
-            exercise.data = {k: v for k, v in data.items() if k not in EXERCISE_KEYS and k != "hint"}
-            self.summary.seen["exercises"] += 1
-            self._save(exercise, f"{where} › ejercicio {i + 1}")
-        for exercise in existing[len(exercises) :]:
-            self._count_deleted(exercise.delete())
+        valid_exercises, leftover = [], []
+        for level, level_data, where_l in valid_levels:
+            existing = existing_exercises.get(level.pk, [])
+            for i, data in enumerate(level_data["exercises"]):
+                exercise = existing[i] if i < len(existing) else Exercise(level=level)
+                exercise.order = i
+                exercise.kind = data["kind"]
+                exercise.prompt = data["prompt"]
+                exercise.explain = data["explain"]
+                exercise.hint = data.get("hint", "")
+                exercise.data = {k: v for k, v in data.items() if k not in EXERCISE_KEYS and k != "hint"}
+                self.summary.seen["exercises"] += 1
+                if self._valid(exercise, f"{where_l} › ejercicio {i + 1}", exclude=["level"]):
+                    valid_exercises.append(exercise)
+            leftover += existing[len(level_data["exercises"]) :]
+        self._write(Exercise, valid_exercises, ["order", "kind", "prompt", "explain", "hint", "data"])
 
-    def _save(self, obj, where: str) -> bool:
+        # Lo que sobra, después de escribir: los niveles que cambiaron de mundo ya se movieron, así que borrar un
+        # mundo ya no se los lleva. Primero los ejercicios, después los niveles y al final los mundos.
+        for model, rows in ((Exercise, leftover), (Level, existing_levels.values()), (World, existing_worlds.values())):
+            pks = [row.pk for row in rows]
+            if pks:
+                self._count_deleted(model.objects.filter(pk__in=pks).delete())
+
+    def _valid(self, obj, where: str, exclude: list[str] | None = None) -> bool:
         # La unicidad ya se revisó sobre las semillas, y revisarla aquí fila por fila chocaría con estados
-        # intermedios de la sincronización; la base la vuelve a exigir al guardar.
+        # intermedios de la sincronización; la base la vuelve a exigir al guardar. El padre (`exclude`) es el que se
+        # acaba de guardar: revisar que existe sería una consulta más por fila.
         try:
-            obj.full_clean(validate_unique=False, validate_constraints=False)
+            obj.full_clean(exclude=exclude, validate_unique=False, validate_constraints=False)
         except ValidationError as exc:
             for name, messages in exc.message_dict.items():
                 label = "" if name == "__all__" else f" › {name}"
                 for message in messages:
                     self.errors.append(f"{where}{label}: {message}")
             return False
-        obj.save()
         return True
+
+    def _write(self, model, rows: list, fields: list[str]) -> None:
+        """Las filas nuevas con un `bulk_create` (que les deja su id: los hijos lo necesitan) y las que ya estaban con
+        un `bulk_update`, de a BATCH."""
+        new = [row for row in rows if row.pk is None]
+        old = [row for row in rows if row.pk is not None]
+        if new:
+            model.objects.bulk_create(new, batch_size=self.BATCH)
+            if any(row.pk is None for row in new):
+                raise RuntimeError(f"La base no devolvió los ids de {model.__name__} creados: sin ellos, no hay lotes.")
+        if old:
+            model.objects.bulk_update(old, fields, batch_size=self.BATCH)
 
     def _count_deleted(self, result: tuple[int, dict[str, int]]) -> None:
         names = {"content.Track": "tracks", "content.World": "worlds", "content.Level": "levels"}
