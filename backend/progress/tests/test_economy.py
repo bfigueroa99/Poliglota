@@ -309,9 +309,9 @@ class LoPuestoQueNoSeTiene(ApiTestCase):
         return {"theme": "papel", "mascot": "cursi", "medal": None, **changes}
 
     def test_se_guarda_con_lo_de_entrada(self):
-        response = self.put(look=self.look(theme="holograma", mascot="michi", medal="vim"))
+        response = self.put(look=self.look(theme="holograma", mascot="michi", medal="vim", at=NOW))
         self.assertEqual(response.status_code, 200)
-        expected = self.look(medal="vim")
+        expected = self.look(medal="vim", at=NOW)
         self.assertEqual(response.json()["progress"]["look"], expected)
         self.assertEqual(Progress.objects.get(user=self.user).data["look"], expected)
 
@@ -376,6 +376,14 @@ class MedallaDelRanking(ApiTestCase):
                 body = self.ranking(period)
                 self.assertEqual(body["entries"], [{"rank": 1, "username": "ana", "xp": 100, "medal": bronce}])
                 self.assertEqual(body["me"], {"rank": 1, "xp": 100, "medal": bronce})
+
+    def test_con_la_hora_de_la_eleccion_la_medalla_sale_igual(self):
+        look = {"theme": "papel", "mascot": "cursi", "medal": "vim", "at": NOW}
+        response = self.put(levels={"vim/jefe-primeros-pasos": played(stars=2)}, look=look)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["progress"]["look"], look)
+        self.assertEqual(Progress.objects.get(user=self.user).medal, "vim:bronce")
+        self.assertEqual(self.ranking("all")["me"]["medal"], {"track": "vim", "grade": "bronce"})
 
     def test_una_medalla_sin_respaldo_no_sale(self):
         levels = {"vim/jefe-primeros-pasos": played()}

@@ -513,6 +513,10 @@ class LookAndPurchasesTests(TestCase):
     def test_look_valido(self):
         self.assertEqual(validate_progress(sample_progress(look=self.look(medal="vim"))), [])
 
+    def test_look_con_la_hora_de_la_eleccion(self):
+        # `at`, opcional: cuándo se eligió, para que al fusionar dos dispositivos gane la elección más nueva.
+        self.assertEqual(validate_progress(sample_progress(look=self.look(at=self.NOW))), [])
+
     def test_look_con_algo_que_no_se_tiene_vale_por_su_forma(self):
         # Que lo tenga se revisa al guardar, después de las compras: se cambia por lo de entrada (test_economy.py).
         self.assertEqual(validate_progress(sample_progress(look=self.look(theme="holograma"))), [])
@@ -539,6 +543,9 @@ class LookAndPurchasesTests(TestCase):
             (self.look(theme=None), "«look.theme» tiene que ser uno de"),
             (self.look(medal="Vim Mal"), "«look.medal» tiene que ser null o el id de una pista"),
             (self.look(medal=3), "«look.medal» tiene que ser null o el id de una pista"),
+            (self.look(at="ayer"), "«look.at» tiene que ser una fecha y hora ISO"),
+            (self.look(at=None), "«look.at» tiene que ser una fecha y hora ISO"),
+            (self.look(at=self.NOW + "0" * 100), "«look.at» tiene que ser una fecha y hora ISO de hasta 40 caracteres."),
             ([], "«look» tiene que ser un objeto."),
         ]
         for look, expected in cases:

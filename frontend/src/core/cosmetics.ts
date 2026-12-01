@@ -33,6 +33,11 @@ export interface Look {
   theme: ThemeId;
   mascot: MascotId;
   medal: string | null;
+  /**
+   * Cuándo se eligió (fecha ISO): al fusionar dos dispositivos gana la elección más nueva (`mergeProgress`). Falta en
+   * un look guardado antes de anotarla, que pierde contra cualquiera que la tenga.
+   */
+  at?: string;
 }
 
 export const DEFAULT_LOOK: Look = { theme: 'papel', mascot: 'cursi', medal: null };
@@ -67,13 +72,14 @@ export function currentLook(p: Progress, tracks: TrackLike[]): Look {
   };
 }
 
-/** Cambia el look; de lo pedido, lo que no se tiene se ignora. */
-export function setLook(p: Progress, patch: Partial<Look>, tracks: TrackLike[]): Progress {
-  const now = currentLook(p, tracks);
+/** Cambia el look y anota cuándo (`now`); de lo pedido, lo que no se tiene se ignora. */
+export function setLook(p: Progress, patch: Partial<Omit<Look, 'at'>>, tracks: TrackLike[], now: Date): Progress {
+  const worn = currentLook(p, tracks);
   const next: Look = {
-    theme: patch.theme !== undefined && themeOwned(p, patch.theme) ? patch.theme : now.theme,
-    mascot: patch.mascot !== undefined && mascotOwned(p, patch.mascot) ? patch.mascot : now.mascot,
-    medal: patch.medal === undefined ? now.medal : patch.medal === null || medalOwned(p, patch.medal, tracks) ? patch.medal : now.medal,
+    theme: patch.theme !== undefined && themeOwned(p, patch.theme) ? patch.theme : worn.theme,
+    mascot: patch.mascot !== undefined && mascotOwned(p, patch.mascot) ? patch.mascot : worn.mascot,
+    medal: patch.medal === undefined ? worn.medal : patch.medal === null || medalOwned(p, patch.medal, tracks) ? patch.medal : worn.medal,
+    at: now.toISOString(),
   };
   return { ...p, look: next };
 }

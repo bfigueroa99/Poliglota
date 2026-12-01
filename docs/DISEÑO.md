@@ -130,7 +130,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Dos atributos, dos trabajos*: `data-skin` es el tema y `data-theme` sigue siendo solo claro u oscuro, porque el
     visor de artefactos donde se publica la app pone `data-theme` desde afuera. El modo (Automático, Claro u Oscuro)
     vive en `localStorage`, como los sonidos, porque el mismo jugador puede querer oscuro en el teléfono de noche y
-    claro en el computador; el tema, en cambio, viaja con el progreso (`look`).
+    claro en el computador; el tema, en cambio, viaja con el progreso (`look`): lleva la hora en que se eligió
+    (`look.at`) y, al fusionar dos dispositivos, gana la elección más nueva.
   - *Un tema no cambia los textos*: la navegación se llama igual en los cuatro (la maqueta de Misión espacial decía
     «Base» y «Tripulación»). Así nadie se pierde, el lector de pantalla dice lo mismo y las pruebas por rol sirven.
   - *Ocho paletas, todas con contraste*: cada tema pasa axe con el contraste en claro y en oscuro, en las pantallas

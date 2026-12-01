@@ -256,6 +256,9 @@ El diseño de arriba se deja como se aprobó; esto es lo que se decidió distint
    el progreso ya cumple se anotan al abrir la app, al importar un archivo y al fusionar con otro dispositivo, sin
    festejo, y la vitrina los marca «Nuevo». Esperar a la partida dejaba ver «10 de 10» con candado a quien ya
    jugaba.
+8. **Lo puesto lleva la hora en que se eligió** (`look.at`). Al fusionar dos dispositivos gana la elección más nueva;
+   un look guardado sin hora pierde contra uno que la tiene. Así se cumple la meta 6: lo elegido en el teléfono se ve
+   en el computador, y abrir un dispositivo ya no cambia la medalla que los demás ven en el ranking.
 
 ## Referencias
 

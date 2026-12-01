@@ -976,15 +976,23 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.frozenDays || b.frozenDays ? { frozenDays: mergeFrozenDays(a.frozenDays, b.frozenDays) } : {}),
     ...(a.puzzles || b.puzzles ? { puzzles: mergePuzzles(a.puzzles, b.puzzles) } : {}),
     ...(a.purchases || b.purchases ? { purchases: mergePurchases(a.purchases, b.purchases) } : {}),
-    // Como `dailyGoal`: es una preferencia de este navegador, manda el primero.
-    ...(a.look || b.look ? { look: a.look ?? b.look } : {}),
+    ...(a.look || b.look ? { look: newerLook(a.look, b.look) } : {}),
   };
+}
+
+/**
+ * Lo puesto, de dos dispositivos: la elección más nueva (`at`), así lo elegido en uno se ve en el otro. Un look sin
+ * `at` (de antes de anotarla) pierde contra uno con `at`; si ninguno la tiene, o es la misma, queda el de `a`.
+ */
+function newerLook(a: Look | undefined, b: Look | undefined): Look | undefined {
+  if (!a || !b) return a ?? b;
+  return (b.at ?? '') > (a.at ?? '') ? b : a;
 }
 
 type Purchase = NonNullable<Progress['purchases']>[ShopItemId];
 const samePurchase = (x: Purchase | undefined, y: Purchase | undefined) => x?.at === y?.at && x?.price === y?.price;
 const sameLook = (x: Look | undefined, y: Look | undefined) =>
-  x?.theme === y?.theme && x?.mascot === y?.mascot && x?.medal === y?.medal;
+  x?.theme === y?.theme && x?.mascot === y?.mascot && x?.medal === y?.medal && x?.at === y?.at;
 
 /**
  * Lo que el servidor guardó (`saved`) de lo que se le subió (`sent`), llevado al progreso de este navegador (`local`,

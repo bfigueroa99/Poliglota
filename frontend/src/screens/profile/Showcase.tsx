@@ -49,7 +49,7 @@ function howToUnlock(unlock: Unlock, p: Progress, tracks: TrackLike[]): Lock {
 }
 
 /** Qué pone una compra: el tema o la mascota que se abre con ese artículo. */
-function lookFor(item: ShopItemId): { key: ItemKey; patch: Partial<Look> } | null {
+function lookFor(item: ShopItemId): { key: ItemKey; patch: Partial<Omit<Look, 'at'>> } | null {
   const theme = THEMES.find((t) => t.unlock.by === 'shop' && t.unlock.item === item);
   if (theme) return { key: `theme:${theme.id}`, patch: { theme: theme.id } };
   const mascot = MASCOTS.find((m) => m.unlock.by === 'shop' && m.unlock.item === item);
@@ -91,7 +91,7 @@ export function Showcase() {
     else tiles.current.delete(key);
   };
 
-  const pick = (patch: Partial<Look>) => setProgress((p) => setLook(p, patch, tracks));
+  const pick = (patch: Partial<Omit<Look, 'at'>>) => setProgress((p) => setLook(p, patch, tracks, new Date()));
 
   // El tema que se marca es el que se ve. Mientras baja la capa del elegido, se marca el elegido y dice «Cargando…».
   const shownTheme = themeShown ?? look.theme;
@@ -164,13 +164,14 @@ export function Showcase() {
       <Shop
         onBuy={(item) => {
           // Si ya no alcanza (otra pestaña gastó, o ya es tuyo), no cambia nada.
-          if (!buy(progress, item, tracks, new Date())) return false;
+          const now = new Date();
+          if (!buy(progress, item, tracks, now)) return false;
           const target = lookFor(item);
           setProgress((p) => {
-            const bought = buy(p, item, tracks, new Date());
+            const bought = buy(p, item, tracks, now);
             if (!bought) return p;
             // Lo comprado se pone al tiro.
-            return target ? setLook(bought, target.patch, tracks) : bought;
+            return target ? setLook(bought, target.patch, tracks, now) : bought;
           });
           if (target) setFocusKey(target.key);
           return true;

@@ -2,7 +2,7 @@
 opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), `onboarded`, el día del último reto del
 día terminado (`challengeDay`), las misiones del día (`quests`), el desafío de cada mes (`monthly`), las partidas con XP
 doble (`boosts`), el historial (`history` y `frozenDays`), los puzzles resueltos (`puzzles`), y `skipped` y
-`legendary` en cada nivel, lo que lleva puesto (`look`: tema, mascota y medalla) y las compras
+`legendary` en cada nivel, lo que lleva puesto (`look`: tema, mascota, medalla y cuándo se eligió) y las compras
 de la tienda (`purchases`).
 
 Es estricta a propósito: lo que se guarda aquí vuelve a todos los dispositivos del jugador, así que un campo de más o
@@ -93,6 +93,11 @@ MONTH_RECORD_OPTIONAL = ("badge",)
 REVIEW_ITEM = ("box", "due", "misses")
 PUZZLE_RECORD = ("stars", "at")
 LOOK = ("theme", "mascot", "medal")
+# Cuándo se eligió (fecha y hora ISO): al fusionar dos dispositivos gana la elección más nueva (`mergeProgress`).
+LOOK_OPTIONAL = ("at",)
+# Una fecha de `toISOString()` tiene 24 caracteres; con microsegundos y zona horaria, 32. Un texto más largo no se
+# mira con la expresión regular: no puede ser una fecha.
+MAX_INSTANT = 40
 PURCHASE = ("at", "price")
 STREAK = ("count", "best", "lastDay")
 DAILY = ("day", "xp")
@@ -386,14 +391,19 @@ def _check_purchases(c: _Checker, purchases) -> None:
 
 
 def _check_look(c: _Checker, look) -> None:
-    """Lo que lleva puesto: {theme, mascot, medal: null o id de pista}, con ids conocidos.
+    """Lo que lleva puesto: {theme, mascot, medal: null o id de pista, at?: cuándo se eligió}, con ids conocidos.
 
     Aquí se revisa solo la forma. Que el jugador tenga el tema y la mascota depende de sus compras, que se revisan al
     guardar: lo que no tiene se cambia por lo de entrada en `store.py`, sin rechazar el resto. Que la pista de la
     medalla exista y tenga grado necesita el contenido, y se revisa donde se lo tiene.
     """
-    if not c.obj(look, LOOK, "look"):
+    if not c.obj(look, LOOK, "look", optional=LOOK_OPTIONAL):
         return
+    if "at" in look:
+        if isinstance(look["at"], str) and len(look["at"]) > MAX_INSTANT:
+            c.error(f"«look.at» tiene que ser una fecha y hora ISO de hasta {MAX_INSTANT} caracteres.")
+        else:
+            c.instant(look["at"], "look.at")
     for field, ids in (("theme", THEMES), ("mascot", MASCOTS)):
         value = look[field]
         if not isinstance(value, str) or value not in ids:

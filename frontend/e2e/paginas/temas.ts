@@ -141,10 +141,10 @@ export function progresoConTema(theme: ThemeId, { puesto = true, jugador: quien 
   }
   expect(owns(p, unlock), `el jugador «${quien}» tiene ${theme}`).toBe(true);
   if (!puesto) {
-    expect(setLook(p, { theme }, PISTAS).look?.theme, `el jugador sembrado puede ponerse ${theme}`).toBe(theme);
+    expect(setLook(p, { theme }, PISTAS, AHORA).look?.theme, `el jugador sembrado puede ponerse ${theme}`).toBe(theme);
     return p;
   }
-  p = setLook(p, { theme, ...(quien === 'conMedallas' ? { medal: 'bash' } : {}) }, PISTAS);
+  p = setLook(p, { theme, ...(quien === 'conMedallas' ? { medal: 'bash' } : {}) }, PISTAS, AHORA);
   expect(currentLook(p, PISTAS), `el jugador sembrado tiene puesto ${theme}`).toMatchObject({ theme, medal: quien === 'conMedallas' ? 'bash' : null });
   return p;
 }

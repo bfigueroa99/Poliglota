@@ -61,28 +61,61 @@ describe('catálogo', () => {
 describe('look', () => {
   it('sin look, Papel y Cursi sin medalla', () => expect(currentLook(emptyProgress(), TRACKS)).toEqual(DEFAULT_LOOK));
   it('no se puede poner lo que no se tiene', () => {
-    expect(setLook(emptyProgress(), { theme: 'holograma', mascot: 'bichi' }, TRACKS).look ?? DEFAULT_LOOK).toEqual(DEFAULT_LOOK);
+    const p = setLook(emptyProgress(), { theme: 'holograma', mascot: 'bichi' }, TRACKS, new Date(NOW));
+    expect(p.look).toEqual({ ...DEFAULT_LOOK, at: NOW });
+    expect(currentLook(p, TRACKS)).toEqual(DEFAULT_LOOK);
   });
   it('un look guardado que ya no se tiene vuelve a lo de por defecto', () => {
     expect(currentLook({ ...emptyProgress(), look: { theme: 'cristal', mascot: 'michi', medal: 'vim' } }, TRACKS)).toEqual(DEFAULT_LOOK);
   });
   it('comprado, ganado o con medalla, se puede poner', () => {
-    const p = setLook(boughtHolograma(withAchievement('michi', bronzeIn('vim'))), { theme: 'holograma', mascot: 'michi', medal: 'vim' }, TRACKS);
+    const p = setLook(boughtHolograma(withAchievement('michi', bronzeIn('vim'))), { theme: 'holograma', mascot: 'michi', medal: 'vim' }, TRACKS, new Date(NOW));
     expect(currentLook(p, TRACKS)).toEqual({ theme: 'holograma', mascot: 'michi', medal: 'vim' });
   });
   it('una medalla de una pista que no está en el catálogo queda en null', () => {
     const p = { ...bronzeIn('otra'), look: { ...DEFAULT_LOOK, medal: 'otra' } };
     expect(currentLook(p, TRACKS).medal).toBeNull();
-    expect(setLook(bronzeIn('otra'), { medal: 'otra' }, TRACKS).look?.medal ?? null).toBeNull();
+    expect(setLook(bronzeIn('otra'), { medal: 'otra' }, TRACKS, new Date(NOW)).look?.medal ?? null).toBeNull();
   });
   it('setLook aplica lo permitido y conserva el resto, sin tocar el progreso original', () => {
     const base = boughtHolograma(emptyProgress());
-    const p = setLook(base, { theme: 'holograma', mascot: 'bichi' }, TRACKS);
+    const p = setLook(base, { theme: 'holograma', mascot: 'bichi' }, TRACKS, new Date(NOW));
     expect(currentLook(p, TRACKS)).toEqual({ ...DEFAULT_LOOK, theme: 'holograma' });
     expect(base.look).toBeUndefined();
   });
-  it('al fusionar manda el look de este navegador (el primero), como dailyGoal', () => {
+  it('setLook anota cuándo se eligió', () => {
+    const p = setLook(boughtHolograma(emptyProgress()), { theme: 'holograma' }, TRACKS, new Date(NOW));
+    expect(p.look).toEqual({ theme: 'holograma', mascot: 'cursi', medal: null, at: NOW });
+  });
+});
+
+describe('la elección viaja entre dispositivos', () => {
+  // Los dos dispositivos tienen Holograma y Cristal; cada uno elige uno a su hora.
+  const both = withAchievement('perfeccionista', boughtHolograma(emptyProgress()));
+  const choose = (theme: 'holograma' | 'cristal', at: string) => setLook(both, { theme }, TRACKS, new Date(at));
+  const EARLY = '2026-12-01T09:00:00.000Z';
+  const LATE = '2026-12-01T21:00:00.000Z';
+
+  it('dos dispositivos eligen en distinto orden y gana el último, se fusione desde cualquiera de los dos', () => {
+    // El teléfono elige Holograma de mañana; el computador, Cristal de noche. Y al revés.
+    for (const [phone, computer, last] of [
+      [choose('holograma', EARLY), choose('cristal', LATE), 'cristal'],
+      [choose('holograma', LATE), choose('cristal', EARLY), 'holograma'],
+    ] as const) {
+      expect(mergeProgress(phone, computer).look?.theme).toBe(last);
+      expect(mergeProgress(computer, phone).look?.theme).toBe(last);
+    }
+  });
+
+  it('un look sin fecha (de antes de anotarla) pierde contra uno con fecha', () => {
+    const old = { ...both, look: { theme: 'holograma' as const, mascot: 'cursi' as const, medal: null } };
+    expect(mergeProgress(old, choose('cristal', EARLY)).look?.theme).toBe('cristal');
+    expect(mergeProgress(choose('cristal', EARLY), old).look?.theme).toBe('cristal');
+  });
+
+  it('sin fecha en ninguno, o con uno solo, queda el que hay (el de este navegador primero)', () => {
     expect(mergeProgress(withLook('holograma'), withLook('papel')).look?.theme).toBe('holograma');
     expect(mergeProgress(emptyProgress(), withLook('holograma')).look?.theme).toBe('holograma');
+    expect(mergeProgress(emptyProgress(), emptyProgress()).look).toBeUndefined();
   });
 });

@@ -64,7 +64,7 @@ export function MedalShelf() {
                   className="medal-pick"
                   aria-pressed={pressed}
                   // Otro toque la quita: destacar es elegir una o ninguna.
-                  onClick={() => setProgress((p) => setLook(p, { medal: currentLook(p, tracks).medal === t.id ? null : t.id }, tracks))}
+                  onClick={() => setProgress((p) => setLook(p, { medal: currentLook(p, tracks).medal === t.id ? null : t.id }, tracks, new Date()))}
                 >
                   {pressed && <Glyph name="check" size={16} />}
                   Destacar <span className="sr-only">la {inSentence(label)}</span>
