@@ -1,0 +1,817 @@
+/* Misión espacial: la app como el panel de una nave. Espacio profundo con estrellas y una nebulosa violeta, paneles
+   redondeados con sus remaches, naranja de señal para lo que se toca, violeta de nebulosa para lo especial, títulos
+   anchos (Unbounded) y lecturas de instrumento en monoespaciada. Las pistas son planetas, el avance se carga como
+   combustible (la barra en celdas), el anillo de la meta es una órbita y el mapa, una trayectoria; todo eso es dibujo:
+   ningún texto cambia, la navegación se llama igual que en los demás temas.
+
+   Es una capa sobre la base común (styles.css), que tiene la estructura de cada pantalla, y se baja la primera vez que
+   se pone (themes/index.ts): no viene en el paquete principal. Por eso, como Holograma, gana con el prefijo
+   :root[data-skin='mision'] y no por el orden (papel.css lo explica). Cuando la base cambia en un estado (un error, algo
+   ya hecho, el celular) una propiedad que aquí se pisa, el estado también se repite aquí, después. Con otro tema
+   puesto, nada de esto aplica. */
+
+/* ── Letras ─────────────────────────────────────────────────────────────────────
+   Las de la maqueta B, de Fontsource (licencia OFL 1.1), solo latin (las tildes, la ñ, ¿ y ¡) y latin-ext (el navegador
+   la baja únicamente si una página usa uno de sus caracteres), con font-display: swap.
+   - Unbounded variable (títulos e interfaz): ancha y redonda, la de los rótulos de una nave.
+   - Inter variable (texto corrido).
+   - IBM Plex Mono 400 y 600 (código, el editor Vim, la mecanografía, las cifras y las lecturas del panel). Lo que pide
+     700 usa 600: html no inventa negritas (font-synthesis-weight: none, en la base).
+   Las cajas miden como en Holograma: cada una toma el alto (ascendente y descendente, medidos en Chromium) de la que
+   reemplaza, Chakra Petch (0,992 y 0,308 em) para los títulos, Atkinson Hyperlegible Next (0,984 y 0,316 em) para el
+   texto y DM Mono (0,992 y 0,31 em) para el código, como hace Holograma con JetBrains Mono. size-adjust achica las que
+   son más anchas: Inter al 93 % mide lo mismo que Atkinson y queda con su altura de x. Unbounded es mucho más ancha
+   que Chakra Petch: al 90 %, el título de una pantalla mide lo que el de Holograma (que va en mayúsculas espaciadas) y
+   la altura de las mayúsculas queda cerca (0,675 y 0,703 em); un título en minúsculas sale más ancho que en Holograma
+   y se parte antes en dos líneas. Los override se escalan con size-adjust: cada uno es la medida buscada dividida por
+   él. Plex Mono ya mide 0,6 em por carácter, como las demás. Inter lleva otro nombre de familia que en Cristal (que
+   también la usa), así las dos capas nunca se pisan las declaraciones. En total, unos 130 KB entre los subconjuntos
+   latin. */
+@font-face {
+  font-family: 'Unbounded';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url('@fontsource-variable/unbounded/files/unbounded-latin-ext-wght-normal.woff2') format('woff2-variations');
+  size-adjust: 90%;
+  ascent-override: 110.2%;
+  descent-override: 34.2%;
+  line-gap-override: 0%;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Unbounded';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url('@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2') format('woff2-variations');
+  size-adjust: 90%;
+  ascent-override: 110.2%;
+  descent-override: 34.2%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Inter Mision';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2') format('woff2-variations');
+  size-adjust: 93%;
+  ascent-override: 105.8%;
+  descent-override: 34%;
+  line-gap-override: 0%;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Inter Mision';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+  size-adjust: 93%;
+  ascent-override: 105.8%;
+  descent-override: 34%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-ext-400-normal.woff2') format('woff2');
+  ascent-override: 99.2%;
+  descent-override: 31%;
+  line-gap-override: 0%;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+  ascent-override: 99.2%;
+  descent-override: 31%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-ext-600-normal.woff2') format('woff2');
+  ascent-override: 99.2%;
+  descent-override: 31%;
+  line-gap-override: 0%;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2') format('woff2');
+  ascent-override: 99.2%;
+  descent-override: 31%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ── Tokens ─────────────────────────────────────────────────────────────────────
+   El modo oscuro (el espacio profundo de la maqueta) va aquí; el claro (el control de misión de día) lo redefine más
+   abajo. Cada par se midió en los dos: 7:1 o más el texto sobre los fondos, 4.5:1 lo secundario, los rótulos, los
+   enlaces y el texto de estado (también sobre su -soft y sobre el centro de la nebulosa), 3:1 los bordes de los campos
+   y el foco. El brillo nunca cuenta como contraste. Además de las variables que usa la base, van las de los detalles de esta capa (--nebula, --star,
+   --rivet). */
+:root[data-skin='mision'] {
+  /* Pantallas: el editor Vim, la consola y la cara de la mascota de terminal son una pantalla de la nave, oscura en
+     los dos modos. Estos no cambian con el modo. */
+  --screen: #05051a;
+  --screen-line: #3a3a75;
+  /* Los dos colores de fiesta (el confeti y la cara de la mascota de terminal): el azul hielo de una pantalla y el
+     naranja de señal. 3:1 o más contra --screen. */
+  --neon-cyan: #7ad7f0;
+  --neon-magenta: #ff8a3d;
+  /* El espacio: casi negro azulado, con una nebulosa violeta abajo a la derecha y estrellas (ver body::after). */
+  --bg: #080817;
+  --nebula: #2a1550;
+  --star: rgb(255 255 255 / 70%);
+  /* Paneles opacos: las estrellas no pasan por detrás del texto. --surface-2 es lo hundido (un riel, una tecla). */
+  --surface: #12122b;
+  --surface-2: #1c1c40;
+  --panel: #12122b;
+  /* La línea de los paneles y la de los campos (3:1 contra --surface, --surface-2, --bg y --code-bg). */
+  --border: #2a2a55;
+  --border-strong: #6e6ca3;
+  /* Los remaches de las esquinas de un panel. */
+  --rivet: #3d3d78;
+  --text: #f4f2ff;
+  --muted: #a9a7cf;
+  /* Naranja de señal: lo que se toca (botones, enlaces, foco), con tinta casi negra encima. */
+  --accent: #ff8a3d;
+  --accent-fill: #ff8a3d;
+  --accent-ink: #1a0d03;
+  --accent-text: #ff9d5c;
+  --accent-soft: #33202f;
+  /* El brillo de un indicador encendido, en dos intensidades: en reposo y al apuntar o enfocar. */
+  --glow: rgb(255 138 61 / 40%);
+  --glow-soft: rgb(255 138 61 / 16%);
+  /* Violeta de nebulosa: lo especial (el reto del día, lo recomendado, el «¡Aquí!» del mapa). */
+  --special: #b69cff;
+  --special-ink: #170d33;
+  --special-text: #c4b0ff;
+  --special-soft: #2a2350;
+  /* Lo que se selecciona con el mouse. */
+  --selection: #3d2f6b;
+  --good: #5ad16b;
+  --good-ink: #03140a;
+  --bad-ink: #250608;
+  --good-soft: #16302a;
+  --bad: #ff6b6b;
+  --bad-soft: #3a1a2a;
+  /* El amarillo del traje de la maqueta: las estrellas ganadas. */
+  --gold: #ffd43b;
+  --fire: #ff6a3d;
+  /* Texto de estado sobre la superficie o sobre su -soft: 4.5:1 o más. */
+  --good-text: #6bdc7b;
+  --bad-text: #ff8f8f;
+  --gold-text: #ffd43b;
+  --fire-text: #ff8f66;
+  --code-bg: #0b0b20;
+  /* El código, como en la consola de la nave: palabras clave en naranja de señal, funciones en violeta, tipos en azul
+     hielo, cadenas en verde. */
+  --tok-kw: #ff9d5c;
+  --tok-type: #7ad7f0;
+  --tok-str: #8be28f;
+  --tok-num: #ffd43b;
+  --tok-com: #8f8dbb;
+  --tok-fn: #c4b0ff;
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px rgb(0 0 0 / 35%);
+  /* Sombras según la altura: un segmento elegido apenas se despega; lo que flota (un diálogo, el pie fijo) más. */
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 45%);
+  --shadow-lg: 0 2px 4px rgb(0 0 0 / 40%), 0 18px 40px rgb(0 0 0 / 55%);
+  --shadow-up: 0 -6px 24px rgb(0 0 0 / 45%);
+  /* El velo detrás de un diálogo. */
+  --scrim: rgb(4 4 14 / 72%);
+  /* La sombra que avisa que un bloque de código sigue de lado. */
+  --scroll-shade: rgb(169 167 207 / 30%);
+  /* Radios: redondeados, como los paneles de la maqueta. xs para piezas dentro del texto, sm para controles chicos, md
+     para controles y bloques, lg para paneles; los botones son píldoras (ver «Botones»). El editor Vim y los teclados
+     no siguen la escala: su geometría queda fija. */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  /* Las de reserva van detrás: mientras llega la empaquetada (font-display: swap) y en lo que ella no cubre. */
+  --font: 'Inter Mision', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Unbounded', 'Inter Mision', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  /* Tonos de los dedos del teclado de mecanografía, iguales en los dos modos: se mezclan con --surface. */
+  --f-pinky: #f58fb8;
+  --f-ring: #60a5fa;
+  --f-middle: #34d399;
+  --f-index-l: #fb923c;
+  --f-index-r: #fbbf24;
+  --f-thumb: #94a3b8;
+  /* Tinta de la tecla que sigue, sobre su tono lleno. */
+  --kb-ink: #031018;
+  /* Editor Vim, texto meta y consola de código: la pantalla de la nave, oscura en los dos modos. El cursor es el
+     naranja de señal. */
+  --vim-bg: #0a0a1f;
+  --vim-fg: #ecebff;
+  --vim-muted: #8f8dbb;
+  --vim-line: #15153a;
+  --vim-sel: #2e2a66;
+  --vim-bar: #05051a;
+  --vim-bar-fg: #b9b7e0;
+  --vim-rule: #1c1c45;
+  --vim-edge: #6664b4;
+  --vim-key: #15153a;
+  --vim-key-edge: #4b4a8a;
+  --vim-key-down: #222255;
+  /* Las paredes del Laberinto Vim, en el editor. */
+  --vim-wall: #2a2a60;
+  --vim-green: #6fdc7f;
+  --vim-blue: #8ab4ff;
+  --vim-rose: #ff9ad1;
+  --vim-yellow: #ffd43b;
+  --vim-amber: #ffc27a;
+  --vim-red: #ff8f80;
+  /* Tinta oscura sobre los colores de arriba (el cursor y la etiqueta del modo). */
+  --vim-green-ink: #03140a;
+  --vim-blue-ink: #050a24;
+  --vim-rose-ink: #2a0718;
+  --vim-yellow-ink: #1a1400;
+  --vim-cur: #ff8a3d;
+  --vim-cur-ink: #1a0d03;
+  /* Los fondos de la letra que sigue y del error en la consola de mecanografía. */
+  --vim-cur-soft: #3a2418;
+  --vim-err-soft: #3a1420;
+  color-scheme: dark;
+}
+
+/* El modo claro, el control de misión de día: una sala clara y fría, paneles blancos, tinta azul noche, el naranja de
+   señal oscurecido donde es texto o marco (el relleno de los botones sigue igual, con su tinta oscura) y el violeta
+   profundo. Las estrellas se vuelven puntos de tinta muy tenues. Las pantallas (editor, consola, la cara de la mascota)
+   siguen oscuras. Se declara dos veces, según el sistema y forzado con data-theme="light" (lo pone desde afuera el visor
+   de artefactos donde también se publica la app): CSS no junta un @media y un selector en una sola regla.
+   ui/styles.test.ts comprueba que los dos bloques sean idénticos. */
+@media (prefers-color-scheme: light) {
+  :root[data-skin='mision']:not([data-theme='dark']) {
+    --bg: #f4f3fb;
+    --nebula: #e3dbf8;
+    --star: rgb(20 19 46 / 22%);
+    --surface: #ffffff;
+    --surface-2: #ecebf6;
+    --panel: #ffffff;
+    --border: #dcdaf0;
+    --border-strong: #7a77a6;
+    --rivet: #c9c6e3;
+    --text: #14132e;
+    --muted: #4f4c75;
+    --accent: #c24d0c;
+    --accent-fill: #ff8a3d;
+    --accent-ink: #1a0d03;
+    --accent-text: #a8410a;
+    --accent-soft: #ffeadc;
+    --glow: rgb(194 77 12 / 28%);
+    --glow-soft: rgb(194 77 12 / 12%);
+    --special: #6c4fd6;
+    --special-ink: #ffffff;
+    --special-text: #5a3fc2;
+    --special-soft: #ece6ff;
+    --selection: #ffd9bf;
+    --good: #1a8236;
+    --good-ink: #ffffff;
+    --bad-ink: #ffffff;
+    --good-soft: #e1f4e4;
+    --bad: #d33a3a;
+    --bad-soft: #fde4e4;
+    --gold: #d99a00;
+    --fire: #d9480f;
+    --good-text: #17702f;
+    --bad-text: #b42a2a;
+    --gold-text: #855c00;
+    --fire-text: #a83a0c;
+    --code-bg: #f7f6fc;
+    --tok-kw: #b3430c;
+    --tok-type: #0b6b8a;
+    --tok-str: #1d7a3a;
+    --tok-num: #8a5a00;
+    --tok-com: #5f5c84;
+    --tok-fn: #5a3fc2;
+    --shadow: 0 1px 2px rgb(20 19 46 / 8%), 0 4px 16px rgb(20 19 46 / 7%);
+    --shadow-sm: 0 1px 2px rgb(20 19 46 / 10%), 0 1px 1px rgb(20 19 46 / 6%);
+    --shadow-lg: 0 2px 4px rgb(20 19 46 / 8%), 0 14px 32px rgb(20 19 46 / 14%);
+    --shadow-up: 0 -6px 24px rgb(20 19 46 / 8%);
+    --scrim: rgb(14 13 32 / 50%);
+    --scroll-shade: rgb(20 19 46 / 25%);
+    color-scheme: light;
+  }
+}
+
+/* El mismo modo claro, forzado. Copia exacta del bloque de arriba: ui/styles.test.ts lo comprueba. */
+:root[data-skin='mision'][data-theme='light'] {
+  --bg: #f4f3fb;
+  --nebula: #e3dbf8;
+  --star: rgb(20 19 46 / 22%);
+  --surface: #ffffff;
+  --surface-2: #ecebf6;
+  --panel: #ffffff;
+  --border: #dcdaf0;
+  --border-strong: #7a77a6;
+  --rivet: #c9c6e3;
+  --text: #14132e;
+  --muted: #4f4c75;
+  --accent: #c24d0c;
+  --accent-fill: #ff8a3d;
+  --accent-ink: #1a0d03;
+  --accent-text: #a8410a;
+  --accent-soft: #ffeadc;
+  --glow: rgb(194 77 12 / 28%);
+  --glow-soft: rgb(194 77 12 / 12%);
+  --special: #6c4fd6;
+  --special-ink: #ffffff;
+  --special-text: #5a3fc2;
+  --special-soft: #ece6ff;
+  --selection: #ffd9bf;
+  --good: #1a8236;
+  --good-ink: #ffffff;
+  --bad-ink: #ffffff;
+  --good-soft: #e1f4e4;
+  --bad: #d33a3a;
+  --bad-soft: #fde4e4;
+  --gold: #d99a00;
+  --fire: #d9480f;
+  --good-text: #17702f;
+  --bad-text: #b42a2a;
+  --gold-text: #855c00;
+  --fire-text: #a83a0c;
+  --code-bg: #f7f6fc;
+  --tok-kw: #b3430c;
+  --tok-type: #0b6b8a;
+  --tok-str: #1d7a3a;
+  --tok-num: #8a5a00;
+  --tok-com: #5f5c84;
+  --tok-fn: #5a3fc2;
+  --shadow: 0 1px 2px rgb(20 19 46 / 8%), 0 4px 16px rgb(20 19 46 / 7%);
+  --shadow-sm: 0 1px 2px rgb(20 19 46 / 10%), 0 1px 1px rgb(20 19 46 / 6%);
+  --shadow-lg: 0 2px 4px rgb(20 19 46 / 8%), 0 14px 32px rgb(20 19 46 / 14%);
+  --shadow-up: 0 -6px 24px rgb(20 19 46 / 8%);
+  --scrim: rgb(14 13 32 / 50%);
+  --scroll-shade: rgb(20 19 46 / 25%);
+  color-scheme: light;
+}
+
+/* ── Detalles ───────────────────────────────────────────────────────────────────
+   En el orden de la base. Cada regla repite el selector de la base con el prefijo del tema y trae solo lo propio de
+   Misión espacial. */
+
+/* El espacio: estrellas de uno o dos píxeles repartidas a mano (dos capas de distinto tamaño que se repiten, así no
+   se ve una grilla) y la nebulosa violeta abajo a la derecha. Es una capa fija detrás de todo: no se repinta al
+   desplazarse ni al escribir. Los paneles son opacos, así que ninguna estrella pasa por detrás de un texto largo. */
+:root[data-skin='mision'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(1.2px 1.2px at 12% 18%, var(--star) 50%, transparent 51%) 0 0 / 420px 380px,
+    radial-gradient(1px 1px at 72% 12%, var(--star) 50%, transparent 51%) 0 0 / 420px 380px,
+    radial-gradient(1.4px 1.4px at 40% 70%, var(--star) 50%, transparent 51%) 0 0 / 420px 380px,
+    radial-gradient(1px 1px at 88% 58%, var(--star) 50%, transparent 51%) 0 0 / 420px 380px,
+    radial-gradient(1px 1px at 25% 90%, var(--star) 50%, transparent 51%) 0 0 / 420px 380px,
+    radial-gradient(1.2px 1.2px at 60% 40%, var(--star) 50%, transparent 51%) 0 0 / 420px 380px,
+    radial-gradient(1px 1px at 33% 41%, var(--star) 50%, transparent 51%) 0 0 / 610px 530px,
+    radial-gradient(1.3px 1.3px at 81% 83%, var(--star) 50%, transparent 51%) 0 0 / 610px 530px,
+    radial-gradient(1px 1px at 52% 6%, var(--star) 50%, transparent 51%) 0 0 / 610px 530px,
+    radial-gradient(80% 60% at 100% 100%, var(--nebula) 0%, color-mix(in srgb, var(--nebula) 45%, transparent) 30%, transparent 62%);
+}
+
+/* Títulos anchos y con peso, como el nombre pintado en el casco. */
+:root[data-skin='mision'] h1 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Los rótulos son lecturas del panel: monoespaciada, en mayúsculas y con aire. */
+:root[data-skin='mision'] .eyebrow,
+:root[data-skin='mision'] .world-num,
+:root[data-skin='mision'] .tip-label,
+:root[data-skin='mision'] .pane-title,
+:root[data-skin='mision'] .cheat-group h2 {
+  font-family: var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* Los remaches de un panel de la nave: dos puntos arriba, en las esquinas (::before el de la izquierda, ::after el de
+   la derecha), encima del borde, así cualquier fondo de panel los conserva. Los llevan también las tarjetas de pista,
+   los contadores del inicio y los mundos. Son dos cajitas de 4 px y no una capa que cubra el panel: axe no mide el
+   contraste de un texto si una capa decorativa de su panel es más grande que un cuarto del texto. */
+:root[data-skin='mision'] .card::before,
+:root[data-skin='mision'] .card::after,
+:root[data-skin='mision'] .track-card::before,
+:root[data-skin='mision'] .track-card::after,
+:root[data-skin='mision'] .stat::before,
+:root[data-skin='mision'] .stat::after,
+:root[data-skin='mision'] .world-head::before,
+:root[data-skin='mision'] .world-head::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--rivet);
+  pointer-events: none;
+}
+
+:root[data-skin='mision'] .card::after,
+:root[data-skin='mision'] .track-card::after,
+:root[data-skin='mision'] .stat::after,
+:root[data-skin='mision'] .world-head::after {
+  left: auto;
+  right: 7px;
+}
+
+:root[data-skin='mision'] .section-title,
+:root[data-skin='mision'] .welcome h2 {
+  font-family: var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* El título de una sección lleva adelante un planeta con su anillo y una línea que sigue hasta el borde. Las dos marcas
+   son decorativas (el «/ ''» las deja fuera del lector de pantalla). */
+:root[data-skin='mision'] .section-title::before,
+:root[data-skin='mision'] .welcome h2::before {
+  content: '' / '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-inline: 4px 2px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+:root[data-skin='mision'] .section-title::after,
+:root[data-skin='mision'] .welcome h2::after {
+  content: '' / '';
+  flex: 1;
+  height: 1px;
+  min-width: 24px;
+  background: linear-gradient(to right, var(--border), transparent);
+}
+
+/* ── Barra superior ── */
+:root[data-skin='mision'] .topbar {
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+}
+
+:root[data-skin='mision'] .brand {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* El logo es un planeta de señal: el disco naranja con las llaves en su tinta. */
+:root[data-skin='mision'] .brand-mark {
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+  box-shadow: inset -4px -4px 0 rgb(0 0 0 / 14%);
+}
+
+/* Las secciones, como las teclas de un tablero: monoespaciada. */
+:root[data-skin='mision'] .topnav a {
+  font-family: var(--mono);
+  letter-spacing: 0.04em;
+}
+
+/* La sección actual lleva una línea de señal debajo: no se dice solo con color. */
+:root[data-skin='mision'] .topnav a.active {
+  color: var(--text);
+}
+
+:root[data-skin='mision'] .topnav a.active::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+:root[data-skin='mision'] .chip {
+  border-radius: var(--radius-pill);
+}
+
+@media (max-width: 560px) {
+  :root[data-skin='mision'] .topnav a {
+    letter-spacing: 0;
+  }
+
+  /* En la barra de abajo, la línea de la sección actual va arriba, pegada al borde. */
+  :root[data-skin='mision'] .topnav a.active::after {
+    top: 0;
+    bottom: auto;
+  }
+}
+
+/* ── Botones ──
+   Píldoras, como en la maqueta: el cuerpo (::before, en la base) se redondea entero. Al apuntarlos se encienden (el
+   borde toma el acento y un halo suave) y suben 1 px; al apretarlos bajan. Cada variante cambia solo sus variables. */
+:root[data-skin='mision'] .btn {
+  --btn-glow: transparent;
+  letter-spacing: 0.01em;
+}
+
+/* El botón mismo también se redondea: el marco del foco sigue su forma. */
+:root[data-skin='mision'] .btn,
+:root[data-skin='mision'] .btn::before {
+  border-radius: var(--radius-pill);
+}
+
+:root[data-skin='mision'] .btn::before {
+  box-shadow: 0 0 0 3px var(--btn-glow);
+  transition-property: background-color, border-color, box-shadow;
+}
+
+@media (hover: hover) {
+  :root[data-skin='mision'] .btn:hover:not(:disabled) {
+    --btn-line: var(--accent);
+    --btn-glow: var(--glow-soft);
+  }
+
+  :root[data-skin='mision'] .btn:not(.primary, .success, .danger):hover:not(:disabled) {
+    --btn-bg: var(--accent-soft);
+  }
+
+  :root[data-skin='mision'] .btn.primary:hover:not(:disabled) {
+    --btn-bg: color-mix(in srgb, var(--accent-fill) 88%, white);
+    --btn-line: var(--btn-bg);
+    --btn-glow: var(--glow);
+  }
+
+  :root[data-skin='mision'] .btn.success:hover:not(:disabled),
+  :root[data-skin='mision'] .btn.danger:hover:not(:disabled) {
+    --btn-line: var(--btn-bg);
+    --btn-glow: color-mix(in srgb, var(--btn-bg) 30%, transparent);
+  }
+}
+
+/* Con el :not, los de color conservan su borde al enfocarlos: el prefijo le sube la especificidad a esta regla por
+   encima de la de cada variante, que está en la base. */
+:root[data-skin='mision'] .btn:not(.primary, .success, .danger):focus-visible {
+  --btn-line: var(--accent);
+}
+
+:root[data-skin='mision'] .btn:not(.primary, .success, .danger):active:not(:disabled) {
+  --btn-bg: var(--accent-soft);
+}
+
+/* ── Piezas ── */
+
+/* La barra de progreso es un tanque de combustible: el riel redondeado y el relleno en celdas. */
+:root[data-skin='mision'] .progress {
+  border-radius: var(--radius-pill);
+}
+
+:root[data-skin='mision'] .progress-fill {
+  background: repeating-linear-gradient(90deg, var(--bar) 0 7px, color-mix(in srgb, var(--bar) 55%, transparent) 7px 9px);
+}
+
+/* La insignia de una pista es un planeta: el disco del color de la pista con el logo en su tinta (casi negra, o la
+   que elige badgeInk donde esa no llega a 4.5:1) y una sombra de lado, la noche del planeta, que no llega al logo. */
+:root[data-skin='mision'] .track-badge {
+  border: 0;
+  border-radius: 50%;
+  background: var(--track);
+  color: var(--track-ink, color-mix(in srgb, var(--track) 22%, black));
+  box-shadow: inset -4px -4px 0 rgb(0 0 0 / 16%);
+}
+
+/* Práctica y Puzzles, en el inicio: el naranja de señal y el violeta de nebulosa, cada uno con su tinta. */
+:root[data-skin='mision'] .dojo-card .track-badge {
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+}
+
+:root[data-skin='mision'] .puzzles-card .track-badge {
+  background: var(--special);
+  color: var(--special-ink);
+}
+
+/* El anillo de la meta del día es una órbita: el riel punteado y lo hecho, lleno. */
+:root[data-skin='mision'] .ring-track {
+  stroke-dasharray: 2 5;
+  stroke: var(--border-strong);
+}
+
+:root[data-skin='mision'] .ring-fill {
+  stroke-linecap: round;
+}
+
+:root[data-skin='mision'] .pill {
+  border-radius: var(--radius-pill);
+}
+
+/* ── Inicio ── */
+/* El rango es una insignia redonda, como el parche de una misión. */
+:root[data-skin='mision'] .lvl-badge {
+  border-radius: 50%;
+  box-shadow: inset -4px -4px 0 rgb(0 0 0 / 14%);
+}
+
+:root[data-skin='mision'] .track-card-title {
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+@media (hover: hover) {
+  :root[data-skin='mision'] .track-card:hover {
+    box-shadow: var(--shadow-lg), 0 0 0 1px color-mix(in srgb, var(--track) 40%, transparent);
+  }
+}
+
+/* ── Mapa de la pista ──
+   El camino es una trayectoria: cada nivel, un planeta en la misma columna, y entre uno y otro una línea de puntos. El
+   tramo ya recorrido va lleno, en el color de la pista; el que falta, punteado. El planeta del nivel que sigue lleva
+   su órbita alrededor. Cada fila pone su nodo en la columna --x (la mitad del jefe, el nodo más ancho, más el relleno
+   del enlace) y dibuja el tramo vertical que pasa por su nodo (::before). */
+:root[data-skin='mision'] .path-item {
+  /* La mitad del nodo más el relleno del enlace: el centro del nodo queda justo en --x. */
+  --nh: 37px;
+  --x: 44px;
+  --route: color-mix(in srgb, var(--border-strong) 80%, transparent);
+  position: relative;
+  padding-left: calc(var(--x) - var(--nh));
+}
+
+:root[data-skin='mision'] .path-item:has(.node.boss) {
+  --nh: 44px;
+}
+
+:root[data-skin='mision'] .path-item:has(.node.done, .node.current) {
+  --route: color-mix(in srgb, var(--track) 80%, var(--text));
+}
+
+:root[data-skin='mision'] .path-item::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  left: calc(var(--x) - 1px);
+  top: -7px;
+  bottom: -7px;
+  width: 2px;
+  background: repeating-linear-gradient(to bottom, var(--route) 0 2px, transparent 2px 8px);
+}
+
+:root[data-skin='mision'] .path-item:first-child::before {
+  top: 50%;
+}
+
+:root[data-skin='mision'] .path-item:last-child::before {
+  bottom: 50%;
+}
+
+:root[data-skin='mision'] .path-item:only-child::before {
+  display: none;
+}
+
+:root[data-skin='mision'] .path-item:has(.node.done, .node.current)::before {
+  background: var(--route);
+}
+
+/* La órbita del nivel que sigue: una elipse punteada e inclinada alrededor del planeta. Decorativa. */
+:root[data-skin='mision'] .node.current {
+  position: relative;
+}
+
+:root[data-skin='mision'] .node.current::after {
+  content: '';
+  position: absolute;
+  inset: 17px -11px;
+  border: 1.5px dashed color-mix(in srgb, var(--track) 75%, var(--text));
+  border-radius: 50%;
+  transform: rotate(-18deg);
+  pointer-events: none;
+}
+
+:root[data-skin='mision'] .node-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+:root[data-skin='mision'] .start-tag {
+  border-radius: var(--radius-pill);
+  font-family: var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ── Lección y código ── */
+/* El rótulo del consejo lleva adelante una luz de señal. */
+:root[data-skin='mision'] .tip-label::before {
+  content: '' / '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* ── Partida ── */
+:root[data-skin='mision'] .option.selected {
+  box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px var(--glow-soft);
+}
+
+:root[data-skin='mision'] .feedback-title {
+  letter-spacing: 0;
+}
+
+/* ── Resultado ──
+   Con aire de «misión cumplida»: el rótulo es una etiqueta de estado, con su luz. */
+:root[data-skin='mision'] .result-card .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--border));
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  margin-bottom: 10px;
+}
+
+:root[data-skin='mision'] .result-card .eyebrow::before {
+  content: '' / '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* ── Editor Vim ── */
+:root[data-skin='mision'] .vim.is-focused {
+  box-shadow: 0 0 0 4px var(--glow-soft);
+}
+
+/* ── Perfil, cuenta y ranking ── */
+:root[data-skin='mision'] .tab {
+  border-radius: var(--radius-pill);
+}
+
+:root[data-skin='mision'] .tab.active {
+  box-shadow: none;
+}
+
+/* ── Mecanografía ── */
+:root[data-skin='mision'] .typing.is-focused .typing-text {
+  box-shadow: 0 0 0 4px var(--glow-soft);
+}
+
+/* ── Presión ──
+   Un botón sube 1 px al apuntarlo y, al apretarlo, baja 1 px. Con «reducir movimiento», quieto. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-skin='mision'] .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root[data-skin='mision'] .btn:hover:not(:active, :disabled) {
+    transform: translateY(-1px);
+  }
+}
+
+/* ── Reto del día y misiones ── */
+:root[data-skin='mision'] .daily-card {
+  box-shadow: var(--shadow), 0 0 0 1px color-mix(in srgb, var(--special) 35%, transparent);
+}
+
+:root[data-skin='mision'] .daily-card.is-done {
+  box-shadow: var(--shadow);
+}
+
+/* ── Puzzles ── */
+:root[data-skin='mision'] .puzzle-tile.is-next {
+  box-shadow: 0 0 0 1px var(--special), 0 0 0 4px color-mix(in srgb, var(--special) 18%, transparent);
+}

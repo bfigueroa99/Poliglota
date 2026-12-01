@@ -8,6 +8,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { THEMES } from '../core/cosmetics';
 
 const THEMES_DIR = fileURLToPath(new URL('../themes/', import.meta.url));
 const layers = readdirSync(THEMES_DIR).filter((f) => f.endsWith('.css'));
@@ -27,9 +28,8 @@ function tokensOf(source: string, selector: string): Map<string, string> {
   return tokens;
 }
 
-it('las capas de Papel y Holograma están entre las de themes/', () => {
-  expect(layers).toContain('papel.css');
-  expect(layers).toContain('holograma.css');
+it('cada tema del catálogo tiene su capa en themes/', () => {
+  for (const { id } of THEMES) expect(layers).toContain(`${id}.css`);
 });
 
 it('la base no declara el modo claro: eso es de cada capa', () => {

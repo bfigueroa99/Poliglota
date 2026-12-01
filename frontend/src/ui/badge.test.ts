@@ -18,6 +18,8 @@ const layers = readdirSync(themesDir).filter((f) => f.endsWith('.css'));
 const BADGES: Record<string, 'pantalla' | 'relleno'> = {
   'holograma.css': 'pantalla',
   'papel.css': 'relleno',
+  'mision.css': 'relleno',
+  'cristal.css': 'relleno',
 };
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -85,7 +87,12 @@ describe.each(drawnAs('pantalla'))('las insignias de pista en themes/%s (pantall
   });
 });
 
-describe.each(drawnAs('relleno'))('las insignias de pista en themes/%s (relleno)', () => {
+describe.each(drawnAs('relleno'))('las insignias de pista en themes/%s (relleno)', (file) => {
+  it('la capa pinta el logo con la tinta de abajo: la de badgeInk o el 22 % del color de la pista', () => {
+    const css = readFileSync(themesDir + file, 'utf8');
+    expect(css).toContain('color: var(--track-ink, color-mix(in srgb, var(--track) 22%, black));');
+  });
+
   it('cada pista del contenido llega a 4.5:1 con la tinta que le toca', () => {
     const colors = trackColors();
     expect(colors.length).toBeGreaterThan(5);

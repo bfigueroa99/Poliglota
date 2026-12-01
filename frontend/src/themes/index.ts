@@ -13,11 +13,14 @@ import type { ThemeId } from '../core/cosmetics';
 export const DEFAULT_SKIN: ThemeId = 'papel';
 
 /**
- * Cómo se baja la capa de cada tema que no viene en el paquete principal. Un tema sin entrada todavía no tiene capa: se
- * ve el de por defecto. Las pruebas reemplazan entradas para simular una capa lenta o que no carga.
+ * Cómo se baja la capa de cada tema que no viene en el paquete principal (hoy, los tres que no son el de por defecto).
+ * Un tema sin entrada no tendría capa: se vería el de por defecto. Las pruebas reemplazan entradas para simular una
+ * capa lenta, una que no carga o un tema sin capa.
  */
 export const skinLayers: Partial<Record<ThemeId, () => Promise<unknown>>> = {
   holograma: () => import('./holograma.css'),
+  mision: () => import('./mision.css'),
+  cristal: () => import('./cristal.css'),
 };
 
 // Cada pedido lleva un número: si mientras bajaba una capa se pidió otro tema, el pedido viejo no pisa al nuevo.

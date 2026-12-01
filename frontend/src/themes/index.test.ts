@@ -60,9 +60,15 @@ function breakLocalStorage() {
 }
 
 describe('applySkin', () => {
-  it('applySkin pone data-skin cuando la capa cargó', async () => {
-    await applySkin('holograma');
-    expect(root.dataset.skin).toBe('holograma');
+  it('cada tema que no es el de por defecto tiene su capa a demanda: applySkin la baja y pone data-skin', async () => {
+    const others = THEMES.map((t) => t.id).filter((id) => id !== DEFAULT_SKIN);
+    expect(others).toEqual(['holograma', 'mision', 'cristal']);
+    for (const id of others) {
+      expect(skinLayers[id], id).toBeTypeOf('function');
+      await applySkin(DEFAULT_SKIN);
+      await applySkin(id);
+      expect(root.dataset.skin).toBe(id);
+    }
   });
 
   it('una capa que se baja se pone recién cuando terminó de cargar', async () => {
@@ -82,14 +88,11 @@ describe('applySkin', () => {
     expect(root.dataset.skin).toBe(DEFAULT_SKIN);
   });
 
-  it('un tema que todavía no tiene capa se ve como el de por defecto', async () => {
-    const withoutLayer = THEMES.map((t) => t.id).filter((id) => id !== DEFAULT_SKIN && !(id in skinLayers));
-    expect(withoutLayer.length).toBeGreaterThan(0);
-    for (const id of withoutLayer) {
-      root.removeAttribute('data-skin');
-      await applySkin(id);
-      expect(root.dataset.skin).toBe(DEFAULT_SKIN);
-    }
+  it('un tema sin capa se ve como el de por defecto', async () => {
+    // Hoy los cuatro tienen capa: se simula uno sin ella (afterEach la repone).
+    delete skinLayers.cristal;
+    await applySkin('cristal');
+    expect(root.dataset.skin).toBe(DEFAULT_SKIN);
   });
 
   it('index.html arranca con el tema por defecto: lo primero que se pinta, antes de la app, ya tiene sus colores', () => {
