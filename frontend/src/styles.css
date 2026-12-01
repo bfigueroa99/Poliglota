@@ -12,7 +12,9 @@
    editor Vim y los dedos del teclado), las sombras, el velo, los radios y las tres letras (--font, --font-display y
    --mono). ui/styles.test.ts revisa que cada capa declare todos los que se usan aquí, en los puzzles y en las
    pantallas. Un tema puede dar otra medida a sus piezas (Papel, el canto de sus teclas): el ancho de las páginas no
-   cambia, y las pruebas en el navegador revisan que ninguna pantalla se desborde en ninguno. */
+   cambia, y una prueba en el navegador (e2e/estatico/temas.e2e.ts) revisa en cada tema, en claro y en oscuro, que
+   las siete pantallas principales (inicio, mapa, partida, práctica, puzzles, perfil y ranking) no se desborden a lo
+   ancho en un teléfono de 360 px. */
 :root {
   /* Salida rápida y frenado suave: el movimiento responde en el acto y se asienta sin rebotar. */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);

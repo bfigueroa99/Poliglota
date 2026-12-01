@@ -120,8 +120,8 @@ cuenta con un servidor simulado) y pasan [axe](https://github.com/dequelabs/axe-
 
 Lo que jsdom no ve se prueba en Chromium con [Playwright](https://playwright.dev) (`frontend/e2e/`): el build de
 producción con la CSP de nginx, el teclado de verdad en el editor Vim y en la mecanografía, el Web Worker de la zona
-de código, el diseño a 390 px y las cuentas, el progreso y el ranking contra Django. No entran a la puerta, porque
-necesitan un navegador y el backend:
+de código, el diseño a 390 px, los cuatro temas en claro y en oscuro (axe con el contraste y el diseño a 360 px) y las
+cuentas, el progreso y el ranking contra Django. No entran a la puerta, porque necesitan un navegador y el backend:
 
 ```bash
 npm run e2e

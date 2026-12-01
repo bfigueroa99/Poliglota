@@ -1,5 +1,8 @@
-// El diseño que solo se ve en un navegador: que una pantalla no se desborde a lo ancho.
+// El diseño que solo se ve en un navegador: que una pantalla no se desborde a lo ancho y lo que axe encuentra con los
+// estilos calculados, el contraste incluido (jsdom no calcula estilos: las pruebas de pantalla lo dejan fuera).
 
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { expect, type Page } from '@playwright/test';
 
 /**
@@ -25,4 +28,45 @@ export async function sinScrollHorizontal(page: Page, pantalla: string): Promise
     return { ancho: document.documentElement.scrollWidth, vista, culpables };
   });
   expect(ancho, `${pantalla}: la página mide ${ancho} px de ancho en una pantalla de ${vista} px. ${culpables.join('; ')}`).toBeLessThanOrEqual(vista);
+}
+
+/** axe-core, el de node_modules: nada se trae de afuera. */
+const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+
+/** Un texto cuyo contraste axe no pudo decidir: su selector y el motivo que da axe (`pseudoContent`, `bgGradient`…). */
+export interface SinDecidir {
+  target: string;
+  motivo: string;
+}
+
+export interface RevisionAxe {
+  /** Las faltas: `regla (ayuda): elementos`. */
+  faltas: string[];
+  /** Los textos cuyo contraste axe no pudo decidir (ver paginas/contraste.ts). */
+  contrasteSinDecidir: SinDecidir[];
+}
+
+/**
+ * Pasa axe por la página entera, con todas sus reglas de siempre (las mismas que `axeViolations` en las pruebas de
+ * pantalla) más el contraste. Se inyecta evaluándolo, como lo haría la consola: la CSP de la app no deja cargar un
+ * script en línea, y así no hay que apagarla para la prueba.
+ */
+export async function revisarConAxe(page: Page): Promise<RevisionAxe> {
+  if (!(await page.evaluate(() => 'axe' in window))) await page.evaluate(AXE);
+  return page.evaluate(async () => {
+    // La pantalla en reposo: las animaciones y transiciones que están corriendo (la entrada de cada pantalla, el
+    // parpadeo del cursor) se llevan a su final. axe mide el color con su opacidad, y a mitad de un fundido un texto
+    // se ve más claro de lo que queda. Todas terminan solas; si alguna no terminara, se deja como está.
+    for (const a of document.getAnimations()) if (Number.isFinite(a.effect?.getComputedTiming().endTime)) a.finish();
+    type Nodo = { target: unknown[]; any: { data?: { messageKey?: string } | null }[] };
+    type Resultado = { id: string; help: string; nodes: Nodo[] };
+    const axe = (window as unknown as { axe: { run: (c: Document) => Promise<{ violations: Resultado[]; incomplete: Resultado[] }> } }).axe;
+    const { violations, incomplete } = await axe.run(document);
+    return {
+      faltas: violations.map((v) => `${v.id} (${v.help}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+      contrasteSinDecidir: incomplete
+        .filter((r) => r.id === 'color-contrast')
+        .flatMap((r) => r.nodes.map((n) => ({ target: n.target.join(' '), motivo: n.any[0]?.data?.messageKey ?? '' }))),
+    };
+  });
 }

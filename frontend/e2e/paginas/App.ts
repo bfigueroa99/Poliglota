@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 import type { Progress } from '../../src/core/game';
 
 /** La clave del progreso en localStorage (src/core/storage.ts). */
-const CLAVE_PROGRESO = 'poliglota:progreso:v1';
+export const CLAVE_PROGRESO = 'poliglota:progreso:v1';
 
 export type Seccion = 'Práctica' | 'Puzzles' | 'Ranking' | 'Perfil';
 
