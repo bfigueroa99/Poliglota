@@ -197,6 +197,7 @@ no cambia la versión: se ve recién con el cambio siguiente, o después de rein
 | `DJANGO_TRUST_X_REAL_IP` | `1` para contar los límites de registro por la IP de `X-Real-IP`, que el nginx de este repo pisa con la de la conexión. Solo si al backend no se llega sin pasar por ese nginx (en `compose.yaml` está en `1` y el backend no tiene puerto publicado). | Apagado. |
 | `POSTGRES_HOST` | Si está, se usa PostgreSQL; si no, SQLite en `backend/db.sqlite3`. | — |
 | `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | La conexión a PostgreSQL. | `5432`, `poliglota`, `poliglota`, vacía. |
+| `POSTGRES_SSLMODE`, `POSTGRES_SSLROOTCERT` | El `sslmode` y el certificado raíz que usa libpq. Con un host de Supabase, `POSTGRES_SSLMODE` es obligatorio y cifrado (`require`, `verify-ca` o `verify-full`), y el puerto 6543 se rechaza (ver «Con Supabase»). | Los de libpq. |
 
 ## El contenedor
 
@@ -253,10 +254,72 @@ lo cambia): está pensado para correrlo en local o detrás de un proxy en el mis
    comprueba con `curl -sI https://poliglota.example/api/csrf/`, que tiene que traer `Strict-Transport-Security`.
 6. **Respaldos** desde el primer día (abajo).
 
+### Con Supabase
+
+[Supabase](https://supabase.com) es un PostgreSQL alojado: el backend se conecta como a cualquier otro, y
+`compose.supabase.yaml` cambia el PostgreSQL del contenedor por el de Supabase. El resto (nginx, Django, la
+actualización con `git pull`) no cambia.
+
+Django no entra como `postgres` ni crea sus tablas en `public`. Supabase publica `public` en su API REST, y lo que
+`postgres` crea ahí queda con todos los permisos para los roles `anon` y `authenticated`: `auth_user` (con los hashes
+de las contraseñas) y `django_session` quedarían al alcance de cualquiera con la clave pública del proyecto. Por eso
+`backend/supabase/crear.sql` crea un rol `poliglota` sin privilegios especiales, dueño de un esquema `poliglota`
+que la API no publica y al que `anon` y `authenticated` no entran. El rol tampoco ve lo de Supabase (auth, storage…).
+
+1. **El proyecto**, en el panel de Supabase, en la región más cercana al servidor del backend.
+2. **El rol y el esquema**, una vez: correr `backend/supabase/crear.sql` en el editor SQL del panel (o con el
+   conector de Supabase). El rol queda sin contraseña.
+3. **La contraseña**, en el servidor: `python3 backend/supabase/clave.py`. Escribe una línea `alter role … password
+   'SCRAM-SHA-256$…'` para pegar en el editor SQL (lleva el verificador, no la contraseña: el panel, su historial y
+   los logs de la base no la ven) y la contraseña para `POSTGRES_PASSWORD`. Correrlo de nuevo la cambia.
+4. **`.env`**: descomentar las líneas de Supabase de `.env.example`. `COMPOSE_FILE` suma `compose.supabase.yaml` a
+   todo `docker compose`; `POSTGRES_HOST` es el host del «Session pooler» (botón «Connect» del panel, del tipo
+   `aws-1-us-east-1.pooler.supabase.com`: el índice no se deduce de la región); `POSTGRES_USER`,
+   `poliglota.<ref del proyecto>`; `POSTGRES_SSLMODE=verify-full`.
+5. `docker compose up -d --build`: el backend migra y carga el contenido en Supabase al arrancar. Después, el
+   superusuario como en el paso 4 de arriba. En el panel, las tablas están en el esquema `poliglota`.
+
+**La conexión.** El pooler compartido en modo sesión (puerto 5432) llega por IPv4, que es lo que tiene la red de
+Docker; la conexión directa (`db.<ref>.supabase.co`) es solo IPv6 salvo que el proyecto pague la dirección IPv4. El
+modo transacción (puerto 6543) no sirve y `config/settings.py` no arranca con él: reparte las transacciones de una
+sesión entre conexiones distintas, y el candado de `migrate_locked` y lo que fija para su sesión quedarían en una
+conexión que después usa otro cliente. El pooler tampoco le pasa a PostgreSQL las `options` de la conexión, así
+que con Supabase el backend no las manda: el tope de 10 s por consulta y el esquema los fija el rol (`crear.sql`).
+
+**El cifrado.** Supabase está en internet, así que con un host de Supabase el backend no arranca sin
+`POSTGRES_SSLMODE` cifrado. `verify-full` cifra y comprueba que el servidor sea Supabase, con su certificado raíz:
+`backend/supabase/prod-ca-2021.crt` («Supabase Root 2021 CA», vence el 26 de abril de 2031; SHA-256
+`80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA`, el mismo que
+baja el panel en «Database», «SSL Configuration»). Va dentro de la imagen del backend. Si `verify-full` no conecta
+por el certificado, `POSTGRES_SSLMODE=require` cifra igual, pero sin comprobar el nombre del servidor.
+
+**Respaldos.** Supabase respalda según el plan; uno propio, fuera de Supabase, igual hace falta. El servicio
+`respaldo` (solo con `compose.supabase.yaml`) corre `pg_dump` del esquema `poliglota` con la misma conexión:
+
+```bash
+docker compose run --rm -T respaldo > poliglota-$(date +%F).dump
+```
+
+Para restaurar (pisa las tablas del esquema, no el esquema mismo):
+
+```bash
+docker compose stop backend
+docker compose run --rm -T --entrypoint pg_restore respaldo -d postgres --clean --if-exists --schema=poliglota < poliglota-AAAA-MM-DD.dump
+docker compose start backend
+```
+
+El hook `post-merge` (abajo) hace su respaldo local con el mismo servicio.
+
+**Lo demás.** Los tests no corren contra Supabase (el rol no puede crear la base `test_…`): van en SQLite o en un
+PostgreSQL propio. En el plan gratis, Supabase pausa un proyecto sin actividad. La API REST de Supabase (la Data
+API) no publica el esquema `poliglota`; si la app no la usa para nada, se puede apagar en el panel («Settings»,
+«Data API»).
+
 ### Respaldos de PostgreSQL
 
-Las cuentas, el progreso, el ranking y lo editado en el admin viven solo en el volumen `db-data`
-(`docker compose down -v` lo borra). Un respaldo diario, guardado **fuera** de ese servidor:
+Con el PostgreSQL de compose (con Supabase, ver arriba), las cuentas, el progreso, el ranking y lo editado en el
+admin viven solo en el volumen `db-data` (`docker compose down -v` lo borra). Un respaldo diario, guardado
+**fuera** de ese servidor:
 
 ```bash
 docker compose exec -T db pg_dump -U poliglota -Fc poliglota > poliglota-$(date +%F).dump
