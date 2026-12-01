@@ -160,6 +160,23 @@ class SyncTests(TempDirMixin, TestCase):
         with self.assertRaisesMessage(CommandError, "tendría que ser «rust»"):
             call_command("import_content", dir=seeds, stdout=io.StringIO())
 
+    def test_area_must_be_a_section_of_the_home(self):
+        seeds = self.copy_fixtures()
+        rust = read(seeds / "rust.json")
+        rust["area"] = "cocina"
+        write(seeds / "rust.json", rust)
+        with self.assertRaisesMessage(CommandError, "rust.json › area"):
+            call_command("import_content", dir=seeds, stdout=io.StringIO())
+        self.assertFalse(Track.objects.exists())
+
+    def test_a_seed_without_area_is_reported(self):
+        seeds = self.copy_fixtures()
+        rust = read(seeds / "rust.json")
+        del rust["area"]
+        write(seeds / "rust.json", rust)
+        with self.assertRaisesMessage(CommandError, "rust.json: falta «area»"):
+            call_command("import_content", dir=seeds, stdout=io.StringIO())
+
     def test_missing_order_file(self):
         with self.assertRaisesMessage(CommandError, "No encuentro"):
             call_command("import_content", dir=self.tmp, stdout=io.StringIO())

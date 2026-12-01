@@ -1,0 +1,1793 @@
+{
+  "id": "redes",
+  "name": "Redes",
+  "glyph": "Re",
+  "color": "#0ea5e9",
+  "tagline": "Cómo viaja un mensaje por internet: capas, IP, TCP, DNS, HTTP y TLS, con comandos de verdad.",
+  "syntax": "bash",
+  "area": "computing",
+  "worlds": [
+    {
+      "id": "como-se-organiza",
+      "title": "Cómo se organiza una red",
+      "description": "Capas y encapsulamiento, la red local (Ethernet, MAC, switches, Wi-Fi y ARP) y cómo se mide una red: latencia, ancho de banda, throughput y pérdida.",
+      "levels": [
+        {
+          "id": "capas",
+          "title": "Capas y encapsulamiento",
+          "lesson": "Mandar un mensaje por una red es un problema enorme, así que se reparte en **capas**: cada una resuelve una parte y usa la de abajo sin saber cómo funciona por dentro. El modelo de internet, **TCP/IP**, suele contarse en cuatro (algunos libros separan la física y cuentan cinco):\n\n- **Aplicación**: lo que tu programa quiere decir (HTTP, DNS, correo).\n- **Transporte**: entre qué programas va la conversación, con **puertos** (TCP, UDP).\n- **Internet**: de qué equipo a qué equipo, cruzando redes, con **direcciones IP**.\n- **Enlace**: el tramo hasta la máquina de al lado, por cable o por aire (Ethernet, Wi-Fi).\n\nEl modelo **OSI** cuenta siete: física, enlace, red, transporte, sesión, presentación y aplicación. Se usa sobre todo para nombrar: «un problema de capa 2» es de la red local, y «un balanceador de capa 7» mira el HTTP.\n\n### Encapsular\nAl enviar, cada capa mete lo que recibe de arriba en su propio sobre, con una **cabecera**:\n\n```text\nAplicación:  GET /menu ...\nTransporte:  [TCP][GET /menu ...]                     <- segmento\nInternet:    [IP][TCP][GET /menu ...]                 <- paquete\nEnlace:      [Ethernet][IP][TCP][GET /menu ...][cola] <- trama\n```\n\nAl llegar, el destino abre los sobres en orden inverso. Fíjate en qué sobre mira cada aparato del camino: no todos abren los mismos.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cómo se llama la unidad que viaja por la capa de enlace, con las direcciones MAC?",
+              "explain": "Cada capa tiene su nombre: **trama** en enlace, **paquete** en internet, **segmento** en TCP (en UDP se dice *datagrama*) y mensaje en la aplicación. En la conversación diaria se dice «paquete» para todo, pero el nombre preciso dice de qué capa hablas.",
+              "options": [
+                "Trama",
+                "Paquete",
+                "Segmento",
+                "Mensaje"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El paquete es la unidad de IP, una capa más arriba: va dentro de la trama.",
+                "2": "El segmento es de TCP: va dentro del paquete, que va dentro de la trama."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué agrega la capa de transporte al encapsular los datos?",
+              "explain": "Los puertos dicen a qué programa va cada mensaje dentro de un equipo: el navegador, el servidor web, el de correo. Las direcciones IP las pone la capa de internet, y las MAC, la de enlace.",
+              "options": [
+                "Los puertos de origen y de destino",
+                "Las direcciones IP de origen y de destino",
+                "Las direcciones MAC de origen y de destino",
+                "El nombre del sitio, como tienda.example.com"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las IP las agrega la capa de internet, una más abajo: dicen a qué equipo va, no a qué programa.",
+                "2": "Las MAC son de la capa de enlace: solo sirven para el tramo de la red local.",
+                "3": "El nombre lo maneja la aplicación (y DNS lo traduce a una IP): ninguna cabecera de transporte lo lleva."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En el modelo OSI, ¿qué número tiene la capa de transporte, la de TCP y UDP?",
+              "explain": "OSI numera desde abajo: 1 física, 2 enlace, 3 red, 4 transporte… hasta 7 aplicación. Por eso se habla de un «switch de capa 2», un «router de capa 3» y un balanceador «de capa 4» (mira IP y puertos) o «de capa 7» (mira el HTTP).",
+              "answers": [
+                "4",
+                "capa 4",
+                "la 4",
+                "la capa 4",
+                "cuatro"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa al enviar una petición web, desde la app hasta el cable.",
+              "explain": "Cada capa envuelve lo que recibe de arriba y le agrega su cabecera, sin mirar dentro. En el destino se deshace en orden inverso: la tarjeta recibe la trama, Ethernet le pasa el paquete a IP, IP le pasa el segmento a TCP y TCP le entrega los datos al servidor web.",
+              "lines": [
+                "El navegador escribe la petición HTTP",
+                "TCP la mete en un segmento con los puertos de origen y destino",
+                "IP mete el segmento en un paquete con las direcciones IP",
+                "Ethernet mete el paquete en una trama con las direcciones MAC",
+                "La tarjeta de red envía la trama como señales por el cable"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un paquete tiene que cruzar una docena de routers para ir de Santiago a Lima. ¿Qué capa del modelo TCP/IP se encarga de llevarlo de una red a otra?",
+              "explain": "La capa de internet (IP) lleva un paquete de equipo a equipo a través de muchas redes, y cada router decide el siguiente salto. La de enlace solo cruza un tramo, hasta la máquina de al lado, y la de transporte se ocupa de los programas en los dos extremos.",
+              "options": [
+                "Internet, con las direcciones IP",
+                "Transporte, con TCP o UDP",
+                "Enlace, con Ethernet o Wi-Fi",
+                "Aplicación, con HTTP"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Transporte trabaja en los dos extremos: los routers no la miran para decidir el camino.",
+                "2": "Enlace cubre un solo tramo, hasta el próximo aparato: no sabe nada del camino completo.",
+                "3": "HTTP es lo que se dicen las apps; no decide por dónde viaja nada."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué paso de este viaje de una petición web es falso?",
+              "explain": "Un router decide el camino con la cabecera IP, mirando la dirección de destino; no necesita abrir el segmento ni leer el HTTP. Esa es la gracia de las capas: el router no tiene que entender cada aplicación que pasa por él.",
+              "code": [
+                "1. La app le entrega la petición a TCP.",
+                "2. TCP agrega una cabecera con los puertos.",
+                "3. IP agrega una cabecera con las direcciones IP.",
+                "4. Ethernet agrega las MAC y una cola para detectar errores.",
+                "5. Cada router del camino lee la petición HTTP para decidir por dónde seguir.",
+                "6. El servidor quita las cabeceras en orden inverso y le entrega la petición a la app."
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "3": "Es cierto: la cola de la trama lleva un código de control (FCS) para detectar si llegó dañada. En el diagrama de la lección es la [cola].",
+                "5": "Es cierto: el destino desarma los sobres al revés de como se armaron."
+              }
+            }
+          ]
+        },
+        {
+          "id": "enlace",
+          "title": "La red local: Ethernet, MAC y ARP",
+          "lesson": "La capa de enlace mueve tramas entre equipos de la **misma red local**: los de tu casa, tu oficina o una sala de clases. Cada tarjeta de red tiene una **dirección MAC**, escrita como seis pares de dígitos hexadecimales: `3c:22:fb:9a:10:4e`. Los tres primeros bytes suelen identificar al fabricante. La MAC `ff:ff:ff:ff:ff:ff` es el **broadcast**: una trama con ese destino les llega a todos.\n\n```bash\n$ ip link show wlan0\n3: wlan0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 ...\n    link/ether 3c:22:fb:9a:10:4e brd ff:ff:ff:ff:ff:ff\n```\n\n### Switches y Wi-Fi\nUn **switch** aprende solo: anota la MAC de origen de cada trama y el puerto por donde entró. Si conoce el puerto del destino, envía la trama solo por ahí; si no, la manda por todos los demás. En **Wi-Fi**, el punto de acceso cumple un papel parecido, pero todos comparten el mismo canal de radio y se turnan para transmitir.\n\n### ARP\nTu PC sabe la IP del destino, pero para armar la trama necesita su MAC. **ARP** la averigua preguntando a todos: «¿quién tiene 192.168.1.1?». El dueño responde y tu PC guarda la respuesta en una caché, que `ip neigh` muestra.\n\n> Si el destino está fuera de tu red, la trama no va a él: va a la MAC del **router**, que se encarga del resto.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una MAC se escribe como `3c:22:fb:9a:10:4e`. ¿Cuántos bits tiene?",
+              "explain": "Cada par hexadecimal es un byte (8 bits), y son seis pares: 6 × 8 = 48 bits. Una IPv4 tiene 32 y una IPv6, 128.",
+              "options": [
+                "48",
+                "32",
+                "64",
+                "128"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "32 bits es una dirección IPv4, como 192.168.1.37. Cuenta los pares: son seis bytes.",
+                "3": "128 bits es una dirección IPv6. Una MAC tiene seis bytes: 48 bits."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué MAC de destino lleva una trama que tiene que llegar a todos los equipos de la red local?",
+              "explain": "Es el broadcast: los 48 bits en 1. Las preguntas ARP van ahí, porque quien pregunta todavía no sabe a quién dirigirse.",
+              "answers": [
+                "ff:ff:ff:ff:ff:ff",
+                "ff-ff-ff-ff-ff-ff",
+                "ffff.ffff.ffff"
+              ],
+              "placeholder": "xx:xx:xx:xx:xx:xx"
+            },
+            {
+              "kind": "choice",
+              "prompt": "El switch tiene esta tabla y le llega una trama por el puerto 1. ¿Qué hace con ella?",
+              "explain": "Cuando no sabe dónde está el destino, el switch **inunda**: envía la trama por todos los puertos menos por el que entró. Cuando `...:07` responda, el switch anotará en qué puerto está y desde entonces le enviará sus tramas solo por ahí.",
+              "code": "Tabla del switch\nMAC                 Puerto\naa:aa:aa:00:00:01   1\naa:aa:aa:00:00:02   2\n\nTrama que llega por el puerto 1\nOrigen:  aa:aa:aa:00:00:01\nDestino: aa:aa:aa:00:00:07",
+              "options": [
+                "La envía por todos los puertos menos el 1",
+                "La descarta, porque no conoce el destino",
+                "La envía solo por el puerto 2",
+                "La devuelve por el puerto 1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un switch no descarta un destino desconocido: lo busca en todos lados, porque el equipo puede estar en cualquier puerto.",
+                "2": "El puerto 2 es de otra MAC, la ...:02: no tiene por qué ser el del destino.",
+                "3": "Por el puerto 1 llegó la trama: el switch nunca la devuelve por el puerto de entrada."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando tu PC necesita la MAC de `192.168.1.1`.",
+              "explain": "La pregunta va a todos porque tu PC todavía no sabe a quién dirigirla; la respuesta, en cambio, va directo a quien preguntó. Gracias a la caché, las próximas tramas hacia esa IP salen sin preguntar de nuevo, hasta que la entrada caduque.",
+              "lines": [
+                "Tu PC quiere enviar un paquete a 192.168.1.1 y no tiene su MAC en caché",
+                "Envía una pregunta ARP a la MAC de broadcast",
+                "Todos los equipos de la red local reciben la pregunta",
+                "El equipo con la IP 192.168.1.1 responde con su MAC",
+                "Tu PC guarda la MAC en su caché y envía la trama"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una sala de clases, 30 alumnos se conectan al mismo punto de acceso Wi-Fi y todo se vuelve lento, aunque el enlace a internet va sobrado. ¿Qué lo explica mejor?",
+              "explain": "En Wi-Fi, los equipos de un mismo punto de acceso comparten el canal de radio: mientras uno transmite, los demás esperan su turno. Con cable, cada equipo tiene su propio enlace hasta el switch. Las versiones modernas, como Wi-Fi 6, reparten mejor el canal, pero sigue siendo compartido.",
+              "options": [
+                "Comparten un mismo canal de radio y se turnan para transmitir",
+                "El switch del colegio no tiene espacio para tantas direcciones MAC",
+                "Cada alumno necesita su propia dirección de broadcast",
+                "El cifrado de Wi-Fi hace todo 30 veces más lento"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un switch guarda miles de direcciones MAC: 30 equipos no lo llenan.",
+                "2": "El broadcast es uno solo para toda la red local: ff:ff:ff:ff:ff:ff.",
+                "3": "El cifrado de Wi-Fi lo hace el hardware y cuesta muy poco: no explica algo tan lento."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre las direcciones MAC es falsa?",
+              "explain": "La MAC solo sirve dentro de la red local. En cada salto, el router arma una trama nueva con las MAC de ese tramo. Lo que se mantiene de un extremo al otro es la dirección IP.",
+              "code": [
+                "Tiene 48 bits y se escribe en hexadecimal.",
+                "Los tres primeros bytes suelen identificar al fabricante.",
+                "Con ip link puedes ver la MAC de tu tarjeta de red.",
+                "La MAC de destino lleva la trama de un extremo a otro de internet.",
+                "Un switch aprende en qué puerto está cada MAC."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Es cierto: el IEEE le asigna esos tres bytes a cada fabricante. Eso sí, muchos teléfonos usan una MAC aleatoria en cada red Wi-Fi, por privacidad.",
+                "4": "Es cierto: anota la MAC de origen de cada trama junto al puerto por donde entró."
+              }
+            }
+          ]
+        },
+        {
+          "id": "medir-red",
+          "title": "Medir una red",
+          "lesson": "Cuatro números describen qué tan bien anda una red:\n\n- **Latencia**: cuánto tarda un bit en llegar, en milisegundos. `ping` mide el **RTT**, la ida y la vuelta.\n- **Ancho de banda**: cuántos bits por segundo caben como máximo en el enlace (Mbps: megabits por segundo).\n- **Throughput**: cuántos bits por segundo logras de verdad. Nunca supera al ancho de banda.\n- **Pérdida**: qué porcentaje de los paquetes no llega.\n\nPiensa en una autopista: el ancho de banda es cuántos carriles tiene, y la latencia, cuánto dura el viaje. Más carriles no acortan el camino.\n\n```bash\n$ ping -c 4 203.0.113.25\n64 bytes from 203.0.113.25: icmp_seq=1 ttl=56 time=31.2 ms\n...\n4 packets transmitted, 4 received, 0% packet loss, time 3004ms\n```\n\n### Cuánto tarda un archivo\nOjo con las unidades: los archivos se miden en **bytes** (MB) y los enlaces en **bits** (Mbps). Un byte son 8 bits, y aquí 1 MB son 1 000 000 bytes.\n\n```text\ntiempo ≈ latencia + tamaño en bits / velocidad\n100 MB por 100 Mbps: 100 × 8 = 800 Mb; 800 / 100 = 8 s\n```\n\nLa latencia tiene un piso: en la fibra, la luz recorre unos 200 000 km por segundo.\n\n> Para un juego en línea importa la latencia; para descargar un juego de 50 GB, el ancho de banda.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué mide `time=31.2 ms` en esta salida de `ping`?",
+              "explain": "`ping` envía un mensaje de eco y mide cuánto tarda en volver la respuesta: el **RTT**, ida y vuelta. La ida sola no se puede medir así, porque `ping` solo sabe cuándo salió el eco y cuándo volvió la respuesta.",
+              "code": "$ ping -c 3 203.0.113.25\n64 bytes from 203.0.113.25: icmp_seq=1 ttl=56 time=31.2 ms\n64 bytes from 203.0.113.25: icmp_seq=2 ttl=56 time=30.8 ms\n64 bytes from 203.0.113.25: icmp_seq=3 ttl=56 time=32.0 ms",
+              "options": [
+                "Lo que tarda el mensaje en ir al servidor y volver",
+                "Lo que tarda el mensaje solo en llegar al servidor",
+                "Lo que tardó en descargarse un archivo de 64 bytes",
+                "Lo que tardó el servidor en procesar la petición"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "ping solo ve cuándo salió el eco y cuándo volvió la respuesta: mide la ida y la vuelta juntas.",
+                "2": "Los 64 bytes son el tamaño del eco, no de un archivo: lo que importa aquí es el tiempo de ida y vuelta.",
+                "3": "Responder un eco le toma al servidor una fracción de milisegundo: casi todo ese tiempo es el viaje."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu plan dice 300 Mbps, pero una prueba de velocidad da 180 Mbps. ¿Cómo se llaman esos 180 Mbps?",
+              "explain": "El ancho de banda es la capacidad del enlace; el **throughput** es lo que de verdad pasa por él, descontando cabeceras, congestión, el Wi-Fi y lo que aguante el otro extremo.",
+              "options": [
+                "Throughput",
+                "Ancho de banda",
+                "Latencia",
+                "Pérdida de paquetes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El ancho de banda es el máximo del enlace, los 300 del plan. Lo medido es lo que logras de verdad.",
+                "2": "La latencia se mide en milisegundos, no en Mbps: es cuánto tarda, no cuánto cabe.",
+                "3": "La pérdida es un porcentaje de paquetes que no llegan, no una velocidad."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántos segundos tarda en transmitirse un archivo de 50 MB por un enlace de 20 Mbps? Ignora la latencia.",
+              "explain": "50 MB son 50 × 8 = 400 megabits, y 400 / 20 = 20 segundos. El error típico es olvidar el × 8 y responder 2,5: el enlace se mide en bits, no en bytes.",
+              "hint": "Pasa los megabytes a megabits antes de dividir.",
+              "answers": [
+                "20",
+                "20 s",
+                "20s",
+                "20 segundos"
+              ],
+              "placeholder": "segundos"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu plan de internet es de 600 Mbps y las descargas vuelan, pero en un juego en línea con el servidor en otro continente todo responde con retraso. ¿Qué número explica el retraso?",
+              "explain": "Un juego manda mensajes pequeños y necesita que lleguen pronto: depende de la **latencia**, no de cuántos bits por segundo caben. Con el servidor en otro continente, la distancia pone un piso que ningún plan más rápido baja.",
+              "options": [
+                "La latencia",
+                "El ancho de banda",
+                "El throughput",
+                "El tamaño de los paquetes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Más ancho de banda es una autopista con más carriles: el viaje no se hace más corto.",
+                "2": "El throughput es cuánto logras transmitir por segundo, y las descargas vuelan: no es el problema.",
+                "3": "Los mensajes de un juego son pequeños: tardan por la distancia, no por su tamaño."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estas transferencias de la más rápida a la más lenta. Ignora la latencia.",
+              "explain": "En bits y divididos por la velocidad: 80 Mb / 100 Mbps = 0,8 s; 8000 Mb / 1000 Mbps = 8 s; 800 Mb / 50 Mbps = 16 s; 40 Mb / 1 Mbps = 40 s. El archivo más pequeño no es siempre el más rápido: depende del enlace.",
+              "hint": "Pasa cada tamaño a megabits (× 8) y divide por la velocidad. 1 GB son 1000 MB.",
+              "lines": [
+                "10 MB por un enlace de 100 Mbps",
+                "1 GB por un enlace de 1 Gbps",
+                "100 MB por un enlace de 50 Mbps",
+                "5 MB por un enlace de 1 Mbps"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este cálculo del tiempo de una descarga tiene una línea equivocada. ¿Cuál?",
+              "explain": "Con la mitad de bits por segundo, el mismo archivo tarda el **doble**: unos 80 segundos. El tiempo es el tamaño dividido por la velocidad, así que si la velocidad baja, el tiempo sube.",
+              "code": [
+                "Archivo: 200 MB. Enlace: 40 Mbps. Latencia: 50 ms.",
+                "En bits, el archivo son 200 × 8 = 1600 megabits.",
+                "Transmitirlo toma 1600 / 40 = 40 segundos.",
+                "Con la latencia, el total es de unos 40,05 segundos.",
+                "Si el throughput real fuera la mitad, tardaría unos 20 segundos."
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Está bien: un byte son 8 bits.",
+                "3": "Está bien: 50 ms son 0,05 s. En un archivo grande, la latencia casi no pesa frente al tiempo de transmisión."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-organizacion",
+          "title": "Jefe: cómo se organiza una red",
+          "lesson": "### Repaso\n\n- Cada capa envuelve lo de arriba con su cabecera: segmento (TCP, puertos), paquete (IP, direcciones IP) y trama (Ethernet, MAC).\n- La MAC sirve en la red local: un switch aprende en qué puerto está cada una, y ARP averigua la MAC de una IP. Hacia afuera, la trama va al router.\n- Latencia (cuánto tarda), ancho de banda (cuánto cabe), throughput (cuánto logras) y pérdida (cuánto no llega).\n\n```text\ntiempo ≈ latencia + tamaño × 8 / velocidad\n```\n\n> Antes de calcular, pasa todo a las mismas unidades: bits y segundos.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "En una oficina, un switch une los PC y un router los conecta a internet. ¿Con qué dirección decide cada uno a dónde enviar?",
+              "explain": "El switch trabaja en la capa de enlace (capa 2): busca la MAC de destino en su tabla. El router trabaja en la capa de internet (capa 3): mira la IP de destino para elegir el próximo salto, aunque después use MAC para entregar cada trama en su tramo.",
+              "options": [
+                "El switch con la MAC; el router con la IP",
+                "El switch con la IP; el router con la MAC",
+                "Los dos con la IP",
+                "Los dos con el puerto TCP"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es al revés: el switch solo lee la cabecera de la trama, y el router existe justamente para elegir entre redes según la IP.",
+                "2": "El switch no mira la IP: le basta la MAC de destino de la trama.",
+                "3": "Los puertos son de la capa de transporte: ni el switch ni el router los necesitan para reenviar."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu PC envía un paquete a un servidor de otro país. ¿Qué MAC de destino lleva la trama que sale de tu PC?",
+              "explain": "La trama solo llega hasta el siguiente aparato de la red local. Como el servidor está afuera, tu PC averigua con ARP la MAC del router y le entrega la trama a él; el router armará otra para el tramo siguiente.",
+              "options": [
+                "La del router de tu red local",
+                "La del servidor de destino",
+                "La de broadcast, ff:ff:ff:ff:ff:ff",
+                "La de tu propia tarjeta de red"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Tu PC no puede averiguar la MAC de un equipo de otra red, y aunque la supiera, la trama no sale de tu red local.",
+                "2": "El broadcast es para hablarles a todos los de la red local, como en ARP, no para enviar datos normales.",
+                "3": "Tu MAC va como origen de la trama, no como destino."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una descarga de 1 GB por un enlace de 100 Mbps: ¿cuántos segundos tarda, como mínimo? Ignora la latencia.",
+              "explain": "1 GB son 1000 MB, es decir 8000 megabits, y 8000 / 100 = 80 segundos. En la práctica tardará algo más, porque el throughput queda bajo el ancho de banda.",
+              "answers": [
+                "80",
+                "80 s",
+                "80s",
+                "80 segundos"
+              ],
+              "placeholder": "segundos"
+            },
+            {
+              "kind": "input",
+              "prompt": "Un servidor está a 3000 km de ti por fibra, y la luz recorre unos 200 000 km por segundo en la fibra. ¿Cuál es el RTT mínimo, en milisegundos?",
+              "explain": "La ida son 3000 / 200 000 = 0,015 s, o sea 15 ms; ida y vuelta, 30 ms. Es un piso: los routers, las colas y los cables que no van en línea recta lo suben, y ningún plan de internet lo baja.",
+              "hint": "El RTT es ida y vuelta.",
+              "answers": [
+                "30",
+                "30 ms",
+                "30ms",
+                "30 milisegundos"
+              ],
+              "placeholder": "ms"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace el servidor cuando le llega una petición web, desde el cable hasta la app.",
+              "explain": "Es el encapsulamiento al revés: cada capa quita su cabecera, la usa para decidir a quién le toca y pasa el resto hacia arriba. El puerto es lo que separa al servidor web del de correo dentro del mismo equipo.",
+              "lines": [
+                "La tarjeta de red recibe la trama y revisa que no venga dañada",
+                "Ethernet saca el paquete y se lo pasa a IP",
+                "IP ve que la dirección de destino es suya y le pasa el segmento a TCP",
+                "TCP mira el puerto de destino y le entrega los datos al programa que escucha ahí",
+                "El servidor web lee la petición HTTP"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un paquete va de tu PC a un servidor de otro país y cruza 10 routers. ¿Qué se reemplaza en cada salto?",
+              "explain": "Cada router saca el paquete de la trama que recibió y lo mete en una trama nueva, con las MAC del tramo siguiente. Las IP de origen y destino viajan de punta a punta, salvo que en el camino haya NAT (lo verás en el próximo mundo).",
+              "options": [
+                "Las direcciones MAC de la trama",
+                "Las direcciones IP del paquete",
+                "Los puertos del segmento",
+                "El contenido de la petición HTTP"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las IP dicen el origen y el destino finales: se mantienen en todo el viaje.",
+                "2": "Un router común no toca el segmento: los puertos les importan a los extremos (NAT, que verás después, es la excepción).",
+                "3": "Nadie en el camino reescribe la petición: viaja dentro de todos los sobres."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una videollamada, el audio se corta a ratos y faltan trozos de frases, aunque el retraso es bajo. Corres `ping` y termina así. ¿Qué número delata el problema?",
+              "explain": "Se perdieron 9 de 50 paquetes. Una llamada no espera a los que faltan, así que esos huecos se oyen como cortes. Un RTT promedio de 24 ms es bueno: aquí el problema no es la latencia.",
+              "code": "--- 203.0.113.25 ping statistics ---\n50 packets transmitted, 41 received, 18% packet loss, time 49072ms\nrtt min/avg/max/mdev = 21.3/24.0/29.8/1.9 ms",
+              "options": [
+                "La pérdida del 18 %",
+                "El RTT promedio de 24 ms",
+                "Que se enviaron 50 paquetes",
+                "El tiempo total de 49 segundos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "24 ms es una latencia baja, muy buena para una llamada.",
+                "2": "50 es cuántos pings mandaste tú: lo que importa es cuántos volvieron.",
+                "3": "Es lo que duró la prueba: 50 pings, uno por segundo."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué paso de esta descripción de un switch es falso?",
+              "explain": "Un switch no descarta lo desconocido: lo **inunda**, es decir, envía la trama por todos los puertos menos el de entrada. Cuando el destino responda, el switch aprenderá su puerto con el paso 2.",
+              "code": [
+                "1. Llega una trama por el puerto 4.",
+                "2. El switch anota que la MAC de origen está en el puerto 4.",
+                "3. Busca la MAC de destino en su tabla.",
+                "4. Si la encuentra, envía la trama solo por ese puerto.",
+                "5. Si no la encuentra, descarta la trama y espera que el emisor la reenvíe."
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Es cierto: aprender del origen es lo que llena la tabla sin que nadie la configure.",
+                "3": "Es cierto: si conoce el puerto, no molesta a los demás equipos."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación es falsa?",
+              "explain": "Un broadcast se queda en la red local: los routers no lo reenvían. Si lo hicieran, cada pregunta ARP del mundo les llegaría a todos los equipos de internet. Por eso a una red local también se le dice *dominio de broadcast*.",
+              "code": [
+                "El segmento TCP va dentro del paquete IP.",
+                "El paquete IP va dentro de la trama Ethernet.",
+                "ARP averigua la MAC de una IP de la red local.",
+                "Una pregunta ARP va a la MAC de broadcast.",
+                "Un router reenvía los broadcast a todas las redes de internet."
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Es cierto: para una IP de otra red no se pregunta por ARP; se usa la MAC del router."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "internet",
+      "title": "Internet: direcciones y rutas",
+      "description": "Direcciones IPv4 y subredes, cómo eligen el camino los routers, y lo que rodea a IP: NAT, IPv6, ping y traceroute.",
+      "levels": [
+        {
+          "id": "subredes",
+          "title": "Direcciones IPv4 y subredes",
+          "lesson": "Una dirección **IPv4** son 32 bits, escritos como cuatro números de 0 a 255: `192.168.1.37`. Una parte dice la **red** y el resto, el **equipo** dentro de ella. El largo de la parte de red se escribe en notación **CIDR**, con una barra:\n\n```bash\n$ ip addr show wlan0\n    inet 192.168.1.37/24 brd 192.168.1.255 scope global wlan0\n```\n\n`/24` dice que los primeros 24 bits son la red. Escrito como **máscara** es `255.255.255.0`: unos en la parte de red y ceros en la del equipo.\n\n### Cuántos equipos caben\nQuedan `32 − 24 = 8` bits para el equipo: `2^8 = 256` direcciones. Dos están reservadas: la primera es la **dirección de red** (`192.168.1.0`) y la última, el **broadcast** (`192.168.1.255`). Quedan **254** para equipos.\n\nUn `/26` deja 6 bits: bloques de 64 direcciones, con 62 para equipos. Su máscara es `255.255.255.192`, y el último número avanza de 64 en 64: `.0`, `.64`, `.128`, `.192`.\n\n### ¿Misma red?\nDos IP están en la misma red si, al aplicarles la máscara, dan la misma dirección de red. Con `/26`, `10.0.0.10` cae en el bloque `.0` y `10.0.0.70`, en el `.64`: son redes distintas.\n\n> Si están en la misma red, se hablan directo; si no, pasan por un router.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas direcciones puedes asignar a equipos en una red `/26`?",
+              "explain": "Un /26 deja 32 − 26 = 6 bits para el equipo: 2^6 = 64 direcciones. Sin la de red y la de broadcast, quedan 62.",
+              "answers": [
+                "62",
+                "62 equipos",
+                "62 hosts",
+                "62 direcciones"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "input",
+              "prompt": "Tu PC muestra `inet 192.168.1.37/24` en `ip addr`. ¿Cuál es la dirección de su red?",
+              "explain": "Con /24, los tres primeros números son la red y el último, el equipo. Al poner la parte del equipo en cero queda 192.168.1.0. La .1 suele ser el router, pero es un equipo más, no la dirección de red.",
+              "answers": [
+                "192.168.1.0",
+                "192.168.1.0/24"
+              ],
+              "placeholder": "a.b.c.d"
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué máscara corresponde a un `/26`?",
+              "explain": "26 unos son los 24 de un /24 (los tres 255) más 2 en el último número: 11000000, que es 128 + 64 = 192.",
+              "options": [
+                "255.255.255.192",
+                "255.255.255.0",
+                "255.255.255.224",
+                "255.255.255.128"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa es la de un /24: deja el último número entero para el equipo.",
+                "2": "224 son tres unos (11100000): esa es la máscara de un /27.",
+                "3": "128 es un solo uno (10000000): esa es la máscara de un /25."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Están `192.168.10.70` y `192.168.10.130` en la misma red si el prefijo es `/26`?",
+              "explain": "Con /26, el último número avanza en bloques de 64: .70 cae en 192.168.10.64/26 (de .64 a .127) y .130 en 192.168.10.128/26 (de .128 a .191). Con un /24, en cambio, las dos estarían en 192.168.10.0/24.",
+              "options": [
+                "No: una está en el bloque .64 y la otra en el .128",
+                "Sí: comparten los tres primeros números",
+                "Sí: la diferencia entre las dos es menor que 256",
+                "No: una IP par y una impar nunca están en la misma red"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso basta con un /24. Con /26, también cuentan 2 bits del último número.",
+                "2": "No importa la distancia, sino el bloque: .127 y .128 están a 1 de distancia y en redes distintas.",
+                "3": "Par o impar no dice nada: lo que decide es en qué bloque de 64 cae cada una."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estas redes de la que tiene más direcciones a la que tiene menos.",
+              "explain": "Mientras más corto el prefijo, más bits quedan para los equipos y más grande es la red: un /8 tiene 2^24 direcciones (unos 16,7 millones) y un /30, solo 4, con 2 para equipos, lo justo para unir dos routers.",
+              "hint": "El número después de la barra es la parte de red: mientras más grande, menos queda para los equipos.",
+              "lines": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "192.168.1.0/24",
+                "192.168.1.0/26",
+                "192.168.1.0/30"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este cálculo de la red `10.0.5.64/26` tiene una línea equivocada. ¿Cuál?",
+              "explain": "El bloque tiene 64 direcciones: de la .64 a la .127. El broadcast es la última, 10.0.5.127; la .128 ya es la dirección de red del bloque siguiente.",
+              "code": [
+                "Bits de equipo: 32 − 26 = 6",
+                "Direcciones en total: 2^6 = 64",
+                "Dirección de red: 10.0.5.64",
+                "Broadcast: 10.0.5.128",
+                "Equipos: de 10.0.5.65 a 10.0.5.126, 62 en total"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Está bien: .64 es múltiplo de 64, así que es el comienzo de un bloque.",
+                "4": "Está bien: se excluyen la dirección de red (.64) y la de broadcast (.127)."
+              }
+            }
+          ]
+        },
+        {
+          "id": "enrutamiento",
+          "title": "Enrutamiento",
+          "lesson": "Un **router** une redes. Cuando le llega un paquete, mira la IP de destino y busca en su **tabla de rutas** a quién pasárselo: el **siguiente salto**. No conoce el camino completo, solo el próximo paso; el siguiente router repite lo mismo.\n\n```text\nDestino          Siguiente salto\n0.0.0.0/0        203.0.113.1\n10.0.0.0/8       10.255.0.1\n10.1.0.0/16      10.1.255.1\n10.1.2.0/24      10.1.2.1\n```\n\nSi varias rutas contienen el destino, gana la de **prefijo más largo**, la más específica. Un paquete para `10.1.2.9` coincide con el `/8`, el `/16` y el `/24`: sale por `10.1.2.1`. `0.0.0.0/0` coincide con todo: es la **ruta por defecto**, la que se usa cuando ninguna otra sirve.\n\nTu PC también tiene una tabla, cortita:\n\n```bash\n$ ip route\ndefault via 192.168.1.1 dev wlan0\n192.168.1.0/24 dev wlan0 proto kernel scope link src 192.168.1.37\n```\n\nLo de tu red se entrega directo; todo lo demás va a la **puerta de enlace**, `192.168.1.1`.\n\n### BGP\nInternet es una red de redes: proveedores, universidades y grandes empresas, cada uno un **sistema autónomo** (AS). Entre ellos hablan **BGP**: cada AS les anuncia a sus vecinos qué prefijos puede alcanzar, y cada uno elige por dónde enviar según esos anuncios y sus propias políticas.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Tu PC tiene esta tabla. ¿Qué pasa con un paquete hacia `198.51.100.7`?",
+              "explain": "La ruta por defecto, 0.0.0.0/0, coincide con cualquier destino: es lo que se usa cuando ninguna ruta más específica sirve. Tu PC le entrega el paquete al router, y desde ahí sigue salto a salto.",
+              "code": "$ ip route\ndefault via 192.168.1.1 dev wlan0\n192.168.1.0/24 dev wlan0 proto kernel scope link src 192.168.1.37",
+              "options": [
+                "Va a 192.168.1.1, la puerta de enlace",
+                "Se descarta, porque no hay una ruta para esa red",
+                "Se envía por broadcast a toda la red local",
+                "Va directo a 198.51.100.7 por wlan0"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para eso está default: sin ella sí se descartaría, con un error de red inalcanzable.",
+                "2": "El broadcast no sale de la red local: no le sirve a un destino de otra red.",
+                "3": "Solo lo de 192.168.1.0/24 se entrega directo; 198.51.100.7 está fuera de esa red."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con esta tabla, ¿a qué siguiente salto va un paquete para `10.1.200.5`?",
+              "explain": "10.1.200.5 coincide con 0.0.0.0/0, 10.0.0.0/8 y 10.1.0.0/16 (que cubre todo 10.1.x.x), pero no con 10.1.2.0/24 (solo 10.1.2.x). Entre las que coinciden gana la más larga, el /16.",
+              "code": "Destino          Siguiente salto\n0.0.0.0/0        203.0.113.1\n10.0.0.0/8       10.255.0.1\n10.1.0.0/16      10.1.255.1\n10.1.2.0/24      10.1.2.1",
+              "options": [
+                "10.1.255.1",
+                "10.1.2.1",
+                "10.255.0.1",
+                "203.0.113.1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "10.1.2.0/24 solo cubre de 10.1.2.0 a 10.1.2.255: 10.1.200.5 no está ahí.",
+                "2": "El /8 también coincide, pero el /16 es más específico y gana.",
+                "3": "La ruta por defecto es para cuando ninguna otra coincide, y aquí coinciden otras dos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con la misma tabla, completa el siguiente salto para un paquete hacia `10.200.1.1`.",
+              "explain": "10.200.1.1 está en 10.0.0.0/8 y en la ruta por defecto, pero no en 10.1.0.0/16, que cubre solo 10.1.x.x. Entre /8 y /0 gana el /8.",
+              "code": "Destino          Siguiente salto\n0.0.0.0/0        203.0.113.1\n10.0.0.0/8       10.255.0.1\n10.1.0.0/16      10.1.255.1\n10.1.2.0/24      10.1.2.1\n\nPaquete para 10.200.1.1 -> siguiente salto: ___",
+              "answers": [
+                "10.255.0.1"
+              ],
+              "placeholder": "a.b.c.d"
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué paso de lo que hace un router es falso?",
+              "explain": "Gana el prefijo más **largo**: es la ruta más específica, la que sabe más de ese destino. Si ganara el más corto, la ruta por defecto (/0) ganaría siempre y las demás no servirían de nada.",
+              "code": [
+                "1. Llega un paquete con destino 10.1.2.9.",
+                "2. El router busca en su tabla las rutas que contienen esa IP.",
+                "3. Entre las que coinciden, elige la de prefijo más corto.",
+                "4. Envía el paquete al siguiente salto de esa ruta.",
+                "5. El siguiente router repite el proceso con su propia tabla."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "4": "Es cierto: cada router decide solo el próximo salto; nadie conoce el camino completo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace BGP?",
+              "explain": "BGP es el idioma entre redes: cada AS les dice a sus vecinos «a estos prefijos llego yo», y cada uno arma sus rutas con esos anuncios y sus acuerdos comerciales. No busca el camino más corto en distancia: elige según políticas.",
+              "options": [
+                "Los sistemas autónomos se anuncian qué prefijos pueden alcanzar",
+                "Traduce nombres como tienda.example.com a direcciones IP",
+                "Le asigna una IP a cada equipo que se conecta a la red de tu casa",
+                "Calcula el camino más corto en kilómetros entre dos equipos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es DNS, en la capa de aplicación: lo verás en el último mundo.",
+                "2": "Eso lo hace DHCP, dentro de tu red local; BGP trabaja entre proveedores.",
+                "3": "BGP no mide kilómetros: elige según los anuncios y las políticas de cada red, y a veces el camino elegido es largo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el viaje de un paquete desde tu PC hasta un servidor de otro país.",
+              "explain": "Cada tramo lo decide un router distinto, mirando solo su tabla. Dentro de cada AS mandan sus propias rutas; entre AS, lo que se anunció por BGP. Con `traceroute` puedes ver estos saltos, como verás en el próximo nivel.",
+              "lines": [
+                "Tu PC ve que el destino no está en su red y lo envía a su puerta de enlace",
+                "El router de tu casa lo pasa al router de tu proveedor de internet",
+                "Los routers del proveedor lo llevan hasta el borde con otro sistema autónomo",
+                "La red del destino lo lleva hasta el router de la red del servidor",
+                "Ese router ve que el servidor está en una red suya y se lo entrega directo"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "nat-ipv6-icmp",
+          "title": "NAT, IPv6 e ICMP",
+          "lesson": "IPv4 da para unos 4300 millones de direcciones, y no alcanzan. Hay dos respuestas.\n\n### NAT\nEn casa se usan **direcciones privadas**, que no salen a internet: `10.0.0.0/8`, `172.16.0.0/12` y `192.168.0.0/16`. El router hace **NAT**: cambia la IP privada y el puerto de origen por su **IP pública** y un puerto libre, anota el cambio y lo deshace cuando vuelve la respuesta. Toda la casa sale con una sola IP pública. Desde afuera, en cambio, nadie puede abrir una conexión hacia tu PC, salvo que configures una **redirección de puertos** en el router.\n\n### IPv6\n**IPv6** usa 128 bits, en hexadecimal, en grupos separados por `:`. Se quitan los ceros a la izquierda de cada grupo, y `::` reemplaza, una sola vez, una racha de grupos en cero: `2001:0db8:0000:0000:0000:0000:0000:0001` es `2001:db8::1`. Hay direcciones de sobra para no necesitar NAT.\n\n### ICMP\n**ICMP** lleva los mensajes de control de IP; `ping` usa su eco. Cada paquete trae un **TTL** que cada router baja en 1: si llega a 0, el router lo descarta y avisa con un ICMP «tiempo excedido». Así, un paquete no da vueltas para siempre. `traceroute` aprovecha eso para mostrar los saltos (en IPv6, el TTL se llama *hop limit*):\n\n```bash\n$ traceroute -n tienda.example.com    # salida resumida\n 1  192.168.1.1    1.812 ms\n 2  10.20.0.1      9.433 ms\n 3  198.51.100.9  14.120 ms\n```",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas direcciones es privada?",
+              "explain": "172.16.0.0/12 va de 172.16.0.0 a 172.31.255.255, así que 172.20.3.4 está dentro. Los rangos privados son exactamente 10/8, 172.16/12 y 192.168/16: una dirección parecida, pero fuera de ellos, es pública.",
+              "options": [
+                "172.20.3.4",
+                "172.32.0.1",
+                "193.168.1.1",
+                "11.0.0.1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Casi: el /12 termina en 172.31.255.255, y 172.32 ya queda fuera.",
+                "2": "Se parece a 192.168, pero 193.168 es otra red, pública.",
+                "3": "10.0.0.0/8 es privada, pero 11.0.0.1 ya está fuera de ella."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando tu PC habla con un servidor de internet a través de NAT.",
+              "explain": "El router guarda una tabla de traducciones, con una entrada por conexión. Por eso una respuesta encuentra el camino de vuelta, mientras que un paquete que llega sin que nadie de adentro lo haya pedido no coincide con ninguna entrada y se descarta.",
+              "lines": [
+                "Tu PC (192.168.1.37) envía un paquete desde su puerto 51000 hacia el servidor",
+                "El router cambia el origen por su IP pública y un puerto libre, y anota el cambio",
+                "El servidor responde a la IP pública y al puerto que vio",
+                "El router busca ese puerto en su tabla y cambia el destino por 192.168.1.37:51000",
+                "Tu PC recibe la respuesta sin enterarse de la traducción"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la forma corta de esta dirección IPv6: `2001:0db8:0a00:0000:0000:0000:0000:0001`",
+              "explain": "Se quitan los ceros a la izquierda de cada grupo (`0db8` queda `db8` y `0a00` queda `a00`; los ceros de la derecha se quedan), y la racha de cinco grupos en cero se cambia por `::`.",
+              "hint": "Solo se borran los ceros a la izquierda de cada grupo.",
+              "answers": [
+                "2001:db8:a00::1"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cómo descubre `traceroute` los routers del camino?",
+              "explain": "Con TTL 1, el primer router lo baja a 0, lo descarta y responde «tiempo excedido», con lo que revela su IP. Con TTL 2 responde el segundo, y así hasta llegar al destino. Algunos routers no responden y aparecen como `* * *`.",
+              "options": [
+                "Envía paquetes con TTL 1, 2, 3… y cada router que deja uno en 0 le responde con un ICMP",
+                "Le pide al servidor de destino la lista de routers por los que pasó el paquete",
+                "Consulta con BGP la tabla de rutas de cada router",
+                "Les hace ping a todos los routers y los ordena de menor a mayor RTT"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El destino no sabe por dónde pasó el paquete: ningún router lo anota en él.",
+                "2": "BGP se habla entre los routers de los sistemas autónomos; tu PC no les consulta nada.",
+                "3": "Para hacerles ping tendría que conocerlos de antemano, y el RTT no dice en qué orden están."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Haces `ping` a un servidor Linux y la respuesta llega con `ttl=56`. Si salió con TTL 64, el valor habitual en Linux, ¿por cuántos routers pasó la respuesta?",
+              "explain": "Cada router baja el TTL en 1: 64 − 56 = 8. El valor inicial depende del sistema (Linux suele usar 64, y Windows, 128), así que este truco da una estimación, no una certeza.",
+              "answers": [
+                "8",
+                "8 routers",
+                "ocho"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación es falsa?",
+              "explain": "NAT solo sabe deshacer traducciones que creó una conexión de adentro. Un paquete que llega de afuera sin que nadie lo pidiera no coincide con ninguna entrada y se descarta, salvo que configures una redirección de puertos.",
+              "code": [
+                "Una dirección IPv6 tiene 128 bits.",
+                "En una dirección IPv6, :: puede aparecer una sola vez.",
+                "ping usa los mensajes de eco de ICMP.",
+                "Cada router baja en 1 el TTL de los paquetes que reenvía.",
+                "Con NAT, cualquier equipo de internet puede abrir una conexión hacia tu PC sin configurar nada."
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Es cierto: si apareciera dos veces, no se sabría cuántos ceros reemplaza cada una.",
+                "3": "Es cierto: y si llega a 0, el router descarta el paquete y avisa con un ICMP."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-internet",
+          "title": "Jefe: direcciones y rutas",
+          "lesson": "### Repaso\n\n- Un prefijo `/n` deja `32 − n` bits para el equipo: `2^(32−n) − 2` direcciones usables. Dos IP están en la misma red si la máscara les da la misma dirección de red.\n- Cada router mira la IP de destino y elige la ruta de **prefijo más largo**; `0.0.0.0/0` es la ruta por defecto. Entre sistemas autónomos, las rutas se anuncian con BGP.\n- NAT traduce lo privado a una IP pública; IPv6 tiene direcciones de sobra.\n- El TTL baja en cada salto, y `traceroute` lo usa para ver el camino.\n\n> Ante cada IP, pregúntate: ¿en qué bloque cae?",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "Una tienda necesita una red para 50 equipos y quiere gastar la menor cantidad posible de direcciones. ¿Qué prefijo usa? Escríbelo con la barra, como `/24`.",
+              "explain": "Un /27 da 32 − 2 = 30 equipos: no alcanza. Un /26 da 64 − 2 = 62: alcanza, y sobra poco. Un /25 (126) o un /24 (254) también sirven, pero desperdician direcciones.",
+              "hint": "Busca el bloque más pequeño con al menos 50 direcciones para equipos.",
+              "answers": [
+                "/26",
+                "26"
+              ],
+              "placeholder": "/n"
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas IP está en la misma red que `192.168.4.100/26`?",
+              "explain": "Con /26, .100 cae en el bloque .64, que va de .64 a .127. De las opciones, solo .120 está en ese bloque. La red es 192.168.4.64/26.",
+              "options": [
+                "192.168.4.120",
+                "192.168.4.60",
+                "192.168.4.130",
+                "192.168.5.100"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": ".60 cae en el bloque .0 (de .0 a .63), y .100 en el .64.",
+                "2": ".130 cae en el bloque .128; .100 está en el .64, que termina en .127.",
+                "3": "Cambia el tercer número: con /26, los tres primeros tienen que coincidir, y además el bloque."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con esta tabla, ¿a qué siguiente salto va un paquete para `192.168.11.5`?",
+              "explain": "Coinciden el /0, el /16 y el /22: este último va de 192.168.8.0 a 192.168.11.255, porque deja libres 2 bits del tercer número (bloques de 4: 8, 9, 10 y 11). El /24 solo cubre 192.168.10.x. Gana el más largo de los que coinciden: el /22.",
+              "hint": "Un /22 deja libres 2 bits del tercer número: bloques de 4.",
+              "code": "Destino            Siguiente salto\n0.0.0.0/0          203.0.113.1\n192.168.0.0/16     10.0.0.2\n192.168.8.0/22     10.0.0.3\n192.168.10.0/24    10.0.0.4",
+              "options": [
+                "10.0.0.3",
+                "10.0.0.4",
+                "10.0.0.2",
+                "203.0.113.1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El /24 es el más largo de la tabla, pero solo cubre 192.168.10.x: 192.168.11.5 no está ahí.",
+                "2": "El /16 coincide, pero el /22 también, y es más específico.",
+                "3": "La ruta por defecto solo se usa si ninguna otra coincide."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Alguien configuró a mano este PC y no logra salir a internet. ¿Qué línea está mal?",
+              "explain": "La puerta de enlace tiene que estar en la red local, porque tu PC le entrega las tramas directo, con la MAC que averigua por ARP. 192.168.2.1 está fuera de 192.168.1.0/24: tu PC no tiene cómo llegar a ella. Lo normal sería algo como `default via 192.168.1.1`.",
+              "code": [
+                "$ ip addr show eth0",
+                "    inet 192.168.1.37/24 brd 192.168.1.255 scope global eth0",
+                "$ ip route",
+                "default via 192.168.2.1 dev eth0",
+                "192.168.1.0/24 dev eth0 proto kernel scope link src 192.168.1.37"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Está bien: la dirección, su /24 y el broadcast (.255) son coherentes.",
+                "4": "Está bien: esta ruta la crea el sistema solo; lo de la red local se entrega directo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo `traceroute` descubre los dos primeros saltos.",
+              "explain": "Subiendo el TTL de uno en uno, cada router del camino se delata a su turno (las versiones modernas mandan varias sondas a la vez, pero la idea es la misma). Cuando el paquete por fin llega al destino, este responde de otra forma (un eco o un «puerto inalcanzable», según el método), y `traceroute` sabe que terminó.",
+              "lines": [
+                "traceroute envía un paquete con TTL 1",
+                "El primer router lo baja a 0, lo descarta y responde con un ICMP «tiempo excedido»",
+                "traceroute anota la IP de ese router como el salto 1 y prueba con TTL 2",
+                "El segundo router es el que deja ese paquete en 0, y responde",
+                "traceroute anota la IP del segundo router como el salto 2"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Montas un servidor de juegos en tu PC (`192.168.1.37`, puerto 25565) y le das esa IP a un amigo que vive en otra ciudad. No logra conectarse. ¿Por qué?",
+              "explain": "192.168.x.x solo existe dentro de tu casa: en la casa de tu amigo, esa misma IP puede ser otro equipo. Él tendría que usar la IP pública de tu router, y el router tendría que saber que lo que llegue al puerto 25565 va a 192.168.1.37: eso es una redirección de puertos.",
+              "options": [
+                "192.168.1.37 es privada: solo existe dentro de tu red",
+                "Los paquetes salen con TTL 64 y se agotan antes de llegar a otra ciudad",
+                "A tu amigo le falta un switch que lo conecte a tu red local",
+                "Tu PC tiene que usar IPv6: con IPv4 no se pueden recibir conexiones"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "64 saltos alcanzan de sobra: un camino típico por internet tiene entre 10 y 30.",
+                "2": "Un switch une equipos de una misma red local; no cruza internet.",
+                "3": "Con IPv6 no haría falta NAT, pero con IPv4 también se puede: basta la IP pública y una redirección de puertos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la forma más corta de `fe80:0000:0000:0000:0a1b:0000:0000:0001`.",
+              "explain": "Hay dos rachas de ceros: una de tres grupos y otra de dos. `::` puede ir una sola vez, así que va en la más larga, y la otra queda como `0:0`. Además, `0a1b` pierde su cero de la izquierda.",
+              "hint": "`::` va una sola vez: úsalo donde ahorre más.",
+              "answers": [
+                "fe80::a1b:0:0:1"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué paso de lo que hace este router es falso?",
+              "explain": "Con TTL 0, el router descarta el paquete y le envía al origen un ICMP «tiempo excedido». Si lo reenviara igual, un error en las tablas haría que los paquetes dieran vueltas para siempre, que es justo lo que el TTL evita.",
+              "code": [
+                "1. Llega un paquete con destino 198.51.100.7 y TTL 5.",
+                "2. El router baja el TTL a 4.",
+                "3. Busca la ruta de prefijo más largo que contiene 198.51.100.7.",
+                "4. Arma una trama nueva con las MAC del siguiente tramo.",
+                "5. Si el TTL hubiera llegado a 0, lo reenviaría igual, pero avisaría al origen."
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "3": "Es cierto: las MAC cambian en cada tramo, aunque las IP del paquete sigan iguales."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una red anuncia por BGP, por error, el prefijo `208.65.153.0/24`, que está dentro del `208.65.152.0/22` de otra empresa. Muchos routers empiezan a enviarle a ella el tráfico de esa empresa. ¿Por qué ganó su anuncio?",
+              "explain": "BGP, tal como se diseñó, no comprueba quién es dueño de un prefijo: los routers usan lo que se anuncia y, al reenviar, gana el prefijo más largo. Esto pasó de verdad en 2008 y dejó a YouTube fuera de servicio en buena parte del mundo durante un par de horas. Hoy muchas redes usan RPKI para rechazar anuncios de un origen no autorizado.",
+              "options": [
+                "Su /24 es más específico que el /22, y gana el prefijo más largo",
+                "BGP siempre prefiere el anuncio más reciente de un mismo prefijo",
+                "Su red estaba más cerca, en kilómetros, de la mayoría de los routers",
+                "Los routers eligen al azar cuando dos anuncios se pisan"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No es cuestión de tiempo: un /24 le gana a un /22 por ser más específico, se anuncie cuando se anuncie.",
+                "2": "BGP no mide kilómetros; y antes que cualquier preferencia entre caminos, al reenviar manda el prefijo más largo.",
+                "3": "Los routers siguen reglas fijas: primero el prefijo más largo, después las políticas de BGP."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "transporte",
+      "title": "Transporte: puertos, UDP y TCP",
+      "description": "De equipo a programa: puertos y UDP, cómo TCP arma una conexión confiable sobre una red que pierde paquetes, el control de flujo y de congestión, y por qué existe QUIC.",
+      "levels": [
+        {
+          "id": "puertos-udp",
+          "title": "Puertos y UDP",
+          "lesson": "IP lleva un paquete hasta un equipo, pero en ese equipo corren muchos programas. La capa de transporte los distingue con **puertos**: números de 16 bits, del 0 al 65535. Los servidores escuchan en puertos conocidos (`22` SSH, `53` DNS, `80` HTTP, `443` HTTPS), y el cliente usa un **puerto efímero**, uno alto que elige el sistema.\n\nUna conversación queda identificada por cinco datos: el protocolo, la IP y el puerto de origen, y la IP y el puerto de destino.\n\n`ss -tuln` (TCP, UDP, escuchando, en números) muestra qué escucha tu equipo:\n\n```bash\n$ ss -tuln    # columnas resumidas\nNetid State   Local Address:Port\nudp   UNCONN  127.0.0.53%lo:53\ntcp   LISTEN        0.0.0.0:22\ntcp   LISTEN      127.0.0.1:5432\n```\n\n`0.0.0.0` escucha en todas las interfaces; `127.0.0.1`, solo para el mismo equipo.\n\n### UDP\n**UDP** es lo mínimo: agrega los puertos, el largo y una suma de verificación (8 bytes de cabecera) y envía. No abre conexión, no confirma, no ordena y no reenvía lo perdido. Si a la app le importa, lo hace ella.\n\nEso lo hace rápido y liviano, ideal cuando llegar tarde es igual que no llegar: una videollamada, un juego, una pregunta DNS.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Abres `https://tienda.example.com`. ¿A qué puerto del servidor se conecta el navegador, si la URL no dice otro?",
+              "explain": "HTTPS usa el 443 por omisión; HTTP sin cifrar, el 80. Si un servidor escucha en otro, el puerto va en la URL: `https://tienda.example.com:8443`.",
+              "options": [
+                "443",
+                "80",
+                "22",
+                "53"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El 80 es HTTP sin cifrar: una URL https:// va al 443.",
+                "2": "El 22 es SSH, para administrar un servidor a distancia.",
+                "3": "El 53 es DNS: se usa antes, para averiguar la IP del servidor."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuál es el número de puerto más alto que existe?",
+              "explain": "Los puertos son de 16 bits: 2^16 = 65 536 valores, del 0 al 65535. Un puerto 70000 no puede existir.",
+              "answers": [
+                "65535",
+                "65.535"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué una videollamada suele enviar su audio por UDP y no por TCP?",
+              "explain": "TCP reenvía lo perdido y entrega todo en orden, así que un paquete perdido frena a los que vienen detrás. En una llamada, el audio de hace medio segundo ya no sirve: es mejor un pequeño hueco que una pausa.",
+              "options": [
+                "El audio que llega tarde ya no sirve: mejor saltarlo que esperarlo",
+                "UDP cifra el audio y TCP lo envía en texto plano",
+                "UDP garantiza que todos los paquetes lleguen, y en orden",
+                "TCP solo puede llevar texto, no audio ni video"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ni UDP ni TCP cifran: de eso se encarga otra capa, como TLS o, en las llamadas, SRTP.",
+                "2": "Es al revés: UDP no garantiza nada; TCP es el que confirma y reenvía.",
+                "3": "TCP lleva bytes, sean de texto, audio o video: no le importa qué son."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Según esta salida, ¿qué servicio acepta conexiones desde otros equipos de la red?",
+              "explain": "Solo el 22 escucha en 0.0.0.0, todas las interfaces. El 5432 y el 53 escuchan en direcciones del propio equipo (todo 127.x.x.x lo es): desde otro equipo no se llega a ellos. Es una forma común de proteger una base de datos.",
+              "hint": "`127.0.0.1` es el propio equipo.",
+              "code": "$ ss -tuln    # columnas resumidas\nNetid State   Local Address:Port\nudp   UNCONN  127.0.0.53%lo:53\ntcp   LISTEN        0.0.0.0:22\ntcp   LISTEN      127.0.0.1:5432",
+              "options": [
+                "El del puerto 22",
+                "El del puerto 5432",
+                "El del puerto 53",
+                "Los tres"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "127.0.0.1 es el propio equipo: ese servicio solo acepta conexiones locales.",
+                "2": "127.0.0.53 también es una dirección del propio equipo: todo 127.x.x.x lo es.",
+                "3": "Solo uno escucha en 0.0.0.0; los otros dos, en direcciones locales."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena una pregunta DNS por UDP, de ida y de vuelta.",
+              "explain": "El puerto efímero es lo que permite que la respuesta encuentre a la app correcta entre todas las que corren en el equipo. Si la respuesta no llega en un rato, la app pregunta otra vez: UDP no lo hará por ella.",
+              "lines": [
+                "La app arma la pregunta DNS",
+                "La envía en un datagrama UDP desde un puerto efímero al puerto 53 del resolvedor",
+                "El resolvedor responde desde su puerto 53 hacia ese puerto efímero",
+                "El sistema ve el puerto de destino y le entrega la respuesta a la app que preguntó"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre UDP es falsa?",
+              "explain": "UDP envía y se olvida: no sabe si algo se perdió. Si una app necesita reenviar, como DNS cuando no le contestan, lo programa ella misma.",
+              "code": [
+                "Su cabecera tiene 8 bytes: puertos de origen y destino, largo y suma de verificación.",
+                "No abre una conexión antes de enviar.",
+                "Reenvía por su cuenta los datagramas que se pierden.",
+                "Los datagramas pueden llegar en otro orden.",
+                "DNS lo usa para las preguntas cortas."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Es cierto: cada datagrama viaja por su cuenta, y UDP no los reordena.",
+                "4": "Es cierto: una pregunta DNS cabe en un datagrama, y si no hay respuesta, se pregunta de nuevo."
+              }
+            }
+          ]
+        },
+        {
+          "id": "tcp",
+          "title": "TCP: una conexión confiable",
+          "lesson": "IP puede perder, duplicar o desordenar paquetes. **TCP** construye encima una conexión confiable: entrega los bytes completos y en orden, o avisa que no pudo.\n\n### El saludo de tres pasos\nAntes de enviar datos, los dos lados se sincronizan:\n\n```text\nCliente                                Servidor\n   |---- SYN  seq=1000 -------------------->|\n   |<--- SYN-ACK  seq=5000  ack=1001 -------|\n   |---- ACK  ack=5001 -------------------->|\n```\n\nCada lado elige un **número de secuencia** inicial y confirma el del otro.\n\n### Secuencias y ACK\nTCP numera **bytes**, no mensajes. Si el cliente envía 200 bytes desde `seq=1001`, el servidor responde `ack=1201`: «recibí todo hasta el 1200; espero el 1201». El ACK es **acumulativo**: confirma todo lo anterior.\n\n### Retransmisión\nEl emisor guarda lo enviado hasta que se lo confirman. Si el ACK no llega a tiempo, o llegan varios ACK repetidos que piden lo mismo, reenvía.\n\n### Ventana\nEsperar un ACK por cada segmento sería lentísimo. La **ventana** dice cuántos bytes pueden ir en camino sin confirmar todavía: mientras más grande, más datos viajan a la vez.\n\n> Con `ss -tn` ves tus conexiones TCP; `ESTAB` es una conexión ya establecida.",
+          "exercises": [
+            {
+              "kind": "order",
+              "prompt": "Ordena el comienzo de una conexión TCP en la que el cliente hace una petición.",
+              "explain": "Normalmente no viajan datos hasta que termina el saludo: eso cuesta un RTT completo antes de la primera petición. Por eso abrir conexiones nuevas es caro, y los navegadores reutilizan las que ya tienen.",
+              "lines": [
+                "Cliente: SYN, con su número de secuencia inicial",
+                "Servidor: SYN-ACK, con su número inicial y el ACK del número del cliente",
+                "Cliente: ACK del número del servidor",
+                "Cliente: la petición, con los primeros bytes de datos",
+                "Servidor: ACK de esos bytes"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Para qué sirve el saludo de tres pasos?",
+              "explain": "Cada lado elige su número inicial y necesita saber que el otro lo recibió: SYN, SYN-ACK y ACK lo logran con tres mensajes. Al terminar, los dos saben que la ida y la vuelta funcionan.",
+              "options": [
+                "Para acordar los números de secuencia y confirmar que hay ida y vuelta",
+                "Para cifrar la conexión antes de que viaje cualquier dato",
+                "Para reservar ancho de banda en todos los routers del camino",
+                "Para averiguar la dirección IP del servidor antes de conectarse"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "TCP no cifra nada: eso lo hace TLS, encima de TCP, con su propio saludo.",
+                "2": "Internet no reserva capacidad para una conexión: los routers reenvían cada paquete a medida que llega.",
+                "3": "La IP se averigua antes, con DNS: sin ella ni siquiera se podría enviar el SYN."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un segmento llega con `seq=5001` y trae 1460 bytes de datos. Completa el ACK que responde el receptor.",
+              "explain": "Los bytes van del 5001 al 6460, así que el siguiente esperado es 5001 + 1460 = 6461. El ACK no dice «el último que recibí», sino «el próximo que espero».",
+              "code": "seq=5001, 1460 bytes  ->  ack=___",
+              "answers": [
+                "6461"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una conexión tiene una ventana de 10 segmentos. ¿Qué significa?",
+              "explain": "La ventana permite mantener varios segmentos en vuelo: mientras unos viajan, otros ya salieron. Si hubiera que esperar cada ACK, viajaría un solo segmento por RTT. La ventana real se mide en bytes; aquí la contamos en segmentos para simplificar.",
+              "options": [
+                "El emisor puede tener hasta 10 segmentos enviados sin confirmar",
+                "El emisor tiene que esperar el ACK de cada segmento antes de enviar el siguiente",
+                "La conexión se cierra después de 10 segmentos",
+                "Se pueden perder hasta 10 segmentos antes de cortar la conexión"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería una ventana de 1 segmento: lentísimo con un RTT alto.",
+                "2": "La ventana no limita cuánto dura la conexión, solo cuánto puede ir sin confirmar a la vez.",
+                "3": "La ventana no cuenta pérdidas: cuenta lo que está en camino sin confirmar."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El emisor manda tres segmentos de 1000 bytes: `seq=1`, `seq=1001` y `seq=2001`. Se pierde el segundo. ¿Qué ACK envía el receptor al recibir el tercero?",
+              "explain": "El ACK es acumulativo: dice el próximo byte que espera en orden, y le falta el 1001. Al ver ACK repetidos, el emisor entiende que algo se perdió y reenvía sin esperar a su temporizador. Con SACK, una extensión muy usada, el receptor además avisa qué bloques sí llegaron.",
+              "hint": "El ACK dice el próximo byte que el receptor espera *en orden*.",
+              "options": [
+                "ack=1001, otra vez",
+                "ack=3001",
+                "ack=2001",
+                "Ninguno, hasta que llegue el segundo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "3001 diría que llegó todo hasta el byte 3000, pero faltan los bytes del 1001 al 2000.",
+                "2": "2001 confirmaría el segundo segmento, que se perdió.",
+                "3": "Responde igual: ese ACK repetido es justo la señal de que falta algo."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "En este intercambio hay un número equivocado. ¿En qué línea?",
+              "explain": "Los 200 bytes van del 3001 al 3200, así que el servidor espera el 3201: `ack=3201`. Es el error clásico de contar uno de menos: el ACK es el próximo byte, no el último recibido.",
+              "code": [
+                "Cliente  -> SYN      seq=3000",
+                "Servidor -> SYN-ACK  seq=7000 ack=3001",
+                "Cliente  -> ACK      seq=3001 ack=7001",
+                "Cliente  -> datos    seq=3001 ack=7001 (200 bytes)",
+                "Servidor -> ACK      seq=7001 ack=3200"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Está bien: el SYN cuenta como un byte, así que se confirma con 3001.",
+                "3": "Está bien: el ACK de la línea anterior no llevaba datos y no gastó números, así que los datos también empiezan en 3001."
+              }
+            }
+          ]
+        },
+        {
+          "id": "congestion",
+          "title": "Flujo, congestión y QUIC",
+          "lesson": "TCP no envía todo de una vez. Lo frenan dos límites:\n\n- **Control de flujo**: protege al **receptor**. En cada ACK, el receptor anuncia cuánto espacio le queda (la ventana del receptor). Si dice 0, el emisor espera.\n- **Control de congestión**: protege a la **red**. El emisor lleva su propia **ventana de congestión** y la ajusta según lo que pase.\n\nSe envía lo que permita la más pequeña de las dos. Por eso el throughput máximo es más o menos `ventana / RTT`: con 64 KB de ventana y 100 ms de RTT, unos 5 Mbps, aunque la fibra sea de 1 Gbps.\n\n### Cómo tantea la red\nAl empezar, la ventana de congestión es pequeña y se duplica en cada RTT: el **arranque lento**. Al pasar un umbral, crece poco a poco. Cuando se pierde un paquete, el emisor lo toma como señal de congestión y la reduce, por ejemplo a la mitad. Algoritmos como Reno, CUBIC o BBR cambian los detalles.\n\n### QUIC\nTCP tiene límites difíciles de arreglar: vive en el sistema operativo (cambiarlo es lento), entrega un solo flujo de bytes en orden (un paquete perdido frena todo lo que viene detrás) y suma su saludo al del cifrado. **QUIC** corre sobre UDP y lo rehace: lleva varios flujos independientes, junta el saludo de transporte y el de cifrado en un RTT, y puede seguir la conexión si pasas del Wi-Fi a los datos móviles. HTTP/3 va sobre QUIC.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿A quién protege el control de flujo de TCP?",
+              "explain": "El receptor anuncia cuánto espacio le queda, y el emisor no manda más que eso. Proteger a la red es otra cosa, el control de congestión: el emisor ajusta su propia ventana según las pérdidas o demoras que nota.",
+              "options": [
+                "Al receptor, para no desbordar su espacio de recepción",
+                "A la red, para no saturar los routers del camino",
+                "Al emisor, para que no gaste memoria en lo que envía",
+                "A los datos, para que lleguen completos y en orden"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es el control de congestión, que lleva el emisor con su propia ventana.",
+                "2": "El control de flujo lo decide el receptor, según el espacio que le queda a él.",
+                "3": "El orden y lo que falta lo resuelven los números de secuencia y los ACK, no el control de flujo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un receptor anuncia una ventana de 125 000 bytes y el RTT es de 50 ms. ¿Cuál es el throughput máximo, en Mbps?",
+              "explain": "En cada RTT viajan a lo más 125 000 bytes, que son 1 000 000 bits. En un segundo caben 20 RTT de 50 ms: 1 000 000 × 20 = 20 Mbps. Para ir más rápido hace falta una ventana más grande o un RTT más corto.",
+              "hint": "Pasa la ventana a bits y divide por el RTT en segundos.",
+              "answers": [
+                "20",
+                "20 Mbps",
+                "20Mbps",
+                "20 Mb/s"
+              ],
+              "placeholder": "Mbps"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo ajusta TCP su ventana de congestión en una descarga larga, al estilo de Reno.",
+              "explain": "Es tantear: subir hasta que algo se pierde, bajar y volver a subir. Por eso el throughput de una descarga larga sube y baja como un serrucho. El umbral nuevo queda en la mitad de donde estaba la ventana cuando se perdió el paquete.",
+              "lines": [
+                "La conexión empieza con una ventana de congestión pequeña",
+                "En el arranque lento, la ventana se duplica en cada RTT",
+                "Al pasar el umbral, crece poco a poco: un segmento por RTT",
+                "Se pierde un paquete y el emisor lo toma como señal de congestión",
+                "La ventana baja, por ejemplo a la mitad, y vuelve a crecer poco a poco"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app recibe 10 imágenes por una sola conexión TCP, intercaladas en trozos. Se pierde un paquete con un trozo de la primera. ¿Qué pasa con los trozos de las otras nueve que ya llegaron?",
+              "explain": "TCP ve un solo flujo de bytes y lo entrega en orden: un hueco frena todo lo que viene detrás, aunque sea de otra imagen. Se llama **bloqueo de cabeza de línea** (*head-of-line blocking*). Con QUIC, cada imagen va en su propio flujo, y solo espera la afectada.",
+              "options": [
+                "Esperan a que llegue el trozo perdido, porque TCP entrega en orden",
+                "Se entregan de inmediato; solo la primera imagen espera",
+                "Se descartan, y hay que pedir las 10 imágenes de nuevo",
+                "Se entregan de inmediato, aunque queden desordenados"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es lo que hace QUIC, con flujos independientes. TCP no sabe que son imágenes distintas: para él es un solo flujo de bytes.",
+                "2": "TCP guarda lo que llegó y solo se reenvía el segmento perdido; no se pide nada de nuevo.",
+                "3": "TCP nunca entrega desordenado: espera a llenar el hueco y entrega en orden."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué se creó QUIC, si ya existía TCP?",
+              "explain": "Cambiar TCP exige actualizar sistemas operativos y aparatos intermedios del mundo entero. QUIC corre sobre UDP, que casi todas las redes dejan pasar, y arma encima lo que necesita: confiabilidad, flujos independientes y cifrado incluido. Las apps lo pueden actualizar como cualquier biblioteca.",
+              "options": [
+                "Para lograr lo que TCP no puede: flujos independientes y un saludo más corto",
+                "Porque TCP no puede entregar los datos en orden y QUIC sí",
+                "Porque UDP ya era confiable y solo faltaba agregarle cifrado",
+                "Para reemplazar a IP y dejar de usar direcciones IP en internet"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "TCP sí entrega en orden; justamente eso hace que una pérdida frene todo lo que viene detrás.",
+                "2": "UDP no es confiable: QUIC le agrega encima las confirmaciones y el reenvío que UDP no tiene.",
+                "3": "QUIC es de transporte: sus paquetes van dentro de datagramas UDP, que van dentro de paquetes IP."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función ajusta la ventana de congestión una vez por RTT, al estilo de Reno. ¿Qué línea está mal?",
+              "explain": "Ante una pérdida, el umbral tiene que bajar a la mitad: `ssthresh = cwnd // 2`. Con `cwnd * 2`, la línea siguiente deja la ventana al doble, y el emisor empuja más justo cuando la red avisa que no da más.",
+              "code": [
+                "def update(cwnd, ssthresh, loss):",
+                "    if loss:",
+                "        ssthresh = cwnd * 2",
+                "        cwnd = ssthresh",
+                "    elif cwnd < ssthresh:",
+                "        cwnd = cwnd * 2     # arranque lento",
+                "    else:",
+                "        cwnd = cwnd + 1     # crecer poco a poco",
+                "    return cwnd, ssthresh"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Esta está bien: Reno sigue desde el umbral nuevo en vez de volver a 1. El problema es qué umbral se calculó justo antes.",
+                "5": "Está bien: en el arranque lento la ventana se duplica en cada RTT."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-transporte",
+          "title": "Jefe: transporte",
+          "lesson": "### Repaso\n\n- Los **puertos** (0 a 65535) separan los programas de un equipo; una conexión se identifica por el protocolo y la IP y el puerto de cada lado.\n- **UDP** envía y se olvida. **TCP** saluda en tres pasos, numera bytes, confirma con ACK acumulativos y reenvía lo perdido.\n- El emisor envía lo que permita la ventana más pequeña: la del receptor (flujo) o la de congestión (red). Throughput máximo ≈ `ventana / RTT`.\n- **QUIC** rehace el transporte sobre UDP, con flujos independientes y cifrado incluido.\n\n```text\nack = seq del segmento + bytes que trae (si llegó en orden)\n```",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un juego en línea envía la posición de cada jugador 30 veces por segundo. ¿Qué transporte conviene, y por qué?",
+              "explain": "Una posición vieja no vale nada cuando ya llegó una más nueva. Con TCP, una pérdida frenaría todas las posiciones siguientes hasta reenviar la vieja. Lo que sí tiene que llegar, como una compra o el chat, puede ir por un canal confiable aparte.",
+              "options": [
+                "UDP: una posición perdida la reemplaza la siguiente, 33 ms después",
+                "TCP: así no se pierde ninguna posición, aunque llegue un poco tarde",
+                "TCP: porque UDP no tiene puertos para separar a los jugadores",
+                "UDP: porque cifra los datos y así nadie hace trampa"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Que no se pierda nada tiene un costo: mientras TCP reenvía la posición perdida, retiene las nuevas, y el juego se congela.",
+                "2": "UDP también usa puertos: es casi lo único que agrega sobre IP, junto al largo y la suma de verificación.",
+                "3": "UDP no cifra nada; para eso hace falta otra capa, como TLS o DTLS."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Llegan en orden dos segmentos de 500 bytes, `seq=2001` y `seq=2501`, y el receptor los confirma con un solo ACK. Complétalo.",
+              "explain": "El ACK acumulativo confirma los dos de una vez: los bytes del 2001 al 3000. El próximo esperado es el 3001. Los receptores suelen esperar un poco para confirmar dos segmentos juntos (*ACK diferido*).",
+              "code": "seq=2001 (500 bytes) + seq=2501 (500 bytes)  ->  ack=___",
+              "answers": [
+                "3001"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando un segmento se pierde y el emisor lo detecta por su temporizador.",
+              "explain": "El temporizador se calcula a partir del RTT medido: muy corto reenviaría de más, y muy largo dejaría la conexión parada. Que venza es una señal fuerte de congestión, así que el emisor baja mucho su ventana.",
+              "lines": [
+                "El emisor envía el segmento y arranca un temporizador",
+                "El segmento se pierde en un router congestionado",
+                "El temporizador vence sin que haya llegado el ACK",
+                "El emisor reenvía el segmento y reduce su ventana de congestión",
+                "El receptor recibe el segmento y lo confirma con un ACK"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Abres dos pestañas de la misma tienda, y las dos conexiones van de tu PC a `203.0.113.25:443`. ¿Cómo sabe tu PC a qué pestaña va cada respuesta?",
+              "explain": "La conexión se identifica por cinco datos: el protocolo y la IP y el puerto de cada lado. Cuatro coinciden, pero el puerto efímero de tu lado es distinto en cada conexión, y con eso basta.",
+              "options": [
+                "Cada conexión usa un puerto de origen distinto en tu PC",
+                "Por la dirección MAC que el navegador le da a cada pestaña",
+                "Por el TTL de cada respuesta",
+                "No lo sabe: las dos pestañas reciben todo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La MAC es de la tarjeta de red, no de una pestaña, y además cambia en cada salto.",
+                "2": "El TTL solo cuenta saltos: no dice nada de a quién va el paquete.",
+                "3": "Si fuera así, una pestaña vería lo de la otra; el sistema separa las conexiones por el puerto."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Alguien editó a mano esta salida de `ss -tn` y dejó una línea imposible. ¿Cuál?",
+              "explain": "Los puertos son de 16 bits: el máximo es 65535, así que 70012 no existe. Las dos primeras conexiones van al mismo servidor y al mismo puerto, y no se confunden porque usan puertos de origen distintos.",
+              "code": [
+                "State  Local Address:Port   Peer Address:Port",
+                "ESTAB  192.168.1.37:51544   203.0.113.25:443",
+                "ESTAB  192.168.1.37:51546   203.0.113.25:443",
+                "ESTAB  192.168.1.37:60411   198.51.100.7:22",
+                "ESTAB  192.168.1.37:70012   198.51.100.9:443"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Es posible: la misma IP y el mismo puerto de destino, pero otro puerto de origen. Es otra conexión, como otra pestaña.",
+                "3": "Es posible: una conexión SSH (puerto 22) a otro servidor."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Descargas desde un servidor en otro continente, con un RTT de 200 ms. La ventana del receptor es de 100 000 bytes y la fibra es de 1 Gbps. ¿Cuál es el throughput máximo?",
+              "explain": "En cada RTT viajan a lo más 100 000 bytes = 800 000 bits, y en un segundo caben 5 RTT: 4 Mbps. La fibra daría para 250 veces más, pero manda la ventana. Por eso los sistemas modernos agrandan la ventana en los enlaces largos (con la opción de escalado de ventana de TCP).",
+              "options": [
+                "Unos 4 Mbps",
+                "1 Gbps",
+                "Unos 500 Mbps",
+                "Unos 40 Mbps"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "1 Gbps es el ancho de banda: con esa ventana y ese RTT, TCP no alcanza a llenarlo.",
+                "2": "No hay nada que reparta la fibra a la mitad: el límite es la ventana dividida por el RTT.",
+                "3": "Revisa las unidades: 100 000 bytes son 800 000 bits, y el RTT es de 0,2 s."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El receptor está ocupado y anuncia una ventana de 0 bytes. ¿Qué hace el emisor?",
+              "explain": "Es el control de flujo en acción: el receptor no tiene dónde guardar más. El emisor espera, y cada tanto le manda un segmento pequeño para preguntar si ya hay espacio, por si se perdió el aviso.",
+              "options": [
+                "Deja de enviar datos hasta que el receptor anuncie espacio",
+                "Sigue enviando: la ventana del receptor es solo una sugerencia",
+                "Corta la conexión con un error",
+                "Reduce su ventana de congestión a la mitad, porque hay congestión"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si siguiera, el receptor tendría que descartar lo que no le cabe, y habría que reenviarlo todo.",
+                "2": "Una ventana 0 es una pausa normal, no un error: la conexión sigue abierta.",
+                "3": "No es congestión de la red: el que está lleno es el receptor. Por eso la ventana de congestión no cambia."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Sobre qué protocolo de transporte corre QUIC?",
+              "explain": "QUIC va dentro de datagramas UDP y le agrega lo que UDP no tiene: conexión, confirmaciones, reenvío, flujos y cifrado. Usa UDP porque casi todas las redes lo dejan pasar, mientras que un protocolo nuevo directo sobre IP quedaría bloqueado en muchas.",
+              "answers": [
+                "UDP"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación es falsa?",
+              "explain": "QUIC no usa TCP: corre sobre UDP, que no tiene saludo. Su propio saludo incluye el del cifrado, así que en un RTT queda listo para enviar datos cifrados, contra los dos RTT que suman TCP y TLS 1.3.",
+              "code": [
+                "UDP no confirma ni reenvía: si hace falta, lo hace la app.",
+                "TCP numera bytes, no mensajes.",
+                "Un ACK dice el próximo byte que el receptor espera.",
+                "QUIC necesita terminar un saludo TCP antes de empezar el suyo.",
+                "El control de congestión protege a la red; el de flujo, al receptor."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Es cierto: por eso, con `ack=3001`, el receptor dice que ya tiene todo hasta el byte 3000."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aplicaciones",
+      "title": "Aplicaciones: DNS, HTTP y TLS",
+      "description": "Lo que usan las apps: DNS para encontrar el servidor, HTTP para pedir y responder, y TLS para que nadie lea ni cambie lo que viaja.",
+      "levels": [
+        {
+          "id": "dns",
+          "title": "DNS: de nombres a direcciones",
+          "lesson": "Las personas recuerdan `tienda.example.com`; los routers necesitan `203.0.113.25`. **DNS** traduce de uno a otro.\n\nTu equipo le pregunta a un **resolvedor**: el de tu proveedor, o uno público como `1.1.1.1`. Si el resolvedor no tiene la respuesta guardada, la busca de arriba abajo: un **servidor raíz** lo deriva a los servidores de `.com`, esos lo derivan a los **servidores autoritativos** de `example.com`, y estos responden.\n\n### Registros\n- **A**: una dirección IPv4.\n- **AAAA**: una dirección IPv6.\n- **CNAME**: un alias; el nombre es en realidad otro nombre, y hay que buscar ese.\n- **MX**: los servidores de correo del dominio, con una prioridad: gana el número **menor**.\n\n```bash\n$ dig www.tienda.example.com\n;; ANSWER SECTION:\nwww.tienda.example.com.  300  IN  CNAME  tienda.example.com.\ntienda.example.com.      300  IN  A      203.0.113.25\n```\n\n### TTL y caché\nEse `300` es el **TTL**: cuántos segundos se puede guardar la respuesta. Mientras dure, el resolvedor (y tu equipo) responden de memoria, sin volver a preguntar. Por eso DNS es rápido, y por eso un cambio tarda en verse en todos lados. No lo confundas con el TTL de IP, que cuenta saltos.\n\n> `dig +short tienda.example.com` muestra solo las respuestas, sin el resto.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Quieres que `tienda.example.com` tenga también una dirección IPv6. ¿Qué registro creas?",
+              "explain": "A es para IPv4 y AAAA para IPv6: cuatro A, porque la dirección es cuatro veces más larga (128 bits contra 32). Un nombre puede tener los dos, y el cliente elige cuál usar.",
+              "options": [
+                "AAAA",
+                "A",
+                "CNAME",
+                "MX"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "A solo guarda direcciones IPv4, de 32 bits.",
+                "2": "CNAME apunta a otro nombre, no a una dirección.",
+                "3": "MX dice qué servidores reciben el correo del dominio."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un registro tiene TTL 3600. ¿Cuántos minutos puede guardarlo en caché un resolvedor?",
+              "explain": "El TTL de DNS se mide en segundos: 3600 s son 60 minutos. No tiene nada que ver con el TTL de IP, que cuenta saltos de router.",
+              "answers": [
+                "60",
+                "60 minutos",
+                "60 min",
+                "una hora",
+                "1 hora"
+              ],
+              "placeholder": "minutos"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo se resuelve `tienda.example.com` cuando el resolvedor no tiene nada en caché.",
+              "explain": "Cada nivel solo sabe a quién preguntarle después: la raíz no conoce tu tienda, pero sabe quién lleva `.com`. Gracias a la caché, casi nunca se recorre el camino entero: los servidores de `.com`, por ejemplo, suelen estar ya guardados.",
+              "lines": [
+                "Tu PC le pregunta al resolvedor por tienda.example.com",
+                "El resolvedor le pregunta a un servidor raíz",
+                "La raíz lo deriva a los servidores de .com",
+                "Los de .com lo derivan a los servidores autoritativos de example.com",
+                "El autoritativo responde con la dirección, y el resolvedor la guarda en caché",
+                "El resolvedor le entrega la respuesta a tu PC"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué dice esta respuesta de `dig`?",
+              "explain": "El CNAME dice «este nombre es otro nombre»: el resolvedor sigue la cadena y entrega también el A del nombre final. Es típico cuando un servicio de hosting te da un nombre suyo y lo apuntas desde tu dominio: si ellos cambian la IP, tú no tienes que tocar nada.",
+              "code": "$ dig blog.tienda.example.com\n;; ANSWER SECTION:\nblog.tienda.example.com.      300  IN  CNAME  tiendas.hosting.example.net.\ntiendas.hosting.example.net.   60  IN  A      198.51.100.44",
+              "options": [
+                "blog.tienda.example.com es un alias de tiendas.hosting.example.net, que está en 198.51.100.44",
+                "blog.tienda.example.com tiene dos direcciones IP y el navegador elige una",
+                "tiendas.hosting.example.net es el servidor de correo de blog.tienda.example.com",
+                "Hay un error: un nombre no puede apuntar a otro dominio"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Hay un solo registro A: la primera línea es un CNAME, que apunta a un nombre, no a una IP.",
+                "2": "Los servidores de correo se publican con MX, no con CNAME.",
+                "3": "Un CNAME puede apuntar a cualquier nombre, incluso de otro dominio: es lo normal con un hosting."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué registro de esta zona está mal?",
+              "explain": "AAAA guarda direcciones IPv6, de 128 bits. 203.0.113.30 es una IPv4: tendría que ir en un registro A.",
+              "code": [
+                "tienda.example.com.         3600 IN A     203.0.113.25",
+                "tienda.example.com.         3600 IN AAAA  2001:db8::25",
+                "www.tienda.example.com.     3600 IN CNAME tienda.example.com.",
+                "tienda.example.com.         3600 IN MX    10 correo.tienda.example.com.",
+                "correo.tienda.example.com.  3600 IN AAAA  203.0.113.30"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Está bien: www es un alias de tienda.example.com, y se resuelve buscando ese nombre.",
+                "3": "Está bien: MX apunta al nombre del servidor de correo, con prioridad 10."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En dos días vas a mudar la tienda a un servidor con otra IP. Su registro A tiene TTL 86400 (un día). ¿Qué conviene hacer hoy?",
+              "explain": "Con TTL de un día, un resolvedor que guardó la IP vieja puede seguir usándola hasta 24 horas después del cambio. Si hoy bajas el TTL a 300, cuando cambies la IP (más de un día después, cuando ya caducó el TTL viejo) las cachés se actualizarán en minutos. Después lo puedes volver a subir.",
+              "options": [
+                "Bajar el TTL, por ejemplo a 300, para que las cachés caduquen rápido",
+                "Nada: el cambio se ve en todo el mundo apenas lo guardas",
+                "Subir el TTL, para que la IP nueva dure más en las cachés",
+                "Pedirles a los clientes que reinicien su router después del cambio"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las cachés guardan la IP vieja hasta que vence su TTL: con 86400, eso puede ser un día entero.",
+                "2": "Hoy lo que está en las cachés es la IP vieja: un TTL más alto la haría durar más.",
+                "3": "No depende de los clientes: importa cuánto tiempo guardan la respuesta los resolvedores."
+              }
+            }
+          ]
+        },
+        {
+          "id": "http",
+          "title": "HTTP: pedir y responder",
+          "lesson": "**HTTP** es una conversación de pregunta y respuesta. El cliente envía una **petición**: un **método**, una ruta y cabeceras. El servidor contesta con un **código de estado**, cabeceras y, casi siempre, un cuerpo.\n\n```text\nGET /productos/42 HTTP/1.1\nHost: tienda.example.com\nAccept: text/html\n\nHTTP/1.1 200 OK\nContent-Type: text/html; charset=utf-8\nCache-Control: max-age=300\n```\n\n### Métodos\n`GET` lee sin cambiar nada. `POST` envía datos para crear o procesar algo. `PUT` reemplaza, `PATCH` cambia una parte y `DELETE` borra. Repetir un `GET`, un `PUT` o un `DELETE` deja todo igual que hacerlo una vez; repetir un `POST` puede crear dos pedidos.\n\n### Códigos\n- `2xx`: salió bien (`200 OK`, `201 Created`).\n- `3xx`: ve a otro lado (`301`, con la cabecera `Location`) o usa tu caché (`304`).\n- `4xx`: el error es del cliente (`404` no existe, `401` falta autenticarse, `403` prohibido).\n- `5xx`: el error es del servidor (`500`, o `503`, no disponible por ahora).\n\n`curl -I` muestra solo la línea de estado y las cabeceras de la respuesta.\n\n### Versiones\nHTTP/1.1 es texto y, en la práctica, atiende una petición a la vez por conexión. HTTP/2 es binario y **multiplexa** muchas peticiones en una sola conexión TCP. HTTP/3 hace lo mismo sobre QUIC.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "La tienda tiene un error de programación y se cae al procesar tu pedido. ¿Qué código de estado esperas?",
+              "explain": "Los 5xx dicen que el problema es del servidor: tu petición estaba bien, pero él falló al atenderla. Los 4xx, en cambio, culpan a la petición: una ruta que no existe (404) o datos mal formados (400).",
+              "options": [
+                "500",
+                "404",
+                "400",
+                "301"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "404 es que la ruta no existe; aquí la ruta existía, pero el servidor falló.",
+                "2": "400 culpa a la petición, por datos mal formados; aquí el error es del programa del servidor.",
+                "3": "301 es una redirección: no hay error, solo «ve a esta otra dirección»."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el nombre de la cabecera que le dice al cliente adónde ir.",
+              "explain": "Con un 3xx, `Location` trae la nueva dirección, y el navegador la sigue solo. Aquí la tienda redirige de HTTP a HTTPS, y el 301 dice que es para siempre, así que el navegador puede recordarlo. Para que `curl` también siga la redirección, usa `curl -L`.",
+              "code": "$ curl -I http://tienda.example.com/ofertas\nHTTP/1.1 301 Moved Permanently\nContent-Length: 0\n___: https://tienda.example.com/ofertas",
+              "answers": [
+                "Location"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las partes de una petición HTTP/1.1.",
+              "explain": "La línea vacía le dice al servidor que se acabaron las cabeceras. En un `GET` no suele haber cuerpo; en un `POST`, el cuerpo lleva los datos, y la cabecera `Content-Type` dice en qué formato van.",
+              "lines": [
+                "La línea de petición: método, ruta y versión",
+                "Las cabeceras, una por línea",
+                "Una línea vacía",
+                "El cuerpo, si lo hay"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué cambió HTTP/2 respecto de HTTP/1.1?",
+              "explain": "Con HTTP/1.1, los navegadores abren varias conexiones con un servidor (unas seis) para pedir cosas en paralelo. HTTP/2 intercala todas las peticiones en una sola conexión, en formato binario y con las cabeceras comprimidas. El que pasó a UDP, vía QUIC, fue HTTP/3.",
+              "options": [
+                "Multiplexa muchas peticiones en una sola conexión TCP",
+                "Cambió el puerto por omisión del 80 al 8080",
+                "Empezó a usar UDP en vez de TCP, para ir más rápido",
+                "Reemplazó los códigos de estado por mensajes de texto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los puertos siguen siendo el 80 y el 443: la versión se negocia, no cambia el puerto.",
+                "2": "Eso fue HTTP/3, que va sobre QUIC. HTTP/2 sigue sobre TCP.",
+                "3": "Los códigos son los mismos (200, 404, 500…); lo que cambió es cómo viajan."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app reintenta sola cuando la conexión se corta antes de recibir la respuesta. ¿Con qué petición ese reintento puede dejar algo duplicado?",
+              "explain": "Si el primer `POST` sí llegó y solo se perdió la respuesta, reintentarlo crea un segundo pedido. `GET`, `PUT` y `DELETE` son **idempotentes**: repetirlos deja el mismo resultado. Por eso muchas APIs de pago piden una clave de idempotencia en cada `POST`.",
+              "options": [
+                "POST /pedidos",
+                "GET /pedidos/7",
+                "PUT /pedidos/7",
+                "DELETE /pedidos/7"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Leer dos veces no cambia nada.",
+                "2": "Reemplazar el pedido 7 dos veces por lo mismo deja el mismo pedido 7.",
+                "3": "Borrar dos veces lo deja igual de borrado: la segunda vez quizá responda 404, pero no duplica nada."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué ruta de esta API de una tienda usa mal su método?",
+              "explain": "`GET` tiene que ser seguro: solo leer. Navegadores, buscadores y cachés repiten o adelantan los `GET` sin preguntar, así que un enlace de borrado como este podría vaciar la tienda. Lo correcto es `DELETE /productos/42`.",
+              "code": [
+                "GET    /productos            -> lista los productos",
+                "GET    /productos/42         -> muestra el producto 42",
+                "POST   /productos            -> crea un producto",
+                "PUT    /productos/42         -> reemplaza el producto 42",
+                "GET    /productos/42/borrar  -> borra el producto 42"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Está bien: POST es el método para crear algo nuevo.",
+                "3": "Está bien: PUT reemplaza el recurso entero con lo que envías."
+              }
+            }
+          ]
+        },
+        {
+          "id": "tls",
+          "title": "TLS y HTTPS",
+          "lesson": "Sin cifrado, cualquiera en el camino (el Wi-Fi de un café, un router intermedio) puede leer y cambiar lo que mandas. **TLS** da tres cosas: **confidencialidad** (nadie lo lee), **integridad** (nadie lo cambia sin que se note) y **autenticación** (hablas con el servidor de verdad). **HTTPS** es HTTP dentro de TLS, en el puerto 443.\n\n### El saludo, a grandes rasgos\nDespués de abrir la conexión TCP, cliente y servidor se saludan. En TLS 1.3:\n\n```text\nCliente  -> ClientHello: versiones, cifrados, su parte de la clave\nServidor -> ServerHello: su parte de la clave\n            certificado, firma y Finished, ya cifrados\nCliente  -> verifica el certificado y envía su Finished\n(desde aquí, las peticiones HTTP viajan cifradas)\n```\n\nCon las dos partes, ambos calculan la misma clave sin enviarla nunca. Todo toma un RTT.\n\n### Certificados\nUn **certificado** une un nombre (`tienda.example.com`) con una clave pública, y lo firma una **autoridad de certificación** (CA). Tu sistema trae una lista de CA raíz de confianza. El navegador revisa que:\n\n- el nombre coincida con el sitio que visitas,\n- esté vigente,\n- la cadena de firmas llegue a una raíz de confianza.\n\n`curl -v https://tienda.example.com` muestra el saludo y los datos del certificado.\n\n> El candado dice que hablas en privado con quien controla ese dominio. No dice que ese dominio sea honesto.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué garantiza un certificado válido para `tienda.example.com`?",
+              "explain": "La CA comprobó que quien pidió el certificado controla el dominio, y lo firmó. Eso te permite saber que hablas con ese dominio y no con un impostor en el camino. Si la tienda es seria o no, el certificado no lo dice.",
+              "options": [
+                "Que la clave pública es de quien controla ese dominio",
+                "Que la tienda es honesta y entrega lo que vende",
+                "Que el servidor está libre de virus y de malware",
+                "Que nadie en el camino puede ver la IP del servidor"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El certificado solo prueba quién controla el dominio: un sitio fraudulento también puede tener uno válido.",
+                "2": "TLS protege lo que viaja; no revisa lo que hay dentro del servidor.",
+                "3": "La IP va en la cabecera IP, por fuera de TLS: cualquiera en el camino la ve."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama la entidad que firma los certificados y en la que confía tu navegador?",
+              "explain": "Una **autoridad de certificación** (CA) comprueba que quien pide un certificado controla el dominio, y lo firma. Los sistemas y navegadores traen una lista de CA raíz de confianza; las CA intermedias firman con el respaldo de una raíz.",
+              "answers": [
+                "autoridad de certificación",
+                "autoridad de certificacion",
+                "una autoridad de certificación",
+                "una autoridad de certificacion",
+                "la autoridad de certificación",
+                "la autoridad de certificacion",
+                "autoridad certificadora",
+                "una autoridad certificadora",
+                "CA",
+                "una CA"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo empieza una conexión HTTPS con TLS 1.3, a grandes rasgos.",
+              "explain": "Con la parte de cada uno, los dos calculan la misma clave sin enviarla. La firma del servidor prueba que tiene la clave privada del certificado: sin ella, un impostor podría mostrar un certificado ajeno.",
+              "lines": [
+                "Se abre la conexión TCP con el puerto 443",
+                "El cliente envía ClientHello, con su parte del intercambio de claves",
+                "El servidor responde con ServerHello, su parte, su certificado y una firma",
+                "El cliente comprueba el certificado: nombre, vigencia y cadena hasta una CA raíz",
+                "Las peticiones HTTP viajan cifradas con la clave acordada"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Usas HTTPS en el Wi-Fi de un café. ¿Qué puede ver alguien que espía esa red?",
+              "explain": "La cabecera IP va por fuera de TLS, y el nombre del sitio suele viajar sin cifrar en el ClientHello (y en la pregunta DNS). Las rutas, las cookies, los formularios y las respuestas van cifrados. Con *Encrypted Client Hello*, si el sitio y el navegador lo soportan, también se oculta el nombre.",
+              "options": [
+                "La IP y, normalmente, el nombre del sitio, pero no lo que haces en él",
+                "Todo lo que envías, incluidas tus contraseñas",
+                "Nada: ni siquiera a qué dirección IP te conectas",
+                "Las páginas exactas que visitas, pero no las contraseñas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con HTTPS, lo que escribes viaja cifrado: el espía ve bytes que no puede leer.",
+                "2": "Los routers necesitan la IP de destino para llevar los paquetes: esa siempre se ve.",
+                "3": "La ruta (/carrito, /perfil) va dentro de la petición HTTP, que viaja cifrada."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Entras a `https://tienda.example.com` y el navegador te advierte que la conexión no es privada. ¿Qué dato del certificado es la causa?",
+              "explain": "El certificado es de otro dominio: puede ser un error de configuración del servidor o alguien interceptando la conexión. El navegador no puede saber cuál de las dos, así que no confía. Por eso no conviene saltarse esa advertencia.",
+              "code": [
+                "Nombres: otra-tienda.example.com, www.otra-tienda.example.com",
+                "Emitido por: una CA intermedia, firmada por una raíz de confianza",
+                "Válido desde: hace 30 días",
+                "Válido hasta: dentro de 60 días",
+                "Firma: correcta"
+              ],
+              "answer": 0,
+              "lineFeedback": {
+                "1": "Está bien: lo normal es que firme una intermedia, y que esa cadena llegue a una raíz de confianza.",
+                "2": "Está bien: empezó a valer hace 30 días.",
+                "3": "Está bien: le quedan 60 días, así que no está vencido."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Te llega un correo con un enlace a `https://pagos-tienda.example.net`, que muestra el candado y pide tu tarjeta. ¿Qué te dice el candado?",
+              "explain": "Cualquiera puede registrar un dominio parecido y obtener un certificado válido para él en minutos. El candado protege la conversación con ese dominio: si es de un estafador, le entregas la tarjeta, cifrada, al estafador. Revisa el nombre, no solo el candado.",
+              "options": [
+                "Que la conexión va cifrada, no que el dominio sea de la tienda",
+                "Que la tienda real revisó y aprobó ese sitio de pagos",
+                "Que es seguro ingresar ahí los datos de tu tarjeta",
+                "Que el correo que te llegó es legítimo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La CA solo comprobó que quien pidió el certificado controla pagos-tienda.example.net, no que tenga relación con la tienda.",
+                "2": "Un sitio fraudulento con HTTPS también cifra tu tarjeta… camino al estafador.",
+                "3": "El candado es del sitio, no del correo: no dice nada de quién te lo envió."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-aplicaciones",
+          "title": "Jefe: aplicaciones",
+          "lesson": "### Repaso\nAbrir `https://tienda.example.com/` pone a trabajar todo este mundo:\n\n```text\nDNS   tienda.example.com -> 203.0.113.25 (registro A, con su TTL)\nTCP   saludo de tres pasos con el puerto 443\nTLS   ClientHello, certificado, claves\nHTTP  GET / -> 200 OK\n```\n\n- DNS: A, AAAA, CNAME y MX; el TTL dice cuánto dura la caché.\n- HTTP: métodos, cabeceras y códigos (2xx bien, 3xx ve a otro lado, 4xx culpa del cliente, 5xx del servidor). HTTP/2 multiplexa; HTTP/3 va sobre QUIC.\n- TLS: cifra, protege la integridad y autentica con certificados firmados por una CA.\n\n> Cuando algo falla, ubica la capa: ¿no resuelve el nombre, no conecta, no confía o responde un error?",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa al abrir `https://tienda.example.com/` en un navegador que no tiene nada guardado.",
+              "explain": "Cada paso necesita el anterior: sin IP no hay a quién conectarse, sin conexión no hay saludo TLS, y sin TLS no se envía la petición. Con TCP y TLS 1.3 se gastan dos RTT antes de la primera petición, además de la pregunta DNS; HTTP/3, sobre QUIC, junta transporte y cifrado en uno.",
+              "lines": [
+                "Resuelve tienda.example.com con DNS",
+                "Abre una conexión TCP con el puerto 443",
+                "Hace el saludo TLS y verifica el certificado",
+                "Envía GET / con la cabecera Host: tienda.example.com",
+                "Recibe 200 OK y el HTML de la página"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿A qué servidor intenta entregar primero el correo quien le escribe a esta tienda?",
+              "explain": "En MX gana la preferencia más baja: 10 antes que 20. El de 20 es el respaldo, para cuando el principal no responde. El orden en que `dig` muestra las líneas no importa.",
+              "code": "$ dig +short MX tienda.example.com\n20 respaldo.correo.example.net.\n10 correo.tienda.example.com.",
+              "options": [
+                "A correo.tienda.example.com, porque tiene el número menor",
+                "A respaldo.correo.example.net, porque tiene el número mayor",
+                "Al primero que aparece en la salida de dig",
+                "A los dos a la vez, para asegurarse de que llegue"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es al revés: en MX, el número menor tiene prioridad.",
+                "2": "El orden de la salida no dice nada: manda el número de prioridad.",
+                "3": "El correo se entrega una sola vez: el remitente prueba en orden de prioridad hasta que uno lo acepta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué tipo de registro DNS usas para que `www.tienda.example.com` sea un alias de `tienda.example.com`?",
+              "explain": "Con un CNAME, quien pregunte por www sigue la cadena y recibe las direcciones de tienda.example.com. Si la IP cambia, se actualiza en un solo lugar.",
+              "answers": [
+                "CNAME",
+                "un CNAME",
+                "registro CNAME"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "`dig +short tienda.example.com` responde `203.0.113.25` y `ping` también responde, pero `curl https://tienda.example.com` falla con «SSL certificate problem: certificate has expired». ¿Dónde está el problema?",
+              "explain": "DNS funciona (hay IP) y la red también (ping responde). El error aparece en el saludo TLS, antes de cualquier HTTP: el certificado ya no está vigente, y hay que renovarlo. Por eso tantos sitios renuevan sus certificados de forma automática.",
+              "options": [
+                "En TLS: el certificado del servidor venció",
+                "En DNS: el nombre apunta a una IP equivocada",
+                "En la red: se pierden paquetes en el camino",
+                "En HTTP: la página respondió un 404"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "dig devolvió una IP y ping responde: el nombre se resuelve y hay camino.",
+                "2": "Si se perdieran paquetes, ping lo mostraría, y el error sería de conexión, no de certificado.",
+                "3": "Nunca se llegó a HTTP: sin un saludo TLS exitoso no se envía ninguna petición."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre las versiones de HTTP es falsa?",
+              "explain": "HTTP/3 corre sobre QUIC, que va sobre UDP. Así, un paquete perdido solo frena su propio flujo, y no todas las peticiones de la conexión, como pasa con HTTP/2 sobre TCP.",
+              "code": [
+                "HTTP/1.1 envía la petición y las cabeceras como texto.",
+                "Con HTTP/1.1, los navegadores abren varias conexiones para pedir en paralelo.",
+                "HTTP/2 multiplexa muchas peticiones en una sola conexión TCP.",
+                "HTTP/3 corre sobre TCP, igual que las versiones anteriores.",
+                "Los códigos de estado son los mismos en las tres versiones."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Es cierto: por eso a HTTP/2 le basta una conexión por servidor.",
+                "4": "Es cierto: 200, 404 o 503 significan lo mismo en HTTP/1.1, HTTP/2 y HTTP/3."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una oferta relámpago, la tienda recibe más visitas de las que aguanta y responde que vuelvas en un rato. ¿Qué código es el adecuado?",
+              "explain": "503 dice «no puedo atenderte ahora, y no es culpa tuya»: es un 5xx porque el problema es del servidor, y es temporal. Puede ir con la cabecera `Retry-After`, que dice cuándo volver a intentar.",
+              "options": [
+                "503 Service Unavailable",
+                "404 Not Found",
+                "401 Unauthorized",
+                "301 Moved Permanently"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La página existe: el problema es que el servidor no da abasto.",
+                "2": "401 es que falta autenticarse, y aquí nadie te pidió credenciales.",
+                "3": "301 es una redirección permanente: no dice nada de sobrecarga."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la opción de `curl` que muestra solo la línea de estado y las cabeceras de la respuesta.",
+              "explain": "`-I` (o `--head`) envía una petición HEAD: el servidor responde como a un GET, pero sin el cuerpo. Ojo con las mayúsculas: `-i`, en minúscula, muestra las cabeceras **y además** el cuerpo.",
+              "code": "$ curl ___ https://tienda.example.com",
+              "answers": [
+                "-I",
+                "--head"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta descripción de lo que hace `curl https://www.tienda.example.com/` tiene un paso equivocado. ¿Cuál?",
+              "explain": "Una URL https:// va al puerto 443, salvo que diga otro. El 80 es HTTP sin cifrar: el servidor que escucha ahí espera HTTP en texto plano, no un saludo TLS.",
+              "code": [
+                "1. Pregunta por www.tienda.example.com y recibe un CNAME a tienda.example.com, con su registro A.",
+                "2. Abre una conexión TCP al puerto 80 de esa IP.",
+                "3. Hace el saludo TLS y verifica que el certificado sea para www.tienda.example.com.",
+                "4. Envía GET / con la cabecera Host: www.tienda.example.com.",
+                "5. Recibe la respuesta, la descifra y la muestra."
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Es cierto: el resolvedor sigue el CNAME y entrega también el A del nombre final.",
+                "2": "Es cierto: el certificado tiene que incluir el nombre que pediste (www), no basta con el del alias."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una tienda pasa de HTTP/1.1 a HTTP/2. Antes, el navegador abría unas seis conexiones con ella para cargar todo en paralelo. ¿Cuántas suele necesitar ahora?",
+              "explain": "En HTTP/2, cada petición es un flujo dentro de la misma conexión, intercalado con los demás. Una sola conexión ahorra saludos TCP y TLS. Su punto débil: una pérdida en TCP frena todos los flujos, y eso es lo que resolvió HTTP/3.",
+              "options": [
+                "Una, porque HTTP/2 multiplexa todas las peticiones",
+                "Doce, porque HTTP/2 hace el doble de peticiones",
+                "Ninguna: HTTP/2 manda las peticiones sin abrir conexiones",
+                "Seis, igual que antes, una por cada petición en paralelo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "HTTP/2 no necesita más conexiones para pedir más: justamente gana por usar menos.",
+                "2": "HTTP/2 sigue sobre TCP, con conexiones: lo nuevo es lo que pasa dentro de ellas.",
+                "3": "Ese era el truco de HTTP/1.1 para pedir en paralelo; HTTP/2 ya no lo necesita."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

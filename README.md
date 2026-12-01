@@ -1,15 +1,20 @@
 # Políglota
 
-Una app para aprender **Vim**, **mecanografía**, **IA y agentes**, y lenguajes de programación (**Rust**,
-**Python**, **JavaScript**, **TypeScript**, **Go**, **C**, **SQL** y **Bash**) jugando. Cada pista se divide en
+Una app para aprender **Vim**, **mecanografía**, **IA y agentes**, lenguajes de programación (**Rust**,
+**Python**, **JavaScript**, **TypeScript**, **Go**, **C**, **SQL** y **Bash**) y las áreas de la ingeniería en
+**ciencias de la computación** (matemáticas, algoritmos, teoría de la computación, arquitectura de computadores,
+sistemas operativos, redes, bases de datos, lenguajes y compiladores, ingeniería de software, seguridad, sistemas
+distribuidos, desarrollo web, nube y DevOps, sistemas embebidos, computación gráfica, aprendizaje automático,
+interacción humano-computador, y ética y profesión) jugando. Cada pista se divide en
 mundos; cada mundo, en niveles con una lección corta y sus ejercicios; y cada mundo termina con un **jefe** que
 mezcla todo lo del mundo. Hay XP, rangos, estrellas, vidas, combos, una racha diaria con protectores, una meta diaria,
 misiones del día, un desafío del mes, un modo legendario, logros, un reto del día, un repaso espaciado de lo que
 costó, práctica de tus teclas débiles en mecanografía, 48 puzzles de juego libre (entre ellos, un bot que programas
 y una fábrica que armas con código, en el lenguaje que quieras), cuentas y un ranking semanal.
 
-Contenido: 11 pistas, 55 mundos, 202 niveles y 1540 ejercicios (17 de ellos, trampas), con más de 1500 explicaciones
-para las respuestas equivocadas típicas.
+Contenido: 29 pistas, 129 mundos, 498 niveles y 3555 ejercicios (17 de ellos, trampas), con más de 4700 explicaciones
+para las respuestas equivocadas típicas. El inicio agrupa las pistas en tres secciones: herramientas, lenguajes y
+ciencias de la computación (18 pistas, 296 niveles y 2015 ejercicios).
 
 ## Cómo se juega
 

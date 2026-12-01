@@ -79,7 +79,7 @@ def _write(path: Path, text: str) -> None:
 
 # ── Leer y revisar la forma ───────────────────────────────────────────────────
 
-TRACK_KEYS = ("id", "name", "glyph", "color", "tagline", "syntax", "worlds")
+TRACK_KEYS = ("id", "name", "glyph", "color", "tagline", "syntax", "area", "worlds")
 WORLD_KEYS = ("id", "title", "description", "levels")
 LEVEL_KEYS = ("id", "title", "lesson", "exercises")
 EXERCISE_KEYS = ("kind", "prompt", "explain")
@@ -224,6 +224,7 @@ class _Importer:
             track.color = data["color"]
             track.tagline = data["tagline"]
             track.syntax = data["syntax"]
+            track.area = data["area"]
             track.order = position
             self.summary.seen["tracks"] += 1
             if self._save(track, f"{data['id']}.json"):

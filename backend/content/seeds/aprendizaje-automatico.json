@@ -1,0 +1,1812 @@
+{
+  "id": "aprendizaje-automatico",
+  "name": "Aprendizaje automático",
+  "glyph": "ML",
+  "color": "#9333ea",
+  "tagline": "De buscar la salida de un laberinto a entrenar una red neuronal: cómo decide y aprende una máquina.",
+  "syntax": "python",
+  "area": "computing",
+  "worlds": [
+    {
+      "id": "ia-clasica",
+      "title": "IA clásica: buscar y decidir",
+      "description": "Agentes que buscan: BFS y DFS en un laberinto, A* con una buena heurística y minimax con poda alfa-beta para jugar contra un rival.",
+      "levels": [
+        {
+          "id": "bfs-y-dfs",
+          "title": "Buscar en un laberinto",
+          "lesson": "Un **agente** percibe su entorno y actúa para lograr una meta. Para que pueda planear, describimos el problema como un **espacio de estados**:\n\n- **Estado**: una foto de la situación (en un laberinto, la casilla donde estás).\n- **Acciones**: lo que puedes hacer desde un estado (subir, bajar, ir a la izquierda o a la derecha).\n- **Estado inicial** y **meta**: de dónde sales y a dónde quieres llegar.\n\nBuscar es explorar ese espacio desde el inicio, guardando en una **frontera** los estados por visitar. Lo que distingue a cada algoritmo es cuál saca primero:\n\n- **BFS** (búsqueda en anchura) usa una **cola**: saca el más antiguo y avanza por capas (todo lo que está a 1 paso, después a 2…). Si todas las acciones cuestan lo mismo, encuentra el camino con **menos pasos**.\n- **DFS** (búsqueda en profundidad) usa una **pila**: saca el más nuevo y sigue un camino hasta el fondo antes de retroceder. Suele gastar menos memoria, pero el primer camino que encuentra puede ser larguísimo.\n\n```python\nfrom collections import deque\n\ndef bfs(start, goal, neighbors):\n    frontier = deque([start])\n    parent = {start: None}          # también marca lo ya visto\n    while frontier:\n        state = frontier.popleft()  # el más antiguo\n        if state == goal:\n            return parent           # con parent se reconstruye el camino\n        for nxt in neighbors(state):\n            if nxt not in parent:\n                parent[nxt] = state\n                frontier.append(nxt)\n    return None\n```\n\n> Marca lo visitado: en un laberinto con ciclos, sin esa marca la búsqueda puede dar vueltas para siempre.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "En el puzzle de 8 (ocho fichas numeradas y un hueco en un tablero de 3 × 3), ¿qué es un **estado**?",
+              "explain": "Un estado describe todo lo que importa de la situación en un momento: dónde está cada ficha y dónde está el hueco. Las acciones (deslizar una ficha al hueco) llevan de un estado a otro, y la meta es un estado en particular.",
+              "options": [
+                "La posición de las 8 fichas y del hueco en el tablero",
+                "Deslizar una ficha hacia el hueco",
+                "El tablero ordenado del 1 al 8",
+                "La cantidad de movimientos hechos hasta ahora"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es una **acción**: lleva de un estado a otro.",
+                "2": "Ese es un estado, pero uno solo: la **meta**. Cualquier disposición del tablero es un estado.",
+                "3": "Eso es el costo del camino recorrido. Dos caminos distintos pueden llegar al mismo tablero, que es el mismo estado."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué estructura usa BFS para guardar la frontera?",
+              "explain": "Con una cola (FIFO, el primero que entra es el primero que sale), los estados salen en el orden en que se descubrieron: primero todos los que están a 1 paso, después los que están a 2, y así. Por eso BFS avanza por capas.",
+              "options": [
+                "Una cola: sale primero el que entró primero",
+                "Una pila: sale primero el último que entró",
+                "Una cola de prioridad ordenada por la distancia estimada a la meta",
+                "Un conjunto sin orden"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa es DFS: con una pila sigue el camino más reciente hasta el fondo.",
+                "2": "Ordenar por una estimación de lo que falta es búsqueda informada (como A*), no BFS.",
+                "3": "Sin orden no hay estrategia: lo que define a cada búsqueda es qué estado sale primero."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Grafo: `A: B, C` · `B: D, E` · `C: F` · `E: F`. Ordena los nodos como los visita un DFS recursivo que empieza en A, revisa los vecinos en orden alfabético y no repite nodos.",
+              "explain": "DFS baja todo lo que puede antes de retroceder: A, B, D (sin salida), vuelve a B y sigue con E, de E pasa a F, y recién al final vuelve a A para visitar C (F ya estaba visitado). BFS, en cambio, iría por capas: A, B, C, D, E, F.",
+              "hint": "Desde cada nodo, baja por el primer vecino no visitado antes de mirar el siguiente.",
+              "lines": [
+                "A",
+                "B",
+                "D",
+                "E",
+                "F",
+                "C"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Te mueves hacia arriba, abajo, a la izquierda o a la derecha, y `#` es pared. ¿Cuántos pasos tiene el camino más corto de S a G?",
+              "explain": "BFS lo encuentra explorando por capas: dos pasos a la derecha, dos hacia abajo por la columna del medio, dos a la derecha y dos hacia abajo hasta G. Son 8. El pasillo de abajo a la izquierda parece más cerca de G, pero una pared lo corta.",
+              "code": "S . . # .\n# # . # .\n. . . . .\n. # # # .\n. . . # G\n\npasos del camino más corto = ___",
+              "answers": [
+                "8",
+                "8 pasos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En la red de metro quieres ir de una estación a otra pasando por la menor cantidad de estaciones. ¿Qué búsqueda te asegura esa ruta?",
+              "explain": "Si cada tramo entre estaciones cuenta igual, BFS llega a cada estación por primera vez con el mínimo de tramos, porque visita todas las que están a distancia 1 antes que las que están a 2. Si los tramos tuvieran costos distintos (minutos, por ejemplo), contar tramos ya no bastaría.",
+              "options": [
+                "BFS, porque explora por capas desde el origen",
+                "DFS, porque llega antes al fondo de cada línea",
+                "Cualquiera de las dos: ambas encuentran la ruta más corta",
+                "Ninguna: hay que probar todas las rutas posibles"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "DFS encuentra *una* ruta, pero puede ser una vuelta enorme: no garantiza la más corta.",
+                "2": "Solo BFS lo garantiza (cuando cada tramo cuenta igual). DFS se queda con el primer camino que encuentra.",
+                "3": "No hace falta: BFS llega a cada estación por primera vez con la menor cantidad de tramos posible."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este BFS debería encontrar el camino con menos pasos, pero a veces devuelve uno más largo. ¿Qué línea tiene el error?",
+              "explain": "`pop()` saca el último que entró: la cola se usa como una pila y la búsqueda deja de avanzar por capas. BFS necesita `popleft()`, que saca el más antiguo.",
+              "code": [
+                "from collections import deque",
+                "",
+                "def bfs(start, goal, neighbors):",
+                "    frontier = deque([start])",
+                "    parent = {start: None}",
+                "    while frontier:",
+                "        state = frontier.pop()",
+                "        if state == goal:",
+                "            return parent",
+                "        for nxt in neighbors(state):",
+                "            if nxt not in parent:",
+                "                parent[nxt] = state",
+                "                frontier.append(nxt)",
+                "    return None"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "10": "Revisar `parent` antes de agregar es justo lo que evita repetir estados.",
+                "12": "Agregar al final está bien; lo que decide el orden es por qué extremo se saca."
+              }
+            }
+          ]
+        },
+        {
+          "id": "a-estrella",
+          "title": "A* y las heurísticas",
+          "lesson": "BFS explora a ciegas, en todas las direcciones. Una **búsqueda informada** usa una **heurística** `h(n)`: una estimación barata de cuánto falta desde el estado `n` hasta la meta.\n\nEl algoritmo A* (se lee «A estrella») ordena la frontera por\n\n```text\nf(n) = g(n) + h(n)\ng(n): lo que ya costó llegar a n (real)\nh(n): lo que se estima que falta (heurística)\n```\n\ny siempre saca el estado con la `f` más baja. Mirar solo `h` es la búsqueda **voraz**: rápida, pero se deja engañar por algo que parece cerca y resulta caro. Mirar solo `g` (o usar `h = 0`) es la búsqueda de **costo uniforme**: encuentra el camino más barato, pero explora mucho más.\n\n### Heurísticas admisibles\n\nUna heurística es **admisible** si nunca sobreestima el costo real que falta. Con una `h` admisible, A* encuentra el camino más barato (en la versión habitual, que vuelve a meter un estado en la frontera cuando le encuentra un camino más barato).\n\nEn una cuadrícula donde te mueves en 4 direcciones y cada paso cuesta 1, la **distancia Manhattan** es admisible:\n\n```python\ndef manhattan(a, b):\n    return abs(a[0] - b[0]) + abs(a[1] - b[1])\n```\n\nCada paso cambia una sola coordenada en 1, así que ningún camino puede ser más corto que esa suma; las paredes solo lo alargan.\n\n> Cuanto más se acerca `h` al costo real sin pasarse, menos estados explora A*.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué valor ordena A* su frontera?",
+              "explain": "A* combina las dos cosas: `g` recuerda lo que ya se gastó y `h` lo empuja hacia la meta. Con una `h` admisible, esa suma lo lleva al camino más barato sin explorarlo todo.",
+              "options": [
+                "g(n) + h(n): lo que ya costó más lo que se estima que falta",
+                "h(n): lo que se estima que falta",
+                "g(n): lo que ya costó llegar",
+                "La cantidad de pasos desde el inicio"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa es la búsqueda voraz: va rápido hacia lo que parece cerca, pero puede quedarse con un camino caro.",
+                "2": "Ese es el costo uniforme: encuentra el camino más barato, pero sin la heurística explora en todas las direcciones.",
+                "3": "Contar pasos es lo que hace BFS; A* suma el costo real y la estimación."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un robot de bodega está en la casilla (2, 3) y la meta está en (7, 1). Se mueve en 4 direcciones. ¿Cuánto vale la distancia Manhattan?",
+              "explain": "|7 − 2| + |1 − 3| = 5 + 2 = 7. Es una cota inferior: el robot necesita al menos 7 pasos, y más si hay estanterías en el camino.",
+              "code": "manhattan((2, 3), (7, 1)) = ___",
+              "answers": [
+                "7"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "La frontera de A* tiene estos cuatro estados. ¿Cuál saca a continuación?",
+              "explain": "A* saca la `f = g + h` más baja: P suma 3 + 6 = 9; Q y S suman 10, y R, 11. Ni la `g` más chica ni la `h` más chica deciden por sí solas.",
+              "code": "estado   g    h\nP        3    6\nQ        8    2\nR        1   10\nS        5    5",
+              "options": [
+                "P",
+                "Q",
+                "R",
+                "S"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Q tiene la `h` más chica: esa sería la elección de la búsqueda voraz. Su `f` es 8 + 2 = 10.",
+                "2": "R tiene la `g` más chica: esa sería la elección del costo uniforme. Su `f` es 1 + 10 = 11.",
+                "3": "S tiene `f` = 5 + 5 = 10, más que P."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Ahora el robot también puede moverse en diagonal, y cada paso (también el diagonal) cuesta 1. ¿La distancia Manhattan sigue siendo admisible?",
+              "explain": "De (0, 0) a (3, 3) bastan 3 pasos diagonales, pero Manhattan estima 6: sobreestima, y A* podría descartar el mejor camino. Con diagonales de costo 1, una heurística admisible es la mayor de las dos diferencias (la distancia de Chebyshev).",
+              "hint": "Calcula Manhattan y el costo real de ir de (0, 0) a (1, 1).",
+              "options": [
+                "No: un paso diagonal avanza en las dos coordenadas, así que Manhattan puede pasarse del costo real",
+                "Sí: la distancia Manhattan siempre es admisible",
+                "Sí, porque nunca es negativa",
+                "No, porque deja de ser un número entero"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es admisible solo cuando cada paso cambia una coordenada: de (0, 0) a (1, 1) hay 1 paso diagonal y Manhattan dice 2.",
+                "2": "No ser negativa es necesario, pero no basta: admisible significa no pasarse del costo real.",
+                "3": "Manhattan sigue siendo entera; el problema es que sobreestima."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este A* a veces devuelve un camino más caro que el óptimo, aunque `h` es admisible. ¿Qué línea tiene el error?",
+              "explain": "La frontera se ordena por el primer valor de la tupla, y aquí es solo `h(nxt)`: el algoritmo se volvió una búsqueda voraz. Tiene que ser `new_g + h(nxt)`. La tupla inicial usa `h(start)` porque ahí `g` vale 0.",
+              "code": [
+                "import heapq",
+                "",
+                "def astar(start, goal, neighbors, h):",
+                "    frontier = [(h(start), 0, start)]   # (f, g, estado)",
+                "    best_g = {start: 0}",
+                "    while frontier:",
+                "        f, g, node = heapq.heappop(frontier)",
+                "        if node == goal:",
+                "            return g",
+                "        for nxt, cost in neighbors(node):",
+                "            new_g = g + cost",
+                "            if new_g < best_g.get(nxt, float('inf')):",
+                "                best_g[nxt] = new_g",
+                "                heapq.heappush(frontier, (h(nxt), new_g, nxt))",
+                "    return None"
+              ],
+              "answer": 13,
+              "lineFeedback": {
+                "3": "Al inicio `g` = 0, así que `f` = `h(start)`: esta línea está bien.",
+                "7": "Revisar la meta al *sacarla* de la frontera (no al meterla) es lo correcto: así ya no queda nada más barato por delante."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos de A*.",
+              "explain": "Es el mismo esqueleto que BFS con dos cambios: la frontera se ordena por `f` y un estado puede volver a entrar si se le encuentra un camino más barato. La meta se comprueba al sacarla, cuando ya no queda nada con menor `f`.",
+              "lines": [
+                "Mete el estado inicial en la frontera, con g = 0",
+                "Saca de la frontera el estado con la f = g + h más baja",
+                "Si es la meta, termina: su g es el costo del mejor camino",
+                "Para cada vecino, calcula su g: la g actual más el costo del paso",
+                "Si esa g mejora la mejor conocida para el vecino, guárdala y mete al vecino en la frontera"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "minimax-y-alfa-beta",
+          "title": "Juegos: minimax y alfa-beta",
+          "lesson": "En un juego de dos jugadores por turnos, como el gato (tres en raya), no basta con buscar un camino: el rival también juega. **Minimax** supone que el rival juega lo mejor posible.\n\n- Las hojas del árbol se valoran desde tu punto de vista: +1 si ganas, 0 si empatas, −1 si pierdes, o una **función de evaluación** si no puedes mirar hasta el final.\n- En tu turno (**MAX**) te quedas con el hijo de mayor valor.\n- En el del rival (**MIN**), con el de menor valor.\n\n```text\n             MAX\n       /      |      \\\n     MIN     MIN     MIN\n     / \\     / \\     / \\\n    3   5   2   9   6   4\n```\n\nLos MIN valen 3, 2 y 4, así que MAX elige la tercera jugada y se asegura un 4.\n\n```python\ndef minimax(node, is_max):\n    if isinstance(node, int):     # una hoja: su valor\n        return node\n    values = [minimax(child, not is_max) for child in node]\n    return max(values) if is_max else min(values)\n\nprint(minimax([[3, 5], [2, 9], [6, 4]], True))  # 4\n```\n\n### Poda alfa-beta\n\nLlega **al mismo valor** que minimax sin mirar ramas que no pueden cambiar la decisión. **α** es lo mínimo que MAX ya tiene asegurado y **β**, lo máximo que MIN está dispuesto a dejarle; cuando α ≥ β, el resto de esa rama sobra. Cuánto se poda depende del orden en que se revisan los hijos.",
+          "exercises": [
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para elegir una jugada con minimax.",
+              "explain": "Los valores se calculan desde las hojas hacia arriba: un nodo solo tiene valor cuando sus hijos ya lo tienen. En juegos grandes, como el ajedrez, el árbol se corta a cierta profundidad y las hojas se estiman con una función de evaluación.",
+              "lines": [
+                "Genera el árbol de jugadas posibles hasta cierta profundidad",
+                "Valora cada hoja desde tu punto de vista, con el resultado o una función de evaluación",
+                "Sube los valores: cada nodo MIN toma el menor de sus hijos y cada MAX, el mayor",
+                "En la raíz, haz la jugada que lleva al hijo de mayor valor"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "MAX juega en la raíz y MIN en el nivel siguiente. ¿Cuánto vale la raíz?",
+              "explain": "Cada MIN se queda con su hoja más baja: 2, 4 y 1. MAX elige el mayor de esos valores: 4. La rama del 8 tienta, pero el rival nunca te dejaría llegar a él: en esa rama elegiría el 1.",
+              "code": "minimax([[7, 2, 5], [4, 6], [1, 8, 3]], True)  # = ___",
+              "answers": [
+                "4"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime este programa? Usa la función `minimax` de la lección.",
+              "explain": "Hay tres niveles: MAX, MIN y MAX otra vez. Abajo, cada MAX toma su hoja mayor: 4, 6, 8 y 5. Cada MIN toma el menor de su par: min(4, 6) = 4 y min(8, 5) = 5. Arriba, MAX elige 5.",
+              "hint": "Los turnos se alternan en cada nivel: MAX, MIN, MAX.",
+              "code": "tree = [[[1, 4], [6, 2]], [[3, 8], [5, 0]]]\nprint(minimax(tree, True))",
+              "options": [
+                "5",
+                "4",
+                "8",
+                "6"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "4 es el valor de la primera rama de MIN (el menor entre 4 y 6). La segunda vale 5, y MAX la prefiere.",
+                "2": "8 es la mejor hoja, pero para llegar a ella el rival tendría que elegir mal.",
+                "3": "6 sale si en el segundo nivel tomas el mayor; ahí juega MIN, que toma el menor."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué cambia si usas poda alfa-beta en lugar de minimax puro?",
+              "explain": "Alfa-beta es una optimización exacta: descarta una rama solo cuando ya se sabe que no puede cambiar la decisión. Con un buen orden de los hijos ahorra muchísimo trabajo, y eso permite buscar más profundo en el mismo tiempo.",
+              "options": [
+                "Llega al mismo valor revisando menos nodos",
+                "Revisa menos nodos, pero a veces elige una jugada peor",
+                "Encuentra jugadas mejores que las de minimax",
+                "Solo sirve si el rival juega mal"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La poda solo descarta ramas que no pueden cambiar el resultado: el valor es exactamente el de minimax.",
+                "2": "Alfa-beta no ve nada que minimax no vea: solo se ahorra trabajo.",
+                "3": "Supone lo mismo que minimax: un rival que juega lo mejor posible."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Aplica alfa-beta al árbol de la lección, `[[3, 5], [2, 9], [6, 4]]`, revisando los hijos de izquierda a derecha. ¿Qué hoja no hace falta mirar?",
+              "explain": "La primera rama MIN vale 3, así que MAX ya tiene asegurado un 3 (α = 3). En la segunda, MIN ve un 2: esa rama valdrá 2 o menos, peor que el 3 que MAX ya tiene, así que el 9 no puede cambiar nada. En la tercera hay que mirar las dos hojas: el 6 no basta para descartarla, porque supera al 3, y el 4 todavía podía bajar su valor.",
+              "hint": "Después de la primera rama, MAX tiene asegurado un 3.",
+              "answers": [
+                "9",
+                "el 9",
+                "la hoja 9"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este minimax devuelve 9 para el árbol de la lección, en vez de 4. ¿Qué línea tiene el error?",
+              "explain": "Los turnos se alternan: los hijos de un nodo MAX son nodos MIN. Sin `not is_max`, todos los niveles quedan como MAX y el programa supone que el rival te ayuda, así que apunta al 9.",
+              "code": [
+                "def minimax(node, is_max):",
+                "    if isinstance(node, int):",
+                "        return node",
+                "    values = [minimax(child, is_max) for child in node]",
+                "    return max(values) if is_max else min(values)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "4": "Esta línea está bien: MAX toma el mayor y MIN, el menor. El problema es que `is_max` nunca cambia."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-buscar-y-decidir",
+          "title": "Jefe: buscar y decidir",
+          "lesson": "### Repaso\n\n- Un problema de búsqueda tiene **estados**, **acciones**, un inicio y una meta.\n- **BFS** (cola) da el camino con menos pasos; **DFS** (pila) no garantiza el más corto. Marca lo visitado.\n- A* saca el estado con la menor `f = g + h`. Con una `h` **admisible** (que nunca sobreestima) encuentra el camino más barato. La distancia Manhattan lo es en una cuadrícula de 4 direcciones.\n- **Minimax**: MAX toma el mayor y MIN el menor, desde las hojas hacia arriba. **Alfa-beta** da el mismo valor revisando menos.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una app de delivery calcula rutas en un mapa de calles con distancias en kilómetros. Para usar A*, ¿qué heurística es admisible?",
+              "explain": "Ninguna calle es más corta que la línea recta, así que esa distancia nunca sobreestima: es admisible. Una heurística que se pasa puede hacer que A* descarte el mejor camino.",
+              "options": [
+                "La distancia en línea recta hasta el destino",
+                "El doble de la distancia en línea recta",
+                "Un valor fijo de 10 km para cualquier punto",
+                "Los kilómetros que el repartidor ya recorrió"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El doble se pasa del costo real en cuanto haya una calle casi recta: deja de ser admisible.",
+                "2": "Cerca del destino faltan menos de 10 km, así que ahí sobreestima.",
+                "3": "Eso es `g`, lo que ya se recorrió; la heurística estima lo que *falta*."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Metro: `Plaza: Museo, Parque` · `Museo: Puerto` · `Parque: Estadio, Puerto` · `Puerto: Aeropuerto` · `Estadio: Aeropuerto`. Ordena las estaciones como las visita BFS desde Plaza, si revisa los vecinos en el orden en que aparecen y no repite estaciones.",
+              "explain": "BFS saca de la cola en el orden en que entraron: Plaza descubre Museo y Parque; Museo descubre Puerto; Parque descubre Estadio (Puerto ya estaba); Puerto descubre Aeropuerto. La ruta que encuentra, Plaza → Museo → Puerto → Aeropuerto, tiene la menor cantidad de tramos: 3.",
+              "hint": "Anota la cola después de cada paso: sale el primero, entran al final sus vecinos nuevos.",
+              "lines": [
+                "Plaza",
+                "Museo",
+                "Parque",
+                "Puerto",
+                "Estadio",
+                "Aeropuerto"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un robot está en (1, 1), se mueve en 4 direcciones y la meta está en (4, 5). Ya gastó g = 5 para llegar ahí. Con la distancia Manhattan como h, ¿cuánto vale su f?",
+              "explain": "h = |4 − 1| + |5 − 1| = 3 + 4 = 7, y f = g + h = 5 + 7 = 12. A* compara esa f con la de los demás estados de la frontera para decidir cuál saca.",
+              "answers": [
+                "12"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu programa de damas ve este árbol, con MAX en la raíz y MIN en el nivel siguiente. ¿Qué valor se asegura MAX?",
+              "explain": "Los MIN valen 5, 3, 2 y 4: la hoja más baja de cada rama. MAX elige la primera jugada y se asegura un 5, aunque haya nueves en el árbol.",
+              "code": "[[5, 8], [3, 7, 9], [6, 2], [9, 4]]",
+              "options": [
+                "5",
+                "9",
+                "4",
+                "3"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "9 es la mejor hoja, pero el rival nunca te dejaría llegar a ella: en esas ramas elegiría el 3 o el 4.",
+                "2": "4 es lo que vale la última rama; la primera vale más.",
+                "3": "3 es el valor de la segunda rama, no el mayor de los MIN."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un DFS sin conjunto de visitados se queda dando vueltas en un laberinto que tiene un pasillo circular. ¿Por qué?",
+              "explain": "Sin recordar lo visitado, DFS no distingue una casilla nueva de una que ya exploró: entra al ciclo, lo recorre y vuelve a entrar. Un conjunto de visitados (o el diccionario `parent` de BFS) corta esas vueltas.",
+              "options": [
+                "Vuelve una y otra vez a casillas que ya visitó y da vueltas en el ciclo",
+                "La pila se llena con copias de la meta",
+                "DFS no puede usarse en laberintos",
+                "Le falta una heurística que le indique hacia dónde ir"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La meta no tiene nada especial: lo que se repite sin fin son las casillas del ciclo.",
+                "2": "DFS sirve en laberintos; lo que necesita es marcar lo visitado.",
+                "3": "Una heurística haría la búsqueda informada, pero no evitaría repetir casillas: eso lo hace la marca de visitados."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este programa elige la jugada de un gato (tres en raya) con la función `minimax(state, is_max)`, pero juega como si el rival lo ayudara. ¿Qué línea tiene el error?",
+              "explain": "Después de tu jugada le toca al rival, así que el estado que resulta es un nodo MIN: `is_max=False`. Con `True`, el programa evalúa como si volvieras a jugar tú y se ilusiona con jugadas que el rival castigaría.",
+              "code": [
+                "def best_move(state):",
+                "    best, best_value = None, float('-inf')",
+                "    for move in moves(state):",
+                "        value = minimax(play(state, move), is_max=True)",
+                "        if value > best_value:",
+                "            best, best_value = move, value",
+                "    return best"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Empezar con menos infinito asegura que la primera jugada revisada reemplace al valor inicial.",
+                "4": "Quedarse con el mayor valor es lo correcto en la raíz: ahí juegas tú (MAX)."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Aplica alfa-beta, de izquierda a derecha, al árbol `[[7, 2, 5], [4, 6], [1, 8, 3]]`, con MAX en la raíz. ¿Cuántas hojas se salta?",
+              "explain": "La primera rama vale 2 (α = 2). En la segunda, el 4 no basta para podar y hay que mirar el 6, que podría haber bajado el valor; la rama vale 4 y α sube a 4. En la tercera, MIN ve un 1: esa rama valdrá 1 o menos, peor que 4, así que el 8 y el 3 sobran.",
+              "hint": "Lleva la cuenta de α, lo que MAX ya tiene asegurado después de cada rama.",
+              "answers": [
+                "2",
+                "dos",
+                "2 hojas",
+                "dos hojas"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres resolver el puzzle de 8 con A*. ¿Qué heurística es admisible?",
+              "explain": "Cada movimiento desplaza una sola ficha una casilla, así que cada ficha necesita al menos tantos movimientos como su distancia Manhattan a su lugar. La suma nunca se pasa del costo real: es admisible, y por eso es la heurística clásica de este puzzle.",
+              "hint": "Cada movimiento desliza una sola ficha una casilla.",
+              "options": [
+                "La suma de las distancias Manhattan de cada ficha a su lugar",
+                "El doble de la cantidad de fichas fuera de lugar",
+                "La suma de los números de las fichas que están fuera de lugar",
+                "La cantidad de movimientos que llevas hechos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "A un movimiento de la meta hay una sola ficha fuera de lugar: esta h diría 2 y el costo real es 1.",
+                "2": "Si solo falta mover la ficha 8 una casilla, esta h diría 8 y el costo real es 1: se pasa.",
+                "3": "Eso es `g`, lo que ya gastaste; la heurística estima lo que falta."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación es falsa?",
+              "explain": "La garantía de A* depende de que `h` sea admisible: si sobreestima, puede dejar en la frontera el mejor camino porque lo cree más caro de lo que es. Con `h = 0`, en cambio, la garantía se mantiene, pero A* explora tanto como el costo uniforme.",
+              "code": [
+                "BFS usa una cola y, si todos los pasos cuestan lo mismo, encuentra el camino con menos pasos.",
+                "DFS usa una pila y puede devolver un camino mucho más largo que el mejor.",
+                "A* con h = 0 se comporta como la búsqueda de costo uniforme.",
+                "A* sigue garantizando el camino más barato aunque la heurística a veces sobreestime.",
+                "Alfa-beta devuelve el mismo valor que minimax."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Con h = 0, f = g: A* ordena solo por el costo acumulado, que es lo que hace el costo uniforme.",
+                "4": "Es cierta: la poda solo descarta ramas que no pueden cambiar el resultado."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aprender-de-datos",
+      "title": "Aprender de datos",
+      "description": "Qué significa que una máquina aprenda, cómo se preparan y se separan los datos sin hacer trampa, y cómo una regresión lineal baja su error con descenso de gradiente.",
+      "levels": [
+        {
+          "id": "tipos-de-aprendizaje",
+          "title": "Qué es aprender",
+          "lesson": "En la programación de siempre escribes las reglas: «si el correo dice *premio* y trae un enlace, es spam». En el **aprendizaje automático** das ejemplos y el programa ajusta un **modelo** que encuentra las reglas por su cuenta. Decimos que aprende si mejora en una tarea con la experiencia, según alguna medida.\n\n### Tres formas de aprender\n\n- **Supervisado**: cada ejemplo trae la respuesta correcta, su **etiqueta**. Si la respuesta es una categoría (spam o no spam), es **clasificación**; si es un número (el precio de una casa), es **regresión**.\n- **No supervisado**: los ejemplos no traen etiqueta y el modelo busca estructura por su cuenta, como grupos de clientes que compran parecido.\n- **Por refuerzo**: un **agente** actúa en un entorno, recibe **recompensas** o castigos y aprende qué hacer en cada situación (su **política**). Así se entrena un programa que juega o un robot que aprende a caminar.\n\n```python\n# supervisado: cada fila de X es un ejemplo, y y trae su respuesta\nX = [[120, 3], [85, 2], [60, 1]]   # metros cuadrados, dormitorios\ny = [310, 205, 150]                # precio, en miles\n```\n\nLas columnas de `X` son las **características** de cada ejemplo; `y` es lo que se quiere predecir.\n\n> Para saber cuál te toca, pregúntate: ¿mis datos traen la respuesta, no la traen o solo hay recompensas después de actuar?",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Tienes 50 000 correos que los usuarios marcaron como spam o no spam, y quieres filtrar los nuevos. ¿Qué tipo de problema es?",
+              "explain": "Los ejemplos traen su etiqueta (la marca del usuario) y lo que se predice es una categoría. Eso es clasificación supervisada.",
+              "options": [
+                "Supervisado, de clasificación",
+                "Supervisado, de regresión",
+                "No supervisado",
+                "Por refuerzo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Regresión es predecir un número. Aquí la respuesta es una categoría: spam o no spam.",
+                "2": "Los correos sí traen la respuesta (la marca del usuario): eso lo hace supervisado.",
+                "3": "No hay un agente que actúe y reciba recompensas: hay ejemplos con su respuesta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Quieres predecir cuántos minutos tardará un pedido de delivery, a partir de pedidos pasados con su tiempo real. ¿Es un problema de clasificación o de regresión?",
+              "explain": "La respuesta es un número que puede tomar cualquier valor (23 minutos, 31,5 minutos…), así que es regresión. Si solo quisieras saber si llegará a tiempo o tarde, sería clasificación.",
+              "answers": [
+                "regresión",
+                "regresion",
+                "de regresión",
+                "de regresion"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una tienda tiene el historial de compras de sus clientes, sin ninguna etiqueta, y quiere descubrir grupos de clientes parecidos para hacerles ofertas distintas. ¿Qué tipo de aprendizaje es?",
+              "explain": "Nadie le dice al modelo qué grupos existen: los descubre a partir de las similitudes. Eso es aprendizaje no supervisado, y agrupar (*clustering*) es su uso más típico.",
+              "options": [
+                "No supervisado",
+                "Supervisado, de clasificación",
+                "Por refuerzo",
+                "Supervisado, de regresión"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para clasificar necesitarías ejemplos con su grupo correcto, y aquí nadie definió los grupos de antemano.",
+                "2": "No hay acciones ni recompensas: solo datos en los que buscar estructura.",
+                "3": "No hay un número que predecir para cada cliente."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un programa aprende ajedrez jugando millones de partidas contra sí mismo. Solo sabe al final de cada una si ganó (+1), empató (0) o perdió (−1). ¿Qué tipo de aprendizaje es?",
+              "explain": "El agente actúa, recibe una recompensa y ajusta su forma de jugar para conseguir más. La dificultad propia del refuerzo es que la recompensa llega tarde: hay que descubrir qué jugadas la causaron.",
+              "options": [
+                "Por refuerzo",
+                "Supervisado, porque cada partida tiene un resultado",
+                "No supervisado, porque nadie le enseña las jugadas",
+                "Ninguno: es una búsqueda con minimax"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No hay una respuesta correcta para cada jugada: solo una recompensa al final, que hay que repartir entre todas las decisiones.",
+                "2": "Sí hay una señal que guía (la recompensa); en el no supervisado no hay ninguna.",
+                "3": "Minimax busca en el árbol sin aprender de las partidas anteriores; aquí el programa mejora con la experiencia."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena una vuelta del ciclo del aprendizaje por refuerzo, a partir de que el agente mira dónde está.",
+              "explain": "Es un ciclo: después de ajustar su política, el agente vuelve a observar el nuevo estado. Con muchas vueltas aprende qué acciones llevan a más recompensa en cada situación.",
+              "lines": [
+                "El agente observa el estado del entorno",
+                "Elige una acción según su política",
+                "El entorno cambia de estado y le entrega una recompensa",
+                "El agente ajusta su política según la recompensa recibida"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué ejemplo está mal clasificado?",
+              "explain": "La temperatura en grados es un número continuo: predecirla es regresión. Sería clasificación si la pregunta fuera una categoría, como «¿lloverá mañana: sí o no?».",
+              "code": [
+                "Supervisado, clasificación: predecir si una transacción es fraude o no.",
+                "Supervisado, regresión: predecir el precio de un auto usado.",
+                "Supervisado, clasificación: predecir la temperatura de mañana en grados.",
+                "No supervisado: agrupar canciones parecidas sin ninguna etiqueta.",
+                "Por refuerzo: un robot aprende a estacionar probando y recibiendo recompensas."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Fraude o no fraude son dos categorías: es clasificación.",
+                "1": "El precio es un número: es regresión."
+              }
+            }
+          ]
+        },
+        {
+          "id": "datos-y-caracteristicas",
+          "title": "Datos y características",
+          "lesson": "Cada **ejemplo** (una fila) se describe con **características** (las columnas: metros cuadrados, barrio, antigüedad) y, si el aprendizaje es supervisado, trae su **etiqueta**.\n\n### Tres conjuntos\n\n- **Entrenamiento**: con él, el modelo ajusta sus parámetros.\n- **Validación**: para comparar modelos y elegir **hiperparámetros** (las perillas que no se aprenden, como la tasa de aprendizaje).\n- **Prueba**: se mira **una vez**, al final, para estimar cómo le irá con datos nuevos. Si eliges con ella, deja de medir eso.\n\n### Fuga de datos\n\nHay **fuga** cuando al entrenar se cuela información que no tendrás al predecir: una columna que solo existe *después* del resultado, filas repetidas entre entrenamiento y prueba, o estadísticas calculadas con todos los datos. El modelo brilla en la prueba y falla en producción.\n\n### Normalizar\n\nSi una característica va de 0 a 1 y otra de 0 a 100 000, la grande domina cualquier distancia. **Estandarizar** deja cada columna con media 0 y desviación 1: `z = (x − media) / desviación`. **Min-max** la lleva al rango [0, 1]: `(x − mín) / (máx − mín)`.\n\n```python\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.preprocessing import StandardScaler\n\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)\nscaler = StandardScaler().fit(X_train)   # medias y desviaciones: solo del entrenamiento\nX_train = scaler.transform(X_train)\nX_test = scaler.transform(X_test)\n```",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Para qué sirve el conjunto de validación?",
+              "explain": "Al elegir el mejor de varios modelos según la validación, esa validación queda «gastada»: el ganador sale un poco favorecido. Por eso hace falta una prueba aparte, que no influyó en ninguna decisión.",
+              "options": [
+                "Para comparar modelos y elegir hiperparámetros sin tocar la prueba",
+                "Para que el modelo ajuste sus pesos con más datos",
+                "Para medir el resultado final que se informa",
+                "Para calcular las medias con que se normaliza"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los parámetros se ajustan con el entrenamiento; la validación se usa para decidir *entre* modelos.",
+                "2": "Eso es la prueba. Si informaras la validación, que usaste para elegir, el número saldría optimista.",
+                "3": "Las medias del escalador salen del entrenamiento; la validación es para comparar y elegir."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En el conjunto de entrenamiento, las edades van de 20 a 50. ¿Cuánto vale una edad de 35 después de una normalización min-max?",
+              "explain": "(35 − 20) / (50 − 20) = 15 / 30 = 0,5: está justo a la mitad del rango. El mínimo queda en 0 y el máximo en 1.",
+              "answers": [
+                "0.5",
+                "0,5",
+                ".5",
+                ",5",
+                "1/2"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un modelo compara casas por la distancia entre sus características: metros cuadrados (de 40 a 300) y cantidad de baños (de 1 a 4). Si no normalizas, ¿qué pasa?",
+              "explain": "Una diferencia de 50 m² pesa 50 veces más que una de 1 baño, aunque un baño de diferencia pueda importar mucho. Al estandarizar, cada característica se mide en desviaciones y todas parten pesando parecido.",
+              "options": [
+                "Los metros cuadrados dominan la distancia y los baños casi no cuentan",
+                "Los baños dominan, porque son números más chicos",
+                "Las dos cuentan igual: la distancia no depende de la escala",
+                "El modelo da un error al mezclar escalas distintas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al revés: una diferencia de 1 baño pesa como 1 metro cuadrado, casi nada al lado de diferencias de decenas de metros.",
+                "2": "La distancia suma las diferencias tal como vienen: una columna con valores grandes pesa mucho más.",
+                "3": "No hay error: el modelo funciona, pero mal, y eso es peor porque no avisa."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres predecir si un cliente dejará de pagar su crédito, con los datos del momento en que lo pide. ¿Qué columna es una fuga de datos?",
+              "explain": "Las cartas de cobranza existen *porque* el cliente ya dejó de pagar: cuando alguien pide un crédito, valen 0 para todos. En los datos históricos delatan la respuesta, el modelo aprende a mirarlas y en producción no le sirven de nada.",
+              "options": [
+                "Cantidad de cartas de cobranza que se le enviaron",
+                "Ingreso mensual",
+                "Años en su trabajo actual",
+                "Monto del crédito pedido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El ingreso se conoce cuando pide el crédito: es una característica legítima.",
+                "2": "La antigüedad laboral se conoce al pedir el crédito.",
+                "3": "El monto se conoce al pedir el crédito; de hecho, suele ser una característica útil."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código mide el modelo con una prueba que ya influyó en el entrenamiento. ¿Qué línea tiene el error?",
+              "explain": "`fit_transform(X)` calcula medias y desviaciones con todas las filas, también las que después serán prueba. Lo correcto es partir primero y ajustar el escalador solo con `X_train`. Con un escalador la fuga suele ser chica; con pasos como rellenar vacíos o elegir características puede inflar mucho el resultado.",
+              "code": [
+                "scaler = StandardScaler()",
+                "X_scaled = scaler.fit_transform(X)",
+                "X_train, X_test, y_train, y_test = train_test_split(X_scaled, y, test_size=0.2)",
+                "model.fit(X_train, y_train)",
+                "print(model.score(X_test, y_test))"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "Partir los datos está bien; el problema es que `X_scaled` ya se calculó con estadísticas de todas las filas.",
+                "4": "Medir con la prueba está bien: el problema viene de antes."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el código para entrenar y medir sin fugas.",
+              "explain": "Primero se separa la prueba; después, todo lo que aprende de los datos (el escalador y el modelo) se ajusta solo con el entrenamiento. La prueba se transforma con las medias del entrenamiento, como pasará con los datos nuevos en producción.",
+              "lines": [
+                "X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)",
+                "scaler = StandardScaler().fit(X_train)",
+                "model.fit(scaler.transform(X_train), y_train)",
+                "print(model.score(scaler.transform(X_test), y_test))"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "regresion-lineal",
+          "title": "Regresión lineal y descenso de gradiente",
+          "lesson": "La **regresión lineal** predice un número con una recta: `ŷ = w · x + b`. Aprender es encontrar el **peso** `w` y el **sesgo** `b` que mejor se ajustan a los ejemplos.\n\n### La pérdida\n\nPara saber qué tan mal va, se usa una **función de pérdida**. La más común en regresión es el **error cuadrático medio** (MSE, por sus siglas en inglés): el promedio de los errores al cuadrado, `(ŷ − y)²`. Elevar al cuadrado hace que todo error cuente como positivo y que los grandes pesen mucho más.\n\n### Descenso de gradiente\n\nEl **gradiente** dice hacia dónde sube la pérdida si mueves cada parámetro. Para bajarla, das un paso en contra:\n\n```python\nimport numpy as np\n\nx = np.array([1.0, 2.0, 3.0])\ny = np.array([2.0, 4.0, 6.0])\nw, b, lr = 0.0, 0.0, 0.1              # lr: tasa de aprendizaje\n\nfor epoch in range(100):\n    error = (w * x + b) - y           # predicción menos real\n    grad_w = 2 * np.mean(error * x)   # derivada del MSE respecto de w\n    grad_b = 2 * np.mean(error)       # y respecto de b\n    w -= lr * grad_w\n    b -= lr * grad_b\n# w termina cerca de 2 y b cerca de 0\n```\n\nLa **tasa de aprendizaje** (`lr`) decide el tamaño del paso. Si es muy chica, avanza lentísimo; si es muy grande, se pasa del mínimo, rebota y la pérdida puede crecer sin control.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "Un modelo predice `[3, 7, 4, 6]` y los valores reales son `[1, 8, 4, 9]`. ¿Cuánto vale el MSE?",
+              "explain": "Los errores son 2, −1, 0 y −3; al cuadrado, 4, 1, 0 y 9. Suman 14, y el promedio es 14 / 4 = 3,5. El error de 3 aporta más de la mitad del total: así castiga el MSE los errores grandes.",
+              "hint": "Resta, eleva al cuadrado cada error y promedia.",
+              "answers": [
+                "3.5",
+                "3,5"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "`w` vale 1, la tasa de aprendizaje es 0,1 y el gradiente de la pérdida respecto de `w` es 4. ¿Cuánto vale `w` después de un paso?",
+              "explain": "La regla es `w = w − lr · gradiente` = 1 − 0,1 · 4 = 0,6. El gradiente es positivo, así que la pérdida sube si `w` crece: por eso `w` baja.",
+              "options": [
+                "0,6",
+                "1,4",
+                "0,9",
+                "−3"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sumaste el paso: así subirías la pérdida. El descenso va en contra del gradiente: 1 − 0,1 · 4.",
+                "2": "Restaste solo la tasa; hay que restar la tasa multiplicada por el gradiente: 0,1 · 4 = 0,4.",
+                "3": "Restaste el gradiente entero: la tasa de aprendizaje es la que achica el paso (0,1 · 4 = 0,4)."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con un solo ejemplo, x = 2 e y = 5, el modelo tiene w = 1 y b = 0. Con el código de la lección y lr = 0,05, ¿cuánto vale `w` después de un paso?",
+              "explain": "La predicción es 1 · 2 + 0 = 2 y el error, 2 − 5 = −3. Entonces grad_w = 2 · (−3) · 2 = −12 y w = 1 − 0,05 · (−12) = 1,6. Un gradiente negativo dice que la pérdida baja si `w` crece: la recta sube hacia el ejemplo.",
+              "hint": "Primero el error (predicción menos real); después grad_w = 2 · error · x.",
+              "answers": [
+                "1.6",
+                "1,6"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con los datos de la lección entrenas con `lr = 0.2`, y la pérdida de las primeras épocas es esta. ¿Qué pasa?",
+              "explain": "Con `lr = 0.1` la pérdida bajaba de 18,67 a 0,30 en una sola época. Con 0,2, cada paso se pasa del mínimo y cae más lejos del otro lado, así que la pérdida crece sin control (el entrenamiento *diverge*). La solución es bajar la tasa.",
+              "code": "época  pérdida\n1      18.67\n2      27.67\n3      41.05\n4      60.93\n5      90.44",
+              "options": [
+                "La tasa de aprendizaje es demasiado grande: cada paso se pasa del mínimo y rebota cada vez más lejos",
+                "La tasa es demasiado chica: hay que esperar más épocas",
+                "El modelo ya aprendió todo y empieza a olvidar",
+                "Faltan datos: con más ejemplos la pérdida bajaría"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con una tasa chica la pérdida baja despacio, pero baja. Aquí sube en cada época.",
+                "2": "Una pérdida que crece época tras época no es olvido: los pasos son tan grandes que el modelo se aleja del mínimo.",
+                "3": "Con los mismos tres ejemplos y `lr = 0.1` la pérdida bajaba: el problema es el tamaño del paso, no los datos."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con este código la pérdida crece en cada época, aunque la tasa de aprendizaje es razonable. ¿Qué línea tiene el error?",
+              "explain": "El gradiente apunta hacia donde la pérdida *sube*; sumarlo es subir la cuesta. Hay que restarlo, como en la línea de `b`: `w -= lr * grad_w`.",
+              "code": [
+                "for epoch in range(100):",
+                "    error = (w * x + b) - y",
+                "    grad_w = 2 * np.mean(error * x)",
+                "    grad_b = 2 * np.mean(error)",
+                "    w += lr * grad_w",
+                "    b -= lr * grad_b"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Predicción menos real es la convención de la lección; con ella, los gradientes de las líneas siguientes tienen el signo correcto.",
+                "3": "El gradiente de `b` no se multiplica por `x`: `b` suma lo mismo a todas las predicciones."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena una época de descenso de gradiente para la regresión lineal.",
+              "explain": "Cada paso necesita el anterior: sin predicciones no hay error, sin error no hay gradiente y sin gradiente no se sabe hacia dónde moverse. Repetir este ciclo muchas veces es entrenar.",
+              "lines": [
+                "Calcula las predicciones con los w y b actuales",
+                "Resta los valores reales para obtener el error de cada ejemplo",
+                "Calcula los gradientes de la pérdida respecto de w y de b",
+                "Actualiza w y b restando la tasa de aprendizaje por su gradiente"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-aprender-de-datos",
+          "title": "Jefe: aprender de datos",
+          "lesson": "### Repaso\n\n- **Supervisado** (con etiquetas: clasificación o regresión), **no supervisado** (sin etiquetas: buscar estructura) y **por refuerzo** (acciones y recompensas).\n- **Entrenamiento** para ajustar, **validación** para elegir y **prueba** para medir una sola vez, al final.\n- **Fuga de datos**: información que no tendrás al predecir. Todo lo que aprende de los datos, también el escalador, se ajusta solo con el entrenamiento.\n- **Regresión lineal**: `ŷ = w · x + b`, con pérdida **MSE** y **descenso de gradiente**: `w = w − lr · gradiente`.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una app de delivery quiere avisar, al confirmar un pedido, cuántos minutos tardará. Tiene miles de pedidos pasados con su tiempo real. ¿Qué planteas?",
+              "explain": "Hay ejemplos con su respuesta (los minutos reales) y la respuesta es un número: regresión supervisada. Las características serían la distancia, la hora, el restaurante, el clima…",
+              "options": [
+                "Regresión supervisada, con el tiempo real como etiqueta",
+                "Clasificación supervisada, con «rápido» y «lento» como etiquetas",
+                "Agrupamiento no supervisado de los pedidos",
+                "Aprendizaje por refuerzo con los repartidores"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Se puede, pero se pierde información: la app quiere un número de minutos, no una categoría.",
+                "2": "Agrupar no predice nada, y tienes la respuesta de cada pedido pasado: conviene usarla.",
+                "3": "No hay que elegir acciones: hay que predecir un número a partir de ejemplos con su respuesta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un modelo flojo predice siempre 5. Los valores reales son `[3, 5, 7, 9]`. ¿Cuánto vale su MSE?",
+              "explain": "Los errores son 2, 0, −2 y −4; al cuadrado, 4, 0, 4 y 16. El promedio es 24 / 4 = 6. Predecir una constante es una buena *línea base*: un modelo que no la supera no está aprendiendo nada útil.",
+              "answers": [
+                "6"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un sistema ajusta el semáforo de un cruce: prueba tiempos de luz verde, observa cuántos autos esperan y busca que esperen menos. ¿Qué tipo de aprendizaje es?",
+              "explain": "El sistema actúa (elige tiempos), el entorno responde y la espera de los autos funciona como recompensa: menos espera, mejor. Aprender qué hacer a partir de las consecuencias es refuerzo.",
+              "options": [
+                "Por refuerzo",
+                "Supervisado, de regresión",
+                "No supervisado",
+                "Ninguno: es una regla fija"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No hay ejemplos con «el tiempo correcto» de luz verde: el sistema lo descubre probando.",
+                "2": "Hay una señal que guía (cuántos autos esperan): no es solo buscar estructura en los datos.",
+                "3": "Una regla fija no cambia con la experiencia; este sistema ajusta su forma de actuar."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el trabajo para elegir un modelo y estimar honestamente cómo le irá.",
+              "explain": "La prueba se toca al final y una sola vez: si después de verla vuelves a cambiar el modelo, pasa a ser otra validación y su resultado deja de ser una estimación honesta.",
+              "lines": [
+                "Separa los datos en entrenamiento, validación y prueba",
+                "Entrena varios modelos con el conjunto de entrenamiento",
+                "Compáralos en validación y quédate con el mejor",
+                "Mide el elegido una sola vez en la prueba",
+                "Informa ese resultado como estimación para datos nuevos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un hospital quiere predecir, en el momento del alta, si un paciente volverá a internarse dentro de 30 días. ¿Qué característica es una fuga de datos?",
+              "explain": "Solo los que vuelven tienen una segunda internación: esa columna delata la respuesta y no existe en el momento de predecir. La pregunta que destapa una fuga es: ¿tendré este dato cuando el modelo tenga que decidir?",
+              "options": [
+                "Los días que duró su segunda internación",
+                "Su edad",
+                "Los días que duró la internación de la que sale",
+                "La cantidad de medicamentos que se lleva a casa"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La edad se conoce al dar el alta: es legítima.",
+                "2": "Esa internación ya terminó cuando se predice: es información disponible.",
+                "3": "Los medicamentos se conocen en el momento del alta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En el conjunto de entrenamiento, las notas de un curso tienen media 60 y desviación estándar 8. ¿Cuánto vale una nota de 72 después de estandarizar?",
+              "explain": "z = (72 − 60) / 8 = 12 / 8 = 1,5: está una desviación y media sobre la media. Una nota nueva se estandariza con esa misma media y desviación del entrenamiento, no con las suyas.",
+              "answers": [
+                "1.5",
+                "1,5"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un equipo describe cómo evaluó su modelo. ¿Qué paso arruina la estimación final?",
+              "explain": "Elegir con la prueba la convierte en validación: entre 20 intentos, el ganador tuvo algo de suerte con esos datos justos, y el número del paso 5 sale optimista. Hay que elegir con la validación y mirar la prueba solo al final.",
+              "code": [
+                "1. Separamos el 70 % para entrenamiento, el 15 % para validación y el 15 % para prueba.",
+                "2. Ajustamos el escalador solo con el entrenamiento.",
+                "3. Entrenamos 20 configuraciones distintas con el entrenamiento.",
+                "4. Elegimos la configuración que mejor salió en la prueba.",
+                "5. Informamos el resultado de esa configuración en la prueba."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Ajustar el escalador solo con el entrenamiento es justo lo que evita una fuga.",
+                "4": "Informar la prueba sería lo correcto si no se hubiera usado para elegir; el daño se hizo en el paso anterior."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con dos ejemplos, x = [1, 2] e y = [3, 5], el modelo parte en w = 0 y b = 0. Con el código de la lección y lr = 0,1, ¿cuánto valen `w` y `b` después del primer paso?",
+              "explain": "Los errores son 0 − 3 = −3 y 0 − 5 = −5. Entonces grad_w = 2 · promedio(−3 · 1, −5 · 2) = 2 · (−6,5) = −13 y grad_b = 2 · promedio(−3, −5) = −8. Así, w = 0 − 0,1 · (−13) = 1,3 y b = 0 − 0,1 · (−8) = 0,8.",
+              "hint": "error = predicción − real; los gradientes promedian sobre los dos ejemplos.",
+              "options": [
+                "w = 1,3 y b = 0,8",
+                "w = −1,3 y b = −0,8",
+                "w = 0,65 y b = 0,4",
+                "w = 2,6 y b = 1,6"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es un paso en la dirección del gradiente: subiría la pérdida. Hay que restar lr · gradiente, y los gradientes son negativos.",
+                "2": "Te faltó el 2 de la derivada del cuadrado: grad_w = 2 · promedio(error · x).",
+                "3": "Sumaste en vez de promediar: `np.mean` divide por la cantidad de ejemplos."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este descenso de gradiente ajusta mal el sesgo `b`. ¿Qué línea tiene el error?",
+              "explain": "`b` suma lo mismo a todas las predicciones, así que su derivada no lleva `x`: `grad_b = 2 * np.mean(error)`. El `x` aparece en `grad_w` porque `w` se multiplica por `x` en la predicción.",
+              "code": [
+                "for epoch in range(200):",
+                "    error = (w * x + b) - y",
+                "    loss = np.mean(error ** 2)",
+                "    grad_w = 2 * np.mean(error * x)",
+                "    grad_b = 2 * np.mean(error * x)",
+                "    w -= lr * grad_w",
+                "    b -= lr * grad_b"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Calcular la pérdida no cambia los parámetros: sirve para vigilar el entrenamiento.",
+                "3": "Esta está bien: `w` multiplica a `x` y por eso su gradiente lleva `x`."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clasificar-y-evaluar",
+      "title": "Clasificar y evaluar",
+      "description": "Regresión logística, vecinos, árboles y k-means; métricas que no se dejan engañar por las clases desbalanceadas; y cómo saber si el modelo aprendió o solo memorizó.",
+      "levels": [
+        {
+          "id": "clasificadores",
+          "title": "Clasificar y agrupar",
+          "lesson": "Cuatro modelos clásicos, cada uno con su idea:\n\n- **Regresión logística**: pese al nombre, clasifica. Calcula `z = w · x + b` y lo pasa por la **sigmoide**, `σ(z) = 1 / (1 + e^(−z))`, que lo convierte en una probabilidad entre 0 y 1. Con un **umbral** (casi siempre 0,5) decide la clase.\n- **k vecinos más cercanos (k-NN)**: no aprende una fórmula, guarda los ejemplos. Para uno nuevo busca los `k` más parecidos y los hace votar.\n- **Árbol de decisión**: una serie de preguntas de sí o no sobre las características, que se lee como un conjunto de reglas.\n- **k-means** (no supervisado): no hay etiquetas. Reparte los puntos en `k` grupos repitiendo dos pasos: asigna cada punto al **centroide** más cercano y mueve cada centroide al promedio de sus puntos.\n\n```text\n¿ingreso > 800?\n|-- sí: ¿deudas > 3?\n|        |-- sí: revisar\n|        |-- no: aprobar\n|-- no: rechazar\n```\n\nEn scikit-learn todos se usan igual:\n\n```python\nfrom sklearn.neighbors import KNeighborsClassifier\n\nmodel = KNeighborsClassifier(n_neighbors=3)\nmodel.fit(X_train, y_train)          # k-NN solo guarda los ejemplos\nprint(model.predict([[34, 1200]]))   # votan los 3 más cercanos\n```\n\n> No confundas las dos k: en k-NN es cuántos vecinos votan; en k-means, cuántos grupos buscas.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un k-NN clasifica una fruta. Sus 5 vecinos más cercanos, de menor a mayor distancia, son: manzana, pera, pera, manzana, manzana. ¿Qué predice con k = 3 y con k = 5?",
+              "explain": "Con k = 3 votan manzana, pera y pera: gana pera. Con k = 5 votan los cinco: 3 manzanas contra 2 peras, gana manzana. Por eso `k` es un hiperparámetro que se elige con validación: uno chico es sensible al ruido y uno grande borra los detalles.",
+              "options": [
+                "Pera con k = 3 y manzana con k = 5",
+                "Manzana en los dos casos",
+                "Pera en los dos casos",
+                "Manzana con k = 3 y pera con k = 5"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con k = 3 votan solo los tres primeros: manzana, pera, pera. Gana pera.",
+                "2": "Con k = 5 entran dos manzanas más: 3 contra 2 a favor de manzana.",
+                "3": "El más cercano es una manzana, pero k-NN no se queda con el primero: hace votar a los k."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En una regresión logística, `z = w · x + b` vale 0 para un cliente. ¿Qué probabilidad da la sigmoide?",
+              "explain": "σ(0) = 1 / (1 + e⁰) = 1 / 2 = 0,5. Es justo el umbral habitual: el modelo está indeciso. Con z positivo la probabilidad sube hacia 1; con z negativo, baja hacia 0.",
+              "answers": [
+                "0.5",
+                "0,5",
+                ".5",
+                ",5",
+                "1/2",
+                "50%",
+                "50 %"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Este árbol decide solicitudes de crédito. ¿Qué hace con Rosa, que tiene 45 años, tarjeta y una deuda de 800?",
+              "explain": "45 no es menor que 30, así que Rosa baja por el «no». Ahí se pregunta por la deuda: 800 > 500, y el árbol la rechaza. Que tenga tarjeta no importa en esa rama. Por eso un árbol es fácil de explicar: se puede leer el camino exacto que llevó a cada decisión.",
+              "code": "¿edad < 30?\n|-- sí: ¿tiene tarjeta?\n|        |-- sí: aprobar\n|        |-- no: revisar\n|-- no: ¿deuda > 500?\n         |-- sí: rechazar\n         |-- no: aprobar",
+              "options": [
+                "Rechazar",
+                "Aprobar",
+                "Revisar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "A Rosa no se le pregunta por la tarjeta: no tiene menos de 30, así que va por la rama del «no», donde manda la deuda.",
+                "2": "«Revisar» está en la rama de los menores de 30 sin tarjeta, y Rosa tiene 45."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos de k-means.",
+              "explain": "Asignar y mover se alternan: cada asignación cambia los promedios, y cada promedio nuevo puede cambiar las asignaciones. Termina cuando nada cambia. El resultado depende de los centroides iniciales, por eso se eligen con cuidado (como hace k-means++) o se prueban varios comienzos.",
+              "lines": [
+                "Elige k centroides iniciales, por ejemplo k puntos al azar",
+                "Asigna cada punto al centroide más cercano",
+                "Mueve cada centroide al promedio de los puntos que le tocaron",
+                "Repite asignar y mover hasta que las asignaciones no cambien"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tienes 10 000 clientes sin ninguna etiqueta y quieres separarlos en 4 segmentos. ¿Qué usas?",
+              "explain": "Sin etiquetas el problema es no supervisado: k-means busca 4 grupos de clientes parecidos. Después alguien tiene que mirar cada grupo y ponerle nombre, porque el algoritmo no sabe qué significan.",
+              "options": [
+                "k-means con k = 4",
+                "k-NN con k = 4",
+                "Regresión logística con 4 clases",
+                "Un árbol de decisión de profundidad 4"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "k-NN necesita ejemplos etiquetados para votar, y aquí no hay ninguno. Su k es la cantidad de vecinos, no de grupos.",
+                "2": "La regresión logística aprende de ejemplos con su clase; sin etiquetas no tiene de qué aprender.",
+                "3": "Un árbol de decisión también necesita etiquetas para elegir sus preguntas."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este k-NN escrito a mano clasifica como pera una fruta rodeada de manzanas. ¿Qué línea tiene el error?",
+              "explain": "`np.argsort` ordena de menor a mayor distancia, así que `[-k:]` toma los k más *lejanos*. Los vecinos más cercanos son los primeros: `np.argsort(dist)[:k]`.",
+              "code": [
+                "import numpy as np",
+                "from collections import Counter",
+                "",
+                "def knn_predict(X_train, y_train, x, k=3):",
+                "    dist = np.linalg.norm(X_train - x, axis=1)   # distancia a cada ejemplo",
+                "    nearest = np.argsort(dist)[-k:]",
+                "    votes = Counter(y_train[i] for i in nearest)",
+                "    return votes.most_common(1)[0][0]"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "4": "La norma de la diferencia, fila por fila, es la distancia euclidiana a cada ejemplo: está bien.",
+                "7": "`most_common(1)` devuelve la clase más votada: está bien."
+              }
+            }
+          ]
+        },
+        {
+          "id": "metricas",
+          "title": "Métricas que no engañan",
+          "lesson": "Un detector de fraude revisa 1000 transacciones. La **matriz de confusión** cuenta sus aciertos y errores (positivo = fraude):\n\n```text\n               predice fraude   predice normal\nreal fraude       VP = 40          FN = 10\nreal normal       FP = 20          VN = 930\n```\n\n**VP**: fraudes detectados. **FN**: fraudes que se escaparon. **FP**: alarmas falsas. **VN**: transacciones normales que dejó pasar, como corresponde.\n\n### Las métricas\n\n- **Exactitud** = (VP + VN) / total = 970 / 1000 = 0,97.\n- **Precisión** = VP / (VP + FP): de lo que marcó como fraude, cuánto lo era. Aquí, 40 / 60 ≈ 0,67.\n- **Exhaustividad** (*recall*) = VP / (VP + FN): de los fraudes reales, cuántos encontró. Aquí, 40 / 50 = 0,8.\n- **F1** = 2 · P · E / (P + E): la media armónica de precisión y exhaustividad, que cae si cualquiera de las dos es baja.\n\n### Por qué la exactitud engaña\n\nCon clases **desbalanceadas**, la exactitud premia a la clase grande. Si el 1 % de las transacciones es fraude, un modelo que dice siempre «normal» acierta el 99 %… y no detecta ni un fraude: su exhaustividad es 0.\n\n> Antes de mirar un número, pregúntate qué error cuesta más: una alarma falsa (cuida la precisión) o un caso que se escapa (cuida la exhaustividad).",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "Un filtro de spam mandó 40 correos a la carpeta de spam: 30 lo eran (VP = 30) y 10 no (FP = 10). ¿Cuánto vale su precisión?",
+              "explain": "Precisión = VP / (VP + FP) = 30 / 40 = 0,75: uno de cada cuatro correos que mandó a spam era legítimo. En un filtro de spam ese error duele, porque esconde correos que importan.",
+              "answers": [
+                "0.75",
+                "0,75",
+                ".75",
+                ",75",
+                "3/4",
+                "75%",
+                "75 %"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "El mismo filtro dejó pasar 20 correos de spam a la bandeja de entrada (FN = 20). ¿Cuánto vale su exhaustividad?",
+              "explain": "Exhaustividad = VP / (VP + FN) = 30 / (30 + 20) = 0,6: atrapó 6 de cada 10 correos de spam. Precisión y exhaustividad miran errores distintos: los FP y los FN.",
+              "answers": [
+                "0.6",
+                "0,6",
+                ".6",
+                ",6",
+                "3/5",
+                "60%",
+                "60 %"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con precisión 0,75 y exhaustividad 0,6, ¿cuánto vale F1?",
+              "explain": "F1 = 2 · 0,75 · 0,6 / (0,75 + 0,6) = 0,9 / 1,35 ≈ 0,67. La media armónica castiga el desequilibrio: con precisión 1 y exhaustividad 0, el promedio común sería 0,5, pero F1 vale 0.",
+              "options": [
+                "≈ 0,67",
+                "0,675",
+                "0,45",
+                "0,6"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es el promedio común, (0,75 + 0,6) / 2. F1 es la media *armónica*, que queda más cerca del valor más bajo.",
+                "2": "0,45 es solo el producto P · E; falta multiplicar por 2 y dividir por la suma.",
+                "3": "F1 no es el mínimo de las dos, aunque siempre queda entre el mínimo y el promedio común."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "De 1000 transacciones, 10 son fraude. Un modelo dice siempre «normal». ¿Qué exactitud tiene y cuántos fraudes detecta?",
+              "explain": "Acierta las 990 normales y falla los 10 fraudes: 99 % de exactitud con exhaustividad 0. Con clases desbalanceadas, compara siempre con ese modelo «tonto» y mira la precisión y la exhaustividad de la clase que te importa.",
+              "options": [
+                "99 % de exactitud y ningún fraude detectado",
+                "1 % de exactitud y ningún fraude detectado",
+                "99 % de exactitud y el 99 % de los fraudes detectados",
+                "50 % de exactitud, porque hay dos clases"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Acierta en las 990 transacciones normales: 990 / 1000 = 99 %.",
+                "2": "La exactitud mezcla las dos clases: ese 99 % sale entero de las normales. De los 10 fraudes no detecta ninguno.",
+                "3": "La exactitud no depende de cuántas clases hay, sino de cuántas predicciones acierta."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un examen de tamizaje decide quién se hace un estudio más completo. Dejar pasar a una persona enferma es grave; una alarma falsa solo cuesta un estudio extra. ¿Qué métrica priorizas?",
+              "explain": "Exhaustividad = VP / (VP + FN): sube cuando bajan los enfermos que se escapan (FN), el error caro. Se paga con más alarmas falsas, que el estudio completo descarta después.",
+              "options": [
+                "Exhaustividad",
+                "Precisión",
+                "Exactitud",
+                "F1, para equilibrar las dos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La precisión cuida las alarmas falsas, que aquí son el error barato.",
+                "2": "Si la enfermedad es rara, la exactitud puede ser altísima aunque el examen no detecte a nadie.",
+                "3": "F1 equilibra las dos, pero aquí no quieres equilibrio: quieres que no se escape nadie."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código calcula las métricas a mano. ¿Qué línea tiene el error?",
+              "explain": "La precisión mira lo que el modelo marcó como positivo, así que divide por `tp + fp`. Con `fn` calcula lo mismo que `recall`, y el error no salta a la vista: las dos métricas saldrían siempre iguales.",
+              "code": [
+                "tp = sum(1 for t, p in zip(y_true, y_pred) if t == 1 and p == 1)",
+                "fp = sum(1 for t, p in zip(y_true, y_pred) if t == 0 and p == 1)",
+                "fn = sum(1 for t, p in zip(y_true, y_pred) if t == 1 and p == 0)",
+                "precision = tp / (tp + fn)",
+                "recall = tp / (tp + fn)",
+                "f1 = 2 * precision * recall / (precision + recall)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Un falso positivo es real 0 y predicho 1: la condición está bien.",
+                "4": "La exhaustividad divide por los positivos reales, `tp + fn`: está bien."
+              }
+            }
+          ]
+        },
+        {
+          "id": "sobreajuste",
+          "title": "Sobreajuste y validación cruzada",
+          "lesson": "Un modelo puede fallar de dos maneras:\n\n- **Subajuste**: es demasiado simple para el patrón, como una recta para datos que forman una curva. Le va mal en el entrenamiento *y* en la validación.\n- **Sobreajuste**: memoriza el entrenamiento, ruido incluido, como un árbol sin límite de profundidad. Acierta casi todo lo que vio y mucho menos de lo nuevo.\n\nEl diagnóstico sale de comparar los dos resultados:\n\n```text\n              entrenamiento   validación\nsubajuste     malo            malo\nsobreajuste   muy bueno       malo\na punto       bueno           bueno, algo peor\n```\n\nContra el sobreajuste: más datos, un modelo más simple (menos profundidad, menos características) o **regularización**, que suma a la pérdida un castigo por los pesos grandes. En `Ridge` ese castigo es la suma de los pesos al cuadrado multiplicada por `alpha`: con más `alpha` los pesos se achican y el modelo se simplifica; con demasiado, cae en subajuste.\n\n### Validación cruzada\n\nUna sola validación puede tener suerte. La **validación cruzada** con k partes divide los datos en k bloques, entrena k veces dejando cada vez un bloque distinto para validar y promedia los k resultados.\n\n```python\nfrom sklearn.model_selection import cross_val_score\nfrom sklearn.tree import DecisionTreeClassifier\n\nfor depth in [2, 5, None]:                  # None: sin límite\n    model = DecisionTreeClassifier(max_depth=depth)\n    scores = cross_val_score(model, X, y, cv=5)\n    print(depth, scores.mean(), scores.std())\n```",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un árbol de decisión acierta el 99 % en el entrenamiento y el 71 % en la validación. ¿Qué le pasa?",
+              "explain": "La gran distancia entre entrenamiento (99 %) y validación (71 %) es la firma del sobreajuste: aprendió detalles de esos ejemplos que no se repiten. Limitar la profundidad (`max_depth`) o pedir más ejemplos por hoja lo simplifica.",
+              "options": [
+                "Sobreajuste: memorizó el entrenamiento",
+                "Subajuste: es demasiado simple",
+                "Nada: el 99 % muestra que aprendió bien",
+                "La validación tiene un error: debería dar lo mismo que el entrenamiento"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un modelo demasiado simple fallaría también en el entrenamiento, y este acierta casi todo.",
+                "2": "El número que importa es el de los datos que no vio: el 71 %.",
+                "3": "Es normal que la validación salga algo peor; lo que preocupa es una distancia tan grande."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un modelo para reconocer dígitos escritos a mano acierta el 62 % en el entrenamiento y el 60 % en la validación, mientras otros modelos llegan al 98 %. ¿Qué conviene probar?",
+              "explain": "Le va mal incluso con los datos que vio: no tiene capacidad para el patrón (subajuste). Hay que darle más flexibilidad: un modelo más complejo, mejores características o menos regularización.",
+              "options": [
+                "Un modelo más flexible o menos regularización",
+                "Más regularización",
+                "Quitarle características",
+                "Nada: entrenamiento y validación están parejos, así que está bien"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La regularización simplifica el modelo, y este ya es demasiado simple.",
+                "2": "Con menos características el modelo tiene todavía menos con qué trabajar.",
+                "3": "Que estén parejos descarta el sobreajuste, pero los dos números son malos: eso es subajuste."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Tienes 1000 ejemplos y usas validación cruzada con 5 partes. ¿Con cuántos ejemplos se entrena el modelo en cada vuelta?",
+              "explain": "Cada parte tiene 1000 / 5 = 200 ejemplos. En cada vuelta una parte valida y las otras 4 entrenan: 4 · 200 = 800. Se entrena 5 veces, y cada ejemplo valida exactamente una vez.",
+              "answers": [
+                "800",
+                "800 ejemplos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una regresión `Ridge` subes `alpha` de 0,1 a 100. ¿Qué esperas?",
+              "explain": "Con `alpha` grande, achicar los pesos importa más que ajustar cada ejemplo, y la curva se suaviza. Es una perilla: poca regularización deja sobreajustar y demasiada lleva al subajuste. El valor se elige con validación cruzada.",
+              "options": [
+                "Pesos más chicos y un modelo más simple; si te pasas, subajuste",
+                "Pesos más grandes y un modelo más flexible",
+                "El mismo modelo, pero entrenado más rápido",
+                "Más sobreajuste, porque la pérdida es mayor"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al revés: `alpha` multiplica el castigo por los pesos grandes, así que el entrenamiento los empuja hacia 0.",
+                "2": "Cambia el modelo que se aprende, no solo la velocidad: la pérdida que se minimiza es otra.",
+                "3": "El castigo no lo hace memorizar más: lo obliga a usar pesos más chicos."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué paso de esta validación cruzada con 5 partes está mal?",
+              "explain": "Quedarse con el mejor elige la vuelta con más suerte y da una estimación optimista. Se informa el promedio de las 5, y conviene mirar también cuánto varían: si van de 0,70 a 0,90, una sola validación podría haberte engañado.",
+              "code": [
+                "1. Se dividen los datos en 5 partes de igual tamaño.",
+                "2. En cada vuelta, una parte valida y las otras 4 entrenan.",
+                "3. Cada parte valida exactamente una vez.",
+                "4. Se anota el resultado de cada vuelta.",
+                "5. Se informa el mejor de los 5 resultados como estimación del modelo."
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Es así: con 5 vueltas y 5 partes, cada ejemplo valida una sola vez."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el trabajo para elegir la profundidad de un árbol y estimar cómo le irá.",
+              "explain": "La validación cruzada reemplaza al conjunto de validación fijo: elige el hiperparámetro usando todos los datos que no son prueba. Al final se reentrena con todos ellos, porque más datos suelen dar un modelo mejor, y la prueba da la estimación honesta.",
+              "lines": [
+                "Separa un conjunto de prueba y no lo toques",
+                "Para cada profundidad candidata, haz validación cruzada con el resto de los datos",
+                "Elige la profundidad con el mejor promedio",
+                "Entrena con esa profundidad usando todo el resto de los datos",
+                "Mide una sola vez en la prueba"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-clasificar-y-evaluar",
+          "title": "Jefe: clasificar y evaluar",
+          "lesson": "### Repaso\n\n- **Regresión logística** (sigmoide y umbral), **k-NN** (votan los k más cercanos), **árboles** (preguntas de sí o no) y **k-means** (asignar cada punto al centroide más cercano y mover cada centroide al promedio).\n- **Precisión** = VP / (VP + FP), **exhaustividad** = VP / (VP + FN) y **F1**, su media armónica. Con clases desbalanceadas, la exactitud engaña.\n- **Sobreajuste**: bien en entrenamiento y mal en validación. **Subajuste**: mal en los dos. La **regularización** simplifica; la **validación cruzada** promedia k vueltas.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "Un modelo tiene precisión 0,6 y exhaustividad 0,4. ¿Cuánto vale su F1?",
+              "explain": "F1 = 2 · 0,6 · 0,4 / (0,6 + 0,4) = 0,48 / 1 = 0,48. Queda por debajo del promedio común (0,5), más cerca de la métrica más baja.",
+              "answers": [
+                "0.48",
+                "0,48",
+                ".48",
+                ",48",
+                "48%",
+                "48 %"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un equipo presenta un detector de piezas defectuosas con 98 % de exactitud. En la fábrica, el 2 % de las piezas sale defectuosa. ¿Qué concluyes?",
+              "explain": "Con un 2 % de defectuosas, decir siempre «buena» ya acierta el 98 %: ese es el piso que hay que superar. La matriz de confusión dirá cuántas defectuosas detecta (exhaustividad) y cuántas de sus alarmas son reales (precisión).",
+              "options": [
+                "Todavía nada: decir siempre «buena» también da 98 %; hay que ver precisión y exhaustividad",
+                "Que es excelente: falla solo 2 de cada 100",
+                "Que detecta el 98 % de las piezas defectuosas",
+                "Que está sobreajustado, porque 98 % es demasiado alto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Puede que esos 2 errores de cada 100 sean justo todas las piezas defectuosas.",
+                "2": "Eso sería la exhaustividad, y la exactitud no la mide: mezcla las dos clases.",
+                "3": "Un número alto no prueba sobreajuste; para eso hay que comparar entrenamiento y validación."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En scikit-learn, `confusion_matrix(y_true, y_pred)` pone la clase real en las filas y la predicha en las columnas, primero la 0 y después la 1. Un detector de fraude (1 = fraude) da esta matriz. ¿Cuánto valen su precisión y su exhaustividad?",
+              "explain": "Con fraude = 1: VN = 50, FP = 10 (real 0, predicho 1), FN = 5 (real 1, predicho 0) y VP = 35. Precisión = 35 / (35 + 10) ≈ 0,78 y exhaustividad = 35 / (35 + 5) = 0,875.",
+              "hint": "La segunda fila es «real fraude» y la segunda columna, «predice fraude».",
+              "code": "[[50 10]\n [ 5 35]]",
+              "options": [
+                "Precisión ≈ 0,78 y exhaustividad = 0,875",
+                "Precisión = 0,875 y exhaustividad ≈ 0,78",
+                "Precisión ≈ 0,91 y exhaustividad ≈ 0,83",
+                "Precisión = 0,85 y exhaustividad = 0,85"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cruzaste las fórmulas: la precisión divide por lo *predicho* como fraude (la segunda columna), 35 + 10.",
+                "2": "Leíste la primera fila como la clase fraude; scikit-learn pone primero la clase 0, así que el fraude es la segunda fila y la segunda columna.",
+                "3": "0,85 es la exactitud, (50 + 35) / 100, no la precisión ni la exhaustividad."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "k-means con k = 2 sobre una recta: los puntos son 1, 2, 3, 10, 11 y 12, y los centroides empiezan en 1 y 2. ¿Dónde terminan?",
+              "explain": "Vuelta 1: el 1 queda con el centroide 1; el 2, el 3 y los de 10 a 12, con el centroide 2, que se mueve a (2 + 3 + 10 + 11 + 12) / 5 = 7,6. Vuelta 2: ahora 1, 2 y 3 quedan más cerca de 1, y el resto de 7,6; los centroides pasan a 2 y 11. Vuelta 3: nada cambia, y termina.",
+              "hint": "Alterna: asigna cada punto al centroide más cercano, mueve cada centroide al promedio de sus puntos y repite.",
+              "options": [
+                "En 2 y 11",
+                "En 1 y 7,6",
+                "En 1 y 2: no se mueven",
+                "Los dos en 6,5"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es después de la primera vuelta. Con el centroide en 7,6, el 2 y el 3 quedan más cerca del 1 y cambian de grupo: falta repetir.",
+                "2": "Los centroides se mueven al promedio de sus puntos; solo se quedan quietos cuando las asignaciones ya no cambian.",
+                "3": "6,5 es el promedio de todos los puntos; cada centroide se mueve al promedio de *sus* puntos."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estos modelos de mayor a menor F1.",
+              "explain": "Los F1 son 0,72 (Norte), 0,70 (Sur), ≈ 0,57 (Este) y ≈ 0,40 (Oeste). Con el promedio común, Oeste (0,60) quedaría por encima de Este (0,575), pero la media armónica castiga su exhaustividad tan baja.",
+              "hint": "F1 = 2 · P · E / (P + E). Un valor muy bajo arrastra el resultado.",
+              "lines": [
+                "Norte: precisión 0,9 y exhaustividad 0,6",
+                "Sur: precisión 0,7 y exhaustividad 0,7",
+                "Este: precisión 0,6 y exhaustividad 0,55",
+                "Oeste: precisión 0,95 y exhaustividad 0,25"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un árbol sin límite de profundidad saca 100 % en el entrenamiento y 74 % en la validación cruzada. ¿Qué cambio tiene más sentido probar?",
+              "explain": "Es sobreajuste de manual: el árbol memorizó. Limitar la profundidad (o exigir más ejemplos por hoja) lo simplifica, y la validación cruzada dice qué profundidad generaliza mejor.",
+              "options": [
+                "Limitar la profundidad con `max_depth` y comparar con validación cruzada",
+                "Agregar más características calculadas a partir de las que ya tiene",
+                "Medir en la prueba distintas profundidades hasta encontrar la mejor",
+                "Nada: 100 % en entrenamiento significa que ya no puede mejorar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Más características le dan al árbol más formas de memorizar: suele empeorar el sobreajuste.",
+                "2": "Elegir con la prueba la convierte en validación y te deja sin una estimación honesta.",
+                "3": "El 100 % en entrenamiento es justamente el síntoma: lo que importa es el 74 %."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con 500 ejemplos y validación cruzada de 10 partes, ¿con cuántos ejemplos se valida en cada vuelta?",
+              "explain": "500 / 10 = 50 por parte. Cada vuelta valida con 50 y entrena con los 450 restantes, y al terminar cada ejemplo validó exactamente una vez.",
+              "answers": [
+                "50",
+                "50 ejemplos"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta regresión logística escrita a mano predice justo al revés: dice 0 cuando debería decir 1. ¿Qué línea tiene el error?",
+              "explain": "La sigmoide es `1 / (1 + e^(−z))`. Sin el signo menos, un z grande da una probabilidad cercana a 0 en vez de 1, y todas las predicciones se invierten. Tiene que ser `np.exp(-z)`.",
+              "code": [
+                "import numpy as np",
+                "",
+                "def predict(x, w, b, threshold=0.5):",
+                "    z = np.dot(w, x) + b",
+                "    p = 1 / (1 + np.exp(z))",
+                "    return 1 if p >= threshold else 0"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "3": "z = w · x + b es justo lo que la regresión logística pasa por la sigmoide.",
+                "5": "Comparar la probabilidad con un umbral de 0,5 es lo habitual."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este k-means escrito a mano deja todos los puntos en un solo grupo. ¿Qué línea tiene el error?",
+              "explain": "Cada centroide tiene que moverse al *promedio* de sus puntos: `.mean()`. Con `.sum()`, en la primera vuelta el segundo centroide salta a 2 + 3 + 10 + 11 + 12 = 38, lejos de todos sus puntos, y desde ahí los grupos se desarman.",
+              "code": [
+                "import numpy as np",
+                "",
+                "points = np.array([1, 2, 3, 10, 11, 12])",
+                "centroids = np.array([1.0, 2.0])",
+                "for _ in range(10):",
+                "    dist = np.abs(points[:, None] - centroids[None, :])   # punto contra centroide",
+                "    labels = dist.argmin(axis=1)                          # el centroide más cercano",
+                "    centroids = np.array([points[labels == j].sum() for j in range(2)])"
+              ],
+              "answer": 7,
+              "lineFeedback": {
+                "5": "Restar con `[:, None]` arma una tabla de distancias: una fila por punto y una columna por centroide.",
+                "6": "`argmin` en cada fila elige el centroide más cercano: está bien."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "redes-neuronales",
+      "title": "Redes neuronales",
+      "description": "De una neurona a las redes profundas: pesos, activaciones, retropropagación, las arquitecturas detrás de la visión y el lenguaje, y cómo usarlas sin heredar los sesgos de los datos.",
+      "levels": [
+        {
+          "id": "perceptron",
+          "title": "La neurona y el perceptrón",
+          "lesson": "Una **neurona artificial** hace dos cosas: una suma ponderada y una activación.\n\n```text\nz = w1·x1 + w2·x2 + … + b      (pesos w, sesgo b)\nsalida = activación(z)\n```\n\nLos **pesos** dicen cuánto importa cada entrada, y el **sesgo** corre el punto en que la neurona «se enciende». El **perceptrón**, uno de los primeros modelos de neurona capaces de aprender, usa un escalón: 1 si `z > 0`, 0 si no.\n\n```python\ndef perceptron(x, w, b):\n    z = sum(wi * xi for wi, xi in zip(w, x)) + b\n    return 1 if z > 0 else 0\n\nw, b = [1, 1], -1.5\nprint([perceptron(x, w, b) for x in [(0, 0), (0, 1), (1, 0), (1, 1)]])\n# [0, 0, 0, 1]: es una compuerta AND\n```\n\nAprende corrigiéndose: cuando se equivoca, mueve cada peso según el error, `w = w + lr · (y − ŷ) · x`, y el sesgo, `b = b + lr · (y − ŷ)`. Si acierta, `y − ŷ = 0` y nada cambia. Como separa las clases con una sola recta, un perceptrón aislado no puede aprender XOR.\n\n### Activaciones\n\nLas redes modernas usan activaciones más útiles que el escalón:\n\n- **ReLU**: `max(0, z)`. Deja pasar lo positivo y apaga lo negativo. Es la opción habitual en las capas ocultas.\n- **Sigmoide**: `1 / (1 + e^(−z))`, siempre entre 0 y 1. Sirve para dar una probabilidad en la salida.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "Una neurona con ReLU recibe `x = [1, 3]`, con pesos `w = [2, -1]` y sesgo `b = -0.5`. ¿Qué devuelve?",
+              "explain": "z = 2 · 1 + (−1) · 3 − 0,5 = −1,5. ReLU apaga lo negativo: max(0, −1,5) = 0. Con sigmoide, la misma neurona habría dado un valor chico, pero mayor que 0 (≈ 0,18).",
+              "hint": "Primero z = w · x + b; después ReLU(z) = max(0, z).",
+              "answers": [
+                "0",
+                "0.0",
+                "0,0"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "La última neurona de una red tiene que dar la probabilidad de que una foto tenga un gato. ¿Qué activación usas en esa salida?",
+              "explain": "La sigmoide aplasta cualquier z entre 0 y 1, justo el rango de una probabilidad. ReLU queda para las capas ocultas, donde hace falta que la red sea no lineal y fácil de entrenar.",
+              "options": [
+                "Sigmoide",
+                "ReLU",
+                "Ninguna: el valor de z tal cual",
+                "Escalón"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "ReLU no tiene techo: puede devolver 7,3, que no es una probabilidad.",
+                "2": "z puede ser cualquier número, incluso negativo: no es una probabilidad.",
+                "3": "El escalón solo da 0 o 1: decide, pero no dice qué tan seguro está. Además, su pendiente es 0, y el descenso de gradiente no tiene de dónde agarrarse."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué compuerta lógica calcula este perceptrón?",
+              "explain": "(0, 0) da −0,5 → 0; (0, 1) y (1, 0) dan 0,5 → 1; (1, 1) da 1,5 → 1. Es OR. Con b = −1,5, como en la lección, hace falta que se enciendan las dos entradas: AND. El sesgo mueve el umbral.",
+              "code": "w = [1, 1]\nb = -0.5\n# salida: 1 si w1·x1 + w2·x2 + b > 0; si no, 0",
+              "options": [
+                "OR",
+                "AND",
+                "XOR",
+                "NAND"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "AND necesita las dos entradas en 1. Aquí basta una: 0 + 1 − 0,5 = 0,5 > 0.",
+                "2": "XOR daría 0 con (1, 1), y aquí 1 + 1 − 0,5 = 1,5 > 0. Además, un perceptrón aislado no puede calcular XOR.",
+                "3": "NAND da 1 con (0, 0), y aquí 0 + 0 − 0,5 < 0 da 0."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace una neurona de una red con sus entradas.",
+              "explain": "La suma ponderada más el sesgo da `z`, y la activación decide qué sale. En una red, la salida de cada neurona es una de las entradas de las neuronas de la capa siguiente.",
+              "lines": [
+                "Multiplica cada entrada por su peso",
+                "Suma esos productos y el sesgo para obtener z",
+                "Aplica la función de activación a z",
+                "Pasa el resultado como entrada a la capa siguiente"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un perceptrón con `w = [0.2, -0.4]`, `b = 0` y `lr = 0.1` recibe `x = [1, 1]`, cuya etiqueta es 1. Predice 0, porque z = −0,2. ¿Cómo quedan los pesos y el sesgo después de corregir?",
+              "explain": "El error es y − ŷ = 1. Cada peso suma lr · 1 · x = 0,1 (las dos entradas valen 1), así que w = [0,3, −0,3], y el sesgo suma lr · 1 = 0,1. Ahora z = 0,3 − 0,3 + 0,1 = 0,1 > 0, y para ese ejemplo predice 1.",
+              "options": [
+                "w = [0,3, −0,3] y b = 0,1",
+                "w = [0,1, −0,5] y b = −0,1",
+                "w = [0,2, −0,4] y b = 0,1",
+                "w = [0,3, −0,3] y b = 0"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Moviste todo en contra: el error es y − ŷ = 1 − 0 = +1, así que se suma.",
+                "2": "Las entradas valen 1, así que los pesos también cambian: lr · 1 · 1 = 0,1 cada uno.",
+                "3": "El sesgo también se corrige: b = 0 + 0,1 · 1 = 0,1."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con los pesos empezando en 0, este entrenamiento de perceptrón nunca los cambia. ¿Qué línea tiene el error?",
+              "explain": "La corrección de cada peso es proporcional a su *entrada*: `lr * error * x[i]`. Así, si una entrada vale 0, no tuvo que ver con el error y su peso no se toca. Con `w[i]`, un peso que empieza en 0 se queda en 0 para siempre.",
+              "code": [
+                "for epoch in range(20):",
+                "    for x, y in zip(X, Y):",
+                "        pred = perceptron(x, w, b)",
+                "        error = y - pred",
+                "        for i in range(len(w)):",
+                "            w[i] += lr * error * w[i]",
+                "        b += lr * error"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "3": "El error es la etiqueta menos la predicción: +1, −1 o 0. Está bien.",
+                "6": "El sesgo se corrige con el error solo, sin multiplicar por ninguna entrada: está bien."
+              }
+            }
+          ]
+        },
+        {
+          "id": "retropropagacion",
+          "title": "Redes profundas y retropropagación",
+          "lesson": "Una **red neuronal** apila capas de neuronas: la de entrada, una o más **ocultas** y la de salida. Cada capa calcula `activación(W · x + b)` y le pasa el resultado a la siguiente. Es **profunda** cuando tiene varias capas ocultas.\n\n```text\nentrada (3)  ->  oculta (4, ReLU)  ->  salida (1, sigmoide)\nparámetros:      3·4 + 4 = 16          4·1 + 1 = 5\n```\n\nLas activaciones no lineales le dan el poder: sin ellas, varias capas seguidas equivalen a una sola.\n\n### Entrenar\n\nCada paso tiene cuatro partes: la red predice (**hacia adelante**), se calcula la **pérdida**, la **retropropagación** obtiene el gradiente de la pérdida respecto de cada peso con la regla de la cadena, desde la salida hacia la entrada, y cada peso da un paso de descenso de gradiente.\n\n- Un **lote** (*batch*) es el grupo de ejemplos que se usa en cada paso.\n- Una **época** es una pasada completa por los datos. Con 1000 ejemplos y lotes de 100, una época son 10 pasos.\n\nEn PyTorch, el ciclo se ve así:\n\n```python\nfor epoch in range(10):\n    for X_batch, y_batch in loader:      # un lote por paso\n        pred = model(X_batch)            # hacia adelante\n        loss = loss_fn(pred, y_batch)\n        optimizer.zero_grad()            # borra los gradientes del paso anterior\n        loss.backward()                  # retropropagación\n        optimizer.step()                 # actualiza los pesos\n```\n\n> Más épocas no siempre es mejor: si la pérdida de validación empieza a subir mientras la de entrenamiento baja, la red está sobreajustando.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "Entrenas con 2000 ejemplos, lotes de 100 y 5 épocas. ¿Cuántas veces se actualizan los pesos?",
+              "explain": "Cada época tiene 2000 / 100 = 20 lotes, y cada lote es un paso de actualización: 20 · 5 = 100. Si el tamaño del lote no divide exacto a los datos, el último lote de cada época queda más chico (o se descarta, según cómo lo configures).",
+              "answers": [
+                "100",
+                "100 veces"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una capa densa recibe 3 entradas y tiene 4 neuronas, cada una con su sesgo. ¿Cuántos parámetros aprende?",
+              "explain": "Cada una de las 4 neuronas tiene un peso por entrada (3) y un sesgo: 4 · (3 + 1) = 16. Por eso las capas densas crecen rápido: con 784 entradas y 128 neuronas ya son más de 100 000 parámetros.",
+              "options": [
+                "16",
+                "12",
+                "7",
+                "19"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "12 son solo los pesos (3 · 4); cada neurona suma además su sesgo.",
+                "2": "7 es 3 + 4, pero cada una de las 4 neuronas tiene un peso por *cada* entrada.",
+                "3": "19 sería 3 · 4 + 3 + 4: hay un sesgo por neurona, no por entrada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué una red profunda necesita activaciones no lineales, como ReLU, entre sus capas?",
+              "explain": "Una capa lineal multiplica por una matriz, y multiplicar por dos matrices seguidas es lo mismo que multiplicar por una sola, su producto. Sin no linealidad, apilar capas no agrega poder: la red seguiría trazando solo rectas y planos.",
+              "options": [
+                "Porque sin ellas varias capas seguidas equivalen a una sola capa lineal",
+                "Porque sin ellas la red no se puede ejecutar en una GPU",
+                "Porque hacen que la red tenga menos parámetros",
+                "Porque garantizan que la pérdida llegue a 0"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una red sin activaciones se ejecuta igual en cualquier hardware; el problema es lo que puede representar.",
+                "2": "ReLU y la sigmoide no agregan ni quitan parámetros: se aplican a la salida de cada neurona.",
+                "3": "Ninguna activación garantiza una pérdida 0; lo que dan es la capacidad de representar patrones no lineales."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace la retropropagación?",
+              "explain": "Con la regla de la cadena, la retropropagación reparte la culpa del error: empieza en la salida y va hacia atrás, capa por capa, reutilizando lo que ya calculó. Así obtiene todos los gradientes en una sola pasada; después el optimizador los usa para mover los pesos.",
+              "options": [
+                "Calcula el gradiente de la pérdida respecto de cada peso, desde la salida hacia la entrada",
+                "Actualiza los pesos restando la tasa de aprendizaje por el gradiente",
+                "Pasa los datos por la red, desde la entrada hasta la salida",
+                "Elige al azar los ejemplos de cada lote"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es el paso del optimizador (`optimizer.step()`), que viene después y usa los gradientes ya calculados.",
+                "2": "Ese es el paso hacia adelante, que viene antes.",
+                "3": "Eso lo hace el cargador de datos; la retropropagación trabaja con la pérdida de un lote ya calculada."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena un paso de entrenamiento de una red.",
+              "explain": "Es el mismo ciclo que el de la regresión lineal, con una red en lugar de una recta: predecir, medir el error, calcular gradientes y moverse en contra de ellos. La retropropagación es la forma eficiente de calcular esos gradientes cuando hay muchas capas.",
+              "lines": [
+                "Pasa un lote por la red y obtiene sus predicciones",
+                "Calcula la pérdida comparando las predicciones con las etiquetas",
+                "Retropropaga: calcula el gradiente de la pérdida respecto de cada peso",
+                "Actualiza cada peso con un paso de descenso de gradiente"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre el entrenamiento de una red es falsa?",
+              "explain": "La retropropagación va al revés: de la salida hacia la entrada, porque el gradiente de cada capa se calcula a partir del de la capa siguiente (la regla de la cadena). De la entrada a la salida va el paso hacia adelante.",
+              "code": [
+                "Una época es una pasada completa por todos los ejemplos de entrenamiento.",
+                "Con lotes más chicos hay más actualizaciones por época.",
+                "La retropropagación recorre la red desde la entrada hacia la salida.",
+                "Cada peso se mueve en contra de su gradiente.",
+                "Si la pérdida de validación sube mientras la de entrenamiento baja, la red está sobreajustando."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Es cierta: con 1000 ejemplos, lotes de 100 dan 10 pasos por época y lotes de 10, 100 pasos.",
+                "4": "Es cierta: es la misma señal de sobreajuste que con cualquier modelo."
+              }
+            }
+          ]
+        },
+        {
+          "id": "arquitecturas-y-buen-uso",
+          "title": "Arquitecturas y buen uso",
+          "lesson": "Cada tipo de dato tiene su forma de red:\n\n- **Convolucionales (CNN)**, para imágenes. Un **filtro** chico (por ejemplo, de 3 × 3) recorre la imagen buscando un patrón con los mismos pesos en todas las posiciones: sobre una imagen en escala de grises tiene 9 pesos y un sesgo, mida lo que mida la foto. Las primeras capas detectan bordes; las siguientes los combinan en formas y partes de objetos.\n- **Recurrentes (RNN, LSTM)**, para secuencias. Leen un elemento por vez y llevan un **estado** al siguiente. Les cuesta recordar lo lejano y no se paralelizan bien.\n- **Transformers**, para secuencias largas, sobre todo texto. Con la **atención**, cada elemento mira a todos los demás y pondera cuáles importan para entenderlo. Procesan la secuencia entera en paralelo y son la base de los modelos de lenguaje.\n\n### Buen uso\n\nUn modelo aprende lo que hay en los datos, **sesgos** incluidos. Entrenado con decisiones de contratación pasadas que favorecían a un grupo, repetirá ese favoritismo. Quitar la columna «género» no basta: otras, como el barrio o los pasatiempos, pueden servirle de **sustituto** (*proxy*).\n\n- Mide las métricas **por grupo**, no solo el total.\n- **Explica** el modelo. La **importancia por permutación** desordena una característica y mide cuánto empeora el modelo: si pesa mucho una columna que no debería importar, algo anda mal.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un hospital quiere detectar neumonía en radiografías de tórax. ¿Qué arquitectura es el punto de partida natural?",
+              "explain": "Las convolucionales están hechas para imágenes: sus filtros buscan el mismo patrón en todas las posiciones con pocos pesos. Hoy también hay transformers para imágenes, pero una CNN sigue siendo la base clásica.",
+              "options": [
+                "Una red convolucional",
+                "Una red recurrente",
+                "Un perceptrón de una sola neurona",
+                "k-means"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una radiografía no es una secuencia que se lea elemento por elemento: es una imagen, con patrones locales que pueden aparecer en cualquier lugar.",
+                "2": "Una sola neurona separa con una recta: no alcanza para reconocer patrones en una imagen.",
+                "3": "k-means agrupa sin etiquetas; aquí hay radiografías etiquetadas que hay que clasificar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un filtro convolucional de 3 × 3 trabaja sobre una imagen en color, que tiene 3 canales (rojo, verde y azul). Con su sesgo, ¿cuántos parámetros tiene?",
+              "explain": "3 · 3 posiciones por 3 canales son 27 pesos, más 1 sesgo: 28. No depende del tamaño de la imagen, porque el mismo filtro se aplica en todas las posiciones. Por eso una CNN tiene muchísimos menos parámetros que una capa densa sobre los mismos píxeles.",
+              "hint": "El filtro tiene un peso por cada posición y por cada canal.",
+              "answers": [
+                "28"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En la frase «El perro no cruzó la calle porque estaba cansado», ¿qué le permite la atención a un transformer?",
+              "explain": "Con la atención, cada palabra calcula cuánto le importa cada una de las demás, estén cerca o lejos. Así «cansado» puede apoyarse en «perro» y no en «calle». Como todas las palabras se procesan a la vez, además se entrena en paralelo.",
+              "options": [
+                "Que al procesar «cansado» mire todas las palabras de la frase y le dé más peso a «perro»",
+                "Leer la frase palabra por palabra y llevar un estado de una a la siguiente",
+                "Recorrer la frase con un filtro que ve solo unas pocas palabras vecinas",
+                "Saltarse las palabras que no conoce"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa es una red recurrente: lleva un estado de palabra en palabra, y lo lejano se le desdibuja.",
+                "2": "Un filtro de tamaño fijo es la idea de las convolucionales: ve una ventana de palabras vecinas por vez.",
+                "3": "La atención no descarta palabras: reparte pesos entre todas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una empresa entrena un modelo con sus contrataciones de los últimos 10 años, en las que eligió a muchos más hombres que mujeres. Quitan la columna «género», pero el modelo sigue favoreciendo a los hombres. ¿Por qué?",
+              "explain": "El modelo aprendió a imitar decisiones pasadas, y si esas decisiones estaban sesgadas, el patrón sigue en los datos. Las columnas relacionadas con el género lo reconstruyen. Hay que medir los resultados por grupo y revisar los datos, no solo borrar una columna.",
+              "options": [
+                "Otras columnas, como pasatiempos o clubes, delatan el género y el modelo las usa como sustituto",
+                "El modelo recuerda la columna que se quitó",
+                "Cualquier red neuronal discrimina, sin importar los datos",
+                "Faltó entrenarlo más épocas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un modelo solo ve las columnas que recibe al entrenar; el problema son las que quedaron.",
+                "2": "El sesgo no viene de la arquitectura sino de los datos: el modelo aprende los patrones que le muestras, también los injustos.",
+                "3": "Más épocas ajustarían todavía mejor el patrón injusto que hay en los datos."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un equipo describe cómo revisó su modelo de aprobación de créditos antes de lanzarlo. ¿Qué paso está mal?",
+              "explain": "Un 95 % total puede esconder un grupo pequeño con resultados mucho peores: el promedio lo tapa, igual que la exactitud tapa a la clase minoritaria. Eso es justo lo que mide el paso 2, por grupo, y la conclusión tiene que salir de ahí.",
+              "code": [
+                "1. Revisamos de dónde salieron los datos y a quién representan.",
+                "2. Calculamos precisión y exhaustividad para cada grupo de edad y de región.",
+                "3. Medimos la importancia por permutación de cada característica.",
+                "4. Como la exactitud total es del 95 %, concluimos que funciona igual de bien para todos.",
+                "5. Documentamos los límites conocidos del modelo."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "La importancia por permutación ayuda a ver si el modelo se apoya en columnas en las que no debería.",
+                "4": "Documentar los límites es parte del buen uso: quien lo use sabrá dónde no confiar en él."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo se calcula la importancia por permutación de una característica.",
+              "explain": "Al desordenar una columna se rompe su relación con la respuesta, pero se conservan sus valores. Si el error casi no cambia, el modelo no la usaba; si se dispara, dependía mucho de ella. Se repite con cada característica, y conviene promediar varias permutaciones.",
+              "lines": [
+                "Mide el error del modelo en validación, con los datos tal cual",
+                "Desordena al azar los valores de una sola característica",
+                "Vuelve a medir el error con esa columna desordenada",
+                "Anota la diferencia: cuánto empeoró es la importancia de esa característica"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-redes-neuronales",
+          "title": "Jefe: redes neuronales",
+          "lesson": "### Repaso\n\n- Una neurona calcula `z = w · x + b` y le aplica una activación: **ReLU** en las capas ocultas, **sigmoide** para una probabilidad.\n- Una capa densa con `n` entradas y `m` neuronas tiene `n · m + m` parámetros.\n- Entrenar: hacia adelante, pérdida, **retropropagación** y actualización, lote por lote. Una **época** es una pasada por todos los datos.\n- **CNN** para imágenes; **RNN** y **transformers** (atención) para secuencias.\n- Los modelos heredan los **sesgos** de sus datos: mide por grupo y explica qué columnas pesan.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una app quiere (a) detectar defectos en fotos de piezas y (b) traducir las reseñas de sus clientes. ¿Qué arquitecturas son el punto de partida natural?",
+              "explain": "Las fotos tienen patrones locales que se repiten en cualquier posición, justo lo que buscan los filtros de una CNN. Traducir pide relacionar palabras que pueden estar lejos, y eso es lo que hace la atención de un transformer.",
+              "options": [
+                "(a) convolucional y (b) transformer",
+                "(a) transformer y (b) convolucional",
+                "(a) recurrente y (b) convolucional",
+                "Un perceptrón para las dos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para fotos también hay transformers, pero una convolucional no es el punto de partida natural para traducir: hay que relacionar palabras lejanas, y eso lo hace la atención.",
+                "2": "Al revés de lo natural: las recurrentes son para secuencias y las convolucionales, para imágenes.",
+                "3": "Un perceptrón solo traza una recta: no alcanza ni para XOR."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una red recibe `x = [1, 2]`. La capa oculta tiene dos neuronas con ReLU: A, con `w = [1, -1]` y `b = 0.5`, y B, con `w = [0.5, 1]` y `b = -1`. La salida es lineal: `2·A + 2·B`. ¿Cuánto vale?",
+              "explain": "A: 1 − 2 + 0,5 = −0,5, y ReLU lo apaga a 0. B: 0,5 + 2 − 1 = 1,5, y ReLU lo deja pasar. La salida es 2 · 0 + 2 · 1,5 = 3. Sin la ReLU, A aportaría −1 y la salida sería 2.",
+              "hint": "Calcula z de cada neurona oculta, aplica ReLU y recién después combina.",
+              "answers": [
+                "3",
+                "3.0",
+                "3,0"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una imagen de 28 × 28 píxeles en escala de grises entra aplanada (784 valores) a una capa densa de 128 neuronas. ¿Cuántos parámetros tiene esa capa?",
+              "explain": "Cada una de las 128 neuronas tiene 784 pesos y un sesgo: 128 · 785 = 100 480. Por eso, con imágenes, las capas densas sobre los píxeles crecen tan rápido, y las convolucionales, que comparten pesos, son mucho más livianas.",
+              "options": [
+                "100 480",
+                "100 352",
+                "912",
+                "1280"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "100 352 son solo los pesos (784 · 128); faltan los 128 sesgos.",
+                "2": "912 es 784 + 128, pero cada neurona tiene un peso por *cada* entrada.",
+                "3": "Eso tendrían 128 filtros convolucionales de 3 × 3 con su sesgo, (9 + 1) · 128: justamente la diferencia que hace compartir pesos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Tienes 50 000 imágenes y entrenas con lotes de 250. ¿Cuántas actualizaciones de pesos hay en cada época?",
+              "explain": "50 000 / 250 = 200 lotes por época, y cada lote es un paso de retropropagación y actualización. Con lotes más grandes habría menos pasos por época, cada uno con un gradiente calculado sobre más ejemplos.",
+              "answers": [
+                "200",
+                "200 actualizaciones"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con esta ReLU, `relu(2)` devuelve 0 y `relu(-3)` devuelve −3. ¿Qué línea tiene el error?",
+              "explain": "ReLU es `max(0, z)`: deja pasar lo positivo y apaga lo negativo, así que relu(2) = 2 y relu(−3) = 0. Con `min(0, z)` hace exactamente lo contrario.",
+              "code": [
+                "import math",
+                "",
+                "def relu(z):",
+                "    return min(0, z)",
+                "",
+                "def sigmoid(z):",
+                "    return 1 / (1 + math.exp(-z))",
+                "",
+                "def neuron(x, w, b, activation):",
+                "    z = sum(wi * xi for wi, xi in zip(w, x)) + b",
+                "    return activation(z)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "6": "La sigmoide lleva `-z` en el exponente: está bien.",
+                "9": "La suma ponderada más el sesgo está bien."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa con una foto dentro de una red convolucional típica que clasifica animales.",
+              "explain": "Cada capa trabaja sobre lo que encontró la anterior, así que los patrones van de simples a complejos. Nada de esto se programa a mano: los filtros se aprenden con retropropagación, como cualquier otro peso.",
+              "lines": [
+                "Las primeras capas convolucionales detectan bordes y manchas de color",
+                "Las capas siguientes combinan esos bordes en texturas y formas",
+                "Las capas más profundas responden a partes de animales, como ojos u orejas",
+                "Una capa final combina esas partes y da una probabilidad para cada clase"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Al entrenar una red, la pérdida de entrenamiento baja en todas las épocas, pero la de validación baja hasta la época 12 y después sube. ¿Qué conviene hacer?",
+              "explain": "Cuando las dos curvas se separan, la red empieza a memorizar. Guardar los pesos de la mejor época según la validación y detener ahí el entrenamiento se llama *parada temprana* (*early stopping*). Más datos o regularización también ayudan.",
+              "options": [
+                "Quedarse con los pesos de la época 12: desde ahí la red empezó a sobreajustar",
+                "Seguir entrenando: la pérdida de entrenamiento todavía baja",
+                "Subir la tasa de aprendizaje para que la validación baje más rápido",
+                "Medir en la prueba cada época y quedarse con la mejor"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Que la pérdida de entrenamiento baje solo dice que memoriza mejor; lo que importa es la validación.",
+                "2": "El problema no es la velocidad: la red está aprendiendo detalles del entrenamiento que no se repiten.",
+                "3": "Elegir la época con la prueba la convierte en validación; para eso ya está la validación."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código calcula la importancia por permutación, pero a todas las características les da 0. ¿Qué línea tiene el error?",
+              "explain": "La columna se desordenó en `X_perm`, pero el error se vuelve a medir con `X_val`, que sigue intacta: la diferencia con `base` siempre es 0. Tiene que ser `error(model, X_perm, y_val) - base`.",
+              "code": [
+                "rng = np.random.default_rng(0)",
+                "base = error(model, X_val, y_val)",
+                "for j, name in enumerate(features):",
+                "    X_perm = X_val.copy()",
+                "    X_perm[:, j] = rng.permutation(X_perm[:, j])   # desordena solo la columna j",
+                "    importance = error(model, X_val, y_val) - base",
+                "    print(name, importance)"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "3": "Copiar es importante: sin `.copy()` desordenarías `X_val` y arruinarías las mediciones de las columnas siguientes.",
+                "4": "Desordenar una sola columna rompe su relación con la respuesta sin cambiar sus valores: está bien."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un sistema de reconocimiento facial tiene 99 % de exactitud total, pero falla mucho más con las personas de piel oscura. ¿Cuál es la causa más probable y qué harías primero?",
+              "explain": "Un modelo aprende bien lo que ve mucho. Si un grupo está poco representado en el entrenamiento, el modelo falla más con él, y el promedio lo esconde. Medir por grupo destapa el problema; reunir datos más representativos ataca la causa.",
+              "options": [
+                "Hay pocas caras de ese grupo en los datos de entrenamiento: revisar los datos y medir los errores por grupo",
+                "La red es demasiado profunda: quitarle capas",
+                "Nada: con 99 % de exactitud total, el sistema ya está listo",
+                "La tasa de aprendizaje es muy alta: bajarla"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La profundidad afecta a todos los grupos por igual; que falle con uno en particular apunta a qué caras vio la red al aprender.",
+                "2": "El total esconde al grupo que falla: un 99 % promedio puede convivir con un error mucho mayor en un grupo más chico.",
+                "3": "Una tasa mal elegida afectaría a todos los grupos, no a uno en particular."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

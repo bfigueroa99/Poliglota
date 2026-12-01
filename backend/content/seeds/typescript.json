@@ -5,6 +5,7 @@
   "color": "#3178c6",
   "tagline": "JavaScript con tipos que atrapan errores antes de correr.",
   "syntax": "typescript",
+  "area": "languages",
   "worlds": [
     {
       "id": "tipos-basicos",

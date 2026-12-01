@@ -1,0 +1,1779 @@
+{
+  "id": "seguridad",
+  "name": "Seguridad",
+  "glyph": "Se",
+  "color": "#dc2626",
+  "tagline": "Piensa como quien defiende: amenazas, criptografía, agujeros web y operación segura.",
+  "syntax": "python",
+  "area": "computing",
+  "worlds": [
+    {
+      "id": "principios",
+      "title": "Principios",
+      "description": "Qué proteger y de quién: la tríada CID, el modelo de amenazas, el mínimo privilegio y la diferencia entre quién eres y qué puedes hacer.",
+      "levels": [
+        {
+          "id": "cid-y-amenazas",
+          "title": "Qué proteger y de quién",
+          "lesson": "### La tríada CID\n\nLa seguridad de un sistema se mide en tres propiedades, la **tríada CID** (en inglés, *CIA*):\n\n- **Confidencialidad**: solo quien debe puede leer los datos. Falla si se filtran las notas de un colegio.\n- **Integridad**: los datos no cambian sin permiso. Falla si un alumno se sube la nota.\n- **Disponibilidad**: el sistema funciona cuando se necesita. Falla si la plataforma se cae el día de la matrícula.\n\n### El modelo de amenazas\n\nAntes de poner defensas, piensa qué puede salir mal. Un **modelo de amenazas** empieza por tres preguntas:\n\n- **Activos**: ¿qué vale la pena proteger? Las notas, las contraseñas, los datos de las familias.\n- **Atacantes**: ¿quién querría dañarlos y con qué recursos? Un alumno curioso no es una banda organizada.\n- **Superficie de ataque**: ¿por dónde se puede entrar? Cada formulario, API, puerto abierto, dependencia o cuenta.\n\n```text\n     internet      |   red del colegio\n                   |\n[familias] --------+--> [web de notas] --> [base de datos]\n[docentes] --------+-->\n```\n\nCada flecha que cruza la línea es parte de la superficie. Reducirla (apagar lo que no se usa) es una de las defensas más baratas.\n\n> La seguridad perfecta no existe: el modelo te dice dónde gastar el esfuerzo.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un alumno entra a la plataforma del colegio y cambia su nota de 52 a 95. ¿Qué propiedad de la tríada falla?",
+              "explain": "La integridad es que los datos solo cambien por quien tiene permiso y por las vías previstas. Una nota alterada rompe la integridad aunque nadie la haya filtrado y el sistema siga en pie.",
+              "options": [
+                "Integridad",
+                "Confidencialidad",
+                "Disponibilidad"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sería confidencialidad si leyera notas ajenas. Aquí no lee: modifica un dato.",
+                "2": "La plataforma sigue funcionando. El problema es que el dato ya no es verdadero."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un viernes en la noche, una app de delivery queda inaccesible dos horas por una avalancha de tráfico falso. ¿Qué propiedad atacaron?",
+              "explain": "Es una **denegación de servicio**: saturar el sistema para que no atienda a nadie. Ataca la disponibilidad, que es tan parte de la seguridad como el secreto de los datos.",
+              "options": [
+                "Disponibilidad",
+                "Integridad",
+                "Confidencialidad",
+                "Ninguna: nadie robó ni cambió datos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ningún pedido cambió: la app simplemente no responde.",
+                "2": "No se filtró nada. Lo que se perdió es poder usar el servicio.",
+                "3": "Que nadie robe ni cambie datos no basta: un servicio que no funciona cuando se necesita también es un incidente de seguridad."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Modelas las amenazas de la web de notas del colegio. ¿Cuál de estos es un **activo**?",
+              "explain": "Un activo es lo que tiene valor y quieres proteger. Separar activos, atacantes, superficie y defensas ordena la conversación: primero qué cuidas, después de quién y por dónde, y al final cómo.",
+              "options": [
+                "Las notas guardadas en la base de datos",
+                "Un alumno que quiere cambiar su nota",
+                "El formulario de inicio de sesión",
+                "Exigir un segundo factor a los docentes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es un atacante: alguien con un motivo para dañar un activo.",
+                "2": "El formulario es parte de la superficie de ataque: un punto por donde se puede intentar entrar.",
+                "3": "Eso es una defensa: la decides después de saber qué proteges y de quién."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama el conjunto de todos los puntos por donde alguien puede interactuar con tu sistema e intentar entrar?",
+              "explain": "Cada formulario, API, puerto abierto, cuenta o dependencia suma superficie. Apagar un servidor de pruebas olvidado o cerrar un puerto que nadie usa la reduce sin escribir una sola línea de código.",
+              "answers": [
+                "superficie de ataque",
+                "la superficie de ataque",
+                "superficies de ataque",
+                "attack surface"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Un método muy usado para modelar amenazas se resume en cuatro preguntas. Ordénalas.",
+              "explain": "Primero entiendes el sistema (un diagrama basta), después imaginas las amenazas, decides las defensas y al final compruebas que funcionaron. Es un ciclo: cuando el sistema cambia, se vuelve a la primera pregunta.",
+              "lines": [
+                "¿Qué estamos construyendo?",
+                "¿Qué puede salir mal?",
+                "¿Qué vamos a hacer al respecto?",
+                "¿Lo hicimos bien?"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un equipo clasifica las amenazas de su app de delivery según la tríada. ¿Qué línea está mal clasificada?",
+              "explain": "Leer lo que no te corresponde es un problema de **confidencialidad**: los datos de pago siguen ahí y el sistema funciona, pero los vio quien no debía. Pregúntate siempre: ¿se vio, se cambió o se cortó?",
+              "code": [
+                "Se filtran las direcciones de los clientes -> confidencialidad",
+                "Alguien cambia la dirección de entrega de un pedido ajeno -> integridad",
+                "La API se cae a la hora de almuerzo -> disponibilidad",
+                "Un empleado lee los datos de pago sin necesitarlo -> disponibilidad",
+                "Se altera el precio de un pedido en tránsito -> integridad"
+              ],
+              "answer": 3
+            }
+          ]
+        },
+        {
+          "id": "minimo-privilegio",
+          "title": "Mínimo privilegio y capas",
+          "lesson": "### Mínimo privilegio\n\nCada persona, programa o servicio recibe **solo los permisos que necesita para su tarea**. Si alguien lo compromete, el daño queda limitado a eso.\n\nUn ejemplo: el servicio que arma los reportes de ventas de una tienda solo lee pedidos. Si se conecta a la base con el usuario administrador y alguien lo vulnera, puede borrar todo. Con un usuario propio, el daño se acota:\n\n```sql\n-- PostgreSQL\nCREATE USER reportes WITH PASSWORD '...';\nGRANT SELECT ON pedidos TO reportes;\n```\n\nLo mismo vale para las personas (el cajero no necesita ver la nómina), los procesos (un contenedor no corre como `root`) y las claves de una API (con el alcance justo y fecha de vencimiento).\n\n### Defensa en profundidad\n\nNinguna defensa es perfecta, así que se ponen **varias capas independientes**: si una falla, la siguiente frena el ataque.\n\n```text\ninternet -> firewall -> login con segundo factor -> permisos por rol -> datos cifrados\n```\n\nQuien adivina una contraseña todavía choca con el segundo factor; quien roba un disco encuentra datos cifrados.\n\n> Por omisión, niega: un permiso que nadie pidió no se concede.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "El servicio de reportes de la tienda solo lee la tabla `pedidos`. ¿Qué permisos le das en la base?",
+              "explain": "Con solo `SELECT` sobre `pedidos`, aunque alguien tome el control del servicio no puede borrar, modificar ni leer otras tablas. El permiso se ajusta a la tarea, no a la comodidad.",
+              "options": [
+                "SELECT sobre pedidos",
+                "Todos los permisos sobre pedidos, por si algún día los necesita",
+                "El usuario administrador de la base, que ya existe",
+                "SELECT, INSERT, UPDATE y DELETE sobre todas las tablas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "«Por si algún día» es justo lo que evita el mínimo privilegio: si lo necesita, se concede ese día.",
+                "2": "Con el administrador, una falla en el servicio de reportes pone en riesgo toda la base.",
+                "3": "Escribir y borrar no es parte de armar un reporte: son permisos que solo suman daño posible."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el usuario `reportes` solo pueda leer la tabla `pedidos`.",
+              "explain": "`GRANT SELECT` concede solo lectura. Para escribir harían falta `INSERT` o `UPDATE`, y para borrar, `DELETE`: cada uno se concede por separado, y solo si la tarea lo pide.",
+              "code": "GRANT ___ ON pedidos TO reportes;",
+              "answers": [
+                "SELECT"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una empresa tiene firewall, inicio de sesión con segundo factor, permisos por rol y discos cifrados. Alguien roba la contraseña de un empleado, pero no logra entrar. ¿Qué principio lo frenó?",
+              "explain": "Una contraseña robada rompió una capa, y la siguiente lo detuvo. Esa es la idea de la defensa en profundidad: no apostar todo a un solo control.",
+              "options": [
+                "Defensa en profundidad",
+                "Mínimo privilegio",
+                "Seguridad por oscuridad",
+                "Disponibilidad"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El mínimo privilegio limita lo que hace una cuenta una vez dentro. Aquí ni siquiera entró: lo frenó otra capa, el segundo factor.",
+                "2": "La seguridad por oscuridad es confiar en que nadie conozca un detalle (una ruta, un puerto). Aquí las capas funcionan aunque el atacante sepa que existen.",
+                "3": "La disponibilidad es una propiedad que se protege, no un principio para diseñar defensas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La app web de un colegio corre en un contenedor como `root` y tiene una falla que permite ejecutar comandos. Mientras se corrige, ¿qué cambio reduce más el daño posible?",
+              "explain": "La falla sigue ahí, pero sin privilegios un comando inyectado no puede instalar programas, leer archivos del sistema ni tocar otros procesos. Corregir la falla es lo primero; el mínimo privilegio acota el daño mientras tanto, y también el de la próxima falla.",
+              "options": [
+                "Correr la app con un usuario sin privilegios",
+                "Cambiar el puerto de 80 a 8080",
+                "Ocultar la versión del servidor en las respuestas",
+                "Darle más memoria al contenedor"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cambiar el puerto no cambia lo que puede hacer un comando ejecutado dentro: es oscuridad, no una defensa.",
+                "2": "Ocultar la versión puede retrasar a alguien, pero los comandos seguirían corriendo como root.",
+                "3": "La memoria no tiene nada que ver con los permisos: el comando seguiría corriendo como root."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las capas que atraviesa una petición desde internet hasta los datos de la tienda.",
+              "explain": "Cada capa trabaja con lo que dejó pasar la anterior: la red filtra, el login identifica, los permisos deciden y, si todo lo demás falla, los datos en disco siguen cifrados. Ninguna capa supone que las otras son perfectas.",
+              "lines": [
+                "El firewall deja pasar solo el puerto 443",
+                "El inicio de sesión comprueba la contraseña y el segundo factor",
+                "La app revisa si el rol del usuario permite esa acción",
+                "La base de datos guarda la información cifrada en disco"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta tabla de permisos de una tienda viola el mínimo privilegio en una línea. ¿Cuál?",
+              "explain": "Un bot que arma reportes solo necesita leer: `borrar_ventas` no sirve a su tarea y, si alguien roba sus credenciales, le permite destruir el historial. Lo correcto es `{\"ver_ventas\"}`.",
+              "code": [
+                "PERMISOS = {",
+                "    \"cajero\": {\"ver_productos\", \"crear_venta\"},",
+                "    \"bodeguero\": {\"ver_productos\", \"editar_stock\"},",
+                "    \"contador\": {\"ver_ventas\", \"ver_nomina\"},",
+                "    \"bot_reportes\": {\"ver_ventas\", \"borrar_ventas\"},  # arma el reporte diario",
+                "    \"gerente\": {\"ver_ventas\", \"ver_nomina\", \"editar_precios\"},",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "3": "Un contador necesita las ventas y la nómina para su trabajo: esos permisos calzan con la tarea.",
+                "5": "El gerente fija precios y revisa sueldos: es razonable que tenga esos permisos."
+              }
+            }
+          ]
+        },
+        {
+          "id": "autenticacion",
+          "title": "Quién eres y qué puedes hacer",
+          "lesson": "### Autenticación y autorización\n\n- **Autenticación**: comprobar *quién eres*.\n- **Autorización**: decidir *qué puedes hacer*, ya sabiendo quién eres.\n\nIniciar sesión en el banco es autenticación; que puedas ver tu cuenta y no la del vecino es autorización. Una no reemplaza a la otra.\n\n### Factores\n\nUn factor es un tipo de prueba: algo que **sabes** (una contraseña), algo que **tienes** (tu teléfono, una llave de seguridad) o algo que **eres** (tu huella). La **autenticación multifactor** (MFA) pide al menos dos factores **de tipos distintos**: con la contraseña robada ya no basta.\n\n### Sesiones y tokens\n\nDespués del login, el servidor no te pide la contraseña en cada clic: te entrega un **identificador de sesión** (en una cookie) o un **token**. Para el servidor, quien lo tenga pasa por ti. Por eso:\n\n```python\nimport secrets\n\nsession_id = secrets.token_urlsafe(32)  # 32 bytes aleatorios e impredecibles\n```\n\n- Se genera con un generador criptográfico (`secrets`), nunca con `random`.\n- Vence, y se invalida al cerrar sesión.\n- Viaja solo por HTTPS, en una cookie con `Secure` y `HttpOnly` (que JavaScript no puede leer).\n\n> Un token robado vale hasta que vence: que venza pronto.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una app pide tu contraseña y después un código de seis dígitos que muestra la app autenticadora de tu teléfono. ¿Qué factores combina?",
+              "explain": "El código cambia cada medio minuto (en la mayoría de las apps) y sale de un secreto guardado en tu teléfono: prueba que *tienes* el teléfono. Junto con la contraseña, que *sabes*, son dos factores de tipos distintos: eso es MFA.",
+              "options": [
+                "Algo que sabes y algo que tienes",
+                "Algo que sabes y algo que eres",
+                "Dos veces algo que sabes",
+                "Algo que tienes y algo que eres"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Nada aquí mide tu cuerpo: el código no es biométrico, lo genera un dispositivo que tienes.",
+                "2": "El código no lo memorizas: cambia a cada rato y solo lo muestra tu teléfono. Eso es algo que *tienes*.",
+                "3": "La contraseña no es algo que tienes: es algo que sabes, y se puede robar sin tocar tu teléfono."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos inicios de sesión **no** es autenticación multifactor?",
+              "explain": "La contraseña y la pregunta secreta son dos cosas que *sabes*: la misma página falsa que roba una puede robar la otra. MFA no cuenta pasos, cuenta **tipos** de factor.",
+              "options": [
+                "Contraseña y luego la respuesta a una pregunta secreta",
+                "Contraseña y una llave de seguridad USB",
+                "Tarjeta del banco y su PIN",
+                "Contraseña y un código de la app autenticadora"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La llave USB es algo que tienes y la contraseña, algo que sabes: dos tipos distintos. Sí es MFA.",
+                "2": "La tarjeta es algo que tienes y el PIN, algo que sabes: dos tipos distintos. Sí es MFA.",
+                "3": "El código sale de tu teléfono (algo que tienes) y la contraseña es algo que sabes. Sí es MFA."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un usuario con sesión iniciada pide `/admin` y su rol no tiene ese permiso. ¿Qué código de estado HTTP corresponde?",
+              "explain": "`403 Forbidden`: «sé quién eres y no puedes». El `401 Unauthorized`, pese a su nombre, significa «no sé quién eres»: falta autenticarse o la credencial no vale. Es la misma diferencia entre autenticación y autorización.",
+              "hint": "El servidor sabe quién es. El problema es otro.",
+              "answers": [
+                "403",
+                "403 forbidden"
+              ],
+              "placeholder": "código"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función crea el identificador de sesión. ¿Qué línea lo hace inseguro?",
+              "explain": "El módulo `random` está hecho para simulaciones y juegos, no para secretos: su generador no es criptográfico y, con suficientes salidas observadas, su secuencia se puede predecir. La documentación de Python lo advierte. Para secretos: `token = secrets.token_urlsafe(32)`.",
+              "code": [
+                "def nueva_sesion(usuario_id):",
+                "    letras = string.ascii_letters + string.digits",
+                "    token = \"\".join(random.choice(letras) for _ in range(32))",
+                "    SESIONES[token] = {\"usuario\": usuario_id, \"vence\": ahora() + 3600}",
+                "    return token"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Guardar la sesión con un vencimiento de una hora está bien: así un token robado deja de servir pronto."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "`secrets.token_hex(16)` genera 16 bytes aleatorios y los escribe en hexadecimal. ¿Cuántos caracteres tiene el resultado?",
+              "explain": "Cada byte se escribe con dos dígitos hexadecimales (de `00` a `ff`), así que 16 bytes dan 32 caracteres. Son 128 bits de azar: imposibles de adivinar probando.",
+              "answers": [
+                "32",
+                "32 caracteres"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando inicias sesión en una web con contraseña y segundo factor.",
+              "explain": "Primero la autenticación (los dos factores), después la sesión y recién entonces la autorización, que se repite en cada petición. Si la sesión se creara antes del segundo factor, bastaría la contraseña robada.",
+              "lines": [
+                "Envías tu usuario y contraseña por HTTPS",
+                "El servidor verifica la contraseña contra el hash guardado",
+                "Te pide el código de tu app autenticadora y lo comprueba",
+                "Crea un identificador de sesión aleatorio y te lo envía en una cookie",
+                "En cada petición siguiente, el navegador envía la cookie y el servidor revisa tus permisos"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-principios",
+          "title": "Jefe: principios",
+          "lesson": "### Repaso\n\n- **Tríada CID**: confidencialidad (nadie lee lo que no debe), integridad (nadie cambia lo que no debe) y disponibilidad (funciona cuando se necesita).\n- **Modelo de amenazas**: activos, atacantes y superficie de ataque. Primero qué puede salir mal; después, las defensas.\n- **Mínimo privilegio**: solo los permisos de la tarea. **Defensa en profundidad**: varias capas independientes.\n- **Autenticación** (quién eres) antes que **autorización** (qué puedes). MFA: dos factores de tipos distintos.\n- Una sesión o un token valen lo que una contraseña: aleatorios de verdad, con vencimiento y bien guardados.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Unos atacantes copian las fichas de los pacientes de una clínica y amenazan con publicarlas; además saturan la web de reservas para que nadie pueda pedir hora. ¿Qué propiedades atacan?",
+              "explain": "Copiar y exponer datos rompe la **confidencialidad**; impedir el servicio rompe la **disponibilidad**. Un mismo incidente puede tocar varias propiedades, y cada una pide defensas distintas.",
+              "options": [
+                "Confidencialidad y disponibilidad",
+                "Integridad y disponibilidad",
+                "Solo confidencialidad",
+                "Confidencialidad e integridad"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Nadie modificó las fichas: las copiaron. Copiar ataca la confidencialidad, no la integridad.",
+                "2": "Falta la web saturada: que nadie pueda reservar es un ataque a la disponibilidad.",
+                "3": "Copiar no cambia los datos. La integridad se rompe cuando algo se altera."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta ruta permite cambiar notas. ¿Qué línea le da ese poder a quien no debería tenerlo?",
+              "explain": "`!= \"alumno\"` niega a un rol y deja pasar a todos los demás: también a los tutores, y a cualquier rol que se agregue mañana. Por omisión se niega: `if usuario.rol == \"docente\":` permite solo a quien debe.",
+              "code": [
+                "# Roles posibles: \"alumno\", \"tutor\" y \"docente\".",
+                "@app.post(\"/notas/<int:alumno_id>\")",
+                "def cambiar_nota(alumno_id):",
+                "    usuario = usuario_actual()",
+                "    if usuario is None:",
+                "        abort(401)",
+                "    if usuario.rol != \"alumno\":",
+                "        guardar_nota(alumno_id, request.form[\"nota\"])",
+                "        return \"Nota guardada\"",
+                "    abort(403)"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "4": "Esta parte es la autenticación: sin sesión, 401. Está bien.",
+                "9": "Rechazar con 403 al final es correcto; el problema es quién llega a la línea que guarda."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una API de pagos tiene firewall, TLS, login con segundo factor, permisos por rol y registros de auditoría. ¿Cómo se llama el principio de apilar controles independientes así?",
+              "explain": "Ninguna capa tiene que ser perfecta: cada una cubre lo que se le escapa a la anterior. Los registros, además, sirven para detectar que alguna capa falló.",
+              "answers": [
+                "defensa en profundidad",
+                "la defensa en profundidad",
+                "defense in depth"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un atacante consigue la cookie de sesión de una docente, sin saber su contraseña. La cuenta tiene MFA. ¿Qué puede hacer?",
+              "explain": "Para el servidor, quien presenta la cookie **es** la docente. Por eso las sesiones vencen, viajan solo por HTTPS en cookies `HttpOnly` y se invalidan al cerrar sesión o cambiar la contraseña.",
+              "options": [
+                "Actuar como ella hasta que la sesión venza o se cierre",
+                "Nada: sin la contraseña no puede entrar",
+                "Nada: el MFA se lo impide",
+                "Solo ver la página de inicio"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La contraseña solo se usa para crear la sesión. Con la cookie, el servidor ya da a la persona por autenticada.",
+                "2": "El MFA protege el inicio de sesión. La cookie se entrega después, cuando los dos factores ya se comprobaron.",
+                "3": "La cookie no trae permisos reducidos: el servidor la trata igual que a la docente."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace la API de una app de delivery cuando le piden cancelar un pedido.",
+              "explain": "Los tres primeros pasos son autenticación: saber quién pide. El cuarto es autorización: si puede hacerlo con *ese* pedido. Recién después se actúa, y se deja registro para poder investigar.",
+              "lines": [
+                "Lee el token que viene en la petición",
+                "Verifica que el token sea válido y no haya vencido",
+                "Identifica al usuario dueño del token",
+                "Comprueba que el pedido pertenezca a ese usuario",
+                "Cancela el pedido y registra quién lo hizo"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un script copia cada noche la base de datos a un almacenamiento en la nube. ¿Qué credencial le das?",
+              "explain": "Subir archivos es todo lo que el script hace. Sin permiso para borrar ni sobrescribir, ni siquiera quien robe esa credencial puede destruir los respaldos: es mínimo privilegio y, además, una capa más contra el ransomware.",
+              "options": [
+                "Una que solo pueda subir archivos nuevos al espacio de respaldos",
+                "La cuenta de administrador de la nube, para que nunca falle",
+                "Una que pueda leer, escribir y borrar en todo el almacenamiento",
+                "La misma que usa la app web en producción"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si alguien roba la credencial del script, se lleva la nube entera. «Para que nunca falle» no justifica ningún permiso.",
+                "2": "Con permiso para borrar, quien robe la credencial puede eliminar los respaldos justo cuando más los necesitas.",
+                "3": "Compartir credenciales mezcla los daños: una falla en la app web daría acceso a los respaldos, y al revés."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función inicia sesión con dos factores. ¿Qué línea deja una debilidad?",
+              "explain": "Una sesión sin vencimiento vale para siempre: una cookie robada hoy sigue sirviendo dentro de un año. Algo como `\"vence\": ahora() + timedelta(hours=8)` acota el daño; además, se borra al cerrar sesión.",
+              "code": [
+                "def iniciar_sesion(usuario, clave, codigo):",
+                "    if not verificar_clave(usuario, clave):",
+                "        return None",
+                "    if not verificar_codigo_mfa(usuario, codigo):",
+                "        return None",
+                "    token = secrets.token_urlsafe(32)",
+                "    SESIONES[token] = {\"usuario\": usuario.id, \"vence\": None}",
+                "    return token"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "5": "`secrets.token_urlsafe(32)` es la forma correcta: 32 bytes de un generador criptográfico."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una tienda en línea tiene su panel de administración en `/admin`, un servidor de pruebas olvidado con datos reales y una API antigua que ya nadie usa. ¿Qué medida reduce la superficie de ataque?",
+              "explain": "Lo que no existe no se puede atacar. Un servidor de pruebas olvidado suele estar sin parches ni monitoreo, y con datos reales es un blanco ideal: apagarlo resta superficie de inmediato.",
+              "options": [
+                "Apagar el servidor de pruebas y la API antigua",
+                "Mover el panel de /admin a /admin-x7k2",
+                "Poner un aviso de «acceso prohibido» en el login",
+                "Contratar un servidor más potente"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es oscuridad: el panel sigue expuesto, solo que con otro nombre. Un escaneo o un enlace filtrado lo encuentra.",
+                "2": "Un aviso no detiene a nadie: la superficie es lo que se puede alcanzar, no lo que está permitido.",
+                "3": "Un servidor más potente ayuda a la disponibilidad, pero no cierra ninguna puerta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un sitio pide la contraseña y, además, un PIN de 4 dígitos. ¿Cuántos tipos de factor distintos usa?",
+              "explain": "Contraseña y PIN son dos cosas que *sabes*: un solo tipo de factor. No es MFA, porque el mismo engaño (una página falsa, alguien que mira el teclado) puede robar las dos.",
+              "answers": [
+                "1",
+                "uno",
+                "uno solo",
+                "solo uno",
+                "un tipo",
+                "1 tipo"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "criptografia",
+      "title": "Criptografía",
+      "description": "Cifrar, resumir y firmar: qué garantiza cada herramienta, cómo se guarda una contraseña y por qué confías en un certificado.",
+      "levels": [
+        {
+          "id": "cifrado",
+          "title": "Cifrado simétrico y asimétrico",
+          "lesson": "### Simétrico: una sola clave\n\nEn el cifrado **simétrico**, la misma clave cifra y descifra. El estándar es **AES**: cifra bloques de 16 bytes, con claves de 128, 192 o 256 bits, y es muy rápido. Se usa para discos, archivos y el tráfico de una conexión.\n\nCómo se recorren los bloques importa. El modo **ECB** cifra cada bloque por separado, así que dos bloques iguales dan el mismo resultado y los patrones del original se notan. Usa **cifrado autenticado**, como **AES-GCM**: además de ocultar los datos, agrega una **etiqueta** que delata cualquier cambio.\n\n```python\nimport os\nfrom cryptography.hazmat.primitives.ciphers.aead import AESGCM\n\nclave = AESGCM.generate_key(bit_length=256)\nnonce = os.urandom(12)  # nunca se repite con la misma clave\ncifrado = AESGCM(clave).encrypt(nonce, b\"pedido 17: pagado\", None)\n```\n\n### Asimétrico: un par de claves\n\nEn el **asimétrico**, cada quien tiene una **clave pública**, que reparte, y una **clave privada**, que no comparte con nadie. Lo que se cifra con la pública solo se descifra con la privada.\n\nEs mucho más lento, así que se combinan: con criptografía asimétrica, las dos partes acuerdan una clave simétrica (un **intercambio de claves**, como Diffie-Hellman) y después todo viaja con AES. Así funciona, a grandes rasgos, HTTPS.\n\n> No inventes tu propio cifrado: usa una biblioteca probada y sus opciones seguras por omisión.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Cifras con AES en modo ECB un archivo de 48 bytes cuyos bloques 1 y 3 son idénticos. ¿Qué ve quien mira el resultado?",
+              "explain": "En ECB, el mismo bloque con la misma clave da siempre el mismo resultado. No revela el contenido, pero sí los patrones: una imagen cifrada así deja ver su silueta. Por eso se usan modos con nonce, como GCM.",
+              "options": [
+                "Los bloques cifrados 1 y 3 son iguales",
+                "Tres bloques cifrados distintos, sin relación visible",
+                "El texto original de los bloques 1 y 3",
+                "La clave, repetida en los bloques 1 y 3"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría con GCM, que mezcla un nonce en cada cifrado. ECB cifra cada bloque solo, siempre igual.",
+                "2": "El contenido sigue oculto: lo que se filtra es que esos dos bloques son iguales, no qué dicen.",
+                "3": "La clave nunca aparece en el cifrado. Lo que se repite es el bloque cifrado."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Diez personas quieren que cada par pueda hablar en privado con cifrado simétrico, con una clave por par. ¿Cuántas claves distintas necesitan?",
+              "explain": "Son 10 × 9 / 2 = 45 pares, y cada par necesita su clave, que además hay que hacer llegar en secreto. Con criptografía asimétrica, cada persona necesita solo su par de claves: 10 pares en total, y las públicas se pueden publicar.",
+              "hint": "Cuenta los pares posibles: cada persona con cada una de las otras, sin repetir.",
+              "answers": [
+                "45",
+                "45 claves"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un mensaje viaja cifrado con AES-GCM y alguien cambia un byte del cifrado en el camino. ¿Qué pasa al descifrar?",
+              "explain": "La etiqueta depende de todo el cifrado y de la clave. Si un solo bit cambió, la biblioteca lanza un error (en `cryptography`, `InvalidTag`) y no entrega nada: el programa nunca trabaja con datos manipulados.",
+              "options": [
+                "Falla con un error: la etiqueta no coincide",
+                "Sale el mensaje con un carácter cambiado",
+                "Sale el mensaje original: GCM corrige el error",
+                "Sale basura, pero sin ningún aviso"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasa con modos sin autenticar, como CTR: el byte cambiado cambia el mismo byte del original, y nadie se entera.",
+                "2": "GCM no corrige errores: los detecta y se niega a entregar el resultado.",
+                "3": "Sin autenticación podría salir basura sin aviso. La etiqueta de GCM existe justo para impedirlo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Ana quiere mandarle a Beto un archivo que solo él pueda leer, con criptografía asimétrica. ¿Con qué clave lo cifra?",
+              "explain": "Lo que se cifra con la pública de Beto solo se descifra con la privada de Beto, que nunca sale de su poder. Por eso la pública se puede repartir sin riesgo.",
+              "options": [
+                "La clave pública de Beto",
+                "La clave privada de Beto",
+                "La clave privada de Ana",
+                "La clave pública de Ana"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ana no tiene la privada de Beto, y no debe tenerla: si la tuviera, ya no sería privada.",
+                "2": "Lo cifrado con la privada de Ana lo descifra cualquiera con su pública, que es pública. Eso se parece a firmar, no a ocultar.",
+                "3": "Con la pública de Ana, solo Ana podría descifrarlo con su privada: Beto no."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Diffie-Hellman con números de juguete: p = 23 y g = 5. Ana elige a = 6 y publica A = 8; Beto elige b = 15 y publica B = 19. ¿Cuál es el secreto compartido que calcula Ana, B^a mod 23?",
+              "explain": "19^6 mod 23 = 2, y Beto llega a lo mismo con A^b: 8^15 mod 23 = 2. Por la red solo viajaron 8 y 19, nunca el secreto. Con números de cientos de dígitos (o con curvas elípticas), obtener a o b a partir de lo publicado es inviable.",
+              "hint": "Calcula 19^6 y quédate con el resto de dividir por 23. En Python: `pow(19, 6, 23)`.",
+              "answers": [
+                "2"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena, a grandes rasgos, cómo se establece una conexión HTTPS.",
+              "explain": "El intercambio de claves (en TLS 1.3, Diffie-Hellman sobre curvas elípticas) da a los dos lados el mismo secreto sin que viaje. El certificado sirve para saber que la otra parte es de verdad el sitio. Después, el trabajo pesado lo hace el cifrado simétrico, que es rápido.",
+              "lines": [
+                "El navegador saluda, propone cómo cifrar y envía su parte del intercambio de claves",
+                "El servidor responde con su parte del intercambio y su certificado",
+                "Ambos calculan la misma clave secreta sin haberla enviado",
+                "Todo lo que sigue viaja cifrado con esa clave simétrica"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este módulo cifra los mensajes de un chat con AES-GCM. ¿Qué línea rompe la seguridad?",
+              "explain": "En GCM, repetir un nonce con la misma clave es grave: quien vea dos mensajes puede obtener el XOR de los dos originales (y, con eso, a menudo leerlos) y llegar a falsificar etiquetas. Cada mensaje necesita uno nuevo: `nonce = os.urandom(12)` dentro de la función.",
+              "code": [
+                "from cryptography.hazmat.primitives.ciphers.aead import AESGCM",
+                "",
+                "clave = cargar_clave()  # 256 bits, desde el gestor de secretos",
+                "NONCE = b\"000000000000\"  # 12 bytes",
+                "",
+                "def cifrar(mensaje: bytes) -> bytes:",
+                "    return NONCE + AESGCM(clave).encrypt(NONCE, mensaje, None)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "6": "Guardar el nonce delante del cifrado es lo normal: no es secreto, solo no puede repetirse."
+              }
+            }
+          ]
+        },
+        {
+          "id": "hashes-y-contrasenas",
+          "title": "Hashes y contraseñas",
+          "lesson": "### Qué es un hash\n\nUna función **hash** resume cualquier entrada en un valor de largo fijo. SHA-256 siempre da 256 bits:\n\n```python\nimport hashlib\n\nhashlib.sha256(b\"hola\").hexdigest()  # 'b221d9db...'\n```\n\nA un hash criptográfico se le pide:\n\n- **Determinista**: la misma entrada da siempre el mismo resumen.\n- **De un solo sentido**: a partir del resumen, en la práctica, no se puede obtener la entrada.\n- **Resistente a colisiones**: no se pueden encontrar dos entradas con el mismo resumen.\n- **Efecto avalancha**: un cambio mínimo en la entrada cambia el resumen por completo.\n\nMD5 y SHA-1 ya no resisten colisiones: no los uses para seguridad.\n\n### Guardar contraseñas\n\nLas contraseñas no se guardan tal cual, ni cifradas, ni con un SHA-256 a secas. SHA-256 es **rápido** a propósito, y quien roba la base puede probar miles de millones de contraseñas por segundo con una tarjeta gráfica. Hacen falta dos cosas:\n\n- Una **sal**: un valor aleatorio distinto por usuario, guardado junto al hash. Así dos contraseñas iguales dan hashes distintos y las tablas precalculadas no sirven.\n- Una función **lenta y ajustable**, hecha para esto: **Argon2**, **scrypt** o **bcrypt**.\n\n> La sal no es secreta: su trabajo es que cada hash haya que atacarlo por separado.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "SHA-256 da 256 bits. ¿Cuántos caracteres tiene su `hexdigest()`?",
+              "explain": "Cada carácter hexadecimal representa 4 bits, así que 256 / 4 = 64. Sirve para reconocer hashes a simple vista: 32 caracteres suele ser MD5; 40, SHA-1; y 64, SHA-256.",
+              "answers": [
+                "64",
+                "64 caracteres"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dos usuarios eligen la misma contraseña, `Primavera2024`, y el sistema guarda `sha256(contraseña)` sin sal. ¿Qué ve quien roba la base?",
+              "explain": "Es determinista: la misma entrada da el mismo hash. Sin sal, quien adivine una de esas contraseñas tiene las dos, y una tabla precalculada de contraseñas comunes las encuentra al instante.",
+              "options": [
+                "Dos hashes idénticos",
+                "Dos hashes distintos, porque son usuarios distintos",
+                "Las dos contraseñas en texto plano",
+                "Nada útil: SHA-256 es de un solo sentido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El hash solo ve la contraseña: sin sal, nada distingue a un usuario del otro.",
+                "2": "No las ve directamente, pero puede adivinarlas: basta con calcular el hash de contraseñas probables y comparar.",
+                "3": "Ser de un solo sentido impide *invertir* el hash, no *adivinar*: el atacante prueba candidatas y compara resultados."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una contraseña de 8 dígitos tiene 10^8 combinaciones. Si un atacante prueba 10^9 hashes SHA-256 por segundo, ¿cuánto tarda en probarlas todas?",
+              "explain": "10^8 / 10^9 = 0,1 segundos. Con una función lenta que solo permita 1000 intentos por segundo serían 10^5 segundos: unas 28 horas por cada contraseña. La lentitud que al usuario casi no le molesta (un login) multiplica el costo del atacante.",
+              "options": [
+                "Una décima de segundo",
+                "100 segundos",
+                "Unas 28 horas",
+                "10 segundos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "10^8 / 10^9 no da 100: el atacante prueba por segundo diez veces más hashes que combinaciones hay, así que tarda menos de un segundo.",
+                "2": "Eso tardaría si cada intento costara un milisegundo (1000 por segundo), como con una función lenta bien ajustada. Esa es justo la gracia de Argon2.",
+                "3": "Revisa la división: 10^8 / 10^9 = 0,1."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función guarda contraseñas. ¿Qué línea hay que cambiar?",
+              "explain": "La sal está bien, pero SHA-256 es demasiado rápido para contraseñas. Va una función lenta, por ejemplo `hashlib.scrypt(clave.encode(), salt=sal, n=2**14, r=8, p=1)`, o Argon2 con una biblioteca como `argon2-cffi`.",
+              "code": [
+                "import hashlib, os",
+                "",
+                "def guardar_clave(usuario, clave: str):",
+                "    sal = os.urandom(16)",
+                "    h = hashlib.sha256(sal + clave.encode()).hexdigest()",
+                "    db.guardar(usuario, sal=sal, hash=h)"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "3": "Una sal de 16 bytes aleatorios, distinta por usuario, es justo lo que hace falta.",
+                "5": "Guardar la sal junto al hash es lo normal: no es secreta y se necesita para verificar."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo verifica el servidor una contraseña al iniciar sesión.",
+              "explain": "Nunca se «descifra» nada: se repite el cálculo con la misma sal y se comparan los resultados. La comparación en tiempo constante (`hmac.compare_digest`) no deja adivinar nada por cuánto tarda, y el mensaje de error no dice cuál de los dos datos falló.",
+              "lines": [
+                "Busca en la base la sal y el hash guardados del usuario",
+                "Calcula el hash de la contraseña recibida con esa misma sal",
+                "Compara los dos hashes con una función de tiempo constante",
+                "Si coinciden, crea la sesión; si no, responde «usuario o contraseña incorrectos»"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Para cuál de estas tareas sí sirve bien SHA-256?",
+              "explain": "Para verificar integridad, que SHA-256 sea rápido es una ventaja, y su resistencia a colisiones impide fabricar otro archivo con el mismo hash. Ojo: si el atacante también puede cambiar el hash publicado, hace falta una firma, que viene en el siguiente nivel.",
+              "options": [
+                "Comprobar que un archivo descargado no cambió, comparando su hash con el publicado",
+                "Guardar las contraseñas de los usuarios",
+                "Cifrar un mensaje para leerlo después",
+                "Ocultar números de tarjeta que luego hay que mostrar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para contraseñas es demasiado rápido: hace falta una función lenta y con sal.",
+                "2": "Un hash no se descifra: del resumen no se vuelve al mensaje. Para leerlo después hay que cifrar.",
+                "3": "Si hay que mostrarlos después, no sirve un hash, que no se puede revertir: eso pide cifrado."
+              }
+            }
+          ]
+        },
+        {
+          "id": "firmas-y-certificados",
+          "title": "Firmas y certificados",
+          "lesson": "### Firmas digitales\n\nUna **firma digital** se crea con la clave **privada** y se verifica con la **pública**. Si verifica, sabes dos cosas: que el mensaje no cambió (**integridad**) y que lo firmó quien tiene esa clave privada (**autenticidad**). Firmar no oculta nada: el mensaje sigue legible.\n\n```python\n# Ed25519, con la biblioteca cryptography\nfirma = clave_privada.sign(datos)\nclave_publica.verify(firma, datos)  # lanza InvalidSignature si no coincide\n```\n\nAsí se distribuyen las actualizaciones de un sistema: tu equipo trae la clave pública del fabricante y rechaza todo lo que no verifique.\n\n### Certificados y cadena de confianza\n\n¿Cómo sabes que una clave pública es de verdad de `mibanco.example`? Por un **certificado**: un documento que une un nombre con una clave pública y que firma una **autoridad certificadora** (CA).\n\n```text\nCA raíz            (ya instalada en tu sistema o navegador)\n   |  firma a\n   v\nCA intermedia\n   |  firma a\n   v\nmibanco.example    (el certificado que envía el servidor)\n```\n\nEl navegador recorre la cadena: comprueba cada firma con la clave pública del nivel de arriba, las fechas de validez y que el nombre coincida con el sitio, hasta llegar a una raíz en la que ya confía.\n\n> Desactivar la verificación de certificados «para que funcione» deja la conexión cifrada... con quien sea.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una firma digital válida **no** garantiza una de estas cosas. ¿Cuál?",
+              "explain": "Firmar da integridad y autenticidad, no confidencialidad: el mensaje viaja legible. Si además hay que ocultarlo, se cifra aparte.",
+              "options": [
+                "Que nadie más pueda leer el mensaje",
+                "Que el mensaje no cambió desde que se firmó",
+                "Que lo firmó quien tiene la clave privada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sí lo garantiza: si cambia un solo bit, la firma ya no verifica.",
+                "2": "Eso también: sin la clave privada no se puede fabricar una firma que verifique."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Con qué clave se **verifica** una firma digital: la pública o la privada?",
+              "explain": "Se firma con la privada, que solo tiene el autor, y se verifica con la pública, que tiene cualquiera. Así todos pueden comprobar una firma y nadie más que el autor puede crearla.",
+              "answers": [
+                "pública",
+                "publica",
+                "la pública",
+                "la publica",
+                "clave pública",
+                "clave publica",
+                "la clave pública",
+                "la clave publica"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo verifica el navegador el certificado de una tienda en línea.",
+              "explain": "Cada nivel responde por el de abajo con su firma, y la confianza nace en la raíz. La raíz no necesita viajar en la conexión: ya está en el almacén de tu sistema. Por eso un certificado que no llega a ninguna raíz conocida se rechaza.",
+              "lines": [
+                "El servidor envía su certificado y el de la CA intermedia",
+                "El navegador verifica la firma del certificado de la tienda con la clave pública de la intermedia",
+                "Verifica la firma de la intermedia con la clave pública de una raíz que ya tiene instalada",
+                "Como la cadena termina en una raíz de confianza, acepta la clave pública de la tienda"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función consulta el saldo en la API del banco. ¿Qué línea abre la puerta a un intermediario?",
+              "explain": "`verify=False` desactiva la verificación del certificado: la conexión se cifra, pero con cualquiera que responda, incluido alguien en la misma wifi que se haga pasar por el banco. Si el certificado falla, se arregla la causa (la cadena, el reloj, el nombre), no la verificación.",
+              "code": [
+                "import requests",
+                "",
+                "def consultar_saldo(cuenta):",
+                "    r = requests.get(",
+                "        \"https://api.mibanco.example/saldo\",",
+                "        params={\"cuenta\": cuenta},",
+                "        timeout=10,",
+                "        verify=False,",
+                "    )",
+                "    r.raise_for_status()",
+                "    return r.json()[\"saldo\"]"
+              ],
+              "answer": 7,
+              "lineFeedback": {
+                "6": "Un `timeout` es buena práctica: evita que la petición quede colgada para siempre."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Entras a un sitio y el navegador avisa que el certificado no es de confianza: es autofirmado. ¿Qué significa?",
+              "explain": "Un certificado autofirmado se firma a sí mismo: dice «soy mibanco.example» sin que nadie de confianza lo confirme. Cualquiera puede fabricar uno igual, así que el navegador no puede distinguirlo de un impostor.",
+              "options": [
+                "Que ninguna autoridad de confianza respalda que esa clave pública sea del sitio",
+                "Que la conexión no está cifrada",
+                "Que el sitio tiene un virus",
+                "Que el certificado ya venció"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La conexión puede estar perfectamente cifrada. Lo que no sabes es con quién.",
+                "2": "El aviso no dice nada del contenido del sitio: habla de la identidad de quien responde.",
+                "3": "Un certificado vencido da un aviso distinto. Aquí el problema es quién lo firmó: el propio sitio."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Así publica una empresa una actualización firmada. ¿Qué paso está mal?",
+              "explain": "Se firma con la clave **privada**, la única que el fabricante guarda. Si se pudiera firmar con la pública, que tiene todo el mundo, cualquiera podría publicar una «actualización» que verifica.",
+              "code": [
+                "1. Compila la nueva versión del programa.",
+                "2. Firma el archivo con su clave pública.",
+                "3. Publica el archivo junto con la firma.",
+                "4. Cada equipo descarga los dos.",
+                "5. Verifica la firma con la clave pública del fabricante, que ya trae instalada."
+              ],
+              "answer": 1
+            }
+          ]
+        },
+        {
+          "id": "jefe-criptografia",
+          "title": "Jefe: criptografía",
+          "lesson": "### Repaso\n\n- **Simétrico** (AES): una clave, rápido. Nunca ECB; usa cifrado autenticado (AES-GCM) con un nonce que no se repite.\n- **Asimétrico**: la pública cifra y verifica; la privada descifra y firma. Sirve para acordar una clave simétrica.\n- **Hash**: un resumen de largo fijo y de un solo sentido. Para contraseñas, una sal por usuario y una función lenta (Argon2, scrypt, bcrypt).\n- **Firma**: integridad y autenticidad, sin ocultar nada. Un **certificado** une un nombre con una clave pública, y la **cadena** termina en una raíz de confianza.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un servicio guarda los teléfonos de sus clientes y necesita leerlos después para llamarlos. ¿Qué usa para protegerlos en la base?",
+              "explain": "Si hay que leer el dato después, se cifra; si solo hay que comprobarlo (como una contraseña), se hashea. AES-GCM además detecta si alguien alteró el número guardado.",
+              "options": [
+                "Cifrado autenticado, como AES-GCM",
+                "SHA-256 de cada teléfono",
+                "Argon2 de cada teléfono",
+                "Codificarlos en Base64"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un hash no se revierte: el servicio no podría volver a leer el número para llamar.",
+                "2": "Argon2 también es un hash, hecho para contraseñas: tampoco se puede revertir.",
+                "3": "Base64 es una forma de escribir bytes como texto, no un cifrado: cualquiera lo decodifica sin clave."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Ana le envía a Beto un contrato cifrado y firmado. ¿Qué claves usa ella?",
+              "explain": "Para que solo Beto lo lea, se cifra con algo que solo él puede deshacer: su pública, que se abre con su privada. Para que Beto sepa que fue Ana, ella firma con lo que solo ella tiene: su privada. Beto verifica con la pública de Ana.",
+              "options": [
+                "Cifra con la pública de Beto y firma con su propia privada",
+                "Cifra con su propia privada y firma con la pública de Beto",
+                "Cifra y firma con la privada de Beto",
+                "Cifra y firma con la pública de Beto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al revés: cifrar con su privada no oculta nada (cualquiera tiene su pública), y con la pública de Beto no se firma.",
+                "2": "Ana nunca tiene la privada de Beto. Si la tuviera, Beto ya no podría confiar en nada.",
+                "3": "Cifrar con la pública de Beto está bien, pero una «firma» hecha con una clave pública la puede fabricar cualquiera."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un equipo cambió SHA-256 por scrypt para guardar contraseñas. ¿Qué línea todavía está mal?",
+              "explain": "Una sal fija es la misma para todos: dos contraseñas iguales vuelven a dar el mismo hash, y el atacante puede precalcular una tabla para esa sal. Cada usuario necesita la suya: `sal = os.urandom(16)`.",
+              "code": [
+                "def guardar_clave(usuario, clave: str):",
+                "    sal = b\"tienda-2026\"",
+                "    h = hashlib.scrypt(clave.encode(), salt=sal, n=2**14, r=8, p=1)",
+                "    db.guardar(usuario, sal=sal, hash=h)"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "scrypt con estos parámetros es una función lenta adecuada: el problema está en lo que recibe.",
+                "3": "Guardar la sal junto al hash es correcto: se necesita para verificar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con `AESGCM` de la biblioteca `cryptography`, cifras un mensaje de 100 bytes. ¿Cuántos bytes devuelve `encrypt`?",
+              "explain": "GCM no necesita relleno: el cifrado mide lo mismo que el mensaje, y se le agrega la etiqueta de 16 bytes. 100 + 16 = 116. El nonce de 12 bytes no va incluido: hay que guardarlo aparte, normalmente delante del cifrado.",
+              "hint": "GCM no rellena hasta completar bloques: solo agrega la etiqueta, de 16 bytes.",
+              "answers": [
+                "116",
+                "116 bytes"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo un servicio guarda archivos cifrados con AES-GCM y los vuelve a leer.",
+              "explain": "La clave es una sola y vive fuera del código; el nonce cambia en cada cifrado y viaja junto al archivo, porque no es secreto. El último paso es el que aporta el cifrado autenticado: un archivo manipulado se rechaza.",
+              "lines": [
+                "Genera una clave de 256 bits y la guarda en el gestor de secretos",
+                "Para cada archivo, genera un nonce aleatorio de 12 bytes",
+                "Cifra el archivo y guarda el nonce junto al resultado",
+                "Al leerlo, toma el nonce guardado y descifra con la misma clave",
+                "Si la etiqueta no coincide, rechaza el archivo en vez de usarlo"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app móvil acepta cualquier certificado al conectarse a su API, «para evitar errores». ¿Qué puede hacer alguien conectado a la misma wifi pública?",
+              "explain": "El certificado es lo que ata la clave pública al nombre de la API. Si la app acepta cualquiera, el atacante presenta el suyo, negocia una conexión con la app y otra con la API, y queda en medio viéndolo todo.",
+              "options": [
+                "Hacerse pasar por la API y leer o cambiar el tráfico",
+                "Nada: la conexión sigue cifrada con TLS",
+                "Solo ver a qué dominio se conecta la app",
+                "Romper AES por fuerza bruta"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sí, cifrada... con el atacante. TLS sin verificar el certificado no sabe con quién habla.",
+                "2": "Puede mucho más: si la app acepta su certificado falso, la conexión termina en él.",
+                "3": "No le hace falta romper nada: la app acuerda la clave de la sesión con él."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un equipo describe cómo protege su sistema. ¿Qué afirmación es falsa?",
+              "explain": "ECB hace lo contrario: bloques iguales dan cifrados iguales, así que los patrones se notan. Para los respaldos, igual que para los archivos, corresponde un modo autenticado como AES-GCM.",
+              "code": [
+                "Las contraseñas se guardan con Argon2 y una sal distinta por usuario.",
+                "La sal se guarda junto al hash, en la misma fila.",
+                "Los archivos se cifran con AES-GCM y un nonce nuevo cada vez.",
+                "Los respaldos se cifran con AES en modo ECB, que oculta los patrones.",
+                "Las actualizaciones se firman con la clave privada del equipo."
+              ],
+              "answer": 3
+            },
+            {
+              "kind": "choice",
+              "prompt": "Se filtra una base con contraseñas guardadas como SHA-256 sin sal. ¿Qué habría frenado más al atacante?",
+              "explain": "Contra el robo de la base importan dos cosas: que cada intento sea caro (Argon2 es lento y usa mucha memoria) y que cada hash haya que atacarlo por separado (la sal). Un resumen más largo no da ninguna de las dos.",
+              "options": [
+                "Argon2 con una sal distinta por usuario",
+                "SHA-512 sin sal, que da un resumen más largo",
+                "Aplicar SHA-256 dos veces",
+                "Guardar los hashes en Base64"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "SHA-512 también es rápido y, sin sal, igual de vulnerable a las tablas precalculadas. El largo del resumen no es el problema.",
+                "2": "Dos pasadas de una función rapidísima siguen siendo rapidísimas, y sin sal las tablas siguen sirviendo.",
+                "3": "Base64 no protege nada: solo cambia cómo se escribe el mismo hash."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En una cadena de certificados, ¿cómo se llama el certificado en el que termina la cadena, el que ya viene instalado en tu sistema o navegador?",
+              "explain": "La raíz se firma a sí misma; se confía en ella porque viene en el almacén del sistema o del navegador. Por eso agregar una raíz a ese almacén es delicado: todo lo que ella firme pasa a ser de confianza.",
+              "answers": [
+                "raíz",
+                "raiz",
+                "la raíz",
+                "la raiz",
+                "CA raíz",
+                "CA raiz",
+                "la CA raíz",
+                "la CA raiz",
+                "certificado raíz",
+                "certificado raiz",
+                "el certificado raíz",
+                "el certificado raiz",
+                "root"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "title": "Vulnerabilidades web",
+      "description": "Los agujeros más comunes de una aplicación web, desde la línea que los abre hasta la que los cierra.",
+      "levels": [
+        {
+          "id": "inyeccion",
+          "title": "Inyección SQL y de comandos",
+          "lesson": "### Datos que se vuelven código\n\nHay **inyección** cuando un dato del usuario termina pegado dentro de algo que otro programa interpreta (una consulta SQL, un comando de la shell) y cambia lo que significa.\n\n```python\n# Vulnerable: el correo se pega dentro del SQL\ncur.execute(f\"SELECT nombre FROM usuarios WHERE email = '{email}'\")\n```\n\nSi alguien escribe `x' OR '1'='1` como correo, la comilla cierra el texto y la condición queda siempre verdadera: la consulta devuelve todos los usuarios.\n\n### Consultas parametrizadas\n\nLa consulta va con huecos, y los datos, aparte. La base de datos nunca interpreta los datos como SQL:\n\n```python\ncur.execute(\"SELECT nombre FROM usuarios WHERE email = ?\", (email,))\n```\n\nEl marcador del hueco depende del conector: `?` en `sqlite3`, `%s` en `psycopg`. Escapar comillas a mano no es una defensa confiable.\n\n### Inyección de comandos\n\nCon la shell pasa lo mismo:\n\n```python\nos.system(\"ping -c 1 \" + host)                         # vulnerable\nsubprocess.run([\"ping\", \"-c\", \"1\", host], check=True)  # sin shell\n```\n\nCon una lista de argumentos no hay shell que interprete `;`, `|` o `&&`: `host` llega como un solo argumento.\n\n> Valida además lo que esperas (un nombre de host, un número): la validación es otra capa, no un reemplazo de los parámetros.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "El buscador de una tienda arma su SQL así. Alguien escribe `ofertas' --` como categoría. ¿Qué devuelve la consulta?",
+              "explain": "La consulta queda `... WHERE categoria = 'ofertas' --' AND publicado = 1`. Lo que sigue a `--` es un comentario, así que la condición `publicado = 1` desaparece. Con un `?` y `cur.execute(sql, (cat,))`, el texto completo se buscaría como categoría y no habría filas.",
+              "code": "cat = request.args[\"categoria\"]\nsql = f\"SELECT nombre, precio FROM productos WHERE categoria = '{cat}' AND publicado = 1\"\ncur.execute(sql)",
+              "options": [
+                "Todos los productos de ofertas, también los no publicados",
+                "Solo los productos publicados de ofertas",
+                "Un error de sintaxis por la comilla de más",
+                "Ninguna fila: no hay una categoría con ese nombre"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La comilla que escribió el usuario cierra el texto y `--` convierte el resto en comentario: la condición `publicado = 1` ya no se aplica.",
+                "2": "La comilla de más queda dentro del comentario que abre `--`, así que el SQL sigue siendo válido.",
+                "3": "Eso pasaría con una consulta parametrizada. Pegado en el SQL, el texto deja de ser un nombre de categoría y pasa a ser código."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la consulta parametrizada de `sqlite3`.",
+              "explain": "En `sqlite3`, cada `?` es un hueco que se llena con el valor que le corresponde en la tupla. Fíjate en la coma de `(pedido_id,)`: sin ella no es una tupla, sino un valor entre paréntesis.",
+              "code": "cur.execute(\"SELECT total FROM pedidos WHERE id = ___\", (pedido_id,))",
+              "answers": [
+                "?"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función usa parámetros... casi siempre. ¿Qué línea es vulnerable a inyección SQL?",
+              "explain": "`nombre` se pega dentro del SQL, y una comilla en él cambia la consulta. Los comodines también van en el parámetro: `\"... AND nombre LIKE ?\"` con `(curso_id, f\"%{nombre}%\")`.",
+              "code": [
+                "def buscar_alumnos(cur, curso, nombre):",
+                "    cur.execute(\"SELECT id FROM cursos WHERE codigo = ?\", (curso,))",
+                "    curso_id = cur.fetchone()[0]",
+                "    cur.execute(",
+                "        \"SELECT nombre FROM alumnos WHERE curso_id = ? AND nombre LIKE '%\" + nombre + \"%'\",",
+                "        (curso_id,),",
+                "    )",
+                "    return cur.fetchall()"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Esta consulta está bien: `curso` llega como parámetro.",
+                "5": "Pasar `curso_id` como parámetro está bien; el problema es lo que no pasa por aquí."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una tienda deja ordenar por la columna que elija el usuario y, con `sqlite3`, escribe `ORDER BY ?` pasando el nombre de la columna como parámetro. ¿Qué pasa?",
+              "explain": "Un parámetro es un valor: `ORDER BY 'precio'` ordena por un texto que es igual en todas las filas. Para nombres de columnas se usa una lista de permitidos: `if orden not in {\"nombre\", \"precio\"}: orden = \"nombre\"`, y recién entonces se arma el SQL.",
+              "options": [
+                "Ordena por un texto constante, así que en la práctica no ordena",
+                "Ordena por la columna elegida, igual que si la escribiera",
+                "Lanza un error porque falta un parámetro",
+                "Ordena bien, pero más lento"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los parámetros son siempre **valores**, nunca nombres de columnas: el `?` vale el texto 'precio', no la columna precio.",
+                "2": "El parámetro sí llega: no hay error, y eso lo hace más traicionero.",
+                "3": "No ordena bien: todas las filas comparan el mismo texto, así que el orden queda como venga."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un servicio comprime con `zip` el archivo que sube cada usuario. ¿Cuál es la forma segura de llamarlo?",
+              "explain": "Con una lista, `subprocess.run` ejecuta `zip` directamente, sin shell: el nombre del archivo llega como un argumento, tenga los caracteres que tenga. Conviene además validarlo, para que no empiece con `-` y se tome como una opción.",
+              "options": [
+                "subprocess.run([\"zip\", \"respaldo.zip\", archivo], check=True)",
+                "subprocess.run(\"zip respaldo.zip \" + archivo, shell=True)",
+                "os.system(f\"zip respaldo.zip '{archivo}'\")",
+                "os.system(\"zip respaldo.zip \" + archivo.replace(\";\", \"\"))"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con `shell=True` el texto pasa por la shell: un `;` o un `&&` en el nombre del archivo agrega otro comando.",
+                "2": "Las comillas no bastan: un nombre que contenga una comilla simple la cierra, y lo que sigue vuelve a ser código de la shell.",
+                "3": "Quitar `;` deja pasar `|`, `&&`, `$( )` y los saltos de línea. Las listas de caracteres prohibidos casi siempre olvidan alguno."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el código para buscar el precio de un producto con `sqlite3`, de forma segura.",
+              "explain": "Primero la conexión y el cursor; después, la consulta con su hueco `?` y el dato aparte; al final, leer el resultado. La defensa está en esa separación: el dato nunca toca el texto del SQL.",
+              "lines": [
+                "import sqlite3",
+                "con = sqlite3.connect(\"tienda.db\")",
+                "cur = con.cursor()",
+                "cur.execute(\"SELECT precio FROM productos WHERE nombre = ?\", (nombre,))",
+                "print(cur.fetchone())"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "xss-y-csrf",
+          "title": "XSS y CSRF",
+          "lesson": "### XSS: tu página ejecuta código ajeno\n\nHay **XSS** (*cross-site scripting*) cuando un texto del usuario llega al HTML sin escapar. Si un comentario trae un `<script>` y la página lo inserta tal cual, el navegador de cada visitante lo ejecuta **como si fuera del sitio**: puede leer la página, actuar en nombre del usuario o enviar sus datos afuera.\n\nLa defensa principal es **escapar la salida** según dónde va. En HTML, `<` pasa a `&lt;`:\n\n```python\nimport html\n\nhtml.escape(\"<b>hola</b>\")  # '&lt;b&gt;hola&lt;/b&gt;'\n```\n\nReact y las plantillas de Django o Flask escapan por omisión; el peligro está en saltarse eso: `innerHTML` en JavaScript, el filtro `|safe` en las plantillas, `dangerouslySetInnerHTML` en React. Como capa extra, la cabecera **CSP** (`Content-Security-Policy`) le dice al navegador qué scripts puede ejecutar.\n\n### CSRF: tu navegador actúa por ti\n\nSi nada lo impide, el navegador adjunta tus cookies a las peticiones a un sitio aunque las origine otra página. En un **CSRF**, una página ajena hace que tu navegador envíe, por ejemplo, un formulario de transferencia al banco donde tienes la sesión abierta.\n\nDefensas:\n\n- Un **token anti-CSRF** en cada formulario, que la página ajena no puede conocer.\n- Cookies con `SameSite=Lax` o `Strict`: el navegador no las envía en un `POST` que inicia otro sitio.\n- Nunca cambiar datos con `GET`.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Qué devuelve `html.escape(\"<script>\")`?",
+              "explain": "`<` pasa a `&lt;` y `>` a `&gt;`: el navegador los muestra como texto y no abre ninguna etiqueta. Por omisión, `html.escape` también escapa `&` y las comillas, para que el texto sirva dentro de un atributo.",
+              "answers": [
+                "&lt;script&gt;",
+                "'&lt;script&gt;'",
+                "\"&lt;script&gt;\""
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código muestra los comentarios de una tienda. ¿Qué línea permite XSS?",
+              "explain": "`innerHTML` interpreta el texto como HTML: un comentario con una etiqueta y un manejador de eventos ejecutaría código. `li.textContent = c.texto` lo inserta como texto, sin interpretarlo.",
+              "code": [
+                "async function mostrarComentarios() {",
+                "  const res = await fetch(\"/api/comentarios\");",
+                "  const comentarios = await res.json();",
+                "  const lista = document.querySelector(\"#comentarios\");",
+                "  for (const c of comentarios) {",
+                "    const li = document.createElement(\"li\");",
+                "    li.innerHTML = c.texto;",
+                "    lista.appendChild(li);",
+                "  }",
+                "}"
+              ],
+              "answer": 6
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un comentario con un script queda guardado en un foro y se ejecuta en el navegador de cada persona que abre la página. ¿Qué puede hacer ese script?",
+              "explain": "El navegador no distingue el script inyectado de los del sitio: lo ejecuta con el origen del foro. Puede leer lo que la persona ve, enviar formularios con su sesión y mandar datos afuera. Cuando queda guardado y le llega a cada visitante, se llama XSS **almacenado**.",
+              "options": [
+                "Leer la página y hacer peticiones al foro como si fuera la persona que la abrió",
+                "Nada importante: corre en el servidor del atacante",
+                "Solo mostrar una ventana emergente molesta",
+                "Leer cualquier archivo del disco del visitante"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Corre en el navegador de la víctima, dentro del foro: tiene el mismo acceso que la página.",
+                "2": "La ventana emergente es la demostración clásica, pero el script puede todo lo que puede hacer la página.",
+                "3": "El navegador aísla las páginas del disco. El daño queda dentro del sitio, que no es poco."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tienes la sesión del banco abierta y entras a otra página, que envía sin que lo notes un formulario `POST` a `banco.example/transferir`. La cookie del banco tiene `SameSite=None` y el formulario no lleva token anti-CSRF. ¿Qué pasa?",
+              "explain": "Para el banco, la petición llega con tu cookie: es tuya. Un token anti-CSRF lo evitaría, porque la página ajena no lo conoce, y también `SameSite=Lax`, porque la cookie no viajaría. Algunos navegadores ya tratan como `Lax` las cookies que no declaran `SameSite`, pero no todos: decláralo siempre.",
+              "options": [
+                "El navegador envía la cookie y el banco hace la transferencia",
+                "El navegador bloquea el formulario porque viene de otro sitio",
+                "El banco recibe la petición sin cookie y la rechaza",
+                "La otra página puede, además, leer tu saldo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los formularios entre sitios están permitidos: así funciona la web. Lo que decide es si viaja la cookie.",
+                "2": "Con `SameSite=None`, la cookie viaja en las peticiones que inician otros sitios. Con `Lax` o `Strict`, no viajaría en este `POST`.",
+                "3": "El navegador no deja que una página lea las respuestas de otro sitio. El CSRF actúa a ciegas: hace cosas, no lee."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la cookie no viaje en un `POST` que inicia otro sitio, pero sí cuando el usuario llega desde un enlace en otra página.",
+              "explain": "`Lax` envía la cookie al navegar con un enlace (un `GET` que cambia de página), pero no en formularios `POST` ni en las peticiones de fondo que inicia otro sitio. Con `Strict` no viajaría ni siquiera al llegar desde un enlace, y el usuario aparecería sin sesión.",
+              "code": "Set-Cookie: sesion=abc123; Secure; HttpOnly; SameSite=___",
+              "answers": [
+                "Lax"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo funciona un token anti-CSRF.",
+              "explain": "La página ajena puede hacer que viaje la cookie, pero no puede leer tu formulario para copiar el token. Sin el token correcto la petición no pasa, aunque traiga una sesión válida.",
+              "lines": [
+                "Al mostrar el formulario, el servidor genera un token aleatorio y lo asocia a la sesión",
+                "El token va en un campo oculto del formulario",
+                "Al enviarlo, el navegador manda el token junto con la cookie de sesión",
+                "El servidor compara el token recibido con el de la sesión",
+                "Si no coinciden, rechaza la petición"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "acceso-y-ssrf",
+          "title": "Control de acceso y SSRF",
+          "lesson": "### Control de acceso roto\n\nEncabeza el **OWASP Top 10**, la lista que resume los riesgos más comunes de las aplicaciones web, tanto en la edición 2021 como en la 2025. El caso típico es el **IDOR**: la API recibe un id y devuelve el objeto sin preguntar de quién es.\n\n```python\n@app.get(\"/api/pedidos/<int:pedido_id>\")\ndef ver_pedido(pedido_id):\n    pedido = Pedido.get(pedido_id)  # ¿y si no es tuyo?\n    return pedido.to_json()\n```\n\nCambiar `1041` por `1042` en la URL basta para ver el pedido de otro cliente. La autorización se revisa **en el servidor, en cada petición**, contra el usuario de la sesión. Ocultar un botón o usar ids difíciles de adivinar no la reemplaza.\n\n### SSRF\n\nEn un **SSRF** (*server-side request forgery*), el servidor descarga una URL que eligió el usuario («importar foto desde un enlace») y alguien le da una dirección interna, como un panel en `localhost` o el servicio de metadatos de la nube. Así el servidor llega a donde el atacante no llega desde afuera. En la edición 2025 del Top 10, el SSRF pasó a ser parte del control de acceso roto.\n\nDefensas: aceptar solo dominios de una lista de permitidos, rechazar direcciones privadas o internas **después** de resolver el nombre y no seguir redirecciones a ciegas.\n\n> El Top 10 es un mapa para priorizar, no una lista de verificación completa.",
+          "exercises": [
+            {
+              "kind": "bug",
+              "prompt": "Esta ruta intenta impedir el IDOR. ¿Qué línea hace mal la comprobación?",
+              "explain": "Compara el dueño del pedido con el id del pedido, que no tienen nada que ver. Hay que compararlo con el usuario de la sesión: `if pedido.cliente_id != usuario_actual().id:`.",
+              "code": [
+                "@app.get(\"/api/pedidos/<int:pedido_id>\")",
+                "@login_requerido",
+                "def ver_pedido(pedido_id):",
+                "    pedido = Pedido.get(pedido_id)",
+                "    if pedido is None:",
+                "        abort(404)",
+                "    if pedido.cliente_id != pedido_id:",
+                "        abort(404)",
+                "    return pedido.to_json()"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "7": "Responder 404 en vez de 403 es una elección válida: no confirma que el pedido existe."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app muestra el botón «Editar» solo a los administradores, pero la ruta `POST /api/productos/7` no revisa el rol. ¿Qué pasa?",
+              "explain": "La interfaz corre en el cliente, y el cliente lo controla el usuario. Cada ruta que cambia datos revisa el permiso en el servidor; ocultar el botón es comodidad, no seguridad.",
+              "options": [
+                "Cualquier usuario con sesión puede editar enviando la petición directamente",
+                "Nadie puede editar sin ver el botón",
+                "El navegador bloquea la petición porque el botón no está en la página",
+                "Solo puede pasar si el usuario tiene el código fuente del servidor"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El botón es solo una forma cómoda de enviar la petición. Cualquiera puede enviarla a mano, con las herramientas del navegador o con `curl`.",
+                "2": "El navegador no sabe qué botones había: envía lo que le pidan.",
+                "3": "No hace falta el código del servidor: las rutas de la API se ven en las peticiones que hace la propia app."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un filtro anti-SSRF resuelve el dominio y rechaza la IP si `is_private`, `is_loopback` o `is_link_local` (del módulo `ipaddress`) es verdadero. ¿Cuál de estas direcciones deja pasar?",
+              "explain": "172.16.0.0/12 fija los primeros 12 bits, así que abarca de 172.16.0.0 a 172.31.255.255. La 172.32.0.1 queda fuera: es una dirección pública, y el filtro la deja pasar, como corresponde.",
+              "hint": "El rango privado 172.16.0.0/12 fija 12 bits: los 8 del 172 y los 4 primeros del segundo número.",
+              "options": [
+                "172.32.0.1",
+                "172.16.0.1",
+                "127.0.0.1",
+                "169.254.169.254"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Está en 172.16.0.0/12, un rango privado: `is_private` es verdadero y el filtro la rechaza.",
+                "2": "Es la dirección de loopback: el propio servidor. Justo lo que el filtro debe rechazar.",
+                "3": "Es una dirección link-local (169.254.0.0/16), donde varias nubes ofrecen su servicio de metadatos. Se rechaza."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Cambias `/api/facturas/887` por `/api/facturas/888` y ves la factura de otro cliente. ¿Cuál es la sigla de esta vulnerabilidad?",
+              "explain": "IDOR viene de *insecure direct object reference*: la API usa directamente el id que llega y no revisa si ese objeto es del usuario. Es el caso más típico del control de acceso roto.",
+              "answers": [
+                "IDOR"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Un servicio de «importar foto desde un enlace» recibe una URL del usuario. Ordena cómo la descarga con cuidado.",
+              "explain": "La IP se revisa después de resolver, porque un dominio podría apuntar a una dirección interna. Y se descarga desde esa misma IP: si se volviera a resolver, la respuesta podría cambiar entre la revisión y la descarga. Una redirección también podría llevar a una dirección interna.",
+              "lines": [
+                "Separa la URL en esquema, dominio y ruta",
+                "La rechaza si no es https o si el dominio no está en la lista de permitidos",
+                "Resuelve el dominio a una dirección IP",
+                "La rechaza si esa IP es privada, de loopback o link-local",
+                "Descarga desde esa misma IP, con límite de tiempo y sin seguir redirecciones"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un buscador arma su SQL pegando el texto del usuario. En el mapa del OWASP Top 10, ¿en qué categoría cae?",
+              "explain": "Es inyección: un dato que termina interpretado como código. En el Top 10, esa categoría incluye también el XSS desde la edición 2021. Usar el mapa ayuda a revisar una app por tipos de riesgo, sin dejar ninguno fuera.",
+              "options": [
+                "Inyección",
+                "Control de acceso roto",
+                "Fallas criptográficas",
+                "Configuración de seguridad incorrecta"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El control de acceso trata de quién puede hacer qué. Aquí el problema es que un dato se convierte en código.",
+                "2": "No hay cifrado en juego: el problema es cómo se arma la consulta.",
+                "3": "La configuración (contraseñas por omisión, servicios de más) es otro tipo de falla: esta está en el código."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-web",
+          "title": "Jefe: la web",
+          "lesson": "### Repaso\n\n- **Inyección**: un dato termina dentro de SQL o de la shell. Consultas parametrizadas, listas de argumentos sin shell y listas de permitidos para lo que no es un valor.\n- **XSS**: escapa la salida según dónde va, evita `innerHTML` con datos ajenos y suma CSP.\n- **CSRF**: token anti-CSRF, cookies `SameSite` y nada de cambios con `GET`.\n- **Control de acceso**: en el servidor, en cada petición, contra el usuario de la sesión (IDOR).\n- **SSRF**: el servidor solo pide lo permitido, y nunca direcciones internas.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "bug",
+              "prompt": "Esta ruta de búsqueda devuelve HTML. ¿Qué línea permite XSS?",
+              "explain": "`q` viene de la URL y entra al HTML sin escapar: un enlace preparado ejecuta código en el navegador de quien lo abra (XSS **reflejado**). Va `{html.escape(q)}` o, mejor, una plantilla que escape sola.",
+              "code": [
+                "@app.get(\"/buscar\")",
+                "def buscar():",
+                "    q = request.args.get(\"q\", \"\")",
+                "    cur.execute(\"SELECT nombre FROM productos WHERE nombre LIKE ?\", (f\"%{q}%\",))",
+                "    filas = cur.fetchall()",
+                "    items = \"\".join(f\"<li>{html.escape(n)}</li>\" for (n,) in filas)",
+                "    return f\"<h1>Resultados para {q}</h1><ul>{items}</ul>\""
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "3": "La consulta es parametrizada: `q` llega como dato, comodines incluidos.",
+                "5": "Los nombres de los productos se escapan con `html.escape`: bien."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En la auditoría de una tienda aparecen estos cuatro fallos. ¿Cuál es un CSRF?",
+              "explain": "En el CSRF, el código malicioso nunca entra al sitio: corre en otra página y solo usa el navegador de la víctima, que adjunta la cookie. Por eso las defensas son el token y `SameSite`, no escapar la salida.",
+              "options": [
+                "Una página ajena hace que el navegador del cliente envíe POST /cambiar-correo con su cookie",
+                "Un comentario con un script que se ejecuta para cada visitante",
+                "Una API que entrega el pedido 1042 a cualquiera que lo pida",
+                "Una vista previa de enlaces que descarga URLs internas desde el servidor"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es XSS: el código ajeno corre dentro de la página del sitio.",
+                "2": "Eso es IDOR, control de acceso roto: falta revisar de quién es el pedido.",
+                "3": "Eso es SSRF: el servidor hace las peticiones que elige el atacante."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la consulta parametrizada para `psycopg` (PostgreSQL).",
+              "explain": "En `psycopg` el marcador es `%s`, sin comillas, aunque el valor sea texto: de eso se encarga el conector. Se parece a formatear un string con `%`, pero no lo es: hacer `sql % (correo,)` vuelve a pegar el dato en el SQL.",
+              "code": "cur.execute(\"SELECT id FROM clientes WHERE correo = ___\", (correo,))",
+              "answers": [
+                "%s"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app guarda el token de sesión en `localStorage` y tiene un XSS. ¿Qué cambio impide que un script inyectado **lea** el token?",
+              "explain": "JavaScript no puede leer una cookie `HttpOnly`, así que el script ya no puede robarla para usarla desde otro lado. Pero mientras corre, sí puede actuar dentro de la página: la solución de fondo es corregir el XSS.",
+              "options": [
+                "Guardar la sesión en una cookie HttpOnly",
+                "Marcar la cookie como SameSite=Strict",
+                "Servir la app solo por HTTPS",
+                "Cambiar el nombre de la clave en localStorage"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`SameSite` decide cuándo viaja la cookie entre sitios. No impide que un script de la propia página la lea.",
+                "2": "HTTPS protege el viaje por la red, pero el script corre dentro de la página, después del cifrado.",
+                "3": "Un script puede recorrer todo `localStorage`: cambiar el nombre no esconde nada."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las líneas de esta ruta de Flask para que solo borre una dirección del usuario de la sesión.",
+              "explain": "La ruta va arriba: los decoradores se aplican de abajo hacia arriba y Flask registra la función que recibe `@app.delete`; con `@login_requerido` encima, la ruta quedaría registrada sin esa comprobación. La consulta filtra por id **y** por dueño: si la dirección es de otro, responde 404, como si no existiera.",
+              "lines": [
+                "@app.delete(\"/api/direcciones/<int:dir_id>\")",
+                "@login_requerido",
+                "def borrar_direccion(dir_id):",
+                "    d = Direccion.query.filter_by(id=dir_id, usuario_id=usuario_actual().id).first_or_404()",
+                "    d.borrar()",
+                "    return \"\", 204"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una vista previa de enlaces rechaza las URL que contienen «localhost» o «127.0.0.1». ¿Por qué no basta?",
+              "explain": "Un filtro de texto sobre la URL es una lista de prohibidos, y esas listas siempre olvidan algo: un dominio que apunta a 127.0.0.1, otra forma de escribir la IP o una redirección. Lo sólido es una lista de permitidos y revisar la IP ya resuelta.",
+              "options": [
+                "Hay muchas otras formas de llegar a direcciones internas: otros nombres, IP privadas, redirecciones",
+                "Porque en Linux localhost no existe",
+                "Porque el filtro debería permitir solo localhost",
+                "Sí basta: son las únicas direcciones internas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "localhost existe en casi cualquier sistema: el problema es que no es la única puerta.",
+                "2": "Al revés: lo interno es justo lo que hay que proteger.",
+                "3": "También están las redes privadas (10.x, 192.168.x), las link-local y cualquier dominio que resuelva a una de ellas."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función deja ordenar por una columna y usa una lista de permitidos. ¿Qué línea permite saltársela?",
+              "explain": "`c in orden` pregunta si «precio» aparece **dentro** del texto, así que `precio` seguido de cualquier SQL también pasa. La comparación tiene que ser exacta: `if orden not in COLUMNAS:`.",
+              "code": [
+                "COLUMNAS = (\"nombre\", \"precio\", \"fecha\")",
+                "",
+                "def listar(cur, orden):",
+                "    if not any(c in orden for c in COLUMNAS):",
+                "        raise ValueError(\"columna no permitida\")",
+                "    cur.execute(f\"SELECT nombre, precio FROM productos ORDER BY {orden}\")",
+                "    return cur.fetchall()"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "5": "Para un nombre de columna no hay parámetro posible: pegarlo está bien si antes pasó por una comparación exacta con la lista."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace la cabecera `Content-Security-Policy: script-src 'self'`?",
+              "explain": "Con `script-src 'self'` no se ejecuta un `<script>` escrito dentro del HTML, ni un manejador como `onerror`, ni un script de otro dominio. Es una segunda capa: si se escapa bien, el XSS no llega a existir; si algo se escapó mal, CSP lo frena.",
+              "options": [
+                "Solo deja ejecutar scripts que vengan del mismo origen del sitio, y bloquea los escritos dentro del HTML",
+                "Escapa automáticamente todo el HTML de la página",
+                "Impide que las cookies viajen a otros sitios",
+                "Obliga al navegador a usar HTTPS"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "CSP no cambia el HTML: decide qué scripts se ejecutan. Escapar la salida sigue siendo tu trabajo.",
+                "2": "Eso lo hace el atributo `SameSite` de cada cookie.",
+                "3": "Eso lo hace otra cabecera, `Strict-Transport-Security`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este código?",
+              "explain": "`html.escape` también escapa las comillas (`\"` pasa a `&quot;`), así que el texto no puede cerrar un atributo como `value=\"...\"` para abrir una etiqueta. Sirve para HTML y atributos; dentro de un `<script>` o de una URL hace falta otro tipo de escape.",
+              "code": "import html\nprint(html.escape('\"><script>'))  # imprime: ___",
+              "answers": [
+                "&quot;&gt;&lt;script&gt;"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sistemas",
+      "title": "Sistemas y operación",
+      "description": "Lo que pasa debajo y lo que pasa después: errores de memoria, secretos, dependencias y la respuesta a incidentes.",
+      "levels": [
+        {
+          "id": "memoria",
+          "title": "Errores de memoria",
+          "lesson": "### Cuando el programa escribe donde no debe\n\nEn C nadie revisa que un índice esté dentro del arreglo. Un **desbordamiento de búfer** escribe más allá del final y pisa lo que haya al lado; en la pila, eso puede incluir la **dirección de retorno** de la función:\n\n```c\nvoid saludar(const char *entrada) {\n    char nombre[8];\n    strcpy(nombre, entrada);  /* sin límite: con 8 letras o más, desborda */\n    printf(\"Hola, %s\\n\", nombre);\n}\n```\n\nUn **use-after-free** usa memoria después de liberarla con `free`, cuando ese espacio ya puede ser de otro objeto. En los dos casos el comportamiento es **indefinido**: puede no pasar nada, puede caerse o, con una entrada preparada, puede terminar ejecutando lo que el atacante quiera.\n\n### Mitigaciones\n\n- **Canarios**: un valor secreto entre las variables locales y la dirección de retorno; si cambió al salir de la función, el programa aborta.\n- **NX** (o DEP): la pila y el montículo no se pueden ejecutar como código.\n- **ASLR**: las direcciones cambian en cada ejecución, así que el atacante no sabe adónde saltar.\n\nDificultan el ataque, pero no corrigen el error. La solución de fondo es un **lenguaje seguro en memoria** (Rust, Go, Java, Python), que revisa los límites y no deja usar memoria liberada.\n\n> Microsoft y Google (en Chrome) informaron que cerca del 70 % de las vulnerabilidades graves que corregían eran errores de memoria.",
+          "exercises": [
+            {
+              "kind": "bug",
+              "prompt": "Este código suma las notas de un alumno. ¿Qué línea hace que se lea fuera del arreglo?",
+              "explain": "Un arreglo de 5 elementos tiene índices del 0 al 4. Con `<=`, la última vuelta lee `notas[5]`, que está fuera: C no avisa y suma lo que haya en esa memoria. La condición correcta es `i < 5`.",
+              "code": [
+                "int notas[5] = {6, 5, 7, 4, 6};",
+                "int suma = 0;",
+                "for (int i = 0; i <= 5; i++) {",
+                "    suma += notas[i];",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Esta línea es la que lee, pero el índice que recibe lo decide la condición del `for`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa al correr esto en Python?",
+              "explain": "Python comprueba los límites en cada acceso: `IndexError: list assignment index out of range`. El programa falla, pero de forma predecible y sin tocar memoria ajena. Eso es ser seguro en memoria.",
+              "code": "notas = [6, 5, 7, 4, 6]\nnotas[5] = 3",
+              "options": [
+                "Lanza IndexError y el programa se detiene ahí",
+                "Escribe el 3 en la memoria que sigue a la lista",
+                "Agrega el 3 al final de la lista",
+                "Comportamiento indefinido: depende del sistema"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es lo que podría pasar en C. Python revisa cada índice antes de escribir.",
+                "2": "Para agregar al final se usa `append`. Asignar a un índice que no existe es un error.",
+                "3": "En Python no hay comportamiento indefinido con los índices: el resultado está definido y es siempre el mismo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo protege un canario la pila de una función.",
+              "explain": "Un desbordamiento que llega a la dirección de retorno tiene que pisar antes el canario, y como su valor es secreto, el atacante no puede reescribirlo con el mismo valor. En GCC se activa con `-fstack-protector-strong`; el aviso típico al abortar es `*** stack smashing detected ***`.",
+              "lines": [
+                "Al entrar a la función, se guarda el canario entre las variables locales y la dirección de retorno",
+                "La función trabaja con su búfer local",
+                "Antes de retornar, compara el canario con el valor original",
+                "Si cambió, aborta el programa; si no, retorna con normalidad"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué mitigación hace que las direcciones de la pila y de las bibliotecas cambien en cada ejecución?",
+              "explain": "ASLR (*address space layout randomization*) cambia las direcciones en cada ejecución: un ataque que necesita saltar a una dirección conocida falla, porque ya no sabe cuál es. Se combina con NX y los canarios, y cada una cubre lo que las otras dejan pasar.",
+              "options": [
+                "ASLR",
+                "NX",
+                "Canario de pila",
+                "Escapar la salida"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "NX impide ejecutar código en la pila o el montículo, pero no mueve nada de lugar.",
+                "2": "El canario detecta que se pisó la pila; no cambia dónde está.",
+                "3": "Escapar la salida es la defensa contra el XSS, en la web: nada que ver con la memoria."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este código?",
+              "explain": "`snprintf` escribe como mucho 7 letras más el `\\0` final: `Maximil`. Cortar el texto es un error menor y visible; desbordar el búfer, como haría `strcpy`, es un agujero de seguridad.",
+              "hint": "`snprintf` nunca escribe más de `sizeof nombre` bytes, y uno de ellos es el terminador `\\0`.",
+              "code": "char nombre[8];\nsnprintf(nombre, sizeof nombre, \"%s\", \"Maximiliano\");\nprintf(\"%s\\n\", nombre);  /* imprime: ___ */",
+              "answers": [
+                "Maximil"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa en la última línea?",
+              "explain": "Es un use-after-free: `p` sigue apuntando a un espacio que ya no es suyo. Si el programa lo reutiliza para otro objeto, leer o escribir por `p` afecta a ese objeto. Una costumbre que ayuda: `p = NULL;` justo después de `free`.",
+              "code": "char *p = malloc(16);\nstrcpy(p, \"hola\");\nfree(p);\nprintf(\"%s\\n\", p);",
+              "options": [
+                "Comportamiento indefinido: lee memoria ya liberada, que puede ser de otro objeto",
+                "Imprime siempre «hola»",
+                "El compilador lo rechaza",
+                "Imprime una cadena vacía, porque free borra el contenido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Puede imprimir «hola» hoy y otra cosa mañana: depende de qué haga el asignador con ese espacio.",
+                "2": "Compila: a lo sumo, el compilador avisa en casos simples como este. Herramientas como AddressSanitizer lo detectan al ejecutar.",
+                "3": "`free` no promete borrar nada: solo marca el espacio como disponible."
+              }
+            }
+          ]
+        },
+        {
+          "id": "secretos-y-dependencias",
+          "title": "Secretos y dependencias",
+          "lesson": "### Los secretos no van en el repositorio\n\nUna clave de API, la contraseña de la base o un token nunca se escriben en el código. Un repositorio se clona, se copia y a veces se publica, y git guarda todo el historial: borrar la línea en un commit nuevo no la saca de los anteriores.\n\n```python\nimport os\n\nAPI_KEY = os.environ[\"PAGOS_API_KEY\"]  # la pone el entorno o un gestor de secretos\n```\n\nEn desarrollo se usa un archivo `.env` que no entra al repositorio (va en `.gitignore`); en producción, un gestor de secretos. Si una clave se filtra, se **revoca y se reemplaza** de inmediato: hay programas que recorren los repositorios públicos buscando claves.\n\n### Tu código también es el de otros\n\nCada dependencia es código ajeno que corre con tus permisos: es tu **cadena de suministro**. Riesgos típicos:\n\n- Una versión nueva comprometida que se instala sola.\n- Un paquete con un nombre casi igual al real (*typosquatting*).\n- Una vulnerabilidad conocida en una versión vieja.\n\nDefensas: **fijar versiones exactas** en un archivo de bloqueo (mejor si lleva hashes), revisar las dependencias con herramientas como `pip-audit` o `npm audit` y actualizar a propósito, no por accidente.\n\n```text\nrequests==2.32.3    exacta: siempre la misma\nrequests>=2.0       cualquier versión futura, incluso una comprometida\n```\n\n> Fijar no es congelar: actualiza seguido, pero sabiendo qué entra.",
+          "exercises": [
+            {
+              "kind": "bug",
+              "prompt": "Este `config.py` está en el repositorio. ¿Qué línea no debería estar ahí?",
+              "explain": "La clave de pagos queda en el código y en el historial de git, al alcance de cualquiera que lea el repositorio. Se lee del entorno, como las otras: `PAGOS_API_KEY = os.environ[\"PAGOS_API_KEY\"]`. Y como ya se subió, hay que revocarla y crear otra.",
+              "code": [
+                "import os",
+                "",
+                "DEBUG = os.environ.get(\"DEBUG\") == \"1\"",
+                "DB_URL = os.environ[\"DATABASE_URL\"]",
+                "PAGOS_API_KEY = \"clave-pagos-7f3a9c21e8b4\"",
+                "CORREO_REMITENTE = \"no-responder@tienda.example\""
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "5": "Un correo remitente no es un secreto: conocerlo no da acceso a nada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Subiste por error una clave de API a un repositorio público y, un minuto después, haces un commit que la borra. ¿Qué te queda por hacer?",
+              "explain": "Un minuto basta: hay programas que vigilan los repositorios públicos y prueban las claves que encuentran. Lo único que la invalida es revocarla en el proveedor. Después conviene revisar en sus registros si alguien la usó.",
+              "options": [
+                "Revocar la clave y crear una nueva: hay que darla por comprometida",
+                "Nada: el commit nuevo ya la borró",
+                "Hacer privado el repositorio, y listo",
+                "Cambiar el nombre de la variable que la guarda"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La clave sigue en el commit anterior, en el historial, y en cualquier copia que se haya hecho en ese minuto.",
+                "2": "Ayuda a que no la vean más personas, pero no deshace las copias que ya existen.",
+                "3": "El nombre no importa: lo que sirve para atacar es el valor de la clave."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la línea del `requirements.txt` para fijar exactamente la versión 2.32.3.",
+              "explain": "`==` fija una versión exacta: cada instalación trae la misma. Con un archivo de bloqueo con hashes (por ejemplo, el que genera `pip-compile --generate-hashes`), pip además rechaza un paquete que no coincida byte a byte.",
+              "code": "requests___2.32.3",
+              "answers": [
+                "=="
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué versiones acepta `requests~=2.32.0`?",
+              "explain": "`~=` es la «versión compatible»: `~=2.32.0` equivale a `>=2.32.0, ==2.32.*`. Deja entrar las correcciones, pero cada una entra sola, sin que nadie la revise: para saber exactamente qué se instala, hace falta un archivo de bloqueo.",
+              "hint": "Fíjate en cuántos números van después de `~=`: solo puede subir el último.",
+              "options": [
+                "Desde la 2.32.0 hasta antes de la 2.33 (por ejemplo, la 2.32.9)",
+                "Solo la 2.32.0",
+                "Cualquiera desde la 2.32.0, también la 3.0",
+                "Desde la 2.32.0 hasta antes de la 3.0 (por ejemplo, la 2.40)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para una sola versión se usa `==2.32.0`. `~=` deja subir las correcciones.",
+                "2": "Eso sería `>=2.32.0`, sin techo.",
+                "3": "Eso sería `~=2.32`, con dos números: ahí puede subir el segundo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el código para leer la clave del entorno y fallar con un mensaje claro si falta.",
+              "explain": "Si la clave falta, el programa se detiene al arrancar con un mensaje que dice qué falta, en vez de fallar más tarde con un error confuso. Fíjate en que el mensaje nombra la variable, pero nunca muestra su valor.",
+              "lines": [
+                "import os",
+                "clave = os.environ.get(\"PAGOS_API_KEY\")",
+                "if not clave:",
+                "    raise SystemExit(\"Falta PAGOS_API_KEY: defínela en el entorno\")",
+                "cliente = Pagos(api_key=clave)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este `requirements.txt` tiene todas las versiones fijadas. ¿Qué línea es peligrosa?",
+              "explain": "`reqeusts` no es `requests`: es el tipo de nombre que registra quien hace *typosquatting*, con código malicioso que corre al instalarse. Fijar la versión no ayuda si el paquete es el equivocado: revisa el nombre antes de agregar una dependencia.",
+              "code": [
+                "django==5.1.4",
+                "psycopg==3.2.3",
+                "reqeusts==2.32.3",
+                "pillow==11.0.0"
+              ],
+              "answer": 2
+            }
+          ]
+        },
+        {
+          "id": "incidentes",
+          "title": "Respuesta a incidentes",
+          "lesson": "### Cuando algo sale mal\n\nUn **incidente** es cualquier evento que compromete la seguridad: una cuenta tomada, datos filtrados, un servidor cifrado por ransomware. Un esquema clásico de respuesta (hay variantes):\n\n```text\npreparación -> detección -> contención -> erradicación -> recuperación -> lecciones\n```\n\n### Registros\n\nSin **registros** no hay detección ni investigación. Registra los inicios de sesión (los exitosos y los fallidos), los cambios de permisos y los accesos denegados, con la hora en UTC y los relojes sincronizados. Guárdalos fuera del servidor que vigilan, para que un intruso no pueda borrarlos, y **nunca** registres contraseñas, tokens ni datos de tarjetas:\n\n```python\nlog.warning(\"login fallido usuario=%s ip=%s\", usuario, ip)\n```\n\n### Contener antes de investigar\n\n**Contener** es frenar el daño: aislar el equipo de la red, desactivar la cuenta, revocar los tokens. En lo posible, no apagues ni borres nada todavía: la memoria y los discos son evidencia.\n\n### Después\n\nUn **postmortem** sin culpables reconstruye la línea de tiempo, busca la causa de fondo y deja acciones concretas. Y cuando alguien de afuera te reporta una falla, la **divulgación responsable** te da tiempo para corregirla antes de que se publique.\n\n> Publica un archivo `/.well-known/security.txt` que diga a quién escribir.",
+          "exercises": [
+            {
+              "kind": "order",
+              "prompt": "Un servidor de la tienda está enviando datos a una dirección desconocida. Ordena la respuesta.",
+              "explain": "Detección, contención, erradicación, recuperación y lecciones. Aislar antes de limpiar frena la fuga sin destruir evidencia; restaurar antes de corregir la falla sería invitar al intruso a volver.",
+              "lines": [
+                "Una alerta del monitoreo detecta tráfico de salida inusual",
+                "Se aísla el servidor de la red, sin apagarlo",
+                "Se elimina el acceso del intruso y se corrige la falla que usó",
+                "Se restaura el servicio desde un respaldo limpio y se vigila de cerca",
+                "Se escribe el postmortem con la línea de tiempo y las acciones"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de este login deja un problema en los registros?",
+              "explain": "Registrar los intentos fallidos está bien, pero no la contraseña: muchas veces es la correcta con un error de tipeo, o la de otro servicio. Los registros los leen más personas y sistemas que la base de datos. Va `log.warning(\"login fallido usuario=%s ip=%s\", usuario, ip)`.",
+              "code": [
+                "def login(usuario, clave, ip):",
+                "    if not verificar(usuario, clave):",
+                "        log.warning(\"login fallido usuario=%s clave=%s ip=%s\", usuario, clave, ip)",
+                "        return None",
+                "    log.info(\"login ok usuario=%s ip=%s\", usuario, ip)",
+                "    return crear_sesion(usuario)"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "4": "Registrar los inicios exitosos, con usuario e IP, es útil para investigar y no expone secretos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La cuenta de un empleado se está usando desde otro país para descargar la base de clientes. ¿Qué haces primero?",
+              "explain": "Primero se contiene: cortar el acceso frena el daño. Cerrar las sesiones importa tanto como desactivar la cuenta, porque una sesión abierta sigue funcionando. Después se investiga con los registros.",
+              "options": [
+                "Desactivar la cuenta y cerrar sus sesiones activas",
+                "Escribir el postmortem mientras está fresco",
+                "Borrar los registros para que nadie más vea los datos",
+                "Esperar a ver qué más descarga, para entender el ataque"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El postmortem va al final, cuando el incidente ya está contenido y resuelto.",
+                "2": "Los registros son la evidencia: borrarlos te deja sin saber qué pasó ni qué se llevaron.",
+                "3": "Cada minuto de espera son más datos filtrados. Primero se contiene; se investiga con lo que quedó registrado."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un intruso entró a las 02:10 y la alerta saltó a las 05:40 del mismo día. ¿Cuántos minutos pasó sin ser detectado?",
+              "explain": "De 02:10 a 05:40 hay 3 horas y 30 minutos: 210 minutos. Ese *tiempo de detección* es una métrica clave: mientras más corto, menos daño. Para medirlo bien, todos los registros tienen que usar la misma zona horaria y relojes sincronizados.",
+              "answers": [
+                "210",
+                "210 minutos",
+                "210 min"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una investigadora encuentra una falla en tu app y te escribe en privado. ¿Qué es lo esperable en una divulgación responsable?",
+              "explain": "Es un acuerdo: quien encuentra la falla avisa en privado y espera un plazo razonable (90 días es un plazo común), y tú respondes, corriges y, muchas veces, le das el crédito. Al final se publica, para que todos aprendan.",
+              "options": [
+                "Que te dé un plazo para corregirla antes de publicarla, y que tú respondas y corrijas",
+                "Que la publique ese mismo día en redes sociales",
+                "Que no la publique nunca, aunque pasen años sin corrección",
+                "Que la demuestre descargando los datos reales de tus clientes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Publicar sin aviso deja a tus usuarios expuestos mientras corriges. La divulgación responsable da tiempo primero.",
+                "2": "El plazo tiene un final: si nunca se publicara, no habría presión para corregir y los usuarios no sabrían del riesgo.",
+                "3": "Una investigación responsable demuestra la falla sin tocar más datos de los necesarios, y nunca los de clientes reales."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una configuración con errores se publicó sin revisión y tumbó el sitio. ¿Qué conclusión del postmortem sirve más?",
+              "explain": "Un postmortem sin culpables pregunta por qué el sistema permitió el error, no quién lo cometió. La mejor acción es concreta y cambia el sistema: que una configuración rota no se pueda publicar.",
+              "options": [
+                "Agregar una validación automática de la configuración antes de cada publicación",
+                "Pedro se equivocó: que tenga más cuidado la próxima vez",
+                "Fue un caso aislado: no hace falta cambiar nada",
+                "Pedirle a todos que revisen dos veces a mano antes de publicar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Culpar a una persona no cambia el sistema: el próximo error lo cometerá otra. Y si la gente teme que la culpen, esconde los errores.",
+                "2": "Si el sistema dejó pasar una configuración rota, volverá a dejarla pasar.",
+                "3": "Ayuda, pero depende de que nadie se olvide nunca. Un control automático no se cansa."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-sistemas",
+          "title": "Jefe: sistemas y operación",
+          "lesson": "### Repaso\n\n- **Memoria**: los desbordamientos y los use-after-free dan comportamiento indefinido. Canarios, NX y ASLR dificultan el ataque; un lenguaje seguro en memoria evita el error.\n- **Secretos**: fuera del repositorio, desde el entorno o un gestor; si se filtran, se revocan y se reemplazan.\n- **Dependencias**: versiones exactas, archivo de bloqueo, auditoría y nombres revisados.\n- **Incidentes**: registros útiles y sin secretos; contener antes de investigar; postmortem sin culpables; divulgación responsable.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un servicio en C se cae de vez en cuando con el mensaje `*** stack smashing detected ***`. ¿Qué significa?",
+              "explain": "Es el canario haciendo su trabajo: el desbordamiento ocurrió, pero el programa se detuvo antes de usar una dirección de retorno pisada. El mensaje es una pista: hay un desbordamiento de búfer que corregir.",
+              "options": [
+                "Un canario detectó que se escribió más allá de un búfer en la pila, y el programa abortó",
+                "Se acabó la memoria del sistema",
+                "ASLR movió la pila mientras el programa corría",
+                "El antivirus encontró un virus en el programa"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Quedarse sin memoria da otros errores. Este mensaje lo da el canario de la pila.",
+                "2": "ASLR elige las direcciones al arrancar el programa; no las cambia mientras corre.",
+                "3": "Lo detecta el propio programa, con código que agregó el compilador: no hay antivirus de por medio."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función copia un código y controla el largo antes. ¿Qué línea todavía permite un desbordamiento?",
+              "explain": "`strcpy` copia también el `\\0` final: una entrada de `tam` letras ocupa `tam + 1` bytes y la comprobación la deja pasar. Tiene que ser `>=`: un error de uno que basta para pisar memoria ajena.",
+              "hint": "¿Cuántos bytes copia `strcpy` para una entrada de `tam` letras?",
+              "code": [
+                "void guardar_codigo(char *destino, size_t tam, const char *entrada) {",
+                "    if (strlen(entrada) > tam) {",
+                "        return;",
+                "    }",
+                "    strcpy(destino, entrada);",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "4": "Aquí `strcpy` sería seguro si la comprobación de arriba fuera correcta: el problema está en la comparación."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama el archivo que un sitio publica en `/.well-known/` para decir a quién reportarle vulnerabilidades?",
+              "explain": "`security.txt` (definido en el RFC 9116) indica un contacto, hasta cuándo vale la información y, si se quiere, la política de divulgación. Quien encuentra una falla sabe a quién escribir, en vez de publicarla o rendirse.",
+              "answers": [
+                "security.txt",
+                "/.well-known/security.txt",
+                ".well-known/security.txt"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En el registro de un servicio aparecen cabeceras `Authorization: Bearer ...` completas, con tokens vigentes. ¿Qué haces?",
+              "explain": "Un token en un registro es un secreto filtrado, y se trata como tal: se revoca (contener), se corta la causa (registrar esa cabecera) y se investiga el alcance (quién tuvo acceso).",
+              "options": [
+                "Revocar esos tokens, dejar de registrar esa cabecera y revisar quién pudo leer el registro",
+                "Nada: el registro es interno",
+                "Borrar esas líneas y seguir",
+                "Codificar el registro en Base64"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Interno no es secreto: los registros los leen más personas y sistemas de lo que parece, y se copian a otros lados.",
+                "2": "Borrar las líneas no invalida los tokens: si alguien ya los copió, siguen sirviendo.",
+                "3": "Base64 se decodifica sin clave: es otra forma de escribir lo mismo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la respuesta cuando un escáner encuentra una clave en un commit público.",
+              "explain": "Primero se contiene (revocar), después se investiga el alcance (los registros del proveedor) y al final se aprende: el postmortem decide un cambio que hace menos probable que vuelva a pasar.",
+              "lines": [
+                "Un escáner de secretos avisa que hay una clave en un commit público",
+                "Se revoca esa clave y se crea una nueva en el gestor de secretos",
+                "Se revisan los registros del proveedor para ver si alguien la usó",
+                "Se escribe el postmortem, con la línea de tiempo y la causa de fondo",
+                "Se aplica la acción acordada: un control que bloquea los commits con secretos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu `requirements.txt` dice `requests>=2.0`. Un día se publica una versión comprometida del paquete. ¿Qué pasa en el próximo despliegue, que instala todo desde cero?",
+              "explain": "`>=2.0` deja entrar cualquier versión futura. Con `requests==2.32.3` y un archivo de bloqueo con hashes, el despliegue instala exactamente lo que se revisó, y una versión nueva entra solo cuando alguien la actualiza a propósito.",
+              "options": [
+                "Se instala la versión comprometida, porque cumple >=2.0",
+                "pip la rechaza porque no está firmada",
+                "Se instala la misma versión que la vez anterior",
+                "pip avisa y pide confirmación"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "pip no exige firmas: instala lo que cumpla la versión pedida. Con un archivo de bloqueo con hashes, en cambio, rechazaría un paquete distinto.",
+                "2": "Sin una versión exacta ni un archivo de bloqueo, pip no recuerda qué instaló antes: elige la más nueva que cumpla.",
+                "3": "pip no pregunta: instala la más nueva que cumpla la condición."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de esta función filtra un secreto?",
+              "explain": "La URL de conexión trae la contraseña dentro, y `print` la deja en la salida del programa, que suele terminar en los registros. Si quieres registrar algo, que sea solo el host y la base, nunca la URL completa.",
+              "code": [
+                "import os",
+                "import psycopg",
+                "",
+                "def conectar():",
+                "    url = os.environ[\"DATABASE_URL\"]  # postgresql://app:clave@db/tienda",
+                "    print(f\"Conectando a {url}\")",
+                "    return psycopg.connect(url)"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "4": "Leer la URL del entorno es lo correcto: así no queda en el código."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un equipo reescribe en Rust el módulo en C que procesa las imágenes que suben los usuarios. ¿Qué gana en seguridad?",
+              "explain": "Rust revisa los límites de los arreglos al ejecutar (un acceso fuera de rango detiene el programa en vez de pisar memoria) y su compilador no deja usar memoria liberada. Para un código que lee datos de desconocidos, eso elimina la clase de fallas más explotada.",
+              "options": [
+                "Fuera de los bloques unsafe, los desbordamientos y los use-after-free dejan de ser posibles",
+                "Ya no necesita validar lo que suben los usuarios",
+                "Ya no puede tener ninguna vulnerabilidad",
+                "Nada: solo gana velocidad"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Validar sigue haciendo falta: una imagen gigante o mal formada puede dejar al servicio sin memoria o colgado, aunque no corrompa nada.",
+                "2": "Desaparece una clase entera de errores, pero la lógica puede seguir fallando: permisos mal revisados, inyecciones, secretos expuestos.",
+                "3": "La velocidad es parecida a la de C. Lo que cambia es la seguridad: el compilador y las comprobaciones al ejecutar cierran los errores de memoria."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En C, ¿cuántos bytes ocupa la cadena `\"ABCDEFGH\"`, contando el terminador?",
+              "explain": "Ocho letras más el `\\0` final: 9 bytes. Por eso `char nombre[8]` no alcanza para guardarla, y por eso `strcpy` desborda ese búfer con 8 letras.",
+              "answers": [
+                "9",
+                "9 bytes"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

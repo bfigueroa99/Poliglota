@@ -1,7 +1,9 @@
-// El inicio: cómo vas hoy, por dónde seguir y todas las pistas.
+// El inicio: cómo vas hoy, por dónde seguir y todas las pistas, agrupadas por área.
 
-import { useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import { groupByArea } from '../content/areas';
 import { currentStreak, dailyXp, dayOf, isCompleted, nextLevel, playerLevel, puzzleStats, trackStats } from '../core/game';
+import type { TrackSummary } from '../core/types';
 import { PUZZLE_CATALOG, PUZZLE_KIND_IDS } from '../puzzles/catalog';
 import { hrefFor, useGame } from '../state';
 import { Bolt, Flame, ProgressBar, Ring, TrackBadge } from '../ui/common';
@@ -91,38 +93,43 @@ export function Home() {
   );
 }
 
-/** Las pistas con su avance, y la práctica y los puzzles al final. */
+/** Las pistas con su avance, agrupadas por área, y la práctica y los puzzles al final. */
 function TrackGrid() {
   const { progress, tracks } = useGame();
   const puzzles = PUZZLE_KIND_IDS.map((k) => puzzleStats(progress, k, PUZZLE_CATALOG[k].map((p) => p.id))).reduce(
     (a, s) => ({ solved: a.solved + s.solved, total: a.total + s.total, stars: a.stars + s.stars }),
     { solved: 0, total: 0, stars: 0 },
   );
+  const card = (t: TrackSummary) => {
+    const s = trackStats(progress, t);
+    const started = s.done > 0;
+    const finished = s.done === s.total;
+    return (
+      <a key={t.id} className="track-card" href={hrefFor({ name: 'track', trackId: t.id })} style={{ '--track': t.color } as CSSProperties}>
+        <TrackBadge track={t} />
+        <span className="track-card-body">
+          <span className="track-card-title">
+            {t.name}
+            {finished ? <span className="pill done">Terminada</span> : started ? <span className="pill">{Math.round((s.done / s.total) * 100)} %</span> : null}
+          </span>
+          <span className="muted small">{t.tagline}</span>
+          <ProgressBar value={s.done} max={s.total} color={t.color} label={`Avance en ${t.name}`} />
+          <span className="muted small">
+            {plural(s.total, 'nivel', 'niveles')} · {plural(t.worlds.length, 'mundo')}{started ? ` · ${s.stars} ★` : ''}
+          </span>
+        </span>
+      </a>
+    );
+  };
   return (
-    <>
-      <h2 className="section-title">Pistas</h2>
-      <div className="track-grid">
-        {tracks.map((t) => {
-          const s = trackStats(progress, t);
-          const started = s.done > 0;
-          const finished = s.done === s.total;
-          return (
-            <a key={t.id} className="track-card" href={hrefFor({ name: 'track', trackId: t.id })} style={{ '--track': t.color } as CSSProperties}>
-              <TrackBadge track={t} />
-              <span className="track-card-body">
-                <span className="track-card-title">
-                  {t.name}
-                  {finished ? <span className="pill done">Terminada</span> : started ? <span className="pill">{Math.round((s.done / s.total) * 100)} %</span> : null}
-                </span>
-                <span className="muted small">{t.tagline}</span>
-                <ProgressBar value={s.done} max={s.total} color={t.color} label={`Avance en ${t.name}`} />
-                <span className="muted small">
-                  {plural(s.total, 'nivel', 'niveles')} · {plural(t.worlds.length, 'mundo')}{started ? ` · ${s.stars} ★` : ''}
-                </span>
-              </span>
-            </a>
-          );
-        })}
+    <section aria-labelledby="pistas">
+      <h2 className="section-title" id="pistas">Pistas</h2>
+      {groupByArea(tracks).map((group) => (
+        <AreaSection key={group.area} id={`area-${group.area}`} title={group.title}>
+          {group.tracks.map(card)}
+        </AreaSection>
+      ))}
+      <AreaSection id="area-mas" title="Práctica y puzzles">
         <a className="track-card dojo-card" href={hrefFor({ name: 'dojo' })}>
           <span className="track-badge" style={{ '--track': 'var(--neon-cyan)' } as CSSProperties} aria-hidden><Glyph name="keyboard" size={24} /></span>
           <span className="track-card-body">
@@ -142,8 +149,18 @@ function TrackGrid() {
             )}
           </span>
         </a>
-      </div>
-    </>
+      </AreaSection>
+    </section>
+  );
+}
+
+/** Una sección de la lista de pistas: su rótulo y sus tarjetas. */
+function AreaSection({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section className="area" aria-labelledby={id}>
+      <h3 className="area-title" id={id}>{title}</h3>
+      <div className="track-grid">{children}</div>
+    </section>
   );
 }
 
@@ -168,19 +185,23 @@ function Welcome() {
     <section className="welcome" aria-labelledby="bienvenida">
       <h2 id="bienvenida">¿Por dónde empiezas?</h2>
       {!track ? (
-        <div className="track-grid welcome-tracks">
-          {/* El nombre del botón es todo lo que muestra (como el de las tarjetas del inicio): empieza por la pista. */}
-          {tracks.map((t) => (
-            <button key={t.id} type="button" className="track-card" style={{ '--track': t.color } as CSSProperties} onClick={() => choose(t.id)}>
-              <TrackBadge track={t} />
-              <span className="track-card-body">
-                <span className="track-card-title">{t.name}</span>
-                <span className="muted small">{t.tagline}</span>
-                <span className="muted small">
-                  {plural(t.worlds.reduce((n, w) => n + w.levels.length, 0), 'nivel', 'niveles')} · {plural(t.worlds.length, 'mundo')}
-                </span>
-              </span>
-            </button>
+        <div className="welcome-tracks">
+          {groupByArea(tracks).map((group) => (
+            <AreaSection key={group.area} id={`bienvenida-${group.area}`} title={group.title}>
+              {/* El nombre del botón es todo lo que muestra (como el de las tarjetas del inicio): empieza por la pista. */}
+              {group.tracks.map((t) => (
+                <button key={t.id} type="button" className="track-card" style={{ '--track': t.color } as CSSProperties} onClick={() => choose(t.id)}>
+                  <TrackBadge track={t} />
+                  <span className="track-card-body">
+                    <span className="track-card-title">{t.name}</span>
+                    <span className="muted small">{t.tagline}</span>
+                    <span className="muted small">
+                      {plural(t.worlds.reduce((n, w) => n + w.levels.length, 0), 'nivel', 'niveles')} · {plural(t.worlds.length, 'mundo')}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </AreaSection>
           ))}
         </div>
       ) : (

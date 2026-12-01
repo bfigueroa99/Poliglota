@@ -1,0 +1,1795 @@
+{
+  "id": "sistemas-distribuidos",
+  "name": "Sistemas distribuidos",
+  "glyph": "SD",
+  "color": "#84cc16",
+  "tagline": "Muchas máquinas, un solo sistema: paralelismo, fallas, réplicas y consenso.",
+  "syntax": "go",
+  "area": "computing",
+  "worlds": [
+    {
+      "id": "paralelismo",
+      "title": "Paralelismo",
+      "description": "Hacer varias cosas a la vez: concurrencia y paralelismo, cuánto acelera de verdad sumar núcleos y cómo se coordinan las goroutines sin pisarse.",
+      "levels": [
+        {
+          "id": "concurrencia-y-paralelismo",
+          "title": "Concurrencia y paralelismo",
+          "lesson": "### Dos ideas que se confunden\n\n**Concurrencia** es organizar un programa en varias tareas que avanzan por su cuenta y se pueden intercalar. **Paralelismo** es ejecutar varias cosas en el mismo instante, en núcleos distintos.\n\nPiensa en una cocina. Un cocinero que pone el agua a hervir y, mientras tanto, pica cebolla trabaja de forma concurrente: varias tareas en curso, pero una sola en sus manos a la vez. Tres cocineros picando al mismo tiempo trabajan en paralelo.\n\n```text\nConcurrente, 1 núcleo:  A A B A C B C A     (se turnan)\n\nParalelo, 3 núcleos:    A A A A\n                        B B B B             (a la vez)\n                        C C C C\n```\n\nLa concurrencia rinde aunque tengas un solo núcleo: mientras una tarea **espera** (la red, el disco, una base de datos), otra avanza. El paralelismo acelera el trabajo que **calcula** (comprimir video, procesar fotos), y para eso necesita varios núcleos.\n\nEn Go, `go f()` lanza `f` en una **goroutine** y sigue sin esperarla: eso es concurrencia. Que además corran en paralelo lo decide el planificador de Go, según los núcleos que puede usar (`runtime.GOMAXPROCS`).\n\n> Un servidor que atiende miles de conexiones que casi siempre esperan necesita sobre todo concurrencia; un programa que convierte miles de fotos, paralelismo.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un solo cocinero prepara tres platos: pone el arroz, pica verduras mientras hierve y vuelve a revolver. ¿Qué describe?",
+              "explain": "Hay varias tareas en curso que se intercalan, pero una sola persona las ejecuta: en cada instante avanza una. Eso es concurrencia. Para que hubiera paralelismo harían falta dos cocineros (dos núcleos) trabajando en el mismo instante.",
+              "options": [
+                "Concurrencia sin paralelismo",
+                "Paralelismo sin concurrencia",
+                "Concurrencia y paralelismo a la vez",
+                "Ninguna de las dos: es trabajo secuencial"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Paralelismo es que dos cosas ocurran en el mismo instante, y un cocinero solo tiene un par de manos.",
+                "2": "Para el paralelismo falta un segundo cocinero: aquí las tareas se turnan, no se ejecutan a la vez.",
+                "3": "Secuencial sería terminar el arroz y recién entonces empezar con las verduras. Aquí las tareas se intercalan: eso es concurrencia."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu servidor pasa el 95 % del tiempo esperando respuestas de la base de datos y tiene un solo núcleo. ¿Le sirve atender las peticiones de forma concurrente?",
+              "explain": "Una petición que espera no usa el núcleo: está bloqueada en la red. La concurrencia aprovecha ese tiempo muerto para avanzar con otras peticiones. Por eso un servidor con un núcleo puede atender cientos de peticiones que esperan.",
+              "options": [
+                "Sí: mientras una petición espera a la base, otra puede usar el núcleo",
+                "No: sin varios núcleos, la concurrencia no sirve de nada",
+                "No: la concurrencia solo sirve para cálculos pesados",
+                "Solo si cada petición tiene su propio núcleo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Confundes concurrencia con paralelismo: la concurrencia aprovecha las esperas, y eso funciona con un solo núcleo.",
+                "2": "Es al revés: los cálculos pesados se aceleran con paralelismo; la concurrencia brilla cuando las tareas esperan.",
+                "3": "Eso sería paralelismo. Para aprovechar las esperas basta con que las tareas se turnen en un núcleo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que cada correo se envíe en una goroutine nueva.",
+              "explain": "`go` antes de una llamada la lanza en una goroutine, y el ciclo sigue de inmediato, sin esperar a que el correo salga. Ojo: si `main` termina antes, esas goroutines mueren con él; en el nivel 3 verás cómo esperarlas con `sync.WaitGroup`.",
+              "code": "for _, u := range usuarios {\n    ___ enviarCorreo(u)\n}",
+              "answers": [
+                "go"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas tareas termina antes si le das más núcleos?",
+              "explain": "Convertir fotos es cálculo puro (*CPU-bound*): cada núcleo extra puede convertir otra foto en el mismo instante. Las otras tres pasan casi todo el tiempo esperando algo externo (*I/O-bound*), y la concurrencia ya cubre esa espera, con uno o con muchos núcleos.",
+              "options": [
+                "Convertir 500 fotos a otro formato",
+                "Esperar la respuesta de 500 APIs externas",
+                "Leer los mensajes de un chat a medida que llegan",
+                "Esperar a que el usuario pulse un botón"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esperar 500 respuestas a la vez se logra con concurrencia, aunque haya un solo núcleo. Más núcleos no hacen que las APIs respondan antes.",
+                "2": "Leer un chat es esperar a que lleguen mensajes: más núcleos no hacen que la gente escriba más rápido.",
+                "3": "No hay nada que calcular: el programa espera al usuario, y ningún núcleo extra lo apura."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Un solo núcleo. La goroutine A calcula 1 ms y luego pide datos a la red, que tardan 10 ms en llegar; la goroutine B solo calcula, durante 3 ms. A empieza primero. Ordena lo que pasa.",
+              "explain": "Mientras A espera la red, el planificador le da el núcleo a B. B termina a los 4 ms y los datos llegan a los 11 ms: todo acaba en unos 11 ms, contra 14 ms si se hiciera una cosa tras otra. La concurrencia escondió el trabajo de B dentro de la espera de A.",
+              "hint": "A pide los datos al milisegundo 1 y llegan 10 ms después. ¿Cuándo termina B?",
+              "lines": [
+                "A calcula durante 1 ms",
+                "A pide datos a la red y se bloquea",
+                "B ocupa el núcleo y calcula durante 3 ms",
+                "B termina y el núcleo queda libre",
+                "Llegan los datos de la red y A sigue"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación de esta lista es falsa?",
+              "explain": "Concurrente no implica paralelo: con un solo núcleo, las goroutines se turnan y nunca corren en el mismo instante. La concurrencia es cómo organizas el programa; el paralelismo, cómo se ejecuta cuando hay núcleos para eso.",
+              "code": [
+                "1. Concurrencia: varias tareas en curso que se pueden intercalar.",
+                "2. Paralelismo: varias tareas que se ejecutan en el mismo instante.",
+                "3. Con un solo núcleo puede haber concurrencia.",
+                "4. Todo programa concurrente corre en paralelo.",
+                "5. go f() lanza f en una goroutine y no espera a que termine."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Es cierta: con un núcleo, las tareas se turnan, y eso ya es concurrencia."
+              }
+            }
+          ]
+        },
+        {
+          "id": "ley-de-amdahl",
+          "title": "La ley de Amdahl",
+          "lesson": "### El techo de la parte secuencial\n\nUn programa tarda 100 s en un núcleo. El 90 % del trabajo se puede repartir entre núcleos, pero el otro 10 % (leer la entrada, juntar los resultados) corre en uno solo. Aunque tuvieras infinitos núcleos, la parte paralela tendería a 0 s y los 10 s secuenciales seguirían ahí: nunca bajas de 10 s. El **speedup** (cuántas veces más rápido) no pasa de 100 / 10 = **10×**.\n\n### La fórmula\n\nCon `p` la fracción paralelizable y `n` núcleos, para un problema de tamaño fijo:\n\n```text\nspeedup(n) = 1 / ((1 - p) + p / n)\nmáximo     = 1 / (1 - p)          (con n cada vez más grande)\n```\n\nCon p = 0,9 y 8 núcleos: 1 / (0,1 + 0,9 / 8) = 1 / 0,2125 ≈ **4,7×**. No 8×.\n\n- La parte secuencial manda: con un 5 % secuencial, el techo es 20×; con un 25 %, 4×.\n- Cada núcleo que sumas rinde menos que el anterior.\n- En la realidad es peor: repartir el trabajo, sincronizar y mover datos también cuestan tiempo.\n\n> Antes de comprar más núcleos, mide qué parte de tu programa es secuencial: ese es tu techo.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "El 10 % del tiempo de un programa es secuencial y el resto se reparte perfecto entre núcleos. ¿Cuál es el speedup máximo, con todos los núcleos que quieras? Escribe solo el número.",
+              "explain": "El máximo es 1 / (1 − p) = 1 / 0,1 = 10. Con infinitos núcleos, la parte paralela tiende a cero, pero el 10 % secuencial sigue tardando lo mismo: es el piso del tiempo y, por eso, el techo del speedup.",
+              "answers": [
+                "10",
+                "10x",
+                "10×",
+                "10 veces"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un trabajo tarda 100 s en un núcleo y el 90 % es paralelizable. ¿Cuánto tarda con 2 núcleos?",
+              "explain": "La parte secuencial sigue en 10 s y la paralela, 90 s, se reparte en 2: 45 s. Total: 10 + 45 = 55 s, un speedup de 100 / 55 ≈ 1,8×.",
+              "options": [
+                "55 s",
+                "50 s",
+                "45 s",
+                "10 s"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Dividiste todo entre 2, pero los 10 s secuenciales no se reparten: corren en un solo núcleo.",
+                "2": "45 s es solo la parte paralela repartida. Falta sumarle los 10 s secuenciales.",
+                "3": "10 s es el límite con infinitos núcleos: el tiempo de la parte secuencial."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con p = 0,9, ¿qué speedup da un equipo de 8 núcleos?",
+              "explain": "1 / (0,1 + 0,9 / 8) = 1 / 0,2125 ≈ 4,7. Los 8 núcleos solo aceleran el 90 % paralelizable; el 10 % secuencial pesa cada vez más en el total.",
+              "hint": "Usa speedup = 1 / ((1 − p) + p / n).",
+              "options": [
+                "Unas 4,7 veces",
+                "8 veces",
+                "10 veces",
+                "7,2 veces"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "8× sería un speedup lineal, posible solo si todo el programa fuera paralelizable.",
+                "2": "10× es el techo con infinitos núcleos. Con 8 todavía estás lejos.",
+                "3": "Multiplicaste 0,9 × 8. La parte secuencial no se divide: se suma al tiempo de la parte paralela."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena de menor a mayor speedup.",
+              "explain": "Con 10 % secuencial y 4 núcleos: 1 / (0,1 + 0,9 / 4) ≈ 3,1×. Los demás son techos, 1 / (parte secuencial): 4×, 10× y 20×. Un 10 % secuencial con pocos núcleos rinde menos que el techo de un 25 % secuencial.",
+              "hint": "Con núcleos infinitos, el speedup es 1 dividido por la parte secuencial.",
+              "lines": [
+                "10 % secuencial, 4 núcleos",
+                "25 % secuencial, núcleos infinitos",
+                "10 % secuencial, núcleos infinitos",
+                "5 % secuencial, núcleos infinitos"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`speedup(0.9, 8)` debería dar cerca de 4,7, pero da 10,11. ¿Qué línea está mal?",
+              "explain": "La división va antes que la suma: la línea calcula `(1/secuencial) + paralela`, o sea, 10 + 0,1125. Faltan paréntesis: `return 1 / (secuencial + paralela)`. Fíjate que `gofmt` ya lo insinúa al escribir `1/secuencial` pegado: así marca lo que se calcula primero.",
+              "code": [
+                "func speedup(p float64, n int) float64 {",
+                "    secuencial := 1 - p",
+                "    paralela := p / float64(n)",
+                "    return 1/secuencial + paralela",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "1 − p es justo la fracción secuencial: 1 − 0,9 = 0,1.",
+                "2": "Bien: la parte paralela se reparte entre los n núcleos. La conversión a `float64` hace falta para dividir."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Para un programa con p = 0,9, un equipo pasa de 8 a 16 núcleos. ¿Cuánto mejora el speedup?",
+              "explain": "Con 16 núcleos: 1 / (0,1 + 0,9 / 16) = 1 / 0,15625 = 6,4. El doble de núcleos da un 36 % más de velocidad, porque el 10 % secuencial no se achica. Cada núcleo extra rinde menos que el anterior.",
+              "options": [
+                "De unas 4,7 a unas 6,4 veces: bastante menos que el doble",
+                "Se duplica: de 4,7 a 9,4 veces",
+                "Nada: con p = 0,9 ya llegó al máximo",
+                "Pasa a más de 10 veces"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Duplicar los núcleos solo divide la parte paralela; la secuencial queda igual, así que el speedup no se duplica.",
+                "2": "El máximo con p = 0,9 es 10×, y con 8 núcleos vas en 4,7×: todavía hay margen.",
+                "3": "10× es el techo con infinitos núcleos: ningún número finito de núcleos lo alcanza, y menos lo supera."
+              }
+            }
+          ]
+        },
+        {
+          "id": "memoria-y-mensajes",
+          "title": "Memoria compartida y mensajes",
+          "lesson": "Las tareas en paralelo necesitan compartir datos, y hay dos maneras de hacerlo.\n\n### Memoria compartida\n\nTodas leen y escriben las mismas variables. Es rápido, pero si dos goroutines tocan la misma variable a la vez y al menos una escribe, hay una **carrera de datos** (*data race*). `contador++` es leer, sumar y escribir: dos goroutines pueden leer el mismo valor y una pisa a la otra. Se evita con un `sync.Mutex`, que deja pasar a una a la vez.\n\n### Paso de mensajes\n\nCada tarea guarda sus propios datos y se comunica enviando mensajes. En Go, por **canales**: «no comuniques compartiendo memoria; comparte memoria comunicando». Entre máquinas no hay otra opción: no tienen memoria común, solo la red.\n\n```go\nresultados := make(chan int)\nvar wg sync.WaitGroup\nfor _, n := range []int{1, 2, 3} {\n    wg.Add(1)\n    go func() {\n        defer wg.Done()\n        resultados <- n * n // cada goroutine manda su parte\n    }()\n}\ngo func() { wg.Wait(); close(resultados) }()\ntotal := 0\nfor r := range resultados {\n    total += r // solo main toca total\n}\nfmt.Println(total) // 14\n```\n\n`sync.WaitGroup` cuenta las tareas pendientes: `Add` suma, `Done` resta y `Wait` espera a que llegue a cero.\n\n> `go run -race` y `go test -race` detectan carreras de datos mientras el programa corre.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "100 goroutines hacen `contador++` sobre la misma variable, sin mutex, y `main` espera a que terminen todas. A veces el resultado es 97. ¿Por qué?",
+              "explain": "Es una carrera de datos: A lee 41, B lee 41, las dos escriben 42 y se perdió un incremento. Se arregla con un `sync.Mutex` alrededor de `contador++`, con `sync/atomic` o dejando que una sola goroutine sea dueña del contador y reciba los incrementos por un canal.",
+              "options": [
+                "contador++ es leer, sumar y escribir: dos goroutines pueden leer el mismo valor y una pisa a la otra",
+                "Go no deja ejecutar más goroutines que núcleos, y las que sobran se descartan",
+                "Algunas goroutines no alcanzan a ejecutarse antes de que main termine",
+                "El ++ sobre una variable compartida lanza un error y se salta ese incremento"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Puede haber miles de goroutines con pocos núcleos: se turnan, y ninguna se descarta.",
+                "2": "El enunciado dice que main espera a todas: todas se ejecutan, y aun así se pierden incrementos.",
+                "3": "Go no avisa nada: el incremento se pierde en silencio, y por eso las carreras son tan difíciles de encontrar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que cada goroutine avise que terminó.",
+              "explain": "`Done` resta uno al contador del `WaitGroup`. Con `defer`, se ejecuta al salir de la función aunque `procesar` entre en pánico, así que `wg.Wait()` no se queda esperando a una goroutine que ya terminó.",
+              "code": "var wg sync.WaitGroup\nfor _, p := range pedidos {\n    wg.Add(1)\n    go func() {\n        defer wg.___()\n        procesar(p)\n    }()\n}\nwg.Wait()",
+              "answers": [
+                "Done"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este programa? Completa el comentario.",
+              "explain": "La goroutine envía 10, 20 y 30 y cierra el canal; el `for range` de main los recibe uno a uno y termina cuando el canal se cierra. Solo main toca `suma`, así que no hay carrera: 10 + 20 + 30 = 60.",
+              "code": "ch := make(chan int)\ngo func() {\n    for i := 1; i <= 3; i++ {\n        ch <- i * 10\n    }\n    close(ch)\n}()\nsuma := 0\nfor v := range ch {\n    suma += v\n}\nfmt.Println(suma) // ___",
+              "answers": [
+                "60"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el código para lanzar una goroutine por tarea y esperar a que terminen todas antes de imprimir «listo».",
+              "explain": "El `Add` va antes de lanzar las goroutines: si una terminara y llamara a `Done` antes del `Add`, el contador quedaría negativo y el programa entraría en pánico. `Wait` va después del ciclo, y lo que necesita los resultados, después de `Wait`.",
+              "lines": [
+                "var wg sync.WaitGroup",
+                "wg.Add(len(tareas))",
+                "for _, t := range tareas {",
+                "    go func() { defer wg.Done(); hacer(t) }()",
+                "}",
+                "wg.Wait()",
+                "fmt.Println(\"listo\")"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "A veces este programa termina antes de que se descarguen todas las páginas. ¿Qué línea está mal?",
+              "explain": "`wg.Add(1)` corre dentro de la goroutine, y nada asegura que se ejecute antes de `wg.Wait()`. Si main llega a `Wait` con el contador en cero, sigue de largo (y hasta puede entrar en pánico). `Add` va antes del `go`, en la goroutine que después espera.",
+              "code": [
+                "var wg sync.WaitGroup",
+                "for _, url := range urls {",
+                "    go func() {",
+                "        wg.Add(1)",
+                "        defer wg.Done()",
+                "        descargar(url)",
+                "    }()",
+                "}",
+                "wg.Wait()"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "4": "`defer wg.Done()` está bien: resta uno al terminar, pase lo que pase.",
+                "8": "`wg.Wait()` al final está bien: el problema es que, cuando se ejecuta, el contador quizá todavía no subió."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dos servidores, en máquinas distintas, no deben cobrar el mismo pedido a la vez. ¿Sirve un `sync.Mutex`?",
+              "explain": "Las máquinas no comparten memoria: cada proceso tiene su propio mutex, y ninguno ve el del otro. Para coordinar servidores distintos hay que pasar mensajes: un lock en la base de datos, una restricción única o un servicio de coordinación (lo verás en el último mundo).",
+              "options": [
+                "No: un mutex vive en la memoria de un proceso; entre máquinas hay que coordinarse por mensajes",
+                "Sí, si los dos servidores declaran el mutex con el mismo nombre",
+                "Sí, si se usa sync.RWMutex en vez de sync.Mutex",
+                "Sí, siempre que los dos servidores estén escritos en Go"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El nombre no importa: cada proceso tiene su propia copia del mutex en su memoria, y la otra máquina no la ve.",
+                "2": "`RWMutex` deja leer a varios a la vez, pero sigue viviendo en la memoria de un solo proceso.",
+                "3": "El lenguaje no cambia nada: entre dos máquinas no hay memoria compartida, solo la red."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-paralelismo",
+          "title": "Jefe: Paralelismo",
+          "lesson": "### Repaso del mundo\n\n- **Concurrencia**: tareas que se intercalan y aprovechan las esperas; sirve con un núcleo. **Paralelismo**: tareas en el mismo instante; acelera el cálculo y necesita núcleos.\n- **Amdahl**: `speedup = 1 / ((1 - p) + p / n)`, con techo `1 / (1 - p)`. La parte secuencial no se reparte.\n- **Memoria compartida**: rápida, pero si dos goroutines tocan lo mismo sin mutex y una escribe, hay una carrera de datos.\n- **Mensajes**: canales en Go; entre máquinas, la red.\n- `WaitGroup`: `Add` antes del `go`, `Done` al terminar y `Wait` para esperar.\n\n> Para calcular tiempos, separa siempre la parte secuencial de la paralela.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un servicio de mapas genera teselas: lee los datos (20 % del tiempo, secuencial) y dibuja (80 %, paralelizable). ¿Cuál es su speedup máximo?",
+              "explain": "El techo es 1 / (1 − p) = 1 / 0,2 = 5. Con infinitos núcleos, el dibujo tiende a cero, pero la lectura sigue tomando lo mismo: el 20 % del tiempo original.",
+              "options": [
+                "5 veces",
+                "80 veces",
+                "4 veces",
+                "No tiene máximo si hay núcleos suficientes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "80 es el porcentaje paralelizable, no el speedup. El techo depende de la parte secuencial: 1 / 0,2.",
+                "2": "Dividiste 0,8 / 0,2. El máximo es 1 dividido por la parte secuencial.",
+                "3": "La parte secuencial pone el techo: por más núcleos que sumes, la lectura no baja de su 20 %."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Ese mismo servicio (20 % secuencial) corre con 4 núcleos. ¿Cuál es su speedup? Escribe el número con un decimal.",
+              "explain": "1 / (0,2 + 0,8 / 4) = 1 / (0,2 + 0,2) = 1 / 0,4 = 2,5. Con 4 núcleos, la parte paralela ya tarda lo mismo que la secuencial: desde aquí, cada núcleo extra rinde todavía menos.",
+              "answers": [
+                "2.5",
+                "2,5",
+                "2.5x",
+                "2,5x",
+                "2.5×",
+                "2,5×"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "order",
+              "prompt": "Un trabajo tarda 100 s en un núcleo. Ordena las configuraciones de la más rápida a la más lenta.",
+              "explain": "Tiempo = parte secuencial + parte paralela / núcleos: 1 + 99 / 8 ≈ 13,4 s; 5 + 95 / 4 = 28,75 s; 20 + 80 / 4 = 40 s; 50 + 0 = 50 s; 10 + 90 / 2 = 55 s. Con la mitad del trabajo secuencial, ni infinitos núcleos bajan de 50 s.",
+              "hint": "Para cada línea, suma la parte secuencial (en segundos) y la parte paralela dividida por los núcleos.",
+              "lines": [
+                "1 % secuencial, 8 núcleos",
+                "5 % secuencial, 4 núcleos",
+                "20 % secuencial, 4 núcleos",
+                "50 % secuencial, núcleos infinitos",
+                "10 % secuencial, 2 núcleos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa con este programa?",
+              "explain": "El canal no tiene buffer: cada envío espera a que alguien reciba. Pero main está en `wg.Wait()`, esperando a goroutines que no pueden terminar, y nadie avanza. Se arregla con un buffer (`make(chan int, 3)`) o moviendo `wg.Wait(); close(ch)` a una goroutine aparte, como en la lección del nivel 3.",
+              "code": "ch := make(chan int)\nvar wg sync.WaitGroup\nfor _, n := range []int{2, 3, 4} {\n    wg.Add(1)\n    go func() {\n        defer wg.Done()\n        ch <- n * n\n    }()\n}\nwg.Wait()\nclose(ch)\ntotal := 0\nfor v := range ch {\n    total += v\n}\nfmt.Println(total)",
+              "options": [
+                "Se queda bloqueado: Go lo detecta y termina con «all goroutines are asleep - deadlock!»",
+                "Imprime 29",
+                "Imprime 0, porque el canal se cierra antes de leerlo",
+                "Imprime un número distinto en cada ejecución, por una carrera de datos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Daría 29 (4 + 9 + 16) si los envíos no se bloquearan, por ejemplo con `make(chan int, 3)`.",
+                "2": "No se llega a cerrar el canal: main se queda antes, en `wg.Wait()`.",
+                "3": "Solo main toca `total`, así que no hay carrera. El problema es otro: nadie lee el canal mientras main espera."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Ahora el canal tiene un buffer de 3. ¿Qué imprime? Completa el comentario.",
+              "explain": "Caben los tres envíos sin que nadie lea: las goroutines terminan, `wg.Wait()` vuelve, se cierra el canal y el `for range` suma 4 + 9 + 16 = 29. El orden de llegada cambia de una ejecución a otra, pero la suma no.",
+              "code": "ch := make(chan int, 3)\nvar wg sync.WaitGroup\nfor _, n := range []int{2, 3, 4} {\n    wg.Add(1)\n    go func() {\n        defer wg.Done()\n        ch <- n * n\n    }()\n}\nwg.Wait()\nclose(ch)\ntotal := 0\nfor v := range ch {\n    total += v\n}\nfmt.Println(total) // ___",
+              "answers": [
+                "29"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este contador de visitas se usa desde muchas goroutines, y `go run -race` avisa de una carrera. ¿En qué línea está?",
+              "explain": "`Leer` consulta el mapa sin tomar el mutex, mientras otra goroutine puede estar escribiendo en `Sumar`. Basta con que un acceso no esté protegido para que haya carrera; con mapas, Go puede incluso abortar el programa con «concurrent map read and map write». `Leer` también tiene que hacer `c.mu.Lock()` y `defer c.mu.Unlock()`.",
+              "code": [
+                "type Contador struct {",
+                "    mu sync.Mutex",
+                "    n  map[string]int",
+                "}",
+                "func (c *Contador) Sumar(k string) {",
+                "    c.mu.Lock()",
+                "    defer c.mu.Unlock()",
+                "    c.n[k]++",
+                "}",
+                "func (c *Contador) Leer(k string) int {",
+                "    return c.n[k]",
+                "}"
+              ],
+              "answer": 10,
+              "lineFeedback": {
+                "7": "Esta escritura está protegida: `Sumar` toma el mutex antes y lo suelta al salir."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué herramienta de Go detecta carreras de datos mientras el programa corre?",
+              "explain": "El detector de carreras vigila los accesos a memoria y avisa cuando dos goroutines tocan lo mismo sin sincronizarse. Solo ve las carreras que ocurren en esa ejecución, así que conviene correr los tests con `-race`.",
+              "options": [
+                "go run -race (o go test -race)",
+                "go vet",
+                "gofmt",
+                "go build -o"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`go vet` revisa el código sin ejecutarlo y encuentra algunos errores típicos, pero las carreras aparecen al ejecutar: para eso está `-race`.",
+                "2": "`gofmt` solo le da formato al código.",
+                "3": "`go build -o` elige el nombre del ejecutable; no busca carreras."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este cálculo, para un trabajo de 200 s con un 25 % secuencial, tiene un paso equivocado. ¿Cuál?",
+              "explain": "El techo es 1 / 0,25 = 4×: con infinitos núcleos, el trabajo no baja de los 50 s secuenciales, y 200 / 50 = 4. El 8× sale de dividir 200 por 25, el porcentaje, en vez de por los 50 s.",
+              "code": [
+                "1. Parte secuencial: 25 % de 200 s = 50 s.",
+                "2. Parte paralela: 200 s − 50 s = 150 s.",
+                "3. Con 4 núcleos, la parte paralela tarda 150 / 4 = 37,5 s.",
+                "4. Tiempo total con 4 núcleos: 50 + 37,5 = 87,5 s.",
+                "5. Speedup con 4 núcleos: 200 / 87,5 ≈ 2,3×.",
+                "6. Con infinitos núcleos, el speedup máximo sería 8×."
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "4": "200 / 87,5 ≈ 2,29: está bien redondeado."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Ocho goroutines guardan sus resultados en el mismo `map`, sin mutex, y a veces el programa se cae con «concurrent map writes». ¿Qué arreglo es correcto?",
+              "explain": "Con un canal, una sola goroutine es dueña del map y no hay escrituras simultáneas: es el paso de mensajes de este mundo. Proteger el map con un `sync.Mutex` también funcionaría. Un `Sleep` solo hace la carrera menos probable, no imposible.",
+              "options": [
+                "Que cada goroutine envíe su resultado por un canal y solo main escriba en el map",
+                "Poner un time.Sleep antes de cada escritura para que no coincidan",
+                "Subir GOMAXPROCS para que cada goroutine tenga su propio núcleo",
+                "Lanzar más goroutines para que terminen antes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un `Sleep` cambia los tiempos y quizá esconda el error en tus pruebas, pero no garantiza nada: la carrera sigue ahí.",
+                "2": "Más paralelismo empeora la carrera: más goroutines escribiendo el map en el mismo instante.",
+                "3": "Más goroutines escribiendo sin coordinarse hacen más probable el choque, no menos."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lo-que-falla",
+      "title": "Lo que falla",
+      "description": "En un sistema distribuido siempre hay algo fallando: la red, un servidor, un reloj. Timeouts, reintentos que no cobran dos veces y cómo ordenar eventos sin creerle a la hora.",
+      "levels": [
+        {
+          "id": "fallas-parciales",
+          "title": "Falacias y fallas parciales",
+          "lesson": "### Las ocho falacias\n\nEn los años 90, en Sun Microsystems, se juntaron las suposiciones falsas que casi todos hacemos al escribir nuestro primer sistema distribuido:\n\n- La red es confiable.\n- La latencia es cero.\n- El ancho de banda es infinito.\n- La red es segura.\n- La topología no cambia.\n- Hay un solo administrador.\n- Transportar datos no cuesta nada.\n- La red es homogénea.\n\n### Fallas parciales\n\nEn un solo computador, casi siempre funciona todo o se cae todo. En un sistema distribuido, una parte falla mientras el resto sigue: es una **falla parcial**. Y muchas veces no puedes saber qué falló.\n\nTu app de delivery le pide a la pasarela de pagos que cobre un pedido y no llega respuesta. ¿Se perdió la petición? ¿Se cayó la pasarela antes de cobrar, o después? ¿Se perdió la respuesta? Desde tu lado, todo se ve igual: silencio.\n\n```go\nctx, cancel := context.WithTimeout(ctx, 2*time.Second)\ndefer cancel()\nresp, err := pasarela.Cobrar(ctx, pedido)\n// si err es un timeout, el cobro pudo hacerse o no\n```\n\n- Sin **timeout**, una llamada puede esperar para siempre.\n- Un timeout dice «no supe a tiempo», no «no pasó».\n\n> Un timeout muy corto da por caído a un servicio que solo estaba lento; uno muy largo deja a tus usuarios esperando.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas frases es una de las falacias de la computación distribuida?",
+              "explain": "Las falacias son creencias **falsas** que llevan a diseños frágiles. Las otras tres opciones son verdades incómodas que un buen diseño asume: relojes que no coinciden, mensajes perdidos y fallas parciales.",
+              "options": [
+                "La latencia es cero",
+                "Los relojes de dos máquinas pueden no coincidir",
+                "Un mensaje puede perderse en la red",
+                "Un servidor puede caerse mientras los demás siguen"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es cierto, no una falacia: los relojes derivan, y lo verás en este mismo mundo.",
+                "2": "Es cierto: la red pierde mensajes. La falacia es creer lo contrario, que la red es confiable.",
+                "3": "Es cierto, y tiene nombre: falla parcial. La falacia sería suponer que todo funciona o todo se cae junto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu servicio llama a la pasarela de pagos y a los 2 s salta el timeout. ¿Qué sabes del cobro?",
+              "explain": "El timeout solo dice que no llegó respuesta a tiempo. La petición pudo perderse, la pasarela pudo cobrar y caerse antes de responder, o la respuesta pudo perderse de vuelta. Por eso reintentar a ciegas es peligroso, y de eso trata el próximo nivel.",
+              "options": [
+                "Nada seguro: pudo hacerse o no",
+                "Que no se hizo",
+                "Que se hizo, pero la respuesta se perdió",
+                "Que la pasarela está caída"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es lo que uno tiende a suponer, y así se cobra dos veces: la pasarela pudo cobrar y perderse solo la respuesta.",
+                "2": "Es una posibilidad, no una certeza: también pudo perderse la petición antes de llegar.",
+                "3": "Quizá solo está lenta, o se perdió un paquete. Un timeout no distingue lento de caído."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la llamada espere como máximo 3 segundos.",
+              "explain": "`context.WithTimeout` devuelve un contexto que se cancela solo cuando pasa ese tiempo; las funciones que lo reciben dejan de esperar y devuelven un error. `defer cancel()` libera sus recursos aunque la llamada termine antes.",
+              "hint": "Es `With` seguido de la palabra en inglés para «tiempo de espera».",
+              "code": "ctx, cancel := context.___(ctx, 3*time.Second)\ndefer cancel()\nstock, err := inventario.Consultar(ctx, sku)",
+              "answers": [
+                "WithTimeout"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Un cobro quedó sin respuesta. Ordena los lugares donde pudo perderse, siguiendo el viaje de la petición.",
+              "explain": "En los dos primeros casos no hubo cobro; en los dos últimos, sí. Desde tu servicio, los cuatro se ven idénticos: silencio y un timeout. Por eso un reintento tiene que poder llegar a una pasarela que quizá ya cobró.",
+              "lines": [
+                "La petición se pierde en la red antes de llegar a la pasarela",
+                "La pasarela la recibe y se cae antes de cobrar",
+                "La pasarela cobra y se cae antes de responder",
+                "La respuesta se pierde en la red de vuelta"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Todas las llamadas fallan al instante con «context deadline exceeded», aunque el servicio responde en 50 ms. ¿Qué línea está mal?",
+              "explain": "El segundo argumento es un `time.Duration`, que cuenta nanosegundos: `2` son 2 ns, y el plazo vence antes de empezar. Se escribe con su unidad: `2*time.Second`.",
+              "code": [
+                "func pedirPrecio(id string) (float64, error) {",
+                "    ctx, cancel := context.WithTimeout(context.Background(), 2)",
+                "    defer cancel()",
+                "    return api.Precio(ctx, id)",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "`defer cancel()` está bien: libera el contexto al salir, haya o no timeout."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Para armar una página, tu servicio hace 50 llamadas a otro servicio, una tras otra. En tu computador va rápido, pero en producción tarda segundos. ¿Qué falacia ignoraron?",
+              "explain": "En tu computador, cada llamada tarda microsegundos; entre servidores, quizá 20 ms. 50 × 20 ms = 1 s solo en esperar. Agrupa las llamadas en una sola o lánzalas de forma concurrente.",
+              "options": [
+                "La latencia es cero",
+                "La red es segura",
+                "Hay un solo administrador",
+                "La topología no cambia"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La seguridad importa, pero aquí el síntoma es el tiempo: muchas idas y vueltas por la red.",
+                "2": "Aquí no importa quién administra la red: el tiempo se va en las idas y vueltas.",
+                "3": "Lo que cambió entre tu computador y producción no es la forma de la red, sino cuánto tarda cada ida y vuelta."
+              }
+            }
+          ]
+        },
+        {
+          "id": "reintentos-e-idempotencia",
+          "title": "Reintentos e idempotencia",
+          "lesson": "Si una llamada falla por timeout, lo natural es **reintentar**. Pero si la pasarela sí cobró y solo se perdió la respuesta, reintentar cobra dos veces.\n\n### Idempotencia\n\nUna operación es **idempotente** si hacerla dos veces deja todo igual que hacerla una. «Dejar el saldo en 100» lo es; «sumar 10 al saldo», no. En HTTP, `PUT` y `DELETE` están definidos como idempotentes; `POST`, no.\n\nPara reintentar un pago sin riesgo, el cliente genera una **clave de idempotencia** única para ese pago y la manda en el primer intento y en cada reintento. El servidor guarda cada clave con su resultado: si la ve otra vez, devuelve el resultado guardado y no cobra de nuevo.\n\n### Backoff exponencial con jitter\n\nReintentar de inmediato y sin parar hunde a un servidor que ya estaba sobrecargado. Espera cada vez más (100 ms, 200 ms, 400 ms…, hasta un tope) y agrega **jitter**, una parte al azar, para que mil clientes que fallaron juntos no vuelvan todos en el mismo instante.\n\n```go\nespera := base << intento  // base, 2·base, 4·base…\nespera = min(espera, tope) // nunca más que el tope\n// jitter: un valor al azar entre 0 y espera (rand es math/rand/v2)\nespera = time.Duration(rand.Int64N(int64(espera)))\n```\n\n> Pon un límite de intentos: tras unos pocos, ríndete y avisa del error.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas operaciones es idempotente?",
+              "explain": "Marcar como entregado deja el mismo estado aunque lo hagas cinco veces. Las otras suman algo cada vez: un reintento deja stock de más, un comentario repetido o un segundo SMS.",
+              "options": [
+                "Marcar el pedido 812 como entregado",
+                "Sumar 1 al stock del producto",
+                "Agregar un comentario a la publicación",
+                "Enviar un SMS de confirmación"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cada repetición suma otra unidad: dos reintentos dejan el stock 2 más alto. «Fijar el stock en 15» sí sería idempotente.",
+                "2": "Cada vez crea un comentario nuevo: un reintento lo publica dos veces.",
+                "3": "Cada envío es un SMS más en el teléfono del cliente."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un cliente reintenta un pago tras un timeout. ¿Cuándo genera la clave de idempotencia?",
+              "explain": "La clave identifica el *pago*, no la petición. Si el reintento lleva la misma clave, el servidor reconoce que ya lo procesó y devuelve el mismo resultado sin cobrar otra vez.",
+              "options": [
+                "Una vez por pago, antes del primer intento, y la reusa en cada reintento",
+                "Una nueva en cada intento",
+                "No la genera el cliente: el servidor le asigna una a cada petición que recibe",
+                "No hace falta si el monto es el mismo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con una clave nueva, el servidor ve cada reintento como un pago distinto: es justo el doble cobro que querías evitar.",
+                "2": "Si la inventa el servidor, un reintento llega como petición nueva y recibe otra clave: no hay forma de reconocerlo.",
+                "3": "Dos compras legítimas pueden tener el mismo monto (dos cafés seguidos): el monto no identifica un pago."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Antes del 2.º intento esperas 100 ms, y cada espera duplica la anterior (sin jitter ni tope). ¿Cuántos milisegundos esperas antes del 5.º intento?",
+              "explain": "100 ms antes del 2.º, 200 antes del 3.º, 400 antes del 4.º y 800 antes del 5.º. Crece rápido: sin tope, antes del 11.º esperarías más de 51 s.",
+              "answers": [
+                "800",
+                "800 ms",
+                "800ms"
+              ],
+              "placeholder": "milisegundos"
+            },
+            {
+              "kind": "order",
+              "prompt": "Un cliente paga con la clave k-81 y la primera respuesta se pierde. Ordena lo que pasa.",
+              "explain": "La clave vuelve inofensivo el reintento: la segunda vez, la pasarela no cobra, solo repite la respuesta. Para que funcione, cobrar y guardar la clave tienen que ir juntos (por ejemplo, en una misma transacción).",
+              "lines": [
+                "El cliente genera la clave k-81 y envía el pago",
+                "La pasarela no conoce k-81: cobra y guarda k-81 con el resultado",
+                "La respuesta se pierde y al cliente le salta el timeout",
+                "El cliente espera un poco y reenvía el pago con k-81",
+                "La pasarela reconoce k-81 y devuelve el resultado guardado, sin cobrar"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "A veces este cliente cobra dos veces el mismo pedido. ¿Qué línea está mal?",
+              "explain": "La clave se genera dentro del ciclo: cada reintento lleva una clave nueva, y para la pasarela es otro pago. Hay que generarla una vez, antes del `for`, y mandar la misma en todos los intentos.",
+              "code": [
+                "func pagar(p Pago) error {",
+                "    for intento := 0; intento < 4; intento++ {",
+                "        clave := nuevaClave()",
+                "        err := pasarela.Cobrar(p, clave)",
+                "        if err == nil {",
+                "            return nil",
+                "        }",
+                "        time.Sleep(backoff(intento))",
+                "    }",
+                "    return errMuchosIntentos",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Limitar los intentos a 4 está bien: un reintento sin fin nunca avisaría del error.",
+                "7": "Esperar con backoff entre intentos está bien: lo que falla es que cada intento lleva otra clave."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Para qué sirve el jitter en el backoff?",
+              "explain": "Si un servidor se cae y mil clientes fallan a la vez, con un backoff idéntico vuelven todos juntos a los 100 ms, a los 200 ms…, en oleadas. El azar los esparce en el tiempo y el servidor puede recuperarse.",
+              "options": [
+                "Para que muchos clientes que fallaron a la vez no reintenten todos en el mismo instante",
+                "Para que cada espera sea más larga que la anterior",
+                "Para que un reintento no duplique la operación",
+                "Para reintentar antes cuando el servidor ya se recuperó"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso lo hace la parte exponencial del backoff; el jitter solo agrega azar.",
+                "2": "Eso lo logra la idempotencia (la clave), no el jitter: el azar cambia cuándo reintentas, no qué pasa al reintentar.",
+                "3": "El jitter no sabe si el servidor se recuperó: solo reparte los reintentos al azar."
+              }
+            }
+          ]
+        },
+        {
+          "id": "relojes",
+          "title": "Relojes y orden",
+          "lesson": "### No le creas al reloj de pared\n\nCada máquina tiene su propio reloj, y todos **derivan**: se adelantan o se atrasan un poco cada día. NTP los corrige, a veces de golpe, así que la hora puede saltar hacia adelante o **hacia atrás**.\n\n- Para medir duraciones, usa un reloj **monotónico**, que nunca retrocede. En Go, `time.Since(inicio)` ya lo usa si `inicio` vino de `time.Now()`.\n- No ordenes eventos de máquinas distintas por su hora: si A va 50 ms adelantado, un evento posterior en B puede quedar con una hora menor.\n\n### Relojes de Lamport\n\nUn **reloj de Lamport** es un contador en cada proceso, con tres reglas:\n\n- Antes de cada evento (enviar también es un evento), suma 1.\n- Cada mensaje lleva el contador de quien lo envía.\n- Al recibir, en vez de solo sumar 1, el contador pasa a ser `max(propio, recibido) + 1`.\n\n```text\nA:  [1] envía m ───────────────┐\nB:  [1] local   [2] local      └─► [3] recibe m: max(2, 1) + 1\n```\n\nSi un evento *a* causó a *b* (fue antes en el mismo proceso, o hay una cadena de mensajes de *a* a *b*), entonces `L(a) < L(b)`. Al revés no vale: `L(a) < L(b)` no prueba que *a* causara *b*; pueden ser **concurrentes**.\n\n> Lamport da un orden que respeta la causalidad sin mirar ningún reloj de pared.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Quieres medir en Go cuánto tardó una consulta. ¿Qué es lo más confiable?",
+              "explain": "`time.Now()` guarda también una lectura del reloj monotónico, y `time.Since` la usa: aunque NTP mueva la hora a mitad de camino, la duración sale bien. `.Unix()` se queda solo con la hora de pared y pierde esa protección.",
+              "options": [
+                "inicio := time.Now() antes y time.Since(inicio) después",
+                "Restar los time.Now().Unix() de antes y de después",
+                "Pedirle la hora a un servidor NTP antes y después",
+                "Restar la hora del log de tu servicio a la del log de la base de datos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`.Unix()` devuelve solo la hora de pared, en segundos: si NTP la mueve entre las dos lecturas, la resta sale mal (y además redondea al segundo).",
+                "2": "Dos consultas a NTP agregan su propia latencia, y siguen siendo hora de pared.",
+                "3": "Son dos relojes distintos: su desfase se suma al resultado."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El servidor A registra «pedido creado» a las 12:00:00,120 y el servidor B registra «pedido pagado» a las 12:00:00,080. ¿Qué puedes concluir?",
+              "explain": "Un desfase de decenas de milisegundos entre máquinas es normal, aun con NTP. Si el pago fue posterior a la creación, eso lo dice la causalidad (B recibió un mensaje de A), no las horas de dos relojes distintos.",
+              "options": [
+                "Nada sobre el orden: los relojes de A y B pueden diferir en más de 40 ms",
+                "Que se pagó antes de crearse: hay un error grave",
+                "Que el reloj de B va exactamente 40 ms atrasado",
+                "Que los dos eventos fueron simultáneos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Solo si los relojes coincidieran a la perfección, y no coinciden: B pudo pagar después, con un reloj atrasado.",
+                "2": "Sabes que pueden diferir, pero no cuánto: el pago pudo ocurrir 1 ms o 30 ms después de la creación.",
+                "3": "Las horas no coinciden, y además no sirven para comparar eventos de máquinas distintas."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "El contador de Lamport de B vale 4 y recibe un mensaje que trae 9. ¿Cuánto vale ahora su contador?",
+              "explain": "max(4, 9) + 1 = 10. Tomar el máximo asegura que la recepción quede después del envío (que llevaba 9) y de todo lo que B ya había hecho.",
+              "answers": [
+                "10"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Guardas `inicio` con la hora de pared: 10:00:00,500. La tarea dura 300 ms y, mientras corre, NTP atrasa el reloj 1 s. ¿Cuántos milisegundos da `fin − inicio` con la hora de pared?",
+              "explain": "Al terminar, la hora real sería 10:00:00,800, pero NTP la atrasó a 09:59:59,800. 09:59:59,800 − 10:00:00,500 = −700 ms: una duración negativa. Con el reloj monotónico habrías medido los 300 ms reales.",
+              "hint": "Primero calcula qué hora marca el reloj al terminar, ya atrasado.",
+              "answers": [
+                "-700",
+                "−700",
+                "-700 ms",
+                "−700 ms",
+                "-700ms"
+              ],
+              "placeholder": "milisegundos"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tras recibir un mensaje, el contador de este proceso a veces retrocede. ¿Qué línea está mal?",
+              "explain": "Ignora el contador propio: si `l.t` vale 9 y llega un mensaje con 3, queda en 4, y los eventos siguientes tendrían marcas menores que los anteriores. Tiene que ser `l.t = max(l.t, marca) + 1`.",
+              "code": [
+                "type Lamport struct{ t int }",
+                "func (l *Lamport) Evento() int {",
+                "    l.t++",
+                "    return l.t",
+                "}",
+                "func (l *Lamport) Recibir(marca int) int {",
+                "    l.t = marca + 1",
+                "    return l.t",
+                "}"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "2": "Sumar 1 antes de cada evento local es justo la primera regla."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con relojes de Lamport, L(a) = 3 y L(b) = 7. ¿Qué puedes afirmar?",
+              "explain": "Si b hubiera causado a, L(b) sería menor que L(a), y no lo es: b no causó a. Pero una marca menor no prueba causalidad: a y b pueden ser concurrentes. Para distinguir esos casos existen los relojes vectoriales.",
+              "options": [
+                "Que b no causó a; a pudo causar b o ser concurrente con él",
+                "Que a causó b",
+                "Que a ocurrió antes que b en tiempo real",
+                "Nada: las marcas de Lamport no dicen nada del orden"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es el error típico: L(a) < L(b) no implica que a causara b. Dos eventos sin relación también tienen marcas distintas.",
+                "2": "Lamport no mira el tiempo real: dos eventos concurrentes pueden tener marcas en cualquier orden, ocurrieran cuando ocurrieran.",
+                "3": "Algo dicen: descartan que b haya causado a."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-lo-que-falla",
+          "title": "Jefe: Lo que falla",
+          "lesson": "### Repaso del mundo\n\n- La red pierde y demora mensajes; una parte del sistema falla mientras otra sigue.\n- Un **timeout** dice «no supe a tiempo», no «no pasó». Sin él, una llamada puede esperar para siempre.\n- Reintenta solo lo **idempotente**, o vuélvelo idempotente con una **clave** por operación, la misma en cada reintento.\n- Espera con **backoff exponencial**, con tope, **jitter** y un límite de intentos.\n- Mide duraciones con el reloj monotónico. Ordena eventos de máquinas distintas por causalidad (**Lamport**: `max(propio, recibido) + 1`), no por la hora.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una app de delivery intenta cobrar, salta el timeout y muestra «Error, intenta de nuevo». El usuario vuelve a tocar Pagar. ¿Qué evita el doble cobro?",
+              "explain": "Con la misma clave, la pasarela reconoce el segundo intento y devuelve el resultado del primero. La clave tiene que estar atada al pedido, no al botón: si la app genera otra en cada toque, el problema vuelve.",
+              "options": [
+                "Que la app mande en el segundo intento la misma clave de idempotencia del pedido",
+                "Un timeout más largo",
+                "Reintentar más rápido, antes de que el usuario se impaciente",
+                "Sincronizar mejor los relojes con NTP"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un timeout más largo hace menos probable el caso, pero la respuesta igual puede perderse: la duda sigue.",
+                "2": "La rapidez no cambia nada: si el primer cobro se hizo, el segundo cobra otra vez.",
+                "3": "Los relojes no tienen nada que ver: la pasarela necesita reconocer que es el mismo pago, no saber la hora."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Backoff con una base de 200 ms que se duplica en cada intento, un tope de 2 s y sin jitter: antes del 2.º intento esperas 200 ms. ¿Cuántos milisegundos esperas antes del 6.º?",
+              "explain": "200, 400, 800 y 1600 ms antes del 2.º, 3.º, 4.º y 5.º intento; antes del 6.º serían 3200 ms, pero el tope lo deja en 2000. Sin tope, la espera crece sin límite.",
+              "answers": [
+                "2000",
+                "2000 ms",
+                "2000ms",
+                "2.000",
+                "2 000"
+              ],
+              "placeholder": "milisegundos"
+            },
+            {
+              "kind": "choice",
+              "prompt": "A, con su contador de Lamport en 5, envía un mensaje a B (el envío es un evento: el mensaje lleva 6). B, con su contador en 2, lo recibe y luego hace un evento local. ¿Qué marca tiene ese evento local?",
+              "explain": "La recepción vale max(2, 6) + 1 = 7, y el evento local siguiente suma 1: 8. Los dos quedan después del envío (6), como exige la causalidad.",
+              "options": [
+                "8",
+                "7",
+                "6",
+                "4"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "7 es la marca de la recepción. El evento local que viene después suma uno más.",
+                "2": "6 es la marca del mensaje. Recibir es otro evento: max(2, 6) + 1.",
+                "3": "Seguiste solo el contador de B (2, 3, 4) e ignoraste el mensaje: al recibir hay que tomar el máximo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena, de la causa al desastre, esta tormenta de reintentos.",
+              "explain": "Los reintentos sin espera convierten una lentitud en una caída: cada timeout genera más carga justo cuando el servidor tiene menos capacidad. Backoff, jitter y un límite de intentos cortan el ciclo.",
+              "lines": [
+                "Una consulta pesada pone lenta a la base de datos",
+                "Las llamadas empiezan a superar su timeout",
+                "Mil clientes reintentan de inmediato, sin backoff ni jitter",
+                "La carga sobre la base de datos se multiplica",
+                "La base de datos deja de responder del todo"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué paso de este diseño de pagos tiene una idea falsa?",
+              "explain": "Un timeout no dice que el cobro no se hizo: pudo hacerse y perderse la respuesta. El diseño funciona igual gracias a la clave, que existe justo por esa duda; pero un sistema que creyera el paso 3 (y le avisara al usuario «no se te cobró») le mentiría.",
+              "code": [
+                "1. El cliente genera la clave de idempotencia del pedido.",
+                "2. Envía el cobro con esa clave y un timeout de 3 s.",
+                "3. Si salta el timeout, concluye que el cobro no se hizo.",
+                "4. Espera un tiempo, con backoff y jitter.",
+                "5. Reenvía el cobro con la misma clave."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "4": "Reusar la misma clave es justo lo que vuelve seguro el reintento."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dos servidores guardan el perfil de un usuario y, ante un conflicto, gana la escritura con la hora de pared más alta. ¿Qué puede salir mal?",
+              "explain": "Esta estrategia (*last write wins*) supone que las horas de dos máquinas se pueden comparar, y no es así: con un servidor 100 ms adelantado, una escritura vieja puede llevar una hora mayor y pisar a una nueva, sin ningún error visible.",
+              "options": [
+                "Si un reloj va adelantado, puede ganar una escritura que en realidad fue anterior, y la más nueva se pierde",
+                "Nada: NTP deja los relojes idénticos",
+                "Nada: Go compara las horas con el reloj monotónico",
+                "El servidor rechaza la escritura con un error de reloj"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "NTP deja los relojes cerca, no idénticos; y puede fallar o corregir de golpe.",
+                "2": "El reloj monotónico solo sirve dentro de un mismo proceso: no se puede comparar entre máquinas.",
+                "3": "No hay ningún error: la escritura se pierde en silencio, y eso es lo peligroso."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con `base` = 100 ms y `tope` = 5 s, esta función ya puede esperar hasta 5 s antes del primer reintento, y más adelante incluso más que el tope. ¿Qué línea está mal?",
+              "explain": "`max` se queda con el mayor, así que la espera nunca baja de 5 s, y cuando `base << intento` pasa de 5 s, ni siquiera se limita. El tope se aplica con `min(espera, tope)`.",
+              "code": [
+                "func backoff(intento int) time.Duration {",
+                "    espera := base << intento",
+                "    espera = max(espera, tope)",
+                "    return time.Duration(rand.Int64N(int64(espera)))",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`base << intento` duplica la espera en cada intento: es el backoff exponencial.",
+                "3": "El jitter está bien: un valor al azar entre 0 y la espera calculada."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la definición.",
+              "explain": "«Marcar como entregado» es idempotente; «sumar 1 al stock», no. Reintentar solo es seguro con operaciones idempotentes, o con una clave que las vuelva idempotentes.",
+              "code": "Una operación que puedes repetir sin cambiar el resultado más allá de la primera vez es ___.",
+              "answers": [
+                "idempotente",
+                "una operación idempotente",
+                "una operacion idempotente"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu servicio de inventario responde en 40 ms casi siempre, pero a veces se cuelga: acepta la conexión y nunca responde. Tu página lo llama con el `http.Client` por defecto de Go, sin timeout. ¿Qué pasa entonces?",
+              "explain": "El `http.Client` por defecto no tiene plazo para la respuesta: puede esperar indefinidamente. Cada usuario nuevo suma otra petición colgada, y la falla del inventario se contagia a tu página. Todo cliente de red necesita un plazo: `http.Client{Timeout: 2 * time.Second}` o un contexto con `WithTimeout`.",
+              "options": [
+                "Las peticiones a tu página se quedan esperando y se acumulan, gastando memoria y conexiones",
+                "Go corta la llamada a los 30 s, su timeout por defecto",
+                "Tu página muestra un error al instante",
+                "El servicio de inventario se reinicia solo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El transporte por defecto solo limita cuánto tarda en conectarse (30 s). Una vez conectado, el cliente no tiene plazo para la respuesta y espera indefinidamente.",
+                "2": "Para mostrar un error hay que enterarse de que algo falló, y sin timeout nunca se entera.",
+                "3": "Nada se reinicia solo: el servicio sigue colgado y tu página sigue esperándolo."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "replicacion",
+      "title": "Replicación y consistencia",
+      "description": "Copias de los datos en varias máquinas para no perderlos y atender más lecturas: líderes y seguidores, qué ve cada cliente, el teorema CAP y cómo repartir los datos.",
+      "levels": [
+        {
+          "id": "lider-y-seguidores",
+          "title": "Líder y seguidores",
+          "lesson": "**Replicar** es guardar copias de los mismos datos en varias máquinas, las **réplicas**: si una se cae, otra responde, y las lecturas se reparten entre todas.\n\nEl esquema más común es **líder-seguidor**: todas las escrituras van al **líder**, que las anota en su registro (*log*) y se las envía a los **seguidores**. Las lecturas pueden ir a cualquiera.\n\n```text\ncliente ──escribe──► LÍDER ──log──► seguidor 1\n                       └────log──► seguidor 2\n```\n\n### ¿Cuándo confirma el líder?\n\n- **Síncrona**: espera a que el seguidor confirme que guardó la copia. Si el líder muere, el dato ya está en otra máquina; pero si ese seguidor está lento o caído, la escritura espera con él.\n- **Asíncrona**: confirma apenas guarda en su disco. Es rápida, pero si el líder muere antes de enviar la copia, una escritura ya confirmada **se pierde**.\n\nMuchos sistemas mezclan: un seguidor síncrono y el resto asíncronos (*semisíncrona*).\n\n### Réplicas atrasadas\n\nUn seguidor asíncrono va un poco atrás del líder (**retraso de replicación**): casi siempre milisegundos, a veces minutos si está sobrecargado. Si cambias tu foto de perfil y la próxima lectura cae en un seguidor atrasado, ves la foto vieja.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "En una base de datos con replicación líder-seguidor, ¿a dónde van las escrituras?",
+              "explain": "Un solo líder decide el orden de las escrituras, y los seguidores las copian en ese mismo orden. Así no hay dos réplicas aceptando cambios contradictorios. (Existen esquemas con varios líderes o sin líder, pero tienen que resolver conflictos.)",
+              "options": [
+                "Siempre al líder",
+                "A cualquier réplica, la que esté más libre",
+                "A la réplica más cercana al cliente",
+                "A todos los seguidores, y el líder solo coordina"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las *lecturas* pueden ir a cualquiera; las escrituras, no: si cada réplica aceptara escrituras, dos podrían aceptar cambios contradictorios.",
+                "2": "La cercanía sirve para leer. Escribir en la réplica más cercana exigiría varios líderes y resolver los conflictos entre ellos.",
+                "3": "Es al revés: el líder recibe las escrituras y los seguidores las copian."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con replicación asíncrona, el líder confirma una compra y muere un segundo después, sin haberla enviado. Un seguidor pasa a ser el líder. ¿Qué pasa con la compra?",
+              "explain": "Es el precio de la replicación asíncrona: el líder confirma antes de que exista otra copia. Si muere en ese momento, el nuevo líder empieza sin esa escritura. Con un seguidor síncrono, la compra estaría a salvo en él.",
+              "options": [
+                "Se pierde: el cliente recibió la confirmación de algo que el nuevo líder no tiene",
+                "El nuevo líder la copia del disco del líder muerto",
+                "Se aplica dos veces cuando el líder viejo vuelve",
+                "Nada: la replicación asíncrona no pierde datos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El disco de una máquina muerta no está disponible: el nuevo líder solo tiene lo que alcanzó a recibir.",
+                "2": "El problema no es una duplicación: el nuevo líder nunca la recibió. Si el líder viejo vuelve, en general se descarta lo que solo él tenía.",
+                "3": "Es justo el riesgo de la asíncrona: confirma antes de que exista otra copia."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena una escritura con replicación síncrona.",
+              "explain": "La confirmación al cliente llega recién cuando hay dos copias. Por eso la síncrona protege los datos, pero cada escritura tarda lo que tarde el seguidor del que depende.",
+              "lines": [
+                "El cliente envía la escritura al líder",
+                "El líder la guarda en su log y se la envía al seguidor síncrono",
+                "El seguidor la guarda y le confirma al líder",
+                "El líder le confirma al cliente",
+                "El cliente muestra «guardado»"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un líder tiene 2 seguidores síncronos y 3 asíncronos. Cuando le confirma una escritura al cliente, ¿en cuántas máquinas está guardada, como mínimo?",
+              "explain": "En el líder y en los 2 seguidores síncronos, que tuvieron que confirmar antes: 3. Los asíncronos quizá ya la tienen, quizá no; nadie los espera.",
+              "answers": [
+                "3",
+                "tres"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre la replicación es falsa?",
+              "explain": "Con la asíncrona, el líder confirma cuando la escritura existe solo en él. Si muere antes de enviarla, esa escritura confirmada se pierde. Es el intercambio: más velocidad, menos garantía.",
+              "code": [
+                "1. Síncrona: el líder espera la confirmación del seguidor antes de responder.",
+                "2. Síncrona: si el seguidor síncrono se cae, las escrituras pueden quedarse esperando.",
+                "3. Asíncrona: el líder responde sin esperar a los seguidores.",
+                "4. Asíncrona: una escritura confirmada nunca se pierde, aunque el líder muera.",
+                "5. Asíncrona: un seguidor puede ir atrasado respecto del líder."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Es cierta, y por eso se suele combinar un seguidor síncrono con otros asíncronos: si el síncrono cae, uno de los otros toma su lugar."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una app que lee de seguidores asíncronos, cambias tu foto de perfil, recargas y ves la vieja; un minuto después aparece la nueva. ¿Qué pasó?",
+              "explain": "La escritura llegó al líder, pero el seguidor que respondió tu lectura iba atrasado. Cuando se puso al día, apareció la foto nueva. En el próximo nivel verás cómo garantizar que siempre veas lo tuyo.",
+              "options": [
+                "La lectura fue a un seguidor que todavía no aplicaba tu cambio",
+                "La escritura se perdió y se reintentó sola",
+                "El líder tardó un minuto en confirmarte el cambio",
+                "La foto se guardó dos veces y se mostró la primera"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si se hubiera perdido, la foto nueva no aparecería nunca. Apareció: solo estaba atrasada.",
+                "2": "Con replicación asíncrona, el líder confirma de inmediato. El atraso está en el seguidor.",
+                "3": "Guardarla dos veces no explica que veas una versión vieja: leíste de una réplica que no estaba al día."
+              }
+            }
+          ]
+        },
+        {
+          "id": "consistencia-y-cap",
+          "title": "Consistencia y CAP",
+          "lesson": "Un **modelo de consistencia** es la promesa de qué puede ver un cliente al leer datos replicados.\n\n- **Fuerte** (*linealizable*): el sistema se comporta como si hubiera una sola copia. Una lectura posterior a una escritura confirmada la ve, lea de donde lea.\n- **Eventual**: si dejan de llegar escrituras, todas las réplicas terminan iguales. Mientras tanto, dos lecturas pueden dar valores distintos.\n- **Leer lo propio** (*read-your-writes*): tú siempre ves lo que tú escribiste; los demás quizá todavía no. Una forma de lograrlo: leer del líder lo que el usuario editó hace poco.\n\n### El teorema CAP\n\nUna **partición** es un corte de red: las réplicas siguen vivas, pero no se pueden comunicar. CAP dice que, **durante una partición**, un sistema tiene que elegir:\n\n- **C** (consistencia fuerte): rechazar o demorar las operaciones del lado que no puede confirmar que está al día.\n- **A** (disponibilidad): que toda réplica viva responda, aunque sea con datos viejos o con cambios que después habrá que reconciliar.\n\n```text\n Santiago ═══╳═══ Lima        (la red se cortó)\n ¿Lima responde con lo que tiene (A) o se niega (C)?\n```\n\nNo es «elige 2 de 3»: las particiones no se eligen, pasan. Sin partición, puedes tener las dos; entonces el precio de la consistencia fuerte es la latencia.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué dice de verdad el teorema CAP?",
+              "explain": "Las particiones no se eligen: pasan. Lo que eliges es qué hacer cuando pasan: negar respuestas que no puedes garantizar (C) o responder con lo que tienes (A). Sin partición, un sistema puede ser consistente y disponible a la vez.",
+              "options": [
+                "Que cuando la red se parte, hay que elegir entre consistencia fuerte y disponibilidad",
+                "Que siempre eliges 2 de 3: consistencia, disponibilidad o tolerancia a particiones",
+                "Que un sistema distribuido nunca puede ser consistente",
+                "Que las particiones se evitan con una buena red"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es la versión popular, y engaña: no puedes «elegir» no tener particiones. La elección es entre C y A, y solo durante una partición.",
+                "2": "Sin partición se puede tener consistencia fuerte; CAP habla de qué pasa cuando la red se corta.",
+                "3": "Ninguna red es perfecta: cables, switches y configuraciones fallan. Hay que decidir qué hacer cuando pase."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un cajero automático pierde la conexión con el banco. Supón que sigue entregando dinero, hasta un monto límite, y lo concilia cuando vuelve la red. ¿Qué eligió?",
+              "explain": "Responde aunque no puede confirmar el saldo actual: elige disponibilidad y acepta reconciliar después. El límite acota el riesgo, por ejemplo, de que la cuenta quede en negativo.",
+              "options": [
+                "Disponibilidad (A)",
+                "Consistencia (C)",
+                "Renunciar a la tolerancia a particiones (P)",
+                "Nada: CAP no se aplica a un cajero"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para elegir consistencia tendría que negarse a entregar dinero hasta poder confirmar el saldo con el banco.",
+                "2": "La partición ya ocurrió: no se puede renunciar a ella. Lo que el cajero decide es qué hacer mientras dure.",
+                "3": "Se aplica: el cajero y el banco son dos nodos, y la conexión entre ellos se cortó."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el nombre de la garantía.",
+              "explain": "La consistencia eventual promete que las réplicas *terminan* iguales, no cuándo. Mientras tanto, dos lecturas seguidas pueden darte valores distintos.",
+              "code": "Si dejan de llegar escrituras, todas las réplicas terminan con el mismo valor: es la consistencia ___.",
+              "answers": [
+                "eventual"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Publicas un comentario y al recargar no aparece, aunque tus amigos lo ven unos segundos después. ¿Qué garantía faltó?",
+              "explain": "El sistema es eventualmente consistente (tus amigos terminan viéndolo), pero no te garantizó ver tu propia escritura. Una forma de lograrlo: durante un rato después de escribir, tus lecturas van al líder.",
+              "options": [
+                "Leer lo propio (read-your-writes)",
+                "Disponibilidad",
+                "Tolerancia a particiones",
+                "Idempotencia"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El sistema sí respondió: te mostró la página, solo que sin tu comentario.",
+                "2": "Nada indica un corte de red: es una réplica atrasada en un día normal.",
+                "3": "La idempotencia trata de repetir operaciones sin efectos dobles; aquí el problema es qué réplica te respondió."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Un clúster de 3 réplicas eligió consistencia (C). Ordena lo que pasa.",
+              "explain": "Durante la partición, la réplica aislada prefiere no responder antes que aceptar algo que las otras quizá contradicen: eso es elegir C. Un sistema AP la habría aceptado y la habría reconciliado después.",
+              "lines": [
+                "El clúster funciona con normalidad",
+                "La red se corta y una réplica queda aislada",
+                "Un cliente le envía una escritura a la réplica aislada",
+                "La réplica la rechaza: no puede confirmarla con las otras",
+                "La red vuelve y la réplica aislada se pone al día"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este plan para que cada usuario vea sus propios cambios tiene una línea falsa. ¿Cuál?",
+              "explain": "El plan garantiza **leer lo propio**: tú ves tu cambio. Los demás leen de seguidores que quizá siguen atrasados, así que lo verán cuando su réplica se ponga al día. Que todos lo vieran de inmediato sería consistencia fuerte.",
+              "code": [
+                "1. Al escribir, la app anota la hora de tu última edición.",
+                "2. Durante el minuto siguiente, tus lecturas van al líder.",
+                "3. Las lecturas de los demás pueden ir a cualquier seguidor.",
+                "4. Pasado el minuto, tus lecturas vuelven a los seguidores.",
+                "5. Así, todos los usuarios ven tu cambio en cuanto lo haces."
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "3": "Funciona si los seguidores se ponen al día en menos de un minuto, que es lo normal; si el retraso pudiera ser mayor, habría que alargar la ventana."
+              }
+            }
+          ]
+        },
+        {
+          "id": "particionamiento",
+          "title": "Particionamiento",
+          "lesson": "Cuando los datos no caben en una máquina, o una sola no da abasto, se **particionan** (*sharding*): cada máquina guarda una parte.\n\n### Por rango\n\nCada partición guarda un rango de claves: apellidos de la A a la F, de la G a la M… Las consultas por rango son fáciles («pedidos del 1 al 15 de marzo»). Pero si la clave es la fecha, todas las escrituras de hoy caen en la misma partición: un **punto caliente** (*hot spot*).\n\n### Por hash\n\n`partición = hash(clave) mod N` reparte las claves de forma pareja, pero pierde el orden: una consulta por rango tiene que preguntarles a todas las particiones. Y si cambias N, la mayoría de las claves cambia de partición.\n\n### Hash consistente\n\nMáquinas y claves se ubican con el mismo hash en un **anillo**; cada clave va a la primera máquina que encuentra avanzando (si cae justo en una, va a esa).\n\n```text\n0 ─── M1 (20) ─── M2 (55) ─── M3 (80) ─── 99 ─► vuelve a 0\n           clave 30 ──► M2\n```\n\nSi agregas una máquina, solo cambian de dueño las claves del tramo que ella toma. En la práctica, cada máquina ocupa muchos puntos del anillo (*nodos virtuales*) para que el reparto sea más parejo.\n\n> El hash no salva de todo: si una sola clave es muy popular (la cuenta de una celebridad), su partición se calienta igual.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una tabla de lecturas de sensores se particiona por rango de fecha. ¿Qué problema aparece?",
+              "explain": "Los sensores escriben siempre «ahora», así que una sola partición recibe todo el tráfico mientras las demás descansan. Un arreglo común es anteponer el id del sensor a la clave: se reparten las escrituras, a cambio de consultas por fecha más caras.",
+              "options": [
+                "Todas las escrituras de hoy caen en la misma partición: un punto caliente",
+                "Las consultas por rango de fechas se vuelven imposibles",
+                "Cada lectura tiene que preguntarles a todas las particiones",
+                "Los datos quedan repartidos al azar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al revés: por rango, las consultas por fechas son su fuerte, porque las fechas cercanas quedan juntas.",
+                "2": "Eso les pasa a las consultas por rango cuando se particiona por hash, que desordena las claves. Por rango, una consulta de fechas va a pocas particiones.",
+                "3": "Al azar sería el efecto del hash. Por rango, los datos quedan ordenados."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con `partición = hash(clave) mod 4`, una clave tiene hash 27. ¿En qué partición cae?",
+              "explain": "27 = 6 × 4 + 3, así que el resto es 3. Las particiones van de 0 a N − 1: con N = 4, de la 0 a la 3.",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con `hash(clave) mod N`, pasas de 4 a 5 particiones. ¿Qué parte de las claves cambia de partición, aproximadamente?",
+              "explain": "Una clave se queda donde estaba solo si `h mod 4 = h mod 5`, y eso pasa en 4 de cada 20 valores: el 20 %. El otro 80 % se muda, y la red y los discos se saturan moviendo datos. Con hash consistente se movería más o menos 1/5.",
+              "hint": "Prueba los hashes del 0 al 19: ¿en cuántos coinciden h mod 4 y h mod 5?",
+              "options": [
+                "Alrededor del 80 %",
+                "Alrededor del 20 %",
+                "Ninguna: solo se mueven las claves nuevas",
+                "Exactamente el 25 %"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es lo que se mueve con hash consistente (más o menos 1/5). Con mod N cambia el divisor de todas las claves.",
+                "2": "Cambia el resultado de `mod` para casi todas las claves, no solo para las nuevas.",
+                "3": "No sale de dividir 1 entre 4: compara `h mod 4` con `h mod 5` para h de 0 a 19 y verás que solo coinciden 4 veces."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En el anillo de 0 a 99 están M1 en 20, M2 en 55 y M3 en 80. Cada clave va a la primera máquina que encuentra avanzando. ¿Dónde va la clave con hash 90?",
+              "explain": "Desde 90 se avanza a 91, 92… 99, y el anillo vuelve a 0: la primera máquina que aparece es M1, en 20. Por eso es un anillo: el final se une con el principio y ninguna clave queda sin dueño.",
+              "options": [
+                "A M1",
+                "A M3",
+                "A M2",
+                "A ninguna: no hay máquinas después de 90"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "M3 es la máquina más cercana, pero hacia atrás. La regla es avanzar.",
+                "2": "M2 está en 55: avanzando desde 90, antes de llegar ahí se da la vuelta y se encuentra M1.",
+                "3": "Es un anillo: después de 99 viene 0, y avanzando se llega a M1."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo se encuentra la máquina de una clave con hash consistente.",
+              "explain": "El cliente (o un enrutador) hace este cálculo sin preguntarle a nadie: basta con conocer las posiciones de las máquinas. Por eso agregar una máquina solo cambia el destino de las claves que caen en su tramo.",
+              "lines": [
+                "Calcula el hash de la clave",
+                "Ubica ese valor en el anillo",
+                "Avanza por el anillo hasta encontrar una máquina",
+                "Envía la petición a esa máquina"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Al anillo con M1 en 20, M2 en 55 y M3 en 80 se agrega M4 en 40. ¿Qué paso de la descripción está mal?",
+              "explain": "Solo se mueve el tramo de 21 a 40. Una clave en 60, por ejemplo, sigue avanzando hasta M3, en 80, como antes; M4 no la ve. Esa es la gracia del hash consistente: agregar una máquina toca un solo tramo.",
+              "code": [
+                "1. M4 queda en la posición 40 del anillo.",
+                "2. Le tocan las claves de 21 a 40, entre M1 y su posición.",
+                "3. Esas claves antes iban a M2, así que se copian desde M2.",
+                "4. Las claves del resto del anillo no cambian de máquina.",
+                "5. Además, todas las claves mayores que 40 se mudan a M4."
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Correcto: avanzando desde cualquier clave de 21 a 40, antes la primera máquina era M2, en 55."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-replicacion",
+          "title": "Jefe: Replicación y consistencia",
+          "lesson": "### Repaso del mundo\n\n- **Líder-seguidor**: escrituras al líder, lecturas a cualquiera. **Síncrona**: espera la copia. **Asíncrona**: rápida, pero puede perder escrituras confirmadas y deja seguidores atrasados.\n- **Consistencia**: fuerte (como una sola copia), eventual (terminan iguales) y leer lo propio (tú ves lo tuyo).\n- **CAP**: durante una partición, elige entre consistencia y disponibilidad.\n- **Particiones**: por rango (ordena, pero crea puntos calientes), por hash (`mod N` reparte, pero al cambiar N mueve casi todo) y hash consistente (mueve solo un tramo).",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una tienda replica de forma asíncrona y lee de seguidores. Un cliente agrega un producto al carrito y al recargar no lo ve. ¿Cuál es el arreglo más barato para que vea lo suyo?",
+              "explain": "Leer lo propio solo exige que *ese* usuario vea *sus* cambios: basta con mandar al líder sus lecturas recientes. Todo síncrono también lo lograría, pero cada escritura esperaría al seguidor más lento.",
+              "options": [
+                "Leer del líder los datos que ese usuario cambió en el último minuto",
+                "Hacer síncrona la replicación con todos los seguidores",
+                "Subir el timeout de las lecturas",
+                "Particionar los carritos por hash"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Funcionaría, pero sale carísimo: cada escritura esperaría a todos los seguidores, y uno caído las frenaría todas.",
+                "2": "Esperar más no sirve: el seguidor responde rápido, solo que con datos viejos.",
+                "3": "Particionar reparte los datos entre máquinas, pero no cambia que la lectura caiga en una réplica atrasada."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un clúster tiene un líder, un seguidor síncrono y dos asíncronos. El líder confirma una escritura y muere al instante. ¿En cuántas máquinas vivas está garantizado ese dato?",
+              "explain": "Solo en el seguidor síncrono: el líder esperó su confirmación antes de responder. Los asíncronos quizá lo recibieron, quizá no. Por eso, al elegir un nuevo líder, conviene elegir al seguidor síncrono.",
+              "answers": [
+                "1",
+                "una",
+                "uno"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos sistemas puede elegir disponibilidad (A) durante una partición sin mayores problemas?",
+              "explain": "Si un contador de «me gusta» muestra 1203 en vez de 1205 por un rato, nadie pierde nada, y al reconciliar se suman. En los otros, responder con datos viejos significa vender un asiento dos veces, gastar dinero que no está o tener dos líderes.",
+              "options": [
+                "El contador de «me gusta» de una red social",
+                "La asignación de asientos de un vuelo",
+                "El saldo de una cuenta al hacer transferencias",
+                "El registro de qué servidor es el líder"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con disponibilidad, los dos lados de la partición podrían vender el mismo asiento a dos personas.",
+                "2": "Si los dos lados aceptan transferencias sin confirmar el saldo, la cuenta puede gastar dos veces el mismo dinero.",
+                "3": "Dos servidores que se creen líderes a la vez es justo lo que hay que evitar: aquí hay que elegir consistencia."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con `hash(clave) mod 5`, ¿en qué partición cae una clave con hash 1234?",
+              "explain": "1234 = 246 × 5 + 4. Con N = 5, las particiones van de la 0 a la 4. (En base 10, basta con mirar la última cifra: 4 mod 5 = 4.)",
+              "answers": [
+                "4"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo se pierde una escritura con replicación asíncrona.",
+              "explain": "El cliente recibió «listo» por algo que el sistema ya no tiene. Para evitarlo, al menos un seguidor tiene que confirmar antes de que el líder responda: replicación síncrona o semisíncrona.",
+              "lines": [
+                "El cliente envía la escritura al líder",
+                "El líder la guarda y le confirma al cliente",
+                "El líder muere antes de enviarla a los seguidores",
+                "Un seguidor es elegido como nuevo líder",
+                "El cliente lee y su escritura no está"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre CAP es falsa?",
+              "explain": "Las particiones no se eligen: un cable, un switch o una configuración fallan cuando quieren. Lo único que se elige es cómo se comporta el sistema mientras duran. Por eso, en un sistema distribuido, «elegir CA» no es una opción real.",
+              "code": [
+                "1. Una partición es un corte de red entre réplicas que siguen vivas.",
+                "2. Durante una partición, un sistema CP rechaza lo que no puede confirmar.",
+                "3. Durante una partición, un sistema AP responde aunque sea con datos viejos.",
+                "4. Un sistema puede elegir no tener particiones y quedarse con C y A.",
+                "5. Sin partición, un sistema puede ser consistente y disponible a la vez."
+              ],
+              "answer": 3
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una red social particiona por hash del id de usuario. Una cantante con 80 millones de seguidores publica algo y su partición se satura. ¿Por qué el hash no lo evitó?",
+              "explain": "El hash reparte bien muchas claves distintas, pero no puede partir una sola. Para una clave muy caliente hay que hacer algo a propósito: copiarla en varias réplicas de lectura, guardarla en caché o dividirla agregándole un sufijo.",
+              "options": [
+                "El hash reparte claves distintas, pero todo el tráfico de una misma clave va a la misma partición",
+                "Porque el hash ordena los datos por fecha",
+                "Porque el mod N estaba mal calculado",
+                "Porque no usaron hash consistente, que reparte una clave entre varias máquinas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El hash desordena, no ordena: lo que ordena es el particionamiento por rango.",
+                "2": "El cálculo puede estar perfecto: todas las peticiones por esa clave dan el mismo hash, y por eso van al mismo lugar.",
+                "3": "El hash consistente también manda cada clave a una sola máquina: ayuda al agregar máquinas, no con una clave popular."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En el anillo de 0 a 99 están M1 en 20, M2 en 55 y M3 en 80. Agregas M4 en 65. ¿Qué claves cambian de máquina?",
+              "explain": "Avanzando desde cualquier clave de 56 a 65, antes la primera máquina era M3, en 80; ahora es M4, en 65. Las de 66 a 80 siguen yendo a M3, y el resto del anillo no se entera.",
+              "options": [
+                "Las de 56 a 65, que antes iban a M3",
+                "Las de 56 a 65, que antes iban a M2",
+                "Todas las claves mayores que 65",
+                "Las de 21 a 65"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "M2 está en 55: las claves de 56 en adelante ya lo pasaron, así que iban a M3.",
+                "2": "Desde 66 en adelante, la primera máquina sigue siendo M3 (o M1, tras dar la vuelta): M4 no las ve.",
+                "3": "Las de 21 a 55 siguen yendo a M2: M4 solo toma el tramo justo antes de su posición."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función debería mandar al líder las lecturas de quien editó hace menos de un minuto. ¿Qué línea está mal?",
+              "explain": "La comparación está al revés: manda al líder a quien editó hace *más* de un minuto, y a quien acaba de editar lo deja en un seguidor que quizá no tiene su cambio. Va `< time.Minute`.",
+              "code": [
+                "func elegirReplica(u Usuario, ahora time.Time) Replica {",
+                "    if ahora.Sub(u.UltimaEdicion) > time.Minute {",
+                "        return lider",
+                "    }",
+                "    return seguidorAlAzar()",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "4": "Para el resto de las lecturas, un seguidor cualquiera está bien: así se reparte la carga."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "coordinacion",
+      "title": "Coordinación",
+      "description": "Que varias máquinas se pongan de acuerdo: quórum y Raft, colas con garantías de entrega y patrones para que una falla no tumbe todo el sistema.",
+      "levels": [
+        {
+          "id": "consenso",
+          "title": "Consenso y quórum",
+          "lesson": "**Consenso** es lograr que varias máquinas acuerden un valor (quién es el líder, en qué orden se aplican las escrituras) aunque algunas fallen o la red se corte.\n\n### Mayorías\n\nLa clave es el **quórum mayoritario**: una decisión vale cuando la acepta más de la mitad del clúster. Dos mayorías siempre comparten al menos una máquina, así que no puede haber dos decisiones contradictorias ni dos líderes a la vez (*split brain*).\n\nCon `n` máquinas, la mayoría es `n / 2 + 1` (división entera), y el clúster tolera `(n - 1) / 2` caídas:\n\n```text\nn = 3  →  mayoría 2  →  tolera 1 caída\nn = 5  →  mayoría 3  →  tolera 2 caídas\n```\n\n### Raft, a grandes rasgos\n\n- Hay un **líder** por **término** (*term*, un número que solo crece), que envía latidos (*heartbeats*) a los demás.\n- Si un seguidor deja de recibir latidos, se vuelve **candidato**, sube el término y pide votos. Si consigue los de una mayoría, es el nuevo líder.\n- Para escribir, el líder agrega la entrada a su log y la replica; cuando una mayoría la guardó, queda **comprometida** (*committed*) y se aplica.\n\n> Por eso los clústeres de consenso (etcd, ZooKeeper, Consul) suelen tener 3 o 5 máquinas: un número impar.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas máquinas pueden caerse en un clúster Raft de 5 sin que deje de aceptar escrituras?",
+              "explain": "La mayoría de 5 es 3. Con 2 caídas quedan 3, justo una mayoría; con 3 caídas quedan 2, y ya no hay quórum. En general, un clúster de n tolera (n − 1) / 2 caídas, con división entera.",
+              "answers": [
+                "2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuántas caídas tolera un clúster de 4 máquinas?",
+              "explain": "La mayoría de 4 es 3: con 2 caídas quedan 2, que no es más de la mitad. Un clúster de 4 tolera lo mismo que uno de 3, y tiene una máquina más que puede fallar. Por eso se usan números impares.",
+              "options": [
+                "1, igual que uno de 3",
+                "2, la mitad",
+                "3",
+                "Ninguna"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con 2 caídas quedan 2 de 4: es la mitad, no más de la mitad, y no alcanza para quórum.",
+                "2": "Con 3 caídas queda 1 máquina sola, sin mayoría: no puede decidir nada.",
+                "3": "Tolera una: con 3 vivas de 4 hay mayoría."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué el quórum es una mayoría y no, por ejemplo, 2 máquinas de 5?",
+              "explain": "Con un quórum de 2 de 5, dos grupos separados de 2 podrían elegir cada uno su líder. Dos grupos de 3 de 5 siempre se cruzan en al menos una máquina, que no vota dos veces en el mismo término: no puede haber dos líderes.",
+              "options": [
+                "Porque dos mayorías siempre comparten al menos una máquina, y así no se aprueban dos decisiones contradictorias",
+                "Porque esperar a más máquinas hace que el sistema sea más rápido",
+                "Porque Raft solo funciona con un número par de máquinas",
+                "Porque así cada decisión la aprueban todas las máquinas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esperar más respuestas hace las decisiones más lentas, no más rápidas: el motivo es la seguridad.",
+                "2": "Es al revés: se prefieren números impares, porque uno par no tolera más fallas que el impar anterior.",
+                "3": "Una mayoría no son todas: con 5 máquinas bastan 3. Por eso el clúster sigue funcionando con 2 caídas."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo Raft elige un líder nuevo.",
+              "explain": "Cada seguidor espera un tiempo al azar antes de postularse, y así casi nunca se postulan dos a la vez. Subir el término marca una «era» nueva: los mensajes de un término viejo se ignoran.",
+              "lines": [
+                "El líder deja de enviar latidos",
+                "A un seguidor se le acaba el tiempo de espera",
+                "Se vuelve candidato y sube el término",
+                "Vota por sí mismo y pide votos a los demás",
+                "Recibe los votos de una mayoría y pasa a ser líder",
+                "Envía latidos para que los demás lo sepan"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Para n = 4, `toleradas` dice 2, pero un clúster de 4 solo tolera 1 caída. ¿Qué línea está mal?",
+              "explain": "Las caídas toleradas son las máquinas que sobran por encima de la mayoría: `n - mayoria(n)`, que es `(n - 1) / 2`. Para n impar, `n / 2` da lo mismo y el error se esconde; para n = 4 da 2, y es falso.",
+              "code": [
+                "func mayoria(n int) int {",
+                "    return n/2 + 1",
+                "}",
+                "func toleradas(n int) int {",
+                "    return n / 2",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "`n/2 + 1` con división entera es la mayoría: 3 para n = 4 y también para n = 5."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un clúster de 5 se parte en un grupo de 3 y otro de 2, y el líder quedó en el de 2. ¿Qué pasa?",
+              "explain": "Solo el grupo con mayoría puede elegir líder y comprometer escrituras. El líder viejo quizá sigue creyéndose líder, pero ninguna escritura suya llega a una mayoría. Cuando vuelve la red, ve un término mayor y pasa a ser seguidor.",
+              "options": [
+                "El grupo de 3 elige un líder nuevo y sigue; el líder viejo no logra mayoría y no puede comprometer escrituras",
+                "Los dos grupos siguen aceptando escrituras",
+                "Ninguno puede funcionar hasta que vuelva la red",
+                "El grupo de 2 sigue, porque tiene al líder"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para eso harían falta dos mayorías separadas, y en 5 máquinas no caben: el grupo de 2 no tiene quórum.",
+                "2": "El grupo de 3 tiene mayoría: puede elegir líder y seguir.",
+                "3": "Ser líder no basta: cada escritura necesita que la guarde una mayoría, y 2 de 5 no lo es."
+              }
+            }
+          ]
+        },
+        {
+          "id": "colas-y-entregas",
+          "title": "Colas y garantías de entrega",
+          "lesson": "Una **cola de mensajes** (RabbitMQ, Kafka, SQS…) desacopla al que produce del que consume: la tienda publica «pedido creado» y el servicio de correos lo procesa cuando puede, aunque en ese momento esté caído.\n\nLa pregunta es qué pasa si el consumidor muere a la mitad. Depende de **cuándo confirma** el mensaje (*ack*):\n\n- **A lo más una vez**: confirma al recibir y después procesa. Si muere procesando, el mensaje ya se dio por hecho: **se pierde**.\n- **Al menos una vez**: procesa y después confirma. Si muere antes de confirmar, la cola lo entrega otra vez: **puede repetirse**.\n\n```go\nfor msg := range mensajes {\n    if err := enviarCorreo(msg); err != nil {\n        msg.Nack() // que la cola lo entregue de nuevo\n        continue\n    }\n    msg.Ack() // recién ahora: al menos una vez\n}\n```\n\n### ¿Y «exactamente una vez»?\n\nEntre máquinas que fallan, la entrega sola no puede garantizar que un efecto ocurra exactamente una vez. Lo que los sistemas llaman *exactly-once* es, en la práctica, **al menos una vez + procesamiento idempotente**: cada mensaje lleva un id, y el consumidor anota los ids que ya procesó y salta los repetidos. El mensaje puede llegar dos veces; el *efecto* ocurre una.\n\n> Kafka ofrece *exactly-once* dentro de Kafka (leer, procesar y escribir en Kafka, con transacciones). Si el efecto sale de Kafka, como un correo, vuelves a necesitar idempotencia.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un consumidor confirma (ack) cada mensaje apenas lo recibe, y después lo procesa. Si se cae a la mitad, ¿qué pasa con ese mensaje?",
+              "explain": "Confirmar antes de procesar es **a lo más una vez**: nunca se repite, pero si el consumidor muere a la mitad, el trabajo se pierde. Para no perderlo, hay que confirmar después de procesar.",
+              "options": [
+                "Se pierde: la cola ya lo dio por procesado",
+                "La cola se lo entrega a otro consumidor",
+                "Se procesa dos veces",
+                "Queda en espera hasta que el consumidor vuelva"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La cola solo reentrega lo que no se confirmó, y este mensaje ya se confirmó.",
+                "2": "Para procesarse dos veces, la cola tendría que entregarlo de nuevo, y no lo hará: ya recibió el ack.",
+                "3": "Con el ack, la cola lo borra: no queda nada esperando."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un consumidor procesa y después confirma. Se cae justo después de procesar el mensaje 42 y antes de confirmarlo. Sin idempotencia, ¿cuántas veces se habrá procesado el 42 cuando todo vuelva a andar?",
+              "explain": "Como no llegó el ack, la cola lo entrega otra vez y se procesa de nuevo: **al menos una vez** significa que puede repetirse. Si procesar era enviar un correo, el cliente recibe dos.",
+              "answers": [
+                "2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Las métricas de clics de una web pueden perder algún clic de vez en cuando, pero nunca deben contar uno dos veces, y quieres lo más simple. ¿Qué garantía eliges?",
+              "explain": "Si perder un poco es aceptable y duplicar no, **a lo más una vez** es lo más simple: confirmar al recibir. Al menos una vez exigiría, además, deduplicar para no contar doble.",
+              "options": [
+                "A lo más una vez",
+                "Al menos una vez",
+                "Exactamente una vez, sin hacer nada más en el consumidor",
+                "Reintentos sin límite"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al menos una vez puede repetir mensajes: sin deduplicar, contarías clics dos veces.",
+                "2": "«Exactamente una vez» no viene gratis: en la práctica es al menos una vez más un consumidor idempotente.",
+                "3": "Reintentar sin límite sirve para no perder nada, y eso trae repetidos."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Una cola entrega al menos una vez el mensaje m-907, «sumar 50 puntos a Ana». Ordena lo que hace el consumidor idempotente.",
+              "explain": "Sumar y anotar van en la misma transacción: o pasan las dos o ninguna. El ack va al final; si el consumidor muere antes, la cola reentrega m-907, el consumidor lo encuentra anotado y no suma otra vez. Así el efecto ocurre una sola vez.",
+              "lines": [
+                "Recibe el mensaje m-907",
+                "Abre una transacción en la base de datos",
+                "Comprueba que m-907 no esté en la tabla de procesados",
+                "Suma los 50 puntos y anota m-907 como procesado",
+                "Confirma la transacción",
+                "Confirma (ack) el mensaje a la cola"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este consumidor debería procesar cada cobro al menos una vez, pero un cobro que falla no se reintenta nunca. ¿Qué línea está mal?",
+              "explain": "El ack va antes de cobrar: la cola borra el mensaje, y el `Nack` de después llega tarde. Para que sea «al menos una vez», el ack va al final, cuando el cobro ya salió bien.",
+              "code": [
+                "for msg := range mensajes {",
+                "    msg.Ack()",
+                "    if err := cobrar(msg.Pedido); err != nil {",
+                "        msg.Nack()",
+                "        continue",
+                "    }",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "3": "`Nack` es la forma de pedirle a la cola que lo entregue de nuevo; el problema es que el mensaje ya se confirmó antes."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué es, en la práctica, «exactamente una vez»?",
+              "explain": "La red puede perder el ack, así que la cola no puede saber con certeza si un mensaje se procesó: a veces tiene que repetirlo. Lo que sí se logra es que el *efecto* ocurra una vez: entregas repetidas, efecto único, gracias a la idempotencia.",
+              "options": [
+                "Entrega al menos una vez y un consumidor que descarta los repetidos",
+                "Una red que nunca pierde ni duplica paquetes",
+                "Entrega a lo más una vez con reintentos rápidos",
+                "Confirmar cada mensaje dos veces, por seguridad"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No existe esa red: los paquetes se pierden, y con ellos los acks.",
+                "2": "Si reintentas, ya no es «a lo más una vez»: puede repetirse, y vuelves a necesitar idempotencia.",
+                "3": "Confirmar dos veces no cambia nada: el problema es qué pasa si el ack se pierde."
+              }
+            }
+          ]
+        },
+        {
+          "id": "circuit-breaker-y-sagas",
+          "title": "Circuit breaker y sagas",
+          "lesson": "### Circuit breaker\n\nSi el servicio de recomendaciones está caído, seguir llamándolo con timeouts de 2 s solo hace esperar a tus usuarios y lo hunde más. Un **circuit breaker** (interruptor) corta el paso, como el automático de la luz:\n\n```text\nCERRADO ──fallas──► ABIERTO ──espera──► SEMIABIERTO\n   ▲                   ▲                     │\n   │                   └──── prueba mal ─────┤\n   └────────────── prueba bien ──────────────┘\n```\n\n- **Cerrado**: las llamadas pasan y se cuentan las fallas.\n- **Abierto**: cada llamada falla al instante, sin llegar al servicio, y tu página muestra algo genérico.\n- **Semiabierto**: deja pasar una llamada de prueba; según cómo le vaya, cierra o vuelve a abrir.\n\n### Transacciones entre servicios\n\nReservar un viaje toca vuelo, hotel y pago, en servicios distintos.\n\n- **Commit en dos fases** (*2PC*): un coordinador pregunta a todos «¿puedes?» (*prepare*) y, si todos dicen que sí, ordena confirmar (*commit*). Es atómico, pero si el coordinador cae a la mitad, los que dijeron que sí quedan **bloqueados**, con sus recursos retenidos.\n- **Saga**: una serie de transacciones locales, cada una con su **compensación**. Si falla el pago, se cancela el hotel y después el vuelo. No bloquea, pero mientras tanto otros pueden ver el estado a medias.\n\n> Compensar no es borrar el pasado: un correo ya enviado no se puede desenviar.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un circuit breaker está **abierto**. ¿Qué pasa con una llamada nueva?",
+              "explain": "Abierto significa «no molestes al servicio»: falla rápido y le da tiempo para recuperarse. Tu código atrapa ese error y muestra algo razonable, como recomendaciones genéricas.",
+              "options": [
+                "Falla al instante, sin llegar al servicio",
+                "Pasa normalmente, y se cuenta si falla",
+                "Espera bloqueada hasta que el servicio vuelva",
+                "Se reintenta con backoff hasta que funcione"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es el estado cerrado: las llamadas pasan y se cuentan las fallas.",
+                "2": "Esperar es justo lo que el interruptor evita: falla al instante para no dejar colgados a tus usuarios.",
+                "3": "Los reintentos seguirían cargando a un servicio caído; el interruptor abierto los corta."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la vida de un circuit breaker cuando el servicio se cae y después se recupera.",
+              "explain": "El estado semiabierto es la forma de preguntar «¿ya volviste?» con una sola llamada, en vez de con todo el tráfico. Si la prueba falla, el interruptor vuelve a abrirse y espera otro rato.",
+              "lines": [
+                "Cerrado: las llamadas pasan y se cuentan las fallas",
+                "Las fallas superan el umbral y el interruptor se abre",
+                "Abierto: las llamadas fallan al instante",
+                "Pasa el tiempo de espera y queda semiabierto",
+                "Una llamada de prueba sale bien y el interruptor se cierra"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una saga de viaje (vuelo, luego hotel, luego pago), el pago falla. ¿Qué se hace?",
+              "explain": "Cada paso de la saga ya se confirmó en su propio servicio, así que no hay rollback que valga: hay que deshacer con nuevas transacciones, las compensaciones. Lo habitual es compensar en orden inverso, como quien desarma una pila.",
+              "options": [
+                "Se ejecutan las compensaciones en orden inverso: cancelar el hotel y después el vuelo",
+                "Se hace un rollback de las tres a la vez, como en una base de datos",
+                "Se dejan el vuelo y el hotel reservados, y se reintenta el pago para siempre",
+                "El coordinador bloquea los tres servicios hasta que el pago funcione"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cada servicio ya confirmó su transacción local, y no hay una transacción común que deshacer: para eso existen las compensaciones.",
+                "2": "Sin un límite, el cliente queda con un viaje a medio reservar indefinidamente. Tras unos reintentos, se compensa.",
+                "3": "Bloquear a todos esperando una decisión es lo que hace el commit en dos fases, no la saga."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el nombre.",
+              "explain": "La compensación de «reservar el hotel» es «cancelar la reserva». No borra el pasado: si ya se envió un correo o cancelar tiene multa, la compensación tiene que hacerse cargo.",
+              "code": "En una saga, la transacción que deshace un paso ya confirmado se llama ___.",
+              "answers": [
+                "compensación",
+                "compensacion",
+                "una compensación",
+                "una compensacion",
+                "transacción compensatoria",
+                "transaccion compensatoria",
+                "transacción de compensación",
+                "transaccion de compensacion"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un commit en dos fases, el hotel respondió «sí, puedo» (prepare) y el coordinador se cae antes de decidir. ¿Qué hace el hotel?",
+              "explain": "Al decir que sí, el hotel prometió obedecer la decisión del coordinador, sea cual sea. Si cancela y el coordinador había ordenado confirmar a los demás, el viaje queda inconsistente. Puede preguntar a otros participantes si alguno conoce la decisión, pero si nadie la recibió, sigue bloqueado.",
+              "options": [
+                "Espera bloqueado, con la habitación retenida: no puede confirmar ni cancelar por su cuenta",
+                "Confirma la reserva por su cuenta, porque ya dijo que sí",
+                "Cancela por su cuenta y libera la habitación",
+                "Les pregunta a los demás participantes y decide por mayoría"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Quizá el coordinador decidió cancelar porque otro participante dijo que no: confirmar por su cuenta rompería la atomicidad.",
+                "2": "Quizá el coordinador ya ordenó confirmar a los demás: cancelar por su cuenta dejaría el viaje a medias.",
+                "3": "El commit en dos fases no vota por mayoría: basta un «no» para cancelar, y la decisión es solo del coordinador."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este interruptor deja pasar las llamadas justo cuando debería cortarlas, y las corta cuando ya debería probar. ¿Qué línea está mal?",
+              "explain": "La comparación está al revés: mientras no pasa el tiempo de espera, tiene que fallar al instante (`< b.espera`). Así, cuando pasa, la siguiente llamada llega al servicio como prueba: si sale bien, se cierra; si falla, se vuelve a abrir. (Un interruptor de verdad también necesita un mutex: lo llaman muchas goroutines a la vez.)",
+              "code": [
+                "func (b *Breaker) Llamar(f func() error) error {",
+                "    if b.abierto && time.Since(b.desde) > b.espera {",
+                "        return ErrAbierto",
+                "    }",
+                "    if err := f(); err != nil {",
+                "        b.fallas++",
+                "        if b.fallas >= b.umbral {",
+                "            b.abierto, b.desde = true, time.Now()",
+                "        }",
+                "        return err",
+                "    }",
+                "    b.fallas, b.abierto = 0, false",
+                "    return nil",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "11": "Si la llamada salió bien, volver a cerrado y reiniciar las fallas es correcto: la prueba funcionó."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-coordinacion",
+          "title": "Jefe: Coordinación",
+          "lesson": "### Repaso del mundo\n\n- **Quórum**: la mayoría es `n / 2 + 1`, y un clúster de n tolera `(n - 1) / 2` caídas. Dos mayorías siempre se cruzan.\n- **Raft**: un líder por término, elecciones cuando faltan los latidos y entradas comprometidas cuando las guarda una mayoría.\n- **Colas**: ack antes de procesar, a lo más una vez; ack después, al menos una vez. «Exactamente una vez» es al menos una vez más idempotencia.\n- **Circuit breaker**: cerrado, abierto y semiabierto.\n- **2PC** bloquea si cae el coordinador; una **saga** compensa, pero deja ver estados a medias.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas caídas tolera un clúster etcd de 7 máquinas?",
+              "explain": "La mayoría de 7 es 4, así que pueden faltar 3. Pasar de 5 a 7 máquinas suma una caída tolerada, a cambio de que cada escritura tenga que llegar a una máquina más.",
+              "answers": [
+                "3",
+                "tres"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuántas máquinas necesita, como mínimo, un clúster de consenso para tolerar 2 caídas a la vez?",
+              "explain": "Para tolerar f caídas hacen falta 2f + 1 máquinas: con 5, si caen 2 quedan 3, que es mayoría. Con 4, si caen 2 quedan 2, la mitad justa: sin quórum.",
+              "options": [
+                "5",
+                "4",
+                "3",
+                "6"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con 4, si caen 2 quedan 2 de 4: no es mayoría.",
+                "2": "Con 3, la mayoría es 2: solo tolera 1 caída.",
+                "3": "6 también tolera 2, pero no es el mínimo: con 5 ya alcanza, y la sexta no suma tolerancia."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El servicio de pedidos publica «pedido pagado» en una cola con entrega al menos una vez, y la bodega descuenta stock por cada mensaje. ¿Qué evita descontar dos veces?",
+              "explain": "Al menos una vez más un consumidor idempotente es lo que en la práctica se llama «exactamente una vez». Anotar en la misma transacción cierra la ventana en que se descontó pero todavía no se anotó.",
+              "options": [
+                "Que la bodega anote el id de cada mensaje procesado, en la misma transacción que el descuento, y salte los repetidos",
+                "Cambiar la cola a «a lo más una vez»",
+                "Poner un circuit breaker entre pedidos y bodega",
+                "Montar la cola sobre un clúster Raft de 5 máquinas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Así no se repiten mensajes, pero se pueden perder: un pedido pagado sin descontar stock.",
+                "2": "El interruptor protege de un servicio caído; no sabe nada de mensajes repetidos.",
+                "3": "Raft hace que la cola no pierda mensajes si cae una máquina, pero la cola puede seguir entregando repetidos."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena una escritura en un clúster Raft.",
+              "explain": "La respuesta llega recién cuando la entrada está en una mayoría. Aunque el líder muera justo después, el próximo líder la tendrá: necesita los votos de una mayoría, y en Raft nadie vota por un candidato con el log menos al día que el suyo.",
+              "lines": [
+                "El cliente envía la escritura al líder",
+                "El líder la agrega a su log",
+                "El líder la envía a los seguidores",
+                "Una mayoría confirma que la guardó",
+                "La entrada queda comprometida y se aplica",
+                "El líder le responde al cliente"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué paso de esta saga tiene una idea falsa?",
+              "explain": "Una saga no aísla: entre el paso 2 y el 5, otro usuario pudo ver el hotel sin habitaciones o el vuelo con un asiento menos. Es el precio de no bloquear. Si eso importa, se diseña a propósito; por ejemplo, con reservas «pendientes» que se confirman al final.",
+              "code": [
+                "1. Reserva el vuelo.",
+                "2. Reserva el hotel.",
+                "3. Intenta cobrar el pago, y el cobro falla.",
+                "4. Compensa: cancela el hotel.",
+                "5. Compensa: cancela el vuelo.",
+                "6. Como fue una saga, nadie vio nunca la reserva a medias."
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "3": "Compensar en orden inverso es lo habitual: primero lo último que se hizo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El servicio de recomendaciones está caído, y tu página lo llama hasta 3 veces, con un timeout de 2 s cada vez. ¿Qué cambia al ponerle un circuit breaker?",
+              "explain": "Sin interruptor, cada visita espera hasta 6 s (3 × 2 s) y le suma carga a un servicio que intenta levantarse. Con el interruptor abierto, la página responde de inmediato con algo genérico, y el servicio respira.",
+              "options": [
+                "Tras unas fallas, las llamadas fallan al instante: la página no espera segundos ni le suma carga al servicio caído",
+                "Las llamadas esperan más, pero terminan saliendo bien",
+                "Los reintentos se vuelven idempotentes",
+                "Las recomendaciones se guardan en una cola hasta que el servicio vuelva"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es al revés: el interruptor hace que fallen antes, no que esperen más.",
+                "2": "La idempotencia depende de la operación o de una clave; el interruptor no cambia eso.",
+                "3": "El interruptor no guarda nada: falla rápido, y tu código decide qué mostrar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas máquinas tienen que estar vivas, como mínimo, para que un clúster de 6 acepte escrituras?",
+              "explain": "La mayoría de 6 es 6 / 2 + 1 = 4. Un clúster de 6 tolera 2 caídas, igual que uno de 5: la sexta máquina solo agrega otra que puede fallar.",
+              "answers": [
+                "4",
+                "cuatro"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un cliente compra el mismo producto en dos pedidos distintos, y la bodega solo descuenta el primero. ¿Qué línea está mal?",
+              "explain": "Deduplica por producto, no por mensaje: el segundo pedido de la misma taza parece un repetido y se salta. La clave tiene que identificar el mensaje (`msg.ID`): dos pedidos distintos son dos mensajes distintos, aunque pidan lo mismo.",
+              "code": [
+                "func (b *Bodega) Procesar(msg Mensaje) {",
+                "    clave := msg.Producto",
+                "    if b.procesados[clave] {",
+                "        return // repetido: ya se descontó",
+                "    }",
+                "    b.descontar(msg.Producto, msg.Cantidad)",
+                "    b.procesados[clave] = true",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "6": "Anotar después de descontar está bien aquí; en una base de datos, las dos cosas irían en la misma transacción."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app de viajes junta vuelo, hotel y auto de tres empresas distintas, cada una con su propia API. ¿Qué patrón encaja?",
+              "explain": "El commit en dos fases exige que cada participante implemente *prepare* y acepte quedarse bloqueado esperando al coordinador; las APIs públicas de otras empresas no lo hacen. Con una saga, cada reserva es una llamada normal y cada una tiene su cancelación.",
+              "options": [
+                "Una saga con compensaciones: no puedes obligar a APIs ajenas a quedarse bloqueadas esperando a tu coordinador",
+                "Un commit en dos fases entre las tres empresas",
+                "Un circuit breaker, que hace atómica la reserva",
+                "Un clúster Raft con un nodo en cada empresa"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Necesitarías que las tres empresas implementaran *prepare* y aceptaran quedar bloqueadas por tu coordinador.",
+                "2": "El interruptor corta las llamadas a un servicio caído, pero no coordina varias reservas ni deshace nada.",
+                "3": "Raft replica un log entre máquinas que tú controlas; no coordina transacciones en servicios ajenos."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

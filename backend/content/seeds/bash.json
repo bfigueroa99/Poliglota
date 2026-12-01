@@ -5,6 +5,7 @@
   "color": "#4eaa25",
   "tagline": "Automatiza la terminal: comandos, tuberías y scripts.",
   "syntax": "bash",
+  "area": "languages",
   "worlds": [
     {
       "id": "la-terminal",
