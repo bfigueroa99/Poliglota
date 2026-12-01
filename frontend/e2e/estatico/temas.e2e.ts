@@ -1,12 +1,18 @@
 // Las ocho paletas (cuatro temas, cada uno en claro y en oscuro) en el build de producción, en un teléfono de 360 px:
 // cada tema puesto de verdad (comprado o ganado, y su capa cargada) y, en cada pantalla, axe sin faltas (con el
 // contraste), el contraste del texto que axe deja sin decidir medido aparte (paginas/contraste.ts) y nada que se
-// desborde a lo ancho.
+// desborde a lo ancho. Las pantallas son las de siempre más las que trajo dev: el inicio con las pistas por área, una
+// trampa de las lecciones (desde el repaso), y el Invernadero, la Fábrica, el Banco de pruebas y las Transmisiones,
+// cada uno en su índice y jugado (los programas corren en el worker de verdad, sin servidor).
 
 import type { Page } from '@playwright/test';
 import type { Leaderboard } from '../../src/api';
 import { SHOP_ITEMS } from '../../src/core/coins';
 import { THEMES } from '../../src/core/cosmetics';
+import { KATAS } from '../../src/puzzles/banco/katas';
+import { FABRICA } from '../../src/puzzles/fabrica/puzzles';
+import { INVERNADERO } from '../../src/puzzles/invernadero/puzzles';
+import { DAY_LIST } from '../../src/puzzles/transmisiones/list';
 import { nivel } from '../fixtures/contenido';
 import { expect, test } from '../fixtures/prueba';
 import { App } from '../paginas/App';
@@ -19,7 +25,8 @@ import { Perfil } from '../paginas/Perfil';
 import { Practica } from '../paginas/Practica';
 import { Puzzles } from '../paginas/Puzzles';
 import { Ranking, simularServidor } from '../paginas/Ranking';
-import { archivosDeLasCapas, capasEnLaPagina, esperarTema, saldo, sembrarTema, type Modo } from '../paginas/temas';
+import { archivosDeLasCapas, capasEnLaPagina, esperarTema, saldo, sembrarTema, TRAMPA, type Modo } from '../paginas/temas';
+import { visible } from '../paginas/texto';
 
 const ANCHO = 360;
 test.use({ viewport: { width: ANCHO, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -53,6 +60,24 @@ const RANKING: Record<Leaderboard['period'], Leaderboard> = {
   },
 };
 
+/** Los tipos de puzzle que trajo dev, con el primero de cada uno. */
+const PUZZLES_NUEVOS = [
+  { tipo: 'Invernadero', kind: 'invernadero', puzzle: INVERNADERO[0] },
+  { tipo: 'Fábrica', kind: 'fabrica', puzzle: FABRICA[0] },
+  { tipo: 'Banco de pruebas', kind: 'banco', puzzle: KATAS[0] },
+  { tipo: 'Transmisiones', kind: 'transmisiones', puzzle: DAY_LIST[0] },
+] as const;
+
+/** Un puzzle abierto por su enlace, con su tipo y su título a la vista. */
+async function abrirPuzzle(page: Page, { tipo, kind, puzzle }: (typeof PUZZLES_NUEVOS)[number]): Promise<Puzzles> {
+  await new App(page).abrir(`#puzzle-${kind}--${puzzle.id}`);
+  await expect(page.getByRole('heading', { level: 1, name: tipo })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: puzzle.title })).toBeVisible();
+  return new Puzzles(page);
+}
+
+const [INV, FAB, BANCO, TRANSMISION] = PUZZLES_NUEVOS;
+
 /** Las pantallas, cada una abierta hasta que se ve lo suyo. */
 const RUTAS: { nombre: string; abrir: (page: Page) => Promise<void> }[] = [
   {
@@ -60,6 +85,10 @@ const RUTAS: { nombre: string; abrir: (page: Page) => Promise<void> }[] = [
     abrir: async (page) => {
       await new Inicio(page).abrir();
       await expect(page.getByRole('heading', { level: 1, name: '¡Sigamos!' })).toBeVisible();
+      // Las pistas, por área: herramientas, lenguajes y ciencias de la computación.
+      for (const area of ['Herramientas', 'Lenguajes', 'Ciencias de la computación']) {
+        await expect(page.getByRole('heading', { level: 3, name: area })).toBeVisible();
+      }
     },
   },
   {
@@ -78,8 +107,65 @@ const RUTAS: { nombre: string; abrir: (page: Page) => Promise<void> }[] = [
       await expect(jugador.editorVim).toBeFocused();
     },
   },
+  {
+    nombre: 'trampa',
+    abrir: async (page) => {
+      // Desde el repaso, la trampa de Bucles de Rust respondida mal: la escena con Termi atrapado y la consola con ✗.
+      await new App(page).abrir('#repaso');
+      const jugador = new Nivel(page);
+      await expect(page.getByText('Salva a Termi', { exact: true })).toBeVisible();
+      await jugador.responder(TRAMPA.ejercicio, false);
+      const consola = page.locator('.trap-console');
+      await expect(consola).toContainText('Falló:');
+      const equivocada = (TRAMPA.ejercicio.answer + 1) % TRAMPA.ejercicio.options.length;
+      await expect(consola).toContainText(TRAMPA.ejercicio.outputs[equivocada]);
+      await expect(page.locator('.trap-svg .mascot-termi')).toBeVisible();
+      await expect(page.getByRole('main').getByRole('group').getByRole('button', { name: visible(TRAMPA.ejercicio.options[equivocada]) })).toBeDisabled();
+    },
+  },
   { nombre: 'práctica', abrir: (page) => new Practica(page).abrir() },
-  { nombre: 'puzzles', abrir: (page) => new Puzzles(page).abrir() },
+  {
+    nombre: 'puzzles',
+    abrir: async (page) => {
+      const seccion = new Puzzles(page);
+      await seccion.abrir();
+      for (const { tipo } of PUZZLES_NUEVOS) await expect(seccion.seccion(tipo)).toBeVisible();
+      // Las Transmisiones que todavía no llegan: su casilla dice cuándo.
+      await expect(seccion.seccion('Transmisiones').getByText('Llega el 2 de diciembre')).toBeVisible();
+    },
+  },
+  {
+    nombre: 'Invernadero resuelto',
+    abrir: async (page) => {
+      const seccion = await abrirPuzzle(page, INV);
+      await seccion.invernadero(INV.puzzle);
+      await expect(seccion.aviso).toBeVisible();
+    },
+  },
+  {
+    nombre: 'Fábrica resuelta',
+    abrir: async (page) => {
+      const seccion = await abrirPuzzle(page, FAB);
+      await seccion.fabrica(FAB.puzzle);
+      await expect(seccion.aviso).toBeVisible();
+    },
+  },
+  {
+    nombre: 'Banco de pruebas aceptado',
+    abrir: async (page) => {
+      const seccion = await abrirPuzzle(page, BANCO);
+      await seccion.banco(BANCO.puzzle.solutions[0].javascript);
+      await expect(page.getByRole('region', { name: 'Aceptada' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Otras formas de resolverla' })).toBeVisible();
+    },
+  },
+  {
+    nombre: 'Transmisión con la entrada desplegada',
+    abrir: async (page) => {
+      const seccion = await abrirPuzzle(page, TRANSMISION);
+      await seccion.entrada();
+    },
+  },
   {
     nombre: 'perfil',
     abrir: async (page) => {

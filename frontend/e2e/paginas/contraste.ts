@@ -12,8 +12,10 @@
 // - la opacidad de cada elemento, que mezcla todo lo suyo con lo de abajo.
 //
 // Lo que no cuenta como fondo, a propósito: los trazos de 2 px o menos (la cuadrícula, las estrellas), las piezas chicas
-// sin repetir de una esquina (el corte de los botones de Holograma) y los seudoelementos que van encima del contenido
-// (las esquinas de los paneles de Holograma): son dibujos alrededor del texto, no lo que tiene detrás. El mínimo es el
+// sin repetir de una esquina (el corte de los botones de Holograma), las bandas sin repetir de un borde que caben en el
+// relleno de ese lado (las sombras de desplazamiento de los bloques de código: el texto, sin desplazar, empieza
+// después) y los seudoelementos que van encima del contenido (las esquinas de los paneles de Holograma): son dibujos
+// alrededor del texto, no lo que tiene detrás. El mínimo es el
 // de WCAG 1.4.3: 4.5:1, o 3:1 si el texto es grande (24 px, o 18,66 px en negrita). Un ícono (un emoji o un símbolo,
 // lo que axe llama `nonBmp`) es un dibujo de un control: 3:1 (1.4.11).
 
@@ -100,6 +102,12 @@ export async function medirContraste(page: Page, nodos: SinDecidir[]): Promise<M
         const sinRepetir = (repeticiones[i % repeticiones.length] ?? '') === 'no-repeat';
         const enPx = /^([\d.]+)px ([\d.]+)px$/.exec(tamano);
         if (enPx && sinRepetir && +enPx[1] * +enPx[2] <= 16 * 16) continue; // la pieza de una esquina
+        // Una banda de un borde, de todo el alto (o todo el ancho), que cabe en el relleno: no llega al texto.
+        const vertical = /^([\d.]+)px 100%$/.exec(tamano);
+        const horizontal = /^100% ([\d.]+)px$/.exec(tamano);
+        const px = (v: string) => parseFloat(v) || 0;
+        if (sinRepetir && vertical && +vertical[1] <= Math.min(px(estilo.paddingLeft), px(estilo.paddingRight))) continue;
+        if (sinRepetir && horizontal && +horizontal[1] <= Math.min(px(estilo.paddingTop), px(estilo.paddingBottom))) continue;
         // Sus colores (los transparentes también son paradas); si es una pieza que no se repite, puede no estar.
         const colores = paradas.map((p) => leerColor(p[1]));
         if (colores.length === 0) throw new NoSeMide(`un degradé sin colores: ${imagen.slice(0, 80)}`);

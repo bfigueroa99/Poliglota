@@ -49,7 +49,9 @@ export class Nivel {
   async responder(ej: Exercise, bien = true): Promise<void> {
     await expect(this.consigna).toContainText(trozoDeConsigna(ej));
     switch (ej.kind) {
-      case 'choice': {
+      case 'choice':
+      case 'trap': {
+        // La trampa se responde como una pregunta de opciones: lo elegido va en el hueco del código.
         const i = bien ? ej.answer : (ej.answer + 1) % ej.options.length;
         await this.page.getByRole('main').getByRole('group').getByRole('button', { name: visible(ej.options[i]), exact: true }).click();
         await this.comprobar();

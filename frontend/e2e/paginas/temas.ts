@@ -8,7 +8,9 @@ import { expect, type Page } from '@playwright/test';
 import { buy, coinBalance } from '../../src/core/coins';
 import { currentLook, owns, setLook, THEMES, type ThemeId } from '../../src/core/cosmetics';
 import { ACHIEVEMENTS, emptyProgress, LEGENDARY_BONUS, xpFor, type LevelRecord, type Progress } from '../../src/core/game';
-import { ordenDePistas, pista } from '../fixtures/contenido';
+import { exerciseKey } from '../../src/core/review';
+import type { TrapExercise } from '../../src/core/types';
+import { nivel, ordenDePistas, pista } from '../fixtures/contenido';
 import { CLAVE_PROGRESO } from './App';
 
 export type Modo = 'light' | 'dark';
@@ -63,6 +65,17 @@ const NIVELES: Record<Jugador, () => Progress['levels']> = {
   sinSaldo: () => ({ ...PRIMEROS, ...nivelesDe('bash', 3) }),
 };
 
+/**
+ * La trampa de Bucles de Rust, que le toca repasar hoy: así el repaso del día la abre directo, sin jugar el nivel hasta
+ * su último ejercicio.
+ */
+export const TRAMPA = (() => {
+  const bucles = nivel('rust', 'bucles').nivel;
+  const ejercicio = bucles.exercises.find((e): e is TrapExercise => e.kind === 'trap');
+  if (!ejercicio) throw new Error('Bucles de Rust ya no tiene trampa');
+  return { ejercicio, clave: exerciseKey('rust', bucles.id, ejercicio) };
+})();
+
 /** Los días de antes de esta semana: lo jugado antes cabe ahí, así el calendario suma la XP total. */
 const ANTES = '2026-11-20';
 /** La XP de los días de esta semana (el calendario y la meta de hoy). */
@@ -72,7 +85,8 @@ const ESTA_SEMANA = { '2026-11-28': 100, '2026-11-29': 150, [AYER]: 150, [HOY]: 
  * Un jugador con esos niveles jugados y lo demás de acuerdo con ellos: la XP que dieron, las estadísticas (cada
  * estrella que falta es un error; el resto salió a la primera) y los logros, que se calculan con las reglas de la app
  * (ACHIEVEMENTS): los que le corresponden, ni uno más ni uno menos. Lo que no sale de los niveles es igual para todos:
- * una racha, un puzzle resuelto, días jugados y dos de las tres misiones de hoy cumplidas (la tercera, a medias).
+ * una racha, un puzzle resuelto, días jugados, dos de las tres misiones de hoy cumplidas (la tercera, a medias) y la
+ * trampa de Bucles de Rust por repasar hoy.
  */
 function jugador(levels: Progress['levels']): Progress {
   const stats = { perfectLevels: 0, underPar: 1, correct: 0, bosses: 0 };
@@ -103,6 +117,7 @@ function jugador(levels: Progress['levels']): Progress {
     lastTrack: 'vim',
     history: { [ANTES]: xp - semana, ...ESTA_SEMANA },
     puzzles: { 'laberinto/primeros-pasos': { stars: 3, at: '2026-11-29T15:00:00.000Z' } },
+    review: { [TRAMPA.clave]: { box: 1, due: HOY, misses: 1 } },
     quests: {
       day: HOY,
       list: [
