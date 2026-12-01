@@ -1,0 +1,1747 @@
+{
+  "id": "arquitectura",
+  "name": "Arquitectura de computadores",
+  "glyph": "Ar",
+  "color": "#b45309",
+  "tagline": "Del bit al procesador: cómo un computador guarda datos, calcula y recuerda, y qué hace rápido a tu código.",
+  "syntax": "c",
+  "area": "computing",
+  "worlds": [
+    {
+      "id": "representar-datos",
+      "title": "Representar datos",
+      "description": "Binario y hexadecimal, enteros con signo, punto flotante y texto: todo son bits.",
+      "levels": [
+        {
+          "id": "binario-y-hex",
+          "title": "Binario y hexadecimal",
+          "lesson": "### Todo son bits\n\nUn **bit** vale 0 o 1. Con *n* bits hay 2ⁿ combinaciones: 8 bits, un **byte**, dan 2⁸ = 256 valores, de 0 a 255.\n\nEn binario, cada posición vale el doble que la de su derecha:\n\n```text\n  1   0   1   1   0   1\n 32  16   8   4   2   1   →  32 + 8 + 4 + 1 = 45\n```\n\nPara pasar de decimal a binario, divide por 2 una y otra vez y anota los restos: el primero es el bit de la derecha.\n\n### Hexadecimal\n\nEl binario es largo de leer, así que se agrupa de a 4 bits: cada grupo es un dígito **hexadecimal**, de `0` a `9` y de `A` (10) a `F` (15). Un byte son justo dos dígitos hex.\n\n```text\n1011 0100  →  B 4  →  0xB4 = 11 · 16 + 4 = 180\n```\n\nEn C, el prefijo `0x` marca un número hexadecimal y `0b`, uno binario (estándar desde C23; antes, una extensión de GCC y Clang). El color de esta pista, `#b45309`, son tres bytes en hex: rojo `b4`, verde `53` y azul `09`.\n\n> Apréndete las potencias de 2 hasta 2¹⁰ = 1024: aparecen en todas partes.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuántos valores distintos puedes representar con 10 bits?",
+              "explain": "Cada bit que agregas duplica las combinaciones: 2¹⁰ = 1024, de 0 a 1023. Por eso 1 KiB son 1024 bytes y no mil.",
+              "options": [
+                "1024",
+                "1023",
+                "20",
+                "1000"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "1023 es el valor más grande. Contando el 0, hay 1024 valores.",
+                "2": "Cada bit nuevo duplica las combinaciones, no suma dos: es 2¹⁰, no 2 · 10.",
+                "3": "Se parece, pero son potencias de 2, no de 10: 2¹⁰ = 1024."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe en decimal el byte `10010110`.",
+              "explain": "Los unos están en las posiciones que valen 128, 16, 4 y 2: 128 + 16 + 4 + 2 = 150. Los ceros no suman nada.",
+              "hint": "De izquierda a derecha, las posiciones valen 128, 64, 32, 16, 8, 4, 2 y 1.",
+              "answers": [
+                "150"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "En hex, cada posición vale 16 veces la de su derecha: `0x2F` = 2 · 16 + 15 = 47. `%d` siempre imprime en decimal, sin importar cómo escribiste el número en el código.",
+              "code": "printf(\"%d\\n\", 0x2F);",
+              "options": [
+                "47",
+                "35",
+                "48",
+                "215"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Multiplicaste el 2 por 10. En hex, cada posición vale 16 veces la de su derecha.",
+                "2": "F vale 15, no 16: los dígitos hex van de 0 a 15.",
+                "3": "Los valores de los dígitos no se pegan: se multiplican por su posición, 2 · 16 + 15."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cómo se escribe `11011110` en hexadecimal?",
+              "explain": "Se parte en grupos de 4 desde la derecha: `1101` = 13 = D y `1110` = 14 = E. Resultado: `0xDE`. Cada dígito hex corresponde siempre a los mismos 4 bits, por eso el paso es tan directo.",
+              "options": [
+                "0xDE",
+                "0xED",
+                "0xBE",
+                "0x222"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Pusiste los grupos al revés: el grupo de la izquierda (`1101`) da el dígito de la izquierda.",
+                "2": "`1101` es 8 + 4 + 1 = 13, que en hex es D. B es 11.",
+                "3": "222 es el valor en decimal. Con el prefijo `0x` sería otro número: `0x222` = 546."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena de menor a mayor.",
+              "explain": "En decimal: 7, 10, 13, 16, 18 y 31. Un número con más dígitos no siempre es mayor: `0x10` (16) le gana a `0b111` (7) con menos cifras, porque la base pesa.",
+              "hint": "Pasa todos a decimal antes de comparar.",
+              "lines": [
+                "0b111",
+                "0xA",
+                "13",
+                "0x10",
+                "0b10010",
+                "0x1F"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta conversión de 200 a binario tiene un paso equivocado. ¿Cuál?",
+              "explain": "El primer resto es el bit de la derecha (el que vale 1), así que los restos se leen de abajo hacia arriba: `11001000` = 128 + 64 + 8 = 200. Leídos al revés dan `00010011`, que es 19.",
+              "code": [
+                "200 / 2 = 100, resto 0",
+                "100 / 2 = 50, resto 0",
+                "50 / 2 = 25, resto 0",
+                "25 / 2 = 12, resto 1",
+                "12 / 2 = 6, resto 0",
+                "6 / 2 = 3, resto 0",
+                "3 / 2 = 1, resto 1",
+                "1 / 2 = 0, resto 1",
+                "Restos leídos de arriba hacia abajo: 200 = 0b00010011"
+              ],
+              "answer": 8,
+              "lineFeedback": {
+                "3": "Correcto: 25 = 2 · 12 + 1."
+              }
+            }
+          ]
+        },
+        {
+          "id": "enteros-con-signo",
+          "title": "Enteros con signo",
+          "lesson": "### Complemento a dos\n\nCon 8 bits hay 256 combinaciones: sin signo, de 0 a 255. Para tener negativos, casi todos los computadores usan **complemento a dos**: el bit de la izquierda pesa **-128** en vez de +128.\n\n```text\n1111 1011  →  -128 + 64 + 32 + 16 + 8 + 2 + 1 = -5\n```\n\nPara cambiarle el signo a un número, invierte todos sus bits y suma 1: `5` es `0000 0101`; invertido, `1111 1010`; más 1, `1111 1011`. Con *n* bits, el rango va de -2ⁿ⁻¹ a 2ⁿ⁻¹ - 1: con 8 bits, de -128 a 127. Hay un negativo más que positivos, porque el 0 ocupa uno de los lugares sin el bit de signo.\n\nLa gracia: el mismo circuito suma con signo y sin signo. Solo cambia cómo se leen los bits.\n\n### Desborde\n\nSi el resultado no cabe, el bit que sobra se pierde y el valor da la vuelta: en 8 bits sin signo, 255 + 1 da 0.\n\nEn C, los tipos `unsigned` dan la vuelta siempre: la cuenta es módulo 2ⁿ. Desbordar un `int` con signo, en cambio, es **comportamiento indefinido**: el compilador puede suponer que nunca pasa, así que no cuentes con que dé la vuelta.\n\n> Al comparar un `int` con un `unsigned`, el `int` se convierte a `unsigned`, y un negativo pasa a ser un número enorme.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué valor tiene el byte `1111 0000` leído como entero con signo, en complemento a dos?",
+              "explain": "-128 + 64 + 32 + 16 = -16. Atajo: si el bit de la izquierda es 1, réstale 256 a la lectura sin signo: 240 - 256 = -16.",
+              "options": [
+                "-16",
+                "-112",
+                "240",
+                "-15"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es *signo y magnitud*: un bit de signo y el resto (112) como valor. En complemento a dos, el bit de la izquierda pesa -128.",
+                "2": "240 es la lectura sin signo. Con signo, ese bit pesa -128 en vez de +128: 240 - 256 = -16.",
+                "3": "-15 sale de solo invertir los bits (*complemento a uno*). En complemento a dos, además, se suma 1."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un entero con signo de 16 bits, ¿cuál es el valor más pequeño que puede guardar?",
+              "explain": "Con *n* bits el rango va de -2ⁿ⁻¹ a 2ⁿ⁻¹ - 1: con 16, de -32768 a 32767. Es el rango de `int16_t` en C.",
+              "hint": "Con 8 bits el mínimo es -128, que es -2⁷.",
+              "answers": [
+                "-32768",
+                "-32.768",
+                "-32 768",
+                "-2^15",
+                "-2¹⁵"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe -20 en complemento a dos con 8 bits.",
+              "explain": "20 es `0001 0100`. Invertido: `1110 1011`. Más 1: `1110 1100`. Compruébalo: -128 + 64 + 32 + 8 + 4 = -20.",
+              "answers": [
+                "11101100",
+                "1110 1100",
+                "0b11101100"
+              ],
+              "placeholder": "8 bits, como 0000 0000"
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Un `unsigned char` va de 0 a 255. La suma da 260, que no cabe, así que queda 260 módulo 256 = 4: el bit que sobraba se perdió.",
+              "code": "unsigned char a = 250;\na = a + 10;\nprintf(\"%d\\n\", a);",
+              "options": [
+                "4",
+                "260",
+                "255",
+                "Nada fijo: es comportamiento indefinido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La suma se hace en `int` y da 260, pero un `unsigned char` guarda 8 bits: 260 - 256 = 4.",
+                "2": "Los enteros de C no se quedan en el máximo (eso sería *saturar*): dan la vuelta.",
+                "3": "Para los tipos sin signo, C define que la cuenta da la vuelta. Lo indefinido es desbordar un entero **con** signo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para escribir -6 en complemento a dos con 8 bits.",
+              "explain": "Invertir y sumar 1 cambia el signo en las dos direcciones: aplicado a `1111 1010`, devuelve `0000 0110`, que es 6.",
+              "lines": [
+                "Escribe 6 en binario: 0000 0110",
+                "Invierte todos los bits: 1111 1001",
+                "Suma 1: 1111 1010",
+                "Comprueba: -128 + 64 + 32 + 16 + 8 + 2 = -6"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "En esta tabla de bytes en complemento a dos (8 bits) hay un valor equivocado. ¿Cuál?",
+              "explain": "`1000 0001` es -128 + 1 = -127. El -1 es `1111 1111`, todos los bits en 1. Leer `1000 0001` como -1 es usar *signo y magnitud*, otra forma de guardar negativos que casi no se usa para enteros.",
+              "code": [
+                "0000 0000 = 0",
+                "0000 0001 = 1",
+                "0111 1111 = 127",
+                "1000 0000 = -128",
+                "1000 0001 = -1",
+                "1111 1110 = -2"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "3": "Correcto: solo el bit de -128 encendido. Es el menor valor, y no tiene un positivo que le corresponda.",
+                "5": "Correcto: -128 + 64 + 32 + 16 + 8 + 4 + 2 = -2."
+              }
+            }
+          ]
+        },
+        {
+          "id": "flotantes-y-texto",
+          "title": "Flotantes y texto",
+          "lesson": "Los dos formatos de este nivel reparten los bits en **campos**, cada uno con su papel.\n\n### Punto flotante (IEEE 754)\n\nUn `float` de 32 bits guarda un número como en la notación científica, pero en base 2: 1 bit de **signo**, 8 de **exponente** y 23 de **mantisa**. Al exponente se le suma 127 (el **sesgo**), y el `1.` del principio no se guarda, porque siempre está.\n\n```text\n-6.5 = -110.1 en binario = -1.101 × 2²\nsigno 1 | exponente 2 + 127 = 1000 0001 | mantisa 101000…0\n```\n\nUn `double` usa 64 bits: 1, 11 y 52. Así como 1/3 no tiene fin en decimal, 0.1 no lo tiene en binario, y se guarda redondeado. Por eso, con `double`, `0.1 + 0.2 == 0.3` es falso.\n\n### Texto\n\n**ASCII** le da a cada carácter un número de 7 bits: `'A'` es 65 y `'a'` es 97. **Unicode** numera más de cien mil caracteres de todos los idiomas, y **UTF-8** los guarda con 1 a 4 bytes: lo que era ASCII ocupa 1 byte, igual que antes; la `ñ`, 2, y un emoji, 4. Los primeros bits de cada byte dicen cómo leerlo:\n\n```text\nñ = U+00F1 = 00011 110001  →  110 00011  10 110001  →  C3 B1\n```\n\n> En C, `strlen` cuenta bytes, no caracteres: con el código en UTF-8, `strlen(\"año\")` da 4.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué número representa este `float`?",
+              "explain": "Exponente: `1000 0010` = 130, y 130 - 127 = 3. Mantisa: con el 1 que no se guarda, 1.01 en binario = 1.25. Y 1.25 × 2³ = 10.",
+              "code": "signo:     0\nexponente: 1000 0010\nmantisa:   0100 0000 0000 0000 0000 000",
+              "options": [
+                "10",
+                "5",
+                "2",
+                "-10"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sale con un sesgo de 128. El de `float` es 127: 130 - 127 = 3.",
+                "2": "Faltó el 1 implícito: la mantisa `01` significa 1.01 en binario, no 0.01.",
+                "3": "El bit de signo es 0: el número es positivo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Ninguno de los tres números es exacto en binario, y los redondeos no se cancelan. Para comparar flotantes se usa una tolerancia: `fabs(x - 0.3) < 1e-9`. (Con `float`, esta suma en particular suele dar igual: no es que nunca coincidan, es que no puedes contar con ello.)",
+              "code": "double x = 0.1 + 0.2;\nif (x == 0.3) {\n    printf(\"igual\\n\");\n} else {\n    printf(\"distinto\\n\");\n}",
+              "options": [
+                "distinto",
+                "igual",
+                "No compila: dos double no se comparan con =="
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En papel sí, pero 0.1 y 0.2 se guardan redondeados: la suma queda en 0.30000000000000004, y el 0.3 guardado, apenas por debajo de 0.3. No son el mismo `double`.",
+                "2": "Compila sin problema: `==` entre `double` es válido. Compara los valores guardados, con su redondeo incluido."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "El archivo está guardado en UTF-8. ¿Qué imprime?",
+              "explain": "«canción» tiene 7 caracteres, pero la `ó` (U+00F3) ocupa 2 bytes en UTF-8: 6 + 2 = 8. Si limitas un campo con `strlen`, estás midiendo bytes, no letras.",
+              "hint": "`strlen` cuenta bytes. ¿Cuántos ocupa la `ó`?",
+              "code": "printf(\"%zu\\n\", strlen(\"canción\"));\n// imprime: ___",
+              "answers": [
+                "8"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "En C, un `char` es un número pequeño. `'A'` vale 65, la suma da 67 y `%c` muestra el carácter 67 de ASCII: `C`. Las letras van seguidas, así que sumar 2 avanza dos letras.",
+              "code": "printf(\"%c\\n\", 'A' + 2);",
+              "options": [
+                "C",
+                "67",
+                "A2",
+                "B"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "67 es el número, y saldría con `%d`. `%c` imprime el carácter que tiene ese código.",
+                "2": "`'A' + 2` no pega texto: `'A'` es el número 65, y 65 + 2 = 67.",
+                "3": "`'A' + 1` sería B. Con + 2 se llega a C."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena de menos a más bytes en UTF-8.",
+              "explain": "A ocupa 1 byte, ñ 2, € 3 y 😀 4. Cada byte de más deja lugar para más bits del código, y el emoji, que pasa de U+FFFF, necesita los 4.",
+              "hint": "Con 1 byte se llega hasta U+007F; con 2, hasta U+07FF; con 3, hasta U+FFFF.",
+              "lines": [
+                "A (U+0041)",
+                "ñ (U+00F1)",
+                "€ (U+20AC)",
+                "😀 (U+1F600)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estos pasos codifican 12.5 como `float`. ¿Cuál está mal?",
+              "explain": "El `1.` del principio no se guarda: la mantisa son los bits que van **después** de la coma, `1001` seguido de ceros. El `float` completo es `0 10000010 10010000000000000000000`, que en hex es `0x41480000`.",
+              "code": [
+                "12.5 en binario: 1100.1",
+                "Normalizado: 1.1001 × 2³",
+                "Signo: 0, porque es positivo",
+                "Exponente: 3 + 127 = 130 = 1000 0010",
+                "Mantisa: 1100 1000 0000 0000 0000 000"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "0": "Correcto: 12 es 1100 y 0.5 es 0.1 en binario.",
+                "3": "Correcto: el exponente real es 3, y se guarda con el sesgo de 127."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-datos",
+          "title": "Jefe: Representar datos",
+          "lesson": "### Repaso del mundo\n\n- Con *n* bits hay 2ⁿ valores. Un dígito hex son 4 bits; un byte, dos dígitos hex.\n- Complemento a dos: el bit de la izquierda pesa en negativo. Para cambiar el signo, invierte y suma 1. Con 8 bits, de -128 a 127.\n- En C, los `unsigned` dan la vuelta; desbordar un `int` con signo es comportamiento indefinido.\n- `float`: signo, exponente con sesgo 127 y mantisa con un 1 implícito. 0.1 no es exacto en binario.\n- UTF-8 usa de 1 a 4 bytes por carácter, y `strlen` cuenta bytes.\n\n> Antes de responder, escribe los bits: casi todo sale de mirarlos con calma.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "El color de un botón es `#1E90FF`. ¿Cuánto vale su componente verde, en decimal?",
+              "explain": "Los tres bytes son rojo `1E`, verde `90` y azul `FF`. `0x90` = 9 · 16 + 0 = 144.",
+              "options": [
+                "144",
+                "90",
+                "30",
+                "255"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "90 es como se escribe en hex. En decimal es 9 · 16 + 0 = 144.",
+                "2": "30 es el rojo (`1E`). El verde es el segundo byte.",
+                "3": "255 es el azul (`FF`), el tercer byte."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app de delivery cuenta los pedidos del día en un `uint16_t` (16 bits sin signo). ¿Cuál es el mayor número que puede guardar?",
+              "explain": "16 bits dan 2¹⁶ = 65536 combinaciones, de 0 a 65535. El pedido siguiente daría la vuelta a 0: si el negocio puede crecer tanto, conviene un tipo más grande.",
+              "options": [
+                "65535",
+                "65536",
+                "32767",
+                "16"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Hay 65536 valores, pero uno de ellos es el 0: el mayor es 65536 - 1.",
+                "2": "32767 es el máximo de 16 bits **con** signo. Sin signo, todos los bits suman.",
+                "3": "16 es la cantidad de bits, no el valor: cada bit duplica las combinaciones."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un sensor manda el byte `0xC8`. ¿Qué valor es si se lee como `int8_t` (8 bits con signo)?",
+              "explain": "`0xC8` = 12 · 16 + 8 = 200 sin signo. Como el bit de la izquierda es 1 (`1100 1000`), con signo vale 200 - 256 = -56. Los bits no cambian: cambia quien los lee.",
+              "hint": "Pásalo a decimal sin signo y, si el bit de la izquierda es 1, réstale 256.",
+              "answers": [
+                "-56"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena de menor a mayor estos bytes, leídos como `int8_t`.",
+              "explain": "Con signo valen -128, -16, -1, 1 y 127. `0x80` y `0xFF`, que sin signo estarían entre los mayores, quedan entre los negativos: el bit de la izquierda manda.",
+              "hint": "Si el primer dígito hex es 8 o más, el byte es negativo.",
+              "lines": [
+                "0x80",
+                "0xF0",
+                "0xFF",
+                "0x01",
+                "0x7F"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Al comparar un `int` con un `unsigned int`, el `int` se convierte a `unsigned`. Los bits de -1 (todos en 1), leídos sin signo, son 4294967295 con 32 bits, que es mayor que 1. Por eso conviene no mezclar tipos con y sin signo.",
+              "code": "int a = -1;\nunsigned int b = 1;\nif (a < b) {\n    printf(\"menor\\n\");\n} else {\n    printf(\"mayor o igual\\n\");\n}",
+              "options": [
+                "mayor o igual",
+                "menor",
+                "No compila: los tipos no coinciden"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En matemáticas sí, pero C convierte `a` a `unsigned` antes de comparar, y -1 pasa a ser 4294967295.",
+                "2": "Compila: C convierte uno de los dos a un tipo común y compara. GCC solo avisa si se lo pides, con `-Wextra`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con `int` de 32 bits, este promedio da un número absurdo. ¿Qué línea tiene el error?",
+              "explain": "`a + b` vale 4000000000, que no cabe en un `int` de 32 bits: es un desborde con signo, comportamiento indefinido (con GCC, en la práctica, suele dar la vuelta a un negativo). Se evita sin pasar por la suma grande: `a + (b - a) / 2`, o sumando en `long long`.",
+              "hint": "¿Cuánto vale `a + b`? ¿Cabe en un `int`?",
+              "code": [
+                "int a = 2000000000;",
+                "int b = 2000000000;",
+                "int promedio = (a + b) / 2;",
+                "printf(\"%d\\n\", promedio);"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "2000000000 cabe en un `int` de 32 bits: el máximo es 2147483647.",
+                "3": "`%d` es el formato correcto para un `int`. El problema está antes."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un programa suma 0.1 diez veces en un `double` y compara el total con 1.0 usando `==`. ¿Qué da la comparación?",
+              "explain": "0.1 no es exacto en binario, y cada suma vuelve a redondear. El total, 0.9999999999999999, no es 1.0. El dinero se cuenta en centavos enteros, y para comparar flotantes se usa una tolerancia.",
+              "options": [
+                "Falso: el total queda apenas por debajo de 1",
+                "Verdadero: diez veces 0.1 es exactamente 1",
+                "Verdadero: un double tiene unos 15 decimales de precisión, de sobra para esto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En decimal sí. En binario cada 0.1 ya está redondeado, y los diez errores se acumulan.",
+                "2": "La precisión hace que el error sea pequeño, pero no lo borra: con `==`, cualquier diferencia cuenta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un formulario guarda los apellidos en UTF-8 y limita cada uno a 10 bytes. ¿Cuántos bytes ocupa «Muñoz»?",
+              "explain": "M, u, o y z son ASCII: 1 byte cada una. La `ñ` ocupa 2. Total: 6 bytes para 5 letras. Un límite en bytes le deja menos letras a quien escribe con tildes o eñes.",
+              "answers": [
+                "6",
+                "6 bytes"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función debería pasar una letra minúscula a mayúscula. ¿Qué línea tiene el error?",
+              "explain": "En ASCII, `'a'` es 97 y `'A'` es 65: las minúsculas están 32 lugares **después**. Para pasar a mayúscula hay que restar: `c - 32`, o mejor `c - 'a' + 'A'`, que se explica solo.",
+              "code": [
+                "char a_mayuscula(char c) {",
+                "    if (c >= 'a' && c <= 'z') {",
+                "        c = c + 32;",
+                "    }",
+                "    return c;",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Bien: en ASCII las minúsculas van seguidas, de 97 (`a`) a 122 (`z`)."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "logica-digital",
+      "title": "Lógica digital",
+      "description": "Compuertas y álgebra booleana, y los circuitos que suman, eligen y recuerdan.",
+      "levels": [
+        {
+          "id": "compuertas",
+          "title": "Compuertas y álgebra booleana",
+          "lesson": "### Compuertas\n\nUna **compuerta** recibe bits y entrega un bit. Su **tabla de verdad** dice qué sale con cada combinación de entradas:\n\n```text\nA B | AND  OR  XOR  NAND\n0 0 |  0    0   0     1\n0 1 |  0    1   1     1\n1 0 |  0    1   1     1\n1 1 |  1    1   0     0\n```\n\n- **AND** da 1 si las dos entradas son 1; **OR**, si alguna lo es.\n- **NOT** invierte un bit.\n- **XOR** da 1 si las entradas son distintas.\n- **NAND** es un AND invertido, y es **universal**: con NAND sola se arma cualquier circuito. Por ejemplo, `A NAND A` es `NOT A`.\n\n### Álgebra booleana\n\nUn circuito se puede escribir como una fórmula y simplificar con reglas, como en el álgebra del colegio. Una alarma que suena si la puerta está abierta (P) y el sistema armado (R) es `S = P AND R`. Las reglas más usadas son las de **De Morgan**: negar un AND da un OR de negaciones, y al revés.\n\n```text\nNOT (A AND B) = (NOT A) OR (NOT B)\nNOT (A OR B)  = (NOT A) AND (NOT B)\n```\n\nEn C, los operadores `&`, `|`, `^` y `~` aplican AND, OR, XOR y NOT a cada bit de un número.\n\n> Con *n* entradas, la tabla de verdad tiene 2ⁿ filas. Con pocas entradas, es la prueba definitiva.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "La luz de una escalera tiene un interruptor abajo y otro arriba, y mover cualquiera de los dos la cambia. Empieza apagada con los dos interruptores abajo. ¿Qué compuerta dice si está encendida?",
+              "explain": "La luz está encendida cuando los interruptores están en posiciones distintas: eso es XOR. Por lo mismo, XOR sirve para invertir un bit a voluntad: `x ^ 1` lo cambia y `x ^ 0` lo deja igual.",
+              "options": [
+                "XOR",
+                "OR",
+                "AND",
+                "NAND"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con OR, al subir el segundo interruptor la luz seguiría encendida. Aquí, mover el segundo la apaga.",
+                "2": "Con AND solo se encendería con los dos arriba: mover uno solo, desde abajo, no haría nada.",
+                "3": "NAND la tendría encendida desde el principio, con los dos interruptores abajo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "12 es `1100` y 10 es `1010`. AND: `1000` = 8. OR: `1110` = 14. XOR: `0110` = 6. Ojo: en C, `^` es XOR, no una potencia.",
+              "code": "printf(\"%d %d %d\\n\", 12 & 10, 12 | 10, 12 ^ 10);",
+              "options": [
+                "8 14 6",
+                "1 1 0",
+                "6 14 8"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso se parece a `&&` y `||`, que tratan cada número entero como verdadero o falso. `&`, `|` y `^` trabajan bit a bit.",
+                "2": "Cambiaste AND por XOR: `&` deja un 1 solo donde los dos números tienen 1, y eso es `1000` = 8."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la ley de De Morgan.",
+              "explain": "Al repartir el NOT, cada entrada se niega y el OR se vuelve AND. Tiene sentido: «ni A ni B» es lo mismo que «no A y no B».",
+              "code": "NOT (A OR B) = (NOT A) ___ (NOT B)",
+              "answers": [
+                "AND"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué calcula este circuito hecho solo con NAND?",
+              "explain": "`X NAND X` es `NOT X`, y negar un NAND deja un AND: Y = A AND B. Poder armar AND, OR y NOT con NAND es lo que la hace universal.",
+              "code": "X = A NAND B\nY = X NAND X",
+              "options": [
+                "A AND B",
+                "A NAND B",
+                "A OR B",
+                "NOT A"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es X. La segunda NAND, con sus dos entradas en X, lo vuelve a invertir.",
+                "2": "Para OR hay que invertir primero cada entrada: `(A NAND A) NAND (B NAND B)`.",
+                "3": "NOT A sería `A NAND A`. Aquí B también participa."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para simplificar la fórmula.",
+              "explain": "Primero se saca A como factor común, como en `a·b + a·c = a·(b + c)`. Después, `B OR (NOT B)` siempre es 1, y `A AND 1` es A. El circuito de dos AND, un OR y un NOT era, en realidad, un cable.",
+              "hint": "Busca lo que se repite a los dos lados del OR.",
+              "lines": [
+                "(A AND B) OR (A AND (NOT B))",
+                "A AND (B OR (NOT B))",
+                "A AND 1",
+                "A"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta tabla de verdad de `S = (A AND B) OR C` tiene una fila equivocada. ¿Cuál?",
+              "explain": "Con A = 1 y B = 1, `A AND B` ya es 1, y el OR da 1 aunque C sea 0. La fila correcta es `1 1 0 | 1`.",
+              "code": [
+                "A B C | S",
+                "0 0 0 | 0",
+                "0 0 1 | 1",
+                "0 1 0 | 0",
+                "0 1 1 | 1",
+                "1 0 0 | 0",
+                "1 0 1 | 1",
+                "1 1 0 | 0",
+                "1 1 1 | 1"
+              ],
+              "answer": 7,
+              "lineFeedback": {
+                "5": "Correcta: A AND B es 0 (porque B es 0) y C es 0, así que S = 0."
+              }
+            }
+          ]
+        },
+        {
+          "id": "circuitos-combinacionales",
+          "title": "Circuitos que calculan",
+          "lesson": "Un circuito **combinacional** no tiene memoria: su salida depende solo de las entradas de este momento.\n\n### Sumar\n\nSumar dos bits da un bit de **suma** y otro de **acarreo**: 1 + 1 = 10 en binario. El circuito que lo hace es el **medio sumador**:\n\n```text\nS = A XOR B\nC = A AND B\n```\n\nPara sumar números de varios bits, cada columna recibe además el acarreo de la anterior, como cuando sumas a mano. Un **sumador completo** suma tres bits: A, B y el acarreo de entrada `Cin`.\n\n```text\nS    = A XOR B XOR Cin\nCout = (A AND B) OR (Cin AND (A XOR B))\n```\n\nSi encadenas *n* sumadores completos, con el `Cout` de cada uno como `Cin` del siguiente, sumas números de *n* bits. Es el **sumador de acarreo propagado**: simple, pero el último bit tiene que esperar a que el acarreo cruce todos los anteriores.\n\n### Elegir\n\nUn **multiplexor** (*mux*) deja pasar una de sus entradas según una señal de selección. Uno de 2 a 1:\n\n```text\nY = ((NOT sel) AND A) OR (sel AND B)      sel = 0 → A,  sel = 1 → B\n```\n\nCon *n* bits de selección, un mux elige entre 2ⁿ entradas. Es el `if` del hardware: el procesador lo usa, por ejemplo, para decidir qué valor llega a un registro.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué sale de un medio sumador con A = 1 y B = 1?",
+              "explain": "1 + 1 = 10 en binario: el bit de suma es 0 y el acarreo es 1. Igual que 5 + 5 en decimal: se escribe 0 y se lleva 1.",
+              "options": [
+                "S = 0 y C = 1",
+                "S = 1 y C = 1",
+                "S = 1 y C = 0",
+                "S = 0 y C = 0"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "S es un XOR, y el XOR de dos unos es 0.",
+                "2": "Eso sería 1 + 0. Con dos unos hay acarreo: C = 1 AND 1 = 1.",
+                "3": "La suma no se pierde: 1 + 1 = 2, que en binario es 10, y ese 1 va al acarreo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un sumador completo recibe A = 1, B = 0 y Cin = 1. ¿Cuánto vale Cout?",
+              "explain": "1 + 0 + 1 = 2, que en binario es 10: S = 0 y Cout = 1. Con la fórmula: `A AND B` es 0, pero `Cin AND (A XOR B)` es 1 AND 1 = 1.",
+              "answers": [
+                "1"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un edificio, un mux de 4 a 1 elige qué cámara ve el conserje: D0 es la entrada, D1 el patio, D2 el garaje y D3 la azotea. Con la selección `s1 s0 = 10`, ¿qué cámara se ve?",
+              "explain": "La selección es un número en binario: `s1 s0 = 10` es 2, así que pasa D2. Con 3 bits de selección se podría elegir entre 8 cámaras.",
+              "options": [
+                "El garaje (D2)",
+                "El patio (D1)",
+                "La azotea (D3)",
+                "Ninguna: con 2 bits de selección solo se eligen 2 entradas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Leíste los bits al revés: `s1` es el de más peso, así que `10` es 2, no 1.",
+                "2": "La azotea es `11`, que es 3. `10` en binario es 2.",
+                "3": "Con 2 bits hay 2² = 4 combinaciones: justo las 4 cámaras."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Dos sumadores completos encadenados calculan `11 + 01` (3 + 1). Ordena lo que pasa.",
+              "explain": "El bit 1 no puede terminar sin saber el acarreo del bit 0: así se propaga el acarreo de columna en columna. En un sumador de 64 bits ese viaje es largo, y por eso los procesadores usan diseños que calculan los acarreos por adelantado.",
+              "lines": [
+                "Bit 0: A0 = 1, B0 = 1, Cin = 0 → S0 = 0, acarreo 1",
+                "El acarreo pasa al sumador del bit 1",
+                "Bit 1: A1 = 1, B1 = 0, Cin = 1 → S1 = 0, acarreo 1",
+                "El acarreo final queda como tercer bit: 100, que es 4"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función simula un sumador completo, pero con a = 1, b = 1 y cin = 0 deja `*cout` en 0. ¿Qué línea tiene el error?",
+              "explain": "Falta el caso en que A y B son 1: `*cout = (a & b) | (cin & (a ^ b));`. Con a = b = 1 y cin = 0, la línea tal como está da `0 & 0` = 0, y el acarreo de 1 + 1 se pierde.",
+              "code": [
+                "int sumador_completo(int a, int b, int cin, int *cout) {",
+                "    int s = a ^ b ^ cin;",
+                "    *cout = cin & (a ^ b);",
+                "    return s;",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "La suma está bien: es el XOR de los tres bits."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas frases describen un sumador de 8 bits de acarreo propagado. ¿Cuál es falsa?",
+              "explain": "El bit 7 depende del acarreo del bit 6, que depende del bit 5, y así hasta el 0: los bits altos son los últimos en quedar listos. Ese retraso crece con la cantidad de bits.",
+              "code": [
+                "Usa 8 sumadores completos, uno por bit.",
+                "El Cout de cada uno entra como Cin al siguiente.",
+                "Para sumar dos números, el Cin del bit 0 va en 0.",
+                "Todos los bits de la suma quedan listos a la vez, apenas llegan A y B.",
+                "Si sobra un acarreo al final, la suma sin signo no cabe en 8 bits."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "4": "Verdadera: 200 + 100 = 300 no cabe en 8 bits, y el acarreo que sobra lo avisa."
+              }
+            }
+          ]
+        },
+        {
+          "id": "circuitos-secuenciales",
+          "title": "Circuitos que recuerdan",
+          "lesson": "Un circuito **secuencial** tiene memoria: su salida depende de las entradas y de lo que guardó antes.\n\n### Del latch al flip-flop\n\nSi la salida de cada una de dos compuertas NOR entra a la otra, el circuito se queda quieto en uno de dos estados: ya recuerda un bit. Es un **latch SR**: `S` (*set*) lo pone en 1, `R` (*reset*) lo pone en 0 y, con los dos en 0, guarda lo que tenía. Los dos en 1 a la vez no se usan.\n\nUn **latch D** copia su entrada `D` mientras está habilitado y la guarda cuando se deshabilita. Un **flip-flop D** es más estricto: copia `D` solo en el **flanco de subida** del reloj, el instante en que pasa de 0 a 1. El resto del tiempo, aunque `D` cambie, su salida `Q` no se mueve.\n\n### Registros y reloj\n\nUn **registro** de 32 bits son 32 flip-flops que comparten el reloj. El **reloj** es una señal que oscila sin parar y marca el ritmo del procesador: en cada flanco de subida, los registros guardan lo que calcularon los circuitos combinacionales.\n\n```text\nreloj  __|‾‾|__|‾‾|__|‾‾|__\n         ↑     ↑     ↑      flancos de subida: aquí se guarda\n```\n\nEl **periodo** es el inverso de la frecuencia: a 2 GHz, un ciclo dura 1 / (2 · 10⁹) s = 0.5 ns. Ese tiempo tiene que alcanzar para que las señales recorran el camino combinacional más lento.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué distingue a un circuito secuencial de uno combinacional?",
+              "explain": "Un sumador da siempre lo mismo con las mismas entradas. Un circuito secuencial no: un latch con S = R = 0 puede dar 0 o 1, según lo que guardó. La memoria sale de la realimentación, una salida que vuelve a entrar.",
+              "options": [
+                "Su salida depende también de lo que guardó antes",
+                "Usa más compuertas",
+                "Sus compuertas están conectadas una tras otra, en secuencia",
+                "Solo trabaja con números sin signo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Hay circuitos combinacionales enormes, como un multiplicador: el tamaño no da memoria.",
+                "2": "Un sumador de acarreo propagado es una cadena de compuertas y es combinacional. Lo que da memoria es la realimentación.",
+                "3": "Los bits no saben si representan números con o sin signo: eso no tiene que ver con la memoria."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un procesador funciona a 4 GHz. ¿Cuántos nanosegundos dura un ciclo de reloj?",
+              "explain": "Periodo = 1 / frecuencia = 1 / (4 · 10⁹) s = 0.25 · 10⁻⁹ s = 0.25 ns. En ese cuarto de nanosegundo, la luz avanza unos 7.5 cm.",
+              "answers": [
+                "0.25",
+                "0,25",
+                ".25",
+                "0.25 ns",
+                "0,25 ns",
+                "1/4"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un flip-flop D tiene Q = 0. Justo después de un flanco de subida, D pasa a 1, y vuelve a 0 antes del flanco siguiente. ¿Qué pasa con Q?",
+              "explain": "El flip-flop ignora D entre flancos. En el flanco siguiente D ya vale 0, así que Q sigue en 0: el pulso pasó sin que nadie lo viera. Esa ceguera entre flancos es lo que hace predecible a un procesador.",
+              "options": [
+                "Se queda en 0: D cambió entre dos flancos",
+                "Pasa a 1 mientras D está en 1",
+                "Pasa a 1 y se queda en 1",
+                "Queda en un valor indefinido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso haría un latch D habilitado, que deja pasar lo que entra. El flip-flop solo mira D en el flanco de subida.",
+                "2": "Q solo puede cambiar en un flanco de subida, y en el siguiente D ya volvió a 0.",
+                "3": "Si D está estable cuando llega el flanco, el resultado está bien definido: Q copia lo que hay en D en ese instante."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un latch SR guardaba un 1. Ahora tiene S = 0 y R = 0. ¿Cuánto vale Q?",
+              "explain": "Con S y R en 0, el latch no recibe órdenes y mantiene lo que tenía: 1. Esa es la gracia: el valor sigue ahí aunque nadie lo esté poniendo.",
+              "answers": [
+                "1"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Un contador es un registro que se suma 1 a sí mismo en cada ciclo. Ordena lo que pasa a partir de un flanco de subida.",
+              "explain": "Entre dos flancos, el sumador tiene un ciclo entero para calcular, y el registro lo ignora hasta el flanco. Si el registro fuera un latch transparente, Q + 1 volvería a entrar de inmediato y el contador se dispararía sin control.",
+              "lines": [
+                "En el flanco de subida, el registro guarda lo que hay en su entrada D",
+                "La salida Q muestra el valor nuevo",
+                "El sumador calcula Q + 1",
+                "El resultado llega a la entrada D y espera ahí",
+                "En el flanco siguiente, el registro lo guarda"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas frases sobre registros y reloj tienen una falsa. ¿Cuál?",
+              "explain": "Si el ciclo dura menos que el camino combinacional más lento, los registros guardan resultados a medio calcular. Por eso cada chip tiene una frecuencia máxima, y forzarla (*overclocking*) puede dar errores.",
+              "code": [
+                "Un registro de 8 bits son 8 flip-flops que comparten el reloj.",
+                "Todos guardan su bit en el mismo flanco de subida.",
+                "Entre dos flancos, los circuitos combinacionales calculan el valor siguiente.",
+                "Subir la frecuencia siempre funciona: el circuito calcula igual de bien con un ciclo más corto.",
+                "El periodo del reloj es el inverso de su frecuencia."
+              ],
+              "answer": 3
+            }
+          ]
+        },
+        {
+          "id": "jefe-logica",
+          "title": "Jefe: Lógica digital",
+          "lesson": "### Repaso del mundo\n\n- AND, OR, NOT, XOR y NAND; con NAND sola se arma cualquier circuito.\n- De Morgan: `NOT (A AND B) = (NOT A) OR (NOT B)`, y al revés.\n- Medio sumador: S = A XOR B y C = A AND B. El completo suma también el acarreo de entrada.\n- Un mux con *n* bits de selección elige entre 2ⁿ entradas.\n- Un latch deja pasar mientras está habilitado; un flip-flop copia solo en el flanco de subida.\n- Periodo = 1 / frecuencia.\n\n> Si dudas, arma la tabla de verdad.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un sistema de riego se enciende si la tierra está seca (S) y **no** está lloviendo (L). ¿Qué fórmula usa?",
+              "explain": "Las dos condiciones tienen que cumplirse a la vez: AND. Y una de ellas es una negación, así que L pasa por un NOT antes de entrar.",
+              "options": [
+                "S AND (NOT L)",
+                "S OR (NOT L)",
+                "NOT (S AND L)",
+                "S XOR L"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con OR regaría siempre que no llueva, aunque la tierra esté mojada.",
+                "2": "`NOT (S AND L)` también es 1 con la tierra mojada y sin lluvia: regaría de más.",
+                "3": "XOR regaría con la tierra mojada mientras llueve (S = 0, L = 1)."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "5 es `...0101`, y `~5` invierte cada bit: `...1010`. `& 7` (`0111`) deja solo los 3 bits de la derecha: `010` = 2. Así funcionan las máscaras: AND con 1 deja pasar un bit, AND con 0 lo borra.",
+              "hint": "Mira solo los 3 bits de la derecha: `& 7` borra los demás.",
+              "code": "printf(\"%d\\n\", ~5 & 7);\n// imprime: ___",
+              "answers": [
+                "2"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un torniquete del metro deja pasar si **no** es cierto que la tarjeta esté vencida (V) o sin saldo (Z): `pasa = NOT (V OR Z)`. ¿Cuál es equivalente?",
+              "explain": "De Morgan: `NOT (V OR Z) = (NOT V) AND (NOT Z)`. Pasa si la tarjeta no está vencida y, además, tiene saldo.",
+              "options": [
+                "(NOT V) AND (NOT Z)",
+                "(NOT V) OR (NOT Z)",
+                "V AND Z",
+                "(NOT V) OR Z"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con OR dejaría pasar una tarjeta vencida que tiene saldo. Al repartir el NOT, el OR se vuelve AND.",
+                "2": "Eso deja pasar solo las tarjetas vencidas y sin saldo: justo al revés.",
+                "3": "Negaste solo V: el NOT de afuera alcanza a los dos términos."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "En esta tabla de un sumador completo hay una fila equivocada. ¿Cuál?",
+              "explain": "1 + 1 + 1 = 3, que en binario es 11: S = 1 y Cout = 1. Un atajo para revisar la tabla: Cout es 1 cuando al menos dos de las tres entradas son 1.",
+              "code": [
+                "A B Cin | S Cout",
+                "0 0 0   | 0 0",
+                "0 0 1   | 1 0",
+                "0 1 0   | 1 0",
+                "0 1 1   | 0 1",
+                "1 0 0   | 1 0",
+                "1 0 1   | 0 1",
+                "1 1 0   | 0 1",
+                "1 1 1   | 1 0"
+              ],
+              "answer": 8,
+              "lineFeedback": {
+                "4": "Correcta: 0 + 1 + 1 = 2 = 10, así que S = 0 y Cout = 1."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un multiplexor tiene 5 bits de selección. ¿Entre cuántas entradas puede elegir?",
+              "explain": "Cada bit de selección duplica las opciones: 2⁵ = 32. Al revés: para elegir uno entre 32 registros, como en RISC-V, hacen falta 5 bits.",
+              "answers": [
+                "32"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Entre dos registros, el camino combinacional más lento tarda 0.4 ns. Si solo contara ese camino, ¿cuál sería la frecuencia máxima del reloj?",
+              "explain": "Frecuencia = 1 / periodo = 1 / 0.4 ns = 2.5 GHz. En un chip real también cuenta el tiempo que necesitan los flip-flops para capturar el dato, así que la frecuencia queda algo más baja.",
+              "options": [
+                "2.5 GHz",
+                "0.4 GHz",
+                "4 GHz",
+                "25 GHz"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "0.4 es el periodo, en nanosegundos. La frecuencia es su inverso.",
+                "2": "1 / 0.4 no es 4: es 2.5.",
+                "3": "Revisa las unidades: 1 / (0.4 · 10⁻⁹ s) = 2.5 · 10⁹ Hz."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena de lo más simple a lo más complejo: cada uno se arma con el anterior.",
+              "explain": "Dos NAND realimentadas forman un latch SR; con un par de compuertas más, un latch D. Dos latches D en serie, que se abren por turnos, forman un flip-flop D. Y 32 flip-flops con el mismo reloj son un registro.",
+              "lines": [
+                "Compuerta NAND",
+                "Latch SR",
+                "Latch D",
+                "Flip-flop D",
+                "Registro de 32 bits"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función imita un mux de 2 a 1 con bits: con `sel = 0` debería devolver `a`, y con `sel = 1`, `b`. ¿Qué línea tiene el error?",
+              "explain": "La fórmula del mux es `((NOT sel) AND a) OR (sel AND b)`. Con `sel & a`, la función devuelve siempre `a` y nunca deja pasar `b`.",
+              "code": [
+                "int mux(int sel, int a, int b) {",
+                "    int no_sel = sel ^ 1;",
+                "    return (no_sel & a) | (sel & a);",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Bien: con un solo bit, `sel ^ 1` es NOT sel."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué los registros de un procesador se hacen con flip-flops y no con latches?",
+              "explain": "Con un latch abierto, la salida de un registro podría pasar por el sumador y volver a entrar varias veces antes de cerrarse, como en el contador. El flip-flop corta ese circuito: una sola copia por ciclo.",
+              "options": [
+                "Porque copian solo en el flanco: un resultado recién calculado no alcanza a dar otra vuelta en el mismo ciclo",
+                "Porque usan menos compuertas",
+                "Porque un latch no puede guardar un 1",
+                "Porque los flip-flops no necesitan reloj"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es al revés: un flip-flop D se arma con dos latches, así que usa más compuertas.",
+                "2": "Un latch guarda 0 o 1 sin problema: es la unidad básica de memoria.",
+                "3": "El flip-flop depende del reloj más que nadie: solo copia en su flanco."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "procesador",
+      "title": "El procesador",
+      "description": "El ciclo de instrucción, el ensamblador y la segmentación: cómo una CPU ejecuta un programa.",
+      "levels": [
+        {
+          "id": "ciclo-de-instruccion",
+          "title": "Buscar, decodificar, ejecutar",
+          "lesson": "### El modelo de von Neumann\n\nCasi todos los computadores siguen la idea de **von Neumann**: una **CPU** que calcula y una **memoria** que guarda, juntos, el programa y los datos. Una instrucción es un número en memoria como cualquier otro; lo que la vuelve instrucción es que la CPU la lea como tal. Un **bus** lleva direcciones y datos entre las dos.\n\nDentro de la CPU:\n\n- El **PC** (*program counter*) guarda la dirección de la próxima instrucción.\n- El **IR** (*instruction register*) guarda la instrucción en curso.\n- La **ALU** hace las cuentas, y la **unidad de control** decide qué se activa en cada paso.\n\n### El ciclo\n\nLa CPU repite tres pasos, miles de millones de veces por segundo:\n\n```text\n1. Buscar:       IR ← memoria[PC]   y   PC ← PC + 4\n2. Decodificar:  ¿qué operación es?, ¿con qué registros?\n3. Ejecutar:     la ALU calcula, se lee o escribe la memoria\n                 y se guarda el resultado\n```\n\nAquí cada instrucción ocupa 4 bytes, así que el PC avanza de 4 en 4. Un **salto** es una instrucción que escribe otra dirección en el PC: así se hacen los `if` y los bucles.\n\n> Programa y datos viajan por el mismo bus, así que compiten por él: es el *cuello de botella de von Neumann*.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "En el modelo de von Neumann, ¿dónde está el programa mientras corre?",
+              "explain": "Programa y datos comparten la memoria: para la CPU, una instrucción es un número que está en la dirección del PC. Por eso un programa puede cargar otro programa en memoria y ejecutarlo, que es lo que hace el sistema operativo al abrir una app.",
+              "options": [
+                "En la misma memoria que los datos",
+                "En una memoria aparte, solo para instrucciones",
+                "Dentro de la ALU",
+                "En el disco: la CPU lee de ahí cada instrucción"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa es la arquitectura *Harvard*. Los procesadores de hoy la usan en su caché L1, partida en una de instrucciones y otra de datos, pero la memoria principal es una sola.",
+                "2": "La ALU calcula con lo que le pasan; no guarda el programa.",
+                "3": "El disco guarda el programa cuando no corre. Para ejecutarlo, el sistema operativo lo copia a la memoria."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Las instrucciones ocupan 4 bytes. La CPU acaba de buscar la instrucción de `0x1008`, que no es un salto. ¿Cuánto vale ahora el PC?",
+              "explain": "En la búsqueda, el PC ya avanzó a la instrucción siguiente: 0x1008 + 4 = 0x100C (en hex, después del 9 vienen A, B y C). Sin saltos, el PC recorre la memoria de 4 en 4.",
+              "answers": [
+                "0x100C",
+                "100C",
+                "4108"
+              ],
+              "placeholder": "0x..."
+            },
+            {
+              "kind": "choice",
+              "prompt": "La instrucción en `0x2000` es un salto a `0x1F00`, y se toma. Después de ejecutarla, ¿cuánto vale el PC?",
+              "explain": "En la búsqueda el PC pasa a 0x2004, y al ejecutar el salto se reemplaza por 0x1F00. La próxima búsqueda lee la instrucción de 0x1F00: así un programa vuelve atrás para repetir un bucle.",
+              "options": [
+                "0x1F00",
+                "0x2004",
+                "0x1F04",
+                "0x2000"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "0x2004 es lo que dejó la búsqueda (PC + 4), pero el salto lo pisa con su destino.",
+                "2": "El + 4 ya ocurrió en la búsqueda, antes de saltar. El salto escribe su destino tal cual.",
+                "3": "El PC no se queda quieto: si no, la CPU repetiría la misma instrucción para siempre."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Justo después del paso de búsqueda, el PC vale `0x4010`. ¿Qué hay en esa dirección?",
+              "explain": "En la búsqueda pasan dos cosas: la instrucción de 0x400C se copia al IR y el PC avanza a 0x4010. Si la instrucción en curso no es un salto, la próxima búsqueda leerá 0x4010.",
+              "options": [
+                "La instrucción que viene después de la que está en el IR",
+                "La instrucción que acaba de copiarse al IR",
+                "El resultado de la instrucción en curso",
+                "Los datos que va a usar la instrucción en curso"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa está en 0x400C: se copió al IR y después el PC avanzó 4.",
+                "2": "El resultado va a un registro o a la memoria de datos, no a la dirección que marca el PC.",
+                "3": "El PC apunta a instrucciones. Los datos se piden con otras direcciones, en el paso de ejecutar."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa al ejecutar una instrucción que suma dos registros y deja el resultado en un tercero.",
+              "explain": "Buscar, decodificar y ejecutar: no se pueden leer los registros de origen sin saber cuáles son, ni sumar sin tenerlos. En el próximo nivel verás esta instrucción escrita en ensamblador: `add`.",
+              "lines": [
+                "Se lee la memoria en la dirección del PC, la instrucción va al IR y el PC avanza 4",
+                "La unidad de control decodifica: es una suma, con dos registros de origen y uno de destino",
+                "Se leen los dos registros de origen",
+                "La ALU suma los dos valores",
+                "El resultado se escribe en el registro de destino"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta descripción de lo que hace la CPU tiene un paso equivocado. ¿Cuál?",
+              "explain": "Un salto escribe en el **PC**, no en el IR. El IR solo se llena en la búsqueda, con lo que hay en la dirección del PC: por eso, al cambiar el PC, la próxima búsqueda trae la instrucción de 0x200.",
+              "code": [
+                "1. El PC vale 0x100.",
+                "2. La CPU lee la memoria en 0x100 y copia la instrucción al IR.",
+                "3. El PC pasa a 0x104.",
+                "4. Al decodificar, resulta ser un salto a 0x200.",
+                "5. El salto escribe 0x200 en el IR.",
+                "6. La próxima búsqueda lee la instrucción en 0x200."
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Correcto: en la búsqueda el PC avanza a la instrucción siguiente; el salto lo cambiará después."
+              }
+            }
+          ]
+        },
+        {
+          "id": "ensamblador",
+          "title": "Ensamblador e ISA",
+          "lesson": "La **ISA** (*instruction set architecture*) es el contrato entre el software y el procesador: qué registros hay, qué instrucciones existen y cómo se codifican. Dos procesadores distintos con la misma ISA corren los mismos programas.\n\n### Un ensamblador tipo RISC-V\n\nRISC-V tiene 32 registros enteros, de `x0` a `x31`, y `x0` vale siempre 0. Las cuentas se hacen solo entre registros; a la memoria se llega con `lw` (*load word*) y `sw` (*store word*). El destino va primero:\n\n```text\nlw   x5, 0(x10)     # x5 ← memoria[x10 + 0]\naddi x5, x5, 1      # x5 ← x5 + 1\nsw   x5, 0(x10)     # memoria[x10 + 0] ← x5\n```\n\nSi `p` está en `x10`, eso es `(*p)++` en C. Los saltos condicionales comparan dos registros: `beq` salta si son iguales, `bne` si son distintos y `blt` si el primero es menor. `j` salta siempre.\n\n### RISC y CISC\n\n- **RISC** (RISC-V, ARM): instrucciones simples y de largo fijo, 4 bytes en RISC-V básico. Solo las de carga y almacenamiento tocan la memoria.\n- **CISC** (x86): instrucciones de largo variable, de 1 a 15 bytes, que pueden operar directo sobre la memoria, como `add [rbx], eax`.\n\nHoy la frontera es borrosa: los procesadores x86 traducen por dentro sus instrucciones a micro-operaciones parecidas a las de RISC.\n\n> Tu computador probablemente es x86-64 o ARM; el compilador traduce el mismo C a cada ISA.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué valor queda en `x7`?",
+              "explain": "`addi x5, x0, 6` pone 6 en x5 (0 + 6), y la siguiente pone 4 en x6. Luego `sub x7, x5, x6` hace x7 ← x5 - x6 = 2. Sumarle una constante a `x0` es la forma de cargar un número en un registro.",
+              "code": "addi x5, x0, 6\naddi x6, x0, 4\nsub  x7, x5, x6",
+              "options": [
+                "2",
+                "-2",
+                "10",
+                "4"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`sub` le resta el segundo origen al primero: x5 - x6, no al revés.",
+                "2": "Eso haría `add`. `sub` resta.",
+                "3": "4 es lo que hay en x6. x7 es el destino de la resta."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace `lw x5, 8(x10)`?",
+              "explain": "`lw` calcula la dirección x10 + 8 y copia en x5 los 4 bytes que encuentra ahí. Si x10 apunta a un arreglo de `int`, `8(x10)` es el elemento 2: cada `int` ocupa 4 bytes.",
+              "options": [
+                "Copia en x5 la palabra que está en la dirección x10 + 8",
+                "Guarda x5 en la dirección x10 + 8",
+                "Pone en x5 el valor x10 + 8",
+                "Copia en x5 la palabra que está en la dirección 8"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es `sw`, que va en la dirección contraria: de registro a memoria.",
+                "2": "Eso haría `addi x5, x10, 8`. `lw` usa x10 + 8 como dirección y lee lo que hay ahí.",
+                "3": "El 8 es un desplazamiento que se suma a x10, no una dirección por sí solo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `x5` quede con el valor de `x6` más 10.",
+              "explain": "`addi` suma un registro y una constante que va dentro de la instrucción (un *inmediato*); `add` suma dos registros. RISC-V no tiene `subi`: para restar 10 se escribe `addi x5, x6, -10`.",
+              "code": "___ x5, x6, 10",
+              "answers": [
+                "addi"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Con `p` en `x10`, ordena las instrucciones para hacer `*p = 2 * (*p) + 1;`",
+              "explain": "Primero se trae el valor a un registro, después se calcula (duplicar sumándolo consigo mismo y luego sumar 1) y al final se guarda. Si sumas 1 antes de duplicar, obtienes `2 * (*p) + 2`.",
+              "lines": [
+                "lw   x5, 0(x10)",
+                "add  x5, x5, x5",
+                "addi x5, x5, 1",
+                "sw   x5, 0(x10)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código debería guardar en memoria el mayor entre `x5` y `x6`, pero guarda el menor. ¿Qué línea tiene el error?",
+              "explain": "La idea es: x7 = x5 y, si x6 es menor que x5, ya está. Eso es `blt x6, x5, fin`. Con los operandos al revés, salta justo cuando x5 es el menor, y lo deja en x7.",
+              "code": [
+                "add  x7, x5, x0",
+                "blt  x5, x6, fin",
+                "add  x7, x6, x0",
+                "fin:",
+                "sw   x7, 0(x10)"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Bien: copia x5 en x7 (x5 + 0). Empezar suponiendo que el mayor es x5 es razonable.",
+                "2": "Bien: si no se saltó, el mayor es x6."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas es propia de x86 (CISC) y no de RISC-V?",
+              "explain": "El largo variable permite codificar las instrucciones frecuentes en pocos bytes, pero complica decodificar: para saber dónde empieza la siguiente instrucción, hay que entender la actual.",
+              "options": [
+                "Instrucciones de largo variable, de 1 a 15 bytes",
+                "Un registro que siempre vale 0",
+                "Solo las instrucciones de carga y almacenamiento acceden a la memoria",
+                "Todas las instrucciones básicas miden 4 bytes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es `x0`, de RISC-V. En x86 ningún registro vale siempre 0.",
+                "2": "Esa es la regla de RISC (*load/store*). En x86, `add [rbx], eax` suma directo en la memoria.",
+                "3": "Eso es RISC-V básico. En x86 una instrucción puede ocupar desde 1 hasta 15 bytes."
+              }
+            }
+          ]
+        },
+        {
+          "id": "segmentacion",
+          "title": "Segmentación",
+          "lesson": "### La línea de montaje\n\nUn procesador **segmentado** (*pipeline*) divide cada instrucción en etapas y avanza varias a la vez, como una lavandería: mientras una carga se seca, la siguiente se lava. El pipeline clásico de RISC tiene cinco etapas:\n\n```text\nciclo:  1    2    3    4    5    6    7\nadd     IF   ID   EX   MEM  WB\nsub          IF   ID   EX   MEM  WB\nlw                IF   ID   EX   MEM  WB\n```\n\nIF busca, ID decodifica y lee registros, EX calcula, MEM accede a la memoria y WB escribe el resultado. Cada instrucción sigue tardando 5 ciclos (**latencia**), pero, con el pipeline lleno, termina una por ciclo (**rendimiento**).\n\n### Riesgos\n\n- **De datos**: una instrucción necesita un resultado que la anterior todavía no escribe. El **adelantamiento** (*forwarding*) lleva el valor desde la salida de EX hasta la instrucción siguiente. Si no alcanza, como cuando un `lw` va seguido de quien usa lo cargado, hay que **detener** un ciclo: una burbuja.\n- **De control**: tras un salto condicional, la CPU no sabe qué instrucción buscar. **Predice** y sigue; si se equivoca, descarta lo que buscó y pierde varios ciclos.\n- **Estructurales**: dos etapas necesitan el mismo recurso en el mismo ciclo.\n\nLos predictores modernos aciertan la gran mayoría de las veces, porque los saltos se repiten: el de un bucle vuelve atrás casi siempre.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "Un pipeline de 5 etapas, sin detenciones, ejecuta 10 instrucciones. ¿Cuántos ciclos tarda en total?",
+              "explain": "La primera termina en el ciclo 5 y, desde ahí, termina una por ciclo: 5 + 9 = 14. Sin segmentación serían 10 · 5 = 50 ciclos.",
+              "hint": "La primera instrucción tarda 5 ciclos. ¿Cuánto agrega cada una de las siguientes?",
+              "answers": [
+                "14",
+                "14 ciclos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué mejora la segmentación?",
+              "explain": "Como en la lavandería: cada carga tarda lo mismo, pero salen más cargas por hora. La segmentación mejora el **rendimiento** (*throughput*), no la **latencia** de cada instrucción.",
+              "options": [
+                "Cuántas instrucciones terminan por unidad de tiempo",
+                "Cuánto tarda cada instrucción, de principio a fin",
+                "Cuántos registros tiene el procesador",
+                "Cuánta memoria puede usar un programa"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cada instrucción sigue pasando por las 5 etapas: su latencia no baja, e incluso sube un poco por los registros entre etapas.",
+                "2": "Los registros los fija la ISA, no la segmentación.",
+                "3": "La memoria no cambia: el pipeline solo solapa el trabajo del procesador."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un pipeline clásico de 5 etapas con adelantamiento, ¿qué pasa con estas dos instrucciones seguidas?",
+              "explain": "Es un riesgo de datos de *carga y uso*: el procesador mete una burbuja y después adelanta el dato desde MEM. Un buen compilador intenta poner otra instrucción útil entre las dos para no perder ese ciclo.",
+              "code": "lw   x5, 0(x10)\nadd  x6, x5, x7",
+              "options": [
+                "Hay que detener un ciclo: el dato llega de la memoria recién al final de MEM",
+                "Nada: el adelantamiento lo resuelve sin perder ciclos",
+                "Es un riesgo de control: hay que predecir un salto",
+                "Es un riesgo estructural: las dos usan la ALU a la vez"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El adelantamiento sirve si el valor ya existe. `add` lo necesita al entrar a EX, y `lw` lo tiene recién al terminar MEM, un ciclo después.",
+                "2": "No hay ningún salto: el problema es un dato que todavía no existe.",
+                "3": "Usan la ALU en ciclos distintos, una detrás de la otra. Lo que falta es el valor de x5."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "El salto del final de un bucle se ejecuta 100 veces: se toma las primeras 99 y la última no. Un predictor que siempre dice «se toma», ¿en cuántas se equivoca?",
+              "explain": "Acierta 99 de 100: solo falla al salir del bucle. Por eso los saltos de los bucles son fáciles de predecir.",
+              "answers": [
+                "1",
+                "una",
+                "1 vez",
+                "una vez"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las etapas del pipeline clásico de RISC.",
+              "explain": "Es el ciclo buscar-decodificar-ejecutar partido en cinco: ejecutar se divide en calcular (EX), acceder a la memoria (MEM) y guardar el resultado (WB). Cada etapa ocupa un ciclo.",
+              "lines": [
+                "IF: buscar la instrucción",
+                "ID: decodificar y leer los registros",
+                "EX: calcular en la ALU",
+                "MEM: leer o escribir la memoria",
+                "WB: escribir el resultado en el registro"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un pipeline de 5 etapas con adelantamiento ejecuta `add x5, x1, x2` y, justo después, `sub x6, x5, x3`. ¿Qué frase es falsa?",
+              "explain": "x5 existe desde el final de EX de add, en el ciclo 3, y sub lo necesita en el ciclo 4: el adelantamiento se lo pasa a tiempo. Sin adelantamiento, sí habría que esperar a WB.",
+              "code": [
+                "add calcula x5 en EX, en el ciclo 3.",
+                "sub entra a EX en el ciclo 4.",
+                "El adelantamiento lleva x5 desde la salida de EX de add hasta la entrada de EX de sub.",
+                "sub tiene que esperar hasta el ciclo 5, cuando add escribe x5 en WB.",
+                "Ninguna de las dos se detiene."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "4": "Verdadera: con adelantamiento, una instrucción aritmética seguida de otra que usa su resultado no pierde ciclos."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-procesador",
+          "title": "Jefe: El procesador",
+          "lesson": "### Repaso del mundo\n\n- Von Neumann: programa y datos en la misma memoria. El PC apunta a la próxima instrucción y el IR guarda la actual.\n- Buscar (y PC + 4), decodificar, ejecutar. Un salto escribe el PC.\n- RISC-V: el destino va primero, `x0` vale siempre 0 y solo `lw` y `sw` tocan la memoria. x86 es CISC: largo variable y operandos en memoria.\n- Pipeline de 5 etapas: *n* instrucciones tardan 5 + (*n* - 1) ciclos si nada se detiene.\n- Riesgos de datos (adelantamiento, o una burbuja tras un `lw`), de control (predicción) y estructurales.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuánto vale `x0` después de esta instrucción?",
+              "explain": "x0 vale 0 siempre; lo que se escribe ahí se pierde. Eso ahorra instrucciones: copiar un registro es sumarle x0, y descartar un resultado es escribirlo en x0.",
+              "code": "addi x0, x0, 5",
+              "options": [
+                "0",
+                "5",
+                "Ninguno: el ensamblador rechaza la instrucción"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La instrucción es válida, pero escribir en x0 no tiene efecto: x0 está cableado a 0.",
+                "2": "Es válida: RISC-V usa justamente `addi x0, x0, 0` como la instrucción que no hace nada (*nop*)."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuánto vale `x5` cuando el programa termina?",
+              "explain": "x6 cuenta hacia atrás: 3, 2, 1. En cada vuelta x5 suma 2 y, cuando x6 llega a 0, `bne` deja de saltar. Son 3 vueltas: x5 = 6. Comparar con `x0` es la forma de preguntar «¿llegó a cero?».",
+              "code": "    addi x5, x0, 0\n    addi x6, x0, 3\nloop:\n    addi x5, x5, 2\n    addi x6, x6, -1\n    bne  x6, x0, loop\n# x5 = ___",
+              "answers": [
+                "6"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un pipeline de 5 etapas ejecuta 6 instrucciones. Una usa el dato que carga el `lw` que va justo antes, y eso cuesta una burbuja; no hay otras detenciones. ¿Cuántos ciclos tarda?",
+              "explain": "Sin detenciones serían 5 + (6 - 1) = 10 ciclos. Cada burbuja retrasa en un ciclo todo lo que viene detrás: 11.",
+              "options": [
+                "11",
+                "10",
+                "30",
+                "12"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "10 sería sin la burbuja: 5 + 5. La burbuja agrega un ciclo.",
+                "2": "30 sería sin segmentación: 6 instrucciones de 5 ciclos cada una.",
+                "3": "Hay una sola burbuja, de un ciclo: 5 + 5 + 1."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código debería hacer `if (a == b) c = 1; else c = 2;`, con a, b y c en x5, x6 y x7. ¿Qué línea tiene el error?",
+              "explain": "El código salta a `sino` cuando la condición del `if` es **falsa**, así que tiene que saltar si a y b son distintos: `bne x5, x6, sino`. Con `beq`, los dos casos quedan al revés. Al traducir un `if`, el compilador suele invertir la condición.",
+              "code": [
+                "    beq  x5, x6, sino",
+                "    addi x7, x0, 1",
+                "    j    fin",
+                "sino:",
+                "    addi x7, x0, 2",
+                "fin:"
+              ],
+              "answer": 0,
+              "lineFeedback": {
+                "2": "Ese `j` hace falta: sin él, después de poner 1 se seguiría de largo y se pondría 2."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un compilador traduce `x = x + y;`, con `x` en memoria e `y` en un registro, para x86 y para RISC-V. ¿Qué esperas ver?",
+              "explain": "En x86, `add [mem], reg` lee, suma y escribe en una sola instrucción (que por dentro igual se parte en micro-operaciones). En RISC-V solo `lw` y `sw` tocan la memoria, así que hacen falta tres instrucciones más simples.",
+              "options": [
+                "En x86 puede ser una sola instrucción que suma en memoria; en RISC-V, lw, add y sw",
+                "Las mismas instrucciones en las dos, porque el C es el mismo",
+                "Una sola instrucción en RISC-V, porque RISC es más simple",
+                "Tres instrucciones en x86, porque x86 no puede operar sobre la memoria"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El C es el mismo, pero cada ISA tiene sus propias instrucciones: el compilador genera código distinto para cada una.",
+                "2": "*Simple* quiere decir que cada instrucción hace poco: en RISC-V, sumar algo que está en memoria pide cargarlo, sumar y guardar.",
+                "3": "Es al revés: operar directo sobre la memoria es típico de CISC, como `add [rbx], eax`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un salto se ejecuta 1000 veces y se toma en el 80 % de ellas, pero el predictor siempre dice «no se toma». Si cada error cuesta 3 ciclos, ¿cuántos ciclos se pierden?",
+              "explain": "Falla las 800 veces en que el salto se toma: 800 · 3 = 2400 ciclos. Un predictor que dijera «se toma» fallaría solo 200 veces: 600 ciclos.",
+              "answers": [
+                "2400",
+                "2.400",
+                "2 400",
+                "2400 ciclos"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace `lw x5, 4(x10)` en cada etapa del pipeline.",
+              "explain": "La ALU no solo hace las cuentas del programa: también calcula direcciones. Y como el dato aparece recién en MEM, una instrucción siguiente que lo use tendrá que esperar un ciclo.",
+              "lines": [
+                "IF: se busca la instrucción en la dirección del PC",
+                "ID: se decodifica y se lee x10",
+                "EX: la ALU calcula x10 + 4",
+                "MEM: se lee la memoria en esa dirección",
+                "WB: el valor leído se escribe en x5"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta explicación de cómo un procesador moderno corre un bucle tiene una frase falsa. ¿Cuál?",
+              "explain": "Cuando la predicción falla, la CPU descarta lo que había empezado por adelantado y sigue por el camino correcto: pierde ciclos, pero el resultado no cambia. La predicción apuesta tiempo, nunca el resultado.",
+              "code": [
+                "El salto del final del bucle vuelve atrás casi siempre.",
+                "El predictor aprende que ese salto suele tomarse.",
+                "La CPU sigue buscando instrucciones sin esperar a saber si el salto se toma.",
+                "Si la predicción falla, el programa da un resultado equivocado.",
+                "Un if cuyo resultado cambia al azar en cada vuelta hace más lento el bucle."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "4": "Verdadera: un salto al azar no se puede predecir, y cada error cuesta ciclos. Ordenar los datos antes del bucle suele volver predecible ese if."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un pipeline con una sola memoria para instrucciones y datos, IF quiere buscar una instrucción en el mismo ciclo en que un `lw` está en MEM. ¿Qué tipo de riesgo es?",
+              "explain": "Es el cuello de botella de von Neumann dentro del pipeline. Por eso los procesadores separan la caché L1 en una de instrucciones y otra de datos: así IF y MEM pueden trabajar en el mismo ciclo.",
+              "options": [
+                "Estructural: dos etapas necesitan el mismo recurso a la vez",
+                "De datos: una instrucción espera el resultado de otra",
+                "De control: no se sabe qué instrucción viene",
+                "Ninguno: una memoria atiende cualquier cantidad de pedidos a la vez"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ninguna de las dos espera un resultado de la otra: chocan por la memoria, no por un dato.",
+                "2": "No hay ningún salto involucrado.",
+                "3": "Una memoria con un solo puerto atiende un pedido por ciclo."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "memoria-y-rendimiento",
+      "title": "Memoria y rendimiento",
+      "description": "La jerarquía de memoria, las cachés y cómo se mide y se gana velocidad en el hardware.",
+      "levels": [
+        {
+          "id": "jerarquia-de-memoria",
+          "title": "La jerarquía de memoria",
+          "lesson": "Una memoria no puede ser a la vez enorme, rápida y barata. Por eso se arma una **jerarquía**: arriba, poca y muy rápida; abajo, mucha y lenta.\n\n```text\nnivel        latencia     tamaño típico\nregistros    ~0.3 ns      cientos de bytes\ncaché L1     ~1 ns        decenas de KiB\ncaché L2     ~4 ns        cientos de KiB a pocos MiB\ncaché L3     ~10-20 ns    varios MiB a decenas de MiB\nRAM          ~80 ns       gigabytes\nSSD          ~100 µs      cientos de GB a terabytes\ndisco duro   ~5-10 ms     terabytes\n```\n\nLos números cambian de una máquina a otra; lo que importa son los **órdenes de magnitud**. Si leer de L1 tomara un segundo, ir a la RAM tomaría más de un minuto, y a un disco duro, meses.\n\n### Localidad\n\nLa jerarquía funciona porque los programas tienen **localidad**:\n\n- **Temporal**: lo que usaste hace poco lo vuelves a usar pronto, como la variable de un bucle.\n- **Espacial**: si usaste una dirección, pronto usarás sus vecinas, como los elementos de un arreglo.\n\nCada nivel guarda copias de lo más usado del nivel de abajo. Si lo que buscas está arriba, es un **acierto**; si no, es un **fallo**, y hay que traerlo de un nivel más lento.\n\n> Recorrer un arreglo en orden aprovecha la localidad espacial; saltar al azar por la memoria la desperdicia.",
+          "exercises": [
+            {
+              "kind": "order",
+              "prompt": "Ordena de la más rápida a la más lenta.",
+              "explain": "Cada escalón es más grande, más barato por byte y más lento. Entre los registros y un disco duro hay unos siete órdenes de magnitud: de fracciones de nanosegundo a milisegundos.",
+              "lines": [
+                "Registros",
+                "Caché L1",
+                "Caché L3",
+                "RAM",
+                "SSD",
+                "Disco duro"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Este bucle lee `v[0]`, `v[1]`, `v[2]`… uno tras otro. ¿Qué localidad aprovecha al leer `v`?",
+              "explain": "Los elementos de un arreglo están uno al lado del otro. Cuando la caché trae `v[0]`, trae también los que vienen después, y las lecturas siguientes son aciertos.",
+              "code": "for (int i = 0; i < n; i++) {\n    total += v[i];\n}",
+              "options": [
+                "Espacial",
+                "Temporal",
+                "Ninguna: cada elemento se lee una sola vez"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Temporal es volver a usar lo mismo: eso pasa con `total` e `i`, no con los elementos de `v`, que se leen una vez cada uno.",
+                "2": "Cada elemento se lee una vez, pero están contiguos: al traer uno, la caché trae también a sus vecinos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una lectura de un SSD tarda unos 100 µs y una de RAM, unos 100 ns. ¿Cuántas lecturas de RAM caben en el tiempo de una del SSD?",
+              "explain": "100 µs son 100 000 ns, y 100 000 / 100 = 1000. Por eso se nota tanto un programa que lee del SSD en medio de un bucle: cada lectura cuesta lo que mil a la RAM.",
+              "answers": [
+                "1000",
+                "1.000",
+                "1 000",
+                "mil"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos programas aprovecha más la localidad **temporal**?",
+              "explain": "Localidad temporal es reusar pronto lo mismo. Un contador que se toca en cada vuelta vive en un registro o en L1 todo el tiempo.",
+              "options": [
+                "Uno que lee y actualiza el mismo contador en cada vuelta de un bucle",
+                "Uno que lee una vez, de principio a fin, un archivo enorme",
+                "Uno que lee posiciones al azar de un arreglo gigante",
+                "Uno que recorre una lista enlazada con los nodos dispersos en la memoria"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Leer de corrido aprovecha la localidad espacial, pero cada dato se usa una sola vez: nada se reusa.",
+                "2": "Al azar no hay localidad temporal ni espacial: es el peor caso para una caché.",
+                "3": "Cada nodo se visita una vez y está lejos del anterior: no hay reuso ni vecindad."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas frases sobre la jerarquía de memoria tienen una falsa. ¿Cuál?",
+              "explain": "Un SSD es mucho más rápido que un disco duro, pero la RAM le gana por unas mil veces (100 ns contra unos 100 µs). No tener partes móviles lo pone por delante del disco, no de la RAM.",
+              "code": [
+                "Los registros son lo más rápido, pero son muy pocos.",
+                "Cada nivel de caché es más grande y más lento que el anterior.",
+                "La RAM pierde lo que guarda al apagar el equipo.",
+                "Un SSD es más rápido que la RAM, porque no tiene partes móviles.",
+                "Un disco duro es decenas de miles de veces más lento que la RAM."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "4": "Verdadera: unos 5 ms contra unos 80 ns es una diferencia de unas 60 000 veces."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un equipo con 32 GiB de RAM, un programa lee datos al azar en un arreglo de 16 GiB y va mucho más lento que otro que hace las mismas lecturas en un arreglo de 16 KiB. ¿Qué lo explica mejor?",
+              "explain": "16 KiB caben en la caché L1, y casi todas las lecturas son aciertos. 16 GiB no caben en ninguna caché y, al azar, casi cada lectura llega hasta la RAM: unas 80 veces más lenta que L1.",
+              "options": [
+                "Con 16 GiB, casi cada lectura falla en la caché y espera a la RAM",
+                "Con 16 GiB, el programa se queda sin RAM y usa el disco",
+                "Los registros no alcanzan para 16 GiB",
+                "Leer un número grande tarda más que leer uno pequeño"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los 16 GiB caben en los 32 GiB de RAM. El problema es que no caben en la caché.",
+                "2": "Ningún programa guarda un arreglo en registros: los datos pasan por ellos de a uno.",
+                "3": "Los dos programas leen números del mismo tamaño. Lo que cambia es dónde están."
+              }
+            }
+          ]
+        },
+        {
+          "id": "caches",
+          "title": "Cómo funciona una caché",
+          "lesson": "Una caché no guarda bytes sueltos: guarda **líneas** de tamaño fijo, típicamente de 64 bytes. Si un acceso falla, trae la línea entera, y por eso leer el byte de al lado suele ser un acierto.\n\n### Mapeo directo\n\nEn una caché de **mapeo directo**, cada línea de memoria tiene un solo lugar posible. La dirección se parte en tres campos:\n\n```text\n| etiqueta | índice | desplazamiento |\n```\n\n- **Desplazamiento**: qué byte de la línea. Con líneas de 64 bytes, 6 bits (2⁶ = 64).\n- **Índice**: en qué entrada de la caché va. Con 256 entradas, 8 bits.\n- **Etiqueta**: el resto de los bits. Se guarda junto a la línea, para saber cuál de todas las que comparten ese índice está ahí.\n\nHay acierto si la entrada del índice es válida y su etiqueta coincide. Dos direcciones con el mismo índice y distinta etiqueta se expulsan una a la otra: un **fallo por conflicto**.\n\n### Filas y columnas\n\nC guarda una matriz por filas: `m[i][j]` y `m[i][j+1]` están juntas en la memoria. Recorrerla en ese orden aprovecha cada línea:\n\n```c\nfor (int i = 0; i < N; i++)\n    for (int j = 0; j < N; j++)\n        suma += m[i][j];  // contiguo: pocos fallos\n```\n\nSi inviertes los bucles, cada acceso salta una fila entera y, con una matriz grande, casi todos fallan: el mismo resultado, a menudo varias veces más lento.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "Una caché tiene líneas de 32 bytes. ¿Cuántos bits de la dirección forman el desplazamiento?",
+              "explain": "Hay que poder nombrar 32 bytes distintos dentro de la línea, y 2⁵ = 32. En general, el desplazamiento tiene log₂ del tamaño de la línea.",
+              "answers": [
+                "5",
+                "5 bits"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una caché de mapeo directo tiene 128 entradas y líneas de 16 bytes, con direcciones de 32 bits. ¿Cuántos bits tiene la etiqueta?",
+              "explain": "Desplazamiento: 2⁴ = 16, así que 4 bits. Índice: 2⁷ = 128, así que 7 bits. Etiqueta: 32 - 7 - 4 = 21 bits.",
+              "hint": "Calcula primero el desplazamiento y el índice.",
+              "options": [
+                "21",
+                "25",
+                "28",
+                "11"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Restaste el índice (7 bits), pero no el desplazamiento (4 bits).",
+                "2": "Restaste el desplazamiento (4 bits), pero no el índice (7 bits).",
+                "3": "11 son el índice y el desplazamiento juntos. La etiqueta es lo que sobra de los 32."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una caché de mapeo directo con 4 entradas y líneas de 16 bytes empieza vacía. ¿Cuántos fallos hay con esta secuencia de lecturas?",
+              "explain": "Línea = dirección / 16, y entrada = línea módulo 4. 0x00: entrada 0, fallo. 0x04: misma línea, acierto. 0x10: entrada 1, fallo. 0x40 (línea 4): entrada 0 con otra etiqueta, fallo, y expulsa a la de 0x00. 0x00 otra vez: fallo por conflicto. Total: 4.",
+              "hint": "Para cada dirección, calcula la línea (dirección / 16) y la entrada (línea módulo 4).",
+              "code": "0x00, 0x04, 0x10, 0x40, 0x00",
+              "options": [
+                "4",
+                "3",
+                "5",
+                "2"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Revisa el último acceso: 0x40 cayó en la entrada 0 y expulsó la línea de 0x00, así que volver a 0x00 falla.",
+                "2": "0x04 está en la misma línea de 16 bytes que 0x00: ese acceso es un acierto.",
+                "3": "0x40 no estaba en la caché: aunque usa la entrada 0, su etiqueta es otra."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace una caché de mapeo directo al recibir una lectura.",
+              "explain": "El índice elige dónde mirar, la etiqueta confirma si lo que hay es lo buscado y el desplazamiento elige el byte. Como hay un solo lugar donde mirar, el mapeo directo es rápido y simple, pero sufre fallos por conflicto.",
+              "lines": [
+                "Parte la dirección en etiqueta, índice y desplazamiento",
+                "Va a la entrada que indica el índice",
+                "Compara la etiqueta guardada con la de la dirección",
+                "Si no coinciden, trae la línea completa desde la memoria",
+                "Entrega el byte que indica el desplazamiento"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código suma una matriz grande y da el resultado correcto, pero es mucho más lento de lo necesario. ¿Qué línea lo hace lento?",
+              "explain": "El bucle de adentro avanza `j`, y `m[j][i]` salta una fila entera en cada paso: casi cada acceso es otra línea de caché. Con `m[i][j]`, los accesos son contiguos. La suma da lo mismo, porque se suman los mismos elementos.",
+              "code": [
+                "long suma = 0;",
+                "for (int i = 0; i < N; i++) {",
+                "    for (int j = 0; j < N; j++) {",
+                "        suma += m[j][i];",
+                "    }",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Este orden de bucles es el habitual: i afuera, j adentro. El problema es cómo se usan en el acceso.",
+                "2": "El bucle de adentro avanza j, así que j tendría que ser el último índice del acceso."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con `int m[100][100]` en C, ¿qué elemento está en la memoria justo después de `m[3][99]`?",
+              "explain": "Por filas, después del último elemento de la fila 3 viene el primero de la fila 4. La dirección de `m[i][j]` es la de la matriz más `(i * 100 + j) * sizeof(int)`.",
+              "options": [
+                "m[4][0]",
+                "m[4][99]",
+                "m[3][0]"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería si C guardara la matriz por columnas, como Fortran.",
+                "2": "`m[3][0]` es el comienzo de la misma fila: está 99 elementos antes."
+              }
+            }
+          ]
+        },
+        {
+          "id": "rendimiento",
+          "title": "Rendimiento y paralelismo",
+          "lesson": "### La ecuación del rendimiento\n\nEl tiempo de CPU de un programa sale de tres factores:\n\n```text\ntiempo = instrucciones × CPI / frecuencia\n```\n\n- **Instrucciones**: cuántas ejecuta. Dependen del algoritmo, del compilador y de la ISA.\n- **CPI**: ciclos por instrucción, en promedio. Sube con los fallos de caché, las burbujas y los errores de predicción.\n- **Frecuencia**: ciclos por segundo.\n\nPor ejemplo, 6 · 10⁹ instrucciones con CPI 1.5 son 9 · 10⁹ ciclos, que a 3 GHz tardan 3 s. Mirar solo los GHz engaña: un procesador con menos GHz, pero mejor CPI, puede ganar.\n\n### Paralelismo\n\nDesde mediados de los 2000 la frecuencia casi no sube, porque el consumo y el calor la frenan. El hardware gana velocidad haciendo varias cosas a la vez:\n\n- **Multinúcleo**: varios procesadores completos en un chip. El programa tiene que repartir su trabajo en hilos.\n- **SIMD**: una instrucción opera sobre varios datos, como sumar 8 pares de `float` de una vez con AVX.\n- **GPU**: miles de núcleos simples que hacen la misma operación sobre datos distintos. Ideal para gráficos y redes neuronales.\n\n> **Ley de Amdahl**: la parte que no se paraleliza pone el límite. Si el 10 % del tiempo es secuencial, ni con infinitos núcleos se baja de ese 10 %: como mucho, el programa va 10 veces más rápido.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "Un programa ejecuta 2 · 10⁹ instrucciones con CPI 2 en un procesador de 4 GHz. ¿Cuántos segundos tarda?",
+              "explain": "2 · 10⁹ × 2 = 4 · 10⁹ ciclos, y a 4 · 10⁹ ciclos por segundo eso es 1 s.",
+              "answers": [
+                "1",
+                "1 s",
+                "1s",
+                "1 segundo"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Mismo programa y misma ISA. El procesador A va a 4 GHz con CPI 2; el B, a 3 GHz con CPI 1.2. ¿Cuál termina antes?",
+              "explain": "Con las mismas instrucciones, manda CPI / frecuencia: A gasta 2 / 4 = 0.5 ns por instrucción y B, 1.2 / 3 = 0.4 ns. B tarda un 20 % menos: tiene menos GHz, pero necesita menos ciclos por instrucción.",
+              "options": [
+                "B: tarda un 20 % menos",
+                "A: tiene más GHz",
+                "Empatan",
+                "A: tarda un 20 % menos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los GHz son solo un factor. A gasta 2 ciclos de 0.25 ns por instrucción; B, 1.2 ciclos de 0.33 ns.",
+                "2": "Compara CPI / frecuencia: 0.5 ns por instrucción contra 0.4 ns.",
+                "3": "Es al revés: A tarda 0.5 ns por instrucción y B, 0.4 ns."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una sola instrucción de la CPU suma 8 pares de `float` a la vez. ¿Qué tipo de paralelismo es?",
+              "explain": "SIMD quiere decir *single instruction, multiple data*: una instrucción, varios datos. Los compiladores lo usan solos en bucles simples (vectorización), y por eso un bucle sobre un arreglo puede ir varias veces más rápido con optimización.",
+              "options": [
+                "SIMD",
+                "Multinúcleo",
+                "Segmentación",
+                "GPU"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Multinúcleo serían varios núcleos, cada uno con sus propias instrucciones. Aquí es una instrucción en un núcleo.",
+                "2": "La segmentación solapa instrucciones distintas; aquí una sola instrucción procesa varios datos.",
+                "3": "Una GPU también trabaja sobre muchos datos a la vez, pero el ejemplo es una instrucción de la CPU."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "El 25 % del tiempo de un programa no se puede paralelizar. Con infinitos núcleos, ¿cuántas veces más rápido puede ir, como máximo?",
+              "explain": "Aunque la parte paralela tarde 0, queda el 25 % secuencial: el tiempo baja como mucho a un cuarto, y 1 / 0.25 = 4. Con 4 núcleos, el tiempo sería 0.25 + 0.75 / 4 = 0.4375 del original: unas 2.3 veces más rápido.",
+              "answers": [
+                "4",
+                "4 veces",
+                "cuatro",
+                "cuatro veces"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena del que termina antes al que termina después.",
+              "explain": "Instrucciones × CPI / frecuencia: 0.25 s, 0.5 s, 0.75 s, 1 s y 2 s. El último corre a 3 GHz, más que el cuarto, y aun así es el más lento: ejecuta muchas más instrucciones.",
+              "hint": "Calcula instrucciones × CPI / frecuencia para cada uno.",
+              "lines": [
+                "10⁹ instrucciones, CPI 1, a 4 GHz",
+                "2 · 10⁹ instrucciones, CPI 1, a 4 GHz",
+                "10⁹ instrucciones, CPI 3, a 4 GHz",
+                "10⁹ instrucciones, CPI 2, a 2 GHz",
+                "3 · 10⁹ instrucciones, CPI 2, a 3 GHz"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas frases sobre paralelismo tienen una falsa. ¿Cuál?",
+              "explain": "Solo se acelera la parte paralela, y repartir el trabajo tiene su costo: coordinar hilos y compartir la memoria. Con un 10 % secuencial, pasar de 1 a 2 núcleos da como mucho 1 / (0.1 + 0.9 / 2) ≈ 1.8 veces, no 2.",
+              "code": [
+                "Un procesador de 8 núcleos puede correr 8 hilos al mismo tiempo.",
+                "Un programa de un solo hilo corre en un núcleo a la vez, por muchos que haya.",
+                "Con SIMD, una instrucción procesa varios datos a la vez.",
+                "Duplicar los núcleos siempre reduce el tiempo a la mitad.",
+                "Una GPU rinde mejor cuando miles de hilos hacen la misma operación sobre datos distintos."
+              ],
+              "answer": 3
+            }
+          ]
+        },
+        {
+          "id": "jefe-memoria",
+          "title": "Jefe: Memoria y rendimiento",
+          "lesson": "### Repaso del mundo\n\n- Registros, L1, L2, L3, RAM, SSD y disco: cada nivel es más grande y más lento que el anterior.\n- Localidad temporal (reusar lo mismo) y espacial (usar lo vecino).\n- La caché trabaja con líneas; la dirección se parte en etiqueta, índice y desplazamiento.\n- En C, una matriz se recorre por filas: el último índice, en el bucle de adentro.\n- tiempo = instrucciones × CPI / frecuencia.\n- Multinúcleo, SIMD y GPU; la parte secuencial pone el límite (Amdahl).",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una app de mapas recorre un millón de puntos para dibujarlos. ¿Cómo conviene guardarlos para aprovechar la caché?",
+              "explain": "En un arreglo, cada línea de caché trae varios puntos, y el procesador puede adelantarse a traer las líneas siguientes porque el patrón es predecible. Es la localidad espacial en acción.",
+              "options": [
+                "En un arreglo, uno al lado del otro",
+                "En una lista enlazada, con los nodos dispersos en la memoria",
+                "Da igual: la caché funciona igual con cualquier estructura",
+                "En un árbol, con un nodo por punto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cada nodo está lejos del anterior: casi cada paso es un fallo de caché, y además hay que leer el puntero antes de saber a dónde ir.",
+                "2": "La caché trae líneas enteras: rinde cuando lo que vas a usar está al lado de lo que estás usando.",
+                "3": "Un árbol sirve para buscar, pero para recorrer todo tiene el mismo problema que la lista: nodos dispersos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Cada lectura mira primero la caché, que tarda 2 ns. El 10 % de las veces falla, y hay que ir además a la RAM, que suma 60 ns. ¿Cuánto tarda en promedio una lectura, en ns?",
+              "explain": "2 + 0.1 · 60 = 8 ns. Con solo un 10 % de fallos, el promedio es 4 veces el tiempo de un acierto: por eso cada punto de la tasa de aciertos importa.",
+              "hint": "Todas las lecturas pagan los 2 ns; solo el 10 % paga además los 60.",
+              "answers": [
+                "8",
+                "8 ns",
+                "8ns"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una caché de mapeo directo tiene 64 entradas y líneas de 64 bytes. ¿Cuál de estas direcciones expulsa a la línea de la dirección `0x0000`?",
+              "explain": "La caché guarda 64 · 64 = 4096 bytes. Dos direcciones separadas por un múltiplo de 4096 (`0x1000`) caen en la misma entrada con distinta etiqueta: 0x1000 es la línea 64, y 64 módulo 64 = 0.",
+              "hint": "Calcula la línea (dirección / 64) y la entrada (línea módulo 64) de cada una.",
+              "options": [
+                "0x1000",
+                "0x0040",
+                "0x0800",
+                "0x0020"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "0x0040 es la línea siguiente: va a la entrada 1.",
+                "2": "0x0800 es la línea 32: va a la entrada 32.",
+                "3": "0x0020 está en la misma línea que 0x0000 (es su byte 32): es un acierto, no una expulsión."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estos pasos calculan los campos de una dirección para una caché. ¿Cuál está mal?",
+              "explain": "El índice elige una **entrada**, no un byte: con 64 entradas bastan 6 bits (2⁶ = 64). Los 11 bits que alcanzan para 2048 bytes son el índice y el desplazamiento juntos.",
+              "code": [
+                "Caché de mapeo directo: 64 entradas, líneas de 32 bytes, direcciones de 16 bits",
+                "Desplazamiento: 5 bits, porque 2⁵ = 32",
+                "Índice: 11 bits, porque la caché guarda 64 · 32 = 2048 bytes",
+                "Etiqueta: 16 - 5 - 6 = 5 bits",
+                "0x1234 = 00010 010001 10100 (etiqueta, índice, desplazamiento)",
+                "Va a la entrada 17 (010001), al byte 20 (10100) de la línea"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Correcto: con un índice de 6 bits, sobran 5 para la etiqueta.",
+                "4": "Correcto: 0x1234 es 0001 0010 0011 0100, repartido en grupos de 5, 6 y 5 bits."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con `int m[N][N]`, N = 4096 y compilando con `gcc -O2`, ¿qué pasa con estas dos versiones?",
+              "explain": "A lee la memoria de corrido; B salta una fila entera, 16 KiB, en cada paso. En una prueba, B tardó unas 14 veces lo que A (la cifra cambia con la máquina). Con `-O3`, GCC puede invertir los bucles por su cuenta, pero no cuentes con eso.",
+              "code": "// A\nfor (int i = 0; i < N; i++)\n    for (int j = 0; j < N; j++)\n        s += m[i][j];\n\n// B\nfor (int j = 0; j < N; j++)\n    for (int i = 0; i < N; i++)\n        s += m[i][j];",
+              "options": [
+                "A es bastante más rápida: recorre la memoria en orden",
+                "B es más rápida: su bucle de afuera cambia menos",
+                "Tardan lo mismo: hacen las mismas sumas",
+                "B da otro resultado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los dos bucles dan las mismas vueltas: lo que cambia es el orden de los accesos a la memoria.",
+                "2": "Las sumas son las mismas, pero B salta 16 KiB (una fila de 4096 `int`) en cada acceso, y casi todos son fallos de caché.",
+                "3": "Suma los mismos enteros en otro orden: con enteros, el resultado es idéntico."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una mejora baja el CPI de un programa de 2 a 1.5, sin cambiar las instrucciones ni la frecuencia. Si tardaba 8 s, ¿cuántos segundos tarda ahora?",
+              "explain": "El tiempo es proporcional al CPI: 8 × 1.5 / 2 = 6 s. Bajar el CPI es justo lo que logran menos fallos de caché o mejores predicciones.",
+              "answers": [
+                "6",
+                "6 s",
+                "6s",
+                "6 segundos"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estas operaciones de la más rápida a la más lenta.",
+              "explain": "Aproximadamente: 0.3 ns, 1 ns, 80 ns, 100 µs y 5 ms. Del primero al último hay más de diez millones de veces.",
+              "lines": [
+                "Sumar dos registros",
+                "Leer un dato que está en L1",
+                "Leer un dato que solo está en la RAM",
+                "Leer un bloque de un SSD",
+                "Leer un bloque al azar de un disco duro"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estos cálculos sobre un programa tienen un error. ¿En qué línea?",
+              "explain": "La mitad secuencial no se acelera: con infinitos núcleos queda 1 s + 0 s = 1 s, y la aceleración máxima es de 2 veces. Es la ley de Amdahl.",
+              "code": [
+                "Programa: 4 · 10⁹ instrucciones, CPI 1.5, a 3 GHz",
+                "Ciclos: 4 · 10⁹ × 1.5 = 6 · 10⁹",
+                "Tiempo: 6 · 10⁹ / (3 · 10⁹) = 2 s",
+                "Con 4 núcleos y la mitad del tiempo paralelizable: 1 s + 1 s / 4 = 1.25 s",
+                "Aceleración: 2 / 1.25 = 1.6 veces",
+                "Con infinitos núcleos, el tiempo bajaría hasta 0 s"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "3": "Correcto: el segundo secuencial queda igual y el segundo paralelo se reparte entre 4."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un editor de fotos aplica el mismo filtro a cada píxel de una imagen de 8 millones de píxeles. ¿Qué hardware encaja mejor con ese trabajo?",
+              "explain": "Es paralelismo de datos puro: la misma operación, independiente para cada píxel. Eso es lo que mejor hace una GPU, y por la misma razón se usan para entrenar redes neuronales.",
+              "options": [
+                "Una GPU: miles de núcleos simples haciendo lo mismo sobre muchos datos",
+                "Una CPU de un solo núcleo, con la frecuencia más alta posible",
+                "Más RAM",
+                "Un SSD más rápido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La frecuencia casi no sube: un núcleo solo, por rápido que sea, procesa los píxeles de a uno, o de a pocos con SIMD.",
+                "2": "8 millones de píxeles de 4 bytes ocupan unos 32 MB: caben de sobra en la RAM. El cuello está en el cálculo.",
+                "3": "La imagen se lee una vez del disco. El trabajo pesado es el cálculo, que se repite en cada píxel."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
