@@ -5481,3 +5481,660 @@ h2[tabindex='-1']:focus {
     grid-template-columns: 1fr;
   }
 }
+
+/* ── Trampas (exercises/TrapView.tsx y exercises/TrapScene.tsx) ──────────────────
+   La escena es una pantalla de simulación: oscura en los dos temas, como el editor, con líneas en neón. Termi va en
+   cian de verdad también en el tema claro (se redefine --accent solo aquí adentro). El peligro va en rojo y la meta en
+   verde, pero lo que pasó también lo dice la consola con ✓ o ✗ y una frase: el color nunca va solo.
+   Cada pieza que se mueve tiene su estado final como estilo fijo, y la animación solo recorre el camino: con «reducir
+   movimiento» (que apaga las animaciones) se ve directo el final. Todo termina en menos de 2,5 s y no se repite. */
+
+.trap {
+  display: grid;
+  gap: 12px;
+}
+
+.trap-stage {
+  --accent: var(--neon-cyan);
+  --glow: rgb(62 230 255 / 45%);
+  --trap-danger: #ff5b6e;
+  --trap-ok: var(--vim-green);
+  --trap-line: rgb(62 230 255 / 70%);
+  --trap-dim: rgb(62 230 255 / 22%);
+  border: 1px solid var(--vim-edge);
+  border-radius: var(--radius-md);
+  background: var(--screen);
+  overflow: hidden;
+}
+
+.trap-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+  /* La cuadrícula de la simulación: la misma trama tenue del fondo de la app, dentro de la pantalla. */
+  background-image:
+    linear-gradient(rgb(62 230 255 / 5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(62 230 255 / 5%) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.trap-svg .termi-pad,
+.trap-svg .termi-beam {
+  display: none;
+}
+
+/* Las piezas, por material. */
+.ts-line,
+.ts-dim,
+.ts-dim-arc,
+.ts-ok-arc,
+.ts-danger-arc,
+.ts-danger-dim,
+.ts-goal,
+.ts-needle,
+.ts-stripe,
+.ts-glitch,
+.ts-wind {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ts-line {
+  stroke: var(--trap-line);
+  stroke-width: 2;
+}
+
+.ts-dim,
+.ts-dim-arc {
+  stroke: var(--trap-dim);
+  stroke-width: 1.5;
+}
+
+rect.ts-dim {
+  fill: rgb(62 230 255 / 6%);
+}
+
+.ts-dim-arc,
+.ts-ok-arc,
+.ts-danger-arc {
+  stroke-width: 6;
+}
+
+.ts-ok-arc {
+  stroke: var(--trap-ok);
+}
+
+.ts-danger-arc {
+  stroke: var(--trap-danger);
+}
+
+.ts-danger-dim {
+  stroke: var(--trap-danger);
+  stroke-width: 2;
+  opacity: 0.7;
+}
+
+.ts-rock {
+  fill: #0c2333;
+  stroke: var(--trap-line);
+  stroke-width: 1.5;
+}
+
+.ts-metal {
+  fill: #0f2a3b;
+  stroke: var(--trap-line);
+  stroke-width: 1.5;
+}
+
+.ts-wall {
+  fill: #1a1f2b;
+  stroke: var(--trap-danger);
+  stroke-width: 1.5;
+}
+
+.ts-stripe {
+  stroke: var(--trap-danger);
+  stroke-width: 3;
+  opacity: 0.55;
+}
+
+.ts-bridge {
+  fill: var(--neon-cyan);
+  filter: drop-shadow(0 0 4px var(--glow));
+}
+
+.ts-goal {
+  stroke: var(--trap-ok);
+  stroke-width: 2;
+}
+
+.ts-goal-light {
+  fill: var(--trap-ok);
+  filter: drop-shadow(0 0 4px var(--trap-ok));
+}
+
+.ts-door-ok {
+  fill: rgb(69 227 154 / 10%);
+  stroke: var(--trap-ok);
+  stroke-width: 1.5;
+}
+
+.ts-door {
+  fill: #12324a;
+  stroke: var(--trap-line);
+  stroke-width: 1.5;
+}
+
+.ts-door.is-danger {
+  stroke: var(--trap-danger);
+}
+
+.ts-laser {
+  fill: none;
+  stroke: var(--trap-danger);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px var(--trap-danger));
+}
+
+.ts-zap {
+  fill: #fff6a8;
+  opacity: 0;
+}
+
+.ts-smoke {
+  fill: #6b7b88;
+  opacity: 0;
+}
+
+.ts-star {
+  fill: #dcf6ff;
+}
+
+.ts-wind {
+  stroke: var(--trap-line);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+  opacity: 0;
+}
+
+.ts-needle {
+  stroke: #dcf6ff;
+  stroke-width: 2.5;
+}
+
+.ts-core {
+  fill: var(--gold);
+  filter: drop-shadow(0 0 6px var(--gold));
+}
+
+.ts-beam {
+  fill: rgb(62 230 255 / 7%);
+}
+
+.ts-beam.is-goal {
+  fill: rgb(69 227 154 / 7%);
+}
+
+.ts-pad {
+  fill: none;
+  stroke: var(--trap-line);
+  stroke-width: 2;
+}
+
+.ts-pad.is-goal {
+  stroke: var(--trap-ok);
+}
+
+.ts-glitch {
+  stroke: var(--neon-magenta);
+  stroke-width: 2.5;
+  opacity: 0;
+}
+
+/* Lo que gira o se encoge lo hace sobre sí mismo. */
+.trap-actor,
+.trap-bridge,
+.trap-door-in,
+.trap-door-out,
+.trap-wall-l,
+.trap-wall-r,
+.trap-hatch {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.trap-bridge {
+  transform-origin: left center;
+}
+
+.trap-door-in,
+.trap-door-out {
+  transform-origin: center top;
+}
+
+.trap-needle {
+  transform-box: view-box;
+  transform-origin: 78px 52px;
+}
+
+/* ── Estados fijos: así termina cada escena ── */
+
+.is-fail .trap-smoke,
+.is-fail .ts-wind,
+.is-fail .ts-glitch {
+  opacity: 0.85;
+}
+
+/* Puente: sin correr, el puente está recogido; bien, llega al otro lado; mal, se queda corto y Termi cae. */
+.scene-puente .trap-bridge {
+  transform: scaleX(0);
+}
+
+.scene-puente.is-safe .trap-bridge {
+  transform: scaleX(1);
+}
+
+.scene-puente.is-fail .trap-bridge {
+  transform: scaleX(0.45);
+}
+
+.scene-puente.is-safe .trap-actor {
+  transform: translate(216px, 0);
+}
+
+.scene-puente.is-fail .trap-actor {
+  transform: translate(112px, 40px) rotate(-24deg);
+}
+
+/* Láseres: bien, se apagan y Termi llega a la puerta; mal, Termi los toca y sale despedido con humo. */
+.scene-laser.is-safe .trap-lasers {
+  opacity: 0.12;
+}
+
+.scene-laser.is-safe .trap-actor {
+  transform: translate(226px, 0);
+}
+
+.scene-laser.is-fail .trap-actor {
+  transform: translate(34px, 0) rotate(-14deg);
+}
+
+/* Esclusa: bien, sube la puerta de la nave y Termi entra; mal, sube la exterior y Termi sale al espacio. */
+.scene-esclusa.is-safe .trap-door-in,
+.scene-esclusa.is-fail .trap-door-out {
+  transform: scaleY(0.08);
+}
+
+.scene-esclusa.is-safe .trap-actor {
+  transform: translate(-118px, 0);
+}
+
+.scene-esclusa.is-fail .trap-actor {
+  transform: translate(136px, -34px) rotate(160deg);
+}
+
+/* Reactor: la aguja marca la temperatura y el núcleo cambia de color; mal, humo y Termi con hollín. */
+.scene-reactor .trap-needle {
+  transform: rotate(35deg);
+}
+
+.scene-reactor.is-safe .trap-needle {
+  transform: rotate(-60deg);
+}
+
+.scene-reactor.is-fail .trap-needle {
+  transform: rotate(82deg);
+}
+
+.scene-reactor.is-safe .trap-core {
+  fill: var(--neon-cyan);
+  filter: drop-shadow(0 0 6px var(--neon-cyan));
+}
+
+.scene-reactor.is-fail .trap-core {
+  fill: var(--trap-danger);
+  filter: drop-shadow(0 0 10px var(--trap-danger));
+}
+
+.scene-reactor.is-fail .trap-soot {
+  filter: grayscale(1) brightness(0.65);
+}
+
+.scene-reactor.is-fail .trap-actor {
+  transform: translate(-12px, 0) rotate(-8deg);
+}
+
+/* Compactadora: bien, la escotilla se corre y Termi sube; mal, las paredes se juntan y Termi queda delgado. */
+.scene-compactadora.is-safe .trap-hatch {
+  transform: translate(64px, 0);
+}
+
+.scene-compactadora.is-safe .trap-actor {
+  transform: translate(0, -104px);
+}
+
+.scene-compactadora.is-fail .trap-wall-l {
+  transform: translate(64px, 0);
+}
+
+.scene-compactadora.is-fail .trap-wall-r {
+  transform: translate(-64px, 0);
+}
+
+.scene-compactadora.is-fail .trap-actor {
+  transform: scale(0.5, 1.06);
+}
+
+/* Teletransportador: bien, Termi aparece en la plataforma verde; mal, aparece de cabeza en el techo. */
+.scene-teletransporte.is-safe .trap-actor {
+  transform: translate(202px, 0);
+}
+
+.scene-teletransporte.is-fail .trap-actor {
+  transform: translate(108px, -74px) rotate(180deg);
+}
+
+/* ── El camino hasta el estado final ── */
+
+@media (prefers-reduced-motion: no-preference) {
+  .scene-puente.is-safe .trap-bridge {
+    animation: trap-bridge-full 600ms var(--ease-out) both;
+  }
+
+  .scene-puente.is-fail .trap-bridge {
+    animation: trap-bridge-short 600ms var(--ease-out) both;
+  }
+
+  .scene-puente.is-safe .trap-actor {
+    animation: trap-puente-safe 1.6s ease-in-out both;
+  }
+
+  .scene-puente.is-fail .trap-actor {
+    animation: trap-puente-fail 1.9s both;
+  }
+
+  .scene-laser.is-safe .trap-lasers {
+    animation: trap-fade-out 500ms ease-out both;
+  }
+
+  .scene-laser.is-safe .trap-actor {
+    animation: trap-laser-safe 1.6s ease-in-out both;
+  }
+
+  .scene-laser.is-fail .trap-actor {
+    animation: trap-laser-fail 1.5s both;
+  }
+
+  .scene-laser.is-fail .trap-zap {
+    animation: trap-zap 1.5s both;
+  }
+
+  .scene-laser.is-fail .trap-smoke,
+  .scene-reactor.is-fail .trap-smoke {
+    animation: trap-smoke 1.9s ease-out both;
+  }
+
+  .scene-esclusa.is-safe .trap-door-in,
+  .scene-esclusa.is-fail .trap-door-out {
+    animation: trap-door-open 500ms var(--ease-out) both;
+  }
+
+  .scene-esclusa.is-safe .trap-actor {
+    animation: trap-esclusa-safe 1.5s ease-in-out both;
+  }
+
+  .scene-esclusa.is-fail .trap-actor {
+    animation: trap-esclusa-fail 2s ease-in both;
+  }
+
+  .scene-esclusa.is-fail .ts-wind {
+    animation: trap-wind 2s both;
+  }
+
+  .scene-reactor.is-safe .trap-needle {
+    animation: trap-needle-cold 900ms var(--ease-out) both;
+  }
+
+  .scene-reactor.is-fail .trap-needle {
+    animation: trap-needle-hot 900ms var(--ease-out) both;
+  }
+
+  .scene-reactor.is-fail .trap-core {
+    animation: trap-alarm 600ms steps(1) 3;
+  }
+
+  .scene-reactor.is-fail .trap-actor {
+    animation: trap-reactor-fail 1.4s both;
+  }
+
+  .scene-compactadora.is-safe .trap-hatch {
+    animation: trap-hatch 500ms var(--ease-out) both;
+  }
+
+  .scene-compactadora.is-safe .trap-actor {
+    animation: trap-compactadora-safe 1.5s ease-in-out both;
+  }
+
+  .scene-compactadora.is-fail .trap-wall-l {
+    animation: trap-wall-l 1.1s ease-in both;
+  }
+
+  .scene-compactadora.is-fail .trap-wall-r {
+    animation: trap-wall-r 1.1s ease-in both;
+  }
+
+  .scene-compactadora.is-fail .trap-actor {
+    animation: trap-squash 1.1s ease-in both;
+  }
+
+  .scene-teletransporte.is-safe .trap-actor {
+    animation: trap-tele-safe 1.6s both;
+  }
+
+  .scene-teletransporte.is-fail .trap-actor {
+    animation: trap-tele-fail 1.6s both;
+  }
+
+  .scene-teletransporte.is-fail .ts-glitch {
+    animation: trap-glitch 1.6s steps(1) both;
+  }
+}
+
+@keyframes trap-bridge-full {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes trap-bridge-short {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(0.45); }
+}
+
+@keyframes trap-puente-safe {
+  0%, 35% { transform: translate(0, 0); }
+  100% { transform: translate(216px, 0); }
+}
+
+@keyframes trap-puente-fail {
+  0%, 35% { transform: translate(0, 0); animation-timing-function: ease-in-out; }
+  70% { transform: translate(98px, 0); animation-timing-function: ease-in; }
+  100% { transform: translate(112px, 40px) rotate(-24deg); }
+}
+
+@keyframes trap-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0.12; }
+}
+
+@keyframes trap-laser-safe {
+  0%, 30% { transform: translate(0, 0); }
+  100% { transform: translate(226px, 0); }
+}
+
+@keyframes trap-laser-fail {
+  0% { transform: translate(0, 0); animation-timing-function: ease-in; }
+  45% { transform: translate(78px, 0); animation-timing-function: ease-out; }
+  55% { transform: translate(70px, -8px) rotate(-6deg); }
+  100% { transform: translate(34px, 0) rotate(-14deg); }
+}
+
+@keyframes trap-zap {
+  0%, 44% { opacity: 0; }
+  48%, 56% { opacity: 1; }
+  52%, 62%, 100% { opacity: 0; }
+}
+
+@keyframes trap-smoke {
+  0%, 50% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 0.85; transform: translateY(0); }
+}
+
+@keyframes trap-door-open {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0.08); }
+}
+
+@keyframes trap-esclusa-safe {
+  0%, 30% { transform: translate(0, 0); }
+  100% { transform: translate(-118px, 0); }
+}
+
+@keyframes trap-esclusa-fail {
+  0%, 25% { transform: translate(0, 0) rotate(0); }
+  100% { transform: translate(136px, -34px) rotate(160deg); }
+}
+
+@keyframes trap-wind {
+  0%, 20% { opacity: 0; transform: translateX(-20px); }
+  60% { opacity: 0.85; }
+  100% { opacity: 0.85; transform: translateX(20px); }
+}
+
+@keyframes trap-needle-cold {
+  from { transform: rotate(35deg); }
+  to { transform: rotate(-60deg); }
+}
+
+@keyframes trap-needle-hot {
+  from { transform: rotate(35deg); }
+  to { transform: rotate(82deg); }
+}
+
+@keyframes trap-alarm {
+  0% { fill: var(--trap-danger); }
+  50% { fill: var(--gold); }
+}
+
+@keyframes trap-reactor-fail {
+  0%, 55% { transform: translate(0, 0); }
+  100% { transform: translate(-12px, 0) rotate(-8deg); }
+}
+
+@keyframes trap-hatch {
+  from { transform: translate(0, 0); }
+  to { transform: translate(64px, 0); }
+}
+
+@keyframes trap-compactadora-safe {
+  0%, 30% { transform: translate(0, 0); }
+  100% { transform: translate(0, -104px); }
+}
+
+@keyframes trap-wall-l {
+  from { transform: translate(0, 0); }
+  to { transform: translate(64px, 0); }
+}
+
+@keyframes trap-wall-r {
+  from { transform: translate(0, 0); }
+  to { transform: translate(-64px, 0); }
+}
+
+@keyframes trap-squash {
+  0%, 70% { transform: scale(1, 1); }
+  100% { transform: scale(0.5, 1.06); }
+}
+
+@keyframes trap-tele-safe {
+  0% { transform: translate(0, 0) scale(1, 1); opacity: 1; }
+  35% { transform: translate(0, 0) scale(1, 0.1); opacity: 0; }
+  40% { transform: translate(202px, 0) scale(1, 0.1); opacity: 0; }
+  80% { transform: translate(202px, 0) scale(1, 1); opacity: 1; }
+  100% { transform: translate(202px, 0); opacity: 1; }
+}
+
+@keyframes trap-tele-fail {
+  0% { transform: translate(0, 0) scale(1, 1); opacity: 1; }
+  35% { transform: translate(0, 0) scale(1, 0.1); opacity: 0; }
+  40% { transform: translate(108px, -74px) rotate(180deg) scale(1, 0.1); opacity: 0; }
+  80% { transform: translate(108px, -74px) rotate(180deg) scale(1, 1); opacity: 1; }
+  100% { transform: translate(108px, -74px) rotate(180deg); opacity: 1; }
+}
+
+@keyframes trap-glitch {
+  0%, 40% { opacity: 0; }
+  50%, 70% { opacity: 0.85; }
+  60% { opacity: 0.2; }
+  100% { opacity: 0.85; }
+}
+
+/* La consola de la escena: lo que imprimió el código y cómo terminó Termi, en letra de terminal. */
+.trap-console {
+  padding: 10px 14px;
+  border-top: 1px solid var(--vim-rule);
+  background: var(--vim-bar);
+  color: var(--vim-bar-fg);
+  font: var(--text-sm) / 1.45 var(--mono);
+}
+
+.trap-console p {
+  margin: 0;
+}
+
+.trap-output {
+  color: var(--vim-fg);
+  overflow-wrap: anywhere;
+}
+
+.trap-mark {
+  display: inline-block;
+  width: 2ch;
+  font-weight: 700;
+}
+
+.trap-console.is-safe .trap-mark {
+  color: var(--vim-green);
+}
+
+.trap-console.is-fail .trap-mark {
+  color: #ff8b80;
+}
+
+.trap-outcome {
+  margin-top: 2px;
+  padding-left: 2ch;
+  color: var(--vim-bar-fg);
+  font-family: var(--font);
+}
+
+/* La opción elegida, puesta en el hueco del código. */
+.slot-fill {
+  padding: 0 2px;
+  border-radius: var(--radius-xs);
+  background: var(--accent-soft);
+  color: inherit;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.slot-fill.right {
+  background: var(--good-soft);
+  box-shadow: inset 0 -2px 0 var(--good);
+}
+
+.slot-fill.wrong {
+  background: var(--bad-soft);
+  box-shadow: inset 0 -2px 0 var(--bad);
+}

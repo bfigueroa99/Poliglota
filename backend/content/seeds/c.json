@@ -210,6 +210,29 @@
                 "}",
                 "printf(\"%d\\n\", suma);"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "Termi marcó la puerta 1, la de la nave; la 2 es la exterior. ¿Qué va en el hueco para que se abra la correcta?",
+              "explain": "`==` compara y `=` asigna. `if (puerta = 2)` guarda 2 en `puerta` y usa ese 2 como condición: siempre verdadero. Con `gcc -Wall` aparece el aviso *suggest parentheses around assignment used as truth value*.",
+              "hint": "Uno de los operadores no compara.",
+              "scene": "esclusa",
+              "code": "int puerta = 1;  /* lo que marcó Termi */\nif (puerta ___ 2) {\n    abrir_exterior();\n} else {\n    abrir_interior();\n}",
+              "options": [
+                "==",
+                "=",
+                "!="
+              ],
+              "answer": 0,
+              "outputs": [
+                "1 == 2 vale 0, falso → abrir_interior()",
+                "puerta = 2 vale 2, verdadero → abrir_exterior()",
+                "1 != 2 vale 1, verdadero → abrir_exterior()"
+              ],
+              "feedback": {
+                "1": "`=` asigna: `puerta` pasa a valer 2 y la condición vale 2, que es verdadero. `gcc -Wall` lo avisa.",
+                "2": "`!=` es verdadero cuando son distintos, y 1 y 2 lo son: se abre la exterior."
+              }
             }
           ]
         },
@@ -453,6 +476,29 @@
                 "}",
                 "printf(\"%d\\n\", max);"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "Termi tecleó `apagar`, y los láseres se apagan si la orden coincide. ¿Qué condición va en el hueco?",
+              "explain": "Los strings se comparan con `strcmp`, que devuelve 0 si son iguales (y un número negativo o positivo según cuál va antes). Por eso la condición es `strcmp(a, b) == 0`. Con `==` se comparan direcciones.",
+              "hint": "¿Qué devuelve `strcmp` cuando los dos textos son iguales?",
+              "scene": "laser",
+              "code": "char orden[] = \"apagar\";  /* lo que tecleó Termi */\nif (___) {\n    apagar_laseres();\n}",
+              "options": [
+                "strcmp(orden, \"apagar\") == 0",
+                "orden == \"apagar\"",
+                "strcmp(orden, \"apagar\")"
+              ],
+              "answer": 0,
+              "outputs": [
+                "strcmp devuelve 0, son iguales → apagar_laseres()",
+                "compara dos direcciones distintas → 0, falso",
+                "strcmp devuelve 0, y 0 es falso → los láseres siguen"
+              ],
+              "feedback": {
+                "1": "`==` compara dónde están los dos textos en memoria, no sus letras: el arreglo `orden` y el literal están en lugares distintos.",
+                "2": "`strcmp` devuelve 0 cuando los textos son **iguales**, y 0 es falso en C."
+              }
             }
           ]
         },

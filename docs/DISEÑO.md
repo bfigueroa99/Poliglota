@@ -221,6 +221,25 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *En la app*: «Puzzles» en la navegación principal (en el teléfono, la barra de abajo pasa a cuatro destinos, con
     la letra un punto más chica para que quepan en 360 px), una tarjeta en el inicio junto a Práctica y un enlace en
     Práctica. Termi acompaña el índice con una frase del día.
+- **Trampas** (`kind: "trap"`; `exercises/TrapView.tsx` y `exercises/TrapScene.tsx`), a pedido: el dueño mostró
+  los videos de 99bugs.dev, donde un personaje cae en una trampa por un error sutil del código, y pidió puzzles así
+  dentro de las lecciones. Se tomó el formato (código con un error clásico y su consecuencia a la vista) y no sus
+  escenas: el personaje es Termi y los seis escenarios (puente de luz, láseres, esclusa, reactor, compactadora y
+  teletransportador) son de una nave, como la identidad Holograma.
+  - *Elegir y ver qué pasa, no adivinar el final*: el jugador elige qué va en el hueco y Termi corre **esa**
+    elección. Así la escena muestra siempre la consecuencia del código del jugador (con la correcta se salva, con
+    otra cae), y cada opción equivocada trae su salida de consola, que es lo que enseña: qué valor salió y por qué.
+    Se descartó la forma «¿se salva Termi?»: con la respuesta correcta Termi caería igual, y acertar se sentiría
+    como perder.
+  - *Un tipo de ejercicio, no una sección aparte*: vive en los niveles, al final y una por nivel, para que cierre la
+    idea que el nivel acaba de practicar; por eso también entra en el repaso, el reto del día y la práctica, con las
+    mismas vidas y estrellas. Se responde como una pregunta de opciones (el mismo valor `choice`, las mismas teclas
+    1–9).
+  - *Seis escenas fijas*: cada una sabe dibujar tres estados (antes, salvado y atrapado) y su frase para cada final.
+    El contenido solo elige la escena, así sumar trampas es escribir datos. El estado final de cada pieza es un
+    estilo fijo y la animación solo recorre el camino: con «reducir movimiento» se ve directo el final, y Termi
+    siempre termina a la vista. Lo que pasó lo dicen la consola (✓ o ✗ y texto) y el pie de la corrección, nunca
+    solo el dibujo, que es decorativo.
 - **Pruebas de pantallas con Testing Library, no instantáneas**: cada pantalla se juega en jsdom como la juega
   alguien (por rol y nombre, con teclas de verdad) y pasa axe. Lo que jsdom no ve (contraste, diseño, scroll) se
   revisa en un navegador. Las instantáneas del DOM se descartaron: se rompen con cada cambio de estilo y no dicen

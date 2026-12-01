@@ -89,7 +89,37 @@ export interface TypingExercise extends ExerciseBase {
   minAccuracy?: number;
 }
 
-export type Exercise = ChoiceExercise | InputExercise | OrderExercise | BugExercise | VimExercise | TypingExercise;
+/**
+ * Las escenas de las trampas: dónde está Termi y qué le pasa si el código falla. Cada una se dibuja y se anima en
+ * `exercises/TrapScene.tsx`. Son parte del contenido guardado: no se renombran.
+ */
+export const TRAP_SCENES = ['puente', 'laser', 'esclusa', 'reactor', 'compactadora', 'teletransporte'] as const;
+export type TrapScene = (typeof TRAP_SCENES)[number];
+
+/**
+ * Una trampa: Termi está en peligro y el código con que va a salir tiene un hueco (`___`). El jugador elige qué va en
+ * el hueco y, al comprobar, Termi corre esa elección: con la correcta se salva; con otra, la trampa se activa y la
+ * consola muestra qué hizo el código de verdad. Es la versión con consecuencias de «encuentra el error».
+ */
+export interface TrapExercise extends ExerciseBase {
+  kind: 'trap';
+  scene: TrapScene;
+  /** El código que corre Termi, con un solo hueco `___`. */
+  code: string;
+  /** Lo que puede ir en el hueco: fragmentos de una línea. */
+  options: string[];
+  /** Índice de la opción que salva a Termi. */
+  answer: number;
+  /**
+   * Lo que muestra la consola al correr cada opción, en el orden de `options`: qué valor salió y por qué
+   * («ruta = None: .sort() ordena en el lugar y devuelve None»). La app le antepone ✓ o ✗.
+   */
+  outputs: string[];
+  /** Explicaciones propias de las opciones equivocadas (clave: el índice, como texto). */
+  feedback?: Record<string, string>;
+}
+
+export type Exercise = ChoiceExercise | InputExercise | OrderExercise | BugExercise | VimExercise | TypingExercise | TrapExercise;
 
 export interface Level {
   /** Único dentro de la pista. Es parte de la clave del progreso guardado: no se renombra. */
