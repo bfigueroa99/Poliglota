@@ -6,6 +6,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.utils import timezone
 
+from .economy import content_index, featured_medal
 from .models import Progress, XpEvent
 
 # Topes de XP ganada. El progreso lo arma el navegador, así que sin topes cualquiera podría subir su XP a mano y
@@ -29,12 +30,18 @@ def save_progress(user, data: dict) -> Progress:
     sin conexión quede trabado (el navegador reenvía siempre su XP, que es la mayor), y el ranking sigue protegido.
     La fila se bloquea mientras tanto: dos dispositivos que guardan a la vez no pueden leer la misma XP vieja y anotar
     dos veces la misma subida, ni pasar juntos el tope por hora.
+
+    También guarda la medalla que el jugador destaca (`look.medal`) con el grado que su progreso respalda según el
+    contenido, para el ranking. Si no la respalda, la columna queda vacía: no se rechaza, porque el contenido puede
+    cambiar y bajarla sin que el jugador haya hecho nada.
     """
     now = timezone.now()
+    # Antes de bloquear la fila: leer el contenido no necesita el candado. Sin medalla destacada, ni se lee.
+    medal = featured_medal(data, content_index()) if (data.get("look") or {}).get("medal") else ""
     with transaction.atomic():
         row = _locked_row(user)
         if row is None:
-            created = _create_first(user, data, now)
+            created = _create_first(user, data, medal, now)
             if created is not None:
                 return created
             # Otro dispositivo guardó el primer progreso de la cuenta entre nuestra lectura y nuestra escritura (no
@@ -44,6 +51,7 @@ def save_progress(user, data: dict) -> Progress:
         wanted = data["xp"] - row.xp
         gain = _allowed_gain(user, wanted, now) if wanted > 0 else wanted
         row.data = {**data, "xp": row.xp + gain}
+        row.medal = medal
         if gain != 0:
             row.xp = row.data["xp"]
             row.xp_changed_at = now
@@ -58,10 +66,10 @@ def _locked_row(user) -> Progress | None:
     return Progress.objects.select_for_update().defer("data").filter(user=user).first()
 
 
-def _create_first(user, data: dict, now) -> Progress | None:
+def _create_first(user, data: dict, medal: str, now) -> Progress | None:
     """El primer guardado de la cuenta, con su tope propio. None si otro guardado creó la fila antes."""
     gain = min(data["xp"], MAX_FIRST_XP)
-    row = Progress(user=user, data={**data, "xp": gain}, xp=gain, xp_changed_at=now)
+    row = Progress(user=user, data={**data, "xp": gain}, xp=gain, xp_changed_at=now, medal=medal)
     try:
         # En su propio punto de guardado: si la fila ya existe, se deshace solo el INSERT, no lo que va de la
         # transacción (en PostgreSQL, después de un error la transacción entera queda inservible).

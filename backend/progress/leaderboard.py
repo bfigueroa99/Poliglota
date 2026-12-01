@@ -2,6 +2,7 @@
 
 Se ordena por XP y, a igual XP, gana quien llegó primero; si aun así empatan, el usuario más antiguo. El puesto es la
 posición en ese orden. Quien tiene 0 XP en el periodo no aparece, y los usuarios desactivados en el admin tampoco.
+Cada jugador va con la medalla que destaca, si su progreso la respalda (`Progress.medal`, que calcula el guardado).
 
 Los 20 primeros de cada periodo se guardan 30 s en la caché: es la consulta cara (la semanal suma las subidas de
 todos) y la pide cualquiera, con sesión o sin ella. El puesto propio (`me`) se calcula siempre en el momento: el
@@ -29,7 +30,10 @@ def week_start(now: datetime | None = None) -> datetime:
 
 
 def leaderboard(period: str, user=None) -> dict:
-    """`{"period", "entries": [{"rank", "username", "xp"}], "me": {"rank", "xp"} | None}`."""
+    """`{"period", "entries": [{"rank", "username", "xp", "medal"}], "me": {"rank", "xp", "medal"} | None}`.
+
+    `medal` es `{"track", "grade"}` o None.
+    """
     logged_in = user is not None and user.is_authenticated
     if period == "all":
         entries = cache.get_or_set("leaderboard:all", _all_time_entries, CACHE_SECONDS)
@@ -43,19 +47,30 @@ def leaderboard(period: str, user=None) -> dict:
     return {"period": period, "entries": entries, "me": me}
 
 
+def _medal(value: str | None) -> dict | None:
+    """`"pista:grado"` → `{"track", "grade"}`. Vacía (o sin progreso guardado, en la semana) → None."""
+    if not value:
+        return None
+    track, _, grade = value.partition(":")
+    return {"track": track, "grade": grade}
+
+
 def _all_time_rows():
     return Progress.objects.filter(xp__gt=0, user__is_active=True)
 
 
 def _all_time_entries() -> list[dict]:
     # .values(): el JSON del progreso puede pesar cientos de KB por jugador y aquí no hace falta.
-    top = _all_time_rows().order_by("-xp", "xp_changed_at", "user_id").values("user__username", "xp")[:TOP]
-    return [{"rank": i + 1, "username": row["user__username"], "xp": row["xp"]} for i, row in enumerate(top)]
+    top = _all_time_rows().order_by("-xp", "xp_changed_at", "user_id").values("user__username", "xp", "medal")[:TOP]
+    return [
+        {"rank": i + 1, "username": row["user__username"], "xp": row["xp"], "medal": _medal(row["medal"])}
+        for i, row in enumerate(top)
+    ]
 
 
 def _all_time_me(user) -> dict | None:
     rows = _all_time_rows()
-    mine = rows.filter(user=user).values("xp", "xp_changed_at", "user_id").first()
+    mine = rows.filter(user=user).values("xp", "xp_changed_at", "user_id", "medal").first()
     if mine is None:
         return None
     ahead = rows.filter(
@@ -63,13 +78,15 @@ def _all_time_me(user) -> dict | None:
         | Q(xp=mine["xp"], xp_changed_at__lt=mine["xp_changed_at"])
         | Q(xp=mine["xp"], xp_changed_at=mine["xp_changed_at"], user_id__lt=mine["user_id"])
     ).count()
-    return {"rank": ahead + 1, "xp": mine["xp"]}
+    return {"rank": ahead + 1, "xp": mine["xp"], "medal": _medal(mine["medal"])}
 
 
 def _week_totals(start: datetime):
+    # La medalla va en la misma consulta que el nombre: cada usuario tiene a lo más un progreso, así que no cambia los
+    # grupos de la suma.
     return (
         XpEvent.objects.filter(created_at__gte=start, user__is_active=True)
-        .values("user_id", "user__username")
+        .values("user_id", "user__username", "user__progress__medal")
         .annotate(total=Sum("amount"), last=Max("created_at"))
         .filter(total__gt=0)
     )
@@ -78,7 +95,15 @@ def _week_totals(start: datetime):
 def _week_entries(start: datetime) -> list[dict]:
     # A igual XP en la semana, gana quien llegó primero: el de la última subida más temprana.
     top = _week_totals(start).order_by("-total", "last", "user_id")[:TOP]
-    return [{"rank": i + 1, "username": row["user__username"], "xp": row["total"]} for i, row in enumerate(top)]
+    return [
+        {
+            "rank": i + 1,
+            "username": row["user__username"],
+            "xp": row["total"],
+            "medal": _medal(row["user__progress__medal"]),
+        }
+        for i, row in enumerate(top)
+    ]
 
 
 def _week_me(start: datetime, user) -> dict | None:
@@ -91,4 +116,4 @@ def _week_me(start: datetime, user) -> dict | None:
         | Q(total=mine["total"], last__lt=mine["last"])
         | Q(total=mine["total"], last=mine["last"], user_id__lt=mine["user_id"])
     ).count()
-    return {"rank": ahead + 1, "xp": mine["total"]}
+    return {"rank": ahead + 1, "xp": mine["total"], "medal": _medal(mine["user__progress__medal"])}
