@@ -17,7 +17,7 @@ import { Perfil } from '../paginas/Perfil';
 import { Practica } from '../paginas/Practica';
 import { Puzzles } from '../paginas/Puzzles';
 import { Ranking } from '../paginas/Ranking';
-import { esperarTema, sembrarTema, type Modo } from '../paginas/temas';
+import { archivosDeLasCapas, capasEnLaPagina, esperarTema, sembrarTema, type Modo } from '../paginas/temas';
 
 const ANCHO = 360;
 test.use({ viewport: { width: ANCHO, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -107,6 +107,27 @@ test('el tema elegido sigue al recargar', async ({ page }) => {
   await page.reload();
   await esperarTema(page, 'cristal', 'dark');
   expect((await app.progreso())?.look?.theme).toBe('cristal');
+});
+
+test('con Papel puesto no se baja nada de los otros temas: ni sus capas ni sus letras', async ({ page }) => {
+  const capas = archivosDeLasCapas();
+  // Cada capa tiene su hoja aparte: si entrara al paquete principal, la bajaría todo el que abre la app.
+  expect(capas.filter((c) => c.hoja === undefined).map((c) => c.theme), 'temas sin hoja propia en el build').toEqual([]);
+  expect(capas.every((c) => c.letras.length > 0), 'cada capa trae letras propias').toBe(true);
+  const ajenos = new Set(capas.flatMap((c) => [c.hoja!, ...c.letras]));
+  const pedidos: string[] = [];
+  page.on('request', (pedido) => {
+    const archivo = new URL(pedido.url()).pathname.split('/').pop()!;
+    if (ajenos.has(archivo)) pedidos.push(archivo);
+  });
+  await sembrarTema(page, 'papel', 'light');
+  for (const ruta of RUTAS) {
+    await ruta.abrir(page);
+    await esperarTema(page, 'papel', 'light');
+    await page.evaluate(() => document.fonts.ready);
+  }
+  expect(pedidos, 'lo que se bajó de las capas de otros temas').toEqual([]);
+  expect(await capasEnLaPagina(page), 'los temas con reglas en la página').toEqual(['papel']);
 });
 
 test('si la capa del tema no baja, queda el tema por defecto', async ({ page, vigilancia }) => {

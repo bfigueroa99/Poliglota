@@ -86,6 +86,10 @@ export async function medirContraste(page: Page, nodos: SinDecidir[]): Promise<M
         if (!/^(repeating-)?(linear|radial|conic)-gradient\(/.test(imagen)) {
           throw new NoSeMide(`una imagen de fondo: ${imagen.slice(0, 60)}`);
         }
+        // Un color en otra sintaxis (oklch(), oklab(), color(display-p3 …), currentcolor…) no se salta: no se mide.
+        const resto = imagen.slice(imagen.indexOf('(') + 1).replace(new RegExp(COLOR.source, 'g'), '');
+        const extrano = /(?<![\w-])(?!(?:calc|min|max|clamp)\()[a-z-]+\(|currentcolor/i.exec(resto);
+        if (extrano) throw new NoSeMide(`un color que no sé leer en un degradé: ${imagen.slice(0, 80)}`);
         const radio = /^radial-gradient\(([\d.]+)px ([\d.]+)px/.exec(imagen);
         if (radio && +radio[1] <= 2 && +radio[2] <= 2) continue; // un punto
         const paradas = [...imagen.matchAll(new RegExp(`(${COLOR.source})\\s*([^,)]*)`, 'g'))];
@@ -98,6 +102,7 @@ export async function medirContraste(page: Page, nodos: SinDecidir[]): Promise<M
         if (enPx && sinRepetir && +enPx[1] * +enPx[2] <= 16 * 16) continue; // la pieza de una esquina
         // Sus colores (los transparentes también son paradas); si es una pieza que no se repite, puede no estar.
         const colores = paradas.map((p) => leerColor(p[1]));
+        if (colores.length === 0) throw new NoSeMide(`un degradé sin colores: ${imagen.slice(0, 80)}`);
         capas.push(sinRepetir && !/^(auto|auto auto|100% 100%|cover)$/.test(tamano) ? [TRANSPARENTE, ...colores] : colores);
       }
       return capas;
@@ -174,6 +179,8 @@ export async function medirContraste(page: Page, nodos: SinDecidir[]): Promise<M
         combinar(0, []);
       };
       recorrer(0, []);
+      // Sin ninguna combinación medida, el texto no pasa: no se midió.
+      if (!Number.isFinite(peor.ratio)) throw new NoSeMide('no quedó ningún fondo que medir');
       const tamano = parseFloat(estilo.fontSize);
       const grande = tamano >= 24 || (tamano >= 18.66 && parseInt(estilo.fontWeight, 10) >= 700);
       return { ...peor, minimo: icono || grande ? 3 : 4.5 };

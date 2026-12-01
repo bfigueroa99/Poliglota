@@ -2,6 +2,8 @@
 // abre el tema (la compra, pagada con monedas ganadas, o el logro) y el tema puesto, y el modo elegido en este
 // navegador. Así el primer dibujo ya sale con ese tema (main.tsx), como cuando el jugador vuelve a abrir la app.
 
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
 import { buy, COINS_PER_QUEST, SHOP_ITEMS } from '../../src/core/coins';
 import { currentLook, setLook, THEMES, type ThemeId } from '../../src/core/cosmetics';
@@ -94,6 +96,30 @@ export async function sembrarTema(page: Page, theme: ThemeId, modo: Modo): Promi
 }
 
 /**
+ * Los temas que tienen reglas en las hojas de la página (cada capa escribe las suyas bajo `[data-skin="<id>"]`). Una
+ * hoja que no bajó no deja leer sus reglas: no cuenta.
+ */
+export async function capasEnLaPagina(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const temas = new Set<string>();
+    const recorrer = (reglas: CSSRuleList) => {
+      for (const regla of reglas) {
+        if (regla instanceof CSSStyleRule) for (const m of regla.selectorText.matchAll(/\[data-skin="([\w-]+)"\]/g)) temas.add(m[1]);
+        if (regla instanceof CSSGroupingRule) recorrer(regla.cssRules);
+      }
+    };
+    for (const hoja of document.styleSheets) {
+      try {
+        recorrer(hoja.cssRules);
+      } catch {
+        // una hoja que no bajó
+      }
+    }
+    return [...temas].sort();
+  });
+}
+
+/**
  * Que el tema y el modo quedaron puestos de verdad. Pedirlo no basta: applySkin deja el tema por defecto si la capa no
  * baja. Y `data-skin` tampoco basta: dice lo que la app puso, no que la hoja haya llegado (el cargador de Vite puede
  * dar por bajada una hoja que falló; ver skinLoads en src/themes/index.ts). Por eso mira también que las reglas de la
@@ -103,16 +129,21 @@ export async function esperarTema(page: Page, theme: ThemeId, modo: Modo): Promi
   const html = page.locator('html');
   await expect(html).toHaveAttribute('data-skin', theme);
   await expect(html).toHaveAttribute('data-theme', modo);
-  const capa = await page.evaluate((skin) => {
-    const reglas = (hoja: CSSStyleSheet) => {
-      try {
-        return [...hoja.cssRules];
-      } catch {
-        return []; // una hoja que no bajó: no se pueden leer sus reglas
-      }
-    };
-    const deLaCapa = (r: CSSRule) => r instanceof CSSStyleRule && r.selectorText.includes(`[data-skin="${skin}"]`);
-    return [...document.styleSheets].some((hoja) => reglas(hoja).some(deLaCapa));
-  }, theme);
-  expect(capa, `la capa de ${theme} está en la página`).toBe(true);
+  expect(await capasEnLaPagina(page), `la capa de ${theme} está en la página`).toContain(theme);
+}
+
+/** Los archivos del build de las e2e (`vite build` a e2e/dist, ver playwright.config.ts). */
+const ASSETS = fileURLToPath(new URL('../dist/assets/', import.meta.url));
+
+/**
+ * Lo que se baja con la capa de cada tema que se abre comprándolo o ganándolo, según el build: su hoja (`<id>-*.css`,
+ * o `undefined` si no tiene una propia) y las letras que solo nombran las capas (las que no nombra ninguna otra hoja).
+ */
+export function archivosDeLasCapas(): { theme: ThemeId; hoja: string | undefined; letras: string[] }[] {
+  const hojas = readdirSync(ASSETS).filter((f) => f.endsWith('.css'));
+  const letrasDe = (hoja: string) => [...readFileSync(ASSETS + hoja, 'utf8').matchAll(/url\(\.\/([^)]+)\)/g)].map((m) => m[1]);
+  const capas = THEMES.filter((t) => t.unlock.by !== 'default').map(({ id }) => ({ theme: id, hoja: hojas.find((h) => h.startsWith(`${id}-`)) }));
+  const deLasCapas = new Set(capas.map((c) => c.hoja));
+  const compartidas = new Set(hojas.filter((h) => !deLasCapas.has(h)).flatMap(letrasDe));
+  return capas.map((c) => ({ ...c, letras: c.hoja ? letrasDe(c.hoja).filter((l) => !compartidas.has(l)) : [] }));
 }
