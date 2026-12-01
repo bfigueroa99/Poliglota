@@ -16,6 +16,146 @@
           "id": "html-semantico",
           "title": "HTML con significado",
           "lesson": "### Qué es cada cosa\n\nHTML no dice cómo se ve una página: dice **qué es** cada parte. Un `<div>` no significa nada; `<nav>`, `<main>` o `<button>` sí, y eso lo aprovechan el navegador, los lectores de pantalla y los buscadores.\n\n```text\n<header>\n  <nav>Inicio · Carta · Reservas</nav>\n</header>\n<main>\n  <h1>Pizzería Don Carlo</h1>\n  <h2>Reserva tu mesa</h2>\n  <form>\n    <label for=\"personas\">Personas</label>\n    <input id=\"personas\" type=\"number\" min=\"1\">\n    <button type=\"submit\">Reservar</button>\n  </form>\n</main>\n<footer>Abierto de 12 a 23 h</footer>\n```\n\n- Los **encabezados** (`h1` a `h6`) arman el índice de la página: van por nivel, sin saltarse ninguno, y se eligen por jerarquía, no por tamaño. El tamaño se cambia con CSS.\n- Un `<label>` cuyo `for` es igual al `id` de un campo queda unido a él: tocar el texto enfoca el campo, y el lector de pantalla dice «Personas» al llegar.\n- Un `<button>` trae gratis lo que un `<div>` con `onclick` no tiene: se alcanza con Tab, se activa con Enter o Espacio y se anuncia como botón.\n\n> Antes de escribir un `<div>`, pregúntate si existe un elemento que diga lo que eso es.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "nav",
+                "label": "<nav>",
+                "x": 0,
+                "y": 0,
+                "w": 2
+              },
+              {
+                "id": "h1",
+                "label": "<h1> Pizzería Don Carlo",
+                "x": 0,
+                "y": 1,
+                "w": 2
+              },
+              {
+                "id": "h2",
+                "label": "<h2> Reserva tu mesa",
+                "x": 0,
+                "y": 2,
+                "w": 2
+              },
+              {
+                "id": "lbl",
+                "label": "<label> Personas",
+                "x": 0,
+                "y": 3
+              },
+              {
+                "id": "inp",
+                "label": "<input>",
+                "x": 1,
+                "y": 3
+              },
+              {
+                "id": "btn",
+                "label": "<button> Reservar",
+                "x": 0,
+                "y": 4,
+                "w": 2
+              },
+              {
+                "id": "lector",
+                "label": "Lector de pantalla",
+                "x": 2.6,
+                "y": 2,
+                "w": 1.4
+              }
+            ],
+            "edges": [
+              {
+                "from": "lbl",
+                "to": "inp",
+                "id": "union",
+                "dir": "both",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "nav"
+                ],
+                "send": [
+                  {
+                    "from": "nav",
+                    "to": "lector",
+                    "label": "«navegación»"
+                  }
+                ],
+                "say": "El lector de pantalla llega al `<nav>` y anuncia «navegación»: la etiqueta dice **qué es** esa parte, no cómo se ve."
+              },
+              {
+                "on": [
+                  "h1",
+                  "h2"
+                ],
+                "send": [
+                  {
+                    "from": "h1",
+                    "to": "lector",
+                    "label": "nivel 1"
+                  },
+                  {
+                    "from": "h2",
+                    "to": "lector",
+                    "label": "nivel 2"
+                  }
+                ],
+                "say": "`h1` y después `h2`: los encabezados arman el índice de la página, por nivel y sin saltarse ninguno."
+              },
+              {
+                "show": [
+                  "union"
+                ],
+                "on": [
+                  "lbl",
+                  "inp",
+                  "union"
+                ],
+                "send": [
+                  {
+                    "from": "inp",
+                    "to": "lector",
+                    "label": "«Personas»"
+                  }
+                ],
+                "say": "`for=\"personas\"` es igual al `id` del campo: quedan unidos. Tocar «Personas» enfoca el campo, y el lector lo nombra al llegar."
+              },
+              {
+                "good": [
+                  "btn"
+                ],
+                "send": [
+                  {
+                    "from": "inp",
+                    "to": "btn",
+                    "label": "Tab"
+                  },
+                  {
+                    "from": "btn",
+                    "to": "lector",
+                    "label": "«Reservar, botón»"
+                  }
+                ],
+                "say": "[[Tab]] lleva el foco al `<button>`, que se anuncia como botón y se activa con [[Enter]] o [[Espacio]]."
+              },
+              {
+                "set": {
+                  "btn": "<div onclick> Reservar"
+                },
+                "bad": [
+                  "btn"
+                ],
+                "say": "Con un `<div onclick>` se vería igual, pero [[Tab]] lo salta y el lector no lo anuncia: con el teclado, no hay cómo reservar."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -116,6 +256,183 @@
           "id": "cascada-y-caja",
           "title": "CSS: cascada y caja",
           "lesson": "### Quién gana\n\nCuando varias reglas le dan valores distintos a la misma propiedad, decide la **cascada**. En el caso común (sin `!important` ni estilos en línea) gana la regla de mayor **especificidad**, que se cuenta como (ids, clases, elementos):\n\n```text\np              { color: gray; }     /* (0,0,1) */\n.aviso         { color: orange; }   /* (0,1,0) */\n#promo .aviso  { color: red; }      /* (1,1,0) */\n```\n\nSe compara columna por columna, de izquierda a derecha: un id le gana a cualquier cantidad de clases. Las pseudoclases (`:hover`) y los atributos (`[type]`) cuentan como clases. Solo si empatan, gana la regla que aparece **después**.\n\nAlgunas propiedades se **heredan**: si no las defines, el elemento toma la de su padre. Pasa con las de texto, como `color` y `font-family`; no con las de caja, como `margin` o `border`.\n\n### La caja\n\nTodo elemento es una caja: el contenido, el relleno (`padding`), el borde (`border`) y, afuera, el margen (`margin`). Por defecto, `width` mide **solo el contenido**:\n\n```text\nwidth: 200px; padding: 10px; border: 1px solid;\nancho visible = 200 + 10 + 10 + 1 + 1 = 222px\n```\n\nCon `box-sizing: border-box`, `width` incluye el relleno y el borde: la caja mide 200px y el contenido se achica. Por eso muchos proyectos empiezan con `*, *::before, *::after { box-sizing: border-box; }`.\n\n> El margen nunca cuenta en el ancho de la caja: la separa de sus vecinas.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "el",
+                "label": "<p class=\"aviso\"> dentro de #promo",
+                "x": 0.5,
+                "y": 0,
+                "w": 3
+              },
+              {
+                "id": "r1",
+                "label": "p: gray",
+                "x": 0,
+                "y": 1.2,
+                "w": 1.2
+              },
+              {
+                "id": "r2",
+                "label": ".aviso: orange",
+                "x": 1.4,
+                "y": 1.2,
+                "w": 1.2
+              },
+              {
+                "id": "r3",
+                "label": "#promo .aviso: red",
+                "x": 2.8,
+                "y": 1.2,
+                "w": 1.2
+              },
+              {
+                "id": "b1",
+                "label": "1",
+                "x": 0.2,
+                "y": 2.7,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p1",
+                "label": "10",
+                "x": 0.6,
+                "y": 2.7,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "label": "200",
+                "x": 1.2,
+                "y": 2.7,
+                "shape": "cell",
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "p2",
+                "label": "10",
+                "x": 2.8,
+                "y": 2.7,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "b2",
+                "label": "1",
+                "x": 3.4,
+                "y": 2.7,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "tot",
+                "label": "Ancho visible: 222px",
+                "x": 0.5,
+                "y": 3.7,
+                "shape": "note",
+                "w": 3,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "r1",
+                "to": "el",
+                "id": "e1"
+              },
+              {
+                "from": "r2",
+                "to": "el",
+                "id": "e2"
+              },
+              {
+                "from": "r3",
+                "to": "el",
+                "id": "e3"
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "r1": "p: gray\n(0,0,1)"
+                },
+                "on": [
+                  "r1",
+                  "e1"
+                ],
+                "say": "Tres reglas le dan `color` al mismo párrafo. `p` cuenta un elemento: su especificidad es (0,0,1)."
+              },
+              {
+                "set": {
+                  "r2": ".aviso: orange\n(0,1,0)"
+                },
+                "on": [
+                  "r2",
+                  "e2"
+                ],
+                "say": "`.aviso` cuenta una clase: (0,1,0). Una clase le gana a cualquier cantidad de elementos."
+              },
+              {
+                "set": {
+                  "r3": "#promo .aviso: red\n(1,1,0)"
+                },
+                "on": [
+                  "r3",
+                  "e3"
+                ],
+                "say": "`#promo .aviso` cuenta un id y una clase: (1,1,0). Se compara de izquierda a derecha, y el id decide."
+              },
+              {
+                "set": {
+                  "el": "El párrafo se ve rojo"
+                },
+                "good": [
+                  "r3",
+                  "e3",
+                  "el"
+                ],
+                "dim": [
+                  "r1",
+                  "r2"
+                ],
+                "say": "Gana `red`. Solo si empataran, ganaría la regla que aparece **después**."
+              },
+              {
+                "show": [
+                  "c"
+                ],
+                "on": [
+                  "c"
+                ],
+                "say": "Ahora la caja: con `width: 200px` y el `box-sizing` por defecto, esos 200 son **solo el contenido**."
+              },
+              {
+                "show": [
+                  "b1",
+                  "p1",
+                  "p2",
+                  "b2",
+                  "tot"
+                ],
+                "on": [
+                  "b1",
+                  "p1",
+                  "p2",
+                  "b2",
+                  "tot"
+                ],
+                "say": "El relleno (10) y el borde (1) se suman a cada lado: 200 + 10 + 10 + 1 + 1 = **222px**. Con `border-box`, mediría 200."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -214,6 +531,144 @@
           "id": "diseno-adaptable",
           "title": "Diseño adaptable",
           "lesson": "### Flexbox y grid\n\n- **Flexbox** reparte elementos en **una** dirección: una fila o una columna. `justify-content` los ubica a lo largo de esa dirección y `align-items`, en la otra. Sirve para barras, menús y botones en fila.\n- **Grid** ordena en **dos** dimensiones a la vez: filas y columnas. `1fr` es una fracción del espacio que queda libre.\n\n### Mobile first\n\nEscribe primero el estilo del celular, sin media query, y agrega cambios para las pantallas más anchas con `min-width`:\n\n```text\n.productos {\n  display: grid;\n  grid-template-columns: 1fr;   /* celular: una columna */\n  gap: 16px;\n}\n@media (min-width: 600px) {\n  .productos { grid-template-columns: repeat(2, 1fr); }\n}\n@media (min-width: 1000px) {\n  .productos { grid-template-columns: repeat(4, 1fr); }\n}\n```\n\nEl orden importa: primero el estilo base y después los `min-width`, de menor a mayor. En los ejercicios vas a ver por qué.\n\nPara que el celular no muestre la página como un escritorio en miniatura, el `<head>` necesita esta etiqueta:\n\n```text\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n```\n\n> Piensa primero en la pantalla más chica: es la que tiene menos espacio para equivocarse.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "ancho",
+                "label": "Pantalla de 360px",
+                "x": 1,
+                "y": 0,
+                "w": 2
+              },
+              {
+                "id": "p1",
+                "label": "Producto 1",
+                "x": 1.5,
+                "y": 1
+              },
+              {
+                "id": "p2",
+                "label": "Producto 2",
+                "x": 1.5,
+                "y": 2
+              },
+              {
+                "id": "p3",
+                "label": "Producto 3",
+                "x": 1.5,
+                "y": 3
+              },
+              {
+                "id": "p4",
+                "label": "Producto 4",
+                "x": 1.5,
+                "y": 4
+              },
+              {
+                "id": "regla",
+                "label": "grid-template-columns: 1fr",
+                "x": 0,
+                "y": 5,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "regla"
+                ],
+                "say": "En el celular manda el estilo base, sin media query: `grid-template-columns: 1fr` pone los productos en una sola columna."
+              },
+              {
+                "set": {
+                  "ancho": "Pantalla de 700px",
+                  "regla": "@media (min-width: 600px): repeat(2, 1fr)"
+                },
+                "move": {
+                  "p1": [
+                    1,
+                    1
+                  ],
+                  "p2": [
+                    2,
+                    1
+                  ],
+                  "p3": [
+                    1,
+                    2
+                  ],
+                  "p4": [
+                    2,
+                    2
+                  ]
+                },
+                "on": [
+                  "ancho",
+                  "regla"
+                ],
+                "say": "A 700px se cumple `min-width: 600px`: `repeat(2, 1fr)` reparte el ancho en dos columnas iguales."
+              },
+              {
+                "set": {
+                  "ancho": "Pantalla de 1200px",
+                  "regla": "@media (min-width: 1000px): repeat(4, 1fr)"
+                },
+                "move": {
+                  "p1": [
+                    0,
+                    1
+                  ],
+                  "p2": [
+                    1,
+                    1
+                  ],
+                  "p3": [
+                    2,
+                    1
+                  ],
+                  "p4": [
+                    3,
+                    1
+                  ]
+                },
+                "on": [
+                  "ancho",
+                  "regla"
+                ],
+                "say": "A 1200px se cumple también `min-width: 1000px`, que va después y gana: cuatro columnas."
+              },
+              {
+                "set": {
+                  "ancho": "Pantalla de 360px",
+                  "regla": "meta viewport: width=device-width"
+                },
+                "move": {
+                  "p1": [
+                    1.5,
+                    1
+                  ],
+                  "p2": [
+                    1.5,
+                    2
+                  ],
+                  "p3": [
+                    1.5,
+                    3
+                  ],
+                  "p4": [
+                    1.5,
+                    4
+                  ]
+                },
+                "good": [
+                  "regla"
+                ],
+                "say": "De vuelta en el celular, `<meta name=\"viewport\">` con `width=device-width` hace que la página mida lo que la pantalla, no un escritorio."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -315,6 +770,105 @@
           "id": "jefe-pagina",
           "title": "Jefe: La página",
           "lesson": "### Repaso\n\n- HTML dice **qué es** cada cosa: `nav`, `main`, `button`, encabezados por nivel y cada campo con su `label`.\n- En la cascada gana la mayor **especificidad** (ids, clases, elementos); si empatan, la regla de más abajo. Un media query no suma nada.\n- `color` y la letra se heredan; `margin`, `padding` y `border`, no.\n- Con `content-box`, `width` es solo el contenido; con `border-box`, incluye relleno y borde.\n- **Flexbox** para una dirección, **grid** para dos. Mobile first: estilo base, después `min-width`, y la etiqueta viewport.\n\n> Cuando algo no se ve como esperas, pregúntate qué regla está ganando y por qué.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "html",
+                "label": "HTML",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "cas",
+                "label": "Cascada",
+                "x": 1.35,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "her",
+                "label": "Herencia",
+                "x": 2.7,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "caja",
+                "label": "Caja",
+                "x": 0.6,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "mob",
+                "label": "Mobile first",
+                "x": 2.1,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "nota",
+                "label": "",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "nota": "<button> se alcanza con Tab; un <div>, no"
+                },
+                "show": [
+                  "nota"
+                ],
+                "on": [
+                  "html"
+                ],
+                "say": "HTML dice **qué es** cada cosa: `nav`, `main`, encabezados por nivel, un `label` por campo y `button`, que trae el teclado."
+              },
+              {
+                "set": {
+                  "nota": "#promo .aviso (1,1,0) > .aviso (0,1,0)"
+                },
+                "on": [
+                  "cas"
+                ],
+                "say": "En la cascada gana la mayor especificidad, columna por columna: un id le gana a cualquier cantidad de clases. Si empatan, la de más abajo."
+              },
+              {
+                "set": {
+                  "nota": "article { color; border } → p: solo el color"
+                },
+                "on": [
+                  "her"
+                ],
+                "say": "`color` y la letra se heredan; `margin`, `padding` y `border`, no: el párrafo toma el color del `article`, no su borde."
+              },
+              {
+                "set": {
+                  "nota": "200 + 10 + 10 + 1 + 1 = 222px"
+                },
+                "on": [
+                  "caja"
+                ],
+                "say": "Con `content-box`, `width` es solo el contenido y el relleno y el borde se suman; con `border-box`, quedan adentro."
+              },
+              {
+                "set": {
+                  "nota": "base → min-width: 600px → min-width: 1000px"
+                },
+                "on": [
+                  "mob"
+                ],
+                "say": "Mobile first: el estilo base sin media query, después los `min-width` de menor a mayor, y la etiqueta viewport."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -468,6 +1022,175 @@
           "id": "dom-y-eventos",
           "title": "El DOM y los eventos",
           "lesson": "### El DOM\n\nEl navegador convierte el HTML en un árbol de objetos, el **DOM**, que JavaScript puede leer y cambiar:\n\n```js\nconst contador = document.querySelector('.contador'); // el primero que coincida, o null\nconst filas = document.querySelectorAll('li');         // todos, en una lista\ncontador.textContent = '3';\n```\n\nLos selectores son los mismos del CSS: `'#id'`, `'.clase'`, `'ul > li'`.\n\n### Eventos\n\n`addEventListener` ejecuta una función cuando pasa algo: un clic, una tecla, el envío de un formulario. Un clic no ocurre solo en el botón: el evento baja desde `document` hasta el elemento tocado (**captura**) y después sube por todos sus ancestros (**burbuja**). Los listeners normales escuchan en la subida.\n\nEso permite la **delegación**: un solo listener en el padre atiende a todos sus hijos, incluso a los que se agreguen después.\n\n```js\nlista.addEventListener('click', (event) => {\n  const boton = event.target.closest('button.borrar');\n  if (!boton) return; // el clic fue en otra parte\n  boton.closest('li').remove();\n});\n```\n\n`event.target` es lo que se tocó; `closest` sube desde ahí hasta el primer elemento que coincida, empezando por él mismo.\n\n> `event.preventDefault()` cancela lo que el navegador haría por su cuenta, como seguir un enlace o enviar un formulario.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "doc",
+                "label": "document",
+                "x": 1.1,
+                "y": 0,
+                "w": 1.4
+              },
+              {
+                "id": "lis",
+                "label": "listener",
+                "x": 0,
+                "y": 1,
+                "w": 1
+              },
+              {
+                "id": "ul",
+                "label": "ul.lista",
+                "x": 1.1,
+                "y": 1,
+                "w": 1.4
+              },
+              {
+                "id": "li",
+                "label": "li",
+                "x": 1.1,
+                "y": 2,
+                "w": 1.4
+              },
+              {
+                "id": "btn",
+                "label": "button.borrar",
+                "x": 1.1,
+                "y": 3,
+                "w": 1.4
+              },
+              {
+                "id": "li2",
+                "label": "li nuevo",
+                "x": 2.6,
+                "y": 2,
+                "w": 1.4,
+                "hidden": true
+              },
+              {
+                "id": "btn2",
+                "label": "button.borrar",
+                "x": 2.6,
+                "y": 3,
+                "w": 1.4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "doc",
+                "to": "ul",
+                "dir": "none"
+              },
+              {
+                "from": "lis",
+                "to": "ul",
+                "dir": "none",
+                "dashed": true
+              },
+              {
+                "from": "ul",
+                "to": "li",
+                "dir": "none"
+              },
+              {
+                "from": "li",
+                "to": "btn",
+                "dir": "none"
+              },
+              {
+                "from": "ul",
+                "to": "li2",
+                "id": "e-li2",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "li2",
+                "to": "btn2",
+                "id": "e-btn2",
+                "dir": "none",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "btn"
+                ],
+                "say": "Tocas «Borrar» en una fila. El elemento tocado, el botón, es `event.target`."
+              },
+              {
+                "on": [
+                  "doc",
+                  "ul",
+                  "li"
+                ],
+                "send": [
+                  {
+                    "from": "doc",
+                    "to": "btn",
+                    "label": "captura"
+                  }
+                ],
+                "say": "El evento baja desde `document` hasta el botón: es la **captura**."
+              },
+              {
+                "on": [
+                  "ul",
+                  "lis"
+                ],
+                "send": [
+                  {
+                    "from": "btn",
+                    "to": "ul",
+                    "label": "burbuja"
+                  }
+                ],
+                "say": "Después sube por sus ancestros (**burbuja**). El listener de la lista escucha en la subida, y se ejecuta."
+              },
+              {
+                "on": [
+                  "lis"
+                ],
+                "good": [
+                  "btn"
+                ],
+                "say": "`closest('button.borrar')` empieza a buscar en lo tocado: el mismo botón coincide, así que no da `null`."
+              },
+              {
+                "hide": [
+                  "li",
+                  "btn"
+                ],
+                "on": [
+                  "lis"
+                ],
+                "say": "`boton.closest('li')` sube hasta la fila, y `remove()` la saca del DOM."
+              },
+              {
+                "show": [
+                  "li2",
+                  "btn2",
+                  "e-li2",
+                  "e-btn2"
+                ],
+                "good": [
+                  "lis",
+                  "ul"
+                ],
+                "send": [
+                  {
+                    "from": "btn2",
+                    "to": "ul",
+                    "label": "burbuja"
+                  }
+                ],
+                "say": "Una fila agregada después también funciona: su clic sube al mismo listener. Eso es **delegación**."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -565,6 +1288,190 @@
           "id": "como-dibuja",
           "title": "Cómo dibuja una página",
           "lesson": "### Del HTML a los píxeles\n\n```text\nHTML ─► DOM ───┐\n               ├─► árbol de render ─► layout ─► paint ─► composición\nCSS ──► CSSOM ─┘\n```\n\n- El **árbol de render** junta el DOM con los estilos y deja fuera lo que no se dibuja, como un elemento con `display: none`.\n- El **layout** calcula dónde va cada caja y cuánto mide.\n- El **paint** rellena los píxeles: textos, colores, bordes, sombras.\n- La **composición** junta las capas ya pintadas en la pantalla.\n\nSi cambias algo que afecta tamaños o posiciones (un `width`, un texto más largo, un elemento nuevo), el navegador vuelve a calcular el layout: eso es un **reflow**, y suele arrastrar un repintado. Cambiar solo un color se arregla repintando.\n\n### Scripts que bloquean\n\nUn `<script src>` sin atributos **detiene la lectura del HTML** hasta que se descarga y se ejecuta. Dos atributos lo evitan:\n\n- `defer`: se descarga en paralelo y se ejecuta cuando el HTML terminó de leerse, en el orden en que aparecen los scripts.\n- `async`: se descarga en paralelo y se ejecuta apenas llega, sin esperar a nadie.\n\n> Los estilos también bloquean: el navegador no pinta hasta tener el CSS del `<head>`. Por eso conviene que sea liviano.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "html",
+                "label": "HTML",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "id": "dom",
+                "label": "DOM",
+                "x": 1,
+                "y": 0
+              },
+              {
+                "id": "css",
+                "label": "CSS",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "id": "cssom",
+                "label": "CSSOM",
+                "x": 1,
+                "y": 1
+              },
+              {
+                "id": "render",
+                "label": "Árbol de render",
+                "x": 2,
+                "y": 0.5
+              },
+              {
+                "id": "layout",
+                "label": "Layout",
+                "x": 3,
+                "y": 0.5
+              },
+              {
+                "id": "paint",
+                "label": "Paint",
+                "x": 3,
+                "y": 2
+              },
+              {
+                "id": "comp",
+                "label": "Composición",
+                "x": 1.7,
+                "y": 2,
+                "w": 1.3
+              },
+              {
+                "id": "cambio",
+                "label": "width: 400px",
+                "x": 0,
+                "y": 3,
+                "w": 1.6,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "html",
+                "to": "dom"
+              },
+              {
+                "from": "css",
+                "to": "cssom"
+              },
+              {
+                "from": "dom",
+                "to": "render"
+              },
+              {
+                "from": "cssom",
+                "to": "render"
+              },
+              {
+                "from": "render",
+                "to": "layout"
+              },
+              {
+                "from": "layout",
+                "to": "paint"
+              },
+              {
+                "from": "paint",
+                "to": "comp"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "html",
+                  "dom",
+                  "css",
+                  "cssom"
+                ],
+                "send": [
+                  {
+                    "from": "html",
+                    "to": "dom"
+                  },
+                  {
+                    "from": "css",
+                    "to": "cssom"
+                  }
+                ],
+                "say": "El navegador lee el HTML y arma el **DOM**; lee el CSS y arma el **CSSOM**."
+              },
+              {
+                "on": [
+                  "render"
+                ],
+                "send": [
+                  {
+                    "from": "dom",
+                    "to": "render"
+                  },
+                  {
+                    "from": "cssom",
+                    "to": "render"
+                  }
+                ],
+                "say": "El **árbol de render** junta los dos y deja fuera lo que no se dibuja, como un elemento con `display: none`."
+              },
+              {
+                "on": [
+                  "layout"
+                ],
+                "send": [
+                  {
+                    "from": "render",
+                    "to": "layout"
+                  }
+                ],
+                "say": "**Layout**: calcula dónde va cada caja y cuánto mide."
+              },
+              {
+                "on": [
+                  "paint"
+                ],
+                "send": [
+                  {
+                    "from": "layout",
+                    "to": "paint"
+                  }
+                ],
+                "say": "**Paint**: rellena los píxeles de textos, colores, bordes y sombras."
+              },
+              {
+                "good": [
+                  "comp"
+                ],
+                "send": [
+                  {
+                    "from": "paint",
+                    "to": "comp"
+                  }
+                ],
+                "say": "**Composición**: junta las capas ya pintadas, y la página aparece en la pantalla."
+              },
+              {
+                "show": [
+                  "cambio"
+                ],
+                "on": [
+                  "cambio",
+                  "layout",
+                  "paint",
+                  "comp"
+                ],
+                "send": [
+                  {
+                    "from": "cambio",
+                    "to": "layout",
+                    "label": "reflow"
+                  }
+                ],
+                "say": "Cambiar un `width` obliga a calcular otra vez el layout (un **reflow**), y lo que viene después. Cambiar solo un color, solo repinta."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "order",
@@ -662,6 +1569,109 @@
           "id": "rendimiento",
           "title": "Rendimiento",
           "lesson": "### Las métricas\n\nGoogle resume la experiencia de una página en tres **Core Web Vitals**, medidas en visitas reales:\n\n- **LCP** (*Largest Contentful Paint*): cuánto tarda en pintarse el elemento más grande de la pantalla inicial, como la foto principal. Bueno: 2.5 s o menos.\n- **INP** (*Interaction to Next Paint*): cuánto tarda la página en mostrar una respuesta después de un clic, un toque o una tecla. Bueno: 200 ms o menos.\n- **CLS** (*Cumulative Layout Shift*): cuánto se mueve el contenido sin que nadie lo pida. Bueno: 0.1 o menos.\n\nTres arreglos frecuentes: `width` y `height` en cada imagen (así el navegador reserva su lugar antes de que llegue), `loading=\"lazy\"` en las imágenes de más abajo y partir los trabajos largos de JavaScript para no congelar la página.\n\n### La caché HTTP\n\nEl servidor dice cuánto tiempo guardar cada archivo con `Cache-Control`:\n\n```text\nCache-Control: max-age=31536000, immutable   un año, sin preguntar\nCache-Control: no-cache                      guárdalo, pero pregunta antes de usarlo\nCache-Control: no-store                      no lo guardes\n```\n\nPara preguntar barato está el **ETag**, una huella del archivo. El navegador la devuelve en `If-None-Match`; si el archivo no cambió, el servidor responde `304 Not Modified`, sin el cuerpo.\n\n> Un año de caché es seguro solo si el nombre cambia con el contenido, como en `app.3f9a1c.js`.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "nav",
+                "label": "Navegador",
+                "x": 0,
+                "y": 0.5,
+                "w": 1.3
+              },
+              {
+                "id": "srv",
+                "label": "Servidor",
+                "x": 2.7,
+                "y": 0.5,
+                "w": 1.3
+              },
+              {
+                "id": "c1",
+                "label": "Caché: style.css · ETag \"v7\"",
+                "x": 0,
+                "y": 2,
+                "shape": "note",
+                "w": 2.4,
+                "hidden": true
+              },
+              {
+                "id": "c2",
+                "label": "Caché: app.3f9a1c.js · un año",
+                "x": 0,
+                "y": 3,
+                "shape": "note",
+                "w": 2.4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "send": [
+                  {
+                    "from": "nav",
+                    "to": "srv",
+                    "label": "GET /style.css"
+                  }
+                ],
+                "say": "El navegador pide `style.css` por primera vez."
+              },
+              {
+                "show": [
+                  "c1"
+                ],
+                "on": [
+                  "c1"
+                ],
+                "send": [
+                  {
+                    "from": "srv",
+                    "to": "nav",
+                    "label": "200 · ETag: \"v7\""
+                  }
+                ],
+                "say": "El servidor lo envía con `ETag: \"v7\"`, su huella, y `Cache-Control: no-cache`: guárdalo, pero pregunta antes de usarlo."
+              },
+              {
+                "on": [
+                  "c1"
+                ],
+                "send": [
+                  {
+                    "from": "nav",
+                    "to": "srv",
+                    "label": "If-None-Match: \"v7\""
+                  }
+                ],
+                "say": "En la visita siguiente, pregunta con la huella que guardó: `If-None-Match: \"v7\"`."
+              },
+              {
+                "good": [
+                  "c1"
+                ],
+                "send": [
+                  {
+                    "from": "srv",
+                    "to": "nav",
+                    "label": "304 Not Modified"
+                  }
+                ],
+                "say": "El archivo no cambió: el servidor responde `304 Not Modified`, sin el cuerpo, y el navegador usa su copia."
+              },
+              {
+                "show": [
+                  "c2"
+                ],
+                "good": [
+                  "c2"
+                ],
+                "dim": [
+                  "srv"
+                ],
+                "say": "`app.3f9a1c.js` llegó con `max-age=31536000, immutable`: durante un año sale de la caché sin preguntar. Si cambia, cambia su nombre."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -751,6 +1761,105 @@
           "id": "jefe-navegador",
           "title": "Jefe: El navegador",
           "lesson": "### Repaso\n\n- El DOM es el HTML hecho objetos: `querySelector` da el primero que coincida, o `null`. Los eventos bajan (captura) y suben (burbuja), y eso permite **delegar** en el padre con `event.target.closest(...)`.\n- Para dibujar: DOM y CSSOM, árbol de render, layout, paint y composición. Cambiar medidas provoca un **reflow**.\n- Un script sin atributos frena la lectura del HTML; `defer` espera al final y respeta el orden; `async` corre apenas llega.\n- LCP, INP y CLS miden carga, respuesta y estabilidad. `Cache-Control` dice cuánto guardar; el ETag permite preguntar barato.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "ev",
+                "label": "Eventos",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "dib",
+                "label": "Dibujar",
+                "x": 1.35,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "scr",
+                "label": "Scripts",
+                "x": 2.7,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "met",
+                "label": "Métricas",
+                "x": 0.6,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "cac",
+                "label": "Caché",
+                "x": 2.1,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "nota",
+                "label": "",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "nota": "clic: baja (captura) y sube (burbuja)"
+                },
+                "show": [
+                  "nota"
+                ],
+                "on": [
+                  "ev"
+                ],
+                "say": "Un clic baja hasta lo tocado y sube por sus ancestros: un listener en el padre, con `event.target.closest(...)`, atiende a todos."
+              },
+              {
+                "set": {
+                  "nota": "DOM + CSSOM → render → layout → paint"
+                },
+                "on": [
+                  "dib"
+                ],
+                "say": "Para dibujar: DOM y CSSOM, árbol de render, layout, paint y composición. Cambiar medidas provoca un **reflow**."
+              },
+              {
+                "set": {
+                  "nota": "sin atributo frena · defer al final · async ya"
+                },
+                "on": [
+                  "scr"
+                ],
+                "say": "Un `<script>` sin atributos frena la lectura del HTML; `defer` espera al final y respeta el orden; `async` corre apenas llega."
+              },
+              {
+                "set": {
+                  "nota": "LCP carga · INP respuesta · CLS estabilidad"
+                },
+                "on": [
+                  "met"
+                ],
+                "say": "**LCP** mide cuánto tarda lo más grande en pintarse, **INP** la respuesta a un clic y **CLS** cuánto salta el contenido."
+              },
+              {
+                "set": {
+                  "nota": "If-None-Match: \"v7\" → 304, sin el cuerpo"
+                },
+                "on": [
+                  "cac"
+                ],
+                "say": "`Cache-Control` dice cuánto guardar, y el **ETag** permite preguntar barato: si no cambió, `304 Not Modified`."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -900,6 +2009,115 @@
           "id": "apis-rest",
           "title": "APIs REST y JSON",
           "lesson": "### Recursos y métodos\n\nUna API REST organiza los datos en **recursos**, cada uno con su URL, y el **método** HTTP dice qué hacer con ellos:\n\n```text\nGET    /pedidos      lista los pedidos\nGET    /pedidos/42   lee el pedido 42\nPOST   /pedidos      crea un pedido\nPATCH  /pedidos/42   cambia algunos campos del 42\nPUT    /pedidos/42   lo reemplaza entero\nDELETE /pedidos/42   lo borra\n```\n\nCada respuesta trae un **código de estado**: `2xx` salió bien (`200 OK`, `201 Created`, `204 No Content`); `4xx` es un error del cliente (`400` datos inválidos, `401` no se sabe quién eres, `403` sin permiso, `404` no existe), y `5xx`, del servidor.\n\nLos datos suelen viajar en **JSON**: objetos, listas, textos con comillas dobles, números, `true`, `false` y `null`. No existen `undefined` ni las funciones.\n\n### fetch\n\n```js\nasync function cargarPedido(id) {\n  const res = await fetch(`/api/pedidos/${id}`);\n  if (!res.ok) throw new Error(`HTTP ${res.status}`);\n  return await res.json();\n}\n```\n\nOjo: `fetch` solo rechaza la promesa cuando no hay respuesta, por ejemplo sin conexión. Un `404` o un `500` **son** respuestas: hay que revisar `res.ok`, que es `true` solo con un código 2xx.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "pag",
+                "label": "Página",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "id": "srv",
+                "label": "Servidor",
+                "x": 3,
+                "y": 1
+              },
+              {
+                "id": "res",
+                "label": "",
+                "x": 0,
+                "y": 2.3,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "send": [
+                  {
+                    "from": "pag",
+                    "to": "srv",
+                    "label": "GET /api/pedidos/42"
+                  }
+                ],
+                "say": "`fetch` envía `GET /api/pedidos/42`: el método dice qué hacer, y la URL, con qué recurso."
+              },
+              {
+                "set": {
+                  "res": "200 · res.ok: true · {\"id\": 42, …}"
+                },
+                "show": [
+                  "res"
+                ],
+                "good": [
+                  "res"
+                ],
+                "send": [
+                  {
+                    "from": "srv",
+                    "to": "pag",
+                    "label": "200 OK · JSON"
+                  }
+                ],
+                "say": "Responde `200 OK` con JSON. `res.ok` es `true`, y `await res.json()` convierte el cuerpo en un objeto."
+              },
+              {
+                "send": [
+                  {
+                    "from": "pag",
+                    "to": "srv",
+                    "label": "POST /api/pedidos"
+                  }
+                ],
+                "say": "`POST /api/pedidos` crea un pedido nuevo, con sus datos en JSON."
+              },
+              {
+                "set": {
+                  "res": "201 · res.ok: true"
+                },
+                "good": [
+                  "res"
+                ],
+                "send": [
+                  {
+                    "from": "srv",
+                    "to": "pag",
+                    "label": "201 Created"
+                  }
+                ],
+                "say": "`201 Created`: el pedido se creó. Todo `2xx` es éxito, y `res.ok` vuelve a ser `true`."
+              },
+              {
+                "send": [
+                  {
+                    "from": "pag",
+                    "to": "srv",
+                    "label": "GET /api/pedidos/999"
+                  }
+                ],
+                "say": "Ahora pide un pedido que no existe."
+              },
+              {
+                "set": {
+                  "res": "404 · res.ok: false → Error: HTTP 404"
+                },
+                "bad": [
+                  "res"
+                ],
+                "send": [
+                  {
+                    "from": "srv",
+                    "to": "pag",
+                    "label": "404 Not Found"
+                  }
+                ],
+                "say": "`404`. Igual es una respuesta: la promesa se cumple, `res.ok` es `false`, y el código lanza `HTTP 404`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1000,6 +2218,123 @@
           "id": "servidor-o-cliente",
           "title": "¿Dónde se arma la página?",
           "lesson": "### Tres formas\n\n- **En el cliente (SPA)**: el servidor manda un HTML casi vacío y un paquete de JavaScript, que pide los datos y arma la página en el navegador. Moverse dentro de la app es rápido, pero la primera carga tarda más, y quien no ejecuta JavaScript (como muchas vistas previas de enlaces) ve una página en blanco.\n- **En el servidor (SSR)**: el servidor arma el HTML con los datos en cada visita. El contenido se ve pronto; después llega el JavaScript y **hidrata** la página: le engancha los eventos a ese HTML para que responda.\n- **Sitio estático**: el HTML se genera una vez, al publicar, y se sirve tal cual. Rapidísimo y barato si todos ven lo mismo; cambiar algo exige generarlo de nuevo.\n\n```text\nSPA:       HTML vacío ─► JS ─► datos ─► página\nSSR:       página con datos ─► JS ─► página hidratada\nEstático:  página hecha al publicar ─► se sirve tal cual\n```\n\n### El estado\n\nEl **estado** son los datos que cambian y de los que depende lo que se ve: el carrito, el usuario, un filtro. La idea de React, Vue y compañía es que la pantalla sea una función del estado: cambias el estado y se vuelve a dibujar, en vez de tocar el DOM a mano en diez lugares.\n\n> Decide también *dónde* vive cada dato: en memoria se pierde al recargar; en la URL se puede compartir; en el servidor se ve desde cualquier dispositivo.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "srv",
+                "label": "Servidor",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "id": "bd",
+                "label": "Base de datos",
+                "x": 0,
+                "y": 3
+              },
+              {
+                "id": "nav",
+                "label": "Navegador",
+                "x": 2.7,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "pant",
+                "label": "<div id=\"root\"></div>: en blanco",
+                "x": 2,
+                "y": 2.2,
+                "shape": "note",
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "btn",
+                "label": "Agregar",
+                "x": 2.5,
+                "y": 3.3,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "pant"
+                ],
+                "on": [
+                  "pant"
+                ],
+                "send": [
+                  {
+                    "from": "srv",
+                    "to": "nav",
+                    "label": "HTML casi vacío"
+                  }
+                ],
+                "say": "En una **SPA**, el servidor manda un HTML casi vacío y un paquete de JavaScript: hasta que este arme la página, se ve en blanco."
+              },
+              {
+                "hide": [
+                  "pant"
+                ],
+                "send": [
+                  {
+                    "from": "nav",
+                    "to": "srv",
+                    "label": "GET /productos/7"
+                  }
+                ],
+                "say": "Con **SSR**, en cambio, el navegador pide `/productos/7` y el servidor arma el HTML en cada visita."
+              },
+              {
+                "on": [
+                  "bd"
+                ],
+                "send": [
+                  {
+                    "from": "bd",
+                    "to": "srv",
+                    "label": "producto 7"
+                  }
+                ],
+                "say": "El servidor consulta la base de datos y recibe los datos del producto."
+              },
+              {
+                "set": {
+                  "pant": "Producto 7, con su precio"
+                },
+                "show": [
+                  "pant",
+                  "btn"
+                ],
+                "dim": [
+                  "btn"
+                ],
+                "send": [
+                  {
+                    "from": "srv",
+                    "to": "nav",
+                    "label": "HTML con datos"
+                  }
+                ],
+                "say": "Envía el HTML ya armado: el producto se ve pronto, pero el botón «Agregar» todavía no responde."
+              },
+              {
+                "good": [
+                  "btn"
+                ],
+                "send": [
+                  {
+                    "from": "srv",
+                    "to": "nav",
+                    "label": "app.js"
+                  }
+                ],
+                "say": "Llega el JavaScript e **hidrata** la página: le engancha los eventos a ese HTML, y «Agregar» ya responde."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1101,6 +2436,112 @@
           "id": "sesion-y-origen",
           "title": "La sesión y el mismo origen",
           "lesson": "### Cookies\n\nHTTP no tiene memoria: cada petición llega sola. Para recordarte, al iniciar sesión el servidor envía una cookie, y el navegador la devuelve en cada petición a ese sitio:\n\n```text\nSet-Cookie: sesion=a8f3k2; HttpOnly; Secure; SameSite=Lax\n```\n\n- `HttpOnly`: ningún script puede leerla, así que un script inyectado (XSS) no se la puede llevar.\n- `Secure`: solo viaja por HTTPS.\n- `SameSite=Lax`: si la petición viene de otro sitio, la cookie solo va cuando es una navegación con `GET`, como seguir un enlace; no en un formulario POST ni en un `fetch`. `Strict` no la envía nunca desde otro sitio, y `None`, siempre.\n\nLas APIs y las apps móviles suelen usar, en cambio, un **token** en el encabezado `Authorization`. El navegador no lo envía solo: lo agrega tu código.\n\n### El mismo origen\n\nUn **origen** es esquema + dominio + puerto: `https://tienda.example:443`. Por la **política del mismo origen**, el JavaScript de una página no puede *leer* las respuestas de otro origen. Sin ella, cualquier página que visitaras podría pedirle a tu banco tus movimientos, con tus cookies, y leerlos.\n\n**CORS** abre esa puerta con permiso: el servidor que responde dice qué orígenes pueden leerlo, con `Access-Control-Allow-Origin`, y el navegador lo hace cumplir.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "nav",
+                "label": "Navegador",
+                "x": 0,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "srv",
+                "label": "tienda.example",
+                "x": 2.5,
+                "y": 1,
+                "w": 1.5
+              },
+              {
+                "id": "cookie",
+                "label": "Cookie: sesion=a8f3k2 · HttpOnly · Secure · Lax",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 2.4,
+                "hidden": true
+              },
+              {
+                "id": "otro",
+                "label": "Otro sitio",
+                "x": 2.5,
+                "y": 3.4,
+                "w": 1.5,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "send": [
+                  {
+                    "from": "nav",
+                    "to": "srv",
+                    "label": "POST /login"
+                  }
+                ],
+                "say": "Envías tu correo y tu contraseña con `POST /login`. HTTP no tiene memoria: cada petición llega sola."
+              },
+              {
+                "show": [
+                  "cookie"
+                ],
+                "on": [
+                  "cookie"
+                ],
+                "send": [
+                  {
+                    "from": "srv",
+                    "to": "nav",
+                    "label": "Set-Cookie: sesion=a8f3k2"
+                  }
+                ],
+                "say": "El servidor crea la sesión y responde con `Set-Cookie`: `HttpOnly` (ningún script la lee), `Secure` (solo HTTPS) y `SameSite=Lax`."
+              },
+              {
+                "good": [
+                  "cookie"
+                ],
+                "send": [
+                  {
+                    "from": "nav",
+                    "to": "srv",
+                    "label": "Cookie: sesion=a8f3k2"
+                  }
+                ],
+                "say": "En cada petición siguiente a ese sitio, el navegador la devuelve por su cuenta: así el servidor sabe quién eres."
+              },
+              {
+                "show": [
+                  "otro"
+                ],
+                "bad": [
+                  "otro"
+                ],
+                "send": [
+                  {
+                    "from": "otro",
+                    "to": "srv",
+                    "label": "POST, sin cookie"
+                  }
+                ],
+                "say": "Un formulario POST que llega desde otro sitio viaja **sin** la cookie: con `SameSite=Lax`, solo va en navegaciones `GET`."
+              },
+              {
+                "bad": [
+                  "otro"
+                ],
+                "send": [
+                  {
+                    "from": "srv",
+                    "to": "otro",
+                    "label": "respuesta"
+                  }
+                ],
+                "say": "Y si el JavaScript de ese sitio le pide algo a `tienda.example`, no puede **leer** la respuesta: es otro origen, y el servidor no lo autorizó con CORS."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1199,6 +2640,100 @@
           "id": "jefe-aplicaciones",
           "title": "Jefe: Aplicaciones",
           "lesson": "### Repaso\n\n- REST: recursos con URL y métodos (`GET` lee, `POST` crea, `PATCH` cambia, `DELETE` borra). Códigos: 2xx bien, 4xx error del cliente, 5xx error del servidor.\n- `fetch` no rechaza con un `404`: revisa `res.ok`, y espera también a `res.json()`.\n- SPA, SSR o estático: dónde y cuándo se arma el HTML. Con SSR, la página se ve antes de **hidratarse**.\n- Cookies con `HttpOnly`, `Secure` y `SameSite`. La política del mismo origen protege tus respuestas, y CORS la abre con permiso del servidor.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "nav",
+                "label": "Navegador",
+                "x": 0,
+                "y": 1.5,
+                "w": 1.3
+              },
+              {
+                "id": "srv",
+                "label": "Servidor",
+                "x": 3,
+                "y": 0.5
+              },
+              {
+                "id": "api",
+                "label": "api.example",
+                "x": 2.8,
+                "y": 2.5,
+                "w": 1.2
+              }
+            ],
+            "steps": [
+              {
+                "send": [
+                  {
+                    "from": "nav",
+                    "to": "srv",
+                    "label": "PATCH /pedidos/42"
+                  }
+                ],
+                "say": "REST: recursos con URL y métodos. `PATCH /pedidos/42` cambia algunos campos del pedido 42 y deja los demás."
+              },
+              {
+                "bad": [
+                  "nav"
+                ],
+                "send": [
+                  {
+                    "from": "srv",
+                    "to": "nav",
+                    "label": "404"
+                  }
+                ],
+                "say": "Un `404` igual es una respuesta: `fetch` no rechaza la promesa, y hay que mirar `res.ok`, que es `true` solo con un `2xx`."
+              },
+              {
+                "send": [
+                  {
+                    "from": "srv",
+                    "to": "nav",
+                    "label": "HTML ya armado"
+                  }
+                ],
+                "say": "Con **SSR**, el HTML llega armado y se ve pronto; después el JavaScript lo **hidrata** para que responda."
+              },
+              {
+                "send": [
+                  {
+                    "from": "srv",
+                    "to": "nav",
+                    "label": "Set-Cookie: …; HttpOnly"
+                  }
+                ],
+                "say": "La sesión va en una cookie `HttpOnly` (ningún script la lee), `Secure` (solo HTTPS) y `SameSite` (cuándo viaja desde otro sitio)."
+              },
+              {
+                "send": [
+                  {
+                    "from": "nav",
+                    "to": "api",
+                    "label": "Origin: https://app.example"
+                  }
+                ],
+                "say": "Una SPA en `app.example` pide tu perfil a `api.example`, otro origen. El navegador dice desde dónde con `Origin`."
+              },
+              {
+                "good": [
+                  "nav",
+                  "api"
+                ],
+                "send": [
+                  {
+                    "from": "api",
+                    "to": "nav",
+                    "label": "Allow-Origin: app.example"
+                  }
+                ],
+                "say": "`api.example` responde con `Access-Control-Allow-Origin` nombrando a la app: el navegador lo comprueba y deja leer. Eso es **CORS**."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1349,6 +2884,128 @@
           "id": "apps-moviles",
           "title": "Aplicaciones móviles",
           "lesson": "### Tres caminos\n\n- **Nativa**: una app por sistema, con sus propias herramientas: Swift para iOS, Kotlin para Android. Todo el acceso al teléfono y el mejor rendimiento, a cambio de mantener dos códigos.\n- **Multiplataforma**: un solo código para los dos sistemas. React Native (JavaScript, usa los componentes nativos de cada uno) o Flutter (Dart, dibuja sus propios componentes).\n- **Web**: corre en el navegador, sin tienda ni instalación obligatoria. Llega a cualquiera con un enlace, pero algunas funciones del teléfono le quedan lejos o dependen del navegador.\n\n### El ciclo de vida\n\nEn el celular, tu app no manda. Si el usuario cambia de app, la tuya pasa a **segundo plano**, y el sistema puede suspenderla o cerrarla para liberar memoria, sin avisarle. Por eso el estado se guarda al pasar a segundo plano, no al cerrar. En la web, la señal es `visibilitychange`:\n\n```js\ndocument.addEventListener('visibilitychange', () => {\n  if (document.visibilityState === 'hidden') {\n    localStorage.setItem('borrador', mensaje.value);\n  }\n});\n```\n\n### Permisos\n\nCámara, ubicación, notificaciones: decide el usuario, y puede decir que no. Pide cada permiso **cuando se necesita**, explica para qué, y ten un plan por si te lo niegan.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "fg",
+                "label": "Primer plano",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "id": "msg",
+                "label": "Borrador: «Llego a las 8»",
+                "x": 0,
+                "y": 2,
+                "shape": "note",
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "bg",
+                "label": "Segundo plano",
+                "x": 3,
+                "y": 1
+              },
+              {
+                "id": "cl",
+                "label": "Cerrada",
+                "x": 3,
+                "y": 3
+              },
+              {
+                "id": "store",
+                "label": "localStorage",
+                "x": 0,
+                "y": 3.2,
+                "w": 1.3
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "msg"
+                ],
+                "on": [
+                  "fg",
+                  "msg"
+                ],
+                "say": "Estás escribiendo un mensaje: el borrador vive en la memoria de la app."
+              },
+              {
+                "on": [
+                  "bg"
+                ],
+                "send": [
+                  {
+                    "from": "fg",
+                    "to": "bg",
+                    "label": "hidden"
+                  }
+                ],
+                "say": "Entra una llamada y la app pasa a **segundo plano**: `visibilitychange` avisa, y `visibilityState` vale `'hidden'`."
+              },
+              {
+                "good": [
+                  "store"
+                ],
+                "send": [
+                  {
+                    "from": "bg",
+                    "to": "store",
+                    "label": "borrador"
+                  }
+                ],
+                "say": "En ese momento guarda el borrador en `localStorage`. No espera a que la cierren: el sistema quizá no le avise."
+              },
+              {
+                "hide": [
+                  "msg"
+                ],
+                "bad": [
+                  "cl"
+                ],
+                "send": [
+                  {
+                    "from": "bg",
+                    "to": "cl"
+                  }
+                ],
+                "say": "El sistema necesita memoria y cierra la app, sin avisarle. Lo que estaba solo en memoria se pierde."
+              },
+              {
+                "on": [
+                  "fg"
+                ],
+                "send": [
+                  {
+                    "from": "cl",
+                    "to": "fg",
+                    "label": "vuelves"
+                  }
+                ],
+                "say": "Vuelves a la app, y arranca de nuevo desde cero."
+              },
+              {
+                "show": [
+                  "msg"
+                ],
+                "good": [
+                  "msg",
+                  "store"
+                ],
+                "send": [
+                  {
+                    "from": "store",
+                    "to": "fg",
+                    "label": "borrador"
+                  }
+                ],
+                "say": "Lee `localStorage` y recupera el borrador: el mensaje sigue ahí."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1445,6 +3102,144 @@
           "id": "offline-y-pwa",
           "title": "Sin conexión: PWA",
           "lesson": "### Qué hace falta\n\nUna **PWA** (aplicación web progresiva) es una web que se instala y funciona sin conexión. Necesita:\n\n- **HTTPS**: los service workers solo funcionan en contextos seguros (y en `localhost`, para desarrollar).\n- Un **manifest**: un JSON con el nombre, los íconos, la `start_url` y `\"display\": \"standalone\"`, para abrirse en su propia ventana, sin la barra del navegador.\n- Un **service worker**: un script que corre aparte de la página, se pone entre ella y la red, y puede responder desde una caché.\n\n```js\n// sw.js: primero la caché y, si no está, la red\nself.addEventListener('fetch', (event) => {\n  event.respondWith(\n    caches.match(event.request).then((guardada) => guardada || fetch(event.request))\n  );\n});\n```\n\nLa página lo registra con `navigator.serviceWorker.register('/sw.js')`. En su evento `install` se suelen guardar los archivos base, y en `activate`, borrar las cachés de versiones viejas.\n\n### Estrategias\n\n- **Primero la caché**: para archivos que no cambian, como los íconos o `app.3f9a1c.js`.\n- **Primero la red**: para lo que tiene que estar al día; la caché es el respaldo sin conexión.\n- **Stale-while-revalidate**: responde al instante con lo guardado y lo actualiza en segundo plano para la próxima vez.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "pag",
+                "label": "Página",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "id": "sw",
+                "label": "Service worker",
+                "x": 1.5,
+                "y": 1
+              },
+              {
+                "id": "red",
+                "label": "Red",
+                "x": 3,
+                "y": 1
+              },
+              {
+                "id": "cache",
+                "label": "Caché",
+                "x": 1.5,
+                "y": 3
+              }
+            ],
+            "edges": [
+              {
+                "from": "pag",
+                "to": "sw",
+                "dir": "none",
+                "dashed": true
+              },
+              {
+                "from": "sw",
+                "to": "red",
+                "dir": "none",
+                "dashed": true
+              },
+              {
+                "from": "sw",
+                "to": "cache",
+                "dir": "none",
+                "dashed": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "sw"
+                ],
+                "send": [
+                  {
+                    "from": "pag",
+                    "to": "sw",
+                    "label": "register('/sw.js')"
+                  }
+                ],
+                "say": "La página registra `/sw.js`: un script que corre aparte y se pone entre ella y la red."
+              },
+              {
+                "good": [
+                  "cache"
+                ],
+                "send": [
+                  {
+                    "from": "sw",
+                    "to": "cache",
+                    "label": "/, app.css, app.js"
+                  }
+                ],
+                "say": "En su evento `install`, guarda en la caché los archivos base."
+              },
+              {
+                "on": [
+                  "sw"
+                ],
+                "send": [
+                  {
+                    "from": "pag",
+                    "to": "sw",
+                    "label": "GET /app.css"
+                  }
+                ],
+                "say": "La página pide `app.css`: el evento `fetch` del service worker intercepta la petición."
+              },
+              {
+                "good": [
+                  "cache"
+                ],
+                "dim": [
+                  "red"
+                ],
+                "send": [
+                  {
+                    "from": "cache",
+                    "to": "pag",
+                    "label": "app.css"
+                  }
+                ],
+                "say": "`caches.match` la encuentra y responde desde la caché, sin ir a la red."
+              },
+              {
+                "on": [
+                  "red"
+                ],
+                "send": [
+                  {
+                    "from": "pag",
+                    "to": "red",
+                    "label": "GET /ofertas"
+                  }
+                ],
+                "say": "Lo que no está guardado da `undefined`, y entonces `fetch(event.request)` lo pide a la red."
+              },
+              {
+                "set": {
+                  "red": "Sin conexión"
+                },
+                "good": [
+                  "cache"
+                ],
+                "bad": [
+                  "red"
+                ],
+                "send": [
+                  {
+                    "from": "cache",
+                    "to": "pag",
+                    "label": "/"
+                  }
+                ],
+                "say": "Sin conexión, la página igual abre: `/` y sus archivos salen de la caché."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1549,6 +3344,115 @@
           "id": "publicar",
           "title": "Publicar en internet",
           "lesson": "### Del nombre a la IP\n\nUn **dominio** (`mitienda.example`) se alquila a un registrador por un año o más. El **DNS** traduce ese nombre a la dirección del servidor, con registros como estos:\n\n```text\nmitienda.example.      A      203.0.113.10                IPv4\nmitienda.example.      AAAA   2001:db8::10                IPv6\nwww.mitienda.example.  CNAME  mitienda.example.           alias de otro nombre\nmitienda.example.      MX     10 correo.mitienda.example. correo\n```\n\nCada respuesta trae un **TTL**: los segundos que se puede guardar. Si cambias un registro, habrá quien siga viendo el valor viejo hasta que venza.\n\n### HTTPS\n\nUn **certificado** TLS, firmado por una autoridad, prueba que el servidor está autorizado para ese dominio, y con él la conexión va cifrada. Hoy muchos hostings lo obtienen y lo renuevan solos, gratis, y redirigen `http://` a `https://`.\n\n### Dónde vive tu sitio\n\n- **Hosting estático**: solo entrega archivos (HTML, CSS, JS, imágenes). Barato, rápido y casi sin mantenimiento.\n- **Servidor**: ejecuta tu código en cada petición: inicio de sesión, base de datos, SSR. Más poder, y más que cuidar.\n\nUna **CDN** guarda copias de tus archivos en servidores repartidos por el mundo, cerca de cada usuario: menos distancia, menos espera.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "nav",
+                "label": "Navegador",
+                "x": 0,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "dns",
+                "label": "DNS",
+                "x": 3,
+                "y": 0,
+                "shape": "round"
+              },
+              {
+                "id": "srv",
+                "label": "Servidor 203.0.113.10",
+                "x": 2.6,
+                "y": 2,
+                "w": 1.4
+              },
+              {
+                "id": "ttl",
+                "label": "A 203.0.113.10 · TTL: 3600 s",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 2.4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "send": [
+                  {
+                    "from": "nav",
+                    "to": "dns",
+                    "label": "¿mitienda.example?"
+                  }
+                ],
+                "say": "Escribes `https://mitienda.example`. El navegador le pregunta al DNS la IP de ese nombre."
+              },
+              {
+                "show": [
+                  "ttl"
+                ],
+                "on": [
+                  "ttl"
+                ],
+                "send": [
+                  {
+                    "from": "dns",
+                    "to": "nav",
+                    "label": "A 203.0.113.10"
+                  }
+                ],
+                "say": "El registro `A` responde `203.0.113.10`, con un **TTL**: los segundos que se puede guardar esa respuesta."
+              },
+              {
+                "send": [
+                  {
+                    "from": "nav",
+                    "to": "srv",
+                    "label": ":443"
+                  }
+                ],
+                "say": "Se conecta a esa IP en el puerto 443, el de HTTPS."
+              },
+              {
+                "good": [
+                  "srv"
+                ],
+                "send": [
+                  {
+                    "from": "srv",
+                    "to": "nav",
+                    "label": "certificado"
+                  }
+                ],
+                "say": "Negocian TLS: el certificado, firmado por una autoridad, prueba que ese servidor está autorizado para `mitienda.example`."
+              },
+              {
+                "send": [
+                  {
+                    "from": "nav",
+                    "to": "srv",
+                    "label": "GET /"
+                  }
+                ],
+                "say": "Por la conexión, ya cifrada, va `GET /`."
+              },
+              {
+                "good": [
+                  "nav"
+                ],
+                "send": [
+                  {
+                    "from": "srv",
+                    "to": "nav",
+                    "label": "HTML"
+                  }
+                ],
+                "say": "Vuelve el HTML, y el navegador empieza a armar el DOM."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1656,6 +3560,121 @@
           "id": "jefe-mas-alla",
           "title": "Jefe: Más allá del escritorio",
           "lesson": "### Repaso\n\n- Nativa, multiplataforma o web: cuánto acceso al teléfono, cuántos códigos y cómo llega a la gente. En el celular, el sistema puede cerrar tu app en segundo plano: guarda al pasar a `hidden`.\n- Una PWA necesita HTTPS, un manifest y un service worker. Estrategias: primero la caché, primero la red, stale-while-revalidate.\n- Publicar: un dominio, el DNS (con su TTL), un certificado para HTTPS y un lugar donde vivir, hosting estático o servidor, con una CDN delante si tus usuarios están lejos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "app",
+                "label": "Nativa o web",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "vida",
+                "label": "Ciclo de vida",
+                "x": 1.35,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "pwa",
+                "label": "PWA",
+                "x": 2.7,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "estr",
+                "label": "Estrategias",
+                "x": 0,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "dns",
+                "label": "DNS y TTL",
+                "x": 1.35,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "cdn",
+                "label": "CDN",
+                "x": 2.7,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "nota",
+                "label": "",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "nota": "2 códigos · 1 código · 1 enlace"
+                },
+                "show": [
+                  "nota"
+                ],
+                "on": [
+                  "app"
+                ],
+                "say": "Nativa (Swift, Kotlin), multiplataforma (React Native, Flutter) o web: cuánto acceso al teléfono y cuántos códigos mantener."
+              },
+              {
+                "set": {
+                  "nota": "visibilitychange → hidden → guarda el borrador"
+                },
+                "on": [
+                  "vida"
+                ],
+                "say": "En el celular, el sistema puede cerrar tu app en segundo plano sin avisar: guarda cuando `visibilityState` pasa a `'hidden'`."
+              },
+              {
+                "set": {
+                  "nota": "HTTPS + manifest + service worker"
+                },
+                "on": [
+                  "pwa"
+                ],
+                "say": "Una **PWA** necesita HTTPS, un manifest (nombre, íconos, `\"display\": \"standalone\"`) y un service worker entre la página y la red."
+              },
+              {
+                "set": {
+                  "nota": "caché · red · stale-while-revalidate"
+                },
+                "on": [
+                  "estr"
+                ],
+                "say": "Primero la caché para lo que no cambia, primero la red para lo que debe estar al día, o **stale-while-revalidate**."
+              },
+              {
+                "set": {
+                  "nota": "mitienda.example → 203.0.113.10, por un TTL"
+                },
+                "on": [
+                  "dns"
+                ],
+                "say": "El DNS traduce tu dominio a una IP, y el **TTL** dice cuánto se guarda la respuesta: un cambio tarda en llegarle a todos."
+              },
+              {
+                "set": {
+                  "nota": "copias cerca de Santiago y de Bogotá"
+                },
+                "on": [
+                  "cdn"
+                ],
+                "say": "Una **CDN** guarda copias de tus archivos cerca de cada usuario: menos distancia, menos espera."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

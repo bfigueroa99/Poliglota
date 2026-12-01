@@ -16,6 +16,298 @@
           "id": "concurrencia-y-paralelismo",
           "title": "Concurrencia y paralelismo",
           "lesson": "### Dos ideas que se confunden\n\n**Concurrencia** es organizar un programa en varias tareas que avanzan por su cuenta y se pueden intercalar. **Paralelismo** es ejecutar varias cosas en el mismo instante, en núcleos distintos.\n\nPiensa en una cocina. Un cocinero que pone el agua a hervir y, mientras tanto, pica cebolla trabaja de forma concurrente: varias tareas en curso, pero una sola en sus manos a la vez. Tres cocineros picando al mismo tiempo trabajan en paralelo.\n\n```text\nConcurrente, 1 núcleo:  A A B A C B C A     (se turnan)\n\nParalelo, 3 núcleos:    A A A A\n                        B B B B             (a la vez)\n                        C C C C\n```\n\nLa concurrencia rinde aunque tengas un solo núcleo: mientras una tarea **espera** (la red, el disco, una base de datos), otra avanza. El paralelismo acelera el trabajo que **calcula** (comprimir video, procesar fotos), y para eso necesita varios núcleos.\n\nEn Go, `go f()` lanza `f` en una **goroutine** y sigue sin esperarla: eso es concurrencia. Que además corran en paralelo lo decide el planificador de Go, según los núcleos que puede usar (`runtime.GOMAXPROCS`).\n\n> Un servidor que atiende miles de conexiones que casi siempre esperan necesita sobre todo concurrencia; un programa que convierte miles de fotos, paralelismo.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "l1",
+                "label": "1 núcleo",
+                "x": 0,
+                "y": 0.2,
+                "w": 0.8
+              },
+              {
+                "id": "c0",
+                "label": "A",
+                "x": 0.8,
+                "y": 0.2,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "c1",
+                "label": "A",
+                "x": 1.2,
+                "y": 0.2,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "c2",
+                "label": "B",
+                "x": 1.6,
+                "y": 0.2,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "c3",
+                "label": "A",
+                "x": 2.0,
+                "y": 0.2,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "c4",
+                "label": "C",
+                "x": 2.4,
+                "y": 0.2,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "c5",
+                "label": "B",
+                "x": 2.8,
+                "y": 0.2,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "c6",
+                "label": "C",
+                "x": 3.2,
+                "y": 0.2,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "c7",
+                "label": "A",
+                "x": 3.6,
+                "y": 0.2,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "label": "3 núcleos",
+                "x": 0,
+                "y": 2.4,
+                "w": 0.8
+              },
+              {
+                "id": "p00",
+                "label": "A",
+                "x": 0.8,
+                "y": 1.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p01",
+                "label": "A",
+                "x": 1.2,
+                "y": 1.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p02",
+                "label": "A",
+                "x": 1.6,
+                "y": 1.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p03",
+                "label": "A",
+                "x": 2.0,
+                "y": 1.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p10",
+                "label": "B",
+                "x": 0.8,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p11",
+                "label": "B",
+                "x": 1.2,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p12",
+                "label": "B",
+                "x": 1.6,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p13",
+                "label": "B",
+                "x": 2.0,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p20",
+                "label": "C",
+                "x": 0.8,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p21",
+                "label": "C",
+                "x": 1.2,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p22",
+                "label": "C",
+                "x": 1.6,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p23",
+                "label": "C",
+                "x": 2.0,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "go",
+                "label": "go f()",
+                "x": 0.8,
+                "y": 4.4,
+                "shape": "cell",
+                "w": 3.2,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "c0",
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "on": [
+                  "l1",
+                  "c0",
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "say": "**Concurrencia**: un solo núcleo, y las tareas A, B y C se turnan. Hay varias en curso, pero en cada instante corre una."
+              },
+              {
+                "show": [
+                  "c4",
+                  "c5",
+                  "c6",
+                  "c7"
+                ],
+                "on": [
+                  "c4",
+                  "c5",
+                  "c6",
+                  "c7"
+                ],
+                "say": "Como un cocinero que pica cebolla mientras hierve el agua. Rinde aunque haya un solo núcleo: mientras una tarea espera, otra avanza."
+              },
+              {
+                "show": [
+                  "p00",
+                  "p01",
+                  "p02",
+                  "p03",
+                  "p10",
+                  "p11",
+                  "p12",
+                  "p13",
+                  "p20",
+                  "p21",
+                  "p22",
+                  "p23"
+                ],
+                "on": [
+                  "l3",
+                  "p00",
+                  "p01",
+                  "p02",
+                  "p03",
+                  "p10",
+                  "p11",
+                  "p12",
+                  "p13",
+                  "p20",
+                  "p21",
+                  "p22",
+                  "p23"
+                ],
+                "dim": [
+                  "c0",
+                  "c1",
+                  "c2",
+                  "c3",
+                  "c4",
+                  "c5",
+                  "c6",
+                  "c7"
+                ],
+                "say": "**Paralelismo**: con 3 núcleos, A, B y C corren en el mismo instante. Acelera el trabajo que calcula, como convertir fotos."
+              },
+              {
+                "show": [
+                  "go"
+                ],
+                "on": [
+                  "go"
+                ],
+                "say": "En Go, `go f()` lanza `f` en una goroutine y sigue sin esperarla: eso es concurrencia. Si además corren en paralelo, lo decide el planificador."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -112,6 +404,146 @@
           "id": "ley-de-amdahl",
           "title": "La ley de Amdahl",
           "lesson": "### El techo de la parte secuencial\n\nUn programa tarda 100 s en un núcleo. El 90 % del trabajo se puede repartir entre núcleos, pero el otro 10 % (leer la entrada, juntar los resultados) corre en uno solo. Aunque tuvieras infinitos núcleos, la parte paralela tendería a 0 s y los 10 s secuenciales seguirían ahí: nunca bajas de 10 s. El **speedup** (cuántas veces más rápido) no pasa de 100 / 10 = **10×**.\n\n### La fórmula\n\nCon `p` la fracción paralelizable y `n` núcleos, para un problema de tamaño fijo:\n\n```text\nspeedup(n) = 1 / ((1 - p) + p / n)\nmáximo     = 1 / (1 - p)          (con n cada vez más grande)\n```\n\nCon p = 0,9 y 8 núcleos: 1 / (0,1 + 0,9 / 8) = 1 / 0,2125 ≈ **4,7×**. No 8×.\n\n- La parte secuencial manda: con un 5 % secuencial, el techo es 20×; con un 25 %, 4×.\n- Cada núcleo que sumas rinde menos que el anterior.\n- En la realidad es peor: repartir el trabajo, sincronizar y mover datos también cuestan tiempo.\n\n> Antes de comprar más núcleos, mide qué parte de tu programa es secuencial: ese es tu techo.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "s1",
+                "label": "10",
+                "x": 0,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.4
+              },
+              {
+                "id": "p1",
+                "label": "90 s repartibles",
+                "x": 0.4,
+                "y": 0,
+                "shape": "cell",
+                "w": 3.6
+              },
+              {
+                "id": "s2",
+                "label": "10",
+                "x": 0,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p2",
+                "label": "22,5",
+                "x": 0.4,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.9,
+                "hidden": true
+              },
+              {
+                "id": "r2",
+                "label": "4 núcleos: 32,5 s, 3,1×",
+                "x": 1.5,
+                "y": 1.2,
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "s3",
+                "label": "10",
+                "x": 0,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p3",
+                "label": "",
+                "x": 0.4,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 0.45,
+                "hidden": true
+              },
+              {
+                "id": "r3",
+                "label": "8 núcleos: 21,25 s, 4,7×",
+                "x": 1.5,
+                "y": 2.4,
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "s4",
+                "label": "10",
+                "x": 0,
+                "y": 3.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "r4",
+                "label": "Infinitos: 10 s, techo de 10×",
+                "x": 1.5,
+                "y": 3.6,
+                "w": 2.5,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "s1",
+                  "p1"
+                ],
+                "say": "Un programa tarda 100 s en un núcleo. 10 s no se pueden repartir (leer la entrada, juntar los resultados); los otros 90 s, sí."
+              },
+              {
+                "show": [
+                  "s2",
+                  "p2",
+                  "r2"
+                ],
+                "on": [
+                  "r2"
+                ],
+                "say": "Con 4 núcleos, los 90 s bajan a 22,5. Los 10 s siguen ahí: 32,5 s en total, unas 3,1 veces más rápido."
+              },
+              {
+                "show": [
+                  "s3",
+                  "p3",
+                  "r3"
+                ],
+                "on": [
+                  "r3"
+                ],
+                "say": "Con 8 núcleos: 10 + 11,25 = 21,25 s. Unas 4,7 veces más rápido, no 8: cada núcleo que sumas rinde menos que el anterior."
+              },
+              {
+                "show": [
+                  "s4",
+                  "r4"
+                ],
+                "bad": [
+                  "r4"
+                ],
+                "say": "Con infinitos núcleos, la parte paralela tiende a 0 y nunca bajas de 10 s: el **speedup** no pasa de 100 / 10 = 10 veces."
+              },
+              {
+                "on": [
+                  "s1",
+                  "s2",
+                  "s3",
+                  "s4"
+                ],
+                "say": "La parte secuencial manda: `speedup = 1 / ((1 - p) + p / n)`, con techo `1 / (1 - p)`. Antes de sumar núcleos, mídela."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -212,6 +644,148 @@
           "id": "memoria-y-mensajes",
           "title": "Memoria compartida y mensajes",
           "lesson": "Las tareas en paralelo necesitan compartir datos, y hay dos maneras de hacerlo.\n\n### Memoria compartida\n\nTodas leen y escriben las mismas variables. Es rápido, pero si dos goroutines tocan la misma variable a la vez y al menos una escribe, hay una **carrera de datos** (*data race*). `contador++` es leer, sumar y escribir: dos goroutines pueden leer el mismo valor y una pisa a la otra. Se evita con un `sync.Mutex`, que deja pasar a una a la vez.\n\n### Paso de mensajes\n\nCada tarea guarda sus propios datos y se comunica enviando mensajes. En Go, por **canales**: «no comuniques compartiendo memoria; comparte memoria comunicando». Entre máquinas no hay otra opción: no tienen memoria común, solo la red.\n\n```go\nresultados := make(chan int)\nvar wg sync.WaitGroup\nfor _, n := range []int{1, 2, 3} {\n    wg.Add(1)\n    go func() {\n        defer wg.Done()\n        resultados <- n * n // cada goroutine manda su parte\n    }()\n}\ngo func() { wg.Wait(); close(resultados) }()\ntotal := 0\nfor r := range resultados {\n    total += r // solo main toca total\n}\nfmt.Println(total) // 14\n```\n\n`sync.WaitGroup` cuenta las tareas pendientes: `Add` suma, `Done` resta y `Wait` espera a que llegue a cero.\n\n> `go run -race` y `go test -race` detectan carreras de datos mientras el programa corre.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "g1",
+                "label": "goroutine 1",
+                "x": 0,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "g2",
+                "label": "goroutine 2",
+                "x": 2.8,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "cnt",
+                "label": "contador: 5",
+                "x": 1.25,
+                "y": 1.5,
+                "shape": "cell",
+                "w": 1.5
+              },
+              {
+                "id": "mu",
+                "label": "sync.Mutex",
+                "x": 1.25,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "main",
+                "label": "main suma",
+                "x": 1.25,
+                "y": 4,
+                "w": 1.5,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "g1"
+                ],
+                "send": [
+                  {
+                    "from": "cnt",
+                    "to": "g1",
+                    "label": "5"
+                  }
+                ],
+                "say": "`contador++` es leer, sumar y escribir. La goroutine 1 lee el contador: 5."
+              },
+              {
+                "on": [
+                  "g2"
+                ],
+                "send": [
+                  {
+                    "from": "cnt",
+                    "to": "g2",
+                    "label": "5"
+                  }
+                ],
+                "say": "Antes de que escriba, la goroutine 2 también lee: 5."
+              },
+              {
+                "set": {
+                  "cnt": "contador: 6"
+                },
+                "on": [
+                  "g1"
+                ],
+                "send": [
+                  {
+                    "from": "g1",
+                    "to": "cnt",
+                    "label": "6"
+                  }
+                ],
+                "say": "La 1 suma y escribe 6."
+              },
+              {
+                "on": [
+                  "g2"
+                ],
+                "bad": [
+                  "cnt"
+                ],
+                "send": [
+                  {
+                    "from": "g2",
+                    "to": "cnt",
+                    "label": "6"
+                  }
+                ],
+                "say": "La 2 también escribe 6 y pisa a la otra: se perdió un incremento. Es una **carrera de datos**."
+              },
+              {
+                "set": {
+                  "cnt": "contador: 7"
+                },
+                "show": [
+                  "mu"
+                ],
+                "good": [
+                  "cnt",
+                  "mu"
+                ],
+                "say": "Con un `sync.Mutex` pasa una a la vez: la 2 espera a que la 1 escriba, lee 6 y deja 7."
+              },
+              {
+                "show": [
+                  "main"
+                ],
+                "on": [
+                  "main"
+                ],
+                "dim": [
+                  "cnt",
+                  "mu"
+                ],
+                "send": [
+                  {
+                    "from": "g1",
+                    "to": "main",
+                    "label": "1"
+                  },
+                  {
+                    "from": "g2",
+                    "to": "main",
+                    "label": "4"
+                  }
+                ],
+                "say": "Con **mensajes**, cada goroutine manda su parte por un canal y solo `main` suma. Entre máquinas no hay otra opción: solo la red."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -306,6 +880,143 @@
           "id": "jefe-paralelismo",
           "title": "Jefe: Paralelismo",
           "lesson": "### Repaso del mundo\n\n- **Concurrencia**: tareas que se intercalan y aprovechan las esperas; sirve con un núcleo. **Paralelismo**: tareas en el mismo instante; acelera el cálculo y necesita núcleos.\n- **Amdahl**: `speedup = 1 / ((1 - p) + p / n)`, con techo `1 / (1 - p)`. La parte secuencial no se reparte.\n- **Memoria compartida**: rápida, pero si dos goroutines tocan lo mismo sin mutex y una escribe, hay una carrera de datos.\n- **Mensajes**: canales en Go; entre máquinas, la red.\n- `WaitGroup`: `Add` antes del `go`, `Done` al terminar y `Wait` para esperar.\n\n> Para calcular tiempos, separa siempre la parte secuencial de la paralela.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "t1",
+                "label": "Concurrencia",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "n1",
+                "label": "Tareas que se turnan; aprovecha las esperas",
+                "x": 1.3,
+                "y": 0,
+                "shape": "note",
+                "w": 2.7,
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "label": "Paralelismo",
+                "x": 0,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "n2",
+                "label": "A la vez, en núcleos distintos",
+                "x": 1.3,
+                "y": 1,
+                "shape": "note",
+                "w": 2.7,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "label": "Amdahl",
+                "x": 0,
+                "y": 2,
+                "w": 1.3
+              },
+              {
+                "id": "n3",
+                "label": "Techo: 1 / (1 − p)",
+                "x": 1.3,
+                "y": 2,
+                "shape": "note",
+                "w": 2.7,
+                "hidden": true
+              },
+              {
+                "id": "t4",
+                "label": "Carreras",
+                "x": 0,
+                "y": 3,
+                "w": 1.3
+              },
+              {
+                "id": "n4",
+                "label": "Mutex o canales; go run -race las detecta",
+                "x": 1.3,
+                "y": 3,
+                "shape": "note",
+                "w": 2.7,
+                "hidden": true
+              },
+              {
+                "id": "t5",
+                "label": "WaitGroup",
+                "x": 0,
+                "y": 4,
+                "w": 1.3
+              },
+              {
+                "id": "n5",
+                "label": "Add antes del go, Done al terminar, Wait",
+                "x": 1.3,
+                "y": 4,
+                "shape": "note",
+                "w": 2.7,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "t1",
+                  "n1"
+                ],
+                "say": "**Concurrencia**: tareas que se intercalan y aprovechan las esperas. Sirve con un solo núcleo."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "t2",
+                  "n2"
+                ],
+                "say": "**Paralelismo**: tareas en el mismo instante. Acelera el cálculo, y necesita varios núcleos."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "t3",
+                  "n3"
+                ],
+                "say": "**Amdahl**: la parte secuencial no se reparte. Con un 10 % secuencial, ni infinitos núcleos pasan de 10 veces."
+              },
+              {
+                "show": [
+                  "n4"
+                ],
+                "on": [
+                  "t4",
+                  "n4"
+                ],
+                "say": "**Memoria compartida**: si dos goroutines tocan lo mismo sin mutex y una escribe, hay carrera. Con canales, cada una manda su parte."
+              },
+              {
+                "show": [
+                  "n5"
+                ],
+                "on": [
+                  "t5",
+                  "n5"
+                ],
+                "say": "`sync.WaitGroup`: `Add` antes de lanzar, `Done` al terminar y `Wait` para esperar a todas."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -466,6 +1177,104 @@
           "id": "fallas-parciales",
           "title": "Falacias y fallas parciales",
           "lesson": "### Las ocho falacias\n\nEn los años 90, en Sun Microsystems, se juntaron las suposiciones falsas que casi todos hacemos al escribir nuestro primer sistema distribuido:\n\n- La red es confiable.\n- La latencia es cero.\n- El ancho de banda es infinito.\n- La red es segura.\n- La topología no cambia.\n- Hay un solo administrador.\n- Transportar datos no cuesta nada.\n- La red es homogénea.\n\n### Fallas parciales\n\nEn un solo computador, casi siempre funciona todo o se cae todo. En un sistema distribuido, una parte falla mientras el resto sigue: es una **falla parcial**. Y muchas veces no puedes saber qué falló.\n\nTu app de delivery le pide a la pasarela de pagos que cobre un pedido y no llega respuesta. ¿Se perdió la petición? ¿Se cayó la pasarela antes de cobrar, o después? ¿Se perdió la respuesta? Desde tu lado, todo se ve igual: silencio.\n\n```go\nctx, cancel := context.WithTimeout(ctx, 2*time.Second)\ndefer cancel()\nresp, err := pasarela.Cobrar(ctx, pedido)\n// si err es un timeout, el cobro pudo hacerse o no\n```\n\n- Sin **timeout**, una llamada puede esperar para siempre.\n- Un timeout dice «no supe a tiempo», no «no pasó».\n\n> Un timeout muy corto da por caído a un servicio que solo estaba lento; uno muy largo deja a tus usuarios esperando.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "app",
+                "label": "Tu app",
+                "x": 0,
+                "y": 0.5
+              },
+              {
+                "id": "red",
+                "label": "red",
+                "x": 1.5,
+                "y": 0.5,
+                "shape": "round"
+              },
+              {
+                "id": "pas",
+                "label": "Pasarela",
+                "x": 3,
+                "y": 0.5
+              },
+              {
+                "id": "tmo",
+                "label": "timeout: 2 s",
+                "x": 0,
+                "y": 1.8,
+                "shape": "cell",
+                "w": 1.5
+              },
+              {
+                "id": "nt",
+                "label": "Un timeout dice «no supe a tiempo», no «no pasó»",
+                "x": 0,
+                "y": 3.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "app",
+                  "tmo"
+                ],
+                "send": [
+                  {
+                    "from": "app",
+                    "to": "pas",
+                    "label": "cobrar pedido"
+                  }
+                ],
+                "say": "Tu app de delivery le pide a la pasarela que cobre un pedido, con un **timeout** de 2 s para no esperar para siempre."
+              },
+              {
+                "set": {
+                  "pas": "Pasarela: cobró"
+                },
+                "good": [
+                  "pas"
+                ],
+                "say": "La pasarela cobra..."
+              },
+              {
+                "bad": [
+                  "red"
+                ],
+                "send": [
+                  {
+                    "from": "pas",
+                    "to": "red",
+                    "label": "cobrado"
+                  }
+                ],
+                "say": "...pero la respuesta se pierde en la red. Una parte falla mientras el resto sigue: una **falla parcial**."
+              },
+              {
+                "set": {
+                  "tmo": "timeout: ¡2 s!"
+                },
+                "bad": [
+                  "tmo",
+                  "app"
+                ],
+                "say": "A los 2 s salta el timeout. Desde tu lado se ve igual que si la petición nunca hubiera llegado: silencio."
+              },
+              {
+                "show": [
+                  "nt"
+                ],
+                "on": [
+                  "nt"
+                ],
+                "say": "Un timeout dice «no supe a tiempo», no «no pasó»: el cobro pudo hacerse o no, y no puedes saber qué falló."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -561,6 +1370,159 @@
           "id": "reintentos-e-idempotencia",
           "title": "Reintentos e idempotencia",
           "lesson": "Si una llamada falla por timeout, lo natural es **reintentar**. Pero si la pasarela sí cobró y solo se perdió la respuesta, reintentar cobra dos veces.\n\n### Idempotencia\n\nUna operación es **idempotente** si hacerla dos veces deja todo igual que hacerla una. «Dejar el saldo en 100» lo es; «sumar 10 al saldo», no. En HTTP, `PUT` y `DELETE` están definidos como idempotentes; `POST`, no.\n\nPara reintentar un pago sin riesgo, el cliente genera una **clave de idempotencia** única para ese pago y la manda en el primer intento y en cada reintento. El servidor guarda cada clave con su resultado: si la ve otra vez, devuelve el resultado guardado y no cobra de nuevo.\n\n### Backoff exponencial con jitter\n\nReintentar de inmediato y sin parar hunde a un servidor que ya estaba sobrecargado. Espera cada vez más (100 ms, 200 ms, 400 ms…, hasta un tope) y agrega **jitter**, una parte al azar, para que mil clientes que fallaron juntos no vuelvan todos en el mismo instante.\n\n```go\nespera := base << intento  // base, 2·base, 4·base…\nespera = min(espera, tope) // nunca más que el tope\n// jitter: un valor al azar entre 0 y espera (rand es math/rand/v2)\nespera = time.Duration(rand.Int64N(int64(espera)))\n```\n\n> Pon un límite de intentos: tras unos pocos, ríndete y avisa del error.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "cli",
+                "label": "Cliente",
+                "x": 0,
+                "y": 0.5
+              },
+              {
+                "id": "red",
+                "label": "red",
+                "x": 1.5,
+                "y": 0.5,
+                "shape": "round"
+              },
+              {
+                "id": "pas",
+                "label": "Pasarela",
+                "x": 3,
+                "y": 0.5
+              },
+              {
+                "id": "reg",
+                "label": "k-17: cobrado",
+                "x": 2.4,
+                "y": 1.8,
+                "shape": "cell",
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "b1",
+                "label": "100 ms",
+                "x": 0,
+                "y": 3.3,
+                "shape": "cell",
+                "w": 1,
+                "hidden": true
+              },
+              {
+                "id": "b2",
+                "label": "200 ms",
+                "x": 1,
+                "y": 3.3,
+                "shape": "cell",
+                "w": 1,
+                "hidden": true
+              },
+              {
+                "id": "b3",
+                "label": "400 ms",
+                "x": 2,
+                "y": 3.3,
+                "shape": "cell",
+                "w": 1,
+                "hidden": true
+              },
+              {
+                "id": "b4",
+                "label": "± azar",
+                "x": 3,
+                "y": 3.3,
+                "shape": "cell",
+                "w": 1,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "cli"
+                ],
+                "send": [
+                  {
+                    "from": "cli",
+                    "to": "pas",
+                    "label": "cobrar · k-17"
+                  }
+                ],
+                "say": "El cliente genera una **clave de idempotencia** para este pago, `k-17`, y la manda con el cobro."
+              },
+              {
+                "show": [
+                  "reg"
+                ],
+                "good": [
+                  "reg"
+                ],
+                "say": "La pasarela no conoce `k-17`: cobra y guarda la clave con su resultado."
+              },
+              {
+                "bad": [
+                  "red"
+                ],
+                "send": [
+                  {
+                    "from": "pas",
+                    "to": "red",
+                    "label": "cobrado"
+                  }
+                ],
+                "say": "La respuesta se pierde, y al cliente le salta el timeout. Reintentar a ciegas cobraría dos veces."
+              },
+              {
+                "on": [
+                  "cli"
+                ],
+                "send": [
+                  {
+                    "from": "cli",
+                    "to": "pas",
+                    "label": "reintento · k-17"
+                  }
+                ],
+                "say": "El cliente espera un poco y reenvía el pago con la **misma** clave."
+              },
+              {
+                "on": [
+                  "reg"
+                ],
+                "good": [
+                  "cli"
+                ],
+                "send": [
+                  {
+                    "from": "pas",
+                    "to": "cli",
+                    "label": "ya estaba cobrado"
+                  }
+                ],
+                "say": "La pasarela reconoce `k-17` y devuelve el resultado guardado, sin cobrar de nuevo."
+              },
+              {
+                "show": [
+                  "b1",
+                  "b2",
+                  "b3",
+                  "b4"
+                ],
+                "on": [
+                  "b1",
+                  "b2",
+                  "b3",
+                  "b4"
+                ],
+                "dim": [
+                  "reg"
+                ],
+                "say": "Entre intentos espera cada vez más, hasta un tope, con **jitter**: una parte al azar, para que mil clientes no vuelvan en el mismo instante."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -665,6 +1627,164 @@
           "id": "relojes",
           "title": "Relojes y orden",
           "lesson": "### No le creas al reloj de pared\n\nCada máquina tiene su propio reloj, y todos **derivan**: se adelantan o se atrasan un poco cada día. NTP los corrige, a veces de golpe, así que la hora puede saltar hacia adelante o **hacia atrás**.\n\n- Para medir duraciones, usa un reloj **monotónico**, que nunca retrocede. En Go, `time.Since(inicio)` ya lo usa si `inicio` vino de `time.Now()`.\n- No ordenes eventos de máquinas distintas por su hora: si A va 50 ms adelantado, un evento posterior en B puede quedar con una hora menor.\n\n### Relojes de Lamport\n\nUn **reloj de Lamport** es un contador en cada proceso, con tres reglas:\n\n- Antes de cada evento (enviar también es un evento), suma 1.\n- Cada mensaje lleva el contador de quien lo envía.\n- Al recibir, en vez de solo sumar 1, el contador pasa a ser `max(propio, recibido) + 1`.\n\n```text\nA:  [1] envía m ───────────────┐\nB:  [1] local   [2] local      └─► [3] recibe m: max(2, 1) + 1\n```\n\nSi un evento *a* causó a *b* (fue antes en el mismo proceso, o hay una cadena de mensajes de *a* a *b*), entonces `L(a) < L(b)`. Al revés no vale: `L(a) < L(b)` no prueba que *a* causara *b*; pueden ser **concurrentes**.\n\n> Lamport da un orden que respeta la causalidad sin mirar ningún reloj de pared.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "pa",
+                "label": "A",
+                "x": 0,
+                "y": 0.5,
+                "w": 0.6
+              },
+              {
+                "id": "pb",
+                "label": "B",
+                "x": 0,
+                "y": 2.5,
+                "w": 0.6
+              },
+              {
+                "id": "a1",
+                "label": "1: envía m",
+                "x": 0.9,
+                "y": 0.5,
+                "shape": "cell",
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "b1",
+                "label": "1",
+                "x": 0.9,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "b2",
+                "label": "2",
+                "x": 1.9,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "b3",
+                "label": "3: recibe m",
+                "x": 2.8,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "nt",
+                "label": "La hora de pared deriva y puede saltar atrás",
+                "x": 0,
+                "y": 4,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "pa",
+                "to": "a1",
+                "dir": "none"
+              },
+              {
+                "from": "pb",
+                "to": "b1",
+                "dir": "none"
+              },
+              {
+                "from": "b1",
+                "to": "b2"
+              },
+              {
+                "from": "b2",
+                "to": "b3"
+              },
+              {
+                "from": "a1",
+                "to": "b3",
+                "id": "m",
+                "label": "m",
+                "dashed": true,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "a1"
+                ],
+                "on": [
+                  "pa",
+                  "a1"
+                ],
+                "say": "Cada proceso lleva un contador de **Lamport**, y antes de cada evento suma 1. A envía el mensaje `m`, que lleva su contador: 1."
+              },
+              {
+                "show": [
+                  "b1"
+                ],
+                "on": [
+                  "pb",
+                  "b1"
+                ],
+                "say": "B, por su lado, tiene un evento local: su contador pasa a 1."
+              },
+              {
+                "show": [
+                  "b2"
+                ],
+                "on": [
+                  "b2"
+                ],
+                "say": "Otro evento local: 2."
+              },
+              {
+                "show": [
+                  "b3",
+                  "m"
+                ],
+                "on": [
+                  "b3",
+                  "m"
+                ],
+                "send": [
+                  {
+                    "from": "a1",
+                    "to": "b3",
+                    "label": "m (1)"
+                  }
+                ],
+                "say": "B recibe `m`, que trae 1. En vez de solo sumar 1, su contador pasa a `max(2, 1) + 1` = 3."
+              },
+              {
+                "good": [
+                  "a1",
+                  "b3",
+                  "m"
+                ],
+                "say": "Si un evento causó a otro, su marca es menor: 1 < 3. Al revés no vale: marcas ordenadas pueden ser de eventos **concurrentes**."
+              },
+              {
+                "show": [
+                  "nt"
+                ],
+                "on": [
+                  "nt"
+                ],
+                "say": "Y sin mirar ningún reloj de pared, que deriva y puede saltar hacia atrás. Para medir duraciones, el monotónico: `time.Since(inicio)`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -765,6 +1885,143 @@
           "id": "jefe-lo-que-falla",
           "title": "Jefe: Lo que falla",
           "lesson": "### Repaso del mundo\n\n- La red pierde y demora mensajes; una parte del sistema falla mientras otra sigue.\n- Un **timeout** dice «no supe a tiempo», no «no pasó». Sin él, una llamada puede esperar para siempre.\n- Reintenta solo lo **idempotente**, o vuélvelo idempotente con una **clave** por operación, la misma en cada reintento.\n- Espera con **backoff exponencial**, con tope, **jitter** y un límite de intentos.\n- Mide duraciones con el reloj monotónico. Ordena eventos de máquinas distintas por causalidad (**Lamport**: `max(propio, recibido) + 1`), no por la hora.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "t1",
+                "label": "Red",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "n1",
+                "label": "Pierde y demora mensajes; fallas parciales",
+                "x": 1.3,
+                "y": 0,
+                "shape": "note",
+                "w": 2.7,
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "label": "Timeout",
+                "x": 0,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "n2",
+                "label": "«No supe a tiempo», no «no pasó»",
+                "x": 1.3,
+                "y": 1,
+                "shape": "note",
+                "w": 2.7,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "label": "Idempotencia",
+                "x": 0,
+                "y": 2,
+                "w": 1.3
+              },
+              {
+                "id": "n3",
+                "label": "La misma clave en cada reintento",
+                "x": 1.3,
+                "y": 2,
+                "shape": "note",
+                "w": 2.7,
+                "hidden": true
+              },
+              {
+                "id": "t4",
+                "label": "Backoff",
+                "x": 0,
+                "y": 3,
+                "w": 1.3
+              },
+              {
+                "id": "n4",
+                "label": "Exponencial, con tope, jitter y límite",
+                "x": 1.3,
+                "y": 3,
+                "shape": "note",
+                "w": 2.7,
+                "hidden": true
+              },
+              {
+                "id": "t5",
+                "label": "Relojes",
+                "x": 0,
+                "y": 4,
+                "w": 1.3
+              },
+              {
+                "id": "n5",
+                "label": "Lamport: max(propio, recibido) + 1",
+                "x": 1.3,
+                "y": 4,
+                "shape": "note",
+                "w": 2.7,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "t1",
+                  "n1"
+                ],
+                "say": "**La red** pierde y demora mensajes, y una parte del sistema falla mientras otra sigue."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "t2",
+                  "n2"
+                ],
+                "say": "**Timeout**: sin él, una llamada puede esperar para siempre. Cuando salta, no sabes si la operación se hizo."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "t3",
+                  "n3"
+                ],
+                "say": "**Idempotencia**: reintenta solo lo que puede repetirse, o vuélvelo repetible con una clave por operación."
+              },
+              {
+                "show": [
+                  "n4"
+                ],
+                "on": [
+                  "t4",
+                  "n4"
+                ],
+                "say": "**Backoff exponencial**, con tope, **jitter** y un límite de intentos: así los reintentos no hunden al servidor."
+              },
+              {
+                "show": [
+                  "n5"
+                ],
+                "on": [
+                  "t5",
+                  "n5"
+                ],
+                "say": "**Relojes**: duraciones con el monotónico; el orden entre máquinas, por causalidad (Lamport), no por la hora."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -917,6 +2174,128 @@
           "id": "lider-y-seguidores",
           "title": "Líder y seguidores",
           "lesson": "**Replicar** es guardar copias de los mismos datos en varias máquinas, las **réplicas**: si una se cae, otra responde, y las lecturas se reparten entre todas.\n\nEl esquema más común es **líder-seguidor**: todas las escrituras van al **líder**, que las anota en su registro (*log*) y se las envía a los **seguidores**. Las lecturas pueden ir a cualquiera.\n\n```text\ncliente ──escribe──► LÍDER ──log──► seguidor 1\n                       └────log──► seguidor 2\n```\n\n### ¿Cuándo confirma el líder?\n\n- **Síncrona**: espera a que el seguidor confirme que guardó la copia. Si el líder muere, el dato ya está en otra máquina; pero si ese seguidor está lento o caído, la escritura espera con él.\n- **Asíncrona**: confirma apenas guarda en su disco. Es rápida, pero si el líder muere antes de enviar la copia, una escritura ya confirmada **se pierde**.\n\nMuchos sistemas mezclan: un seguidor síncrono y el resto asíncronos (*semisíncrona*).\n\n### Réplicas atrasadas\n\nUn seguidor asíncrono va un poco atrás del líder (**retraso de replicación**): casi siempre milisegundos, a veces minutos si está sobrecargado. Si cambias tu foto de perfil y la próxima lectura cae en un seguidor atrasado, ves la foto vieja.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "cli",
+                "label": "Cliente",
+                "x": 0,
+                "y": 1.5
+              },
+              {
+                "id": "lid",
+                "label": "Líder",
+                "x": 1.5,
+                "y": 1.5
+              },
+              {
+                "id": "s1",
+                "label": "Seguidor síncrono",
+                "x": 3,
+                "y": 0.3
+              },
+              {
+                "id": "s2",
+                "label": "Seguidor asíncrono",
+                "x": 3,
+                "y": 2.7
+              }
+            ],
+            "edges": [
+              {
+                "from": "lid",
+                "to": "s1",
+                "dir": "none"
+              },
+              {
+                "from": "lid",
+                "to": "s2",
+                "dir": "none"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "lid"
+                ],
+                "send": [
+                  {
+                    "from": "cli",
+                    "to": "lid",
+                    "label": "foto nueva"
+                  }
+                ],
+                "say": "Cambias tu foto de perfil. Todas las escrituras van al **líder**, que las anota en su log."
+              },
+              {
+                "on": [
+                  "s1"
+                ],
+                "send": [
+                  {
+                    "from": "lid",
+                    "to": "s1",
+                    "label": "log"
+                  }
+                ],
+                "say": "Al seguidor **síncrono** le envía la entrada y espera a que confirme que la guardó."
+              },
+              {
+                "good": [
+                  "s1"
+                ],
+                "send": [
+                  {
+                    "from": "s1",
+                    "to": "lid",
+                    "label": "guardada"
+                  }
+                ],
+                "say": "El seguidor la guarda y le confirma al líder."
+              },
+              {
+                "good": [
+                  "lid",
+                  "s1"
+                ],
+                "send": [
+                  {
+                    "from": "lid",
+                    "to": "cli",
+                    "label": "guardado"
+                  }
+                ],
+                "say": "Recién entonces el líder te confirma: el dato ya está en dos máquinas."
+              },
+              {
+                "bad": [
+                  "s2"
+                ],
+                "send": [
+                  {
+                    "from": "s2",
+                    "to": "cli",
+                    "label": "foto vieja"
+                  }
+                ],
+                "say": "Una lectura cae en el seguidor **asíncrono**, que todavía no recibe el cambio, y ves la foto vieja: **retraso de replicación**."
+              },
+              {
+                "good": [
+                  "s2"
+                ],
+                "send": [
+                  {
+                    "from": "lid",
+                    "to": "s2",
+                    "label": "log"
+                  }
+                ],
+                "say": "La copia le llega un momento después. Es rápido, pero si el líder muriera antes de enviarla, una escritura confirmada se perdería."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1012,6 +2391,148 @@
           "id": "consistencia-y-cap",
           "title": "Consistencia y CAP",
           "lesson": "Un **modelo de consistencia** es la promesa de qué puede ver un cliente al leer datos replicados.\n\n- **Fuerte** (*linealizable*): el sistema se comporta como si hubiera una sola copia. Una lectura posterior a una escritura confirmada la ve, lea de donde lea.\n- **Eventual**: si dejan de llegar escrituras, todas las réplicas terminan iguales. Mientras tanto, dos lecturas pueden dar valores distintos.\n- **Leer lo propio** (*read-your-writes*): tú siempre ves lo que tú escribiste; los demás quizá todavía no. Una forma de lograrlo: leer del líder lo que el usuario editó hace poco.\n\n### El teorema CAP\n\nUna **partición** es un corte de red: las réplicas siguen vivas, pero no se pueden comunicar. CAP dice que, **durante una partición**, un sistema tiene que elegir:\n\n- **C** (consistencia fuerte): rechazar o demorar las operaciones del lado que no puede confirmar que está al día.\n- **A** (disponibilidad): que toda réplica viva responda, aunque sea con datos viejos o con cambios que después habrá que reconciliar.\n\n```text\n Santiago ═══╳═══ Lima        (la red se cortó)\n ¿Lima responde con lo que tiene (A) o se niega (C)?\n```\n\nNo es «elige 2 de 3»: las particiones no se eligen, pasan. Sin partición, puedes tener las dos; entonces el precio de la consistencia fuerte es la latencia.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "stg",
+                "label": "Santiago",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "id": "cut",
+                "label": "╳",
+                "x": 1.5,
+                "y": 1,
+                "shape": "round",
+                "hidden": true
+              },
+              {
+                "id": "lim",
+                "label": "Lima",
+                "x": 3,
+                "y": 1
+              },
+              {
+                "id": "vs",
+                "label": "stock: 5",
+                "x": 0,
+                "y": 2.2,
+                "shape": "cell"
+              },
+              {
+                "id": "vl",
+                "label": "stock: 5",
+                "x": 3,
+                "y": 2.2,
+                "shape": "cell"
+              },
+              {
+                "id": "cs",
+                "label": "Cliente",
+                "x": 0,
+                "y": 3.6
+              },
+              {
+                "id": "cl",
+                "label": "Cliente",
+                "x": 3,
+                "y": 3.6
+              }
+            ],
+            "edges": [
+              {
+                "from": "stg",
+                "to": "lim",
+                "id": "link",
+                "dir": "none"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "link",
+                  "vs",
+                  "vl"
+                ],
+                "say": "Dos réplicas, en Santiago y en Lima, con el mismo dato: stock 5."
+              },
+              {
+                "show": [
+                  "cut"
+                ],
+                "bad": [
+                  "cut",
+                  "link"
+                ],
+                "say": "La red entre ellas se corta: una **partición**. Las dos siguen vivas, pero no se pueden comunicar."
+              },
+              {
+                "set": {
+                  "vs": "stock: 4"
+                },
+                "on": [
+                  "vs"
+                ],
+                "send": [
+                  {
+                    "from": "cs",
+                    "to": "stg",
+                    "label": "vende 1"
+                  }
+                ],
+                "say": "Una venta en Santiago deja el stock en 4. Lima no se entera."
+              },
+              {
+                "bad": [
+                  "vl"
+                ],
+                "send": [
+                  {
+                    "from": "lim",
+                    "to": "cl",
+                    "label": "stock: 5"
+                  }
+                ],
+                "say": "Alguien pregunta en Lima. Si elige **disponibilidad** (A), responde con lo que tiene: 5, un dato viejo."
+              },
+              {
+                "on": [
+                  "lim"
+                ],
+                "send": [
+                  {
+                    "from": "lim",
+                    "to": "cl",
+                    "label": "no puedo confirmar"
+                  }
+                ],
+                "say": "Si elige **consistencia** (C), se niega: no puede confirmar que está al día. Durante una partición, hay que elegir."
+              },
+              {
+                "set": {
+                  "vl": "stock: 4"
+                },
+                "hide": [
+                  "cut"
+                ],
+                "good": [
+                  "vs",
+                  "vl",
+                  "link"
+                ],
+                "send": [
+                  {
+                    "from": "stg",
+                    "to": "lim",
+                    "label": "stock = 4"
+                  }
+                ],
+                "say": "Vuelve la red y Lima se pone al día. Sin partición se tienen las dos; entonces el precio de la consistencia fuerte es la latencia."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1107,6 +2628,198 @@
           "id": "particionamiento",
           "title": "Particionamiento",
           "lesson": "Cuando los datos no caben en una máquina, o una sola no da abasto, se **particionan** (*sharding*): cada máquina guarda una parte.\n\n### Por rango\n\nCada partición guarda un rango de claves: apellidos de la A a la F, de la G a la M… Las consultas por rango son fáciles («pedidos del 1 al 15 de marzo»). Pero si la clave es la fecha, todas las escrituras de hoy caen en la misma partición: un **punto caliente** (*hot spot*).\n\n### Por hash\n\n`partición = hash(clave) mod N` reparte las claves de forma pareja, pero pierde el orden: una consulta por rango tiene que preguntarles a todas las particiones. Y si cambias N, la mayoría de las claves cambia de partición.\n\n### Hash consistente\n\nMáquinas y claves se ubican con el mismo hash en un **anillo**; cada clave va a la primera máquina que encuentra avanzando (si cae justo en una, va a esa).\n\n```text\n0 ─── M1 (20) ─── M2 (55) ─── M3 (80) ─── 99 ─► vuelve a 0\n           clave 30 ──► M2\n```\n\nSi agregas una máquina, solo cambian de dueño las claves del tramo que ella toma. En la práctica, cada máquina ocupa muchos puntos del anillo (*nodos virtuales*) para que el reparto sea más parejo.\n\n> El hash no salva de todo: si una sola clave es muy popular (la cuenta de una celebridad), su partición se calienta igual.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "r1",
+                "label": "81 a 20",
+                "x": 0.2,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "r4",
+                "label": "21 a 35",
+                "x": 1.2,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "r2",
+                "label": "21 a 55",
+                "x": 2.2,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "r3",
+                "label": "56 a 80",
+                "x": 3.2,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "m1",
+                "label": "M1 en 20",
+                "x": 0.2,
+                "y": 0.8,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "m4",
+                "label": "M4 en 35",
+                "x": 1.2,
+                "y": 0.8,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "m2",
+                "label": "M2 en 55",
+                "x": 2.2,
+                "y": 0.8,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "m3",
+                "label": "M3 en 80",
+                "x": 3.2,
+                "y": 0.8,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "k",
+                "label": "clave 30",
+                "x": 1.2,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "nt",
+                "label": "Después de 99, el anillo vuelve a 0",
+                "x": 0,
+                "y": 3.8,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "m1",
+                "to": "m2",
+                "id": "a12"
+              },
+              {
+                "from": "m1",
+                "to": "m4",
+                "id": "a14",
+                "hidden": true
+              },
+              {
+                "from": "m4",
+                "to": "m2",
+                "id": "a42",
+                "hidden": true
+              },
+              {
+                "from": "m2",
+                "to": "m3"
+              },
+              {
+                "from": "k",
+                "to": "m2",
+                "id": "e2",
+                "hidden": true
+              },
+              {
+                "from": "k",
+                "to": "m4",
+                "id": "e4",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "m1",
+                  "m2",
+                  "m3"
+                ],
+                "say": "Con **hash consistente**, máquinas y claves se ubican con el mismo hash en un anillo de 0 a 99: M1 en 20, M2 en 55 y M3 en 80."
+              },
+              {
+                "show": [
+                  "k",
+                  "e2"
+                ],
+                "on": [
+                  "k",
+                  "m2",
+                  "e2"
+                ],
+                "say": "Cada clave avanza por el anillo hasta la primera máquina que encuentra. La clave 30 va a M2."
+              },
+              {
+                "show": [
+                  "r1",
+                  "r2",
+                  "r3"
+                ],
+                "on": [
+                  "r1",
+                  "r2",
+                  "r3"
+                ],
+                "say": "Así, cada máquina guarda un tramo. El de M1 da la vuelta: de 81 a 99, y de 0 a 20."
+              },
+              {
+                "set": {
+                  "r2": "36 a 55"
+                },
+                "show": [
+                  "m4",
+                  "r4",
+                  "e4",
+                  "a14",
+                  "a42"
+                ],
+                "hide": [
+                  "e2",
+                  "a12"
+                ],
+                "good": [
+                  "m4",
+                  "r4",
+                  "e4"
+                ],
+                "say": "Llega M4, en el 35. Solo cambian de dueño las claves de 21 a 35, que pasan de M2 a M4: entre ellas, la 30."
+              },
+              {
+                "on": [
+                  "r1",
+                  "r3",
+                  "m1",
+                  "m3"
+                ],
+                "say": "El resto del anillo no se mueve. Con `hash(clave) mod N`, en cambio, cambiar N muda a la mayoría de las claves."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1201,6 +2914,143 @@
           "id": "jefe-replicacion",
           "title": "Jefe: Replicación y consistencia",
           "lesson": "### Repaso del mundo\n\n- **Líder-seguidor**: escrituras al líder, lecturas a cualquiera. **Síncrona**: espera la copia. **Asíncrona**: rápida, pero puede perder escrituras confirmadas y deja seguidores atrasados.\n- **Consistencia**: fuerte (como una sola copia), eventual (terminan iguales) y leer lo propio (tú ves lo tuyo).\n- **CAP**: durante una partición, elige entre consistencia y disponibilidad.\n- **Particiones**: por rango (ordena, pero crea puntos calientes), por hash (`mod N` reparte, pero al cambiar N mueve casi todo) y hash consistente (mueve solo un tramo).",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "t1",
+                "label": "Líder",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "n1",
+                "label": "Escrituras al líder; lecturas a cualquiera",
+                "x": 1.3,
+                "y": 0,
+                "shape": "note",
+                "w": 2.7,
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "label": "Síncrona",
+                "x": 0,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "n2",
+                "label": "Espera la copia; la asíncrona puede perderla",
+                "x": 1.3,
+                "y": 1,
+                "shape": "note",
+                "w": 2.7,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "label": "Consistencia",
+                "x": 0,
+                "y": 2,
+                "w": 1.3
+              },
+              {
+                "id": "n3",
+                "label": "Fuerte, eventual o leer lo propio",
+                "x": 1.3,
+                "y": 2,
+                "shape": "note",
+                "w": 2.7,
+                "hidden": true
+              },
+              {
+                "id": "t4",
+                "label": "CAP",
+                "x": 0,
+                "y": 3,
+                "w": 1.3
+              },
+              {
+                "id": "n4",
+                "label": "En una partición: consistencia o disponibilidad",
+                "x": 1.3,
+                "y": 3,
+                "shape": "note",
+                "w": 2.7,
+                "hidden": true
+              },
+              {
+                "id": "t5",
+                "label": "Particiones",
+                "x": 0,
+                "y": 4,
+                "w": 1.3
+              },
+              {
+                "id": "n5",
+                "label": "Rango, hash mod N o hash consistente",
+                "x": 1.3,
+                "y": 4,
+                "shape": "note",
+                "w": 2.7,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "t1",
+                  "n1"
+                ],
+                "say": "**Líder-seguidor**: las escrituras van al líder, que se las envía a los seguidores; las lecturas, a cualquiera."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "t2",
+                  "n2"
+                ],
+                "say": "**Síncrona**: el líder espera la copia. **Asíncrona**: es rápida, pero puede perder escrituras confirmadas y deja seguidores atrasados."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "t3",
+                  "n3"
+                ],
+                "say": "**Consistencia**: fuerte, como si hubiera una sola copia; eventual, terminan iguales; leer lo propio, tú ves lo tuyo."
+              },
+              {
+                "show": [
+                  "n4"
+                ],
+                "on": [
+                  "t4",
+                  "n4"
+                ],
+                "say": "**CAP**: las particiones no se eligen, pasan. Durante una, rechazar lo que no se puede confirmar o responder con lo que hay."
+              },
+              {
+                "show": [
+                  "n5"
+                ],
+                "on": [
+                  "t5",
+                  "n5"
+                ],
+                "say": "**Particiones**: por rango ordena, pero crea puntos calientes; `mod N` reparte, pero al cambiar N mueve casi todo; el anillo mueve un tramo."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1344,6 +3194,176 @@
           "id": "consenso",
           "title": "Consenso y quórum",
           "lesson": "**Consenso** es lograr que varias máquinas acuerden un valor (quién es el líder, en qué orden se aplican las escrituras) aunque algunas fallen o la red se corte.\n\n### Mayorías\n\nLa clave es el **quórum mayoritario**: una decisión vale cuando la acepta más de la mitad del clúster. Dos mayorías siempre comparten al menos una máquina, así que no puede haber dos decisiones contradictorias ni dos líderes a la vez (*split brain*).\n\nCon `n` máquinas, la mayoría es `n / 2 + 1` (división entera), y el clúster tolera `(n - 1) / 2` caídas:\n\n```text\nn = 3  →  mayoría 2  →  tolera 1 caída\nn = 5  →  mayoría 3  →  tolera 2 caídas\n```\n\n### Raft, a grandes rasgos\n\n- Hay un **líder** por **término** (*term*, un número que solo crece), que envía latidos (*heartbeats*) a los demás.\n- Si un seguidor deja de recibir latidos, se vuelve **candidato**, sube el término y pide votos. Si consigue los de una mayoría, es el nuevo líder.\n- Para escribir, el líder agrega la entrada a su log y la replica; cuando una mayoría la guardó, queda **comprometida** (*committed*) y se aplica.\n\n> Por eso los clústeres de consenso (etcd, ZooKeeper, Consul) suelen tener 3 o 5 máquinas: un número impar.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n1",
+                "label": "S1",
+                "x": 1.5,
+                "y": 0,
+                "shape": "round"
+              },
+              {
+                "id": "n2",
+                "label": "S2",
+                "x": 3,
+                "y": 1.1,
+                "shape": "round"
+              },
+              {
+                "id": "n3",
+                "label": "S3",
+                "x": 2.5,
+                "y": 2.8,
+                "shape": "round"
+              },
+              {
+                "id": "n4",
+                "label": "S4",
+                "x": 0.5,
+                "y": 2.8,
+                "shape": "round"
+              },
+              {
+                "id": "n5",
+                "label": "S5",
+                "x": 0,
+                "y": 1.1,
+                "shape": "round"
+              },
+              {
+                "id": "nt",
+                "label": "Término 1: S1 es el líder",
+                "x": 0,
+                "y": 4.3,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n1"
+                ],
+                "send": [
+                  {
+                    "from": "n1",
+                    "to": "n2",
+                    "label": "latido"
+                  },
+                  {
+                    "from": "n1",
+                    "to": "n3",
+                    "label": "latido"
+                  },
+                  {
+                    "from": "n1",
+                    "to": "n4",
+                    "label": "latido"
+                  },
+                  {
+                    "from": "n1",
+                    "to": "n5",
+                    "label": "latido"
+                  }
+                ],
+                "say": "Un **líder** por **término**: S1 envía latidos a los demás para que sepan que sigue vivo."
+              },
+              {
+                "bad": [
+                  "n1"
+                ],
+                "say": "S1 se cae, y los latidos dejan de llegar."
+              },
+              {
+                "set": {
+                  "nt": "Término 2: S3 es candidato"
+                },
+                "on": [
+                  "n3"
+                ],
+                "dim": [
+                  "n1"
+                ],
+                "send": [
+                  {
+                    "from": "n3",
+                    "to": "n2",
+                    "label": "¿votas?"
+                  },
+                  {
+                    "from": "n3",
+                    "to": "n4",
+                    "label": "¿votas?"
+                  },
+                  {
+                    "from": "n3",
+                    "to": "n5",
+                    "label": "¿votas?"
+                  }
+                ],
+                "say": "A S3 se le acaba la espera: se vuelve **candidato**, sube el término a 2 y pide votos."
+              },
+              {
+                "set": {
+                  "nt": "Término 2: S3 es el líder"
+                },
+                "good": [
+                  "n3",
+                  "n2",
+                  "n4"
+                ],
+                "dim": [
+                  "n1"
+                ],
+                "send": [
+                  {
+                    "from": "n2",
+                    "to": "n3",
+                    "label": "sí"
+                  },
+                  {
+                    "from": "n4",
+                    "to": "n3",
+                    "label": "sí"
+                  }
+                ],
+                "say": "Con su propio voto y los de S2 y S4 junta 3 de 5: una **mayoría**. Es el nuevo líder."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "good": [
+                  "n2",
+                  "n4",
+                  "n5"
+                ],
+                "dim": [
+                  "n1"
+                ],
+                "send": [
+                  {
+                    "from": "n3",
+                    "to": "n2",
+                    "label": "entrada"
+                  },
+                  {
+                    "from": "n3",
+                    "to": "n4",
+                    "label": "entrada"
+                  },
+                  {
+                    "from": "n3",
+                    "to": "n5",
+                    "label": "entrada"
+                  }
+                ],
+                "say": "Para escribir, el líder replica la entrada. Cuando una mayoría la guardó, queda **comprometida**. Con 5 máquinas, tolera 2 caídas."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1441,6 +3461,118 @@
           "id": "colas-y-entregas",
           "title": "Colas y garantías de entrega",
           "lesson": "Una **cola de mensajes** (RabbitMQ, Kafka, SQS…) desacopla al que produce del que consume: la tienda publica «pedido creado» y el servicio de correos lo procesa cuando puede, aunque en ese momento esté caído.\n\nLa pregunta es qué pasa si el consumidor muere a la mitad. Depende de **cuándo confirma** el mensaje (*ack*):\n\n- **A lo más una vez**: confirma al recibir y después procesa. Si muere procesando, el mensaje ya se dio por hecho: **se pierde**.\n- **Al menos una vez**: procesa y después confirma. Si muere antes de confirmar, la cola lo entrega otra vez: **puede repetirse**.\n\n```go\nfor msg := range mensajes {\n    if err := enviarCorreo(msg); err != nil {\n        msg.Nack() // que la cola lo entregue de nuevo\n        continue\n    }\n    msg.Ack() // recién ahora: al menos una vez\n}\n```\n\n### ¿Y «exactamente una vez»?\n\nEntre máquinas que fallan, la entrega sola no puede garantizar que un efecto ocurra exactamente una vez. Lo que los sistemas llaman *exactly-once* es, en la práctica, **al menos una vez + procesamiento idempotente**: cada mensaje lleva un id, y el consumidor anota los ids que ya procesó y salta los repetidos. El mensaje puede llegar dos veces; el *efecto* ocurre una.\n\n> Kafka ofrece *exactly-once* dentro de Kafka (leer, procesar y escribir en Kafka, con transacciones). Si el efecto sale de Kafka, como un correo, vuelves a necesitar idempotencia.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "tienda",
+                "label": "Tienda",
+                "x": 0,
+                "y": 0.5
+              },
+              {
+                "id": "cola",
+                "label": "Cola",
+                "x": 1.5,
+                "y": 0.5
+              },
+              {
+                "id": "cons",
+                "label": "Correos",
+                "x": 3,
+                "y": 0.5
+              },
+              {
+                "id": "modo",
+                "label": "ack al recibir",
+                "x": 2.4,
+                "y": 1.8,
+                "shape": "cell",
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "tab",
+                "label": "procesados: m-31",
+                "x": 2.4,
+                "y": 3.1,
+                "shape": "cell",
+                "w": 1.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "cola"
+                ],
+                "send": [
+                  {
+                    "from": "tienda",
+                    "to": "cola",
+                    "label": "m-31"
+                  }
+                ],
+                "say": "La tienda publica «pedido creado» en la cola y sigue con lo suyo: el servicio de correos lo procesa cuando puede."
+              },
+              {
+                "show": [
+                  "modo"
+                ],
+                "bad": [
+                  "cons",
+                  "modo"
+                ],
+                "send": [
+                  {
+                    "from": "cons",
+                    "to": "cola",
+                    "label": "ack"
+                  }
+                ],
+                "say": "**A lo más una vez**: el consumidor confirma (ack) al recibir y después procesa. Si muere a la mitad, el mensaje **se pierde**."
+              },
+              {
+                "set": {
+                  "modo": "ack al terminar"
+                },
+                "on": [
+                  "modo"
+                ],
+                "send": [
+                  {
+                    "from": "cola",
+                    "to": "cons",
+                    "label": "m-31 otra vez"
+                  }
+                ],
+                "say": "**Al menos una vez**: procesa y después confirma. Si muere antes del ack, la cola lo entrega otra vez: **puede repetirse**."
+              },
+              {
+                "show": [
+                  "tab"
+                ],
+                "on": [
+                  "tab"
+                ],
+                "say": "«Exactamente una vez» es, en la práctica, al menos una vez más un consumidor **idempotente**: anota los ids que ya procesó..."
+              },
+              {
+                "good": [
+                  "tab",
+                  "cons"
+                ],
+                "send": [
+                  {
+                    "from": "cons",
+                    "to": "cola",
+                    "label": "ack"
+                  }
+                ],
+                "say": "...y salta los repetidos. El correo sale una sola vez, y recién entonces confirma."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1539,6 +3671,176 @@
           "id": "circuit-breaker-y-sagas",
           "title": "Circuit breaker y sagas",
           "lesson": "### Circuit breaker\n\nSi el servicio de recomendaciones está caído, seguir llamándolo con timeouts de 2 s solo hace esperar a tus usuarios y lo hunde más. Un **circuit breaker** (interruptor) corta el paso, como el automático de la luz:\n\n```text\nCERRADO ──fallas──► ABIERTO ──espera──► SEMIABIERTO\n   ▲                   ▲                     │\n   │                   └──── prueba mal ─────┤\n   └────────────── prueba bien ──────────────┘\n```\n\n- **Cerrado**: las llamadas pasan y se cuentan las fallas.\n- **Abierto**: cada llamada falla al instante, sin llegar al servicio, y tu página muestra algo genérico.\n- **Semiabierto**: deja pasar una llamada de prueba; según cómo le vaya, cierra o vuelve a abrir.\n\n### Transacciones entre servicios\n\nReservar un viaje toca vuelo, hotel y pago, en servicios distintos.\n\n- **Commit en dos fases** (*2PC*): un coordinador pregunta a todos «¿puedes?» (*prepare*) y, si todos dicen que sí, ordena confirmar (*commit*). Es atómico, pero si el coordinador cae a la mitad, los que dijeron que sí quedan **bloqueados**, con sus recursos retenidos.\n- **Saga**: una serie de transacciones locales, cada una con su **compensación**. Si falla el pago, se cancela el hotel y después el vuelo. No bloquea, pero mientras tanto otros pueden ver el estado a medias.\n\n> Compensar no es borrar el pasado: un correo ya enviado no se puede desenviar.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "cer",
+                "label": "Cerrado",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "id": "abi",
+                "label": "Abierto",
+                "x": 3,
+                "y": 0
+              },
+              {
+                "id": "sem",
+                "label": "Semiabierto",
+                "x": 1.4,
+                "y": 1.3,
+                "w": 1.2
+              },
+              {
+                "id": "v",
+                "label": "Vuelo",
+                "x": 0,
+                "y": 3.2
+              },
+              {
+                "id": "h",
+                "label": "Hotel",
+                "x": 1.5,
+                "y": 3.2
+              },
+              {
+                "id": "p",
+                "label": "Pago",
+                "x": 3,
+                "y": 3.2
+              }
+            ],
+            "edges": [
+              {
+                "from": "cer",
+                "to": "abi",
+                "id": "e1",
+                "label": "fallas"
+              },
+              {
+                "from": "abi",
+                "to": "sem",
+                "id": "e2",
+                "label": "espera"
+              },
+              {
+                "from": "sem",
+                "to": "cer",
+                "id": "e3",
+                "label": "bien"
+              },
+              {
+                "from": "sem",
+                "to": "abi",
+                "id": "e4",
+                "label": "mal"
+              },
+              {
+                "from": "v",
+                "to": "h"
+              },
+              {
+                "from": "h",
+                "to": "p"
+              },
+              {
+                "from": "p",
+                "to": "h",
+                "id": "k1",
+                "label": "compensa",
+                "dashed": true,
+                "hidden": true
+              },
+              {
+                "from": "h",
+                "to": "v",
+                "id": "k2",
+                "label": "compensa",
+                "dashed": true,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "cer"
+                ],
+                "say": "Un **circuit breaker** está **cerrado**: las llamadas al servicio de recomendaciones pasan, y se cuentan las fallas."
+              },
+              {
+                "on": [
+                  "abi",
+                  "e1"
+                ],
+                "bad": [
+                  "abi"
+                ],
+                "say": "Las fallas superan el umbral y se **abre**: cada llamada falla al instante, sin llegar al servicio ni hacer esperar a nadie."
+              },
+              {
+                "on": [
+                  "sem",
+                  "e2",
+                  "e3",
+                  "e4"
+                ],
+                "say": "Pasado un tiempo, queda **semiabierto** y deja pasar una llamada de prueba: si sale bien, cierra; si sale mal, vuelve a abrir."
+              },
+              {
+                "good": [
+                  "v",
+                  "h"
+                ],
+                "bad": [
+                  "p"
+                ],
+                "dim": [
+                  "cer",
+                  "abi",
+                  "sem"
+                ],
+                "say": "Un viaje toca tres servicios. La **saga** reserva el vuelo y el hotel, cada uno con su transacción local... y el pago falla."
+              },
+              {
+                "set": {
+                  "h": "Hotel cancelado"
+                },
+                "show": [
+                  "k1"
+                ],
+                "on": [
+                  "h",
+                  "k1"
+                ],
+                "dim": [
+                  "cer",
+                  "abi",
+                  "sem"
+                ],
+                "say": "Entonces compensa, en orden inverso: primero cancela el hotel..."
+              },
+              {
+                "set": {
+                  "v": "Vuelo cancelado"
+                },
+                "show": [
+                  "k2"
+                ],
+                "on": [
+                  "v",
+                  "k2"
+                ],
+                "dim": [
+                  "cer",
+                  "abi",
+                  "sem"
+                ],
+                "say": "...y después el vuelo. No bloquea a nadie, pero mientras tanto otros pudieron ver la reserva a medias."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1650,6 +3952,143 @@
           "id": "jefe-coordinacion",
           "title": "Jefe: Coordinación",
           "lesson": "### Repaso del mundo\n\n- **Quórum**: la mayoría es `n / 2 + 1`, y un clúster de n tolera `(n - 1) / 2` caídas. Dos mayorías siempre se cruzan.\n- **Raft**: un líder por término, elecciones cuando faltan los latidos y entradas comprometidas cuando las guarda una mayoría.\n- **Colas**: ack antes de procesar, a lo más una vez; ack después, al menos una vez. «Exactamente una vez» es al menos una vez más idempotencia.\n- **Circuit breaker**: cerrado, abierto y semiabierto.\n- **2PC** bloquea si cae el coordinador; una **saga** compensa, pero deja ver estados a medias.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "t1",
+                "label": "Quórum",
+                "x": 0,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "n1",
+                "label": "Mayoría n / 2 + 1; tolera (n − 1) / 2",
+                "x": 1.2,
+                "y": 0,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "label": "Raft",
+                "x": 0,
+                "y": 1,
+                "w": 1.2
+              },
+              {
+                "id": "n2",
+                "label": "Un líder por término; la mayoría compromete",
+                "x": 1.2,
+                "y": 1,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "label": "Colas",
+                "x": 0,
+                "y": 2,
+                "w": 1.2
+              },
+              {
+                "id": "n3",
+                "label": "Al menos una vez, más idempotencia",
+                "x": 1.2,
+                "y": 2,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t4",
+                "label": "Breaker",
+                "x": 0,
+                "y": 3,
+                "w": 1.2
+              },
+              {
+                "id": "n4",
+                "label": "Cerrado, abierto y semiabierto",
+                "x": 1.2,
+                "y": 3,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t5",
+                "label": "Sagas",
+                "x": 0,
+                "y": 4,
+                "w": 1.2
+              },
+              {
+                "id": "n5",
+                "label": "Compensan; 2PC bloquea si cae el coordinador",
+                "x": 1.2,
+                "y": 4,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "t1",
+                  "n1"
+                ],
+                "say": "**Quórum**: una decisión vale si la acepta una mayoría. Dos mayorías siempre se cruzan, así que no hay dos líderes a la vez."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "t2",
+                  "n2"
+                ],
+                "say": "**Raft**: un líder por término; si faltan sus latidos, hay elección. Una entrada se compromete cuando la guarda una mayoría."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "t3",
+                  "n3"
+                ],
+                "say": "**Colas**: ack antes de procesar, a lo más una vez; ack después, al menos una vez. «Exactamente una vez» suma idempotencia."
+              },
+              {
+                "show": [
+                  "n4"
+                ],
+                "on": [
+                  "t4",
+                  "n4"
+                ],
+                "say": "**Circuit breaker**: tras muchas fallas, corta las llamadas; después prueba con una antes de volver a cerrar."
+              },
+              {
+                "show": [
+                  "n5"
+                ],
+                "on": [
+                  "t5",
+                  "n5"
+                ],
+                "say": "**2PC** es atómico, pero bloquea si cae el coordinador; una **saga** compensa, y deja ver estados a medias."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

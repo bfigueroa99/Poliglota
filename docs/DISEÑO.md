@@ -421,6 +421,23 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     Cursi o Michi puestas; la mascota puesta acompaña el resto de la partida. La escena es una pantalla oscura en los
     cuatro temas, hecha con los tokens de cada uno (`--screen`, `--neon-cyan`, `--vim-*`); el trazo de Termi sobre
     ella lo pone cada capa, y los brillos de lo que da luz son de Holograma.
+- **Una animación en cada lección** (`Level.demo`; `ui/demo/` y `content/demo.ts`), a pedido: el dueño pidió «una
+  animación para aprender de forma didáctica lo que hace, solo al mirarlo», en todas las lecciones.
+  - *Seis escenas que leen datos, no 498 animaciones a mano*: `vim`, `typing`, `code`, `terminal`, `table` y `board`.
+    Cada lección elige una y escribe sus pasos en la semilla; sumar o cambiar una animación es escribir datos, como
+    un ejercicio. El tablero (piezas, flechas y mensajes que viajan) cubre lo que no es código ni texto: estructuras
+    de datos, redes, autómatas, flujos y decisiones.
+  - *Lo que se ve es lo que pasa*: la de Vim teclea con el mismo motor de los retos, así que la puerta la ejecuta y
+    nadie puede mostrar una tecla que hace otra cosa. Las demás las revisa `validateDemo` (que lo que nombra cada paso
+    exista y quepa en un teléfono de 360 px: el tablero llega a 4 columnas y 6 filas, y la letra de cada pieza se
+    achica para que una palabra no se parta).
+  - *Un paso, una cosa, una frase*: cada paso muestra un cambio y una frase corta dice qué pasó. Se reproduce sola
+    una vez al quedar a la vista y se pausa sola si sale; «siguiente» y «anterior» reproducen ese paso y se detienen,
+    para mirarlo con calma. Con «reducir movimiento» no arranca sola y los cambios aparecen sin transición.
+  - *El dibujo es decorativo; la lista de frases, no*: la escena va aria-hidden y quien usa lector de pantalla tiene
+    la animación entera como una lista ordenada de pasos, sin una frase nueva cada dos segundos mientras lee.
+  - *Arriba del texto, dentro de la lección*: también en el cajón de la lección durante la partida y en la guía del
+    mundo. No entra en el índice liviano: viaja con la pista completa.
 - **Pruebas de pantallas con Testing Library, no instantáneas**: cada pantalla se juega en jsdom como la juega
   alguien (por rol y nombre, con teclas de verdad) y pasa axe. Lo que jsdom no ve (contraste, diseño, scroll) se
   revisa en un navegador. Las instantáneas del DOM se descartaron: se rompen con cada cambio de estilo y no dicen

@@ -10,7 +10,7 @@ import { applyDaily, applyLegendary, applyOutcome, applyPlacement, applySession,
 import type { MedalGrade } from '../core/medals';
 import { BOOST_SESSIONS, boostsLeft, monthName, questText, sessionSeconds } from '../core/quests';
 import { recordKeyStats, saveDailyShare } from '../core/storage';
-import type { Exercise, SyntaxId, TrackLike } from '../core/types';
+import type { Demo, Exercise, SyntaxId, TrackLike } from '../core/types';
 import { DEFAULT_MIN_ACCURACY, typingVerdict, type KeyStats, type TypingStats } from '../core/typing';
 import { TrapView, trapReport } from '../exercises/TrapView';
 import { TypingChallenge } from '../exercises/TypingChallenge';
@@ -29,6 +29,7 @@ import {
 import { hrefFor, useGame } from '../state';
 import { CodeBlock } from '../ui/Code';
 import { Bolt, Confetti, Flame, Hearts, ProgressBar, Stars, TrackBadge } from '../ui/common';
+import { LessonDemo } from '../ui/demo/LessonDemo';
 import { AchievementIcon, Glyph, Medal } from '../ui/Icons';
 import { Inline, Markdown } from '../ui/Markdown';
 import { MascotSays, useMascotLine } from '../ui/Mascot';
@@ -58,7 +59,8 @@ export interface PlaySpec {
   backHref: string;
   backLabel: string;
   /** La lección, para los niveles: se lee antes y se puede reabrir durante la partida. */
-  lesson?: { markdown: string; syntax: SyntaxId; trackName: string; glyph: string };
+  /** La lección del nivel, con su animación si la tiene (`demo`). */
+  lesson?: { markdown: string; syntax: SyntaxId; trackName: string; glyph: string; demo?: Demo };
   /** El modo legendario no tiene lección: antes de empezar se dicen sus reglas. */
   intro?: { trackName: string; glyph: string };
   level?: { trackId: string; levelId: string; boss: boolean };
@@ -481,6 +483,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
         <p className="eyebrow">{spec.level?.boss ? 'Jefe del mundo' : 'Lección'}</p>
         <h1>{spec.title}</h1>
         <article className="card lesson">
+          {spec.lesson.demo && <LessonDemo demo={spec.lesson.demo} syntax={spec.lesson.syntax} />}
           <Markdown source={spec.lesson.markdown} syntax={spec.lesson.syntax} />
         </article>
         <div className="lesson-actions">
@@ -597,6 +600,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
               Lección
               <button className="btn ghost" type="button" autoFocus onClick={closeLesson}>Volver al ejercicio</button>
             </div>
+            {spec.lesson.demo && <LessonDemo demo={spec.lesson.demo} syntax={spec.lesson.syntax} />}
             <Markdown source={spec.lesson.markdown} syntax={spec.lesson.syntax} />
           </div>
         </div>

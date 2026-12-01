@@ -1414,6 +1414,674 @@ a.path-link:hover {
   flex-wrap: wrap;
 }
 
+/* ── La animación de la lección (ui/demo/) ──────────────────────────────────────
+   Arriba del texto, un panel con la escena, la frase del paso y los controles. Lo que se mueve lo hace con
+   transiciones entre un cuadro y el siguiente: con «reducir movimiento» (más abajo) todo aparece directo como queda.
+   Un salto de paso (data-jump) tampoco se anima, para que nada cruce la escena de vuelta. Las consolas (Vim, la
+   terminal, la salida del código) son pantallas oscuras en los dos modos, como el editor de los retos. */
+
+.demo {
+  margin: 0 0 1.4rem;
+  padding: 12px 14px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  /* Nada de la escena se sale a lo ancho en un teléfono: lo que no cabe se corta o se parte en líneas. */
+  min-width: 0;
+  overflow: hidden;
+}
+
+.demo-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.demo-eyebrow {
+  font: 600 var(--text-xs) / 1.2 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+
+.demo-count {
+  font: var(--text-xs) / 1.2 var(--mono);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-stage {
+  min-width: 0;
+}
+
+.demo-stage[data-jump] *,
+.demo-stage[data-jump] *::before,
+.demo-stage[data-jump] *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* La frase del paso: siempre con lugar para dos líneas, así la escena no salta cuando la frase cambia de largo. */
+.demo-say {
+  min-height: 3.2em;
+  margin: 10px 0 6px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+/* Un trozo de código largo en la frase (`counts.entry(word).or_insert(0)`) no tiene espacios donde cortar: en un
+   teléfono se saldría de la tarjeta. Ahí sí se parte. */
+.demo-say .inline-code {
+  overflow-wrap: anywhere;
+}
+
+.demo-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.demo-btn {
+  min-width: 40px;
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: var(--text-base);
+  line-height: 1;
+}
+
+.demo-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.demo-btn-text {
+  font-size: var(--text-sm);
+}
+
+/* En un teléfono, los controles van en una sola fila: el botón de reproducir queda con su símbolo (su nombre, para un
+   lector de pantalla, lo da aria-label). */
+@media (max-width: 480px) {
+  .demo-btn-text {
+    display: none;
+  }
+}
+
+.demo-dots {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 60px;
+  max-width: 220px;
+  margin-left: 4px;
+}
+
+.demo-dots > span {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  transition: background-color var(--dur-base) var(--ease-out);
+}
+
+.demo-dots > .is-now {
+  background: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.demo-dots > .is-done {
+  background: var(--accent);
+}
+
+/* Vim: el mismo editor de los retos, sin el campo de escribir, y debajo la tira de teclas del paso. */
+.demo-vim .vim-buffer {
+  min-height: 0;
+  cursor: default;
+  font-size: clamp(0.72rem, 2.7vw, 0.95rem);
+}
+
+.demo-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 2.1em;
+  margin-top: 8px;
+}
+
+.demo-keys .keycap {
+  min-width: 2em;
+  margin: 0;
+  padding: 0.15em 0.55em;
+  font-size: var(--text-base);
+}
+
+.demo-typed {
+  padding: 0.05em 0.45em;
+  border-radius: var(--radius-xs);
+  background: var(--accent-soft);
+  border: 1px dashed color-mix(in srgb, var(--accent) 50%, var(--border));
+  font: 600 var(--text-base) var(--mono);
+  color: var(--accent-text);
+  white-space: pre;
+}
+
+.demo-keys .is-last.keycap {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  animation: demo-pop var(--dur-emph) var(--ease-spring);
+}
+
+/* Mecanografía: el texto del paso, lo ya escrito en verde, y el teclado marcando la tecla y el dedo que sigue. */
+/* El texto va al centro, pero alineado a la izquierda por dentro: con varias líneas, la sangría se ve. */
+.demo-typing {
+  text-align: center;
+}
+
+.demo-typing .keyboard {
+  text-align: initial;
+}
+
+.demo-typing-text {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0 0 10px;
+  text-align: left;
+  font: 600 clamp(1.1rem, 4vw, 1.5rem) / 1.4 var(--mono);
+  letter-spacing: 0.04em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+
+.demo-typing-text .is-done {
+  color: var(--good-text);
+}
+
+.demo-typing-text .is-next {
+  color: var(--text);
+  border-radius: 2px;
+  background: var(--accent-soft);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+.demo-typing .kb-hint {
+  min-height: 1.6em;
+}
+
+/* Código: el programa con la línea que corre, y al lado (abajo en el teléfono) las variables y la salida. */
+.demo-code.has-side {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 10px;
+  align-items: start;
+}
+
+@media (max-width: 560px) {
+  .demo-code.has-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.demo .demo-src {
+  margin: 0;
+  padding-block: 10px;
+  font-size: var(--text-sm);
+}
+
+/* En un teléfono, el código y la terminal van con letra algo menor: caben unos 38 caracteres por línea en vez de 27, y
+   las líneas se parten menos. */
+@media (max-width: 480px) {
+  .demo .demo-src,
+  .demo-term,
+  .demo-out {
+    font-size: 0.7rem;
+  }
+
+  .demo .demo-src {
+    --code-inset: 10px;
+  }
+}
+
+.demo-line {
+  display: flex;
+  border-radius: var(--radius-xs);
+  transition: background-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+}
+
+.demo-line.is-on {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.demo-ln {
+  flex: none;
+  width: 3ch;
+  padding-right: 1ch;
+  text-align: right;
+  color: var(--muted);
+  user-select: none;
+}
+
+.demo-line.is-on .demo-ln {
+  color: var(--accent-text);
+}
+
+/* Las líneas se parten en vez de desplazarse: es un dibujo, no un bloque para copiar. */
+.demo-lt {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.demo-hi {
+  color: inherit;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--gold) 28%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 70%, transparent);
+}
+
+.demo-side {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.demo-panel {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.demo-panel-title {
+  display: block;
+  margin-bottom: 4px;
+  font: 600 var(--text-xs) / 1.2 var(--font-display);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.demo-vars {
+  display: grid;
+  gap: 3px;
+  min-height: 1.6em;
+  margin: 0;
+  font: var(--text-sm) / 1.4 var(--mono);
+}
+
+.demo-vars > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  transition: background-color var(--dur-slow) var(--ease-out);
+}
+
+.demo-vars dt {
+  font-weight: 700;
+}
+
+.demo-vars dd {
+  margin: 0;
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.demo-vars > .is-changed {
+  background: var(--good-soft);
+}
+
+.demo-vars > .is-changed dd {
+  color: var(--good-text);
+  font-weight: 700;
+  animation: demo-pop var(--dur-emph) var(--ease-spring);
+}
+
+.demo-console {
+  border-color: var(--screen-line);
+  background: var(--vim-bg);
+}
+
+.demo-console .demo-panel-title {
+  color: var(--vim-muted);
+}
+
+.demo-out {
+  min-height: 1.5em;
+  font: var(--text-sm) / 1.5 var(--mono);
+  color: var(--vim-fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.demo-out .is-err {
+  color: var(--vim-red);
+  font-weight: 700;
+}
+
+.demo-out .is-fresh,
+.demo-term .is-fresh {
+  animation: demo-in var(--dur-emph) var(--ease-out);
+}
+
+/* La terminal: los comandos se escriben letra a letra detrás del indicador, y la respuesta aparece debajo. */
+.demo-term {
+  min-height: 8.5em;
+  padding: 10px 12px;
+  border: 2px solid var(--screen-line);
+  border-radius: var(--radius-md);
+  background: var(--vim-bg);
+  color: var(--vim-fg);
+  font: var(--text-sm) / 1.55 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.demo-term .is-out {
+  color: color-mix(in srgb, var(--vim-fg) 85%, var(--vim-muted));
+}
+
+.demo-prompt {
+  color: var(--vim-green);
+  font-weight: 700;
+}
+
+.demo-caret {
+  display: inline-block;
+  width: 0.6ch;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: var(--vim-cur);
+}
+
+/* La tabla: la consulta arriba, con su línea del paso, y la tabla con las filas que pasan y las que quedan fuera
+   (tachadas: no se dice solo con color). */
+.demo-tablescene {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.demo-tablewrap {
+  min-width: 0;
+  /* Las celdas cortan solo en los espacios: una tabla que igual no cabe se desplaza de lado, sin partir palabras. */
+  overflow-x: auto;
+  animation: demo-in var(--dur-emph) var(--ease-out);
+}
+
+.demo-table {
+  border-collapse: collapse;
+  max-width: 100%;
+  font: var(--text-sm) / 1.4 var(--mono);
+  background: var(--surface);
+}
+
+.demo-table th,
+.demo-table td {
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  text-align: left;
+  transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out);
+}
+
+.demo-table th {
+  background: var(--surface-2);
+  font-weight: 700;
+}
+
+/* En un teléfono, una tabla de cinco o seis columnas cabe con letra y relleno más chicos, sin partir las palabras. */
+@media (max-width: 480px) {
+  .demo-table {
+    font-size: var(--text-xs);
+  }
+
+  .demo-table th,
+  .demo-table td {
+    padding: 2px 5px;
+  }
+}
+
+.demo-table tr.is-on td {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.demo-table tr.is-dim td {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.demo-table .is-col {
+  box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--gold) 16%, transparent);
+}
+
+.demo-empty {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* El tablero: piezas sobre una cuadrícula que se escala entera (ui/demo/scenes.tsx), las flechas en un SVG debajo y los
+   mensajes viajando por encima. Las letras se miden con el ancho del tablero (cqw), dentro de un rango legible. */
+.demo-board {
+  position: relative;
+  width: 100%;
+  margin: 4px auto;
+  container-type: inline-size;
+}
+
+.demo-edges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.demo-edge {
+  stroke: var(--border-strong);
+  stroke-width: 2.2;
+  transition: stroke var(--dur-base) var(--ease-out), opacity var(--dur-enter) var(--ease-out);
+}
+
+.demo-edge.is-dashed {
+  stroke-dasharray: 6 5;
+}
+
+.demo-edge.is-on {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.demo-edge.is-good {
+  stroke: var(--good);
+  stroke-width: 3;
+}
+
+.demo-edge.is-bad {
+  stroke: var(--bad);
+  stroke-width: 3;
+}
+
+.demo-edge.is-dim {
+  opacity: 0.35;
+}
+
+.demo-edge.is-hidden,
+.demo-edge-label.is-hidden {
+  opacity: 0;
+}
+
+.demo-arrowhead path {
+  fill: var(--border-strong);
+}
+
+.demo-arrowhead.is-on path {
+  fill: var(--accent);
+}
+
+.demo-arrowhead.is-good path {
+  fill: var(--good);
+}
+
+.demo-arrowhead.is-bad path {
+  fill: var(--bad);
+}
+
+.demo-node {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  text-align: center;
+  /* El tamaño de la letra lo pone cada pieza (ui/demo/scenes.tsx, labelFontPx): el que cabe en el ancho del tablero. */
+  font: 600 13px / 1.2 var(--font);
+  white-space: pre-line;
+  /* Una palabra nunca se parte a la mitad: si igual no cabe con la letra más chica, se sale un poco de la pieza. */
+  overflow: visible;
+  overflow-wrap: normal;
+  transition-property: left, top, opacity, transform, background-color, border-color, box-shadow;
+  transition-duration: var(--dur-slow), var(--dur-slow), var(--dur-enter), var(--dur-enter), var(--dur-base), var(--dur-base), var(--dur-base);
+  transition-timing-function: var(--ease-out);
+}
+
+.demo-node.shape-round {
+  border-radius: 50%;
+}
+
+.demo-node.shape-cell {
+  border-radius: 2px;
+  font-family: var(--mono);
+}
+
+.demo-node.shape-tag {
+  border-width: 1px;
+  border-color: var(--special);
+  border-radius: var(--radius-pill);
+  background: var(--special-soft);
+  color: var(--special-text);
+}
+
+.demo-node.shape-note {
+  justify-content: flex-start;
+  padding: 2px 8px;
+  border-width: 1px;
+  border-color: var(--border);
+  background: var(--surface-2);
+  text-align: left;
+  font-weight: 500;
+}
+
+.demo-node.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.demo-node.is-good {
+  border-color: var(--good);
+  background: var(--good-soft);
+}
+
+.demo-node.is-bad {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+}
+
+.demo-node.is-dim {
+  opacity: 0.4;
+}
+
+.demo-node.is-hidden {
+  opacity: 0;
+  transform: scale(0.85);
+}
+
+.demo-node-label {
+  min-width: 0;
+  animation: demo-in var(--dur-enter) var(--ease-out);
+}
+
+.demo-edge-label {
+  position: absolute;
+  max-width: 40cqw;
+  padding: 0 4px;
+  border-radius: var(--radius-xs);
+  transform: translate(-50%, -50%);
+  background: var(--surface-2);
+  color: var(--muted);
+  text-align: center;
+  font: 600 clamp(9px, calc(100cqw / var(--board-w) * 11.5), 13px) / 1.25 var(--font);
+  transition: opacity var(--dur-enter) var(--ease-out);
+}
+
+.demo-edge-label.is-on {
+  color: var(--accent-text);
+}
+
+/* Un mensaje: una ficha que sale de una pieza y llega a otra. Su lugar final es el destino (left y top), así que sin
+   animación queda ahí. */
+.demo-send {
+  position: absolute;
+  z-index: 2;
+  left: var(--x1);
+  top: var(--y1);
+  max-width: 55cqw;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  transform: translate(-50%, -50%);
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-align: center;
+  font: 700 clamp(9px, calc(100cqw / var(--board-w) * 12), 13px) / 1.25 var(--font);
+  box-shadow: var(--shadow);
+  animation: demo-travel 900ms var(--ease-out) both;
+}
+
+@keyframes demo-travel {
+  from {
+    left: var(--x0);
+    top: var(--y0);
+    opacity: 0.3;
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  to {
+    left: var(--x1);
+    top: var(--y1);
+  }
+}
+
+@keyframes demo-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+@keyframes demo-pop {
+  from {
+    transform: scale(1.25);
+  }
+}
+
 /* ── Código ─────────────────────────────────────────────────────────────────── */
 
 /* Un bloque de código es una consola: fondo de pantalla y borde fino. El <pre> es el marco y su <code> es lo que se

@@ -16,6 +16,44 @@
           "id": "variables-y-tipos",
           "title": "Variables, tipos y f-strings",
           "lesson": "### Nombres que apuntan a valores\n\nEn Python no declaras el tipo de una variable: escribes `nombre = valor` y listo. El tipo lo lleva el valor: `int`, `float`, `str` o `bool`.\n\n```python\nname = \"Ada\"\nage = 36\nprint(f\"{name} tiene {age} años\")  # Ada tiene 36 años\nprint(type(age))                 # <class 'int'>\nprint(7 / 2, 7 // 2, 7 % 2)      # 3.5 3 1\n```\n\nLas **f-strings** llevan una `f` antes de las comillas y evalúan lo que pongas entre llaves. `print` recibe varios valores y los separa con un espacio.\n\nFíjate en la división: `/` siempre devuelve un `float` (`6 / 2` es `3.0`), `//` es la división entera y `%` es el resto.\n\n> Python no convierte tipos por su cuenta: `\"Edad: \" + 36` es un `TypeError`. Usa una f-string o `str(36)`. Al revés, `int(\"36\")` convierte un texto en número.",
+          "demo": {
+            "kind": "code",
+            "code": "name = \"Ada\"\nage = 36\nprint(f\"{name} tiene {age} años\")\nprint(type(age))\nprint(7 / 2, 7 // 2, 7 % 2)",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "name": "'Ada'"
+                },
+                "say": "`name` apunta a un texto. No declaras el tipo: lo lleva el valor, un `str`."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "age": "36"
+                },
+                "say": "`age` apunta a un número entero, un `int`."
+              },
+              {
+                "line": 3,
+                "hi": "f\"{name} tiene {age} años\"",
+                "out": "Ada tiene 36 años",
+                "say": "La f-string evalúa lo que va entre llaves y arma el texto."
+              },
+              {
+                "line": 4,
+                "hi": "type(age)",
+                "out": "<class 'int'>",
+                "say": "`type` dice de qué tipo es el valor."
+              },
+              {
+                "line": 5,
+                "hi": "7 / 2, 7 // 2, 7 % 2",
+                "out": "3.5 3 1",
+                "say": "`/` siempre da un `float`; `//` es la división entera y `%` el resto. `print` los separa con un espacio."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -120,6 +158,58 @@
           "id": "colecciones-y-bucles",
           "title": "Listas, diccionarios y bucles",
           "lesson": "### Guardar muchos valores y recorrerlos\n\nUna **lista** guarda valores en orden; un **diccionario** asocia cada clave con un valor. Las dos se pueden modificar.\n\n```python\nlangs = [\"python\", \"rust\"]\nlangs.append(\"go\")\nprint(langs[0], langs[-1], len(langs))  # python go 3\n\nages = {\"ada\": 36, \"alan\": 41}\nages[\"grace\"] = 85\nfor name, age in ages.items():\n    if age > 40:\n        print(name)                     # alan y luego grace\n```\n\nLos índices empiezan en 0 y los negativos cuentan desde el final. `for` recorre cualquier colección: sobre un diccionario recorre sus claves, y con `.items()`, los pares clave-valor. `range(n)` da los números de 0 a `n - 1`, y `while` repite mientras su condición sea verdadera.\n\nLeer con `[]` una clave que no existe lanza `KeyError`; `.get(clave, por_defecto)` devuelve el valor por defecto en su lugar.\n\n> `b = a` no copia la lista: los dos nombres apuntan a la misma. Para copiarla, usa `a.copy()`.",
+          "demo": {
+            "kind": "code",
+            "code": "langs = [\"python\", \"rust\"]\nlangs.append(\"go\")\nprint(langs[0], langs[-1], len(langs))\n\nages = {\"ada\": 36, \"alan\": 41}\nages[\"grace\"] = 85\nfor name, age in ages.items():\n    if age > 40:\n        print(name)",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "langs": "['python', 'rust']"
+                },
+                "say": "Una lista guarda valores en orden."
+              },
+              {
+                "line": 2,
+                "hi": "langs.append(\"go\")",
+                "vars": {
+                  "langs": "['python', 'rust', 'go']"
+                },
+                "say": "`append` suma `\"go\"` al final: la misma lista cambia."
+              },
+              {
+                "line": 3,
+                "hi": "langs[0], langs[-1], len(langs)",
+                "out": "python go 3",
+                "say": "`[0]` es el primero, `[-1]` cuenta desde el final y `len` dice cuántos hay."
+              },
+              {
+                "line": 6,
+                "vars": {
+                  "ages": "{'ada': 36, 'alan': 41, 'grace': 85}"
+                },
+                "say": "Un diccionario asocia cada clave con un valor, y `ages[\"grace\"] = 85` agrega una clave nueva."
+              },
+              {
+                "line": 9,
+                "vars": {
+                  "age": "41",
+                  "name": "'alan'"
+                },
+                "out": "alan",
+                "say": "`.items()` da los pares en orden. `ada` tiene 36 y no pasa el `if`; `alan` tiene 41 y se imprime."
+              },
+              {
+                "line": 9,
+                "vars": {
+                  "age": "85",
+                  "name": "'grace'"
+                },
+                "out": "grace",
+                "say": "`grace`, con 85, también pasa. El `for` termina cuando se acaban los pares."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -225,6 +315,47 @@
           "id": "jefe-fundamentos",
           "title": "Jefe: Fundamentos",
           "lesson": "### Repaso: la base\n\nEste jefe mezcla todo el mundo. Antes de entrar, repasa:\n\n- `/` siempre da un `float`; `//` y `%` son la división entera y el resto.\n- Las f-strings evalúan lo que va entre llaves: `f\"{x * 2}\"`.\n- Las listas se indexan desde 0, y `[-1]` es el último elemento.\n- `for` sobre un diccionario recorre sus claves; `.items()` da los pares.\n- `range(a, b)` llega hasta `b - 1`.\n\n```python\nstock = {\"manzana\": 3, \"pera\": 0}\nfor fruit, qty in stock.items():\n    if qty == 0:\n        print(f\"{fruit}: agotada\")\n    else:\n        print(f\"{fruit}: {qty}\")\n```\n\n> Lee cada línea como lo haría Python: de arriba abajo y sin adivinar lo que el programador *quiso* decir.",
+          "demo": {
+            "kind": "code",
+            "code": "stock = {\"manzana\": 3, \"pera\": 0}\nfor fruit, qty in stock.items():\n    if qty == 0:\n        print(f\"{fruit}: agotada\")\n    else:\n        print(f\"{fruit}: {qty}\")",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "stock": "{'manzana': 3, 'pera': 0}"
+                },
+                "say": "Un diccionario: cada fruta con su cantidad."
+              },
+              {
+                "line": 2,
+                "hi": "fruit, qty in stock.items()",
+                "vars": {
+                  "qty": "3",
+                  "fruit": "'manzana'"
+                },
+                "say": "`for` con `.items()` recorre los pares: primero `manzana` con 3."
+              },
+              {
+                "line": 6,
+                "out": "manzana: 3",
+                "say": "`qty == 0` es falso, así que corre el `else`. La f-string pone los dos valores en el texto."
+              },
+              {
+                "line": 2,
+                "hi": "fruit, qty in stock.items()",
+                "vars": {
+                  "qty": "0",
+                  "fruit": "'pera'"
+                },
+                "say": "El siguiente par: `pera` con 0."
+              },
+              {
+                "line": 4,
+                "out": "pera: agotada",
+                "say": "Ahora `qty == 0` es verdadero y corre la otra rama. No quedan pares: el bucle termina."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -368,6 +499,50 @@
           "id": "funciones",
           "title": "Funciones y argumentos",
           "lesson": "### Empaquetar lógica con def\n\nUna función se define con `def`, recibe parámetros y devuelve un valor con `return`. Si no llega a ningún `return`, devuelve `None`.\n\n```python\ndef greet(name, greeting=\"Hola\"):\n    return f\"{greeting}, {name}\"\n\nprint(greet(\"Ada\"))                       # Hola, Ada\nprint(greet(\"Ada\", \"Buenas\"))             # Buenas, Ada\nprint(greet(greeting=\"Hey\", name=\"Ada\"))  # Hey, Ada\n```\n\nUn parámetro con `=` tiene un **valor por defecto**: puedes omitirlo al llamar. Los argumentos se pasan **por posición** o **por nombre**; los nombrados dejan claro qué es cada cosa y pueden ir en cualquier orden, pero siempre después de los posicionales.\n\n> El valor por defecto se evalúa **una sola vez**, al definir la función. Por eso no se usa una lista como valor por defecto: escribe `items=None` y crea la lista adentro.",
+          "demo": {
+            "kind": "code",
+            "code": "def greet(name, greeting=\"Hola\"):\n    return f\"{greeting}, {name}\"\n\nprint(greet(\"Ada\"))\nprint(greet(\"Ada\", \"Buenas\"))\nprint(greet(greeting=\"Hey\", name=\"Ada\"))",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "greeting=\"Hola\"",
+                "say": "`def` define la función, pero no la ejecuta. `greeting` tiene un valor por defecto: `\"Hola\"`."
+              },
+              {
+                "line": 4,
+                "hi": "greet(\"Ada\")",
+                "vars": {
+                  "name": "'Ada'",
+                  "greeting": "'Hola'"
+                },
+                "say": "`greet(\"Ada\")` pasa un solo argumento: `name` recibe `'Ada'` y `greeting` toma su valor por defecto."
+              },
+              {
+                "line": 2,
+                "hi": "return",
+                "out": "Hola, Ada",
+                "say": "`return` devuelve el texto armado, y `print` lo muestra."
+              },
+              {
+                "line": 5,
+                "hi": "greet(\"Ada\", \"Buenas\")",
+                "vars": {
+                  "greeting": "'Buenas'"
+                },
+                "out": "Buenas, Ada",
+                "say": "Por posición, el segundo argumento va a `greeting`."
+              },
+              {
+                "line": 6,
+                "hi": "greeting=\"Hey\", name=\"Ada\"",
+                "vars": {
+                  "greeting": "'Hey'"
+                },
+                "out": "Hey, Ada",
+                "say": "Por nombre, cada argumento dice a qué parámetro va, y pueden ir en cualquier orden."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -500,6 +675,296 @@
           "id": "slicing-y-comprensiones",
           "title": "Strings, slicing y comprensiones",
           "lesson": "### Cortar y transformar secuencias\n\nUn **slice** `s[inicio:fin:paso]` saca un trozo de un string o de una lista. El inicio se incluye y el fin no; cualquiera de los tres se puede omitir.\n\n```python\nword = \"python\"\nprint(word[0:2], word[2:], word[-3:])  # py thon hon\nprint(word[::-1])                      # nohtyp\n\nnums = [1, 2, 3, 4, 5, 6]\nsquares = [n * n for n in nums if n % 2 == 0]\nprint(squares)                         # [4, 16, 36]\n```\n\nUna **comprensión** construye una lista nueva en una línea: `[expresión for x in iterable if condición]`. Con llaves arma un diccionario: `{w: len(w) for w in words}`.\n\nLos strings no se pueden modificar: `word[0] = \"P\"` es un `TypeError`. Por eso sus métodos (`upper`, `strip`, `replace`, `split`) siempre devuelven un string **nuevo**.\n\n> Si una comprensión no cabe cómodamente en una línea, vuelve al `for` de siempre.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "i0",
+                "label": "0",
+                "x": 0.0,
+                "y": 0,
+                "shape": "tag",
+                "w": 0.66
+              },
+              {
+                "id": "i1",
+                "label": "1",
+                "x": 0.66,
+                "y": 0,
+                "shape": "tag",
+                "w": 0.66
+              },
+              {
+                "id": "i2",
+                "label": "2",
+                "x": 1.32,
+                "y": 0,
+                "shape": "tag",
+                "w": 0.66
+              },
+              {
+                "id": "i3",
+                "label": "3",
+                "x": 1.98,
+                "y": 0,
+                "shape": "tag",
+                "w": 0.66
+              },
+              {
+                "id": "i4",
+                "label": "4",
+                "x": 2.64,
+                "y": 0,
+                "shape": "tag",
+                "w": 0.66
+              },
+              {
+                "id": "i5",
+                "label": "5",
+                "x": 3.3,
+                "y": 0,
+                "shape": "tag",
+                "w": 0.66
+              },
+              {
+                "id": "c0",
+                "label": "p",
+                "x": 0.0,
+                "y": 0.7,
+                "shape": "cell",
+                "w": 0.66
+              },
+              {
+                "id": "c1",
+                "label": "y",
+                "x": 0.66,
+                "y": 0.7,
+                "shape": "cell",
+                "w": 0.66
+              },
+              {
+                "id": "c2",
+                "label": "t",
+                "x": 1.32,
+                "y": 0.7,
+                "shape": "cell",
+                "w": 0.66
+              },
+              {
+                "id": "c3",
+                "label": "h",
+                "x": 1.98,
+                "y": 0.7,
+                "shape": "cell",
+                "w": 0.66
+              },
+              {
+                "id": "c4",
+                "label": "o",
+                "x": 2.64,
+                "y": 0.7,
+                "shape": "cell",
+                "w": 0.66
+              },
+              {
+                "id": "c5",
+                "label": "n",
+                "x": 3.3,
+                "y": 0.7,
+                "shape": "cell",
+                "w": 0.66
+              },
+              {
+                "id": "res",
+                "label": "word = \"python\"",
+                "x": 0,
+                "y": 1.8,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n0",
+                "label": "1",
+                "x": 0.0,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 0.66
+              },
+              {
+                "id": "n1",
+                "label": "2",
+                "x": 0.66,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 0.66
+              },
+              {
+                "id": "n2",
+                "label": "3",
+                "x": 1.32,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 0.66
+              },
+              {
+                "id": "n3",
+                "label": "4",
+                "x": 1.98,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 0.66
+              },
+              {
+                "id": "n4",
+                "label": "5",
+                "x": 2.64,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 0.66
+              },
+              {
+                "id": "n5",
+                "label": "6",
+                "x": 3.3,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 0.66
+              },
+              {
+                "id": "q0",
+                "label": "4",
+                "x": 0.66,
+                "y": 4.4,
+                "shape": "cell",
+                "w": 0.66,
+                "hidden": true
+              },
+              {
+                "id": "q1",
+                "label": "16",
+                "x": 1.98,
+                "y": 4.4,
+                "shape": "cell",
+                "w": 0.66,
+                "hidden": true
+              },
+              {
+                "id": "q2",
+                "label": "36",
+                "x": 3.3,
+                "y": 4.4,
+                "shape": "cell",
+                "w": 0.66,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "res": "word[0:2] → 'py'"
+                },
+                "on": [
+                  "c0",
+                  "c1",
+                  "i0",
+                  "i1"
+                ],
+                "dim": [
+                  "c2",
+                  "c3",
+                  "c4",
+                  "c5"
+                ],
+                "say": "`word[0:2]` toma desde el 0 hasta antes del 2: el inicio se incluye y el fin no."
+              },
+              {
+                "set": {
+                  "res": "word[2:] → 'thon'"
+                },
+                "on": [
+                  "c2",
+                  "c3",
+                  "c4",
+                  "c5",
+                  "i2"
+                ],
+                "dim": [
+                  "c0",
+                  "c1"
+                ],
+                "say": "Sin fin, el slice llega hasta el final: `word[2:]`."
+              },
+              {
+                "set": {
+                  "i0": "-6",
+                  "i1": "-5",
+                  "i2": "-4",
+                  "i3": "-3",
+                  "i4": "-2",
+                  "i5": "-1",
+                  "res": "word[-3:] → 'hon'"
+                },
+                "on": [
+                  "c3",
+                  "c4",
+                  "c5",
+                  "i3"
+                ],
+                "dim": [
+                  "c0",
+                  "c1",
+                  "c2"
+                ],
+                "say": "Los índices negativos cuentan desde el final: `-3` es la `h`."
+              },
+              {
+                "set": {
+                  "res": "word[::-1] → 'nohtyp'"
+                },
+                "on": [
+                  "c5",
+                  "c4",
+                  "c3",
+                  "c2",
+                  "c1",
+                  "c0"
+                ],
+                "say": "Con paso `-1` recorre al revés y arma un string nuevo: `word` no cambia."
+              },
+              {
+                "set": {
+                  "res": "nums = [1, 2, 3, 4, 5, 6]"
+                },
+                "good": [
+                  "n1",
+                  "n3",
+                  "n5"
+                ],
+                "dim": [
+                  "n0",
+                  "n2",
+                  "n4"
+                ],
+                "say": "La comprensión `[n * n for n in nums if n % 2 == 0]` recorre `nums` y el `if` deja pasar solo los pares."
+              },
+              {
+                "set": {
+                  "res": "squares = [4, 16, 36]"
+                },
+                "show": [
+                  "q0",
+                  "q1",
+                  "q2"
+                ],
+                "good": [
+                  "q0",
+                  "q1",
+                  "q2"
+                ],
+                "say": "Cada par pasa por `n * n` y entra a la lista nueva."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -603,6 +1068,39 @@
           "id": "jefe-funciones",
           "title": "Jefe: Funciones y colecciones",
           "lesson": "### Repaso: funciones y secuencias\n\n- Sin `return`, una función devuelve `None`.\n- Los argumentos con nombre van después de los posicionales.\n- Un valor por defecto se evalúa una sola vez: nada de listas ahí.\n- `s[a:b]` incluye `a` y excluye `b`; `s[::-1]` invierte la secuencia.\n- `[f(x) for x in xs if cond]` filtra y transforma a la vez.\n\n```python\ndef top(words, n=2):\n    long_ones = [w for w in words if len(w) > 3]\n    return long_ones[:n]\n\nprint(top([\"sol\", \"luna\", \"estrella\", \"cometa\"]))  # ['luna', 'estrella']\n```\n\n> Un slice que se pasa del largo no falla: `\"abc\"[:10]` es `\"abc\"`. Un índice suelto sí: `\"abc\"[10]` es un `IndexError`.",
+          "demo": {
+            "kind": "code",
+            "code": "def top(words, n=2):\n    long_ones = [w for w in words if len(w) > 3]\n    return long_ones[:n]\n\nprint(top([\"sol\", \"luna\", \"estrella\", \"cometa\"]))",
+            "steps": [
+              {
+                "line": 5,
+                "hi": "top([\"sol\", \"luna\", \"estrella\", \"cometa\"])",
+                "vars": {
+                  "n": "2",
+                  "words": "['sol', 'luna', 'estrella', 'cometa']"
+                },
+                "say": "`top` se llama sin `n`, así que `n` toma su valor por defecto: 2."
+              },
+              {
+                "line": 2,
+                "hi": "[w for w in words if len(w) > 3]",
+                "vars": {
+                  "long_ones": "['luna', 'estrella', 'cometa']"
+                },
+                "say": "La comprensión filtra y arma una lista nueva: `sol` tiene 3 letras y queda fuera."
+              },
+              {
+                "line": 3,
+                "hi": "long_ones[:n]",
+                "say": "`[:n]` corta desde el principio hasta antes del índice 2: los dos primeros."
+              },
+              {
+                "line": 5,
+                "out": "['luna', 'estrella']",
+                "say": "`return` entrega esa lista y `print` la muestra."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -748,6 +1246,48 @@
           "id": "clases-y-excepciones",
           "title": "Clases y excepciones",
           "lesson": "### Objetos que se defienden\n\nUna **clase** junta datos con las funciones que trabajan sobre ellos, sus **métodos**. `__init__` prepara cada objeto nuevo, y `self` es el objeto sobre el que se llama el método.\n\n```python\nclass Account:\n    def __init__(self, owner, balance=0):\n        self.owner = owner\n        self.balance = balance\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            raise ValueError(\"saldo insuficiente\")\n        self.balance -= amount\n\nacc = Account(\"Ada\", 100)\ntry:\n    acc.withdraw(150)\nexcept ValueError as e:\n    print(\"No se pudo:\", e)  # No se pudo: saldo insuficiente\n```\n\n`raise` corta la función y lanza una **excepción**. Quien llama la atrapa con `try`/`except`; si nadie la atrapa, el programa termina con un *traceback*. Un bloque `finally` corre siempre, haya error o no.\n\nUn atributo escrito en la clase misma, fuera de los métodos (por ejemplo, `count = 0` justo debajo de `class Account:`), es **uno solo** y lo comparten todos los objetos: se lee y se cambia con `Account.count`.\n\n> Atrapa solo los errores que sabes manejar: `except ValueError`, no un `except:` pelado que esconde todo.",
+          "demo": {
+            "kind": "code",
+            "code": "class Account:\n    def __init__(self, owner, balance=0):\n        self.owner = owner\n        self.balance = balance\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            raise ValueError(\"saldo insuficiente\")\n        self.balance -= amount\n\nacc = Account(\"Ada\", 100)\ntry:\n    acc.withdraw(150)\nexcept ValueError as e:\n    print(\"No se pudo:\", e)",
+            "steps": [
+              {
+                "line": 11,
+                "hi": "Account(\"Ada\", 100)",
+                "vars": {
+                  "acc.owner": "'Ada'",
+                  "acc.balance": "100"
+                },
+                "say": "`Account(\"Ada\", 100)` crea un objeto: `__init__` le guarda el dueño y el saldo en `self`."
+              },
+              {
+                "line": 13,
+                "hi": "acc.withdraw(150)",
+                "vars": {
+                  "amount": "150"
+                },
+                "say": "`acc.withdraw(150)` llama al método: `self` es `acc` y `amount` vale 150."
+              },
+              {
+                "line": 7,
+                "hi": "amount > self.balance",
+                "say": "150 es más que el saldo: la condición es verdadera."
+              },
+              {
+                "line": 8,
+                "hi": "raise ValueError(\"saldo insuficiente\")",
+                "say": "`raise` corta el método y lanza la excepción: la resta de la línea 9 no llega a correr y el saldo sigue en 100."
+              },
+              {
+                "line": 15,
+                "vars": {
+                  "e": "ValueError('saldo insuficiente')",
+                  "amount": null
+                },
+                "out": "No se pudo: saldo insuficiente",
+                "say": "`except ValueError` la atrapa en `e` y el programa sigue, sin traceback."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -867,6 +1407,54 @@
           "id": "generadores-y-modulos",
           "title": "Iteradores, generadores y módulos",
           "lesson": "### Valores a pedido\n\nUn `for` funciona con cualquier **iterable**: le pide un **iterador** con `iter()` y llama a `next()` hasta que se acaba (`StopIteration`). Un **generador** es la forma fácil de escribir uno: una función con `yield`.\n\n```python\ndef countdown(n):\n    while n > 0:\n        yield n\n        n -= 1\n\ngen = countdown(3)\nprint(next(gen))  # 3\nprint(list(gen))  # [2, 1]\n```\n\nLlamar a `countdown(3)` no ejecuta nada todavía: devuelve un generador. Cada `next` corre el cuerpo hasta el siguiente `yield` y se pausa ahí. Una vez agotado, no vuelve a empezar. Si una clase define `__iter__` con `yield`, un `for` puede recorrer sus objetos; y `yield from lista` entrega, uno por uno, los valores de otro iterable.\n\nLos **módulos** agrupan código para reutilizarlo, y la biblioteca estándar trae muchos:\n\n```python\nimport math\nfrom itertools import islice\n\nprint(math.sqrt(16))                    # 4.0\nprint(list(islice(countdown(10), 2)))  # [10, 9]\n```\n\n> Una expresión generadora, como `sum(x * x for x in range(10))`, no arma la lista completa en memoria.",
+          "demo": {
+            "kind": "code",
+            "code": "def countdown(n):\n    while n > 0:\n        yield n\n        n -= 1\n\ngen = countdown(3)\nprint(next(gen))\nprint(list(gen))",
+            "steps": [
+              {
+                "line": 6,
+                "hi": "countdown(3)",
+                "vars": {
+                  "gen": "<generator object countdown at 0x…>"
+                },
+                "say": "Llamar a `countdown(3)` no ejecuta el cuerpo todavía: devuelve un generador, en pausa."
+              },
+              {
+                "line": 3,
+                "hi": "yield n",
+                "vars": {
+                  "n": "3"
+                },
+                "say": "`next(gen)` corre el cuerpo hasta el primer `yield`: entrega el 3 y se pausa ahí."
+              },
+              {
+                "line": 7,
+                "out": "3",
+                "say": "`print` muestra lo que entregó `next`."
+              },
+              {
+                "line": 3,
+                "hi": "yield n",
+                "vars": {
+                  "n": "1"
+                },
+                "say": "`list(gen)` sigue desde la pausa y pide valores hasta que se acaben: entrega el 2 y después el 1."
+              },
+              {
+                "line": 2,
+                "hi": "n > 0",
+                "vars": {
+                  "n": "0"
+                },
+                "say": "Con `n` en 0, el `while` termina y el generador se agota."
+              },
+              {
+                "line": 8,
+                "out": "[2, 1]",
+                "say": "`list` junta lo que quedaba. El 3 ya se entregó y no vuelve: un generador no empieza de nuevo."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -971,6 +1559,51 @@
           "id": "jefe-mas-alla",
           "title": "Jefe: Más allá",
           "lesson": "### Repaso: Python de verdad\n\n- Los métodos reciben `self` primero; `__init__` arma el objeto.\n- `raise` lanza, `try`/`except` atrapa y `finally` corre siempre.\n- Una función con `yield` devuelve un generador perezoso, que se agota.\n- `import modulo` te da el nombre del módulo; `from modulo import nombre`, solo ese nombre.\n\n```python\nclass Playlist:\n    def __init__(self, songs):\n        self.songs = songs\n\n    def __iter__(self):\n        yield from self.songs\n\nfor song in Playlist([\"uno\", \"dos\"]):\n    print(song)\n```\n\nSi una clase define `__iter__`, un `for` puede recorrerla. `yield from` entrega, uno por uno, los valores de otro iterable.\n\n> Las excepciones también son clases: `class SaldoError(Exception): pass` te da un error propio, que se atrapa por su nombre.",
+          "demo": {
+            "kind": "code",
+            "code": "class Playlist:\n    def __init__(self, songs):\n        self.songs = songs\n\n    def __iter__(self):\n        yield from self.songs\n\nfor song in Playlist([\"uno\", \"dos\"]):\n    print(song)",
+            "steps": [
+              {
+                "line": 3,
+                "hi": "self.songs = songs",
+                "vars": {
+                  "self.songs": "['uno', 'dos']"
+                },
+                "say": "`Playlist([...])` crea el objeto: `__init__` recibe `self` primero y le guarda las canciones."
+              },
+              {
+                "line": 8,
+                "hi": "Playlist([\"uno\", \"dos\"])",
+                "say": "El `for` le pide un iterador: como la clase define `__iter__` con `yield`, recibe un generador."
+              },
+              {
+                "line": 6,
+                "hi": "yield from self.songs",
+                "vars": {
+                  "song": "'uno'"
+                },
+                "say": "`yield from` entrega la primera canción de la lista y se pausa."
+              },
+              {
+                "line": 9,
+                "out": "uno",
+                "say": "El cuerpo del `for` la imprime."
+              },
+              {
+                "line": 9,
+                "vars": {
+                  "song": "'dos'"
+                },
+                "out": "dos",
+                "say": "El generador sigue desde la pausa y entrega la segunda."
+              },
+              {
+                "line": 6,
+                "hi": "yield from self.songs",
+                "say": "No quedan canciones: el generador se agota y el `for` termina, sin error."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1148,6 +1781,56 @@
           "id": "tuplas-y-sets",
           "title": "Tuplas, desempaquetado y sets",
           "lesson": "### Tuplas y conjuntos\n\nUna **tupla** es como una lista que no se puede modificar. Se escribe con comas, casi siempre entre paréntesis, y sirve para agrupar valores que van juntos, como las coordenadas de un punto.\n\n```python\npoint = (3, 4)\nx, y = point                  # desempaquetado\nfirst, *rest = [1, 2, 3, 4]\nprint(first, rest)            # 1 [2, 3, 4]\n\nlangs = {\"python\", \"go\", \"python\"}\nprint(len(langs))             # 2\nprint({1, 2, 3} & {2, 3, 4})  # {2, 3}\n```\n\nEl **desempaquetado** reparte una secuencia en varias variables, una por valor. Con `*`, una de ellas se lleva el resto. Así se intercambian dos variables sin una auxiliar: `a, b = b, a`.\n\nUn **set** guarda valores sin repetir y sin un orden fijo. Preguntar `x in s` es rapidísimo, y los conjuntos se combinan con `|` (unión), `&` (intersección), `-` (diferencia) y `^` (lo que está en uno solo de los dos).\n\n> `{}` es un diccionario vacío, no un set. El set vacío se escribe `set()`.",
+          "demo": {
+            "kind": "code",
+            "code": "point = (3, 4)\nx, y = point\nfirst, *rest = [1, 2, 3, 4]\n\nlangs = {\"python\", \"go\", \"python\"}\nprint(len(langs))\nprint({1, 2, 3} & {2, 3, 4})",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "point": "(3, 4)"
+                },
+                "say": "Una tupla agrupa valores que van juntos, como las coordenadas de un punto. No se puede modificar."
+              },
+              {
+                "line": 2,
+                "hi": "x, y = point",
+                "vars": {
+                  "x": "3",
+                  "y": "4"
+                },
+                "say": "El desempaquetado reparte la tupla: una variable por valor."
+              },
+              {
+                "line": 3,
+                "hi": "*rest",
+                "vars": {
+                  "rest": "[2, 3, 4]",
+                  "first": "1"
+                },
+                "say": "Con `*`, `rest` se lleva todo lo que sobra, en una lista."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "langs": "{'go', 'python'}"
+                },
+                "say": "Un set no guarda repetidos: el segundo `\"python\"` no entra. Y no tiene un orden fijo."
+              },
+              {
+                "line": 6,
+                "hi": "len(langs)",
+                "out": "2",
+                "say": "Por eso tiene 2 elementos, no 3."
+              },
+              {
+                "line": 7,
+                "hi": "{1, 2, 3} & {2, 3, 4}",
+                "out": "{2, 3}",
+                "say": "`&` es la intersección: lo que está en los dos conjuntos."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1252,6 +1935,48 @@
           "id": "ordenar-y-combinar",
           "title": "Ordenar y combinar",
           "lesson": "### Ordenar, numerar y emparejar\n\n`sorted(xs)` devuelve una lista **nueva** y ordenada; `xs.sort()` ordena la misma lista y devuelve `None`. Los dos aceptan `reverse=True` y `key`: una función que se aplica a cada elemento para decidir el orden.\n\n```python\nwords = [\"kiwi\", \"uva\", \"banana\"]\nprint(sorted(words))                       # ['banana', 'kiwi', 'uva']\nprint(sorted(words, key=len))              # ['uva', 'kiwi', 'banana']\nprint(sorted(words, key=lambda w: w[-1]))  # ['uva', 'banana', 'kiwi']\n\nprices = [900, 300, 1500]\nprint(list(enumerate(words)))    # [(0, 'kiwi'), (1, 'uva'), (2, 'banana')]\nprint(list(zip(words, prices)))  # [('kiwi', 900), ('uva', 300), ('banana', 1500)]\nprint(any(p > 1000 for p in prices))  # True\n```\n\nUna **lambda** es una función corta y sin nombre: `lambda w: w[-1]` recibe `w` y devuelve su última letra. Es ideal para una `key` que usas una sola vez.\n\n`enumerate` entrega pares `(índice, elemento)`, desde 0 o desde lo que pidas con `start`. `zip` recorre varias secuencias a la vez y se detiene en la más corta. `any` es `True` si **algún** elemento es verdadero; `all`, si lo son **todos**.\n\n> El orden de Python es **estable**: si dos elementos empatan en la `key`, conservan el orden que tenían.",
+          "demo": {
+            "kind": "code",
+            "code": "words = [\"kiwi\", \"uva\", \"banana\"]\nprint(sorted(words))\nprint(sorted(words, key=len))\nprint(sorted(words, key=lambda w: w[-1]))\n\nprices = [900, 300, 1500]\nprint(list(enumerate(words)))\nprint(list(zip(words, prices)))\nprint(any(p > 1000 for p in prices))",
+            "steps": [
+              {
+                "line": 2,
+                "hi": "sorted(words)",
+                "out": "['banana', 'kiwi', 'uva']",
+                "say": "`sorted` devuelve una lista nueva, en orden alfabético. `words` no cambia."
+              },
+              {
+                "line": 3,
+                "hi": "key=len",
+                "out": "['uva', 'kiwi', 'banana']",
+                "say": "Con `key=len`, cada palabra se compara por su largo: 3, 4 y 6 letras."
+              },
+              {
+                "line": 4,
+                "hi": "lambda w: w[-1]",
+                "out": "['uva', 'banana', 'kiwi']",
+                "say": "La `lambda` da la última letra. `uva` y `banana` empatan en la `a` y conservan su orden: el orden es estable."
+              },
+              {
+                "line": 7,
+                "hi": "enumerate(words)",
+                "out": "[(0, 'kiwi'), (1, 'uva'), (2, 'banana')]",
+                "say": "`enumerate` entrega pares (índice, elemento), desde 0."
+              },
+              {
+                "line": 8,
+                "hi": "zip(words, prices)",
+                "out": "[('kiwi', 900), ('uva', 300), ('banana', 1500)]",
+                "say": "`zip` recorre las dos listas a la vez y empareja cada palabra con su precio."
+              },
+              {
+                "line": 9,
+                "hi": "any(p > 1000 for p in prices)",
+                "out": "True",
+                "say": "`any` es `True` si algún precio pasa de 1000: el 1500 basta."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1379,6 +2104,57 @@
           "id": "modulo-collections",
           "title": "Counter, defaultdict y deque",
           "lesson": "### Las herramientas de collections\n\nEl módulo `collections` trae estructuras para problemas que aparecen todo el tiempo.\n\n```python\nfrom collections import Counter, defaultdict, deque\n\nvotes = Counter([\"sí\", \"no\", \"sí\", \"sí\"])\nprint(votes[\"sí\"], votes[\"nulo\"])  # 3 0\nprint(votes.most_common(1))        # [('sí', 3)]\n\nby_letter = defaultdict(list)\nfor name in [\"ana\", \"alan\", \"beto\"]:\n    by_letter[name[0]].append(name)\nprint(by_letter[\"a\"])              # ['ana', 'alan']\n\nqueue = deque([1, 2, 3])\nqueue.appendleft(0)\nprint(queue.popleft(), queue.pop())  # 0 3\n```\n\n- **`Counter`** cuenta cuántas veces aparece cada cosa. Una clave que no está vale 0, sin `KeyError`.\n- **`defaultdict(fábrica)`** crea el valor la primera vez que pides una clave que falta: con `list` empieza en `[]` y con `int`, en `0`.\n- **`deque`** es una cola con dos extremos: agregar o sacar por cualquiera de los dos es rápido. En una lista, `insert(0, x)` y `pop(0)` tienen que correr todos los demás elementos.\n\n> `deque(maxlen=3)` guarda solo los últimos 3: al agregar un cuarto, el más viejo se cae por el otro lado.",
+          "demo": {
+            "kind": "code",
+            "code": "from collections import Counter, defaultdict, deque\n\nvotes = Counter([\"sí\", \"no\", \"sí\", \"sí\"])\nprint(votes[\"sí\"], votes[\"nulo\"])\n\nby_letter = defaultdict(list)\nfor name in [\"ana\", \"alan\", \"beto\"]:\n    by_letter[name[0]].append(name)\nprint(by_letter[\"a\"])\n\nqueue = deque([1, 2, 3])\nqueue.appendleft(0)\nprint(queue.popleft(), queue.pop())",
+            "steps": [
+              {
+                "line": 3,
+                "hi": "Counter([\"sí\", \"no\", \"sí\", \"sí\"])",
+                "vars": {
+                  "votes": "Counter({'sí': 3, 'no': 1})"
+                },
+                "say": "`Counter` cuenta cuántas veces aparece cada voto."
+              },
+              {
+                "line": 4,
+                "hi": "votes[\"nulo\"]",
+                "out": "3 0",
+                "say": "Una clave que no está, como `\"nulo\"`, vale 0: no hay `KeyError`."
+              },
+              {
+                "line": 8,
+                "hi": "by_letter[name[0]].append(name)",
+                "vars": {
+                  "by_letter['a']": "['ana', 'alan']",
+                  "by_letter['b']": "['beto']"
+                },
+                "say": "`defaultdict(list)` crea `[]` la primera vez que pides una letra que falta, y `append` suma el nombre."
+              },
+              {
+                "line": 9,
+                "out": "['ana', 'alan']",
+                "say": "Así quedan agrupados por su primera letra."
+              },
+              {
+                "line": 12,
+                "hi": "queue.appendleft(0)",
+                "vars": {
+                  "queue": "deque([0, 1, 2, 3])"
+                },
+                "say": "`deque` es una cola con dos extremos: `appendleft` agrega por la izquierda, sin correr a los demás."
+              },
+              {
+                "line": 13,
+                "hi": "queue.popleft(), queue.pop()",
+                "vars": {
+                  "queue": "deque([1, 2])"
+                },
+                "out": "0 3",
+                "say": "`popleft` saca el 0 por un extremo y `pop`, el 3 por el otro."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1487,6 +2263,49 @@
           "id": "jefe-estructuras",
           "title": "Jefe: Estructuras de datos",
           "lesson": "### Repaso: elegir la estructura\n\n- Tupla para valores fijos que van juntos; `a, *resto = xs` desempaqueta.\n- Set para no repetir y preguntar `in` rápido; `|`, `&`, `-` y `^` combinan conjuntos.\n- `sorted(xs, key=..., reverse=True)` devuelve una lista nueva; `.sort()` devuelve `None`.\n- `enumerate` numera, `zip` empareja y corta en la más corta, y `any`/`all` resumen condiciones.\n- `Counter` cuenta, `defaultdict` crea los valores que faltan y `deque` es una cola rápida por los dos lados.\n\n```python\nfrom collections import Counter\n\norders = [\"café\", \"té\", \"café\", \"jugo\", \"café\", \"té\"]\ntop, *others = Counter(orders).most_common()\nprint(top)          # ('café', 3)\nprint(len(others))  # 2\n```\n\n> Antes de escribir un bucle a mano, pregúntate si ya existe una estructura que haga ese trabajo por ti.",
+          "demo": {
+            "kind": "code",
+            "code": "from collections import Counter\n\norders = [\"café\", \"té\", \"café\", \"jugo\", \"café\", \"té\"]\ntop, *others = Counter(orders).most_common()\nprint(top)\nprint(len(others))",
+            "steps": [
+              {
+                "line": 3,
+                "vars": {
+                  "orders": "['café', 'té', 'café', 'jugo', 'café', 'té']"
+                },
+                "say": "Una lista con los pedidos del día, con repetidos."
+              },
+              {
+                "line": 4,
+                "hi": "Counter(orders)",
+                "say": "`Counter` cuenta cada pedido: café 3, té 2 y jugo 1."
+              },
+              {
+                "line": 4,
+                "hi": ".most_common()",
+                "say": "`most_common()` devuelve los pares ordenados de más a menos: `[('café', 3), ('té', 2), ('jugo', 1)]`."
+              },
+              {
+                "line": 4,
+                "hi": "top, *others",
+                "vars": {
+                  "top": "('café', 3)",
+                  "others": "[('té', 2), ('jugo', 1)]"
+                },
+                "say": "El desempaquetado con `*`: `top` se lleva el primer par, y `others`, el resto."
+              },
+              {
+                "line": 5,
+                "out": "('café', 3)",
+                "say": "`top` es una tupla: dos valores fijos que van juntos."
+              },
+              {
+                "line": 6,
+                "hi": "len(others)",
+                "out": "2",
+                "say": "Y `others` es una lista con los otros dos pares."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1640,6 +2459,47 @@
           "id": "herencia",
           "title": "Herencia y super()",
           "lesson": "### Clases que heredan\n\nUna clase puede **heredar** de otra: recibe todos sus métodos y puede **sobrescribir** los que quiera. `super()` llama a la versión del padre; lo típico es usarlo para no repetir su `__init__`.\n\n```python\nclass Animal:\n    def __init__(self, name):\n        self.name = name\n\n    def speak(self):\n        return \"...\"\n\n    def intro(self):\n        return f\"{self.name} dice {self.speak()}\"\n\nclass Dog(Animal):\n    def __init__(self, name, breed):\n        super().__init__(name)\n        self.breed = breed\n\n    def speak(self):\n        return \"¡guau!\"\n\nrex = Dog(\"Rex\", \"labrador\")\nprint(rex.intro())              # Rex dice ¡guau!\nprint(isinstance(rex, Animal))  # True\n```\n\n`intro` está escrito en `Animal`, pero `self.speak()` busca el método empezando por la clase del objeto, y encuentra el de `Dog`. Así, la clase base define el esqueleto y cada hija cambia las piezas.\n\n> Si la hija define su propio `__init__` y no llama a `super().__init__(...)`, el del padre no corre, y los atributos que él crea no existen.",
+          "demo": {
+            "kind": "code",
+            "code": "class Animal:\n    def __init__(self, name):\n        self.name = name\n    def speak(self):\n        return \"...\"\n    def intro(self):\n        return f\"{self.name} dice {self.speak()}\"\n\nclass Dog(Animal):\n    def __init__(self, name, breed):\n        super().__init__(name)\n        self.breed = breed\n    def speak(self):\n        return \"¡guau!\"\n\nrex = Dog(\"Rex\", \"labrador\")\nprint(rex.intro())",
+            "steps": [
+              {
+                "line": 16,
+                "hi": "Dog(\"Rex\", \"labrador\")",
+                "say": "Se crea un `Dog`: corre el `__init__` de `Dog`, que reemplaza al del padre."
+              },
+              {
+                "line": 11,
+                "hi": "super().__init__(name)",
+                "vars": {
+                  "rex.name": "'Rex'"
+                },
+                "say": "`super().__init__(name)` llama al `__init__` de `Animal`, que guarda el nombre. Así no se repite."
+              },
+              {
+                "line": 12,
+                "vars": {
+                  "rex.breed": "'labrador'"
+                },
+                "say": "Después, `Dog` agrega lo suyo: la raza."
+              },
+              {
+                "line": 7,
+                "hi": "self.speak()",
+                "say": "`intro` no está en `Dog`: se hereda de `Animal`. Ahí, `self.speak()` busca el método desde la clase del objeto…"
+              },
+              {
+                "line": 14,
+                "hi": "return \"¡guau!\"",
+                "say": "…y encuentra el `speak` de `Dog`, que sobrescribe al del padre."
+              },
+              {
+                "line": 17,
+                "out": "Rex dice ¡guau!",
+                "say": "El padre puso el esqueleto y la hija cambió una pieza."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1752,6 +2612,41 @@
           "id": "metodos-especiales",
           "title": "Métodos especiales",
           "lesson": "### Que tus objetos hablen Python\n\nLos métodos con doble guion bajo, como `__init__`, son los que Python llama por su cuenta. Si los defines, tus objetos funcionan con `print`, `==`, `len`, `for` o `+`.\n\n```python\nclass Money:\n    def __init__(self, amount):\n        self.amount = amount\n\n    def __repr__(self):\n        return f\"Money({self.amount})\"\n\n    def __str__(self):\n        return f\"${self.amount}\"\n\n    def __eq__(self, other):\n        return self.amount == other.amount\n\n    def __add__(self, other):\n        return Money(self.amount + other.amount)\n\ntotal = Money(5) + Money(3)\nprint(total)              # $8\nprint([total])            # [Money(8)]\nprint(total == Money(8))  # True\n```\n\n- `__str__` es el texto para personas (`print`, `str`); `__repr__`, el texto para programadores: lo que ves en la consola, dentro de una lista o al depurar. Si solo defines `__repr__`, Python lo usa para los dos.\n- `__eq__` define `==`. Sin él, dos objetos solo son iguales si son el mismo objeto.\n- `__len__` responde a `len()`, `__iter__` a `for` y `__add__` a `+`.\n\n> Un buen `__repr__` se parece al código que crea el objeto: `Money(8)`.",
+          "demo": {
+            "kind": "code",
+            "code": "class Money:\n    def __init__(self, amount):\n        self.amount = amount\n    def __repr__(self):\n        return f\"Money({self.amount})\"\n    def __str__(self):\n        return f\"${self.amount}\"\n    def __eq__(self, other):\n        return self.amount == other.amount\n    def __add__(self, other):\n        return Money(self.amount + other.amount)\n\ntotal = Money(5) + Money(3)\nprint(total)\nprint([total])\nprint(total == Money(8))",
+            "steps": [
+              {
+                "line": 13,
+                "hi": "Money(5) + Money(3)",
+                "say": "`+` entre dos `Money`: Python lo convierte en una llamada a `__add__`."
+              },
+              {
+                "line": 11,
+                "hi": "Money(self.amount + other.amount)",
+                "vars": {
+                  "total": "Money(8)"
+                },
+                "say": "`__add__` suma los montos y devuelve un `Money` nuevo, que queda en `total`."
+              },
+              {
+                "line": 14,
+                "out": "$8",
+                "say": "`print` pide el texto para personas: llama a `__str__`."
+              },
+              {
+                "line": 15,
+                "out": "[Money(8)]",
+                "say": "Dentro de una lista se ve `__repr__`, el texto para programadores."
+              },
+              {
+                "line": 16,
+                "hi": "total == Money(8)",
+                "out": "True",
+                "say": "`==` llama a `__eq__`, que compara los montos. Sin él, serían dos objetos distintos."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1862,6 +2757,51 @@
           "id": "propiedades-y-dataclasses",
           "title": "Propiedades, métodos de clase y dataclasses",
           "lesson": "### Menos código repetido\n\n`@property` hace que un método se lea como un atributo: sirve para valores calculados. `@classmethod` recibe la clase (`cls`) en vez del objeto, y se usa para constructores alternativos. `@staticmethod` no recibe ni la una ni el otro: es una función común que vive dentro de la clase.\n\n```python\nfrom dataclasses import dataclass, field\n\n@dataclass\nclass Order:\n    customer: str\n    items: list = field(default_factory=list)\n\n    @property\n    def size(self):\n        return len(self.items)\n\n    @classmethod\n    def from_csv(cls, line):\n        name, *items = line.split(\",\")\n        return cls(name, items)\n\norder = Order.from_csv(\"Ada,pan,leche\")\nprint(order)       # Order(customer='Ada', items=['pan', 'leche'])\nprint(order.size)  # 2\n```\n\n`@dataclass` lee los campos declarados como `nombre: tipo` y escribe por ti `__init__`, `__repr__` y `__eq__`. Una lista como valor por defecto va con `field(default_factory=list)`, por la misma razón que en las funciones: si no, todos los objetos compartirían la misma. Con `@dataclass(frozen=True)`, los objetos no se pueden modificar y, a cambio, tienen *hash*: se pueden guardar en un set o usar como claves, cosa que una dataclass común no permite.\n\n> Una `property` se usa sin paréntesis: `order.size`, no `order.size()`. Y es de solo lectura: `order.size = 3` lanza `AttributeError`.",
+          "demo": {
+            "kind": "code",
+            "code": "from dataclasses import dataclass, field\n@dataclass\nclass Order:\n    customer: str\n    items: list = field(default_factory=list)\n\n    @property\n    def size(self):\n        return len(self.items)\n\n    @classmethod\n    def from_csv(cls, line):\n        name, *items = line.split(\",\")\n        return cls(name, items)\n\norder = Order.from_csv(\"Ada,pan,leche\")\nprint(order)\nprint(order.size)",
+            "steps": [
+              {
+                "line": 16,
+                "hi": "Order.from_csv(\"Ada,pan,leche\")",
+                "say": "`from_csv` es un `@classmethod`: se llama sobre la clase y recibe `cls`, no un objeto."
+              },
+              {
+                "line": 13,
+                "hi": "name, *items = line.split(\",\")",
+                "vars": {
+                  "name": "'Ada'",
+                  "items": "['pan', 'leche']"
+                },
+                "say": "Parte el texto en las comas y desempaqueta: el primero es el cliente; el resto, los productos."
+              },
+              {
+                "line": 14,
+                "hi": "cls(name, items)",
+                "say": "`cls(name, items)` usa el `__init__` que escribió `@dataclass` con los campos declarados."
+              },
+              {
+                "line": 16,
+                "vars": {
+                  "name": null,
+                  "items": null,
+                  "order": "Order(customer='Ada', items=['pan', 'leche'])"
+                },
+                "say": "`order` queda con el objeto nuevo."
+              },
+              {
+                "line": 17,
+                "out": "Order(customer='Ada', items=['pan', 'leche'])",
+                "say": "El `__repr__` también lo escribió `@dataclass`: cada campo con su valor."
+              },
+              {
+                "line": 18,
+                "hi": "order.size",
+                "out": "2",
+                "say": "`size` es una `property`: se lee sin paréntesis, como un atributo, pero se calcula con `len`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1981,6 +2921,40 @@
           "id": "jefe-objetos",
           "title": "Jefe: Objetos a fondo",
           "lesson": "### Repaso: clases con oficio\n\n- Una hija hereda todo y sobrescribe lo que quiera; `super()` llama a la versión del padre.\n- `self.metodo()` busca primero en la clase del objeto, aunque el código esté en el padre.\n- `__str__` es para personas y `__repr__` para programadores; `__eq__`, `__len__`, `__iter__` y `__add__` conectan tu clase con `==`, `len`, `for` y `+`.\n- `@property` se lee sin paréntesis, `@classmethod` recibe `cls` y `@staticmethod` no recibe nada extra.\n- `@dataclass` genera `__init__`, `__repr__` y `__eq__`; con `frozen=True`, el objeto no se puede modificar.\n\n```python\nfrom dataclasses import dataclass\n\n@dataclass\nclass Product:\n    name: str\n    price: float\n\n    @property\n    def with_tax(self):\n        return round(self.price * 1.19, 2)\n\nclass Book(Product):\n    def __str__(self):\n        return f\"Libro: {self.name}\"\n\nbook = Book(\"Dune\", 10.0)\nprint(book, book.with_tax)  # Libro: Dune 11.9\nprint([book])               # [Book(name='Dune', price=10.0)]\n```\n\n> Una clase que hereda de una dataclass también hereda los métodos que `@dataclass` generó.",
+          "demo": {
+            "kind": "code",
+            "code": "from dataclasses import dataclass\n\n@dataclass\nclass Product:\n    name: str\n    price: float\n\n    @property\n    def with_tax(self):\n        return round(self.price * 1.19, 2)\n\nclass Book(Product):\n    def __str__(self):\n        return f\"Libro: {self.name}\"\n\nbook = Book(\"Dune\", 10.0)\nprint(book, book.with_tax)\nprint([book])",
+            "steps": [
+              {
+                "line": 16,
+                "hi": "Book(\"Dune\", 10.0)",
+                "vars": {
+                  "book": "Book(name='Dune', price=10.0)"
+                },
+                "say": "`Book` hereda de una dataclass, y con ella el `__init__` que `@dataclass` generó para `Product`."
+              },
+              {
+                "line": 14,
+                "hi": "f\"Libro: {self.name}\"",
+                "say": "`print` pide el texto para personas, y `Book` sobrescribe `__str__`."
+              },
+              {
+                "line": 10,
+                "hi": "round(self.price * 1.19, 2)",
+                "say": "`with_tax` es una `property` del padre: se lee sin paréntesis y calcula el precio con impuesto."
+              },
+              {
+                "line": 17,
+                "out": "Libro: Dune 11.9",
+                "say": "Los dos valores salen separados por un espacio."
+              },
+              {
+                "line": 18,
+                "out": "[Book(name='Dune', price=10.0)]",
+                "say": "En una lista se ve el `__repr__` que generó `@dataclass`, con el nombre de la clase hija."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -2151,6 +3125,55 @@
           "id": "decoradores",
           "title": "Decoradores",
           "lesson": "### Funciones que envuelven funciones\n\nEn Python, las funciones son valores: se pasan como argumento y se devuelven como cualquier otro. Un **decorador** es una función que recibe una función y devuelve otra que la envuelve, para agregarle algo antes o después.\n\n```python\nimport functools\n\ndef shout(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        result = func(*args, **kwargs)\n        return result.upper()\n    return wrapper\n\n@shout\ndef greet(name):\n    return f\"hola, {name}\"\n\nprint(greet(\"ada\"))    # HOLA, ADA\nprint(greet.__name__)  # greet\n```\n\nEscribir `@shout` encima de `def greet` es lo mismo que escribir `greet = shout(greet)` después de definirla. Desde ahí, llamar a `greet` es llamar a `wrapper`. Si apilas varios decoradores, se aplican de abajo hacia arriba: `@a` sobre `@b` equivale a `greet = a(b(greet))`.\n\n`*args, **kwargs` recibe cualquier combinación de argumentos (los posicionales en una tupla y los con nombre en un diccionario) y se los pasa tal cual a la función original. `functools.wraps` copia el nombre y la documentación de la original al envoltorio; sin él, `greet.__name__` sería `\"wrapper\"`.\n\n> El decorador corre **una vez**, al definir la función; el `wrapper`, en cada llamada.",
+          "demo": {
+            "kind": "code",
+            "code": "import functools\n\ndef shout(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        result = func(*args, **kwargs)\n        return result.upper()\n    return wrapper\n\n@shout\ndef greet(name):\n    return f\"hola, {name}\"\n\nprint(greet(\"ada\"))\nprint(greet.__name__)",
+            "steps": [
+              {
+                "line": 10,
+                "hi": "@shout",
+                "say": "`@shout` equivale a `greet = shout(greet)`: el decorador corre una vez, al definir `greet`."
+              },
+              {
+                "line": 8,
+                "hi": "return wrapper",
+                "say": "`shout` devuelve `wrapper`, y desde ahora el nombre `greet` apunta a él."
+              },
+              {
+                "line": 14,
+                "hi": "greet(\"ada\")",
+                "vars": {
+                  "args": "('ada',)",
+                  "kwargs": "{}"
+                },
+                "say": "Llamar a `greet(\"ada\")` es llamar a `wrapper`: `*args` recoge los posicionales en una tupla y `**kwargs`, los con nombre."
+              },
+              {
+                "line": 6,
+                "hi": "func(*args, **kwargs)",
+                "vars": {
+                  "result": "'hola, ada'"
+                },
+                "say": "`wrapper` llama a la función original con los mismos argumentos."
+              },
+              {
+                "line": 14,
+                "vars": {
+                  "args": null,
+                  "kwargs": null,
+                  "result": null
+                },
+                "out": "HOLA, ADA",
+                "say": "Y agrega lo suyo después: devuelve el resultado en mayúsculas."
+              },
+              {
+                "line": 15,
+                "hi": "greet.__name__",
+                "out": "greet",
+                "say": "`functools.wraps` le copió el nombre de la original: sin él, diría `wrapper`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -2264,6 +3287,45 @@
           "id": "context-managers",
           "title": "Context managers y with",
           "lesson": "### Abrir, usar y cerrar sin olvidos\n\nUn **context manager** prepara algo al entrar a un bloque `with` y lo limpia al salir, **pase lo que pase**: aunque haya un `return` o una excepción en el medio. El ejemplo clásico es `with open(...)`, que cierra el archivo solo.\n\n```python\nclass Task:\n    def __enter__(self):\n        print(\"empieza\")\n        return self\n\n    def __exit__(self, exc_type, exc, tb):\n        print(\"termina\")\n        return False\n\nwith Task() as t:\n    print(\"trabajando\")  # empieza, trabajando, termina\n```\n\n`with` llama a `__enter__`, y lo que este devuelve queda en la variable del `as`. Al salir, llama a `__exit__` con los datos de la excepción, si la hubo (si no, los tres son `None`). Si `__exit__` devuelve `True`, la excepción se descarta; si no, sigue su camino.\n\nCon `contextlib`, lo mismo se escribe como un generador:\n\n```python\nfrom contextlib import contextmanager\n\n@contextmanager\ndef task():\n    print(\"empieza\")\n    try:\n        yield\n    finally:\n        print(\"termina\")\n```\n\n> Lo que va antes del `yield` hace de `__enter__`, y lo que va en el `finally`, de `__exit__`.",
+          "demo": {
+            "kind": "code",
+            "code": "class Task:\n    def __enter__(self):\n        print(\"empieza\")\n        return self\n\n    def __exit__(self, exc_type, exc, tb):\n        print(\"termina\")\n        return False\n\nwith Task() as t:\n    print(\"trabajando\")",
+            "steps": [
+              {
+                "line": 10,
+                "hi": "with Task() as t",
+                "say": "`with` crea la tarea y, antes de correr el bloque, llama a su `__enter__`."
+              },
+              {
+                "line": 3,
+                "out": "empieza",
+                "say": "`__enter__` prepara lo que haga falta."
+              },
+              {
+                "line": 4,
+                "hi": "return self",
+                "vars": {
+                  "t": "<__main__.Task object at 0x…>"
+                },
+                "say": "Lo que devuelve `__enter__` queda en la variable del `as`: aquí, la misma tarea."
+              },
+              {
+                "line": 11,
+                "out": "trabajando",
+                "say": "Corre el bloque del `with`."
+              },
+              {
+                "line": 7,
+                "vars": {
+                  "tb": "None",
+                  "exc": "None",
+                  "exc_type": "None"
+                },
+                "out": "termina",
+                "say": "Al salir, `with` llama a `__exit__`, pase lo que pase. Sin error, sus tres datos llegan como `None`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -2377,6 +3439,48 @@
           "id": "pattern-matching",
           "title": "Pattern matching con match",
           "lesson": "### Comparar contra formas\n\n`match` (desde Python 3.10) compara un valor contra **patrones**, en orden, y ejecuta el primer `case` que encaja. No es solo un `switch`: un patrón puede **desarmar** el valor y capturar sus partes.\n\n```python\ndef run(command):\n    match command:\n        case \"salir\":\n            return \"adiós\"\n        case [\"ir\", direction]:\n            return f\"vas hacia el {direction}\"\n        case [\"tomar\", *items] if items:\n            return f\"tomas {len(items)} cosas\"\n        case _:\n            return \"no entiendo\"\n\nprint(run([\"ir\", \"norte\"]))            # vas hacia el norte\nprint(run([\"tomar\", \"llave\", \"pan\"]))  # tomas 2 cosas\n```\n\n- Un **literal** (`\"salir\"`, `404`) encaja si es igual.\n- Un **nombre suelto** (`direction`) encaja con cualquier cosa y la **captura**.\n- Una **secuencia** (`[\"ir\", d]`) encaja con una lista o tupla de ese largo (un string no cuenta: no se desarma letra por letra); `*items` se lleva el resto.\n- Una **clase** (`Point(x=0, y=0)`) comprueba que el valor sea un `Point` y que sus atributos encajen.\n- Una **guarda** (`if items`) agrega una condición, y `_` encaja con todo: es el caso por defecto.\n\n> Un nombre suelto siempre captura: `case limit:` no compara con la variable `limit`, la reemplaza. Para comparar con una constante, usa un literal o un nombre con punto, como `Color.RED`.",
+          "demo": {
+            "kind": "code",
+            "code": "def run(command):\n    match command:\n        case \"salir\":\n            return \"adiós\"\n        case [\"ir\", direction]:\n            return f\"vas hacia el {direction}\"\n        case [\"tomar\", *items] if items:\n            return f\"tomas {len(items)} cosas\"\n        case _:\n            return \"no entiendo\"\n\nprint(run([\"ir\", \"norte\"]))\nprint(run([\"tomar\", \"llave\", \"pan\"]))",
+            "steps": [
+              {
+                "line": 3,
+                "hi": "\"salir\"",
+                "vars": {
+                  "command": "['ir', 'norte']"
+                },
+                "say": "`match` prueba los `case` en orden. Una lista no es igual al literal `\"salir\"`: no encaja."
+              },
+              {
+                "line": 5,
+                "hi": "[\"ir\", direction]",
+                "vars": {
+                  "direction": "'norte'"
+                },
+                "say": "Una lista de dos que empieza con `\"ir\"` sí encaja, y el nombre suelto `direction` captura lo que haya: `'norte'`."
+              },
+              {
+                "line": 12,
+                "out": "vas hacia el norte",
+                "say": "Solo corre el primer `case` que encaja."
+              },
+              {
+                "line": 7,
+                "hi": "[\"tomar\", *items] if items",
+                "vars": {
+                  "items": "['llave', 'pan']",
+                  "command": "['tomar', 'llave', 'pan']",
+                  "direction": null
+                },
+                "say": "Con tres elementos, `[\"ir\", direction]` no encaja. `*items` se lleva el resto, y la guarda `if items` pide que no esté vacío."
+              },
+              {
+                "line": 13,
+                "out": "tomas 2 cosas",
+                "say": "`items` tiene dos cosas."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -2487,6 +3591,49 @@
           "id": "jefe-idiomatico",
           "title": "Jefe: Python idiomático",
           "lesson": "### Repaso: el estilo de Python\n\n- `@deco` sobre una función equivale a `f = deco(f)`: el decorador corre una vez; el `wrapper`, en cada llamada.\n- El `wrapper` recibe `*args, **kwargs`, devuelve el resultado de la original y lleva `@functools.wraps`.\n- `with` llama a `__enter__` al entrar y a `__exit__` al salir, siempre. Con `@contextmanager`, el `yield` marca dónde corre el bloque, y el `finally`, la limpieza.\n- `match` prueba los `case` en orden: literales, capturas, secuencias, clases y guardas; `_` va al final.\n\n```python\nimport functools\n\ndef retry(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        try:\n            return func(*args, **kwargs)\n        except ConnectionError:\n            return func(*args, **kwargs)  # un segundo intento\n    return wrapper\n```\n\n> Las tres herramientas sirven para lo mismo: sacar lo repetitivo (reintentar, cerrar, despachar) del código que importa.",
+          "demo": {
+            "kind": "code",
+            "code": "from contextlib import contextmanager\n@contextmanager\ndef task(name):\n    print(\"empieza\", name)\n    try:\n        yield name\n    finally:\n        print(\"termina\", name)\n\ndef run(command):\n    match command:\n        case [\"ir\", direction]:\n            return f\"vas hacia el {direction}\"\n        case _:\n            return \"no entiendo\"\n\nwith task(\"viaje\") as t:\n    print(run([\"ir\", \"norte\"]))",
+            "steps": [
+              {
+                "line": 2,
+                "hi": "@contextmanager",
+                "say": "`@contextmanager` es un decorador: corre una vez, al definir `task`, y la convierte en un context manager."
+              },
+              {
+                "line": 4,
+                "out": "empieza viaje",
+                "say": "`with` corre `task` hasta el `yield`: lo que va antes hace de `__enter__`."
+              },
+              {
+                "line": 6,
+                "hi": "yield name",
+                "vars": {
+                  "t": "'viaje'"
+                },
+                "say": "Lo que entrega el `yield` queda en la variable del `as`, y con `task` en pausa corre el bloque del `with`."
+              },
+              {
+                "line": 12,
+                "hi": "[\"ir\", direction]",
+                "vars": {
+                  "command": "['ir', 'norte']",
+                  "direction": "'norte'"
+                },
+                "say": "`match` prueba los `case` en orden: la lista encaja con `[\"ir\", direction]`, que captura `'norte'`."
+              },
+              {
+                "line": 18,
+                "out": "vas hacia el norte",
+                "say": "`run` devuelve el texto y el bloque lo imprime."
+              },
+              {
+                "line": 8,
+                "out": "termina viaje",
+                "say": "Al salir del bloque corre el `finally`, pase lo que pase: es la limpieza, lo que haría `__exit__`."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -2657,6 +3804,50 @@
           "id": "archivos-y-json",
           "title": "Archivos y JSON",
           "lesson": "### Guardar y leer datos\n\n`pathlib.Path` representa una ruta y sabe operar con ella. Para leer o escribir un archivo, ábrelo con `with open(...)`: se cierra solo al salir del bloque.\n\n```python\nimport json\nfrom pathlib import Path\n\nfolder = Path(\"datos\")\nfolder.mkdir(exist_ok=True)\npath = folder / \"config.json\"      # datos/config.json\n\nconfig = {\"tema\": \"oscuro\", \"volumen\": 7}\nwith open(path, \"w\", encoding=\"utf-8\") as f:\n    f.write(json.dumps(config))\n\nwith open(path, encoding=\"utf-8\") as f:\n    loaded = json.loads(f.read())\nprint(loaded[\"volumen\"])           # 7\nprint(path.suffix, path.exists())  # .json True\n```\n\n- El modo de `open`: `\"r\"` lee (es el modo por omisión), `\"w\"` **reemplaza** el archivo entero y `\"a\"` agrega al final.\n- `json.dumps` convierte datos de Python en un texto JSON, y `json.loads` hace el camino inverso. El viaje no siempre es exacto: JSON no tiene tuplas (vuelven como listas) y sus claves son siempre texto. `json.dump` y `json.load`, sin la *s*, hacen lo mismo con un archivo abierto.\n- Para archivos cortos, `path.read_text()` y `path.write_text(texto)` lo hacen todo en una línea.\n\n> Indica siempre `encoding=\"utf-8\"`: si no, cada sistema usa su codificación por defecto y las tildes pueden llegar rotas.",
+          "demo": {
+            "kind": "code",
+            "code": "import json\nfrom pathlib import Path\n\nfolder = Path(\"datos\")\nfolder.mkdir(exist_ok=True)\npath = folder / \"config.json\"\n\nconfig = {\"tema\": \"oscuro\", \"volumen\": 7}\nwith open(path, \"w\", encoding=\"utf-8\") as f:\n    f.write(json.dumps(config))\n\nwith open(path, encoding=\"utf-8\") as f:\n    loaded = json.loads(f.read())\nprint(loaded[\"volumen\"])\nprint(path.suffix, path.exists())",
+            "steps": [
+              {
+                "line": 6,
+                "hi": "folder / \"config.json\"",
+                "vars": {
+                  "path": "PosixPath('datos/config.json')"
+                },
+                "say": "`/` une partes de una ruta: `path` es `datos/config.json`."
+              },
+              {
+                "line": 10,
+                "hi": "json.dumps(config)",
+                "say": "`json.dumps` convierte el diccionario en texto JSON. El modo `\"w\"` reemplaza el archivo entero."
+              },
+              {
+                "line": 12,
+                "hi": "open(path, encoding=\"utf-8\")",
+                "say": "Al salir del bloque, el archivo se cerró solo. Ahora se abre para leer: `\"r\"` es el modo por omisión."
+              },
+              {
+                "line": 13,
+                "hi": "json.loads(f.read())",
+                "vars": {
+                  "loaded": "{'tema': 'oscuro', 'volumen': 7}"
+                },
+                "say": "`json.loads` hace el camino inverso: del texto vuelve un diccionario."
+              },
+              {
+                "line": 14,
+                "hi": "loaded[\"volumen\"]",
+                "out": "7",
+                "say": "Y se lee como cualquier diccionario."
+              },
+              {
+                "line": 15,
+                "hi": "path.suffix, path.exists()",
+                "out": ".json True",
+                "say": "`suffix` es la extensión, y `exists()` confirma que el archivo quedó en el disco."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -2763,6 +3954,26 @@
           "id": "type-hints",
           "title": "Type hints",
           "lesson": "### Anotar tipos (que Python no revisa)\n\nLos **type hints** dicen qué tipo esperas en cada parámetro, variable o valor de retorno. Se escriben con `:` y con `->`:\n\n```python\nfrom collections.abc import Callable\n\ndef double(x: int) -> int:\n    return x * 2\n\nages: dict[str, int] = {\"ada\": 36}\n\ndef find_age(name: str) -> int | None:\n    return ages.get(name)\n\ndef apply(func: Callable[[int], int], x: int) -> int:\n    return func(x)\n\nprint(double(\"ja\"))  # jaja: Python no revisa los tipos\n```\n\n- `list[int]` es una lista de enteros, y `dict[str, int]`, un diccionario con claves `str` y valores `int`.\n- `int | None` es \"un `int` o `None`\", por ejemplo cuando algo puede no encontrarse.\n- `Callable[[int], int]` es una función que recibe un `int` y devuelve un `int`.\n\nAl ejecutar, Python **no revisa** las anotaciones: las guarda y sigue de largo. Quien las revisa es un verificador como **mypy**, que lee el código sin ejecutarlo:\n\n```plain\n$ mypy app.py\napp.py:14: error: Argument 1 to \"double\" has incompatible type \"str\"; expected \"int\"  [arg-type]\nFound 1 error in 1 file (checked 1 source file)\n```\n\n> Los type hints son documentación que una herramienta puede comprobar. A Python, al ejecutar, le dan igual.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "cat app.py",
+                "out": "def double(x: int) -> int:\n    return x * 2\n\nprint(double(\"ja\"))",
+                "say": "Las anotaciones dicen qué esperas: `x: int` pide un entero y `-> int` promete devolver otro."
+              },
+              {
+                "cmd": "python3 app.py",
+                "out": "jaja",
+                "say": "Al ejecutar, Python no revisa las anotaciones: `\"ja\" * 2` repite el texto y sigue de largo."
+              },
+              {
+                "cmd": "mypy app.py",
+                "out": "app.py:4: error: Argument 1 to \"double\" has incompatible type\n\"str\"; expected \"int\"  [arg-type]\nFound 1 error in 1 file (checked 1 source file)",
+                "say": "mypy lee el código sin ejecutarlo y avisa: `\"ja\"` es un `str`, y `double` espera un `int`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -2871,6 +4082,25 @@
           "id": "pruebas",
           "title": "Pruebas con assert, unittest y pytest",
           "lesson": "### Código que se revisa solo\n\nUna **prueba** ejecuta tu código con datos conocidos y compara el resultado con lo esperado. La pieza mínima es `assert`: si la condición es falsa, lanza `AssertionError`.\n\n```python\n# test_prices.py\nimport pytest\nfrom prices import apply_discount\n\ndef test_discount():\n    assert apply_discount(100, 0.25) == 75\n\ndef test_negative_price():\n    with pytest.raises(ValueError):\n        apply_discount(-5, 0.1)\n```\n\n**pytest** busca los archivos `test_*.py`, corre cada función cuyo nombre empieza con `test` y te muestra qué falló y por qué. Usa el `assert` de siempre, y `pytest.raises` comprueba que un bloque lance una excepción: si no la lanza, la prueba falla.\n\n**unittest** viene con Python y hace lo mismo con clases:\n\n```python\nimport unittest\n\nclass TestDiscount(unittest.TestCase):\n    def test_discount(self):\n        self.assertEqual(apply_discount(100, 0.25), 75)\n```\n\n> Una prueba que nunca viste fallar no prueba nada: rompe el código a propósito y comprueba que se pone roja.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "pytest -q --tb=short",
+                "out": "..                               [100%]\n2 passed in 0.01s",
+                "say": "pytest busca los archivos `test_*.py` y corre cada función que empieza con `test`. Cada punto es una prueba que pasó."
+              },
+              {
+                "cmd": "sed -i 's/1 - rate/1 + rate/' prices.py",
+                "say": "Rompe el código a propósito: este comando cambia, en `prices.py`, la resta del descuento por una suma."
+              },
+              {
+                "cmd": "pytest -q --tb=short",
+                "out": "F.                               [100%]\n=============== FAILURES ===============\n____________ test_discount _____________\ntest_prices.py:5: in test_discount\n    assert apply_discount(100, 0.25) == 75\nE   assert 125.0 == 75\nE    +  where 125.0 = apply_discount(100, 0.25)\n======= short test summary info ========\nFAILED test_prices.py::test_discount\n1 failed, 1 passed in 0.01s",
+                "say": "La prueba se pone roja: `assert` muestra que esperaba 75 y obtuvo 125.0. Ahora sabes que de verdad revisa algo."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -2982,6 +4212,42 @@
           "id": "jefe-archivos-tipos-pruebas",
           "title": "Jefe: Archivos, tipos y pruebas",
           "lesson": "### Repaso: código que dura\n\n- `with open(ruta, modo, encoding=\"utf-8\")` cierra solo; `\"w\"` reemplaza y `\"a\"` agrega.\n- `Path(\"a\") / \"b.txt\"` arma rutas, y `.name`, `.stem` y `.suffix` las desarman.\n- `json.dumps` y `json.loads` van y vuelven entre Python y JSON; las claves vuelven como `str` y las tuplas, como listas.\n- Python no revisa los type hints al ejecutar: para eso está mypy.\n- `assert`, `unittest.TestCase` y pytest (`test_*`, `pytest.raises`) comprueban que el código hace lo que dice.\n\n```python\nimport json\nfrom pathlib import Path\n\ndef save_scores(path: Path, scores: dict[str, int]) -> None:\n    path.write_text(json.dumps(scores), encoding=\"utf-8\")\n\ndef test_save_scores(tmp_path):\n    file = tmp_path / \"scores.json\"\n    save_scores(file, {\"ada\": 10})\n    assert json.loads(file.read_text(encoding=\"utf-8\")) == {\"ada\": 10}\n```\n\n> `tmp_path` es un *fixture* de pytest: basta con nombrarlo como parámetro para recibir una carpeta temporal nueva en cada prueba.",
+          "demo": {
+            "kind": "code",
+            "code": "import json\nfrom pathlib import Path\n\ndef save_scores(path: Path, scores: dict[str, int]) -> None:\n    path.write_text(json.dumps(scores), encoding=\"utf-8\")\n\ndef test_save_scores(tmp_path):\n    file = tmp_path / \"scores.json\"\n    save_scores(file, {\"ada\": 10})\n    text = file.read_text(encoding=\"utf-8\")\n    assert json.loads(text) == {\"ada\": 10}",
+            "steps": [
+              {
+                "line": 7,
+                "hi": "test_save_scores(tmp_path)",
+                "say": "pytest corre la función porque su nombre empieza con `test`, y le pasa `tmp_path`: una carpeta temporal nueva."
+              },
+              {
+                "line": 8,
+                "hi": "tmp_path / \"scores.json\"",
+                "vars": {
+                  "file.name": "'scores.json'"
+                },
+                "say": "`/` arma la ruta del archivo dentro de esa carpeta."
+              },
+              {
+                "line": 5,
+                "hi": "json.dumps(scores)",
+                "say": "`json.dumps` vuelve texto el diccionario y lo escribe. Los type hints solo documentan: Python no los revisa al correr."
+              },
+              {
+                "line": 10,
+                "vars": {
+                  "text": "'{\"ada\": 10}'"
+                },
+                "say": "Se lee el archivo de vuelta: lo que hay es texto JSON."
+              },
+              {
+                "line": 11,
+                "hi": "json.loads(text) == {\"ada\": 10}",
+                "say": "`json.loads` lo vuelve diccionario, y `assert` comprueba que es igual al que se guardó: la prueba pasa."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

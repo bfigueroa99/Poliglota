@@ -16,6 +16,43 @@
           "id": "hola-go",
           "title": "Hola, Go",
           "lesson": "### Un programa completo\n\nTodo programa ejecutable en Go vive en el paquete `main` y arranca en la función `main`:\n\n```go\npackage main\n\nimport \"fmt\"\n\nfunc main() {\n    nombre := \"Go\"\n    var version int = 22\n    var listo bool\n    fmt.Println(\"Hola,\", nombre, version, listo)\n}\n```\n\nImprime `Hola, Go 22 false`: `fmt.Println` separa sus argumentos con un espacio y termina la línea.\n\n### Dos formas de declarar\n\n- `var x int = 5` (o `var x = 5`): sirve en cualquier lugar, también fuera de las funciones.\n- `x := 5`: la declaración corta. Solo existe dentro de una función, y el tipo se deduce del valor.\n\n### Tipos y valores cero\n\nCada variable tiene un tipo fijo: `int`, `float64`, `string`, `bool`… Go no los mezcla por su cuenta: para sumar un `int` con un `float64` conviertes uno, como `float64(n)`. Entre enteros, `/` descarta los decimales (`7 / 2` es `3`) y `%` da el resto (`7 % 2` es `1`); con un decimal escrito tal cual, como en `7.0 / 2`, el `2` se adapta y da `3.5`.\n\nLo que declaras sin inicializar empieza en su **valor cero**: `0` en los números, `\"\"` en los strings y `false` en los `bool`. Por eso `listo` vale `false`.\n\n> El compilador rechaza las variables y los imports que no usas. Molesta al principio, pero casi siempre señala un error a medio escribir.",
+          "demo": {
+            "kind": "code",
+            "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    nombre := \"Go\"\n    var version int = 22\n    var listo bool\n    fmt.Println(\"Hola,\", nombre, version, listo)\n}",
+            "steps": [
+              {
+                "line": 5,
+                "hi": "func main()",
+                "say": "Un programa vive en el paquete `main` y arranca en la función `main`."
+              },
+              {
+                "line": 6,
+                "vars": {
+                  "nombre": "\"Go\""
+                },
+                "say": "`:=` declara y deduce el tipo del valor: `nombre` es un `string`. Esta forma corta solo sirve dentro de una función."
+              },
+              {
+                "line": 7,
+                "vars": {
+                  "version": "22"
+                },
+                "say": "`var` con tipo y valor: `version` es un `int`."
+              },
+              {
+                "line": 8,
+                "vars": {
+                  "listo": "false"
+                },
+                "say": "Sin valor inicial, `listo` empieza en su **valor cero**: para un `bool`, `false`."
+              },
+              {
+                "line": 9,
+                "out": "Hola, Go 22 false",
+                "say": "`fmt.Println` separa los argumentos con un espacio y termina la línea."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -129,6 +166,55 @@
           "id": "decidir-y-repetir",
           "title": "Decidir y repetir",
           "lesson": "### Un solo bucle: `for`\n\nGo no tiene `while`: `for` hace todos los papeles.\n\n```go\nfor i := 0; i < 3; i++ {\n    fmt.Println(i)\n}\n\nn := 1\nfor n < 100 { // como un while\n    n *= 2\n}\n```\n\nNo lleva paréntesis alrededor de la condición, y las llaves son obligatorias aunque el cuerpo sea una línea. `for { … }` sin nada es un bucle infinito: sales con `break` o `return`.\n\n### `if` con declaración\n\nUn `if` puede declarar una variable que solo existe dentro del `if` y su `else`: `if resto := n % 2; resto == 0 { … }`.\n\n### `switch` sin `break`\n\nCada `case` termina solo: la ejecución no sigue en el de abajo. Un `case` puede listar varios valores, y un `switch` sin expresión es un `if`/`else if` más ordenado.\n\n```go\nswitch dia {\ncase \"sábado\", \"domingo\":\n    fmt.Println(\"descanso\")\ndefault:\n    fmt.Println(\"trabajo\")\n}\n```\n\n> `continue` salta a la siguiente vuelta del `for`; `break` sale del bucle.",
+          "demo": {
+            "kind": "code",
+            "code": "for i := 0; i < 3; i++ {\n    fmt.Println(i)\n}\nn := 1\nfor n < 100 {\n    n *= 2\n}\nfmt.Println(n)\ndia := \"sábado\"\nswitch dia {\ncase \"sábado\", \"domingo\":\n    fmt.Println(\"descanso\")\ndefault:\n    fmt.Println(\"trabajo\")\n}",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "i": "2"
+                },
+                "out": "0\n1\n2",
+                "say": "`for` con tres partes, sin paréntesis y con llaves obligatorias: `i` va de 0 a 2."
+              },
+              {
+                "line": 6,
+                "hi": "n *= 2",
+                "vars": {
+                  "i": null,
+                  "n": "2"
+                },
+                "say": "`for` solo con condición es el `while` de Go: `n` se duplica mientras sea menor que 100."
+              },
+              {
+                "line": 5,
+                "hi": "n < 100",
+                "vars": {
+                  "n": "128"
+                },
+                "say": "2, 4, 8… hasta 128. Con 128, `n < 100` es falso y el bucle termina."
+              },
+              {
+                "line": 8,
+                "out": "128",
+                "say": "Se imprime 128."
+              },
+              {
+                "line": 11,
+                "hi": "\"sábado\", \"domingo\"",
+                "vars": {
+                  "dia": "\"sábado\""
+                },
+                "say": "Un `case` puede listar varios valores: `\"sábado\"` encaja en el primero."
+              },
+              {
+                "line": 12,
+                "out": "descanso",
+                "say": "Cada `case` termina solo: imprime `descanso` y no sigue en `default`. No hace falta `break`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -238,6 +324,55 @@
           "id": "jefe-fundamentos",
           "title": "Jefe: Fundamentos",
           "lesson": "### Repaso del mundo\n\nUn programa en Go tiene `package main`, sus `import` y `func main()`. Declaras con `var` (en cualquier lugar) o con `:=` (dentro de funciones), y lo que no inicializas vale cero.\n\n```go\nfor i := 1; i <= 3; i++ {\n    switch {\n    case i%2 == 0:\n        fmt.Println(i, \"par\")\n    default:\n        fmt.Println(i, \"impar\")\n    }\n}\n```\n\n- `for` es el único bucle: con tres partes, solo con condición o vacío.\n- `if` y `switch` pueden declarar variables que viven solo dentro de ellos.\n- Cada `case` termina solo; no hace falta `break`.\n- Go no convierte tipos por su cuenta: `int` y `float64` no se mezclan sin una conversión.\n- Dividir dos enteros da un entero: `7 / 2` es `3`.\n\n> Lee cada código con calma: muchas trampas están en un tipo o en el alcance de una variable.",
+          "demo": {
+            "kind": "code",
+            "code": "var total int\nfor i := 1; i <= 3; i++ {\n    switch {\n    case i%2 == 0:\n        fmt.Println(i, \"par\")\n    default:\n        fmt.Println(i, \"impar\")\n    }\n    total += i\n}\nfmt.Println(total/4, float64(total)/4)",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "total": "0"
+                },
+                "say": "`var total int` sin valor: empieza en su valor cero, 0."
+              },
+              {
+                "line": 7,
+                "vars": {
+                  "i": "1"
+                },
+                "out": "1 impar",
+                "say": "Un `switch` sin expresión es un `if`/`else if` ordenado: `1%2 == 0` es falso, así que corre `default`."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "i": "2",
+                  "total": "1"
+                },
+                "out": "2 par",
+                "say": "Con 2 encaja el `case`, que termina solo: no sigue en `default`."
+              },
+              {
+                "line": 7,
+                "vars": {
+                  "i": "3",
+                  "total": "3"
+                },
+                "out": "3 impar",
+                "say": "Con 3, otra vez `default`."
+              },
+              {
+                "line": 11,
+                "hi": "float64(total)/4",
+                "vars": {
+                  "i": null,
+                  "total": "6"
+                },
+                "out": "1 1.5",
+                "say": "Entre enteros, `6 / 4` da 1. Go no mezcla tipos por su cuenta: con la conversión, `float64(total)/4` da 1.5."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -390,6 +525,46 @@
           "id": "slices-y-maps",
           "title": "Slices y maps",
           "lesson": "### Arreglos y slices\n\nUn **arreglo** tiene un largo fijo que es parte de su tipo: `[3]int` y `[4]int` son tipos distintos. Casi siempre usarás **slices**, que crecen:\n\n```go\nnums := []int{1, 2}\nnums = append(nums, 3)\nfmt.Println(nums, len(nums)) // [1 2 3] 3\n```\n\n`append` devuelve el slice nuevo: si no lo guardas, el elemento se pierde. Un slice tiene `len` (cuántos elementos hay) y `cap` (cuántos caben antes de tener que pedir memoria nueva). `nums[1:3]` toma desde el índice 1 hasta antes del 3, y **comparte** memoria con el original (su `cap` llega hasta el final de este). Asignar un slice a otra variable también comparte: no copia los elementos. `for i, v := range nums` lo recorre: `i` es el índice y `v`, una **copia** del elemento.\n\n### Maps\n\nUn map asocia claves con valores:\n\n```go\nedades := map[string]int{\"ana\": 30}\nedades[\"luis\"] = 25\nedad, ok := edades[\"eva\"] // 0 false: no está\ndelete(edades, \"ana\")\n```\n\nPedir una clave que no existe no falla: devuelve el valor cero. Para distinguir «no está» de «vale 0», usa la forma con `ok`. Un map también se comparte al asignarlo. Y uno declarado con `var m map[string]int` vale `nil`: se puede leer, pero escribir en él es un pánico; créalo con `make` o con un literal.\n\n> `fmt.Println` muestra los maps con las claves ordenadas, pero recorrerlos con `for … range` da un orden distinto cada vez.",
+          "demo": {
+            "kind": "code",
+            "code": "nums := []int{1, 2}\nnums = append(nums, 3)\nfmt.Println(nums, len(nums))\n\nedades := map[string]int{\"ana\": 30}\nedades[\"luis\"] = 25\nedad, ok := edades[\"eva\"]\nfmt.Println(edad, ok)",
+            "steps": [
+              {
+                "line": 2,
+                "hi": "append(nums, 3)",
+                "vars": {
+                  "nums": "[1 2 3]"
+                },
+                "say": "`append` devuelve el slice nuevo: por eso se guarda otra vez en `nums`. Si no, el 3 se perdería."
+              },
+              {
+                "line": 3,
+                "out": "[1 2 3] 3",
+                "say": "`len` dice cuántos elementos hay: 3."
+              },
+              {
+                "line": 6,
+                "vars": {
+                  "edades": "map[ana:30 luis:25]"
+                },
+                "say": "Asignar a una clave nueva la agrega al map."
+              },
+              {
+                "line": 7,
+                "hi": "edades[\"eva\"]",
+                "vars": {
+                  "ok": "false",
+                  "edad": "0"
+                },
+                "say": "`\"eva\"` no está, y no falla: da el valor cero, 0. `ok` en `false` distingue «no está» de «vale 0»."
+              },
+              {
+                "line": 8,
+                "out": "0 false",
+                "say": "Se imprimen los dos."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -518,6 +693,46 @@
           "id": "structs-y-metodos",
           "title": "Structs y métodos",
           "lesson": "### Structs\n\nUn struct agrupa campos con nombre:\n\n```go\ntype Cuenta struct {\n    Titular string\n    Saldo   int\n}\n\nc := Cuenta{Titular: \"Ana\", Saldo: 100}\nfmt.Println(c) // {Ana 100}\n```\n\n### Métodos y receptores\n\nUn método es una función con un **receptor**. El tipo del receptor decide si el método trabaja sobre una copia o sobre el original:\n\n```go\nfunc (c Cuenta) Resumen() string { // receptor valor: recibe una copia\n    return fmt.Sprintf(\"%s: %d\", c.Titular, c.Saldo)\n}\n\nfunc (c *Cuenta) Depositar(monto int) { // receptor puntero: cambia el original\n    c.Saldo += monto\n}\n```\n\nSi `Depositar` tuviera receptor valor, sumaría sobre una copia que se descarta al terminar, y el saldo no cambiaría. Regla práctica: si el método modifica el struct (o el struct es grande), usa un receptor puntero.\n\n> Go pone el `&` por ti: con `c := Cuenta{}` puedes escribir `c.Depositar(50)`, y Go lo traduce a `(&c).Depositar(50)`.",
+          "demo": {
+            "kind": "code",
+            "code": "type Cuenta struct {\n    Titular string\n    Saldo   int\n}\n\nfunc (c Cuenta) Resumen() string {\n    return fmt.Sprintf(\"%s: %d\", c.Titular, c.Saldo)\n}\n\nfunc (c *Cuenta) Depositar(monto int) {\n    c.Saldo += monto\n}\n\nfunc main() {\n    c := Cuenta{Titular: \"Ana\", Saldo: 100}\n    c.Depositar(50)\n    fmt.Println(c.Resumen())\n}",
+            "steps": [
+              {
+                "line": 15,
+                "vars": {
+                  "c": "{Ana 100}"
+                },
+                "say": "`c` es una `Cuenta` con sus dos campos. `fmt.Println(c)` la mostraría así: `{Ana 100}`."
+              },
+              {
+                "line": 16,
+                "hi": "c.Depositar(50)",
+                "say": "`Depositar` tiene receptor puntero, y Go pone el `&` por ti: es `(&c).Depositar(50)`."
+              },
+              {
+                "line": 11,
+                "hi": "c.Saldo += monto",
+                "vars": {
+                  "c": "{Ana 150}",
+                  "monto": "50"
+                },
+                "say": "A través del puntero, `c.Saldo += monto` cambia el original. Con receptor valor, sumaría sobre una copia que se descarta."
+              },
+              {
+                "line": 7,
+                "hi": "fmt.Sprintf(\"%s: %d\", c.Titular, c.Saldo)",
+                "vars": {
+                  "monto": null
+                },
+                "say": "`Resumen` tiene receptor valor: recibe una copia, y solo la lee."
+              },
+              {
+                "line": 17,
+                "out": "Ana: 150",
+                "say": "El saldo cambió de verdad."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -618,6 +833,221 @@
           "id": "jefe-datos",
           "title": "Jefe: Datos",
           "lesson": "### Repaso del mundo\n\n- Un **arreglo** (`[3]int`) tiene largo fijo y se copia entero al asignarlo.\n- Un **slice** (`[]int`) es una vista sobre un arreglo: copiarlo comparte la memoria. `append` devuelve el slice nuevo, que tienes que guardar.\n- Un **map** devuelve el valor cero para las claves que no tiene; `v, ok := m[k]` dice si estaba. Un map declarado con `var` vale `nil` y no acepta escrituras: créalo con `make` o con un literal.\n- Los métodos con receptor **puntero** cambian el original; con receptor **valor** trabajan sobre una copia.\n\n```go\ntype Carrito struct {\n    Items []string\n}\n\nfunc (c *Carrito) Agregar(item string) {\n    c.Items = append(c.Items, item)\n}\n```\n\n> Cuando dudes de qué comparte memoria, pregúntate qué se copia: un arreglo y un struct se copian enteros; un slice y un map copian solo una referencia a los mismos datos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "ta",
+                "label": "a",
+                "x": 0,
+                "y": 0,
+                "shape": "tag",
+                "w": 0.8
+              },
+              {
+                "id": "a0",
+                "label": "1",
+                "x": 0.8,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "a1",
+                "label": "2",
+                "x": 1.4,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "a2",
+                "label": "3",
+                "x": 2.0,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "tb",
+                "label": "b",
+                "x": 0,
+                "y": 1,
+                "shape": "tag",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "b0",
+                "label": "1",
+                "x": 0.8,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "b1",
+                "label": "2",
+                "x": 1.4,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "b2",
+                "label": "3",
+                "x": 2.0,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "s",
+                "label": "s",
+                "x": 0,
+                "y": 2.4,
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "t",
+                "label": "t",
+                "x": 0,
+                "y": 3.5,
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "k0",
+                "label": "1",
+                "x": 2.2,
+                "y": 2.95,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "k1",
+                "label": "2",
+                "x": 2.8,
+                "y": 2.95,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "label": "3",
+                "x": 3.4,
+                "y": 2.95,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "map",
+                "label": "m2 := m también comparte: es el mismo map",
+                "x": 0,
+                "y": 4.7,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "s",
+                "to": "k0",
+                "id": "es",
+                "hidden": true
+              },
+              {
+                "from": "t",
+                "to": "k0",
+                "id": "et",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "a0",
+                  "a1",
+                  "a2"
+                ],
+                "say": "`a` es un arreglo `[3]int`: el largo es parte de su tipo."
+              },
+              {
+                "show": [
+                  "tb",
+                  "b0",
+                  "b1",
+                  "b2"
+                ],
+                "on": [
+                  "b0",
+                  "b1",
+                  "b2"
+                ],
+                "say": "`b := a` copia los tres elementos: `b` es otro arreglo, con su propia memoria."
+              },
+              {
+                "set": {
+                  "b0": "9"
+                },
+                "on": [
+                  "b0"
+                ],
+                "good": [
+                  "a0"
+                ],
+                "say": "`b[0] = 9` cambia solo a `b`: `a[0]` sigue en 1."
+              },
+              {
+                "show": [
+                  "s",
+                  "t",
+                  "k0",
+                  "k1",
+                  "k2",
+                  "es",
+                  "et"
+                ],
+                "on": [
+                  "s",
+                  "t",
+                  "es",
+                  "et"
+                ],
+                "say": "Un slice es una vista sobre un arreglo: `t := s` copia solo la vista, y los dos miran los mismos datos."
+              },
+              {
+                "set": {
+                  "k0": "9"
+                },
+                "on": [
+                  "k0",
+                  "et"
+                ],
+                "bad": [
+                  "s"
+                ],
+                "say": "`t[0] = 9` cambia el arreglo de fondo: `s[0]` también vale 9."
+              },
+              {
+                "show": [
+                  "map"
+                ],
+                "on": [
+                  "map"
+                ],
+                "say": "Un map también copia solo una referencia. Pregúntate qué se copia: un arreglo o un struct, entero; un slice o un map, solo la referencia."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -776,6 +1206,48 @@
           "id": "errores-e-interfaces",
           "title": "Errores e interfaces",
           "lesson": "### Los errores son valores\n\nEn Go no hay excepciones para los errores de todos los días. Una función que puede fallar devuelve un `error` como último resultado, y quien la llama lo revisa en el momento:\n\n```go\nn, err := strconv.Atoi(\"42x\")\nif err != nil {\n    fmt.Println(\"no es un número:\", err)\n    return\n}\nfmt.Println(n * 2)\n```\n\n`nil` significa «sin error». Creas los tuyos con `errors.New(\"…\")` o con `fmt.Errorf`, que arma el mensaje como `Printf`. Con el verbo `%w`, `fmt.Errorf(\"leer config: %w\", err)` además **envuelve** el error original, y `errors.Is(err, objetivo)` lo encuentra aunque esté envuelto.\n\n### Interfaces implícitas\n\nUna interfaz es una lista de métodos. Un tipo la cumple con solo tener esos métodos: no existe `implements`.\n\n```go\ntype Figura interface {\n    Area() float64\n}\n\ntype Cuadrado struct{ Lado float64 }\n\nfunc (c Cuadrado) Area() float64 { return c.Lado * c.Lado }\n```\n\n`Cuadrado` ya es una `Figura`. Y `error` es una interfaz más: cualquier tipo con un método `Error() string` es un error.\n\n> Revisa el error justo después de cada llamada y sal temprano: así el camino normal queda a la izquierda, sin sangría.",
+          "demo": {
+            "kind": "code",
+            "code": "type Figura interface {\n    Area() float64\n}\n\ntype Cuadrado struct{ Lado float64 }\n\nfunc (c Cuadrado) Area() float64 { return c.Lado * c.Lado }\n\nfunc main() {\n    var f Figura = Cuadrado{Lado: 3}\n    fmt.Println(f.Area())\n    n, err := strconv.Atoi(\"42x\")\n    if err != nil {\n        fmt.Println(\"no es un número:\", err)\n        return\n    }\n    fmt.Println(n * 2)\n}",
+            "steps": [
+              {
+                "line": 10,
+                "hi": "Cuadrado{Lado: 3}",
+                "vars": {
+                  "f": "{3}"
+                },
+                "say": "`Cuadrado` tiene un método `Area() float64`, así que ya es una `Figura`: en Go no existe `implements`."
+              },
+              {
+                "line": 11,
+                "out": "9",
+                "say": "`f.Area()` llama al método de `Cuadrado`: 3 × 3."
+              },
+              {
+                "line": 12,
+                "vars": {
+                  "n": "0",
+                  "err": "strconv.Atoi: parsing \"42x\": invalid syntax"
+                },
+                "say": "`Atoi` devuelve el número y un `error`. Con `\"42x\"` falla: `n` queda en 0 y `err` trae el motivo."
+              },
+              {
+                "line": 13,
+                "hi": "err != nil",
+                "say": "`nil` significa «sin error». Aquí `err` no es `nil`: se revisa justo después de la llamada."
+              },
+              {
+                "line": 14,
+                "out": "no es un número: strconv.Atoi: parsing \"42x\": invalid syntax",
+                "say": "`error` también es una interfaz: `Println` usa su método `Error()` para mostrarlo."
+              },
+              {
+                "line": 15,
+                "hi": "return",
+                "say": "`return` sale temprano: la última línea, el camino normal, no corre."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -875,6 +1347,154 @@
           "id": "goroutines-y-canales",
           "title": "Goroutines y canales",
           "lesson": "### Goroutines\n\nCon `go` delante, una llamada corre de forma concurrente, en una **goroutine**, y la función que la lanzó sigue sin esperarla. Cuando `main` termina, termina el programa, aunque queden goroutines a medio camino.\n\n### Esperar con `sync.WaitGroup`\n\n```go\nvar wg sync.WaitGroup\nfor i := 1; i <= 3; i++ {\n    wg.Add(1)\n    go func() {\n        defer wg.Done()\n        fmt.Println(\"tarea\", i)\n    }()\n}\nwg.Wait()\n```\n\n`Add` suma tareas pendientes, `Done` resta una (con `defer`, al terminar la función) y `Wait` espera hasta llegar a cero. Las tres líneas salen en cualquier orden. Desde Go 1.22, cada vuelta del `for` tiene su propia `i`.\n\n### Canales\n\nUn canal comunica goroutines y las sincroniza: `ch <- v` envía y `v := <-ch` recibe. En un canal sin búfer, el que envía espera a que alguien reciba.\n\n```go\nch := make(chan int)\ngo func() { ch <- 42 }()\nfmt.Println(<-ch) // 42\n```\n\n> El lema de Go: «no comuniques compartiendo memoria; comparte memoria comunicando». Pasa los datos por canales en vez de tocar las mismas variables desde varias goroutines.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "main",
+                "label": "main",
+                "x": 0,
+                "y": 0.3,
+                "w": 1.3
+              },
+              {
+                "id": "wg",
+                "label": "wg: 0",
+                "x": 2.7,
+                "y": 0.3,
+                "w": 1.3
+              },
+              {
+                "id": "g1",
+                "label": "tarea 1",
+                "x": 0,
+                "y": 2,
+                "w": 1.3,
+                "hidden": true
+              },
+              {
+                "id": "g2",
+                "label": "tarea 2",
+                "x": 1.35,
+                "y": 2,
+                "w": 1.3,
+                "hidden": true
+              },
+              {
+                "id": "g3",
+                "label": "tarea 3",
+                "x": 2.7,
+                "y": 2,
+                "w": 1.3,
+                "hidden": true
+              },
+              {
+                "id": "out",
+                "label": "tarea 3",
+                "x": 0.8,
+                "y": 3.5,
+                "shape": "note",
+                "w": 2.4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "main",
+                "to": "g1",
+                "id": "e1",
+                "dashed": true,
+                "hidden": true
+              },
+              {
+                "from": "main",
+                "to": "g2",
+                "id": "e2",
+                "dashed": true,
+                "hidden": true
+              },
+              {
+                "from": "main",
+                "to": "g3",
+                "id": "e3",
+                "dashed": true,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "wg": "wg: 3"
+                },
+                "show": [
+                  "g1",
+                  "g2",
+                  "g3",
+                  "e1",
+                  "e2",
+                  "e3"
+                ],
+                "on": [
+                  "g1",
+                  "g2",
+                  "g3",
+                  "wg"
+                ],
+                "say": "Cada vuelta hace `wg.Add(1)` y lanza una goroutine con `go`. `main` sigue de largo, sin esperar a ninguna."
+              },
+              {
+                "on": [
+                  "main",
+                  "wg"
+                ],
+                "say": "`wg.Wait()` bloquea a `main` hasta que el contador llegue a 0. Si `main` terminara antes, el programa terminaría con ellas a medias."
+              },
+              {
+                "set": {
+                  "wg": "wg: 2"
+                },
+                "show": [
+                  "out"
+                ],
+                "on": [
+                  "wg",
+                  "out"
+                ],
+                "good": [
+                  "g3"
+                ],
+                "say": "Las goroutines corren a la vez. Esta vez terminó primero la 3: imprime y su `defer wg.Done()` resta 1."
+              },
+              {
+                "set": {
+                  "wg": "wg: 1",
+                  "out": "tarea 3\ntarea 1"
+                },
+                "on": [
+                  "wg",
+                  "out"
+                ],
+                "good": [
+                  "g1"
+                ],
+                "say": "Después, la 1. Desde Go 1.22, cada vuelta del `for` tiene su propia `i`: cada goroutine imprime la suya."
+              },
+              {
+                "set": {
+                  "wg": "wg: 0",
+                  "out": "tarea 3\ntarea 1\ntarea 2"
+                },
+                "on": [
+                  "wg"
+                ],
+                "good": [
+                  "g2",
+                  "main"
+                ],
+                "say": "Con la última, el contador llega a 0 y `Wait` deja seguir a `main`. En otra ejecución, el orden puede ser otro."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -987,6 +1607,48 @@
           "id": "jefe-idiomatico",
           "title": "Jefe: Go idiomático",
           "lesson": "### Repaso del mundo\n\n- Las funciones que pueden fallar devuelven `(resultado, error)`, y el error se revisa enseguida con `if err != nil`.\n- `fmt.Errorf(\"contexto: %w\", err)` agrega contexto y **envuelve** el error original; `errors.Is(err, objetivo)` lo encuentra aunque esté envuelto.\n- Un tipo cumple una interfaz con solo tener sus métodos.\n- `go f()` lanza una goroutine; `sync.WaitGroup` espera a un grupo; los canales comunican y sincronizan.\n\n```go\nvar ErrNoExiste = errors.New(\"no existe\")\n\nfunc buscar(id int) (string, error) {\n    if id != 1 {\n        return \"\", fmt.Errorf(\"buscar %d: %w\", id, ErrNoExiste)\n    }\n    return \"Ana\", nil\n}\n```\n\n> Este jefe junta errores, interfaces y concurrencia. Varias preguntas tienen trampas de orden: piensa qué pasa si una goroutine va más rápido que otra.",
+          "demo": {
+            "kind": "code",
+            "code": "var ErrNoExiste = errors.New(\"no existe\")\n\nfunc buscar(id int) (string, error) {\n    if id != 1 {\n        return \"\", fmt.Errorf(\"buscar %d: %w\", id, ErrNoExiste)\n    }\n    return \"Ana\", nil\n}\n\nfunc main() {\n    nombre, err := buscar(1)\n    fmt.Println(nombre, err)\n    _, err = buscar(7)\n    fmt.Println(err)\n    fmt.Println(errors.Is(err, ErrNoExiste))\n}",
+            "steps": [
+              {
+                "line": 11,
+                "vars": {
+                  "err": "<nil>",
+                  "nombre": "\"Ana\""
+                },
+                "say": "`buscar(1)` encuentra a Ana y devuelve `nil` como error: «sin error»."
+              },
+              {
+                "line": 12,
+                "out": "Ana <nil>",
+                "say": "`Println` muestra un error `nil` como `<nil>`."
+              },
+              {
+                "line": 5,
+                "hi": "%w",
+                "vars": {
+                  "id": "7"
+                },
+                "say": "Con 7 no hay nada: `fmt.Errorf` arma el mensaje con contexto y, con `%w`, **envuelve** a `ErrNoExiste`."
+              },
+              {
+                "line": 14,
+                "vars": {
+                  "id": null,
+                  "err": "buscar 7: no existe"
+                },
+                "out": "buscar 7: no existe",
+                "say": "El mensaje encadena el contexto y la causa."
+              },
+              {
+                "line": 15,
+                "hi": "errors.Is(err, ErrNoExiste)",
+                "out": "true",
+                "say": "`errors.Is` encuentra `ErrNoExiste` aunque esté envuelto. Con `==` daría `false`."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1142,6 +1804,49 @@
           "id": "closures",
           "title": "Funciones como valores",
           "lesson": "### Funciones como valores\n\nEn Go, una función es un valor más: la guardas en una variable, la pasas como argumento o la devuelves desde otra función. Su tipo dice qué recibe y qué devuelve: `func(int) int`.\n\n```go\nfunc contador() func() int {\n    n := 0\n    return func() int {\n        n++\n        return n\n    }\n}\n\nsiguiente := contador()\nfmt.Println(siguiente(), siguiente()) // 1 2\n```\n\n### Closures\n\nLa función anónima que devuelve `contador` usa `n`, una variable de afuera. Eso la vuelve un **closure**: se queda con la variable misma, no con una copia de su valor. Por eso `n` sigue viva entre llamadas, y cada llamada ve lo que dejó la anterior.\n\nCada llamada a `contador()` crea una `n` nueva: dos contadores no comparten la cuenta.\n\n> El valor cero de un tipo función es `nil`, y llamar a una función `nil` es un pánico.",
+          "demo": {
+            "kind": "code",
+            "code": "func contador() func() int {\n    n := 0\n    return func() int {\n        n++\n        return n\n    }\n}\n\nfunc main() {\n    siguiente := contador()\n    fmt.Println(siguiente(), siguiente())\n    otro := contador()\n    fmt.Println(otro())\n}",
+            "steps": [
+              {
+                "line": 10,
+                "hi": "contador()",
+                "vars": {
+                  "n de siguiente": "0"
+                },
+                "say": "`contador()` crea una `n` en 0 y devuelve una función que la usa: un **closure**."
+              },
+              {
+                "line": 4,
+                "hi": "n++",
+                "vars": {
+                  "n de siguiente": "1"
+                },
+                "say": "La primera llamada a `siguiente` hace `n++`. El closure se quedó con la variable misma, no con una copia."
+              },
+              {
+                "line": 4,
+                "hi": "n++",
+                "vars": {
+                  "n de siguiente": "2"
+                },
+                "say": "La segunda ve lo que dejó la anterior: `n` pasa a 2."
+              },
+              {
+                "line": 11,
+                "out": "1 2",
+                "say": "Se imprimen las dos llamadas."
+              },
+              {
+                "line": 13,
+                "vars": {
+                  "n de otro": "1"
+                },
+                "out": "1",
+                "say": "Otra llamada a `contador()` crea otra `n`: `otro` empieza su propia cuenta."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1255,6 +1960,62 @@
           "id": "variadicas",
           "title": "Variádicas y retornos con nombre",
           "lesson": "### Funciones variádicas\n\nSi el último parámetro lleva `...` antes del tipo, la función acepta cualquier cantidad de argumentos de ese tipo, incluso ninguno. Adentro, ese parámetro es un slice:\n\n```go\nfunc sumar(nums ...int) int {\n    total := 0\n    for _, n := range nums {\n        total += n\n    }\n    return total\n}\n\nsumar()        // 0\nsumar(1, 2, 3) // 6\ns := []int{4, 5}\nsumar(s...)    // 9: el slice va como la lista de argumentos\n```\n\n`fmt.Println` es variádica: por eso recibe tantos argumentos como quieras. Su parámetro es `...any`, y `any` es el tipo que acepta valores de cualquier tipo.\n\n### Retornos con nombre\n\nLos resultados pueden tener nombre: `func dividir(a, b int) (cociente, resto int)`. Son variables que ya existen al entrar en la función, empiezan en su valor cero, y un `return` a secas devuelve lo que valgan en ese momento.\n\n> El `return` a secas va bien en funciones cortas. En las largas obliga a buscar qué se está devolviendo: ahí conviene escribir los valores.",
+          "demo": {
+            "kind": "code",
+            "code": "func sumar(nums ...int) int {\n    total := 0\n    for _, n := range nums {\n        total += n\n    }\n    return total\n}\nfunc dividir(a, b int) (cociente, resto int) {\n    cociente = a / b\n    resto = a % b\n    return\n}\n\nfunc main() {\n    s := []int{4, 5}\n    fmt.Println(sumar(), sumar(1, 2, 3), sumar(s...))\n    fmt.Println(dividir(7, 2))\n}",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "nums ...int",
+                "vars": {
+                  "nums": "[]"
+                },
+                "say": "`sumar()` sin argumentos: adentro, `nums` es un slice vacío, y la suma da 0."
+              },
+              {
+                "line": 1,
+                "hi": "nums ...int",
+                "vars": {
+                  "nums": "[1 2 3]"
+                },
+                "say": "`sumar(1, 2, 3)`: los tres llegan juntos en el slice `nums`."
+              },
+              {
+                "line": 16,
+                "hi": "sumar(s...)",
+                "vars": {
+                  "nums": "[4 5]"
+                },
+                "say": "`sumar(s...)` pasa el slice `s` entero como la lista de argumentos."
+              },
+              {
+                "line": 16,
+                "vars": {
+                  "nums": null
+                },
+                "out": "0 6 9",
+                "say": "`fmt.Println` también es variádica: recibe los tres resultados."
+              },
+              {
+                "line": 11,
+                "hi": "return",
+                "vars": {
+                  "resto": "1",
+                  "cociente": "3"
+                },
+                "say": "Los resultados con nombre ya existen al entrar, en su valor cero. El `return` a secas devuelve lo que valen ahora."
+              },
+              {
+                "line": 17,
+                "vars": {
+                  "resto": null,
+                  "cociente": null
+                },
+                "out": "3 1",
+                "say": "`dividir(7, 2)` da 3 y 1."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1363,6 +2124,132 @@
           "id": "defer-panic-recover",
           "title": "defer, panic y recover",
           "lesson": "### defer\n\n`defer` anota una llamada para cuando la función termine, salga por donde salga: un `return`, el final del cuerpo o un pánico. Sirve para no olvidar la limpieza: `defer f.Close()` justo después de abrir un archivo.\n\n```go\nfunc main() {\n    for i := 1; i <= 3; i++ {\n        defer fmt.Println(\"defer\", i)\n    }\n    fmt.Println(\"fin\")\n}\n```\n\nImprime `fin` y después `defer 3`, `defer 2` y `defer 1`: las llamadas diferidas corren al revés, como una pila (la última en entrar es la primera en salir). Y sus argumentos se evalúan **en el momento del `defer`**, no al final. Con resultados con nombre, un `return 3` primero asigna el 3 y después corren los `defer`: una función diferida todavía puede cambiarlo.\n\n### panic y recover\n\n`panic` corta la función y empieza a deshacer la pila de llamadas, corriendo los `defer` de cada una. Si nadie lo detiene, el programa termina con el mensaje y la traza. `recover()`, llamado dentro de una función diferida, detiene el pánico y devuelve su valor; fuera de un `defer` devuelve `nil` y no hace nada.\n\n> `panic` es para lo que no debería pasar nunca. Lo que puede fallar en el uso normal se devuelve como `error`.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "code",
+                "label": "for de 1 a 3:\ndefer fmt.Println(\"defer\", i)",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "tp",
+                "label": "pendientes",
+                "x": 0,
+                "y": 1.2,
+                "shape": "tag",
+                "w": 1.6
+              },
+              {
+                "id": "s3",
+                "label": "defer 3",
+                "x": 0,
+                "y": 1.8,
+                "shape": "cell",
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "s2",
+                "label": "defer 2",
+                "x": 0,
+                "y": 2.8,
+                "shape": "cell",
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "s1",
+                "label": "defer 1",
+                "x": 0,
+                "y": 3.8,
+                "shape": "cell",
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "to",
+                "label": "salida",
+                "x": 2.4,
+                "y": 1.2,
+                "shape": "tag",
+                "w": 1.6
+              },
+              {
+                "id": "fin",
+                "label": "fin",
+                "x": 2.4,
+                "y": 1.8,
+                "shape": "cell",
+                "w": 1.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "s1"
+                ],
+                "on": [
+                  "s1",
+                  "code"
+                ],
+                "say": "Vuelta 1: `defer` anota `fmt.Println(\"defer\", i)` para cuando `main` termine. El argumento se evalúa ya: queda `defer 1`."
+              },
+              {
+                "show": [
+                  "s2",
+                  "s3"
+                ],
+                "on": [
+                  "s2",
+                  "s3"
+                ],
+                "say": "Las vueltas 2 y 3 apilan las suyas encima, cada una con su `i`."
+              },
+              {
+                "show": [
+                  "fin"
+                ],
+                "on": [
+                  "fin"
+                ],
+                "say": "El bucle termina y `main` imprime `fin`. Lo diferido todavía espera."
+              },
+              {
+                "move": {
+                  "s3": [
+                    2.4,
+                    2.8
+                  ]
+                },
+                "on": [
+                  "s3"
+                ],
+                "say": "Al salir de `main`, lo diferido corre al revés, como una pila: la última en entrar, `defer 3`, sale primero."
+              },
+              {
+                "move": {
+                  "s1": [
+                    2.4,
+                    4.8
+                  ],
+                  "s2": [
+                    2.4,
+                    3.8
+                  ]
+                },
+                "on": [
+                  "s2",
+                  "s1"
+                ],
+                "say": "Después `defer 2` y, al final, `defer 1`, la primera que se anotó."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1475,6 +2362,54 @@
           "id": "jefe-funciones",
           "title": "Jefe: Funciones a fondo",
           "lesson": "### Repaso del mundo\n\n- Las funciones son valores: se guardan, se pasan y se devuelven. Un **closure** se queda con las variables de afuera que usa, no con copias.\n- `func f(xs ...int)` recibe cualquier cantidad de `int`, que adentro son un `[]int`; `f(s...)` pasa un slice entero.\n- Los resultados con nombre empiezan en su valor cero, y un `return` a secas los devuelve.\n- `defer` corre al salir de la función, en orden inverso, con los argumentos evaluados en el momento del `defer`.\n- `recover()`, dentro de una función diferida, detiene un `panic`.\n\n```go\nfunc intentar(f func()) (ok bool) {\n    defer func() {\n        if recover() != nil {\n            ok = false\n        }\n    }()\n    f()\n    return true\n}\n```\n\n> Un `return` con valores primero asigna los resultados con nombre y después corre los `defer`: una función diferida todavía puede cambiarlos.",
+          "demo": {
+            "kind": "code",
+            "code": "func intentar(f func()) (ok bool) {\n    defer func() {\n        if recover() != nil {\n            ok = false\n        }\n    }()\n    f()\n    return true\n}\n\nfunc main() {\n    fmt.Println(intentar(func() {}))\n    fmt.Println(intentar(func() { panic(\"¡uy!\") }))\n}",
+            "steps": [
+              {
+                "line": 12,
+                "hi": "func() {}",
+                "say": "Las funciones son valores: `intentar` recibe una como argumento. Esta no hace nada."
+              },
+              {
+                "line": 8,
+                "hi": "return true",
+                "vars": {
+                  "ok": "true"
+                },
+                "say": "`f()` no falla y `return true` asigna `ok`. Recién entonces corre la función diferida: `recover()` da `nil` y no cambia nada."
+              },
+              {
+                "line": 12,
+                "vars": {
+                  "ok": null
+                },
+                "out": "true",
+                "say": "Se imprime `true`."
+              },
+              {
+                "line": 7,
+                "hi": "f()",
+                "vars": {
+                  "ok": "false"
+                },
+                "say": "La segunda `f` entra en pánico: `intentar` se corta en `f()`, sin llegar al `return`, y corre lo diferido."
+              },
+              {
+                "line": 4,
+                "hi": "ok = false",
+                "say": "`recover()` detiene el pánico. Como `ok` tiene nombre, la función diferida decide el resultado: `false`."
+              },
+              {
+                "line": 13,
+                "vars": {
+                  "ok": null
+                },
+                "out": "false",
+                "say": "El programa sigue como si nada: se imprime `false`."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1638,6 +2573,34 @@
           "id": "embedding",
           "title": "Embedding y composición",
           "lesson": "### Composición en vez de herencia\n\nGo no tiene herencia. En su lugar, un struct puede **incrustar** otro tipo (*embedding*): lo pones entre los campos, solo con su tipo, sin nombre.\n\n```go\ntype Motor struct{ Potencia int }\n\nfunc (m Motor) Encender() string { return \"brrrum\" }\n\ntype Auto struct {\n    Motor // incrustado: el campo se llama Motor\n    Marca string\n}\n\na := Auto{Motor{150}, \"Fiat\"}\nfmt.Println(a.Potencia, a.Encender()) // 150 brrrum\n```\n\nLos campos y métodos de `Motor` quedan **promovidos**: los usas desde `a` como si fueran de `Auto`. `a.Encender()` es un atajo de `a.Motor.Encender()`. Y como los métodos promovidos cuentan, `Auto` cumple las interfaces que cumple `Motor`.\n\nSi `Auto` define su propio `Encender`, ese gana: el de afuera tapa al de adentro, que sigue disponible como `a.Motor.Encender()`. Y si dos tipos incrustados promueven un método con el mismo nombre, Go no elige: llamarlo sin el camino largo no compila (`ambiguous selector`).\n\nLas interfaces también se componen: `io.ReadWriter` incrusta `io.Reader` e `io.Writer`, y pide los métodos de las dos.\n\n> Un `Auto` no es un `Motor`: no puedes pasar un `Auto` donde se pide un `Motor`. Embedding es composición, no herencia.",
+          "demo": {
+            "kind": "code",
+            "code": "type Motor struct{ Potencia int }\n\nfunc (m Motor) Encender() string { return \"brrrum\" }\n\ntype Auto struct {\n    Motor // incrustado: el campo se llama Motor\n    Marca string\n}\n\nfunc main() {\n    a := Auto{Motor{150}, \"Fiat\"}\n    fmt.Println(a.Potencia, a.Encender())\n}",
+            "steps": [
+              {
+                "line": 11,
+                "vars": {
+                  "a": "{{150} Fiat}"
+                },
+                "say": "`Auto` incrusta un `Motor`: un campo sin nombre, solo con su tipo. `a` lleva adentro un `Motor` de 150."
+              },
+              {
+                "line": 12,
+                "hi": "a.Potencia",
+                "say": "`a.Potencia` es un atajo de `a.Motor.Potencia`: los campos de `Motor` quedan promovidos."
+              },
+              {
+                "line": 3,
+                "hi": "Encender()",
+                "say": "`a.Encender()` también: llama al método de `Motor`, como si fuera de `Auto`."
+              },
+              {
+                "line": 12,
+                "out": "150 brrrum",
+                "say": "Es composición, no herencia: un `Auto` tiene un `Motor`, pero no es un `Motor`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1754,6 +2717,48 @@
           "id": "genericos",
           "title": "Genéricos",
           "lesson": "### Parámetros de tipo\n\nDesde Go 1.18, una función puede recibir **parámetros de tipo**, entre corchetes y antes de los parámetros de siempre:\n\n```go\nfunc Mayor[T cmp.Ordered](a, b T) T {\n    if a > b {\n        return a\n    }\n    return b\n}\n\nMayor(3, 7)            // 7: Go deduce que T es int\nMayor(\"ana\", \"eva\")    // \"eva\"\nMayor[float64](2, 1.5) // 2: T explícito\n```\n\n### Restricciones\n\n`cmp.Ordered` es una **restricción**: dice qué tipos valen para `T` y, con eso, qué operaciones puedes usar.\n\n- `any`: cualquier tipo, pero solo puedes asignarlo y pasarlo: no hay `+` ni `<`.\n- `comparable`: los tipos que admiten `==` y `!=` (los que sirven de clave de un map; los slices y los maps, no).\n- `cmp.Ordered`: los que admiten `<` y `>`: enteros, decimales y strings.\n- Una interfaz propia, como `interface{ ~int | ~float64 }`. La `~` acepta también los tipos cuyo tipo de fondo es ese: con `~int` entra `type Edad int`; con `int` a secas, no.\n\nLos tipos también pueden ser genéricos: `type Pila[T any] struct{ items []T }`.\n\n> Si una función solo necesita llamar métodos, una interfaz común basta. Los genéricos brillan en contenedores y algoritmos que no dependen del tipo.",
+          "demo": {
+            "kind": "code",
+            "code": "func Mayor[T cmp.Ordered](a, b T) T {\n    if a > b {\n        return a\n    }\n    return b\n}\n\nfunc main() {\n    fmt.Println(Mayor(3, 7))\n    fmt.Println(Mayor(\"ana\", \"eva\"))\n    fmt.Println(Mayor[float64](2, 1.5))\n}",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "[T cmp.Ordered]",
+                "vars": {
+                  "T": "int",
+                  "a": "3",
+                  "b": "7"
+                },
+                "say": "`Mayor(3, 7)`: Go deduce que `T` es `int`. La restricción `cmp.Ordered` es la que permite usar `>`."
+              },
+              {
+                "line": 5,
+                "hi": "return b",
+                "say": "`3 > 7` es falso: devuelve `b`."
+              },
+              {
+                "line": 9,
+                "vars": {
+                  "T": null,
+                  "a": null,
+                  "b": null
+                },
+                "out": "7",
+                "say": "Se imprime 7."
+              },
+              {
+                "line": 10,
+                "out": "eva",
+                "say": "Con strings, `T` es `string`: `\"eva\"` va después de `\"ana\"`, así que es la mayor."
+              },
+              {
+                "line": 11,
+                "hi": "Mayor[float64]",
+                "out": "2",
+                "say": "`Mayor[float64]` fija `T` a mano: el `2` pasa a ser `2.0` y gana a 1.5. `Println` lo muestra como 2."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1872,6 +2877,59 @@
           "id": "aserciones-de-tipo",
           "title": "Type assertions y type switches",
           "lesson": "### Mirar dentro de una interfaz\n\nUna variable de interfaz guarda un valor concreto y su tipo. Una **type assertion** pregunta por ese tipo:\n\n```go\nvar x any = \"hola\"\n\ns := x.(string)  // \"hola\"\nn, ok := x.(int) // 0 false: no es un int\n```\n\nLa forma con un solo resultado entra en **pánico** si el tipo no coincide. La forma con `ok` nunca falla: si no coincide, da el valor cero y `false`.\n\n### Type switch\n\nPara probar varios tipos, un **type switch**:\n\n```go\nswitch v := x.(type) {\ncase int:\n    fmt.Println(\"entero\", v+1)\ncase string:\n    fmt.Println(\"texto de largo\", len(v))\ncase nil:\n    fmt.Println(\"nada\")\ndefault:\n    fmt.Printf(\"otro: %T\\n\", v)\n}\n```\n\nEn cada `case`, `v` ya tiene ese tipo: en `case int` puedes sumarle. En `default`, o en un `case` con varios tipos, `v` conserva el tipo de `x`.\n\n> También puedes preguntar por una interfaz: `w, ok := x.(fmt.Stringer)` dice si el valor tiene un método `String() string`, que es el que usa `fmt.Println` para mostrarlo.",
+          "demo": {
+            "kind": "code",
+            "code": "var x any = \"hola\"\ns := x.(string)\nn, ok := x.(int)\nfmt.Println(s, n, ok)\nswitch v := x.(type) {\ncase int:\n    fmt.Println(\"entero\", v+1)\ncase string:\n    fmt.Println(\"texto de largo\", len(v))\ndefault:\n    fmt.Printf(\"otro: %T\\n\", v)\n}\n_ = x.(int)",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "x": "\"hola\""
+                },
+                "say": "`x` es de tipo `any`: por dentro guarda un valor concreto, `\"hola\"`, y su tipo, `string`."
+              },
+              {
+                "line": 2,
+                "hi": "x.(string)",
+                "vars": {
+                  "s": "\"hola\""
+                },
+                "say": "`x.(string)` pregunta si adentro hay un `string`: sí, y da el valor."
+              },
+              {
+                "line": 3,
+                "hi": "x.(int)",
+                "vars": {
+                  "n": "0",
+                  "ok": "false"
+                },
+                "say": "Con `ok`, preguntar nunca falla: no es un `int`, así que da el valor cero y `false`."
+              },
+              {
+                "line": 4,
+                "out": "hola 0 false",
+                "say": "Se imprimen los tres."
+              },
+              {
+                "line": 9,
+                "hi": "len(v)",
+                "vars": {
+                  "v": "\"hola\""
+                },
+                "out": "texto de largo 4",
+                "say": "El type switch prueba tipos y encaja `case string`: ahí `v` ya es un `string`, y se le puede pedir `len`."
+              },
+              {
+                "line": 13,
+                "hi": "x.(int)",
+                "vars": {
+                  "v": null
+                },
+                "err": "panic: interface conversion: interface {} is string, not int",
+                "say": "Sin `ok`, una aserción que no coincide entra en pánico."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1983,6 +3041,40 @@
           "id": "jefe-tipos",
           "title": "Jefe: Tipos a fondo",
           "lesson": "### Repaso del mundo\n\n- **Embedding**: un struct incrusta otro tipo y sus campos y métodos quedan promovidos, como atajos. Lo de afuera tapa a lo de adentro. Es composición: un `Auto` no es un `Motor`.\n- **Genéricos**: `func F[T restricción](…)`. La restricción dice qué tipos valen y qué operaciones puedes usar: `any`, `comparable`, `cmp.Ordered` o una interfaz como `interface{ ~int | ~float64 }`.\n- **Aserciones**: `v, ok := x.(T)` pregunta sin riesgo; `x.(T)` a secas entra en pánico si no coincide. Un `switch v := x.(type)` prueba varios tipos.\n\n```go\nfunc Claves[K comparable, V any](m map[K]V) []K {\n    claves := make([]K, 0, len(m))\n    for k := range m {\n        claves = append(claves, k)\n    }\n    return claves\n}\n```\n\n> Un método promovido también cuenta para las interfaces de la biblioteca estándar, como `fmt.Stringer`. A veces eso sorprende.",
+          "demo": {
+            "kind": "code",
+            "code": "type Motor struct{ Potencia int }\nfunc (m Motor) String() string {\n    return fmt.Sprintf(\"motor de %d\", m.Potencia)\n}\n\ntype Auto struct {\n    Motor\n    Marca string\n}\n\nfunc main() {\n    a := Auto{Motor{150}, \"Fiat\"}\n    fmt.Println(a.Potencia)\n    fmt.Println(a)\n    var x any = a\n    _, ok := x.(fmt.Stringer)\n    fmt.Println(ok)\n}",
+            "steps": [
+              {
+                "line": 12,
+                "hi": "Auto{Motor{150}, \"Fiat\"}",
+                "say": "`Auto` incrusta un `Motor`: sus campos y sus métodos quedan promovidos."
+              },
+              {
+                "line": 13,
+                "out": "150",
+                "say": "Campo promovido: `a.Potencia` es un atajo de `a.Motor.Potencia`."
+              },
+              {
+                "line": 14,
+                "out": "motor de 150",
+                "say": "Sorpresa: el método `String()` de `Motor` también se promueve. `Auto` cumple `fmt.Stringer`, y `Println` lo usa: la marca no aparece."
+              },
+              {
+                "line": 16,
+                "hi": "x.(fmt.Stringer)",
+                "vars": {
+                  "ok": "true"
+                },
+                "say": "Una aserción con `ok` lo confirma sin riesgo: el valor que guarda `x` tiene un método `String() string`."
+              },
+              {
+                "line": 17,
+                "out": "true",
+                "say": "Se imprime `true`. Lo de afuera tapa a lo de adentro: si `Auto` tuviera su propio `String()`, ganaría ese."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -2149,6 +3241,49 @@
           "id": "strings-y-strconv",
           "title": "strings y strconv",
           "lesson": "### El paquete strings\n\nLos strings de Go no tienen métodos: las operaciones viven en el paquete `strings`.\n\n```go\npartes := strings.Split(\"a,b,c\", \",\")          // [a b c]\nfmt.Println(strings.Join(partes, \" - \"))       // a - b - c\nfmt.Println(strings.Fields(\"  hola   mundo \")) // [hola mundo]\n```\n\n`Split` corta en cada separador, aunque queden pedazos vacíos; `Fields` corta en cualquier cantidad de espacios y descarta los vacíos. También están `Contains`, `HasPrefix`, `ToUpper`, `TrimSpace`, `TrimSuffix`, `Replace`…\n\nPara armar un string en un bucle, usa un `strings.Builder` y su método `WriteString` (o `fmt.Fprintf(&b, …)`, que escribe en él como `Printf`): concatenar con `+` crea un string nuevo en cada vuelta.\n\n### Convertir con strconv\n\n- `strconv.Atoi(\"42\")` da `42` y `nil`; con `\"42a\"` da `0` y un error.\n- `strconv.Itoa(42)` da `\"42\"`. Ojo: `string(42)` no hace eso, sino que da el carácter con código 42, `\"*\"`.\n- `strconv.FormatFloat(3.14159, 'f', 2, 64)` da `\"3.14\"`: formato, decimales y bits.\n\n> El error de `Atoi` es un `*strconv.NumError`, y su mensaje dice qué falló: `strconv.Atoi: parsing \"42a\": invalid syntax`.",
+          "demo": {
+            "kind": "code",
+            "code": "partes := strings.Split(\"a,b,c\", \",\")\nfmt.Println(strings.Join(partes, \" - \"))\nfmt.Println(strings.Fields(\"  hola   mundo \"))\nn, err := strconv.Atoi(\"42a\")\nfmt.Println(n, err)\nfmt.Println(strconv.Itoa(42), string(42))",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "partes": "[a b c]"
+                },
+                "say": "`strings.Split` corta en cada `,`: un slice de tres strings."
+              },
+              {
+                "line": 2,
+                "hi": "strings.Join(partes, \" - \")",
+                "out": "a - b - c",
+                "say": "`Join` los une con el separador que le das."
+              },
+              {
+                "line": 3,
+                "out": "[hola mundo]",
+                "say": "`Fields` corta en cualquier cantidad de espacios y descarta los pedazos vacíos."
+              },
+              {
+                "line": 4,
+                "vars": {
+                  "n": "0",
+                  "err": "strconv.Atoi: parsing \"42a\": invalid syntax"
+                },
+                "say": "`strconv.Atoi(\"42a\")` falla: da 0 y un error."
+              },
+              {
+                "line": 5,
+                "out": "0 strconv.Atoi: parsing \"42a\": invalid syntax",
+                "say": "El mensaje del error dice qué falló."
+              },
+              {
+                "line": 6,
+                "hi": "string(42)",
+                "out": "42 *",
+                "say": "`strconv.Itoa(42)` escribe el número. `string(42)` no: da el carácter con código 42, `*`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -2288,6 +3423,42 @@
           "id": "fmt-y-errores",
           "title": "Verbos de fmt y errores envueltos",
           "lesson": "### Los verbos de Printf\n\n```go\np := Punto{X: 1, Y: 2}\nfmt.Printf(\"%v | %+v | %#v | %T\\n\", p, p, p, p)\n// {1 2} | {X:1 Y:2} | main.Punto{X:1, Y:2} | main.Punto\n```\n\n- `%v`: el valor tal cual (lo que usa `Println`); `%+v` agrega los nombres de los campos; `%#v` lo muestra como código Go.\n- `%T`: el tipo. `%d`: un entero. `%s`: un string; `%q`, entre comillas.\n- `%x`: hexadecimal (255 da `ff`). `%5.2f`: un decimal con 2 decimales, en al menos 5 caracteres.\n\n### Errores envueltos\n\n`fmt.Errorf` con `%w` arma un error nuevo que **envuelve** al original: el mensaje los encadena y la causa sigue adentro.\n\n```go\n_, err := strconv.Atoi(\"x\")\nerr = fmt.Errorf(\"leer edad: %w\", err)\n\nfmt.Println(errors.Is(err, strconv.ErrSyntax)) // true\nvar numErr *strconv.NumError\nif errors.As(err, &numErr) {\n    fmt.Println(\"no se pudo leer\", numErr.Num) // x\n}\n```\n\n`errors.Is` busca en la cadena un **valor** concreto. `errors.As` busca un **tipo** de error y, si lo encuentra, lo deja en tu variable.\n\n> Compara errores con `errors.Is`, no con `==`: el `==` deja de funcionar en cuanto alguien envuelve el error.",
+          "demo": {
+            "kind": "code",
+            "code": "type Punto struct{ X, Y int }\n\np := Punto{X: 1, Y: 2}\nfmt.Printf(\"%v | %+v | %#v | %T\\n\", p, p, p, p)\n_, err := strconv.Atoi(\"x\")\nerr = fmt.Errorf(\"leer edad: %w\", err)\nfmt.Println(err)\nfmt.Println(errors.Is(err, strconv.ErrSyntax))\nvar numErr *strconv.NumError\nif errors.As(err, &numErr) {\n    fmt.Println(\"no se pudo leer\", numErr.Num)\n}",
+            "steps": [
+              {
+                "line": 4,
+                "hi": "%v | %+v | %#v | %T",
+                "out": "{1 2} | {X:1 Y:2} | main.Punto{X:1, Y:2} | main.Punto",
+                "say": "`%v` muestra el valor; `%+v` agrega los nombres de los campos; `%#v` lo escribe como código Go, y `%T` da el tipo."
+              },
+              {
+                "line": 6,
+                "hi": "%w",
+                "say": "`fmt.Errorf` con `%w` arma un error nuevo que **envuelve** al de `Atoi`: le agrega contexto y lo guarda adentro."
+              },
+              {
+                "line": 7,
+                "out": "leer edad: strconv.Atoi: parsing \"x\": invalid syntax",
+                "say": "El mensaje encadena los dos."
+              },
+              {
+                "line": 8,
+                "hi": "errors.Is(err, strconv.ErrSyntax)",
+                "out": "true",
+                "say": "`errors.Is` busca un **valor** en la cadena: `strconv.ErrSyntax` está adentro, aunque envuelto."
+              },
+              {
+                "line": 11,
+                "vars": {
+                  "numErr.Num": "\"x\""
+                },
+                "out": "no se pudo leer x",
+                "say": "`errors.As` busca un **tipo**, `*strconv.NumError`, y si lo encuentra lo deja en `numErr`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -2403,6 +3574,37 @@
           "id": "ordenar-y-buscar",
           "title": "slices, maps y sort",
           "lesson": "### Los paquetes slices y maps\n\nDesde Go 1.21, las tareas de siempre con slices tienen funciones genéricas en el paquete `slices`:\n\n```go\nnums := []int{5, 2, 8}\nslices.Sort(nums)                     // ordena en el lugar: [2 5 8]\nfmt.Println(slices.Contains(nums, 8)) // true\nfmt.Println(slices.Index(nums, 5))    // 1 (o -1 si no está)\n```\n\n### El orden de un map\n\nRecorrer un map con `range` da las claves en un orden **no garantizado**: Go lo varía a propósito, para que nadie dependa de él. Si necesitas un orden, ordena las claves:\n\n```go\nfor _, k := range slices.Sorted(maps.Keys(edades)) {\n    fmt.Println(k, edades[k])\n}\n```\n\n`maps.Keys` devuelve un iterador con las claves, y `slices.Sorted` las junta en un slice ordenado (los dos existen desde Go 1.23).\n\n### sort.Slice\n\nPara ordenar con un criterio propio, `sort.Slice` recibe una función que responde «¿va el elemento `i` antes que el `j`?»: `sort.Slice(personas, func(i, j int) bool { return personas[i].Edad < personas[j].Edad })`.\n\n> `slices.SortFunc` hace lo mismo con otra firma; `sort.Slice` es el clásico y lo vas a ver en todas partes.",
+          "demo": {
+            "kind": "code",
+            "code": "nums := []int{5, 2, 8}\nslices.Sort(nums)\nfmt.Println(slices.Contains(nums, 8), slices.Index(nums, 5))\n\nedades := map[string]int{\"eva\": 41, \"ana\": 30, \"luis\": 25}\nfor _, k := range slices.Sorted(maps.Keys(edades)) {\n    fmt.Println(k, edades[k])\n}",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "nums": "[2 5 8]"
+                },
+                "say": "`slices.Sort` ordena en el lugar: el mismo `nums` pasa de `[5 2 8]` a `[2 5 8]`."
+              },
+              {
+                "line": 3,
+                "out": "true 1",
+                "say": "`Contains` dice si el 8 está; `Index` da la posición del 5: 1 (sería -1 si no estuviera)."
+              },
+              {
+                "line": 6,
+                "hi": "slices.Sorted(maps.Keys(edades))",
+                "say": "Un `range` directo sobre el map daría las claves en un orden que cambia. `maps.Keys` las entrega y `slices.Sorted` las junta, ordenadas."
+              },
+              {
+                "line": 7,
+                "vars": {
+                  "k": "\"luis\""
+                },
+                "out": "ana 30\neva 41\nluis 25",
+                "say": "Ahora sí, siempre en el mismo orden."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -2511,6 +3713,54 @@
           "id": "jefe-biblioteca",
           "title": "Jefe: Biblioteca estándar",
           "lesson": "### Repaso del mundo\n\n- `strings`: `Split` corta en cada separador, `Fields` en cualquier cantidad de espacios y `Join` une. `strings.Builder` arma strings largos sin copiar en cada paso.\n- `strconv`: `Atoi` (con su error), `Itoa` y `FormatFloat`. Nunca `string(n)` para escribir un número.\n- `fmt`: `%v %+v %#v %T %q %x %5.2f`. `fmt.Errorf` con `%w` envuelve; `errors.Is` busca un valor, y `errors.As`, un tipo.\n- `slices`, `maps` y `sort`: ordenar, buscar, y sacar las claves de un map en orden, porque el map no lo garantiza.\n\n```go\nvar b strings.Builder\nfor i, p := range []string{\"go\", \"es\", \"simple\"} {\n    if i > 0 {\n        b.WriteString(\" \")\n    }\n    b.WriteString(strings.ToUpper(p))\n}\nfmt.Println(b.String()) // GO ES SIMPLE\n```\n\n> `fmt.Fprintf` escribe en cualquier `io.Writer`: un archivo, la salida estándar o un `strings.Builder`.",
+          "demo": {
+            "kind": "code",
+            "code": "var b strings.Builder\nfor i, p := range []string{\"go\", \"es\", \"simple\"} {\n    if i > 0 {\n        b.WriteString(\" \")\n    }\n    b.WriteString(strings.ToUpper(p))\n}\nfmt.Println(b.String())\nn, err := strconv.Atoi(\"12\")\nfmt.Printf(\"%q %d %v\\n\", strconv.Itoa(n+1), n, err)",
+            "steps": [
+              {
+                "line": 6,
+                "hi": "strings.ToUpper(p)",
+                "vars": {
+                  "i": "0",
+                  "p": "\"go\"",
+                  "b.String()": "\"GO\""
+                },
+                "say": "`strings.ToUpper` da `\"GO\"`, y el `Builder` lo agrega sin crear un string nuevo en cada vuelta."
+              },
+              {
+                "line": 6,
+                "vars": {
+                  "i": "2",
+                  "p": "\"simple\"",
+                  "b.String()": "\"GO ES SIMPLE\""
+                },
+                "say": "En las vueltas siguientes, `i > 0`: primero va un espacio y después la palabra."
+              },
+              {
+                "line": 8,
+                "vars": {
+                  "i": null,
+                  "p": null
+                },
+                "out": "GO ES SIMPLE",
+                "say": "`b.String()` entrega el texto armado."
+              },
+              {
+                "line": 9,
+                "vars": {
+                  "n": "12",
+                  "err": "<nil>"
+                },
+                "say": "`strconv.Atoi(\"12\")` da 12 y un error `nil`: no hubo problema."
+              },
+              {
+                "line": 10,
+                "hi": "%q",
+                "out": "\"13\" 12 <nil>",
+                "say": "`Itoa` vuelve a texto el 13, y `%q` lo muestra entre comillas: es un string, no un número."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -2667,6 +3917,38 @@
           "id": "select-y-context",
           "title": "select, plazos y context",
           "lesson": "### select\n\n`select` espera en varios canales a la vez y sigue con el primero que esté listo; si hay varios listos, elige uno al azar. Con `default` no espera: si ninguno está listo, corre el `default`. Recuerda que un canal con búfer, `make(chan int, 3)`, acepta envíos sin esperar hasta llenarse.\n\n```go\nselect {\ncase msg := <-respuestas:\n    fmt.Println(\"llegó:\", msg)\ncase <-time.After(2 * time.Second):\n    fmt.Println(\"tiempo agotado\")\n}\n```\n\n`time.After` devuelve un canal que recibe un valor cuando pasa ese tiempo: así se pone un límite a una espera.\n\n### context\n\nUn `context.Context` lleva una señal de cancelación a todas las funciones de una operación:\n\n```go\nctx, cancel := context.WithTimeout(context.Background(), time.Second)\ndefer cancel()\n\nselect {\ncase r := <-resultado:\n    fmt.Println(r)\ncase <-ctx.Done():\n    fmt.Println(ctx.Err()) // context deadline exceeded\n}\n```\n\n`ctx.Done()` es un canal que se cierra al cancelar o al vencer el plazo, y desde ahí `ctx.Err()` dice por qué: `context.Canceled` o `context.DeadlineExceeded`. `context.WithCancel` es igual, pero sin plazo: cancelas tú, llamando a `cancel()`.\n\n> Llama siempre a `cancel`, con `defer`: libera lo que el contexto tenga reservado. Y el contexto va como primer parámetro: `func Buscar(ctx context.Context, q string)`.",
+          "demo": {
+            "kind": "code",
+            "code": "ctx, cancel := context.WithTimeout(\n    context.Background(), time.Second)\ndefer cancel()\n\nresultado := make(chan string, 1)\ngo func() {\n    time.Sleep(2 * time.Second)\n    resultado <- \"listo\"\n}()\n\nselect {\ncase r := <-resultado:\n    fmt.Println(r)\ncase <-ctx.Done():\n    fmt.Println(ctx.Err())\n}",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "context.WithTimeout(",
+                "say": "`ctx` lleva un plazo de un segundo. `defer cancel()` lo libera al salir, pase lo que pase."
+              },
+              {
+                "line": 6,
+                "hi": "go func()",
+                "say": "Una goroutine va a tardar 2 segundos en dejar el resultado. El canal tiene búfer de 1: podrá enviar aunque nadie reciba."
+              },
+              {
+                "line": 11,
+                "hi": "select",
+                "say": "`select` espera en los dos canales a la vez y sigue con el primero que esté listo."
+              },
+              {
+                "line": 14,
+                "hi": "<-ctx.Done()",
+                "say": "Al segundo vence el plazo: `ctx.Done()` se cierra antes de que llegue `\"listo\"`."
+              },
+              {
+                "line": 15,
+                "hi": "ctx.Err()",
+                "out": "context deadline exceeded",
+                "say": "`ctx.Err()` dice por qué: se agotó el plazo."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -2779,6 +4061,170 @@
           "id": "mutex-y-carreras",
           "title": "Mutex y condiciones de carrera",
           "lesson": "### Una condición de carrera\n\nSi varias goroutines leen y escriben la misma variable sin coordinarse, hay una **condición de carrera**. `contador++` no es una sola operación: lee, suma y escribe, y dos goroutines pueden leer el mismo valor y pisarse.\n\n```go\nvar mu sync.Mutex\ncontador := 0\nfor range 1000 {\n    wg.Add(1)\n    go func() {\n        defer wg.Done()\n        mu.Lock()\n        contador++\n        mu.Unlock()\n    }()\n}\nwg.Wait() // contador vale 1000, siempre\n```\n\n`mu.Lock()` deja pasar a una sola goroutine por vez, hasta su `Unlock()`. Sin el mutex, el resultado cambia entre ejecuciones y casi nunca es 1000.\n\n### Detectarlas\n\n`go run -race main.go` (o `go test -race`) agrega el **detector de carreras**: si dos goroutines tocan la misma memoria sin sincronizarse, avisa con `WARNING: DATA RACE` y dice dónde pasó.\n\n### sync/atomic\n\nPara un contador simple, `sync/atomic` hace la operación entera de una vez, sin mutex: con `var n atomic.Int64`, `n.Add(1)` suma y `n.Load()` lee.\n\n> Lo usual es `mu.Lock()` seguido de `defer mu.Unlock()`: así el candado se suelta aunque la función salga por un `return` o un pánico.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "cnt",
+                "label": "contador: 5",
+                "x": 1.2,
+                "y": 0,
+                "shape": "cell",
+                "w": 1.6
+              },
+              {
+                "id": "ga",
+                "label": "goroutine A",
+                "x": 0,
+                "y": 2,
+                "w": 1.3
+              },
+              {
+                "id": "mu",
+                "label": "mu: libre",
+                "x": 1.4,
+                "y": 2,
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "gb",
+                "label": "goroutine B",
+                "x": 2.7,
+                "y": 2,
+                "w": 1.3
+              },
+              {
+                "id": "race",
+                "label": "go run -race: WARNING: DATA RACE",
+                "x": 0,
+                "y": 3.6,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "ga",
+                "to": "cnt",
+                "dir": "none",
+                "dashed": true
+              },
+              {
+                "from": "gb",
+                "to": "cnt",
+                "dir": "none",
+                "dashed": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "ga"
+                ],
+                "send": [
+                  {
+                    "from": "cnt",
+                    "to": "ga",
+                    "label": "5"
+                  }
+                ],
+                "say": "`contador++` no es una sola operación: lee, suma y escribe. La goroutine A lee 5."
+              },
+              {
+                "on": [
+                  "gb"
+                ],
+                "send": [
+                  {
+                    "from": "cnt",
+                    "to": "gb",
+                    "label": "5"
+                  }
+                ],
+                "say": "Antes de que A escriba, B también lee 5."
+              },
+              {
+                "set": {
+                  "cnt": "contador: 6"
+                },
+                "bad": [
+                  "cnt"
+                ],
+                "send": [
+                  {
+                    "from": "ga",
+                    "to": "cnt",
+                    "label": "6"
+                  },
+                  {
+                    "from": "gb",
+                    "to": "cnt",
+                    "label": "6"
+                  }
+                ],
+                "say": "Las dos escriben 6: se perdió una suma. Es una **condición de carrera**, y el resultado cambia de una ejecución a otra."
+              },
+              {
+                "set": {
+                  "mu": "mu: de A",
+                  "cnt": "contador: 7"
+                },
+                "show": [
+                  "mu"
+                ],
+                "on": [
+                  "ga",
+                  "mu"
+                ],
+                "dim": [
+                  "gb"
+                ],
+                "send": [
+                  {
+                    "from": "ga",
+                    "to": "cnt",
+                    "label": "7"
+                  }
+                ],
+                "say": "Con `mu.Lock()` pasa una por vez: A toma el candado, lee 6 y escribe 7, mientras B espera en su `Lock()`."
+              },
+              {
+                "set": {
+                  "mu": "mu: de B",
+                  "cnt": "contador: 8"
+                },
+                "on": [
+                  "gb",
+                  "mu"
+                ],
+                "good": [
+                  "cnt"
+                ],
+                "dim": [
+                  "ga"
+                ],
+                "send": [
+                  {
+                    "from": "gb",
+                    "to": "cnt",
+                    "label": "8"
+                  }
+                ],
+                "say": "A hace `Unlock()` y recién entonces entra B: lee 7 y escribe 8. Ninguna suma se pierde."
+              },
+              {
+                "show": [
+                  "race"
+                ],
+                "on": [
+                  "race"
+                ],
+                "say": "Sin el mutex, `go run -race` lo habría detectado: avisa con `WARNING: DATA RACE` y dice dónde pasó."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -2888,6 +4334,55 @@
           "id": "pruebas",
           "title": "Pruebas con go test",
           "lesson": "### Archivos _test.go\n\nLas pruebas viven junto al código, en archivos que terminan en `_test.go`, y se corren con `go test` (`go test ./...` prueba todos los paquetes). Una prueba es una función `func TestAlgo(t *testing.T)`: el nombre empieza con `Test` y sigue con mayúscula.\n\n```go\nfunc TestSumar(t *testing.T) {\n    got := Sumar(2, 3)\n    if got != 5 {\n        t.Errorf(\"Sumar(2, 3) = %d; want 5\", got)\n    }\n}\n```\n\n- `t.Errorf` marca la prueba como fallida y **sigue**: ves todos los fallos de una vez.\n- `t.Fatalf` marca el fallo y **corta** la prueba: para cuando seguir no tiene sentido.\n\n### Pruebas de tabla\n\nLo idiomático es una tabla de casos, y `t.Run` para darle a cada uno su subprueba con nombre:\n\n```go\ncasos := []struct {\n    nombre     string\n    a, b, want int\n}{\n    {\"positivos\", 2, 3, 5},\n    {\"con cero\", 0, 7, 7},\n}\nfor _, c := range casos {\n    t.Run(c.nombre, func(t *testing.T) {\n        if got := Sumar(c.a, c.b); got != c.want {\n            t.Errorf(\"got %d, want %d\", got, c.want)\n        }\n    })\n}\n```\n\n> `got` y `want` (lo que salió y lo que querías) son los nombres de costumbre. `go test -v` muestra cada prueba, y `go test -run Sumar` corre solo las que coinciden.",
+          "demo": {
+            "kind": "code",
+            "code": "func TestSumar(t *testing.T) {\n    casos := []struct {\n        nombre     string\n        a, b, want int\n    }{\n        {\"positivos\", 2, 3, 5},\n        {\"con cero\", 0, 7, 7},\n    }\n    for _, c := range casos {\n        t.Run(c.nombre, func(t *testing.T) {\n            if got := Sumar(c.a, c.b); got != c.want {\n                t.Errorf(\"got %d, want %d\", got, c.want)\n            }\n        })\n    }\n}",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "func TestSumar(t *testing.T)",
+                "out": "=== RUN   TestSumar",
+                "say": "`go test -v` corre cada función `TestX(t *testing.T)` de los archivos `_test.go`."
+              },
+              {
+                "line": 10,
+                "hi": "t.Run(c.nombre",
+                "vars": {
+                  "c.nombre": "\"positivos\""
+                },
+                "out": "=== RUN   TestSumar/positivos",
+                "say": "Cada caso de la tabla tiene su subprueba, con su nombre, gracias a `t.Run`."
+              },
+              {
+                "line": 11,
+                "hi": "got != c.want",
+                "vars": {
+                  "got": "5",
+                  "c.want": "5"
+                },
+                "say": "`Sumar(2, 3)` da 5, igual a `want`: no se llama a `t.Errorf`."
+              },
+              {
+                "line": 10,
+                "hi": "t.Run(c.nombre",
+                "vars": {
+                  "got": null,
+                  "c.want": null,
+                  "c.nombre": "\"con cero\""
+                },
+                "out": "=== RUN   TestSumar/con_cero",
+                "say": "El segundo caso. En el nombre de la subprueba, el espacio pasa a `_`."
+              },
+              {
+                "line": 16,
+                "vars": {
+                  "c.nombre": null
+                },
+                "out": "--- PASS: TestSumar (0.00s)\n    --- PASS: TestSumar/positivos (0.00s)\n    --- PASS: TestSumar/con_cero (0.00s)\nPASS",
+                "say": "Si un `got` no coincidiera, `t.Errorf` marcaría el fallo y seguiría con el caso siguiente. Aquí pasan todos."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -2998,6 +4493,36 @@
           "id": "jefe-concurrencia",
           "title": "Jefe: Concurrencia y pruebas",
           "lesson": "### Repaso del mundo\n\n- `select` espera en varios canales y sigue con el primero listo (al azar si hay varios); con `default`, no espera.\n- `time.After` y `context.WithTimeout` ponen plazos; `ctx.Done()` se cierra al cancelar o al vencer, y `ctx.Err()` dice por qué.\n- Un `sync.Mutex` protege lo compartido: `Lock` y enseguida `defer Unlock`. `go test -race` busca las carreras.\n- Las pruebas van en `_test.go`: `TestX(t *testing.T)`; `Errorf` sigue, `Fatalf` corta, y `t.Run` da una subprueba por caso.\n\n```go\nfunc (c *Cuenta) Depositar(monto int) {\n    c.mu.Lock()\n    defer c.mu.Unlock()\n    c.saldo += monto\n}\n```\n\n> Piensa en lo que pasa **siempre** y en lo que pasa solo a veces: con goroutines, lo segundo es justo lo que se esconde en las pruebas.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "go test",
+                "out": "ok      banco   0.002s",
+                "say": "La prueba lanza 100 goroutines que depositan 10 cada una, y `Depositar` no usa el mutex. Esta vez, pasa."
+              },
+              {
+                "cmd": "go test",
+                "out": "--- FAIL: TestDepositar (0.00s)\n    banco_test.go:20: saldo = 990; want 1000\nFAIL",
+                "say": "Y esta vez, no: dos goroutines leyeron el mismo saldo y se perdieron sumas. `t.Fatalf` marca el fallo y corta la prueba."
+              },
+              {
+                "cmd": "go test -race",
+                "out": "WARNING: DATA RACE\n  banco.(*Cuenta).Depositar()\n      banco.go:11\n--- FAIL: TestDepositar (0.00s)\n    testing.go:1490: race detected during execution of test\nFAIL",
+                "say": "`-race` no espera a que la suma salga mal: detecta a dos goroutines tocando `saldo` sin sincronizarse, y dice dónde."
+              },
+              {
+                "cmd": "go test -race",
+                "out": "ok      banco   1.019s",
+                "say": "Con `c.mu.Lock()` y enseguida `defer c.mu.Unlock()` en `Depositar`, el detector ya no encuentra nada."
+              },
+              {
+                "cmd": "go test -race -v -run Depositar",
+                "out": "=== RUN   TestDepositar\n--- PASS: TestDepositar (0.00s)\nPASS\nok      banco   1.014s",
+                "say": "`-run` elige qué pruebas correr y `-v` muestra cada una."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

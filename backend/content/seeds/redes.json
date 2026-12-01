@@ -16,6 +16,170 @@
           "id": "capas",
           "title": "Capas y encapsulamiento",
           "lesson": "Mandar un mensaje por una red es un problema enorme, así que se reparte en **capas**: cada una resuelve una parte y usa la de abajo sin saber cómo funciona por dentro. El modelo de internet, **TCP/IP**, suele contarse en cuatro (algunos libros separan la física y cuentan cinco):\n\n- **Aplicación**: lo que tu programa quiere decir (HTTP, DNS, correo).\n- **Transporte**: entre qué programas va la conversación, con **puertos** (TCP, UDP).\n- **Internet**: de qué equipo a qué equipo, cruzando redes, con **direcciones IP**.\n- **Enlace**: el tramo hasta la máquina de al lado, por cable o por aire (Ethernet, Wi-Fi).\n\nEl modelo **OSI** cuenta siete: física, enlace, red, transporte, sesión, presentación y aplicación. Se usa sobre todo para nombrar: «un problema de capa 2» es de la red local, y «un balanceador de capa 7» mira el HTTP.\n\n### Encapsular\nAl enviar, cada capa mete lo que recibe de arriba en su propio sobre, con una **cabecera**:\n\n```text\nAplicación:  GET /menu ...\nTransporte:  [TCP][GET /menu ...]                     <- segmento\nInternet:    [IP][TCP][GET /menu ...]                 <- paquete\nEnlace:      [Ethernet][IP][TCP][GET /menu ...][cola] <- trama\n```\n\nAl llegar, el destino abre los sobres en orden inverso. Fíjate en qué sobre mira cada aparato del camino: no todos abren los mismos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "d0",
+                "label": "GET /menu",
+                "x": 1.9,
+                "y": 0,
+                "shape": "cell",
+                "w": 1.5
+              },
+              {
+                "id": "t1",
+                "label": "TCP",
+                "x": 1.3,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "d1",
+                "label": "GET /menu",
+                "x": 1.9,
+                "y": 1,
+                "shape": "cell",
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "i2",
+                "label": "IP",
+                "x": 0.8,
+                "y": 2,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "label": "TCP",
+                "x": 1.3,
+                "y": 2,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "d2",
+                "label": "GET /menu",
+                "x": 1.9,
+                "y": 2,
+                "shape": "cell",
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "e3",
+                "label": "Ethernet",
+                "x": 0,
+                "y": 3,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "i3",
+                "label": "IP",
+                "x": 0.8,
+                "y": 3,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "label": "TCP",
+                "x": 1.3,
+                "y": 3,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "d3",
+                "label": "GET /menu",
+                "x": 1.9,
+                "y": 3,
+                "shape": "cell",
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "c3",
+                "label": "cola",
+                "x": 3.4,
+                "y": 3,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "d0"
+                ],
+                "say": "**Aplicación**: el navegador escribe lo que quiere decir, la petición HTTP `GET /menu`."
+              },
+              {
+                "show": [
+                  "t1",
+                  "d1"
+                ],
+                "on": [
+                  "t1"
+                ],
+                "say": "**Transporte**: TCP la mete en su sobre, con una cabecera que lleva los puertos. Es un **segmento**."
+              },
+              {
+                "show": [
+                  "i2",
+                  "t2",
+                  "d2"
+                ],
+                "on": [
+                  "i2"
+                ],
+                "say": "**Internet**: IP agrega su cabecera, con las direcciones IP de origen y destino. Ahora es un **paquete**."
+              },
+              {
+                "show": [
+                  "e3",
+                  "i3",
+                  "t3",
+                  "d3",
+                  "c3"
+                ],
+                "on": [
+                  "e3",
+                  "c3"
+                ],
+                "say": "**Enlace**: Ethernet lo envuelve con las direcciones MAC y una cola. Es una **trama**, lista para el cable."
+              },
+              {
+                "good": [
+                  "d0",
+                  "d1",
+                  "d2",
+                  "d3"
+                ],
+                "dim": [
+                  "e3",
+                  "c3",
+                  "i3",
+                  "i2",
+                  "t3",
+                  "t2",
+                  "t1"
+                ],
+                "say": "Al llegar, el destino abre los sobres en orden inverso, de la trama hacia adentro, y le entrega `GET /menu` a la app."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -116,6 +280,132 @@
           "id": "enlace",
           "title": "La red local: Ethernet, MAC y ARP",
           "lesson": "La capa de enlace mueve tramas entre equipos de la **misma red local**: los de tu casa, tu oficina o una sala de clases. Cada tarjeta de red tiene una **dirección MAC**, escrita como seis pares de dígitos hexadecimales: `3c:22:fb:9a:10:4e`. Los tres primeros bytes suelen identificar al fabricante. La MAC `ff:ff:ff:ff:ff:ff` es el **broadcast**: una trama con ese destino les llega a todos.\n\n```bash\n$ ip link show wlan0\n3: wlan0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 ...\n    link/ether 3c:22:fb:9a:10:4e brd ff:ff:ff:ff:ff:ff\n```\n\n### Switches y Wi-Fi\nUn **switch** aprende solo: anota la MAC de origen de cada trama y el puerto por donde entró. Si conoce el puerto del destino, envía la trama solo por ahí; si no, la manda por todos los demás. En **Wi-Fi**, el punto de acceso cumple un papel parecido, pero todos comparten el mismo canal de radio y se turnan para transmitir.\n\n### ARP\nTu PC sabe la IP del destino, pero para armar la trama necesita su MAC. **ARP** la averigua preguntando a todos: «¿quién tiene 192.168.1.1?». El dueño responde y tu PC guarda la respuesta en una caché, que `ip neigh` muestra.\n\n> Si el destino está fuera de tu red, la trama no va a él: va a la MAC del **router**, que se encarga del resto.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "pc",
+                "label": "Tu PC .20",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "id": "sw",
+                "label": "Switch",
+                "x": 1.5,
+                "y": 1,
+                "shape": "round"
+              },
+              {
+                "id": "imp",
+                "label": "Impresora .30",
+                "x": 3,
+                "y": 0
+              },
+              {
+                "id": "router",
+                "label": "Router .1",
+                "x": 3,
+                "y": 2
+              },
+              {
+                "id": "cache",
+                "label": "Caché ARP: .1 → 3c:22:fb:9a:10:4e",
+                "x": 0,
+                "y": 2.4,
+                "shape": "note",
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "pc",
+                "to": "sw",
+                "dir": "none"
+              },
+              {
+                "from": "sw",
+                "to": "imp",
+                "dir": "none"
+              },
+              {
+                "from": "sw",
+                "to": "router",
+                "dir": "none"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "pc"
+                ],
+                "say": "Tu PC quiere hablarle al router. Sabe su IP, `192.168.1.1`, pero para armar la trama le falta su MAC."
+              },
+              {
+                "on": [
+                  "pc"
+                ],
+                "send": [
+                  {
+                    "from": "pc",
+                    "to": "sw",
+                    "label": "¿Quién tiene .1?"
+                  }
+                ],
+                "say": "Pregunta con **ARP**, a la MAC de broadcast `ff:ff:ff:ff:ff:ff`: a todos."
+              },
+              {
+                "on": [
+                  "sw"
+                ],
+                "send": [
+                  {
+                    "from": "sw",
+                    "to": "imp",
+                    "label": "¿.1?"
+                  },
+                  {
+                    "from": "sw",
+                    "to": "router",
+                    "label": "¿.1?"
+                  }
+                ],
+                "say": "El switch reenvía el broadcast por todos sus otros puertos."
+              },
+              {
+                "on": [
+                  "router"
+                ],
+                "dim": [
+                  "imp"
+                ],
+                "say": "La impresora no es `.1` y no contesta. El router sí lo es."
+              },
+              {
+                "good": [
+                  "router"
+                ],
+                "send": [
+                  {
+                    "from": "router",
+                    "to": "pc",
+                    "label": "Soy .1: 3c:22:fb:…"
+                  }
+                ],
+                "say": "El router responde solo a tu PC, con su MAC."
+              },
+              {
+                "show": [
+                  "cache"
+                ],
+                "good": [
+                  "cache"
+                ],
+                "say": "Tu PC guarda la respuesta en su caché (`ip neigh`): la próxima vez no pregunta."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -214,6 +504,29 @@
           "id": "medir-red",
           "title": "Medir una red",
           "lesson": "Cuatro números describen qué tan bien anda una red:\n\n- **Latencia**: cuánto tarda un bit en llegar, en milisegundos. `ping` mide el **RTT**, la ida y la vuelta.\n- **Ancho de banda**: cuántos bits por segundo caben como máximo en el enlace (Mbps: megabits por segundo).\n- **Throughput**: cuántos bits por segundo logras de verdad. Nunca supera al ancho de banda.\n- **Pérdida**: qué porcentaje de los paquetes no llega.\n\nPiensa en una autopista: el ancho de banda es cuántos carriles tiene, y la latencia, cuánto dura el viaje. Más carriles no acortan el camino.\n\n```bash\n$ ping -c 4 203.0.113.25\n64 bytes from 203.0.113.25: icmp_seq=1 ttl=56 time=31.2 ms\n...\n4 packets transmitted, 4 received, 0% packet loss, time 3004ms\n```\n\n### Cuánto tarda un archivo\nOjo con las unidades: los archivos se miden en **bytes** (MB) y los enlaces en **bits** (Mbps). Un byte son 8 bits, y aquí 1 MB son 1 000 000 bytes.\n\n```text\ntiempo ≈ latencia + tamaño en bits / velocidad\n100 MB por 100 Mbps: 100 × 8 = 800 Mb; 800 / 100 = 8 s\n```\n\nLa latencia tiene un piso: en la fibra, la luz recorre unos 200 000 km por segundo.\n\n> Para un juego en línea importa la latencia; para descargar un juego de 50 GB, el ancho de banda.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "ping -c 2 203.0.113.25",
+                "out": "PING 203.0.113.25 (203.0.113.25) 56(84) bytes of data.\n64 bytes from 203.0.113.25: icmp_seq=1 ttl=56 time=31.2 ms",
+                "say": "`ping` le manda un mensaje al equipo y mide cuánto tarda en ir y volver: el **RTT**, aquí 31.2 ms."
+              },
+              {
+                "out": "64 bytes from 203.0.113.25: icmp_seq=2 ttl=56 time=30.8 ms",
+                "say": "Manda uno por segundo, y el RTT cambia un poco en cada ida y vuelta: ahora, 30.8 ms."
+              },
+              {
+                "out": "\n--- 203.0.113.25 ping statistics ---\n2 packets transmitted, 2 received, 0% packet loss, time 1001ms\nrtt min/avg/max/mdev = 30.800/31.000/31.200/0.200 ms",
+                "say": "El resumen: salieron 2 y llegaron 2, **0 % de pérdida**. El RTT promedio, 31 ms, es la latencia de ida y vuelta."
+              },
+              {
+                "cmd": "echo $((100 * 8 / 100))",
+                "out": "8",
+                "say": "Para un archivo, pasa los bytes a bits: 100 MB son 800 Mb, y por un enlace de 100 Mbps tardan 8 s, más la latencia."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -315,6 +628,199 @@
           "id": "jefe-organizacion",
           "title": "Jefe: cómo se organiza una red",
           "lesson": "### Repaso\n\n- Cada capa envuelve lo de arriba con su cabecera: segmento (TCP, puertos), paquete (IP, direcciones IP) y trama (Ethernet, MAC).\n- La MAC sirve en la red local: un switch aprende en qué puerto está cada una, y ARP averigua la MAC de una IP. Hacia afuera, la trama va al router.\n- Latencia (cuánto tarda), ancho de banda (cuánto cabe), throughput (cuánto logras) y pérdida (cuánto no llega).\n\n```text\ntiempo ≈ latencia + tamaño × 8 / velocidad\n```\n\n> Antes de calcular, pasa todo a las mismas unidades: bits y segundos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "l0",
+                "label": "TCP, IP, Ethernet",
+                "x": 0,
+                "y": 0,
+                "w": 1.7
+              },
+              {
+                "id": "r0",
+                "label": "segmento,\npaquete, trama",
+                "x": 2.4,
+                "y": 0,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l1",
+                "label": "switch",
+                "x": 0,
+                "y": 1,
+                "w": 1.7
+              },
+              {
+                "id": "r1",
+                "label": "aprende MAC\ny puerto",
+                "x": 2.4,
+                "y": 1,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "label": "¿la MAC de\nuna IP?",
+                "x": 0,
+                "y": 2,
+                "w": 1.7
+              },
+              {
+                "id": "r2",
+                "label": "ARP",
+                "x": 2.4,
+                "y": 2,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "label": "destino en\notra red",
+                "x": 0,
+                "y": 3,
+                "w": 1.7
+              },
+              {
+                "id": "r3",
+                "label": "la trama va\nal router",
+                "x": 2.4,
+                "y": 3,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "label": "latencia,\nancho de banda",
+                "x": 0,
+                "y": 4,
+                "w": 1.7
+              },
+              {
+                "id": "r4",
+                "label": "cuánto tarda,\ncuánto cabe",
+                "x": 2.4,
+                "y": 4,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l5",
+                "label": "100 MB a\n100 Mbps",
+                "x": 0,
+                "y": 5,
+                "w": 1.7
+              },
+              {
+                "id": "r5",
+                "label": "8 s",
+                "x": 2.4,
+                "y": 5,
+                "w": 1.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "r0"
+                ],
+                "on": [
+                  "l0",
+                  "r0"
+                ],
+                "send": [
+                  {
+                    "from": "l0",
+                    "to": "r0"
+                  }
+                ],
+                "say": "Cada capa envuelve lo de arriba con su cabecera: TCP arma el segmento, IP el paquete y Ethernet la trama."
+              },
+              {
+                "show": [
+                  "r1"
+                ],
+                "on": [
+                  "l1",
+                  "r1"
+                ],
+                "send": [
+                  {
+                    "from": "l1",
+                    "to": "r1"
+                  }
+                ],
+                "say": "Un switch aprende en qué puerto está cada MAC y envía cada trama solo por el puerto que corresponde."
+              },
+              {
+                "show": [
+                  "r2"
+                ],
+                "on": [
+                  "l2",
+                  "r2"
+                ],
+                "send": [
+                  {
+                    "from": "l2",
+                    "to": "r2"
+                  }
+                ],
+                "say": "ARP averigua la MAC de una IP de la red local, con una pregunta a la MAC de broadcast."
+              },
+              {
+                "show": [
+                  "r3"
+                ],
+                "on": [
+                  "l3",
+                  "r3"
+                ],
+                "send": [
+                  {
+                    "from": "l3",
+                    "to": "r3"
+                  }
+                ],
+                "say": "Hacia otra red, la trama va al router de la red local."
+              },
+              {
+                "show": [
+                  "r4"
+                ],
+                "on": [
+                  "l4",
+                  "r4"
+                ],
+                "send": [
+                  {
+                    "from": "l4",
+                    "to": "r4"
+                  }
+                ],
+                "say": "La latencia es cuánto tarda; el ancho de banda, cuánto cabe; el throughput, cuánto logras; la pérdida, cuánto no llega."
+              },
+              {
+                "show": [
+                  "r5"
+                ],
+                "on": [
+                  "l5",
+                  "r5"
+                ],
+                "send": [
+                  {
+                    "from": "l5",
+                    "to": "r5"
+                  }
+                ],
+                "say": "Antes de calcular, pasa todo a bits: 100 MB son 800 Mb, que a 100 Mbps tardan 8 s, más la latencia."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -469,6 +975,251 @@
           "id": "subredes",
           "title": "Direcciones IPv4 y subredes",
           "lesson": "Una dirección **IPv4** son 32 bits, escritos como cuatro números de 0 a 255: `192.168.1.37`. Una parte dice la **red** y el resto, el **equipo** dentro de ella. El largo de la parte de red se escribe en notación **CIDR**, con una barra:\n\n```bash\n$ ip addr show wlan0\n    inet 192.168.1.37/24 brd 192.168.1.255 scope global wlan0\n```\n\n`/24` dice que los primeros 24 bits son la red. Escrito como **máscara** es `255.255.255.0`: unos en la parte de red y ceros en la del equipo.\n\n### Cuántos equipos caben\nQuedan `32 − 24 = 8` bits para el equipo: `2^8 = 256` direcciones. Dos están reservadas: la primera es la **dirección de red** (`192.168.1.0`) y la última, el **broadcast** (`192.168.1.255`). Quedan **254** para equipos.\n\nUn `/26` deja 6 bits: bloques de 64 direcciones, con 62 para equipos. Su máscara es `255.255.255.192`, y el último número avanza de 64 en 64: `.0`, `.64`, `.128`, `.192`.\n\n### ¿Misma red?\nDos IP están en la misma red si, al aplicarles la máscara, dan la misma dirección de red. Con `/26`, `10.0.0.10` cae en el bloque `.0` y `10.0.0.70`, en el `.64`: son redes distintas.\n\n> Si están en la misma red, se hablan directo; si no, pasan por un router.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "o0",
+                "label": "192",
+                "x": 0,
+                "y": 0,
+                "shape": "cell"
+              },
+              {
+                "id": "o1",
+                "label": "168",
+                "x": 1,
+                "y": 0,
+                "shape": "cell"
+              },
+              {
+                "id": "o2",
+                "label": "1",
+                "x": 2,
+                "y": 0,
+                "shape": "cell"
+              },
+              {
+                "id": "o3",
+                "label": "37",
+                "x": 3,
+                "y": 0,
+                "shape": "cell"
+              },
+              {
+                "id": "m0",
+                "label": "255",
+                "x": 0,
+                "y": 1,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "m1",
+                "label": "255",
+                "x": 1,
+                "y": 1,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "m2",
+                "label": "255",
+                "x": 2,
+                "y": 1,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "m3",
+                "label": "0",
+                "x": 3,
+                "y": 1,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "n",
+                "label": "",
+                "x": 0,
+                "y": 2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "b0",
+                "label": ".0",
+                "x": 0,
+                "y": 3.1,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "b1",
+                "label": ".64",
+                "x": 1,
+                "y": 3.1,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "b2",
+                "label": ".128",
+                "x": 2,
+                "y": 3.1,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "b3",
+                "label": ".192",
+                "x": 3,
+                "y": 3.1,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "pA",
+                "label": "10.0.0.10",
+                "x": 0,
+                "y": 4.4,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "pB",
+                "label": "10.0.0.70",
+                "x": 1,
+                "y": 4.4,
+                "shape": "cell",
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "pA",
+                "to": "b0",
+                "id": "kA",
+                "hidden": true
+              },
+              {
+                "from": "pB",
+                "to": "b1",
+                "id": "kB",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "o0",
+                  "o1",
+                  "o2"
+                ],
+                "say": "Una IPv4 son 32 bits, en cuatro números de 0 a 255: `192.168.1.37/24`. El `/24` dice que los primeros 24 bits son la red."
+              },
+              {
+                "show": [
+                  "m0",
+                  "m1",
+                  "m2",
+                  "m3"
+                ],
+                "on": [
+                  "o0",
+                  "o1",
+                  "o2",
+                  "m0",
+                  "m1",
+                  "m2"
+                ],
+                "dim": [
+                  "o3",
+                  "m3"
+                ],
+                "say": "Como **máscara**, `/24` es `255.255.255.0`: unos en la parte de red y ceros en la del equipo."
+              },
+              {
+                "set": {
+                  "n": "red .0, broadcast .255: 254 equipos"
+                },
+                "show": [
+                  "n"
+                ],
+                "on": [
+                  "o3",
+                  "m3",
+                  "n"
+                ],
+                "say": "Quedan 8 bits para el equipo: 256 direcciones. La primera, `.0`, es la red, y la última, `.255`, el broadcast: quedan 254."
+              },
+              {
+                "set": {
+                  "n": "/26: bloques de 64, con 62 equipos cada uno",
+                  "m3": "192"
+                },
+                "show": [
+                  "b0",
+                  "b1",
+                  "b2",
+                  "b3"
+                ],
+                "on": [
+                  "m3",
+                  "b0",
+                  "b1",
+                  "b2",
+                  "b3"
+                ],
+                "dim": [
+                  "o0",
+                  "o1",
+                  "o2",
+                  "o3"
+                ],
+                "say": "Un `/26` deja 6 bits: bloques de 64 direcciones. Su máscara termina en `.192`, y el último número avanza de 64 en 64."
+              },
+              {
+                "show": [
+                  "pA",
+                  "kA"
+                ],
+                "on": [
+                  "pA",
+                  "b0"
+                ],
+                "dim": [
+                  "o0",
+                  "o1",
+                  "o2",
+                  "o3"
+                ],
+                "say": "Con `/26`, `10.0.0.10` cae en el bloque `.0`…"
+              },
+              {
+                "show": [
+                  "pB",
+                  "kB"
+                ],
+                "on": [
+                  "pB",
+                  "b1"
+                ],
+                "bad": [
+                  "kA",
+                  "kB"
+                ],
+                "dim": [
+                  "o0",
+                  "o1",
+                  "o2",
+                  "o3"
+                ],
+                "say": "…y `10.0.0.70`, en el `.64`. Son redes distintas: para hablarse, pasan por un router."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -563,6 +1314,130 @@
           "id": "enrutamiento",
           "title": "Enrutamiento",
           "lesson": "Un **router** une redes. Cuando le llega un paquete, mira la IP de destino y busca en su **tabla de rutas** a quién pasárselo: el **siguiente salto**. No conoce el camino completo, solo el próximo paso; el siguiente router repite lo mismo.\n\n```text\nDestino          Siguiente salto\n0.0.0.0/0        203.0.113.1\n10.0.0.0/8       10.255.0.1\n10.1.0.0/16      10.1.255.1\n10.1.2.0/24      10.1.2.1\n```\n\nSi varias rutas contienen el destino, gana la de **prefijo más largo**, la más específica. Un paquete para `10.1.2.9` coincide con el `/8`, el `/16` y el `/24`: sale por `10.1.2.1`. `0.0.0.0/0` coincide con todo: es la **ruta por defecto**, la que se usa cuando ninguna otra sirve.\n\nTu PC también tiene una tabla, cortita:\n\n```bash\n$ ip route\ndefault via 192.168.1.1 dev wlan0\n192.168.1.0/24 dev wlan0 proto kernel scope link src 192.168.1.37\n```\n\nLo de tu red se entrega directo; todo lo demás va a la **puerta de enlace**, `192.168.1.1`.\n\n### BGP\nInternet es una red de redes: proveedores, universidades y grandes empresas, cada uno un **sistema autónomo** (AS). Entre ellos hablan **BGP**: cada AS les anuncia a sus vecinos qué prefijos puede alcanzar, y cada uno elige por dónde enviar según esos anuncios y sus propias políticas.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "pk",
+                "label": "paquete para\n10.1.2.9",
+                "x": 0,
+                "y": 0,
+                "w": 1.7
+              },
+              {
+                "id": "nh",
+                "label": "10.1.2.1",
+                "x": 2.6,
+                "y": 0,
+                "w": 1.4,
+                "hidden": true
+              },
+              {
+                "id": "t0",
+                "label": "0.0.0.0/0  →  203.0.113.1",
+                "x": 0,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 4
+              },
+              {
+                "id": "t1",
+                "label": "10.0.0.0/8  →  10.255.0.1",
+                "x": 0,
+                "y": 2.05,
+                "shape": "cell",
+                "w": 4
+              },
+              {
+                "id": "t2",
+                "label": "10.1.0.0/16  →  10.1.255.1",
+                "x": 0,
+                "y": 2.9,
+                "shape": "cell",
+                "w": 4
+              },
+              {
+                "id": "t3",
+                "label": "10.1.2.0/24  →  10.1.2.1",
+                "x": 0,
+                "y": 3.75,
+                "shape": "cell",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "pk",
+                  "t0",
+                  "t1",
+                  "t2",
+                  "t3"
+                ],
+                "say": "Al router le llega un paquete para `10.1.2.9`. Busca en su **tabla de rutas** a quién pasárselo."
+              },
+              {
+                "on": [
+                  "t1",
+                  "t2",
+                  "t3",
+                  "t0"
+                ],
+                "say": "La IP cae dentro del `/8`, del `/16` y del `/24`. La ruta por defecto, `0.0.0.0/0`, coincide con todo."
+              },
+              {
+                "show": [
+                  "nh"
+                ],
+                "good": [
+                  "t3",
+                  "nh"
+                ],
+                "dim": [
+                  "t0",
+                  "t1",
+                  "t2"
+                ],
+                "send": [
+                  {
+                    "from": "pk",
+                    "to": "nh",
+                    "label": "10.1.2.9"
+                  }
+                ],
+                "say": "Gana la de **prefijo más largo**, la más específica: el `/24`. El paquete sale hacia el siguiente salto, `10.1.2.1`."
+              },
+              {
+                "set": {
+                  "nh": "203.0.113.1",
+                  "pk": "paquete para\n198.51.100.7"
+                },
+                "good": [
+                  "t0",
+                  "nh"
+                ],
+                "dim": [
+                  "t1",
+                  "t2",
+                  "t3"
+                ],
+                "send": [
+                  {
+                    "from": "pk",
+                    "to": "nh",
+                    "label": "198.51.100.7"
+                  }
+                ],
+                "say": "Para un destino que ninguna otra ruta cubre, como `198.51.100.7`, sirve la **ruta por defecto**: va a `203.0.113.1`."
+              },
+              {
+                "on": [
+                  "nh"
+                ],
+                "say": "El router no conoce el camino completo, solo el siguiente salto. Allá, el router siguiente repite lo mismo con su tabla."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -661,6 +1536,160 @@
           "id": "nat-ipv6-icmp",
           "title": "NAT, IPv6 e ICMP",
           "lesson": "IPv4 da para unos 4300 millones de direcciones, y no alcanzan. Hay dos respuestas.\n\n### NAT\nEn casa se usan **direcciones privadas**, que no salen a internet: `10.0.0.0/8`, `172.16.0.0/12` y `192.168.0.0/16`. El router hace **NAT**: cambia la IP privada y el puerto de origen por su **IP pública** y un puerto libre, anota el cambio y lo deshace cuando vuelve la respuesta. Toda la casa sale con una sola IP pública. Desde afuera, en cambio, nadie puede abrir una conexión hacia tu PC, salvo que configures una **redirección de puertos** en el router.\n\n### IPv6\n**IPv6** usa 128 bits, en hexadecimal, en grupos separados por `:`. Se quitan los ceros a la izquierda de cada grupo, y `::` reemplaza, una sola vez, una racha de grupos en cero: `2001:0db8:0000:0000:0000:0000:0000:0001` es `2001:db8::1`. Hay direcciones de sobra para no necesitar NAT.\n\n### ICMP\n**ICMP** lleva los mensajes de control de IP; `ping` usa su eco. Cada paquete trae un **TTL** que cada router baja en 1: si llega a 0, el router lo descarta y avisa con un ICMP «tiempo excedido». Así, un paquete no da vueltas para siempre. `traceroute` aprovecha eso para mostrar los saltos (en IPv6, el TTL se llama *hop limit*):\n\n```bash\n$ traceroute -n tienda.example.com    # salida resumida\n 1  192.168.1.1    1.812 ms\n 2  10.20.0.1      9.433 ms\n 3  198.51.100.9  14.120 ms\n```",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "pc",
+                "label": "tu PC\n192.168.1.37",
+                "x": 0,
+                "y": 0,
+                "w": 1.8
+              },
+              {
+                "id": "nat",
+                "label": "NAT: 40001 → 192.168.1.37:51000",
+                "x": 2.2,
+                "y": 0,
+                "shape": "note",
+                "w": 1.8,
+                "hidden": true
+              },
+              {
+                "id": "rt",
+                "label": "router\n203.0.113.7",
+                "x": 0,
+                "y": 1.5,
+                "w": 1.8
+              },
+              {
+                "id": "sv",
+                "label": "servidor",
+                "x": 2.4,
+                "y": 1.5,
+                "w": 1.6
+              },
+              {
+                "id": "v6",
+                "label": "2001:0db8:0000:0000:\n0000:0000:0000:0001",
+                "x": 0,
+                "y": 3,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "pc",
+                "to": "rt",
+                "dir": "none"
+              },
+              {
+                "from": "rt",
+                "to": "sv",
+                "dir": "none"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "pc"
+                ],
+                "send": [
+                  {
+                    "from": "pc",
+                    "to": "rt",
+                    "label": "de 192.168.1.37:51000"
+                  }
+                ],
+                "say": "Tu PC usa una dirección **privada**, que no sale a internet. Le pasa el paquete al router, desde su puerto 51000."
+              },
+              {
+                "show": [
+                  "nat"
+                ],
+                "on": [
+                  "rt",
+                  "nat"
+                ],
+                "send": [
+                  {
+                    "from": "rt",
+                    "to": "sv",
+                    "label": "de 203.0.113.7:40001"
+                  }
+                ],
+                "say": "El router hace **NAT**: cambia el origen por su IP pública y un puerto libre, y anota el cambio."
+              },
+              {
+                "on": [
+                  "nat",
+                  "rt"
+                ],
+                "send": [
+                  {
+                    "from": "sv",
+                    "to": "rt",
+                    "label": "a 203.0.113.7:40001"
+                  }
+                ],
+                "say": "La respuesta vuelve a la IP pública, al puerto 40001. El router lo busca en su tabla, deshace el cambio y se la pasa a tu PC."
+              },
+              {
+                "set": {
+                  "rt": "router\nTTL 64 → 63"
+                },
+                "on": [
+                  "rt"
+                ],
+                "dim": [
+                  "nat"
+                ],
+                "send": [
+                  {
+                    "from": "rt",
+                    "to": "sv",
+                    "label": "TTL 63"
+                  }
+                ],
+                "say": "Cada router le baja 1 al **TTL** del paquete. Si llega a 0, lo descarta y avisa con un ICMP «tiempo excedido»."
+              },
+              {
+                "set": {
+                  "rt": "router\n203.0.113.7"
+                },
+                "show": [
+                  "v6"
+                ],
+                "on": [
+                  "v6"
+                ],
+                "dim": [
+                  "nat",
+                  "pc",
+                  "rt",
+                  "sv"
+                ],
+                "say": "**IPv6** usa 128 bits, en grupos hexadecimales separados por `:`. Hay direcciones de sobra para no necesitar NAT."
+              },
+              {
+                "set": {
+                  "v6": "2001:db8::1"
+                },
+                "good": [
+                  "v6"
+                ],
+                "dim": [
+                  "nat",
+                  "pc",
+                  "rt",
+                  "sv"
+                ],
+                "say": "Se quitan los ceros a la izquierda de cada grupo, y `::` reemplaza una sola vez una racha de grupos en cero."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -751,6 +1780,199 @@
           "id": "jefe-internet",
           "title": "Jefe: direcciones y rutas",
           "lesson": "### Repaso\n\n- Un prefijo `/n` deja `32 − n` bits para el equipo: `2^(32−n) − 2` direcciones usables. Dos IP están en la misma red si la máscara les da la misma dirección de red.\n- Cada router mira la IP de destino y elige la ruta de **prefijo más largo**; `0.0.0.0/0` es la ruta por defecto. Entre sistemas autónomos, las rutas se anuncian con BGP.\n- NAT traduce lo privado a una IP pública; IPv6 tiene direcciones de sobra.\n- El TTL baja en cada salto, y `traceroute` lo usa para ver el camino.\n\n> Ante cada IP, pregúntate: ¿en qué bloque cae?",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "l0",
+                "label": "/24",
+                "x": 0,
+                "y": 0,
+                "w": 1.7
+              },
+              {
+                "id": "r0",
+                "label": "254 equipos",
+                "x": 2.4,
+                "y": 0,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l1",
+                "label": "10.0.0.10 y\n10.0.0.70, /26",
+                "x": 0,
+                "y": 1,
+                "w": 1.7
+              },
+              {
+                "id": "r1",
+                "label": "redes distintas",
+                "x": 2.4,
+                "y": 1,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "label": "para 10.1.2.9",
+                "x": 0,
+                "y": 2,
+                "w": 1.7
+              },
+              {
+                "id": "r2",
+                "label": "la ruta /24",
+                "x": 2.4,
+                "y": 2,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "label": "entre sistemas\nautónomos",
+                "x": 0,
+                "y": 3,
+                "w": 1.7
+              },
+              {
+                "id": "r3",
+                "label": "BGP",
+                "x": 2.4,
+                "y": 3,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "label": "192.168.1.37",
+                "x": 0,
+                "y": 4,
+                "w": 1.7
+              },
+              {
+                "id": "r4",
+                "label": "NAT: una\nIP pública",
+                "x": 2.4,
+                "y": 4,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l5",
+                "label": "TTL 1, 2, 3…",
+                "x": 0,
+                "y": 5,
+                "w": 1.7
+              },
+              {
+                "id": "r5",
+                "label": "traceroute",
+                "x": 2.4,
+                "y": 5,
+                "w": 1.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "r0"
+                ],
+                "on": [
+                  "l0",
+                  "r0"
+                ],
+                "send": [
+                  {
+                    "from": "l0",
+                    "to": "r0"
+                  }
+                ],
+                "say": "Un `/n` deja `32 − n` bits para el equipo: un `/24` tiene 256 direcciones, y 254 son para equipos."
+              },
+              {
+                "show": [
+                  "r1"
+                ],
+                "on": [
+                  "l1",
+                  "r1"
+                ],
+                "send": [
+                  {
+                    "from": "l1",
+                    "to": "r1"
+                  }
+                ],
+                "say": "Dos IP están en la misma red si la máscara les da la misma dirección de red. Si no, pasan por un router."
+              },
+              {
+                "show": [
+                  "r2"
+                ],
+                "on": [
+                  "l2",
+                  "r2"
+                ],
+                "send": [
+                  {
+                    "from": "l2",
+                    "to": "r2"
+                  }
+                ],
+                "say": "Cada router elige la ruta de prefijo más largo; `0.0.0.0/0` es la ruta por defecto."
+              },
+              {
+                "show": [
+                  "r3"
+                ],
+                "on": [
+                  "l3",
+                  "r3"
+                ],
+                "send": [
+                  {
+                    "from": "l3",
+                    "to": "r3"
+                  }
+                ],
+                "say": "Entre sistemas autónomos, los prefijos se anuncian con BGP."
+              },
+              {
+                "show": [
+                  "r4"
+                ],
+                "on": [
+                  "l4",
+                  "r4"
+                ],
+                "send": [
+                  {
+                    "from": "l4",
+                    "to": "r4"
+                  }
+                ],
+                "say": "NAT traduce las direcciones privadas a una IP pública; IPv6 tiene direcciones de sobra."
+              },
+              {
+                "show": [
+                  "r5"
+                ],
+                "on": [
+                  "l5",
+                  "r5"
+                ],
+                "send": [
+                  {
+                    "from": "l5",
+                    "to": "r5"
+                  }
+                ],
+                "say": "El TTL baja en cada salto, y `traceroute` lo aprovecha para mostrar los routers del camino."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -901,6 +2123,143 @@
           "id": "puertos-udp",
           "title": "Puertos y UDP",
           "lesson": "IP lleva un paquete hasta un equipo, pero en ese equipo corren muchos programas. La capa de transporte los distingue con **puertos**: números de 16 bits, del 0 al 65535. Los servidores escuchan en puertos conocidos (`22` SSH, `53` DNS, `80` HTTP, `443` HTTPS), y el cliente usa un **puerto efímero**, uno alto que elige el sistema.\n\nUna conversación queda identificada por cinco datos: el protocolo, la IP y el puerto de origen, y la IP y el puerto de destino.\n\n`ss -tuln` (TCP, UDP, escuchando, en números) muestra qué escucha tu equipo:\n\n```bash\n$ ss -tuln    # columnas resumidas\nNetid State   Local Address:Port\nudp   UNCONN  127.0.0.53%lo:53\ntcp   LISTEN        0.0.0.0:22\ntcp   LISTEN      127.0.0.1:5432\n```\n\n`0.0.0.0` escucha en todas las interfaces; `127.0.0.1`, solo para el mismo equipo.\n\n### UDP\n**UDP** es lo mínimo: agrega los puertos, el largo y una suma de verificación (8 bytes de cabecera) y envía. No abre conexión, no confirma, no ordena y no reenvía lo perdido. Si a la app le importa, lo hace ella.\n\nEso lo hace rápido y liviano, ideal cuando llegar tarde es igual que no llegar: una videollamada, un juego, una pregunta DNS.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "cl",
+                "label": "tu PC\n192.168.1.37",
+                "x": 0,
+                "y": 0,
+                "w": 1.6
+              },
+              {
+                "id": "sv",
+                "label": "servidor\n203.0.113.25",
+                "x": 2.4,
+                "y": 0,
+                "w": 1.6
+              },
+              {
+                "id": "p22",
+                "label": ":22  SSH",
+                "x": 2.4,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 1.6
+              },
+              {
+                "id": "p443",
+                "label": ":443  HTTPS",
+                "x": 2.4,
+                "y": 2.05,
+                "shape": "cell",
+                "w": 1.6
+              },
+              {
+                "id": "p53",
+                "label": ":53  DNS",
+                "x": 2.4,
+                "y": 2.9,
+                "shape": "cell",
+                "w": 1.6
+              },
+              {
+                "id": "eph",
+                "label": "puerto 51544",
+                "x": 0,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "tup",
+                "label": "TCP, 192.168.1.37:51544 → 203.0.113.25:443",
+                "x": 0,
+                "y": 4.1,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "sv"
+                ],
+                "send": [
+                  {
+                    "from": "cl",
+                    "to": "sv",
+                    "label": "a :443"
+                  }
+                ],
+                "say": "IP lleva el paquete hasta el servidor, pero ahí corren muchos programas. El **puerto** de destino dice a cuál va."
+              },
+              {
+                "on": [
+                  "p443"
+                ],
+                "dim": [
+                  "p22",
+                  "p53"
+                ],
+                "send": [
+                  {
+                    "from": "sv",
+                    "to": "p443"
+                  }
+                ],
+                "say": "Llega al 443, donde escucha HTTPS. SSH escucha en el 22 y DNS en el 53: son **puertos conocidos**."
+              },
+              {
+                "show": [
+                  "eph"
+                ],
+                "on": [
+                  "eph"
+                ],
+                "send": [
+                  {
+                    "from": "sv",
+                    "to": "cl",
+                    "label": "a :51544"
+                  }
+                ],
+                "say": "Tu PC salió desde un **puerto efímero**, uno alto que elige el sistema: el 51544. Ahí le llega la respuesta."
+              },
+              {
+                "show": [
+                  "tup"
+                ],
+                "on": [
+                  "tup",
+                  "eph",
+                  "p443"
+                ],
+                "say": "Esos cinco datos identifican la conversación: el protocolo, la IP y el puerto de origen, y la IP y el puerto de destino."
+              },
+              {
+                "on": [
+                  "p53"
+                ],
+                "dim": [
+                  "tup",
+                  "p443",
+                  "p22"
+                ],
+                "send": [
+                  {
+                    "from": "cl",
+                    "to": "sv",
+                    "label": "UDP a :53"
+                  }
+                ],
+                "say": "**UDP** es lo mínimo: agrega los puertos, el largo y una suma de verificación, y envía. No saluda, no confirma, no reenvía."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -999,6 +2358,132 @@
           "id": "tcp",
           "title": "TCP: una conexión confiable",
           "lesson": "IP puede perder, duplicar o desordenar paquetes. **TCP** construye encima una conexión confiable: entrega los bytes completos y en orden, o avisa que no pudo.\n\n### El saludo de tres pasos\nAntes de enviar datos, los dos lados se sincronizan:\n\n```text\nCliente                                Servidor\n   |---- SYN  seq=1000 -------------------->|\n   |<--- SYN-ACK  seq=5000  ack=1001 -------|\n   |---- ACK  ack=5001 -------------------->|\n```\n\nCada lado elige un **número de secuencia** inicial y confirma el del otro.\n\n### Secuencias y ACK\nTCP numera **bytes**, no mensajes. Si el cliente envía 200 bytes desde `seq=1001`, el servidor responde `ack=1201`: «recibí todo hasta el 1200; espero el 1201». El ACK es **acumulativo**: confirma todo lo anterior.\n\n### Retransmisión\nEl emisor guarda lo enviado hasta que se lo confirman. Si el ACK no llega a tiempo, o llegan varios ACK repetidos que piden lo mismo, reenvía.\n\n### Ventana\nEsperar un ACK por cada segmento sería lentísimo. La **ventana** dice cuántos bytes pueden ir en camino sin confirmar todavía: mientras más grande, más datos viajan a la vez.\n\n> Con `ss -tn` ves tus conexiones TCP; `ESTAB` es una conexión ya establecida.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "cl",
+                "label": "Cliente",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "sv",
+                "label": "Servidor",
+                "x": 2.7,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "cs",
+                "label": "elige 1000",
+                "x": 0,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 1.3
+              },
+              {
+                "id": "ss",
+                "label": "elige 5000",
+                "x": 2.7,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 1.3,
+                "hidden": true
+              },
+              {
+                "id": "n",
+                "label": "conexión establecida (ESTAB)",
+                "x": 0,
+                "y": 2.4,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "cs"
+                ],
+                "send": [
+                  {
+                    "from": "cl",
+                    "to": "sv",
+                    "label": "SYN seq=1000"
+                  }
+                ],
+                "say": "El cliente abre con **SYN** y su número de secuencia inicial, 1000."
+              },
+              {
+                "show": [
+                  "ss"
+                ],
+                "on": [
+                  "ss"
+                ],
+                "send": [
+                  {
+                    "from": "sv",
+                    "to": "cl",
+                    "label": "SYN-ACK seq=5000 ack=1001"
+                  }
+                ],
+                "say": "El servidor responde **SYN-ACK**: elige su propio número, 5000, y confirma el del cliente con `ack=1001`."
+              },
+              {
+                "show": [
+                  "n"
+                ],
+                "good": [
+                  "n"
+                ],
+                "send": [
+                  {
+                    "from": "cl",
+                    "to": "sv",
+                    "label": "ACK ack=5001"
+                  }
+                ],
+                "say": "El cliente confirma el del servidor con `ack=5001`. Los dos quedan sincronizados: la conexión está establecida."
+              },
+              {
+                "set": {
+                  "n": "200 bytes en camino",
+                  "cs": "guarda 1001 a 1200"
+                },
+                "on": [
+                  "cs"
+                ],
+                "send": [
+                  {
+                    "from": "cl",
+                    "to": "sv",
+                    "label": "seq=1001, 200 bytes"
+                  }
+                ],
+                "say": "TCP numera **bytes**: el cliente envía 200, del 1001 al 1200, y los guarda hasta que se los confirmen."
+              },
+              {
+                "set": {
+                  "n": "el ACK es acumulativo",
+                  "cs": "confirmado hasta 1200"
+                },
+                "good": [
+                  "cs"
+                ],
+                "send": [
+                  {
+                    "from": "sv",
+                    "to": "cl",
+                    "label": "ack=1201"
+                  }
+                ],
+                "say": "El servidor responde `ack=1201`: «recibí todo hasta el 1200; espero el 1201». Si ese ACK no llegara a tiempo, el cliente reenviaría."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "order",
@@ -1096,6 +2581,254 @@
           "id": "congestion",
           "title": "Flujo, congestión y QUIC",
           "lesson": "TCP no envía todo de una vez. Lo frenan dos límites:\n\n- **Control de flujo**: protege al **receptor**. En cada ACK, el receptor anuncia cuánto espacio le queda (la ventana del receptor). Si dice 0, el emisor espera.\n- **Control de congestión**: protege a la **red**. El emisor lleva su propia **ventana de congestión** y la ajusta según lo que pase.\n\nSe envía lo que permita la más pequeña de las dos. Por eso el throughput máximo es más o menos `ventana / RTT`: con 64 KB de ventana y 100 ms de RTT, unos 5 Mbps, aunque la fibra sea de 1 Gbps.\n\n### Cómo tantea la red\nAl empezar, la ventana de congestión es pequeña y se duplica en cada RTT: el **arranque lento**. Al pasar un umbral, crece poco a poco. Cuando se pierde un paquete, el emisor lo toma como señal de congestión y la reduce, por ejemplo a la mitad. Algoritmos como Reno, CUBIC o BBR cambian los detalles.\n\n### QUIC\nTCP tiene límites difíciles de arreglar: vive en el sistema operativo (cambiarlo es lento), entrega un solo flujo de bytes en orden (un paquete perdido frena todo lo que viene detrás) y suma su saludo al del cifrado. **QUIC** corre sobre UDP y lo rehace: lleva varios flujos independientes, junta el saludo de transporte y el de cifrado en un RTT, y puede seguir la conexión si pasas del Wi-Fi a los datos móviles. HTTP/3 va sobre QUIC.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "cw",
+                "label": "ventana de congestión: 1",
+                "x": 0,
+                "y": 0,
+                "shape": "cell",
+                "w": 2.8
+              },
+              {
+                "id": "rtt",
+                "label": "RTT 1",
+                "x": 2.9,
+                "y": 0,
+                "shape": "tag",
+                "w": 1.1
+              },
+              {
+                "id": "g0",
+                "label": "",
+                "x": 0.0,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "g1",
+                "label": "",
+                "x": 0.5,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "g2",
+                "label": "",
+                "x": 1.0,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "g3",
+                "label": "",
+                "x": 1.5,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "g4",
+                "label": "",
+                "x": 2.0,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "g5",
+                "label": "",
+                "x": 2.5,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "g6",
+                "label": "",
+                "x": 3.0,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "g7",
+                "label": "",
+                "x": 3.5,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "em",
+                "label": "emisor",
+                "x": 0,
+                "y": 2.4,
+                "w": 1.4
+              },
+              {
+                "id": "rc",
+                "label": "receptor",
+                "x": 2.6,
+                "y": 2.4,
+                "w": 1.4
+              }
+            ],
+            "edges": [
+              {
+                "from": "em",
+                "to": "rc"
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "g0"
+                ],
+                "on": [
+                  "g0",
+                  "cw"
+                ],
+                "send": [
+                  {
+                    "from": "em",
+                    "to": "rc",
+                    "label": "1 segmento"
+                  }
+                ],
+                "say": "Al empezar, la **ventana de congestión** es pequeña: el emisor tiene un solo segmento en camino."
+              },
+              {
+                "set": {
+                  "cw": "ventana de congestión: 2",
+                  "rtt": "RTT 2"
+                },
+                "show": [
+                  "g1"
+                ],
+                "on": [
+                  "g0",
+                  "g1"
+                ],
+                "send": [
+                  {
+                    "from": "em",
+                    "to": "rc",
+                    "label": "2 segmentos"
+                  }
+                ],
+                "say": "En el **arranque lento**, la ventana se duplica en cada RTT: 2."
+              },
+              {
+                "set": {
+                  "cw": "ventana de congestión: 4",
+                  "rtt": "RTT 3"
+                },
+                "show": [
+                  "g2",
+                  "g3"
+                ],
+                "on": [
+                  "g0",
+                  "g1",
+                  "g2",
+                  "g3"
+                ],
+                "send": [
+                  {
+                    "from": "em",
+                    "to": "rc",
+                    "label": "4 segmentos"
+                  }
+                ],
+                "say": "Otra vez el doble: 4. Mientras todo llega, el emisor tantea la red cada vez más rápido."
+              },
+              {
+                "set": {
+                  "cw": "ventana de congestión: 8",
+                  "rtt": "RTT 4"
+                },
+                "show": [
+                  "g4",
+                  "g5",
+                  "g6",
+                  "g7"
+                ],
+                "on": [
+                  "g0",
+                  "g1",
+                  "g2",
+                  "g3",
+                  "g4",
+                  "g5",
+                  "g6"
+                ],
+                "bad": [
+                  "g7"
+                ],
+                "send": [
+                  {
+                    "from": "em",
+                    "to": "rc",
+                    "label": "8 segmentos"
+                  }
+                ],
+                "say": "Con 8, se pierde un paquete. El emisor lo toma como señal de **congestión** de la red."
+              },
+              {
+                "set": {
+                  "cw": "ventana de congestión: 4",
+                  "rtt": "RTT 5"
+                },
+                "hide": [
+                  "g4",
+                  "g5",
+                  "g6",
+                  "g7"
+                ],
+                "on": [
+                  "g0",
+                  "g1",
+                  "g2",
+                  "g3",
+                  "cw"
+                ],
+                "say": "Reduce la ventana a la mitad, 4, y desde ahí crece poco a poco: un segmento más por RTT."
+              },
+              {
+                "on": [
+                  "rc",
+                  "g0",
+                  "g1"
+                ],
+                "dim": [
+                  "g2",
+                  "g3"
+                ],
+                "send": [
+                  {
+                    "from": "rc",
+                    "to": "em",
+                    "label": "ACK: me caben 2"
+                  }
+                ],
+                "say": "Además, el receptor anuncia en cada ACK cuánto espacio le queda: es el **control de flujo**. Se envía lo que permita la ventana más chica."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1200,6 +2933,199 @@
           "id": "jefe-transporte",
           "title": "Jefe: transporte",
           "lesson": "### Repaso\n\n- Los **puertos** (0 a 65535) separan los programas de un equipo; una conexión se identifica por el protocolo y la IP y el puerto de cada lado.\n- **UDP** envía y se olvida. **TCP** saluda en tres pasos, numera bytes, confirma con ACK acumulativos y reenvía lo perdido.\n- El emisor envía lo que permita la ventana más pequeña: la del receptor (flujo) o la de congestión (red). Throughput máximo ≈ `ventana / RTT`.\n- **QUIC** rehace el transporte sobre UDP, con flujos independientes y cifrado incluido.\n\n```text\nack = seq del segmento + bytes que trae (si llegó en orden)\n```",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "l0",
+                "label": "puertos\n0 a 65535",
+                "x": 0,
+                "y": 0,
+                "w": 1.7
+              },
+              {
+                "id": "r0",
+                "label": "separan\nprogramas",
+                "x": 2.4,
+                "y": 0,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l1",
+                "label": "UDP",
+                "x": 0,
+                "y": 1,
+                "w": 1.7
+              },
+              {
+                "id": "r1",
+                "label": "envía y\nse olvida",
+                "x": 2.4,
+                "y": 1,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "label": "SYN, SYN-ACK,\nACK",
+                "x": 0,
+                "y": 2,
+                "w": 1.7
+              },
+              {
+                "id": "r2",
+                "label": "conexión TCP",
+                "x": 2.4,
+                "y": 2,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "label": "seq=1001,\n200 bytes",
+                "x": 0,
+                "y": 3,
+                "w": 1.7
+              },
+              {
+                "id": "r3",
+                "label": "ack=1201",
+                "x": 2.4,
+                "y": 3,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "label": "ventana 64 KB,\nRTT 100 ms",
+                "x": 0,
+                "y": 4,
+                "w": 1.7
+              },
+              {
+                "id": "r4",
+                "label": "≈ 5 Mbps",
+                "x": 2.4,
+                "y": 4,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l5",
+                "label": "QUIC",
+                "x": 0,
+                "y": 5,
+                "w": 1.7
+              },
+              {
+                "id": "r5",
+                "label": "sobre UDP",
+                "x": 2.4,
+                "y": 5,
+                "w": 1.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "r0"
+                ],
+                "on": [
+                  "l0",
+                  "r0"
+                ],
+                "send": [
+                  {
+                    "from": "l0",
+                    "to": "r0"
+                  }
+                ],
+                "say": "Los puertos, de 0 a 65535, separan los programas de un equipo: HTTPS escucha en el 443, y el cliente usa uno efímero."
+              },
+              {
+                "show": [
+                  "r1"
+                ],
+                "on": [
+                  "l1",
+                  "r1"
+                ],
+                "send": [
+                  {
+                    "from": "l1",
+                    "to": "r1"
+                  }
+                ],
+                "say": "UDP agrega los puertos y envía: no saluda, no confirma y no reenvía."
+              },
+              {
+                "show": [
+                  "r2"
+                ],
+                "on": [
+                  "l2",
+                  "r2"
+                ],
+                "send": [
+                  {
+                    "from": "l2",
+                    "to": "r2"
+                  }
+                ],
+                "say": "TCP saluda en tres pasos para acordar los números de secuencia de cada lado."
+              },
+              {
+                "show": [
+                  "r3"
+                ],
+                "on": [
+                  "l3",
+                  "r3"
+                ],
+                "send": [
+                  {
+                    "from": "l3",
+                    "to": "r3"
+                  }
+                ],
+                "say": "TCP numera bytes y confirma con ACK acumulativos: cada ACK dice el próximo byte que el receptor espera."
+              },
+              {
+                "show": [
+                  "r4"
+                ],
+                "on": [
+                  "l4",
+                  "r4"
+                ],
+                "send": [
+                  {
+                    "from": "l4",
+                    "to": "r4"
+                  }
+                ],
+                "say": "Se envía lo que permita la ventana más chica, la del receptor o la de congestión: throughput ≈ ventana / RTT."
+              },
+              {
+                "show": [
+                  "r5"
+                ],
+                "on": [
+                  "l5",
+                  "r5"
+                ],
+                "send": [
+                  {
+                    "from": "l5",
+                    "to": "r5"
+                  }
+                ],
+                "say": "QUIC rehace el transporte sobre UDP, con flujos independientes y el cifrado incluido en el saludo."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1345,6 +3271,176 @@
           "id": "dns",
           "title": "DNS: de nombres a direcciones",
           "lesson": "Las personas recuerdan `tienda.example.com`; los routers necesitan `203.0.113.25`. **DNS** traduce de uno a otro.\n\nTu equipo le pregunta a un **resolvedor**: el de tu proveedor, o uno público como `1.1.1.1`. Si el resolvedor no tiene la respuesta guardada, la busca de arriba abajo: un **servidor raíz** lo deriva a los servidores de `.com`, esos lo derivan a los **servidores autoritativos** de `example.com`, y estos responden.\n\n### Registros\n- **A**: una dirección IPv4.\n- **AAAA**: una dirección IPv6.\n- **CNAME**: un alias; el nombre es en realidad otro nombre, y hay que buscar ese.\n- **MX**: los servidores de correo del dominio, con una prioridad: gana el número **menor**.\n\n```bash\n$ dig www.tienda.example.com\n;; ANSWER SECTION:\nwww.tienda.example.com.  300  IN  CNAME  tienda.example.com.\ntienda.example.com.      300  IN  A      203.0.113.25\n```\n\n### TTL y caché\nEse `300` es el **TTL**: cuántos segundos se puede guardar la respuesta. Mientras dure, el resolvedor (y tu equipo) responden de memoria, sin volver a preguntar. Por eso DNS es rápido, y por eso un cambio tarda en verse en todos lados. No lo confundas con el TTL de IP, que cuenta saltos.\n\n> `dig +short tienda.example.com` muestra solo las respuestas, sin el resto.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "pc",
+                "label": "tu PC",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "res",
+                "label": "resolvedor",
+                "x": 0,
+                "y": 2,
+                "w": 1.5
+              },
+              {
+                "id": "raiz",
+                "label": "servidor raíz",
+                "x": 2.5,
+                "y": 0,
+                "w": 1.5
+              },
+              {
+                "id": "com",
+                "label": "servidores\nde .com",
+                "x": 2.5,
+                "y": 1.25,
+                "w": 1.5
+              },
+              {
+                "id": "aut",
+                "label": "autoritativo de\nexample.com",
+                "x": 2.5,
+                "y": 2.5,
+                "w": 1.5
+              },
+              {
+                "id": "cache",
+                "label": "caché: tienda.example.com A 203.0.113.25",
+                "x": 0,
+                "y": 3.7,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "pc",
+                "to": "res",
+                "dir": "none"
+              },
+              {
+                "from": "res",
+                "to": "raiz",
+                "dir": "none",
+                "dashed": true
+              },
+              {
+                "from": "res",
+                "to": "com",
+                "dir": "none",
+                "dashed": true
+              },
+              {
+                "from": "res",
+                "to": "aut",
+                "dir": "none",
+                "dashed": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "res"
+                ],
+                "send": [
+                  {
+                    "from": "pc",
+                    "to": "res",
+                    "label": "¿tienda.example.com?"
+                  }
+                ],
+                "say": "Tu PC le pregunta al **resolvedor** por `tienda.example.com`. No tiene la respuesta guardada, así que la busca de arriba abajo."
+              },
+              {
+                "on": [
+                  "raiz"
+                ],
+                "send": [
+                  {
+                    "from": "res",
+                    "to": "raiz",
+                    "label": "¿tienda.example.com?"
+                  }
+                ],
+                "say": "Le pregunta a un **servidor raíz**, que no sabe la IP: lo deriva a los servidores de `.com`."
+              },
+              {
+                "on": [
+                  "com",
+                  "aut"
+                ],
+                "send": [
+                  {
+                    "from": "res",
+                    "to": "com",
+                    "label": "¿tienda.example.com?"
+                  }
+                ],
+                "say": "Los de `.com` lo derivan a los **servidores autoritativos** de `example.com`, que sí la saben."
+              },
+              {
+                "on": [
+                  "aut"
+                ],
+                "good": [
+                  "res"
+                ],
+                "send": [
+                  {
+                    "from": "aut",
+                    "to": "res",
+                    "label": "A 203.0.113.25, TTL 300"
+                  }
+                ],
+                "say": "El autoritativo responde con el registro **A**: `203.0.113.25`, con un TTL de 300 segundos."
+              },
+              {
+                "show": [
+                  "cache"
+                ],
+                "on": [
+                  "cache"
+                ],
+                "good": [
+                  "pc"
+                ],
+                "send": [
+                  {
+                    "from": "res",
+                    "to": "pc",
+                    "label": "203.0.113.25"
+                  }
+                ],
+                "say": "El resolvedor guarda la respuesta en su caché y se la entrega a tu PC."
+              },
+              {
+                "good": [
+                  "cache",
+                  "res"
+                ],
+                "dim": [
+                  "raiz",
+                  "com",
+                  "aut"
+                ],
+                "send": [
+                  {
+                    "from": "pc",
+                    "to": "res",
+                    "label": "¿tienda.example.com?"
+                  }
+                ],
+                "say": "Si alguien pregunta lo mismo antes de 300 s, responde de memoria, sin volver a la raíz. Por eso DNS es rápido."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1447,6 +3543,160 @@
           "id": "http",
           "title": "HTTP: pedir y responder",
           "lesson": "**HTTP** es una conversación de pregunta y respuesta. El cliente envía una **petición**: un **método**, una ruta y cabeceras. El servidor contesta con un **código de estado**, cabeceras y, casi siempre, un cuerpo.\n\n```text\nGET /productos/42 HTTP/1.1\nHost: tienda.example.com\nAccept: text/html\n\nHTTP/1.1 200 OK\nContent-Type: text/html; charset=utf-8\nCache-Control: max-age=300\n```\n\n### Métodos\n`GET` lee sin cambiar nada. `POST` envía datos para crear o procesar algo. `PUT` reemplaza, `PATCH` cambia una parte y `DELETE` borra. Repetir un `GET`, un `PUT` o un `DELETE` deja todo igual que hacerlo una vez; repetir un `POST` puede crear dos pedidos.\n\n### Códigos\n- `2xx`: salió bien (`200 OK`, `201 Created`).\n- `3xx`: ve a otro lado (`301`, con la cabecera `Location`) o usa tu caché (`304`).\n- `4xx`: el error es del cliente (`404` no existe, `401` falta autenticarse, `403` prohibido).\n- `5xx`: el error es del servidor (`500`, o `503`, no disponible por ahora).\n\n`curl -I` muestra solo la línea de estado y las cabeceras de la respuesta.\n\n### Versiones\nHTTP/1.1 es texto y, en la práctica, atiende una petición a la vez por conexión. HTTP/2 es binario y **multiplexa** muchas peticiones en una sola conexión TCP. HTTP/3 hace lo mismo sobre QUIC.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "cl",
+                "label": "navegador",
+                "x": 0,
+                "y": 0,
+                "w": 1.4
+              },
+              {
+                "id": "sv",
+                "label": "tienda.example.com",
+                "x": 2.3,
+                "y": 0,
+                "w": 1.7
+              },
+              {
+                "id": "req",
+                "label": "GET /productos/42 HTTP/1.1",
+                "x": 0,
+                "y": 1.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "res",
+                "label": "HTTP/1.1 200 OK\nContent-Type: text/html",
+                "x": 0,
+                "y": 2.4,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "cl",
+                "to": "sv",
+                "dir": "none"
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "req"
+                ],
+                "on": [
+                  "req"
+                ],
+                "send": [
+                  {
+                    "from": "cl",
+                    "to": "sv",
+                    "label": "GET /productos/42"
+                  }
+                ],
+                "say": "El navegador envía una **petición**: el método, la ruta y cabeceras, como `Host`. `GET` lee sin cambiar nada."
+              },
+              {
+                "show": [
+                  "res"
+                ],
+                "good": [
+                  "res"
+                ],
+                "send": [
+                  {
+                    "from": "sv",
+                    "to": "cl",
+                    "label": "200 OK"
+                  }
+                ],
+                "say": "El servidor contesta con un **código de estado**, cabeceras y casi siempre un cuerpo: aquí, el HTML del producto 42."
+              },
+              {
+                "set": {
+                  "req": "POST /pedidos HTTP/1.1"
+                },
+                "hide": [
+                  "res"
+                ],
+                "on": [
+                  "req"
+                ],
+                "send": [
+                  {
+                    "from": "cl",
+                    "to": "sv",
+                    "label": "POST /pedidos"
+                  }
+                ],
+                "say": "`POST` envía datos para crear algo, como un pedido. Repetirlo, en cambio, puede crear dos."
+              },
+              {
+                "set": {
+                  "res": "HTTP/1.1 201 Created"
+                },
+                "show": [
+                  "res"
+                ],
+                "good": [
+                  "res"
+                ],
+                "send": [
+                  {
+                    "from": "sv",
+                    "to": "cl",
+                    "label": "201 Created"
+                  }
+                ],
+                "say": "Responde `201 Created`: todo código `2xx` quiere decir que salió bien."
+              },
+              {
+                "set": {
+                  "req": "GET /productos/999 HTTP/1.1"
+                },
+                "hide": [
+                  "res"
+                ],
+                "on": [
+                  "req"
+                ],
+                "send": [
+                  {
+                    "from": "cl",
+                    "to": "sv",
+                    "label": "GET /productos/999"
+                  }
+                ],
+                "say": "Ahora el navegador pide `/productos/999`, un producto que no existe."
+              },
+              {
+                "set": {
+                  "res": "HTTP/1.1 404 Not Found"
+                },
+                "show": [
+                  "res"
+                ],
+                "bad": [
+                  "res"
+                ],
+                "send": [
+                  {
+                    "from": "sv",
+                    "to": "cl",
+                    "label": "404 Not Found"
+                  }
+                ],
+                "say": "La respuesta es `404 Not Found`: un `4xx` es un error del cliente. Si el servidor se cayera, sería un `5xx`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1542,6 +3792,146 @@
           "id": "tls",
           "title": "TLS y HTTPS",
           "lesson": "Sin cifrado, cualquiera en el camino (el Wi-Fi de un café, un router intermedio) puede leer y cambiar lo que mandas. **TLS** da tres cosas: **confidencialidad** (nadie lo lee), **integridad** (nadie lo cambia sin que se note) y **autenticación** (hablas con el servidor de verdad). **HTTPS** es HTTP dentro de TLS, en el puerto 443.\n\n### El saludo, a grandes rasgos\nDespués de abrir la conexión TCP, cliente y servidor se saludan. En TLS 1.3:\n\n```text\nCliente  -> ClientHello: versiones, cifrados, su parte de la clave\nServidor -> ServerHello: su parte de la clave\n            certificado, firma y Finished, ya cifrados\nCliente  -> verifica el certificado y envía su Finished\n(desde aquí, las peticiones HTTP viajan cifradas)\n```\n\nCon las dos partes, ambos calculan la misma clave sin enviarla nunca. Todo toma un RTT.\n\n### Certificados\nUn **certificado** une un nombre (`tienda.example.com`) con una clave pública, y lo firma una **autoridad de certificación** (CA). Tu sistema trae una lista de CA raíz de confianza. El navegador revisa que:\n\n- el nombre coincida con el sitio que visitas,\n- esté vigente,\n- la cadena de firmas llegue a una raíz de confianza.\n\n`curl -v https://tienda.example.com` muestra el saludo y los datos del certificado.\n\n> El candado dice que hablas en privado con quien controla ese dominio. No dice que ese dominio sea honesto.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "cl",
+                "label": "cliente",
+                "x": 0,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "cafe",
+                "label": "Wi-Fi del café",
+                "x": 1.4,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "sv",
+                "label": "servidor de\nla tienda",
+                "x": 2.7,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "cert",
+                "label": "tienda.example.com, vigente, firmado por una CA",
+                "x": 0,
+                "y": 1.4,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "key",
+                "label": "misma clave en los dos lados",
+                "x": 0,
+                "y": 2.6,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "cl",
+                "to": "cafe",
+                "dir": "none"
+              },
+              {
+                "from": "cafe",
+                "to": "sv",
+                "dir": "none"
+              }
+            ],
+            "steps": [
+              {
+                "bad": [
+                  "cafe"
+                ],
+                "send": [
+                  {
+                    "from": "cl",
+                    "to": "sv",
+                    "label": "clave=1234"
+                  }
+                ],
+                "say": "Sin cifrado, cualquiera en el camino, como el Wi-Fi de un café, puede leer y cambiar lo que mandas."
+              },
+              {
+                "on": [
+                  "cl"
+                ],
+                "send": [
+                  {
+                    "from": "cl",
+                    "to": "sv",
+                    "label": "ClientHello"
+                  }
+                ],
+                "say": "Con TLS 1.3, después de abrir la conexión TCP, el cliente envía **ClientHello**: versiones, cifrados y su parte de la clave."
+              },
+              {
+                "on": [
+                  "sv"
+                ],
+                "send": [
+                  {
+                    "from": "sv",
+                    "to": "cl",
+                    "label": "ServerHello, certificado"
+                  }
+                ],
+                "say": "El servidor responde con **ServerHello**, su parte de la clave y, ya cifrados, su certificado, su firma y su Finished."
+              },
+              {
+                "show": [
+                  "cert"
+                ],
+                "on": [
+                  "cert",
+                  "cl"
+                ],
+                "say": "El cliente revisa el **certificado**: que el nombre sea el del sitio, que esté vigente y que la firma llegue a una CA de confianza."
+              },
+              {
+                "show": [
+                  "key"
+                ],
+                "good": [
+                  "key"
+                ],
+                "send": [
+                  {
+                    "from": "cl",
+                    "to": "sv",
+                    "label": "Finished"
+                  }
+                ],
+                "say": "Con las dos partes, los dos calculan la misma clave sin enviarla nunca. El cliente manda su Finished: todo tomó un RTT."
+              },
+              {
+                "good": [
+                  "cl",
+                  "sv"
+                ],
+                "dim": [
+                  "cafe"
+                ],
+                "send": [
+                  {
+                    "from": "cl",
+                    "to": "sv",
+                    "label": "GET / (cifrado)"
+                  }
+                ],
+                "say": "Desde aquí, las peticiones HTTP viajan cifradas: en el camino se ven pasar los paquetes, pero no lo que dicen."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1647,6 +4037,31 @@
           "id": "jefe-aplicaciones",
           "title": "Jefe: aplicaciones",
           "lesson": "### Repaso\nAbrir `https://tienda.example.com/` pone a trabajar todo este mundo:\n\n```text\nDNS   tienda.example.com -> 203.0.113.25 (registro A, con su TTL)\nTCP   saludo de tres pasos con el puerto 443\nTLS   ClientHello, certificado, claves\nHTTP  GET / -> 200 OK\n```\n\n- DNS: A, AAAA, CNAME y MX; el TTL dice cuánto dura la caché.\n- HTTP: métodos, cabeceras y códigos (2xx bien, 3xx ve a otro lado, 4xx culpa del cliente, 5xx del servidor). HTTP/2 multiplexa; HTTP/3 va sobre QUIC.\n- TLS: cifra, protege la integridad y autentica con certificados firmados por una CA.\n\n> Cuando algo falla, ubica la capa: ¿no resuelve el nombre, no conecta, no confía o responde un error?",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "dig +short tienda.example.com",
+                "out": "203.0.113.25",
+                "say": "DNS traduce el nombre a una IP: el registro **A**. Su TTL dice cuánto tiempo se puede guardar en caché."
+              },
+              {
+                "cmd": "dig +short www.tienda.example.com",
+                "out": "tienda.example.com.\n203.0.113.25",
+                "say": "Un **CNAME** es un alias: `www` lleva a `tienda.example.com`, y ese nombre, a su dirección."
+              },
+              {
+                "cmd": "curl -I https://tienda.example.com/",
+                "out": "HTTP/2 200\ncontent-type: text/html; charset=utf-8\ncache-control: max-age=300",
+                "say": "Para pedir, `curl` abre TCP con el puerto 443 y hace el saludo TLS. Responde `200`: salió bien, y por HTTP/2."
+              },
+              {
+                "cmd": "curl -I https://tienda.example.com/nada",
+                "out": "HTTP/2 404\ncontent-type: text/html; charset=utf-8",
+                "say": "Un `4xx` es culpa del cliente: `404`, esa ruta no existe. Un `5xx` sería culpa del servidor."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

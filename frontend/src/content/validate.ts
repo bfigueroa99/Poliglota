@@ -6,6 +6,7 @@ import { Vim } from '../vim/engine';
 import { keyAllowed, vimGoalReached } from '../vim/goal';
 import { keyCount, parseKeys } from '../vim/keys';
 import { AREA_IDS } from './areas';
+import { validateDemo } from './demo';
 
 export function validateTrack(track: Track): string[] {
   const errors: string[] = [];
@@ -29,6 +30,7 @@ export function validateTrack(track: Track): string[] {
       levelIds.add(level.id);
       if (level.lesson.trim().length < 40) err(where, 'la lección es demasiado corta');
       if (level.exercises.length < 3) err(where, 'un nivel necesita al menos 3 ejercicios');
+      for (const m of validateDemo(level.demo)) err(`${where}/animación`, m);
       level.exercises.forEach((ex, i) => {
         for (const m of validateExercise(ex)) err(`${where}#${i + 1}`, m);
       });

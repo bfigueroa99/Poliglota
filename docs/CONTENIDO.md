@@ -21,7 +21,7 @@ Hay dos formas de editar:
 ```
 Track    id, name, glyph (1-2 letras), color (#rrggbb), tagline, syntax, area, worlds
 World    id, title, description, levels         ← un capítulo temático
-Level    id, title, lesson, boss?, exercises    ← una lección corta + sus ejercicios
+Level    id, title, lesson, demo, boss?, exercises    ← una lección corta, su animación y sus ejercicios
 ```
 
 - **Área** (`area`): la sección del inicio en que aparece la pista: `tools` (herramientas: Vim, mecanografía, IA),
@@ -55,6 +55,117 @@ con un ejemplo y deja algo para que el jugador descubra en los ejercicios. Usa e
 | `[[Esc]]`, `[[d]][[w]]` | teclas dibujadas como teclas |
 | `> Consejo…` | un recuadro de consejo |
 | bloque con ```` ```rust ```` … ```` ``` ```` | un bloque de código resaltado |
+
+## La animación (`demo`)
+
+Cada lección lleva una animación arriba del texto: la idea en movimiento, para entenderla **con solo mirarla**. Se
+reproduce sola una vez cuando queda a la vista (con «reducir movimiento», espera a que la pidan), se puede pausar y se
+recorre paso a paso. En cada paso pasa **una** cosa (una tecla, una línea que corre, un mensaje que viaja) y una frase
+corta (`say`) dice qué pasó. Quien usa un lector de pantalla oye la lista de frases, en orden: tienen que contar la
+animación entera sin verla. Las revisa `validateDemo` (`frontend/src/content/demo.ts`) y la dibuja `frontend/src/ui/demo/`.
+
+Para todas:
+
+- `kind`: la escena (abajo). `steps`: de 2 a 10 pasos (lo normal son 3 a 6).
+- `say`: una línea, de a lo más 180 caracteres, con el mini-markdown de una línea (`` `código` ``, `**negrita**`,
+  `[[tecla]]`). Un trozo de código de más de unos 28 caracteres se parte en un teléfono: mejor más corto. Dice lo que se ve y por qué, en presente: «`ciudad = 'Lima'` deja pasar solo las filas de Lima». No
+  repite la lección: la muestra.
+- Usa el ejemplo de la lección (sus datos, sus nombres, su código) para que el texto y la animación se reconozcan.
+  No estrena ideas: lo nuevo va en la lección.
+- Lo que muestra tiene que ser verdad: la salida que imprime ese código, el resultado de esa consulta, lo que hace ese
+  protocolo. La de Vim la ejecuta el motor; las demás, nadie: revísalas como revisarías una respuesta.
+- El **jefe** también lleva la suya: un repaso en movimiento de 3 a 6 ideas del mundo, una por paso.
+
+Hay seis escenas. Elige la que muestra mejor la idea:
+
+| `kind` | Para | Se ve |
+|---|---|---|
+| `vim` | Vim | el editor de los retos, tecleando |
+| `typing` | mecanografía | el teclado de la pantalla, con el dedo de cada tecla |
+| `code` | un programa que corre | el código con la línea que se ejecuta, las variables y la salida |
+| `terminal` | comandos | una terminal: el comando se escribe y aparece la respuesta |
+| `table` | SQL, datos en filas | la consulta y la tabla, con las filas y columnas que importan |
+| `board` | todo lo demás | piezas y flechas: estructuras de datos, redes, autómatas, flujos, decisiones |
+
+### `vim`
+
+`start` (el texto, de a lo más 10 líneas de 44 caracteres), `cursor` (`[fila, columna]`, por omisión `[0, 0]`) y en
+cada paso `keys`, en la notación de los retos (`dw`, `ciwhola<Esc>`, `:s/a/b/<CR>`). Un paso sin `keys` solo muestra
+el estado. Ningún paso termina con un comando a medias (`d` solo) y la animación termina en modo normal.
+
+```json
+{ "kind": "vim", "start": "una eb", "steps": [
+  { "keys": "w", "say": "En modo **normal**, [[w]] es una orden: el cursor salta a la palabra siguiente." },
+  { "keys": "iw", "say": "[[i]] entra a insertar y ahí la misma [[w]] se escribe: queda `web`." },
+  { "keys": "<Esc>", "say": "[[Esc]] vuelve al modo normal." } ] }
+```
+
+### `typing`
+
+En cada paso, `text` (de 1 a 60 caracteres que se puedan tipear en el teclado de la pantalla). Se tipea letra a letra
+y el teclado marca la tecla y el dedo.
+
+### `code`
+
+`code` (de a lo más 18 líneas de 64 caracteres) y, opcional, `syntax` (por omisión, el de la pista). En un teléfono
+caben unos 38 caracteres por línea y lo que pasa de ahí se parte: el código de una animación es más corto que el de la
+lección (sin comentarios, que los dice la frase). En cada paso:
+
+- `line`: la línea que corre, desde 1; `hi`: un trozo de esa línea para destacar (lo que se evalúa ahora).
+- `vars`: las variables que toman un valor (`{"x": "5"}`); siguen a la vista en los pasos que vienen, y `null` quita
+  una (salió de alcance). Los valores son texto, como los mostraría el lenguaje: `"[3, 1]"`, `"'Ana'"`, `"None"`.
+- `out`: lo que se imprime, que se suma a la consola; `err`: un error (de compilación o en ejecución), en rojo.
+
+### `terminal`
+
+En cada paso, `cmd` (una línea) y `out` (lo que responde, de a lo más 10 líneas), o uno de los dos. Como en el
+código, en un teléfono caben unos 38 caracteres por línea: una salida ancha (una tabla de `kubectl`) se lee mejor en un
+tablero. `prompt` cambia
+el indicador (por omisión `$`; `>>>` para Python, `>` para un REPL).
+
+### `table`
+
+`table` (`name`, `columns` y `rows`: de 1 a 6 columnas, a lo más 8 filas y celdas de hasta 24 caracteres, todas como
+texto) y, opcional, `code` arriba (la consulta). En cada paso: `line` (la línea de `code`), `rows` (las filas que se
+destacan, desde 0; las demás quedan tachadas), `cols` (las columnas que se destacan) y `table` (desde ese paso se ve
+otra tabla: el resultado, la otra tabla de un JOIN, la misma después de un UPDATE).
+
+### `board`
+
+Piezas sobre una cuadrícula de **4 columnas y 6 filas** como máximo (en un teléfono, el tablero mide unos 300 px):
+
+- `nodes`: `id`, `label`, `x` (columna) e `y` (fila), desde 0 y con medios si hace falta (`1.5`); `w`, el ancho en
+  columnas (por omisión 1; `0.5` para casillas angostas); `shape`; y `hidden` para que aparezca en un paso. Tiene que
+  caber: `x + w` hasta 4 e `y` hasta 5.
+- `shape`: `box` (por omisión, un recuadro), `round` (un círculo: un estado, un nodo de un grafo), `cell` (una casilla
+  de un arreglo o de la memoria: las de un arreglo van juntas, `x` de a `w`), `tag` (una etiqueta chica: un índice, un
+  puntero; con `w` mayor que 1 crece a lo ancho) y `note` (una tarjeta de texto, para frases: dale `w` de 2 o más).
+- Textos cortos: en un recuadro de ancho 1 caben una o dos palabras; en un círculo, una palabra corta. Una frase va
+  en una `note` ancha. Una pieza lleva hasta 48 caracteres; una `note`, hasta 90. Una palabra nunca se parte: si no cabe, la letra se achica.
+- `edges`: flechas `from` → `to`, con `label` opcional, `dir` (`to` por omisión, `both` o `none`), `dashed`, y `id` si
+  un paso la nombra. De una pieza a sí misma es un lazo; una ida y una vuelta entre las mismas piezas se dibujan
+  separadas.
+
+En cada paso, lo que **cambia** el tablero queda para los pasos que siguen: `set` (nuevos textos: `{"id": "texto"}`),
+`move` (piezas que se mueven: `{"id": [x, y]}`; dos que cambian de lugar es un intercambio), `show` y `hide` (piezas o
+flechas que aparecen o desaparecen). Lo que se **destaca** vale solo en ese paso: `on` (activo), `good` (bien), `bad`
+(mal) y `dim` (atenuado), con ids de piezas o de flechas. Y `send`: mensajes que viajan de una pieza a otra
+(`[{"from": "pc", "to": "router", "label": "SYN"}]`).
+
+```json
+{ "kind": "board",
+  "nodes": [
+    { "id": "pc", "label": "Tu PC", "x": 0, "y": 0 },
+    { "id": "dns", "label": "DNS", "x": 3, "y": 0, "shape": "round" },
+    { "id": "ip", "label": "ejemplo.com → 93.184.216.34", "x": 0, "y": 1.2, "w": 4, "shape": "note", "hidden": true } ],
+  "steps": [
+    { "send": [{ "from": "pc", "to": "dns", "label": "¿ejemplo.com?" }], "say": "Tu PC pregunta la IP del nombre." },
+    { "send": [{ "from": "dns", "to": "pc", "label": "93.184.216.34" }], "show": ["ip"], "say": "El DNS responde." } ] }
+```
+
+En las semillas hay ejemplos de cada escena: `vim` › `modos`, `mecanografia` › `postura`, `rust` › `variables`,
+`bash` › `moverse`, `sql` › `select-y-where`, `redes` › `enlace`, `algoritmos` › `arreglos-y-listas` y
+`etica-y-profesion` › `marcos-eticos`.
 
 ## Los ejercicios
 
@@ -112,10 +223,12 @@ con su test.
 ## La puerta
 
 `npm run verificar` en la raíz. Los tests del frontend (`frontend/src/content/content.test.ts`) corren
-`validateTrack` sobre cada semilla: ids únicos, respuestas que existen, textos de mecanografía que se pueden escribir, y cada reto de Vim
-ejecutado con su `solution`, que tiene que llegar a la meta dentro del par y sin usar teclas fuera de `allowed`. Los
+`validateTrack` sobre cada semilla: ids únicos, respuestas que existen, textos de mecanografía que se pueden escribir, cada reto de Vim
+ejecutado con su `solution`, que tiene que llegar a la meta dentro del par y sin usar teclas fuera de `allowed`, y la
+animación de cada lección (`validateDemo`: que esté, que cada paso nombre lo que existe y quepa en un teléfono, y las
+de Vim ejecutadas en el motor). Los
 del backend comprueban que las semillas se importen y se exporten idénticas. Para revisar una sola pista:
 
 ```bash
-cd frontend && npx vitest run src/content -t rust
+cd frontend && npx vitest run src/content/content.test.ts -t "^contenido > rust$"
 ```

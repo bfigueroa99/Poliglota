@@ -50,7 +50,7 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
       mode: 'level',
       items,
       hearts: level.boss ? 4 : 3,
-      lesson: { markdown: level.lesson, syntax: track.syntax, trackName: track.name, glyph: track.glyph },
+      lesson: { markdown: level.lesson, syntax: track.syntax, trackName: track.name, glyph: track.glyph, demo: level.demo },
       nextHref: next ? hrefFor({ name: 'level', trackId: track.id, levelId: next.id }) : undefined,
     };
   }, [track, level, levels, index, legendary]);

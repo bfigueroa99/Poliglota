@@ -114,6 +114,10 @@ Detalles que importan al cliente:
   del tipo. Los opcionales vacíos no se mandan (`hint`, `code`, `placeholder`, `caseSensitive` falso,
   `minAccuracy`, `feedback`, `lineFeedback`) y `boss` solo va cuando es `true`. La lista completa pesa cientos de KB:
   conviene que nginx la comprima, o pedir el resumen y después cada pista por su id.
+- **La animación de la lección**: cada nivel puede traer `demo`, después de `lesson` (las semillas la traen en
+  todos): `{kind, …, steps: [{…, say}]}`, con la forma de `Demo` en `src/core/types.ts` y docs/CONTENIDO.md, «La
+  animación». Las claves de cada objeto van en el orden del tipo y las de `vars`, `set` y `move` por largo y después
+  por bytes (el orden de jsonb), con cualquier base. El resumen no la trae.
 - **Comentarios por respuesta**: un ejercicio `choice` puede traer `feedback` y uno `bug`, `lineFeedback`, después de
   `answer`: `{"1": "texto"}`, con el índice (como texto, `"0"`, `"1"`, …) de una opción o línea **incorrecta** y el
   comentario que se muestra al elegirla. El índice existe y no es el de la respuesta; las claves van en orden numérico.
@@ -139,12 +143,14 @@ de línea final, así que importar y volver a exportar da los mismos bytes.
 Para editar contenido:
 
 1. Editar en el admin (`/admin/`): pistas con sus mundos, mundos con sus niveles, niveles con sus ejercicios. Los
-   campos propios de cada tipo de ejercicio van en `datos`, en JSON; la ayuda del campo dice cuáles son.
+   campos propios de cada tipo de ejercicio van en `datos`, en JSON; la ayuda del campo dice cuáles son. La animación
+   de la lección va en el campo `animación` del nivel, también en JSON.
 2. `manage.py export_content` y revisar el diff de `content/seeds/`.
 3. Hacer commit de las semillas.
 4. Correr la puerta del frontend (`npm run verificar`): el admin revisa la forma, las respuestas y que el par alcance
    para la solución, pero **solo el motor de Vim en TypeScript puede ejecutar la solución de un reto de Vim**. Después
-   de editar retos de Vim, la puerta es la que dice si se resuelven.
+   de editar retos de Vim, la puerta es la que dice si se resuelven. Con las animaciones pasa lo mismo: el admin
+   revisa su forma, y la puerta, lo que nombra cada paso y las teclas de las de Vim.
 
 Los ids de pistas y niveles son parte de la clave del progreso guardado (`pista/nivel`): no se renombran.
 

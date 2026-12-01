@@ -16,6 +16,125 @@
           "id": "marcos-eticos",
           "title": "Tres maneras de mirar una decisión",
           "lesson": "Una decisión técnica casi nunca es solo técnica. Imagina que en una app de delivery te piden guardar la ubicación de los repartidores cada 10 segundos, también fuera de su turno, «por si sirve después». Tres marcos clásicos de la ética te ayudan a mirarla:\n\n- **Consecuencias** (consecuencialismo): ¿qué resultado produce, y para quién? Se pesan los beneficios y los daños de todos los afectados. La empresa gana datos; los repartidores pierden privacidad y quedan expuestos si esos datos se filtran.\n- **Deberes** (deontología): ¿qué reglas o derechos están en juego, aunque el resultado convenga? Vigilar a alguien fuera de su horario sin decírselo lo trata como un medio, no como una persona con derechos.\n- **Virtudes** (ética de la virtud): ¿qué haría una profesional honesta, prudente y competente? ¿Qué clase de ingeniero te vuelves si haces esto sin preguntar?\n\nLos tres no siempre coinciden y no son una fórmula: son preguntas para no pasar por alto a nadie. Aquí apuntan a lo mismo: guardar la ubicación solo durante el turno, y decirlo.\n\n> Una prueba rápida: ¿te sentirías cómodo explicando esta decisión, con todos los detalles, a las personas afectadas?",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "pedido",
+                "label": "Guardar la ubicación de los repartidores cada 10 s, también fuera del turno",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 3
+              },
+              {
+                "id": "con",
+                "label": "Consecuencias",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "id": "deb",
+                "label": "Deberes",
+                "x": 1,
+                "y": 1
+              },
+              {
+                "id": "vir",
+                "label": "Virtudes",
+                "x": 2,
+                "y": 1
+              },
+              {
+                "id": "con-r",
+                "label": "La empresa gana datos; ellos quedan expuestos",
+                "x": 0,
+                "y": 2,
+                "shape": "note",
+                "hidden": true
+              },
+              {
+                "id": "deb-r",
+                "label": "Vigilarlos sin avisar pasa por encima de sus derechos",
+                "x": 1,
+                "y": 2,
+                "shape": "note",
+                "hidden": true
+              },
+              {
+                "id": "vir-r",
+                "label": "¿Lo haría alguien honesto sin preguntar?",
+                "x": 2,
+                "y": 2,
+                "shape": "note",
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "pedido",
+                "to": "con"
+              },
+              {
+                "from": "pedido",
+                "to": "deb"
+              },
+              {
+                "from": "pedido",
+                "to": "vir"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "pedido"
+                ],
+                "say": "Un pedido técnico que no es solo técnico. Tres marcos de la ética lo miran desde lados distintos."
+              },
+              {
+                "show": [
+                  "con-r"
+                ],
+                "on": [
+                  "con",
+                  "con-r"
+                ],
+                "say": "**Consecuencias**: ¿qué resultado produce, y para quién? Se pesan beneficios y daños de todos."
+              },
+              {
+                "show": [
+                  "deb-r"
+                ],
+                "on": [
+                  "deb",
+                  "deb-r"
+                ],
+                "say": "**Deberes**: ¿qué derechos están en juego, aunque el resultado convenga?"
+              },
+              {
+                "show": [
+                  "vir-r"
+                ],
+                "on": [
+                  "vir",
+                  "vir-r"
+                ],
+                "say": "**Virtudes**: ¿qué haría una profesional honesta, prudente y competente?"
+              },
+              {
+                "set": {
+                  "pedido": "Guardar la ubicación solo durante el turno, y decirlo"
+                },
+                "good": [
+                  "pedido",
+                  "con",
+                  "deb",
+                  "vir"
+                ],
+                "say": "Aquí los tres apuntan a lo mismo: solo durante el turno, y avisando."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -112,6 +231,122 @@
           "id": "codigo-acm",
           "title": "El código de ética de la ACM",
           "lesson": "La **ACM** (Association for Computing Machinery) es una de las asociaciones de profesionales de la computación más grandes del mundo, y tiene un código de ética, actualizado en 2018. No es una ley: es un acuerdo de la profesión sobre cómo trabajar. Tiene cuatro partes: principios generales, responsabilidades profesionales, liderazgo y cumplimiento del código. Algunos principios que vas a usar a menudo:\n\n- **Evitar daño** (1.2): pensar en quién puede salir perjudicado, y avisar si ves que un sistema puede dañar a alguien.\n- **Ser honesto y confiable** (1.3): no ocultar fallas, no prometer lo que no puedes cumplir, decir los límites de lo que sabes.\n- **Respetar la privacidad** (1.6): usar datos personales solo para fines legítimos y recolectar lo mínimo necesario.\n- **Trabajar en tu área de competencia** (2.6): si te falta experiencia para una tarea, dilo y consigue ayuda o formación.\n\nPor sobre todo, el código pide que el **bien público** sea la preocupación central: también cuentan quienes nunca firmaron un contrato contigo.\n\nEjemplo: te piden integrar pagos con tarjeta y nunca has trabajado en seguridad. Lo honesto y competente no es improvisar en silencio, sino decirlo y pedir que alguien con experiencia revise.\n\n> El código no reemplaza tu juicio: te da un vocabulario común para defender una decisión.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "pedido",
+                "label": "Pedido: integrar los pagos con tarjeta",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "tu",
+                "label": "Tú: sin experiencia en seguridad",
+                "x": 0,
+                "y": 1.4,
+                "w": 2
+              },
+              {
+                "id": "jefa",
+                "label": "Tu jefa",
+                "x": 2.8,
+                "y": 1.4,
+                "w": 1.2
+              },
+              {
+                "id": "cli",
+                "label": "Clientes que pagan",
+                "x": 0,
+                "y": 2.8,
+                "w": 1.5
+              },
+              {
+                "id": "exp",
+                "label": "Experta en seguridad",
+                "x": 2.5,
+                "y": 2.8,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "acm",
+                "label": "1.2 Evitar daño · 1.3 Honesto · 2.6 Competencia",
+                "x": 0,
+                "y": 4.1,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "pedido",
+                  "tu"
+                ],
+                "say": "Te piden integrar los pagos con tarjeta, y nunca has trabajado en seguridad. El código de ética de la ACM tiene algo que decir."
+              },
+              {
+                "set": {
+                  "tu": "Tú: improvisas en silencio"
+                },
+                "bad": [
+                  "tu",
+                  "cli"
+                ],
+                "send": [
+                  {
+                    "from": "tu",
+                    "to": "cli"
+                  }
+                ],
+                "say": "Improvisar en silencio pone en riesgo a quienes pagan: gente que nunca firmó un contrato contigo, pero cuenta igual. Es el **bien público**."
+              },
+              {
+                "set": {
+                  "tu": "Tú: lo dices y pides ayuda"
+                },
+                "good": [
+                  "tu"
+                ],
+                "send": [
+                  {
+                    "from": "tu",
+                    "to": "jefa"
+                  }
+                ],
+                "say": "Lo **honesto** (1.3) y **competente** (2.6) es decirlo: «no tengo experiencia en esto», y pedir que revise alguien que sí la tenga."
+              },
+              {
+                "show": [
+                  "exp"
+                ],
+                "good": [
+                  "exp",
+                  "cli"
+                ],
+                "send": [
+                  {
+                    "from": "exp",
+                    "to": "tu"
+                  }
+                ],
+                "say": "Con la revisión de una experta se **evita el daño** (1.2): los clientes no pagan por lo que tú no sabías."
+              },
+              {
+                "show": [
+                  "acm"
+                ],
+                "on": [
+                  "acm"
+                ],
+                "say": "El código no es una ley: es un acuerdo de la profesión. No reemplaza tu juicio, pero te da un vocabulario común para defender una decisión."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -207,6 +442,133 @@
           "id": "dilemas-trabajo",
           "title": "Cuando te piden algo que no está bien",
           "lesson": "### Presión por entregar\nEs viernes y el lanzamiento es el lunes. Descubres que el endpoint de pedidos no revisa quién hace la petición: cualquiera podría ver los pedidos de otros. Tu jefa dice: «lo arreglamos en la próxima versión».\n\nNo tienes que elegir entre callar y hacer un escándalo. Lo profesional es **escalar por pasos**:\n\n- Confirma el problema y reúne evidencia: cómo se reproduce y a quién afecta.\n- Explícaselo por escrito a tu jefatura, con el riesgo y una alternativa (desactivar esa parte, un arreglo mínimo, retrasar solo eso).\n- Si no hay respuesta, llévalo a la instancia superior o al canal de seguridad o de ética.\n- Si el daño es grave y nadie actúa, puedes **negarte** a participar y, como último recurso, denunciarlo fuera.\n\n### Patrones oscuros\nUn **patrón oscuro** es un diseño que empuja al usuario a hacer algo que no quería: casillas ya marcadas, el botón de cancelar escondido tras cinco pantallas, una cuenta regresiva falsa, «No, prefiero pagar más» como texto para rechazar. Te los van a pedir porque funcionan. Pero engañan, y el código de la ACM pide honestidad.\n\n> Escribir tus objeciones deja constancia y obliga a que alguien se haga cargo de la decisión.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "api",
+                "label": "Endpoint de pedidos",
+                "x": 0,
+                "y": 0,
+                "w": 2
+              },
+              {
+                "id": "otro",
+                "label": "Cualquiera",
+                "x": 3,
+                "y": 0
+              },
+              {
+                "id": "tu",
+                "label": "Tú",
+                "x": 0,
+                "y": 1.6,
+                "w": 1.2
+              },
+              {
+                "id": "jefa",
+                "label": "Tu jefa",
+                "x": 2.6,
+                "y": 1.6,
+                "w": 1.4
+              },
+              {
+                "id": "sup",
+                "label": "Canal de seguridad",
+                "x": 2.6,
+                "y": 3,
+                "w": 1.4
+              },
+              {
+                "id": "nota",
+                "label": "Por escrito: el riesgo y una alternativa",
+                "x": 0,
+                "y": 4.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "bad": [
+                  "api",
+                  "otro"
+                ],
+                "send": [
+                  {
+                    "from": "api",
+                    "to": "otro"
+                  }
+                ],
+                "say": "Es viernes y el lanzamiento es el lunes. El endpoint de pedidos no revisa quién pide: cualquiera puede ver los pedidos de otros."
+              },
+              {
+                "on": [
+                  "jefa"
+                ],
+                "send": [
+                  {
+                    "from": "jefa",
+                    "to": "tu",
+                    "label": "«Después»"
+                  }
+                ],
+                "say": "Tu jefa dice: «lo arreglamos en la próxima versión». No tienes que elegir entre callar y hacer un escándalo: se escala por pasos."
+              },
+              {
+                "on": [
+                  "tu",
+                  "api"
+                ],
+                "send": [
+                  {
+                    "from": "tu",
+                    "to": "api"
+                  }
+                ],
+                "say": "Primero confirmas el problema y reúnes evidencia: cómo se reproduce y a quién afecta."
+              },
+              {
+                "show": [
+                  "nota"
+                ],
+                "on": [
+                  "nota",
+                  "jefa"
+                ],
+                "send": [
+                  {
+                    "from": "tu",
+                    "to": "jefa"
+                  }
+                ],
+                "say": "Se lo explicas **por escrito**, con el riesgo y una alternativa: desactivar esa parte, un arreglo mínimo o retrasar solo eso."
+              },
+              {
+                "on": [
+                  "sup"
+                ],
+                "send": [
+                  {
+                    "from": "tu",
+                    "to": "sup"
+                  }
+                ],
+                "say": "Si no hay respuesta, lo llevas a la instancia superior o al canal de seguridad. Negarte, o denunciarlo fuera, queda para el final."
+              },
+              {
+                "set": {
+                  "api": "Esa parte, desactivada hasta el arreglo"
+                },
+                "good": [
+                  "api",
+                  "nota"
+                ],
+                "say": "Escribirlo deja constancia y obliga a que alguien se haga cargo. Aquí eligen una de tus alternativas: esa parte no sale el lunes."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -314,6 +676,114 @@
           "id": "jefe-etica",
           "title": "Jefe: decidir con criterio",
           "lesson": "### Repaso\n- Tres miradas: **consecuencias** (quién gana y quién pierde), **deberes** (qué reglas y derechos no se cruzan) y **virtudes** (qué haría un profesional íntegro).\n- El código de la ACM: el **bien público** en el centro; **evitar daño**, ser **honesto**, respetar la **privacidad**, trabajar en tu **competencia**, construir sistemas **seguros**.\n- Ante un problema: evidencia, aviso por escrito con una alternativa, escalar y, solo al final, negarte o denunciar fuera.\n- Un **patrón oscuro** engaña al usuario: no es un recurso de diseño más.\n\n> Busca la opción que protege a los afectados sin saltarte a quien puede corregir.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "pant",
+                "label": "Registro en una app",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "cas",
+                "label": "☑ Quiero recibir publicidad",
+                "x": 0,
+                "y": 1.1,
+                "w": 4
+              },
+              {
+                "id": "rech",
+                "label": "No, prefiero pagar más",
+                "x": 0,
+                "y": 2.2,
+                "w": 4
+              },
+              {
+                "id": "con",
+                "label": "Consecuencias",
+                "x": 0,
+                "y": 3.4,
+                "w": 1.33
+              },
+              {
+                "id": "deb",
+                "label": "Deberes",
+                "x": 1.33,
+                "y": 3.4,
+                "w": 1.34
+              },
+              {
+                "id": "vir",
+                "label": "Virtudes",
+                "x": 2.67,
+                "y": 3.4,
+                "w": 1.33
+              },
+              {
+                "id": "tu",
+                "label": "Tú",
+                "x": 0,
+                "y": 4.6,
+                "w": 1.5
+              },
+              {
+                "id": "jefa",
+                "label": "Quien decide",
+                "x": 2.5,
+                "y": 4.6,
+                "w": 1.5
+              }
+            ],
+            "steps": [
+              {
+                "bad": [
+                  "cas"
+                ],
+                "say": "Un **patrón oscuro**: la casilla de publicidad ya viene marcada. Empuja al usuario a algo que no eligió."
+              },
+              {
+                "bad": [
+                  "rech"
+                ],
+                "say": "Y para rechazar la oferta: «No, prefiero pagar más». Te los van a pedir porque funcionan, pero engañan."
+              },
+              {
+                "on": [
+                  "con",
+                  "deb",
+                  "vir"
+                ],
+                "say": "Las tres miradas coinciden: el usuario pierde (**consecuencias**), se pasa por encima de su decisión (**deberes**) y no es honesto (**virtudes**)."
+              },
+              {
+                "on": [
+                  "tu",
+                  "jefa"
+                ],
+                "send": [
+                  {
+                    "from": "tu",
+                    "to": "jefa"
+                  }
+                ],
+                "say": "Lo planteas por escrito, con una alternativa. El código de la ACM pide ser **honesto**, y lo escrito deja constancia de quién decide."
+              },
+              {
+                "set": {
+                  "cas": "☐ Quiero recibir publicidad",
+                  "rech": "No, gracias"
+                },
+                "good": [
+                  "cas",
+                  "rech"
+                ],
+                "say": "La alternativa: la casilla sin marcar y un «No, gracias» simple. Protege a los usuarios sin saltarse a quien puede corregir."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -466,6 +936,107 @@
           "id": "datos-personales",
           "title": "Datos personales: cuáles y cuántos",
           "lesson": "Un **dato personal** es cualquier información sobre una persona identificada o **identificable**. No hace falta el nombre: un RUT, un correo, la ubicación del celular o una dirección IP pueden bastar, solos o combinados con otros datos.\n\nAlgunos son **sensibles**, porque su mal uso puede causar discriminación o un daño serio: la salud, el origen étnico, las creencias religiosas, la afiliación política o sindical, la vida y la orientación sexual, los datos biométricos (la huella, el rostro). Tanto el GDPR europeo como la ley chilena les exigen más cuidado.\n\n### Dos principios de diseño\n- **Finalidad**: recolectas un dato para un fin concreto y explícito, y no lo usas después para otra cosa incompatible.\n- **Minimización**: pides solo lo necesario para ese fin, y lo guardas solo mientras lo necesitas. La ley chilena lo llama **proporcionalidad**.\n\nEjemplo: la app de un gimnasio para reservar clases necesita tu nombre, tu correo y tu plan. ¿La fecha de nacimiento exacta? ¿Tu peso? ¿Los contactos de tu teléfono? Cada dato extra es algo más que proteger, y algo más que se puede filtrar.\n\n> El dato más seguro es el que nunca guardaste.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "fin",
+                "label": "Fin: reservar una clase en el gimnasio",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "nom",
+                "label": "Nombre",
+                "x": 0,
+                "y": 1.2,
+                "w": 2
+              },
+              {
+                "id": "cor",
+                "label": "Correo",
+                "x": 0,
+                "y": 2.2,
+                "w": 2
+              },
+              {
+                "id": "plan",
+                "label": "Plan",
+                "x": 0,
+                "y": 3.2,
+                "w": 2
+              },
+              {
+                "id": "nac",
+                "label": "Fecha de nacimiento",
+                "x": 2,
+                "y": 1.2,
+                "w": 2
+              },
+              {
+                "id": "peso",
+                "label": "Peso",
+                "x": 2,
+                "y": 2.2,
+                "w": 2
+              },
+              {
+                "id": "cont",
+                "label": "Contactos del teléfono",
+                "x": 2,
+                "y": 3.2,
+                "w": 2
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "nom",
+                  "cor",
+                  "plan",
+                  "nac",
+                  "peso",
+                  "cont"
+                ],
+                "say": "La app del gimnasio pide seis datos para reservar una clase. Todos son **datos personales**: identifican o permiten identificar a alguien."
+              },
+              {
+                "on": [
+                  "fin"
+                ],
+                "good": [
+                  "nom",
+                  "cor",
+                  "plan"
+                ],
+                "say": "**Finalidad**: el fin es reservar clases, concreto y explícito. Para eso bastan el nombre, el correo y el plan."
+              },
+              {
+                "bad": [
+                  "nac",
+                  "peso",
+                  "cont"
+                ],
+                "say": "¿La fecha de nacimiento exacta, el peso, los contactos? Cada dato extra es algo más que proteger, y algo más que se puede filtrar."
+              },
+              {
+                "hide": [
+                  "nac",
+                  "peso",
+                  "cont"
+                ],
+                "good": [
+                  "nom",
+                  "cor",
+                  "plan",
+                  "fin"
+                ],
+                "say": "**Minimización** (en la ley chilena, proporcionalidad): se pide solo lo necesario, y se guarda solo mientras se necesita."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -568,6 +1139,176 @@
           "id": "consentimiento-y-derechos",
           "title": "Consentimiento, ley y derechos",
           "lesson": "### El marco legal\nEl **GDPR**, el reglamento europeo de protección de datos, es una referencia en todo el mundo: también se aplica a empresas de fuera de Europa que ofrecen servicios a personas en la Unión Europea. En Chile, la **Ley 21.719**, de 2024, actualizó a fondo la Ley 19.628 y creó una **Agencia de Protección de Datos Personales** que fiscaliza su cumplimiento. La idea de fondo es la misma: las personas tienen derechos sobre sus datos, aunque los guarde una empresa.\n\n### Consentimiento\nEl consentimiento es una de las bases que permiten tratar datos; no la única (un contrato o una obligación legal también pueden serlo). Para valer, tiene que ser **libre, informado, específico e inequívoco**: una casilla ya marcada no sirve. Y se puede **revocar**, por medios tan simples como los que se usaron para darlo.\n\n### Derechos\nLas personas pueden pedirle al responsable de sus datos:\n- **Acceso**: saber si tiene datos suyos y cuáles.\n- **Rectificación**: corregir los que están mal o desactualizados.\n- **Supresión**: borrarlos, en los casos que la ley prevé.\n- **Oposición**: que no se usen para cierto fin.\n\nAmbas leyes suman otros, como la portabilidad (llevarte tus datos a otro servicio). Para ti, cada derecho es una funcionalidad: exportar, corregir, borrar de verdad, dejar de usar un dato para un fin.\n\n> Esto es una introducción, no asesoría legal: en un proyecto real, revísalo con quien conozca la normativa.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "cons",
+                "label": "☑ Acepto recibir ofertas",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "usu",
+                "label": "Usuaria",
+                "x": 0,
+                "y": 1.2,
+                "w": 1.2
+              },
+              {
+                "id": "emp",
+                "label": "Empresa",
+                "x": 2.8,
+                "y": 1.2,
+                "w": 1.2
+              },
+              {
+                "id": "req",
+                "label": "",
+                "x": 0,
+                "y": 2.3,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "f1",
+                "label": "Acceso: exportar",
+                "x": 0,
+                "y": 3.6,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "f2",
+                "label": "Rectificación: corregir",
+                "x": 2,
+                "y": 3.6,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "f3",
+                "label": "Supresión: borrar",
+                "x": 0,
+                "y": 4.6,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "f4",
+                "label": "Oposición: dejar de usar",
+                "x": 2,
+                "y": 4.6,
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "bad": [
+                  "cons"
+                ],
+                "say": "Una casilla ya marcada no es consentimiento. Para valer, tiene que ser **libre, informado, específico e inequívoco**."
+              },
+              {
+                "set": {
+                  "cons": "☐ Quiero recibir ofertas por correo"
+                },
+                "good": [
+                  "cons"
+                ],
+                "say": "Vale si ella la marca, sabiendo para qué. Y lo puede **revocar** por un medio tan simple como el que usó para darlo."
+              },
+              {
+                "set": {
+                  "req": "«¿Qué datos míos tienen?»"
+                },
+                "show": [
+                  "req",
+                  "f1"
+                ],
+                "on": [
+                  "req"
+                ],
+                "good": [
+                  "f1"
+                ],
+                "send": [
+                  {
+                    "from": "usu",
+                    "to": "emp"
+                  }
+                ],
+                "say": "**Acceso**: saber si la empresa tiene datos suyos y cuáles. Para ti, cada derecho es una funcionalidad: aquí, exportar."
+              },
+              {
+                "set": {
+                  "req": "«Mi apellido está mal escrito»"
+                },
+                "show": [
+                  "f2"
+                ],
+                "on": [
+                  "req"
+                ],
+                "good": [
+                  "f2"
+                ],
+                "send": [
+                  {
+                    "from": "usu",
+                    "to": "emp"
+                  }
+                ],
+                "say": "**Rectificación**: corregir los que están mal o desactualizados."
+              },
+              {
+                "set": {
+                  "req": "«Borren mi cuenta y mis datos»"
+                },
+                "show": [
+                  "f3"
+                ],
+                "on": [
+                  "req"
+                ],
+                "good": [
+                  "f3"
+                ],
+                "send": [
+                  {
+                    "from": "usu",
+                    "to": "emp"
+                  }
+                ],
+                "say": "**Supresión**: borrarlos, en los casos que la ley prevé. Y borrarlos de verdad."
+              },
+              {
+                "set": {
+                  "req": "«No los usen para estudios de mercado»"
+                },
+                "show": [
+                  "f4"
+                ],
+                "on": [
+                  "req"
+                ],
+                "good": [
+                  "f4"
+                ],
+                "send": [
+                  {
+                    "from": "usu",
+                    "to": "emp"
+                  }
+                ],
+                "say": "**Oposición**: que no se usen para cierto fin. El GDPR y la ley chilena dan estos derechos aunque los datos los guarde una empresa."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -670,6 +1411,174 @@
           "id": "anonimizar",
           "title": "Anonimizar no es seudonimizar",
           "lesson": "Un hospital quiere publicar sus datos para que investigadores estudien la diabetes. Quitar los nombres no basta.\n\n- **Seudonimizar** es reemplazar los identificadores por un código (`paciente_8812`) y guardar aparte la tabla que permite volver atrás. Protege, pero sigue siendo **dato personal**: con esa tabla, o cruzando con otros datos, se llega a la persona.\n- **Anonimizar** es lograr, de forma irreversible, que ya no se pueda identificar a nadie. Un dato anonimizado deja de ser personal, y por eso es tan difícil hacerlo bien.\n\n### Reidentificación\nLos **cuasi-identificadores** (comuna, fecha de nacimiento, sexo) no identifican solos, pero combinados sí: un estudio clásico en EE. UU. estimó que el código postal, la fecha de nacimiento y el sexo bastan para identificar a la mayoría de las personas.\n\nUna medida simple es la **k-anonimidad**: cada combinación de cuasi-identificadores tiene que repetirse en al menos k filas.\n\n```text\ncomuna   edad    sexo  diagnóstico\nÑuñoa    30-39   F     diabetes\nÑuñoa    30-39   F     asma\nMaipú    40-49   M     diabetes\n```\n\nLa fila de Maipú es única: k = 1, y ese paciente está expuesto. Generalizar (rangos más amplios) o quitar filas sube k, a costa de detalle.\n\n> El hash de un RUT, sin un secreto, no anonimiza: se puede recalcular para cada RUT posible.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "nota",
+                "label": "Nombre → paciente_8812 (tabla aparte)",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "a1",
+                "label": "Ñuñoa",
+                "x": 0,
+                "y": 1.2,
+                "shape": "cell"
+              },
+              {
+                "id": "a2",
+                "label": "30-39",
+                "x": 1,
+                "y": 1.2,
+                "shape": "cell"
+              },
+              {
+                "id": "a3",
+                "label": "F",
+                "x": 2,
+                "y": 1.2,
+                "shape": "cell"
+              },
+              {
+                "id": "a4",
+                "label": "diabetes",
+                "x": 3,
+                "y": 1.2,
+                "shape": "cell"
+              },
+              {
+                "id": "b1",
+                "label": "Ñuñoa",
+                "x": 0,
+                "y": 2.0,
+                "shape": "cell"
+              },
+              {
+                "id": "b2",
+                "label": "30-39",
+                "x": 1,
+                "y": 2.0,
+                "shape": "cell"
+              },
+              {
+                "id": "b3",
+                "label": "F",
+                "x": 2,
+                "y": 2.0,
+                "shape": "cell"
+              },
+              {
+                "id": "b4",
+                "label": "asma",
+                "x": 3,
+                "y": 2.0,
+                "shape": "cell"
+              },
+              {
+                "id": "c1",
+                "label": "Maipú",
+                "x": 0,
+                "y": 2.8,
+                "shape": "cell"
+              },
+              {
+                "id": "c2",
+                "label": "40-49",
+                "x": 1,
+                "y": 2.8,
+                "shape": "cell"
+              },
+              {
+                "id": "c3",
+                "label": "M",
+                "x": 2,
+                "y": 2.8,
+                "shape": "cell"
+              },
+              {
+                "id": "c4",
+                "label": "diabetes",
+                "x": 3,
+                "y": 2.8,
+                "shape": "cell"
+              },
+              {
+                "id": "k",
+                "label": "k = ?",
+                "x": 1,
+                "y": 3.9,
+                "w": 2
+              }
+            ],
+            "steps": [
+              {
+                "bad": [
+                  "nota"
+                ],
+                "say": "**Seudonimizar**: el nombre se cambia por un código y la tabla que permite volver atrás se guarda aparte. Sigue siendo dato personal."
+              },
+              {
+                "set": {
+                  "nota": "Sin nombres ni códigos: ¿ya es anónimo?"
+                },
+                "on": [
+                  "a1",
+                  "a2",
+                  "a3",
+                  "b1",
+                  "b2",
+                  "b3",
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "say": "Aunque se quiten los códigos, quedan **cuasi-identificadores**: comuna, edad y sexo. Solos no identifican; combinados, sí."
+              },
+              {
+                "good": [
+                  "a1",
+                  "a2",
+                  "a3",
+                  "b1",
+                  "b2",
+                  "b3"
+                ],
+                "say": "Ñuñoa, 30-39, F se repite en 2 filas: quien busque a una de esas pacientes no sabe cuál de las dos es."
+              },
+              {
+                "set": {
+                  "k": "k = 1"
+                },
+                "bad": [
+                  "c1",
+                  "c2",
+                  "c3",
+                  "c4",
+                  "k"
+                ],
+                "say": "Maipú, 40-49, M aparece una sola vez: k = 1. Quien sepa que un vecino así participó en el estudio, sabe que tiene diabetes."
+              },
+              {
+                "set": {
+                  "k": "k = 2"
+                },
+                "hide": [
+                  "c1",
+                  "c2",
+                  "c3",
+                  "c4"
+                ],
+                "good": [
+                  "k"
+                ],
+                "say": "Quitar la fila única sube k a 2, a costa de perder un dato. Generalizar a rangos más amplios también lo sube."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -770,6 +1679,124 @@
           "id": "jefe-privacidad",
           "title": "Jefe: una app con datos de verdad",
           "lesson": "### Repaso\n- **Dato personal**: identifica o permite identificar a alguien. **Sensible**: salud, origen, creencias, biometría, vida sexual…\n- **Finalidad** y **minimización** (en Chile, proporcionalidad): un fin claro, solo los datos que ese fin necesita, solo por el tiempo necesario.\n- **Consentimiento** libre, informado, específico e inequívoco, y revocable.\n- Derechos de **acceso, rectificación, supresión y oposición**: en el GDPR y, en Chile, en la Ley 19.628 reformada por la Ley 21.719.\n- **Seudonimizar** es reversible y sigue siendo dato personal; **anonimizar** es irreversible y difícil. La **k** mide el grupo más chico.\n\n> Para cada dato pregunta: ¿para qué?, ¿hasta cuándo?, ¿quién podría reidentificarlo?",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "dato",
+                "label": "Teléfono del cliente",
+                "x": 0,
+                "y": 0,
+                "w": 1.6
+              },
+              {
+                "id": "q1",
+                "label": "¿Es un dato personal?",
+                "x": 2,
+                "y": 0,
+                "w": 2
+              },
+              {
+                "id": "q2",
+                "label": "¿Para qué?",
+                "x": 2,
+                "y": 1.2,
+                "w": 2
+              },
+              {
+                "id": "q3",
+                "label": "¿Hasta cuándo?",
+                "x": 2,
+                "y": 2.4,
+                "w": 2
+              },
+              {
+                "id": "q4",
+                "label": "¿Quién podría reidentificarlo?",
+                "x": 2,
+                "y": 3.6,
+                "w": 2
+              },
+              {
+                "id": "der",
+                "label": "Acceso, rectificación, supresión, oposición",
+                "x": 0,
+                "y": 4.8,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "q1": "¿Personal? Sí: lo identifica"
+                },
+                "on": [
+                  "dato"
+                ],
+                "good": [
+                  "q1"
+                ],
+                "say": "Un teléfono permite identificar a alguien: es un **dato personal**. Si fuera de salud, origen, creencias o biometría, sería **sensible**."
+              },
+              {
+                "set": {
+                  "q2": "¿Para qué? Avisar del pedido"
+                },
+                "move": {
+                  "dato": [
+                    0,
+                    1.2
+                  ]
+                },
+                "good": [
+                  "q2"
+                ],
+                "say": "**Finalidad**: se pide para avisar del pedido. Usarlo después para ofertas sería otro fin, con su propia base, como un consentimiento libre y específico."
+              },
+              {
+                "set": {
+                  "q3": "¿Hasta cuándo? Mientras se necesite"
+                },
+                "move": {
+                  "dato": [
+                    0,
+                    2.4
+                  ]
+                },
+                "good": [
+                  "q3"
+                ],
+                "say": "**Minimización**: solo los datos que ese fin necesita, y solo por el tiempo necesario."
+              },
+              {
+                "set": {
+                  "q4": "¿Reidentificable? Con la tabla, sí",
+                  "dato": "Cliente_4471"
+                },
+                "move": {
+                  "dato": [
+                    0,
+                    3.6
+                  ]
+                },
+                "bad": [
+                  "q4"
+                ],
+                "say": "Cambiarlo por un código es **seudonimizar**: con la tabla aparte se vuelve atrás, y sigue siendo personal. Anonimizar es irreversible, y difícil."
+              },
+              {
+                "show": [
+                  "der"
+                ],
+                "on": [
+                  "der"
+                ],
+                "say": "Y la persona tiene derechos sobre ese dato: **acceso**, **rectificación**, **supresión** y **oposición**, en el GDPR y en la ley chilena."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -923,6 +1950,119 @@
           "id": "derecho-de-autor",
           "title": "De quién es el código",
           "lesson": "El **derecho de autor** protege el código como protege un libro: la *expresión* concreta, no la idea. No protege la idea de ordenar con quicksort, sino cada archivo concreto que alguien escribió para hacerlo. Y nace solo, al escribir el código: no hay que registrar nada.\n\n### ¿De quién es?\nDepende de para quién trabajas. En Chile, la ley de propiedad intelectual dice que el software que escribe un trabajador en sus funciones es del **empleador**, y que el que se hace **por encargo** se entiende cedido a quien lo encargó, salvo que un acuerdo escrito diga otra cosa. Otros países tienen reglas distintas, así que la regla práctica es una: **lee el contrato**.\n\n### El código de otros\nQue un código esté publicado en internet no significa que puedas usarlo. Sin licencia, el autor conserva todos sus derechos: puedes leerlo, pero en principio no copiarlo en tu proyecto. Lo que se publica en Stack Overflow, en cambio, se comparte con una licencia **Creative Commons BY-SA**: pide atribuir (por ejemplo, con un comentario con el enlace a la respuesta y su autor) y compartir lo derivado con la misma licencia.\n\n> Antes de copiar, pregúntate: ¿de quién es esto y qué me permite su licencia?",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "tu",
+                "label": "Tu código",
+                "x": 0,
+                "y": 0,
+                "w": 1.5
+              },
+              {
+                "id": "cr",
+                "label": "© nace solo",
+                "x": 0,
+                "y": 0.9,
+                "shape": "tag",
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "emp",
+                "label": "Empleador",
+                "x": 2.5,
+                "y": 0,
+                "w": 1.5
+              },
+              {
+                "id": "repo",
+                "label": "Repo sin licencia",
+                "x": 0,
+                "y": 2.2,
+                "w": 1.5
+              },
+              {
+                "id": "so",
+                "label": "Stack Overflow",
+                "x": 0,
+                "y": 3.4,
+                "w": 1.5
+              },
+              {
+                "id": "proy",
+                "label": "Tu proyecto",
+                "x": 2.5,
+                "y": 2.8,
+                "w": 1.5
+              },
+              {
+                "id": "attr",
+                "label": "# Fuente: enlace a la respuesta y su autor",
+                "x": 0,
+                "y": 4.6,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "cr"
+                ],
+                "on": [
+                  "tu",
+                  "cr"
+                ],
+                "say": "El **derecho de autor** nace solo, al escribir el código: no hay que registrar nada. Protege la expresión concreta, no la idea."
+              },
+              {
+                "on": [
+                  "emp"
+                ],
+                "send": [
+                  {
+                    "from": "tu",
+                    "to": "emp"
+                  }
+                ],
+                "say": "¿De quién es? En Chile, lo que escribe un trabajador en sus funciones es del empleador, y lo hecho por encargo, de quien lo encargó."
+              },
+              {
+                "bad": [
+                  "repo",
+                  "proy"
+                ],
+                "send": [
+                  {
+                    "from": "repo",
+                    "to": "proy",
+                    "label": "copiar"
+                  }
+                ],
+                "say": "Un repositorio público sin licencia: puedes leerlo, pero en principio no copiarlo. Sin licencia, el autor conserva todos sus derechos."
+              },
+              {
+                "show": [
+                  "attr"
+                ],
+                "good": [
+                  "so",
+                  "attr"
+                ],
+                "send": [
+                  {
+                    "from": "so",
+                    "to": "proy",
+                    "label": "con atribución"
+                  }
+                ],
+                "say": "Lo de Stack Overflow viene con **CC BY-SA**: pide atribuir, con un comentario con el enlace y su autor, y compartir lo derivado igual."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1027,6 +2167,176 @@
           "id": "licencias-libres",
           "title": "Licencias: permisivas y copyleft",
           "lesson": "Una licencia es el permiso que da el autor para usar su código, con condiciones. Las de **código abierto** permiten usarlo, estudiarlo, modificarlo y redistribuirlo, también con fines comerciales. Hay dos grandes familias:\n\n- **Permisivas**: casi todo vale, incluso incluir el código en un producto cerrado. **MIT** pide conservar el aviso de copyright y el texto de la licencia. **Apache 2.0** pide eso, más marcar los archivos que modificaste y conservar el archivo `NOTICE` si existe; además, da una licencia explícita sobre las patentes de quienes aportaron.\n- **Copyleft**: si **distribuyes** una obra derivada, tiene que ir con la misma licencia y con su código fuente. La más conocida es la **GPL**. Usar código GPL solo dentro de tu empresa, sin distribuirlo, no activa esa obligación; la **AGPL** la extiende a quien ofrece una versión modificada como servicio en la red.\n\n### Compatibilidad\nCombinar código obliga a cumplir **todas** las licencias a la vez. Código MIT puede entrar en un proyecto GPL, y el conjunto se distribuye como GPL. Al revés no: no puedes meter código GPL en tu producto cerrado ni redistribuirlo como MIT.\n\n```text\nMIT -> proyecto GPL      sí: el conjunto va como GPL\nGPL -> producto cerrado  no: tendrías que liberarlo como GPL\n```\n\n> Los identificadores SPDX (`MIT`, `Apache-2.0`, `GPL-3.0-only`) nombran cada licencia sin ambigüedad.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "mit",
+                "label": "Librería MIT",
+                "x": 0,
+                "y": 0.3,
+                "w": 1.3
+              },
+              {
+                "id": "gpl",
+                "label": "Librería GPL",
+                "x": 0,
+                "y": 2.3,
+                "w": 1.3
+              },
+              {
+                "id": "gproj",
+                "label": "Proyecto GPL",
+                "x": 2.7,
+                "y": 0.3,
+                "w": 1.3
+              },
+              {
+                "id": "cerr",
+                "label": "Producto cerrado",
+                "x": 2.7,
+                "y": 2.3,
+                "w": 1.3
+              },
+              {
+                "id": "agpl",
+                "label": "Librería AGPL",
+                "x": 0,
+                "y": 3.9,
+                "w": 1.3,
+                "hidden": true
+              },
+              {
+                "id": "serv",
+                "label": "Servicio web",
+                "x": 2.7,
+                "y": 3.9,
+                "w": 1.3,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "mit",
+                "to": "cerr",
+                "id": "mc",
+                "label": "sí",
+                "hidden": true
+              },
+              {
+                "from": "mit",
+                "to": "gproj",
+                "id": "mg",
+                "label": "sí",
+                "hidden": true
+              },
+              {
+                "from": "gpl",
+                "to": "cerr",
+                "id": "gc",
+                "label": "no",
+                "hidden": true
+              },
+              {
+                "from": "agpl",
+                "to": "serv",
+                "id": "as",
+                "label": "copyleft",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "mc"
+                ],
+                "good": [
+                  "mit",
+                  "mc",
+                  "cerr"
+                ],
+                "send": [
+                  {
+                    "from": "mit",
+                    "to": "cerr"
+                  }
+                ],
+                "say": "Una librería **MIT**, permisiva, puede entrar a un producto cerrado: solo pide conservar el aviso de copyright y el texto de la licencia."
+              },
+              {
+                "set": {
+                  "gproj": "Proyecto GPL: todo va GPL"
+                },
+                "show": [
+                  "mg"
+                ],
+                "good": [
+                  "mg",
+                  "gproj"
+                ],
+                "send": [
+                  {
+                    "from": "mit",
+                    "to": "gproj"
+                  }
+                ],
+                "say": "También puede entrar a un proyecto **GPL**, y el conjunto se distribuye como GPL. Combinar obliga a cumplir todas las licencias a la vez."
+              },
+              {
+                "show": [
+                  "gc"
+                ],
+                "bad": [
+                  "gpl",
+                  "gc",
+                  "cerr"
+                ],
+                "send": [
+                  {
+                    "from": "gpl",
+                    "to": "cerr"
+                  }
+                ],
+                "say": "Al revés no: código GPL en un producto cerrado que distribuyes te obligaría a liberarlo como GPL, con su fuente. Es el **copyleft**."
+              },
+              {
+                "show": [
+                  "agpl",
+                  "serv",
+                  "as"
+                ],
+                "on": [
+                  "agpl",
+                  "as",
+                  "serv"
+                ],
+                "send": [
+                  {
+                    "from": "agpl",
+                    "to": "serv"
+                  }
+                ],
+                "say": "Usar GPL solo dentro de tu empresa, sin distribuirlo, no activa el copyleft. La **AGPL** lo extiende a quien ofrece una versión modificada por la red."
+              },
+              {
+                "set": {
+                  "mit": "Librería Apache-2.0"
+                },
+                "good": [
+                  "mit",
+                  "mc",
+                  "cerr"
+                ],
+                "send": [
+                  {
+                    "from": "mit",
+                    "to": "cerr"
+                  }
+                ],
+                "say": "**Apache 2.0** también es permisiva: pide además marcar los archivos que cambiaste y conservar el `NOTICE`, y da licencia sobre sus patentes."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1120,6 +2430,133 @@
           "id": "patentes-marcas-ia",
           "title": "Patentes, marcas, secretos y código con IA",
           "lesson": "El derecho de autor no es la única protección. Hay otras tres que vas a encontrar:\n\n- **Patente**: protege una *invención* nueva, con nivel inventivo y aplicación industrial. Hay que pedirla y obtenerla, y dura un tiempo limitado (en general, 20 años). El software como tal suele quedar fuera, pero las reglas cambian mucho de un país a otro.\n- **Marca**: protege un nombre o un logo que distingue un producto. Por eso un *fork* de un proyecto libre a veces tiene que cambiar de nombre: la licencia del código no siempre incluye la marca.\n- **Secreto comercial**: información que vale porque es secreta, como el algoritmo de precios de una empresa. No se registra: se protege con medidas como acuerdos de confidencialidad, y se pierde si se hace pública.\n\n### Código generado con IA\nUn asistente de IA escribe una función en segundos. Tres cuidados:\n\n- Revísala como el código de un desconocido: puede tener errores y fallas de seguridad.\n- Puede reproducir código existente, con su licencia: algunas herramientas avisan cuando lo sugerido coincide con código público.\n- No pegues en una herramienta externa código, claves o datos que tu empresa no permite compartir.\n\nQuién es autor de lo que genera una IA, y si se puede proteger, **sigue en discusión** en tribunales y oficinas de varios países.\n\n> Respondes por el código que integras, lo hayas escrito tú o no.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "item",
+                "label": "El código que escribiste",
+                "x": 0.5,
+                "y": 0,
+                "shape": "note",
+                "w": 3
+              },
+              {
+                "id": "da",
+                "label": "Derecho de autor",
+                "x": 0,
+                "y": 1.6,
+                "w": 2
+              },
+              {
+                "id": "pat",
+                "label": "Patente",
+                "x": 2,
+                "y": 1.6,
+                "w": 2
+              },
+              {
+                "id": "mar",
+                "label": "Marca",
+                "x": 0,
+                "y": 2.6,
+                "w": 2
+              },
+              {
+                "id": "sec",
+                "label": "Secreto comercial",
+                "x": 2,
+                "y": 2.6,
+                "w": 2
+              },
+              {
+                "id": "ia",
+                "label": "Código de una IA: revísalo como ajeno",
+                "x": 0,
+                "y": 3.9,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "good": [
+                  "da"
+                ],
+                "send": [
+                  {
+                    "from": "item",
+                    "to": "da"
+                  }
+                ],
+                "say": "El **derecho de autor** protege el código, la expresión concreta. Nace solo, sin registrar nada."
+              },
+              {
+                "set": {
+                  "item": "Una invención nueva, con nivel inventivo"
+                },
+                "good": [
+                  "pat"
+                ],
+                "send": [
+                  {
+                    "from": "item",
+                    "to": "pat"
+                  }
+                ],
+                "say": "La **patente** protege una invención nueva. Hay que pedirla y obtenerla, y dura un tiempo limitado: en general, 20 años."
+              },
+              {
+                "set": {
+                  "item": "El nombre y el logo de un proyecto"
+                },
+                "good": [
+                  "mar"
+                ],
+                "send": [
+                  {
+                    "from": "item",
+                    "to": "mar"
+                  }
+                ],
+                "say": "La **marca** protege el nombre y el logo. Por eso un fork a veces tiene que cambiar de nombre: la licencia del código no siempre la incluye."
+              },
+              {
+                "set": {
+                  "item": "El algoritmo de precios de una empresa"
+                },
+                "good": [
+                  "sec"
+                ],
+                "send": [
+                  {
+                    "from": "item",
+                    "to": "sec"
+                  }
+                ],
+                "say": "El **secreto comercial** vale porque es secreto: no se registra, se cuida con acuerdos de confidencialidad y se pierde si se hace público."
+              },
+              {
+                "set": {
+                  "item": "Una función que sugirió una IA"
+                },
+                "show": [
+                  "ia"
+                ],
+                "on": [
+                  "ia"
+                ],
+                "send": [
+                  {
+                    "from": "item",
+                    "to": "ia"
+                  }
+                ],
+                "say": "Una función de una IA se revisa como código de un desconocido: errores, seguridad y licencias. Quién es su autor sigue en discusión."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1221,6 +2658,106 @@
           "id": "jefe-propiedad",
           "title": "Jefe: el código y sus dueños",
           "lesson": "### Repaso\n- **Derecho de autor**: protege la expresión (el código), no la idea, y nace solo. En Chile, el software de un trabajador en sus funciones es del empleador, y el hecho por encargo, de quien lo encargó, salvo acuerdo escrito.\n- Publicado no es libre: sin licencia, no hay permiso. Stack Overflow usa **CC BY-SA**.\n- **Permisivas** (MIT, Apache-2.0) y **copyleft** (GPL, AGPL): el copyleft se activa al distribuir; el de la AGPL, también al servir por la red.\n- **Patente** (invención), **marca** (nombre y logo), **secreto comercial** (lo que vale por ser secreto).\n- El código con IA se revisa como código ajeno; su estatus legal sigue en discusión.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "s1",
+                "label": "Repo sin licencia",
+                "x": 0,
+                "y": 0,
+                "w": 1.6
+              },
+              {
+                "id": "s2",
+                "label": "Librería MIT",
+                "x": 0,
+                "y": 1.1,
+                "w": 1.6
+              },
+              {
+                "id": "s3",
+                "label": "Librería GPL",
+                "x": 0,
+                "y": 2.2,
+                "w": 1.6
+              },
+              {
+                "id": "s4",
+                "label": "Función de una IA",
+                "x": 0,
+                "y": 3.3,
+                "w": 1.6
+              },
+              {
+                "id": "app",
+                "label": "Tu app cerrada",
+                "x": 2.6,
+                "y": 1.6,
+                "w": 1.4
+              }
+            ],
+            "steps": [
+              {
+                "bad": [
+                  "s1"
+                ],
+                "send": [
+                  {
+                    "from": "s1",
+                    "to": "app"
+                  }
+                ],
+                "say": "Publicado no es libre: un repositorio sin licencia no te da permiso para copiarlo a tu app. El derecho de autor nace solo."
+              },
+              {
+                "good": [
+                  "s2",
+                  "app"
+                ],
+                "send": [
+                  {
+                    "from": "s2",
+                    "to": "app"
+                  }
+                ],
+                "say": "Una librería **MIT**, permisiva, sí puede entrar: conservas el aviso de copyright y el texto de la licencia."
+              },
+              {
+                "bad": [
+                  "s3"
+                ],
+                "send": [
+                  {
+                    "from": "s3",
+                    "to": "app"
+                  }
+                ],
+                "say": "Una **GPL** no: si distribuyes la app, el copyleft te obligaría a publicarla como GPL. La AGPL lo activa también al servirla por la red."
+              },
+              {
+                "on": [
+                  "s4"
+                ],
+                "send": [
+                  {
+                    "from": "s4",
+                    "to": "app"
+                  }
+                ],
+                "say": "Lo que sugiere una IA se revisa como código ajeno: puede tener fallas o reproducir código con licencia. Su estatus legal sigue en discusión."
+              },
+              {
+                "set": {
+                  "app": "Tu app cerrada ®"
+                },
+                "on": [
+                  "app"
+                ],
+                "say": "Y su nombre y su logo se protegen como **marca**; un método nuevo, con una **patente**; lo que vale por ser secreto, como **secreto comercial**."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1373,6 +2910,117 @@
           "id": "sesgo-algoritmico",
           "title": "Sesgo algorítmico",
           "lesson": "En 2018 se supo que Amazon había abandonado una herramienta experimental para puntuar currículums. Había aprendido de los currículums recibidos durante diez años, en su mayoría de hombres, y castigaba los que incluían la palabra «women's» (como en «capitana del club de ajedrez femenino»). Nadie la programó para discriminar: lo aprendió de los datos.\n\n### De dónde viene el sesgo\n- **Datos históricos**: el modelo imita decisiones pasadas, con sus injusticias.\n- **Representación**: un grupo aparece poco en los datos, y el modelo se equivoca más con él.\n- **Variables proxy**: quitar el género no basta si queda algo que lo delata (una palabra, el colegio, la comuna).\n- **Etiquetas engañosas**: medir «necesidad de atención médica» con «cuánto se gastó» hereda las diferencias de acceso.\n\n### Medirlo\nUna medida simple es comparar la **tasa de selección** de cada grupo. En EE. UU., la regla de los **cuatro quintos** se usa como alerta: si un grupo es seleccionado a una tasa menor que el 80 % de la del grupo con la tasa más alta, hay que revisar.\n\n```text\nGrupo A: 60 de 200 aprobados -> 30 %\nGrupo B: 18 de 100 aprobados -> 18 %\n18 / 30 = 0,6 -> bajo 0,8: alerta\n```\n\n> Un modelo justo no sale solo: se mide por grupo, antes de lanzarlo y después.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "cvs",
+                "label": "Currículums de 10 años, casi todos de hombres",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 2.2
+              },
+              {
+                "id": "mod",
+                "label": "Modelo",
+                "x": 2.6,
+                "y": 0,
+                "w": 1.4
+              },
+              {
+                "id": "sal",
+                "label": "Castiga los que dicen «women's»",
+                "x": 0,
+                "y": 1.3,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "A",
+                "label": "Grupo A: 60 de 200 = 30 %",
+                "x": 0,
+                "y": 2.6,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "B",
+                "label": "Grupo B: 18 de 100 = 18 %",
+                "x": 2,
+                "y": 2.6,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "raz",
+                "label": "18 / 30 = 0,6: bajo 0,8, alerta",
+                "x": 0,
+                "y": 3.8,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "mod"
+                ],
+                "send": [
+                  {
+                    "from": "cvs",
+                    "to": "mod"
+                  }
+                ],
+                "say": "Amazon entrenó una herramienta para puntuar currículums con los que recibió en diez años, en su mayoría de hombres."
+              },
+              {
+                "show": [
+                  "sal"
+                ],
+                "bad": [
+                  "sal"
+                ],
+                "send": [
+                  {
+                    "from": "mod",
+                    "to": "sal"
+                  }
+                ],
+                "say": "Aprendió a castigar los que incluían «women's». Nadie la programó para discriminar: lo aprendió de los **datos históricos**."
+              },
+              {
+                "show": [
+                  "A"
+                ],
+                "on": [
+                  "A"
+                ],
+                "say": "Un sesgo así se mide comparando la **tasa de selección** de cada grupo. Grupo A: 60 aprobados de 200, un 30 %."
+              },
+              {
+                "show": [
+                  "B"
+                ],
+                "on": [
+                  "B"
+                ],
+                "say": "Grupo B: 18 aprobados de 100, un 18 %."
+              },
+              {
+                "show": [
+                  "raz"
+                ],
+                "bad": [
+                  "raz",
+                  "B"
+                ],
+                "say": "La regla de los **cuatro quintos** compara con el grupo de tasa más alta: 18 / 30 = 0,6. Está bajo 0,8: hay que revisar el modelo."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1473,6 +3121,134 @@
           "id": "accesibilidad",
           "title": "Accesibilidad e inclusión digital",
           "lesson": "La **brecha digital** no es solo tener o no internet: también es tener un equipo que sirva y saber usarlo. Un trámite que solo funciona en una app pesada deja fuera a quien tiene un celular antiguo, poca señal o pocos datos móviles.\n\nLa **accesibilidad** es que tu software también lo puedan usar las personas con discapacidad: quien usa un lector de pantalla, quien no usa mouse, quien ve poco o no distingue colores, quien no oye. La referencia técnica son las pautas **WCAG** del W3C, que se ordenan en cuatro principios: perceptible, operable, comprensible y robusto. Algunos mínimos:\n\n- Toda imagen que da información lleva un **texto alternativo**.\n- Todo se puede usar con el **teclado**.\n- Cada campo de un formulario tiene una **etiqueta** asociada.\n- El color nunca es la única señal («los campos en rojo son obligatorios»).\n- El texto normal tiene un **contraste** de al menos 4,5:1 con el fondo (nivel AA).\n\nDiseñar para todos ayuda a todos: los subtítulos también le sirven a quien ve videos en el metro sin audífonos.\n\n> Prueba tu app con el lector de pantalla del teléfono y sin mouse: en diez minutos aparecen los problemas.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "tram",
+                "label": "Trámite: solo en una app pesada",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "e1",
+                "label": "Celular antiguo",
+                "x": 0,
+                "y": 1.1,
+                "w": 1.33
+              },
+              {
+                "id": "e2",
+                "label": "Poca señal",
+                "x": 1.33,
+                "y": 1.1,
+                "w": 1.34
+              },
+              {
+                "id": "e3",
+                "label": "Pocos datos",
+                "x": 2.67,
+                "y": 1.1,
+                "w": 1.33
+              },
+              {
+                "id": "aviso",
+                "label": "Los campos en rojo son obligatorios",
+                "x": 0,
+                "y": 2.4,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "c1",
+                "label": "Nombre",
+                "x": 0,
+                "y": 3.5,
+                "w": 2
+              },
+              {
+                "id": "c2",
+                "label": "",
+                "x": 2,
+                "y": 3.5,
+                "w": 2
+              },
+              {
+                "id": "voz",
+                "label": "Lector: un campo, sin saber de qué",
+                "x": 0,
+                "y": 4.6,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "bad": [
+                  "e1",
+                  "e2",
+                  "e3"
+                ],
+                "send": [
+                  {
+                    "from": "tram",
+                    "to": "e1"
+                  },
+                  {
+                    "from": "tram",
+                    "to": "e2"
+                  },
+                  {
+                    "from": "tram",
+                    "to": "e3"
+                  }
+                ],
+                "say": "Un trámite que solo funciona en una app pesada deja fuera a quien tiene un celular antiguo, poca señal o pocos datos: es la **brecha digital**."
+              },
+              {
+                "bad": [
+                  "aviso",
+                  "c1"
+                ],
+                "say": "En el formulario: «Los campos en rojo son obligatorios». Quien no distingue colores, o usa un lector de pantalla, no se entera."
+              },
+              {
+                "set": {
+                  "c1": "Nombre (obligatorio)",
+                  "aviso": "Cada campo obligatorio lo dice con texto"
+                },
+                "good": [
+                  "aviso",
+                  "c1"
+                ],
+                "say": "El color nunca es la única señal: cada campo obligatorio lo dice con texto."
+              },
+              {
+                "show": [
+                  "voz"
+                ],
+                "bad": [
+                  "c2",
+                  "voz"
+                ],
+                "say": "Un campo sin **etiqueta** asociada: el lector de pantalla avisa que hay un campo, pero no para qué es."
+              },
+              {
+                "set": {
+                  "c2": "Correo",
+                  "voz": "Lector: «Correo»"
+                },
+                "good": [
+                  "c2",
+                  "voz"
+                ],
+                "say": "Con su etiqueta asociada, el lector la anuncia. Y todo tiene que poder usarse con el **teclado**, con un contraste de al menos 4,5:1."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1569,6 +3345,195 @@
           "id": "impacto-y-responsabilidad",
           "title": "Huella ambiental y responsabilidad",
           "lesson": "### La huella\nEl software no flota en una nube: corre en centros de datos que gastan electricidad, y muchas veces agua para enfriarse. Según la Agencia Internacional de Energía, en 2024 consumieron cerca del 1,5 % de la electricidad del mundo, y la demanda crece rápido, en parte por la IA: entrenar un modelo grande gasta mucha energía, y responder millones de consultas cada día también.\n\n- **PUE** = energía total del centro de datos / energía de los equipos de cómputo. Con un PUE de 1,2, por cada kWh de cómputo se gastan 0,2 kWh más en enfriar y operar.\n- **Emisiones** = energía × intensidad de carbono de la red. La misma tarea emite mucho menos donde la electricidad es limpia.\n\nLa **basura electrónica** también cuenta, y el software influye: una app que deja de funcionar en equipos de hace cinco años empuja a cambiarlos.\n\n### Cuando algo falla\nEntre 1985 y 1987, la máquina de radioterapia **Therac-25** dio sobredosis masivas a varios pacientes, y algunos murieron. Hubo un error de concurrencia, pero también se habían quitado protecciones de hardware y los primeros reportes se minimizaron. Un sistema falla por una cadena de decisiones de muchas personas, y cada una responde por su parte. Lo mismo al automatizar un trabajo: quien diseña el sistema responde también por sus efectos en las personas.\n\n> Pregúntate: si esto falla, ¿a quién daña y cómo nos vamos a enterar?",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "comp",
+                "label": "Cómputo: 1 kWh",
+                "x": 0,
+                "y": 0,
+                "w": 1.5
+              },
+              {
+                "id": "extra",
+                "label": "Enfriar y operar: 0,2 kWh",
+                "x": 0,
+                "y": 1,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "tot",
+                "label": "Total: 1,2 kWh",
+                "x": 2.5,
+                "y": 0.5,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "k1",
+                "label": "Error de concurrencia",
+                "x": 0,
+                "y": 2.4,
+                "w": 1.33
+              },
+              {
+                "id": "k2",
+                "label": "Sin protecciones de hardware",
+                "x": 1.33,
+                "y": 2.4,
+                "w": 1.34
+              },
+              {
+                "id": "k3",
+                "label": "Reportes minimizados",
+                "x": 2.67,
+                "y": 2.4,
+                "w": 1.33
+              },
+              {
+                "id": "dano",
+                "label": "Sobredosis masivas",
+                "x": 1,
+                "y": 3.7,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "resp",
+                "label": "Cada eslabón responde por su parte",
+                "x": 0,
+                "y": 4.8,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "comp",
+                "to": "tot",
+                "id": "ct",
+                "hidden": true
+              },
+              {
+                "from": "extra",
+                "to": "tot",
+                "id": "et",
+                "hidden": true
+              },
+              {
+                "from": "k1",
+                "to": "k2",
+                "id": "k12",
+                "hidden": true
+              },
+              {
+                "from": "k2",
+                "to": "k3",
+                "id": "k23",
+                "hidden": true
+              },
+              {
+                "from": "k3",
+                "to": "dano",
+                "id": "k3d",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "extra",
+                  "tot",
+                  "ct",
+                  "et"
+                ],
+                "on": [
+                  "tot"
+                ],
+                "send": [
+                  {
+                    "from": "comp",
+                    "to": "tot"
+                  },
+                  {
+                    "from": "extra",
+                    "to": "tot"
+                  }
+                ],
+                "say": "El software corre en centros de datos que gastan más que sus equipos. Con un **PUE** de 1,2, por cada kWh de cómputo se gastan 0,2 más."
+              },
+              {
+                "set": {
+                  "tot": "Emisiones: energía × intensidad"
+                },
+                "on": [
+                  "tot"
+                ],
+                "say": "**Emisiones** = energía × intensidad de carbono de la red: la misma tarea emite mucho menos donde la electricidad es limpia."
+              },
+              {
+                "bad": [
+                  "k1"
+                ],
+                "dim": [
+                  "comp",
+                  "extra",
+                  "tot"
+                ],
+                "say": "Therac-25, entre 1985 y 1987: la máquina de radioterapia tenía un error de concurrencia en su software."
+              },
+              {
+                "show": [
+                  "k12"
+                ],
+                "bad": [
+                  "k2"
+                ],
+                "dim": [
+                  "comp",
+                  "extra",
+                  "tot"
+                ],
+                "say": "Además, se habían quitado protecciones de hardware."
+              },
+              {
+                "show": [
+                  "k23"
+                ],
+                "bad": [
+                  "k3"
+                ],
+                "dim": [
+                  "comp",
+                  "extra",
+                  "tot"
+                ],
+                "say": "Y los primeros reportes de pacientes dañados se minimizaron."
+              },
+              {
+                "show": [
+                  "k3d",
+                  "dano",
+                  "resp"
+                ],
+                "on": [
+                  "resp"
+                ],
+                "bad": [
+                  "dano"
+                ],
+                "dim": [
+                  "comp",
+                  "extra",
+                  "tot"
+                ],
+                "say": "Varios pacientes recibieron sobredosis masivas, y algunos murieron. Un sistema falla por una cadena de decisiones, y cada persona responde por su parte."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1665,6 +3630,100 @@
           "id": "jefe-sociedad",
           "title": "Jefe: el software en el mundo",
           "lesson": "### Repaso\n- **Sesgo**: viene de los datos históricos, de la representación, de variables proxy y de etiquetas engañosas. Se mide por grupo; bajo 0,8 en la regla de los **cuatro quintos**, alerta.\n- **Accesibilidad**: texto alternativo, teclado, etiquetas, color que no sea la única señal y contraste de 4,5:1. La brecha digital es de acceso, de equipos y de habilidades.\n- **Huella**: PUE = total / cómputo; emisiones = energía × intensidad. El software también envejece los equipos.\n- **Responsabilidad**: los sistemas fallan por cadenas de decisiones, y cada uno responde por su parte.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "app",
+                "label": "Antes de lanzar tu app",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "c1",
+                "label": "☐ Sesgo: tasa de selección por grupo",
+                "x": 0,
+                "y": 1.1,
+                "w": 4
+              },
+              {
+                "id": "c2",
+                "label": "☐ Accesibilidad: lector, teclado, 4,5:1",
+                "x": 0,
+                "y": 2.1,
+                "w": 4
+              },
+              {
+                "id": "c3",
+                "label": "☐ Huella: PUE y una red limpia",
+                "x": 0,
+                "y": 3.1,
+                "w": 4
+              },
+              {
+                "id": "c4",
+                "label": "☐ Si falla: ¿a quién daña?",
+                "x": 0,
+                "y": 4.1,
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "c1": "☑ Sesgo: tasa de selección por grupo"
+                },
+                "good": [
+                  "c1"
+                ],
+                "say": "**Sesgo**: viene de datos históricos, de poca representación o de proxies como la comuna. Se mide por grupo: bajo 0,8 en los cuatro quintos, alerta."
+              },
+              {
+                "set": {
+                  "c2": "☑ Accesibilidad: lector, teclado, 4,5:1"
+                },
+                "good": [
+                  "c2"
+                ],
+                "say": "**Accesibilidad**: texto alternativo, teclado, etiquetas, color que no sea la única señal y contraste de 4,5:1. Y que funcione en equipos modestos."
+              },
+              {
+                "set": {
+                  "c3": "☑ Huella: PUE y una red limpia"
+                },
+                "good": [
+                  "c3"
+                ],
+                "say": "**Huella**: PUE = total / cómputo, y emisiones = energía × intensidad de la red. El software también envejece los equipos."
+              },
+              {
+                "set": {
+                  "c4": "☑ Si falla: ¿a quién daña?"
+                },
+                "good": [
+                  "c4"
+                ],
+                "say": "**Responsabilidad**: los sistemas fallan por cadenas de decisiones, como el Therac-25. Cada uno responde por su parte."
+              },
+              {
+                "set": {
+                  "app": "Y después de lanzarla, se vuelve a medir"
+                },
+                "on": [
+                  "app"
+                ],
+                "good": [
+                  "c1",
+                  "c2",
+                  "c3",
+                  "c4"
+                ],
+                "say": "Un sistema justo no sale solo: se mide antes de lanzarlo y también después."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

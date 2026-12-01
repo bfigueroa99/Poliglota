@@ -127,6 +127,11 @@ export interface Level {
   title: string;
   /** La lección que se lee antes de los ejercicios, en mini-markdown. */
   lesson: string;
+  /**
+   * La animación de la lección: la idea en movimiento, para entenderla con solo mirarla (`ui/demo/`). Las semillas la
+   * traen en todos los niveles; es opcional para un servidor con contenido de antes de que existiera.
+   */
+  demo?: Demo;
   exercises: Exercise[];
   /** Nivel jefe: cierra un mundo, es más largo y da un logro. */
   boss?: boolean;
@@ -173,6 +178,153 @@ export type SyntaxId =
   | 'bash'
   | 'java'
   | 'plain';
+
+// ── Animaciones de las lecciones ─────────────────────────────────────────────
+// Una escena que se reproduce sola, paso a paso: en cada paso pasa algo (una tecla, una línea que corre, un mensaje que
+// viaja) y una frase corta (`say`) dice qué pasó. Hay seis escenas; la lección elige la que muestra mejor su idea. Cómo
+// se escriben: docs/CONTENIDO.md, «La animación». Las revisa `validateDemo` (content/validate.ts).
+
+/** Lo que tiene todo paso: la frase que lo acompaña, en mini-markdown de una línea (`código`, **negrita**, [[tecla]]). */
+export interface DemoStepBase {
+  say: string;
+}
+
+/** El editor Vim de la app teclea cada paso con el mismo motor de los retos: lo que se ve es lo que hace Vim. */
+export interface VimDemo {
+  kind: 'vim';
+  start: string;
+  /** Dónde empieza el cursor. Por omisión, [0, 0]. */
+  cursor?: Pos;
+  steps: (DemoStepBase & {
+    /** Las teclas del paso, en notación de Vim (`dw`, `ciwhola<Esc>`). Sin teclas, el paso solo muestra el estado. */
+    keys?: string;
+  })[];
+}
+
+/** El teclado de la pantalla tipea el texto de cada paso y marca con qué dedo va cada tecla. */
+export interface TypingDemo {
+  kind: 'typing';
+  steps: (DemoStepBase & { text: string })[];
+}
+
+/** Un programa que corre paso a paso: la línea que se ejecuta, las variables que cambian y lo que imprime. */
+export interface CodeDemo {
+  kind: 'code';
+  code: string;
+  /** Con qué se resalta. Por omisión, el lenguaje de la pista. */
+  syntax?: SyntaxId;
+  steps: (DemoStepBase & {
+    /** La línea que se ejecuta en este paso, desde 1. */
+    line?: number;
+    /** Un trozo de esa línea para destacar (lo que se evalúa ahora). */
+    hi?: string;
+    /** Variables que toman un valor en este paso (siguen a la vista en los que vienen); `null` la quita. */
+    vars?: Record<string, string | null>;
+    /** Lo que se imprime en este paso: se suma a la consola. */
+    out?: string;
+    /** Un error (de compilación o en ejecución): se suma a la consola, en rojo. */
+    err?: string;
+  })[];
+}
+
+/** Una terminal: en cada paso se escribe un comando y aparece lo que responde. */
+export interface TerminalDemo {
+  kind: 'terminal';
+  /** Lo que va antes de cada comando. Por omisión, `$`. */
+  prompt?: string;
+  steps: (DemoStepBase & { cmd?: string; out?: string })[];
+}
+
+/** Una tabla con nombre, como la mostraría una base de datos. */
+export interface DemoTable {
+  name?: string;
+  columns: string[];
+  rows: string[][];
+}
+
+/** Una tabla (y, arriba, la consulta o el código que la usa): cada paso destaca filas o columnas, o la cambia. */
+export interface TableDemo {
+  kind: 'table';
+  code?: string;
+  syntax?: SyntaxId;
+  table: DemoTable;
+  steps: (DemoStepBase & {
+    /** La línea del código que corresponde a este paso, desde 1. */
+    line?: number;
+    /** Desde este paso se ve esta tabla (el resultado de la consulta, otra tabla, la misma cambiada). */
+    table?: DemoTable;
+    /** Las filas que se destacan (desde 0); las demás se atenúan. */
+    rows?: number[];
+    /** Las columnas que se destacan (desde 0). */
+    cols?: number[];
+  })[];
+}
+
+export const BOARD_SHAPES = ['box', 'round', 'cell', 'tag', 'note'] as const;
+export type BoardShape = (typeof BOARD_SHAPES)[number];
+
+/** Una pieza del tablero, en una cuadrícula: `x` e `y` son columna y fila (pueden ser medias, como 1.5). */
+export interface BoardNode {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  /** box (por omisión): un recuadro; round: un círculo (un estado, un nodo); cell: una casilla de arreglo o memoria;
+   *  tag: una etiqueta chica (un puntero, un índice); note: una tarjeta de texto. */
+  shape?: BoardShape;
+  /** Ancho en columnas. Por omisión, 1. */
+  w?: number;
+  /** Si empieza oculta: aparece con `show`. */
+  hidden?: boolean;
+}
+
+export interface BoardEdge {
+  from: string;
+  to: string;
+  /** Para nombrarla en los pasos (`on`, `show`, `hide`…). */
+  id?: string;
+  label?: string;
+  /** La punta de la flecha: hacia `to` (por omisión), en los dos extremos o sin punta. */
+  dir?: 'to' | 'both' | 'none';
+  dashed?: boolean;
+  hidden?: boolean;
+}
+
+/** Un mensaje que viaja de una pieza a otra durante un paso. */
+export interface BoardSend {
+  from: string;
+  to: string;
+  label?: string;
+}
+
+/** Un tablero de piezas y flechas: estructuras de datos, redes, autómatas, flujos, decisiones. */
+export interface BoardDemo {
+  kind: 'board';
+  nodes: BoardNode[];
+  edges?: BoardEdge[];
+  steps: (DemoStepBase & {
+    // Lo que cambia el tablero queda para los pasos que siguen:
+    /** Nuevos textos de piezas (id → texto). */
+    set?: Record<string, string>;
+    /** Piezas que se mueven a otra casilla (id → [x, y]). */
+    move?: Record<string, [number, number]>;
+    /** Piezas o flechas que aparecen o desaparecen. */
+    show?: string[];
+    hide?: string[];
+    // Lo que se destaca vale solo en este paso:
+    /** Piezas o flechas activas (el color del acento), bien (verde), mal (rojo) o atenuadas. */
+    on?: string[];
+    good?: string[];
+    bad?: string[];
+    dim?: string[];
+    /** Mensajes que viajan en este paso. */
+    send?: BoardSend[];
+  })[];
+}
+
+export type Demo = VimDemo | TypingDemo | CodeDemo | TerminalDemo | TableDemo | BoardDemo;
+export type DemoKind = Demo['kind'];
+export const DEMO_KINDS: readonly DemoKind[] = ['vim', 'typing', 'code', 'terminal', 'table', 'board'];
 
 // ── Índice liviano ────────────────────────────────────────────────────────────
 // Para el inicio, el mapa, el perfil y los logros alcanza con ids, títulos y cuántos ejercicios hay: la app

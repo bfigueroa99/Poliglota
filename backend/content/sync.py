@@ -169,7 +169,7 @@ def _check_track(data, track_id: str, errors: list[str]) -> None:
         world_ids.add(world["id"])
         for n, level in enumerate(_check_list(world, "levels", where_w, errors)):
             where_l = f"{where_w} › nivel {n + 1}"
-            if not _check_keys(level, LEVEL_KEYS, ("boss",), where_l, errors):
+            if not _check_keys(level, LEVEL_KEYS, ("demo", "boss"), where_l, errors):
                 continue
             _check_strings(level, LEVEL_KEYS[:-1], where_l, errors)
             where_l = f"{where_w} › nivel «{level['id']}»"
@@ -249,6 +249,7 @@ class _Importer:
                 level.world = world
                 level.title = level_data["title"]
                 level.lesson = level_data["lesson"]
+                level.demo = level_data.get("demo")
                 level.boss = level_data.get("boss", False)
                 level.order = n
                 self.summary.seen["levels"] += 1

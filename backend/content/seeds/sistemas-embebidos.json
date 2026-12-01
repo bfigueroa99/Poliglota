@@ -16,6 +16,37 @@
           "id": "que-es-embebido",
           "title": "Qué es un sistema embebido",
           "lesson": "Un **sistema embebido** es una computadora escondida dentro de un aparato que hace una sola tarea: el control de un microondas, un termostato, un mouse, una cerradura electrónica. No tiene teclado ni pantalla de uso general: lee sensores y mueve cosas.\n\nSu cerebro suele ser un **microcontrolador** (MCU): un solo chip con CPU, memoria **flash** para el programa, **RAM** para las variables y **periféricos** (pines, temporizadores, conversores). Un **microprocesador**, como el de una laptop, es mucho más potente, pero necesita RAM y almacenamiento externos y normalmente corre un sistema operativo completo.\n\n```text\nMicrocontrolador             Microprocesador (laptop, teléfono)\nMHz, KB de RAM               GHz, GB de RAM\ntodo en un chip              varios chips + sistema operativo\n```\n\nEl programa del microcontrolador se llama **firmware**: vive en la flash y arranca apenas llega la energía. Casi siempre tiene esta forma, el *superloop*:\n\n```c\nint main(void) {\n    setup();               // reloj, pines y periféricos, una vez\n    while (1) {            // nunca termina\n        read_sensors();\n        decide();\n        drive_outputs();\n    }\n}\n```\n\n> El `while (1)` no es un descuido: no hay un sistema operativo al que volver cuando `main` termina.",
+          "demo": {
+            "kind": "code",
+            "code": "int main(void) {\n    setup();\n    while (1) {\n        read_sensors();\n        decide();\n        drive_outputs();\n    }\n}",
+            "steps": [
+              {
+                "line": 2,
+                "hi": "setup()",
+                "say": "Llega la energía y el firmware arranca desde la flash. `setup()` configura el reloj, los pines y los periféricos, una sola vez."
+              },
+              {
+                "line": 4,
+                "hi": "read_sensors()",
+                "say": "Entra al `while (1)` y lee los sensores: en un termostato, la temperatura."
+              },
+              {
+                "line": 5,
+                "hi": "decide()",
+                "say": "Decide qué hacer con lo que leyó: ¿hace falta calentar?"
+              },
+              {
+                "line": 6,
+                "hi": "drive_outputs()",
+                "say": "Mueve las salidas: enciende o apaga la calefacción."
+              },
+              {
+                "line": 3,
+                "hi": "while (1)",
+                "say": "Y vuelve a empezar, para siempre: no hay un sistema operativo al que volver si `main` termina."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -114,6 +145,51 @@
           "id": "gpio-y-registros",
           "title": "GPIO y registros",
           "lesson": "### Pines y registros\n\nLos pines **GPIO** (entrada/salida de propósito general) son las patas del chip que puedes leer o mover. Cada pin se maneja con **registros**: posiciones de memoria especiales donde escribir cambia el hardware. En esta pista usamos registros **inventados** de 8 bits, donde el bit *n* corresponde al pin *n*:\n\n- `GPIO_DIR`: 1 = salida, 0 = entrada.\n- `GPIO_OUT`: lo que sale por cada pin de salida.\n- `GPIO_IN`: lo que se lee en cada pin.\n- `GPIO_PULLUP`: 1 = activa la resistencia pull-up interna.\n\nCada chip real tiene los suyos, con otros nombres, pero se usan igual.\n\n### Máscaras de bits\n\nPara tocar **un** pin sin cambiar los demás se usa una máscara, `1 << n`:\n\n```c\nGPIO_OUT |= (1 << 3);    // pone en 1 el bit 3\nGPIO_OUT &= ~(1 << 3);   // pone en 0 el bit 3\nGPIO_OUT ^= (1 << 3);    // invierte el bit 3\nif (GPIO_IN & (1 << 2)) { /* el pin 2 está en 1 */ }\n```\n\n### Pull-up\n\nUna entrada sin nada conectado *flota* y lee valores al azar. Con la **pull-up**, el pin lee 1 en reposo; un botón conectado entre el pin y tierra (GND) lo lleva a 0 mientras lo aprietas.\n\n> `GPIO_OUT = (1 << 3)` también enciende el pin 3… y apaga todos los demás.",
+          "demo": {
+            "kind": "code",
+            "code": "GPIO_OUT = 0x21;\nGPIO_OUT |= (1 << 3);\nGPIO_OUT &= ~(1 << 3);\nGPIO_OUT ^= (1 << 0);\nif (GPIO_IN & (1 << 2)) {\n    /* pin 2 en 1 */\n}",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "GPIO_OUT": "0x21 = 0010 0001"
+                },
+                "say": "`GPIO_OUT` vale `0x21`: en binario, `0010 0001`. Están en 1 los pines 0 y 5."
+              },
+              {
+                "line": 2,
+                "hi": "|= (1 << 3)",
+                "vars": {
+                  "GPIO_OUT": "0x29 = 0010 1001"
+                },
+                "say": "`1 << 3` corre un 1 tres lugares: la máscara `0000 1000`. `|=` hace OR: el bit 3 queda en 1 y los demás, igual."
+              },
+              {
+                "line": 3,
+                "hi": "&= ~(1 << 3)",
+                "vars": {
+                  "GPIO_OUT": "0x21 = 0010 0001"
+                },
+                "say": "`~` invierte la máscara: `1111 0111`. `&=` con ella apaga solo el bit 3, y vuelve a `0x21`."
+              },
+              {
+                "line": 4,
+                "hi": "^= (1 << 0)",
+                "vars": {
+                  "GPIO_OUT": "0x20 = 0010 0000"
+                },
+                "say": "`^=` invierte el bit 0: estaba en 1 y queda en 0."
+              },
+              {
+                "line": 5,
+                "hi": "GPIO_IN & (1 << 2)",
+                "vars": {
+                  "GPIO_IN": "0x04 = 0000 0100"
+                },
+                "say": "`GPIO_IN & (1 << 2)` deja solo el bit 2. Aquí vale 1, el resultado no es 0, y el `if` entra."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -206,6 +282,210 @@
           "id": "sensores-y-actuadores",
           "title": "Sensores y actuadores",
           "lesson": "Un **sensor** convierte algo físico (temperatura, luz, presión) en un voltaje. Un **actuador** hace lo contrario: convierte una señal en algo físico (un LED, un motor, un parlante).\n\n### ADC: de voltaje a número\n\nEl **conversor analógico-digital** (ADC) mide un voltaje entre 0 y una referencia `Vref` y lo convierte en un número. Con *n* bits hay 2ⁿ valores: un ADC de 10 bits entrega de 0 a 1023. Para volver a voltios:\n\n```text\nvoltaje ≈ lectura × Vref / 2ⁿ\n12 bits, Vref = 3,3 V, lectura 1241:  1241 × 3,3 / 4096 ≈ 1,00 V\n```\n\nUn paso del ADC, su **resolución**, vale `Vref` / 2ⁿ: más bits, pasos más finos. Algunos textos dividen por 2ⁿ − 1 (4095 en vez de 4096); la diferencia es menor que un paso.\n\n### PWM: de número a «voltaje»\n\nUn pin digital solo da 0 V o el máximo. Con **PWM** (modulación por ancho de pulso) se enciende y apaga muy rápido, y el **ciclo de trabajo** es la fracción del periodo que pasa encendido:\n\n```text\n   +-+     +-+     +-+\n   | |     | |     | |\n---+ +-----+ +-----+ +---\n   <------->\n    periodo: encendido 2 de 8 partes = 25 %\n```\n\nUn LED o un motor *promedian*: con 3,3 V al 25 %, se comportan como si recibieran unos 0,8 V.\n\n> Un pin entrega solo unos pocos miliamperios (cuántos, lo dice la hoja de datos). Para un motor hace falta un transistor o un driver entre el pin y la carga.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "sen",
+                "label": "Sensor",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "id": "adc",
+                "label": "ADC de 12 bits",
+                "x": 1.4,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "lec",
+                "label": "1241",
+                "x": 3,
+                "y": 0,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "calc",
+                "label": "1241 × 3,3 / 4096 ≈ 1,00 V",
+                "x": 0,
+                "y": 1,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "p0",
+                "label": "1",
+                "x": 0.0,
+                "y": 2.3,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "p1",
+                "label": "1",
+                "x": 0.5,
+                "y": 2.3,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "p2",
+                "label": "0",
+                "x": 1.0,
+                "y": 2.3,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "p3",
+                "label": "0",
+                "x": 1.5,
+                "y": 2.3,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "p4",
+                "label": "0",
+                "x": 2.0,
+                "y": 2.3,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "p5",
+                "label": "0",
+                "x": 2.5,
+                "y": 2.3,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "p6",
+                "label": "0",
+                "x": 3.0,
+                "y": 2.3,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "p7",
+                "label": "0",
+                "x": 3.5,
+                "y": 2.3,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "duty",
+                "label": "2 de 8 partes encendido: 25 %",
+                "x": 0,
+                "y": 3.4,
+                "shape": "note",
+                "w": 2.6,
+                "hidden": true
+              },
+              {
+                "id": "led",
+                "label": "LED",
+                "x": 3,
+                "y": 3.4,
+                "shape": "round",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "sen"
+                ],
+                "send": [
+                  {
+                    "from": "sen",
+                    "to": "adc",
+                    "label": "1,00 V"
+                  }
+                ],
+                "say": "El sensor convierte algo físico, como la temperatura, en un voltaje: aquí, 1,00 V."
+              },
+              {
+                "show": [
+                  "lec"
+                ],
+                "on": [
+                  "adc",
+                  "lec"
+                ],
+                "send": [
+                  {
+                    "from": "adc",
+                    "to": "lec"
+                  }
+                ],
+                "say": "El ADC de 12 bits lo mide entre 0 y `Vref` = 3,3 V y lo convierte en un número de 0 a 4095: 1241."
+              },
+              {
+                "show": [
+                  "calc"
+                ],
+                "on": [
+                  "calc"
+                ],
+                "say": "Para volver a voltios: lectura × `Vref` / 2ⁿ. 1241 × 3,3 / 4096 da 1,00 V."
+              },
+              {
+                "show": [
+                  "p0",
+                  "p1",
+                  "p2",
+                  "p3",
+                  "p4",
+                  "p5",
+                  "p6",
+                  "p7"
+                ],
+                "on": [
+                  "p0",
+                  "p1"
+                ],
+                "say": "Al revés, un pin digital solo da 0 V o 3,3 V. Con **PWM** se enciende y se apaga muy rápido."
+              },
+              {
+                "show": [
+                  "duty"
+                ],
+                "on": [
+                  "duty",
+                  "p0",
+                  "p1"
+                ],
+                "say": "El **ciclo de trabajo** es la parte del periodo que pasa encendido: 2 de 8, el 25 %."
+              },
+              {
+                "set": {
+                  "led": "0,8 V"
+                },
+                "show": [
+                  "led"
+                ],
+                "good": [
+                  "led"
+                ],
+                "say": "El LED promedia: con 3,3 V al 25 %, brilla como si recibiera unos 0,8 V."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -317,6 +597,121 @@
           "id": "jefe-microcontrolador",
           "title": "Jefe: El microcontrolador",
           "lesson": "### Repaso\n\n- Un **microcontrolador** trae CPU, flash, RAM y periféricos en un chip; su **firmware** corre en un `while (1)` que no termina.\n- Los pines se manejan con **registros**: `|=` con `1 << n` pone un bit en 1, `&= ~` lo pone en 0, `^=` lo invierte y `&` lo lee.\n- Con **pull-up**, un botón a GND lee 1 suelto y 0 apretado.\n- **ADC**: voltaje ≈ lectura × `Vref` / 2ⁿ. **PWM**: ciclo de trabajo = tiempo encendido / periodo.\n\n> Para predecir un registro, escríbelo en binario y aplica cada máscara bit a bit.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "mcu",
+                "label": "Micro",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "fw",
+                "label": "Firmware",
+                "x": 1.35,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "reg",
+                "label": "Registros",
+                "x": 2.7,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "pull",
+                "label": "Pull-up",
+                "x": 0,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "adc",
+                "label": "ADC",
+                "x": 1.35,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "pwm",
+                "label": "PWM",
+                "x": 2.7,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "nota",
+                "label": "",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "nota": "CPU + flash + RAM + periféricos, en un chip"
+                },
+                "show": [
+                  "nota"
+                ],
+                "on": [
+                  "mcu"
+                ],
+                "say": "Un **microcontrolador** trae la CPU, la flash, la RAM y los periféricos en un solo chip."
+              },
+              {
+                "set": {
+                  "nota": "setup(); while (1) { leer; decidir; mover; }"
+                },
+                "on": [
+                  "fw"
+                ],
+                "say": "Su **firmware** vive en la flash, arranca con la energía y corre en un `while (1)` que nunca termina."
+              },
+              {
+                "set": {
+                  "nota": "GPIO_OUT |= (1 << 3);  // solo el bit 3"
+                },
+                "on": [
+                  "reg"
+                ],
+                "say": "Los pines se manejan con registros y máscaras: `|=` pone un bit en 1, `&= ~` lo pone en 0, `^=` lo invierte y `&` lo lee."
+              },
+              {
+                "set": {
+                  "nota": "suelto: 1 · apretado: 0"
+                },
+                "on": [
+                  "pull"
+                ],
+                "say": "Con **pull-up**, un botón conectado a GND lee 1 suelto y 0 apretado. Sin nada, una entrada flota."
+              },
+              {
+                "set": {
+                  "nota": "1241 × 3,3 / 4096 ≈ 1,00 V"
+                },
+                "on": [
+                  "adc"
+                ],
+                "say": "El **ADC** pasa un voltaje a un número: voltaje ≈ lectura × `Vref` / 2ⁿ."
+              },
+              {
+                "set": {
+                  "nota": "2 de 8 partes encendido = 25 %"
+                },
+                "on": [
+                  "pwm"
+                ],
+                "say": "El **PWM** enciende y apaga rápido: el ciclo de trabajo es el tiempo encendido dividido por el periodo."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -482,6 +877,45 @@
           "id": "polling-e-interrupciones",
           "title": "Polling e interrupciones",
           "lesson": "Hay dos formas de enterarte de que tocaron el timbre: ir a mirar la puerta cada rato (**polling**) o que el timbre suene (**interrupción**).\n\n- Con **polling**, el bucle principal pregunta una y otra vez. Es simple, pero gasta tiempo y puede perderse un evento corto que pase entre dos preguntas.\n- Con una **interrupción**, el periférico avisa: la CPU deja lo que hacía, ejecuta una **rutina de interrupción** (ISR) y vuelve donde estaba. Mientras nada pasa, puede incluso dormir.\n\n### La ISR, corta\n\nMientras corre la ISR, el resto del programa espera. Por eso hace lo mínimo: guarda el dato, levanta una bandera y termina. Nada de esperas, `printf` ni cálculos largos.\n\n```c\nvolatile bool button_pressed = false;\n\nvoid BUTTON_IRQHandler(void) {   // la ISR\n    button_pressed = true;        // solo avisa\n}\n\nint main(void) {\n    setup();\n    while (1) {\n        if (button_pressed) {\n            button_pressed = false;\n            send_alert();         // lo lento, fuera de la ISR\n        }\n    }\n}\n```\n\n### ¿Por qué `volatile`?\n\nEl compilador no sabe que la ISR puede cambiar `button_pressed`: si el bucle no la modifica, puede leerla una sola vez y quedarse con ese valor. `volatile` lo obliga a leerla de la memoria cada vez. Los registros del hardware también se declaran `volatile`.\n\n> `volatile` no hace atómica una variable: si es más ancha de lo que la CPU lee de una vez (32 bits en un micro de 8), desactiva las interrupciones mientras la copias.",
+          "demo": {
+            "kind": "code",
+            "code": "volatile bool button_pressed;\n\nvoid BUTTON_IRQHandler(void) {\n  button_pressed = true;\n}\n\nint main(void) {\n  setup();\n  while (1) {\n    if (button_pressed) {\n      button_pressed = false;\n      send_alert();\n    }\n  }\n}",
+            "steps": [
+              {
+                "line": 10,
+                "hi": "if (button_pressed)",
+                "vars": {
+                  "button_pressed": "false"
+                },
+                "say": "El bucle principal da vueltas. Mientras nadie aprieta el botón, la bandera es `false` y no hay nada que hacer."
+              },
+              {
+                "line": 4,
+                "hi": "button_pressed = true",
+                "vars": {
+                  "button_pressed": "true"
+                },
+                "say": "Aprietas el botón: la CPU deja lo que hacía y salta a la ISR, que solo levanta la bandera y termina."
+              },
+              {
+                "line": 10,
+                "hi": "if (button_pressed)",
+                "say": "La CPU vuelve donde estaba. En la vuelta siguiente, el `if` ve la bandera: con `volatile`, la lee de la memoria cada vez."
+              },
+              {
+                "line": 11,
+                "vars": {
+                  "button_pressed": "false"
+                },
+                "say": "Baja la bandera, para atender la pulsación una sola vez."
+              },
+              {
+                "line": 12,
+                "hi": "send_alert()",
+                "say": "Y hace lo lento aquí, fuera de la ISR, donde no frena a nadie."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -583,6 +1017,128 @@
           "id": "temporizadores",
           "title": "Temporizadores",
           "lesson": "Un **temporizador** (timer) es un contador que avanza solo, al ritmo del reloj del micro. Mide el tiempo sin ocupar la CPU y puede pedir una interrupción cada cierto periodo.\n\nEl reloj suele ser demasiado rápido: a 16 MHz, un contador de 16 bits da la vuelta en unos 4 ms. Por eso pasa antes por un **prescaler**, un divisor:\n\n```text\nf_tick = f_reloj / prescaler\n```\n\nNuestro temporizador inventado cuenta de 0 a `TIMER_TOP`, vuelve a 0 y en ese momento interrumpe. Una vuelta son `TIMER_TOP + 1` ticks:\n\n```text\nf_interrupción = f_reloj / (prescaler × (TIMER_TOP + 1))\n```\n\nEjemplo: una interrupción cada 1 ms con un reloj de 16 MHz.\n\n```c\n// 16 MHz / 64 = 250 000 ticks por segundo: un tick cada 4 µs\nTIMER_PRESCALER = 64;\n// 1 ms / 4 µs = 250 ticks: cuenta de 0 a 249\nTIMER_TOP = 249;\nTIMER_CTRL |= TIMER_IRQ_ENABLE | TIMER_START;\n```\n\nUn prescaler más grande alcanza periodos más largos, a cambio de ticks más gruesos: con 64, nada más fino que 4 µs.\n\n> Ojo con el «+ 1»: el 0 también es un tick. Cada chip define su `TOP` a su manera; revisa la hoja de datos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "reloj",
+                "label": "Reloj de 16 MHz",
+                "x": 0,
+                "y": 0.3,
+                "w": 1.2
+              },
+              {
+                "id": "pre",
+                "label": "Prescaler ÷ 64",
+                "x": 1.4,
+                "y": 0.3,
+                "w": 1.2
+              },
+              {
+                "id": "cnt",
+                "label": "cuenta: 0",
+                "x": 2.8,
+                "y": 0.3,
+                "shape": "cell",
+                "w": 1.2
+              },
+              {
+                "id": "tick",
+                "label": "16 MHz / 64 = 250 000 ticks por s: uno cada 4 µs",
+                "x": 0,
+                "y": 1.5,
+                "shape": "note",
+                "w": 2.6,
+                "hidden": true
+              },
+              {
+                "id": "isr",
+                "label": "ISR",
+                "x": 2.8,
+                "y": 1.5,
+                "w": 1.2
+              },
+              {
+                "id": "calc",
+                "label": "16 MHz / (64 × (249 + 1)) = 1000 por segundo",
+                "x": 0,
+                "y": 2.7,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "reloj"
+                ],
+                "send": [
+                  {
+                    "from": "reloj",
+                    "to": "pre",
+                    "label": "16 MHz"
+                  }
+                ],
+                "say": "El reloj del micro late a 16 MHz. Un contador de 16 bits a ese ritmo da la vuelta en unos 4 ms: demasiado rápido."
+              },
+              {
+                "show": [
+                  "tick"
+                ],
+                "on": [
+                  "pre",
+                  "tick"
+                ],
+                "send": [
+                  {
+                    "from": "pre",
+                    "to": "cnt",
+                    "label": "250 kHz"
+                  }
+                ],
+                "say": "El **prescaler** lo divide por 64: 250 000 ticks por segundo, un tick cada 4 µs."
+              },
+              {
+                "set": {
+                  "cnt": "cuenta: 2"
+                },
+                "on": [
+                  "cnt"
+                ],
+                "say": "Con cada tick, el contador suma uno, solo, sin ocupar la CPU: 0, 1, 2…"
+              },
+              {
+                "set": {
+                  "cnt": "cuenta: 249"
+                },
+                "on": [
+                  "cnt"
+                ],
+                "say": "…hasta llegar a `TIMER_TOP = 249`."
+              },
+              {
+                "set": {
+                  "cnt": "cuenta: 0"
+                },
+                "show": [
+                  "calc"
+                ],
+                "good": [
+                  "isr",
+                  "calc"
+                ],
+                "send": [
+                  {
+                    "from": "cnt",
+                    "to": "isr",
+                    "label": "IRQ"
+                  }
+                ],
+                "say": "Al volver a 0, interrumpe. De 0 a 249 son 250 ticks, porque el 0 también cuenta: 250 × 4 µs = 1 ms."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -683,6 +1239,121 @@
           "id": "tiempo-real",
           "title": "Tiempo real",
           "lesson": "Un sistema es de **tiempo real** cuando una respuesta correcta pero tardía también es un error. No se trata de ser rápido, sino de cumplir **plazos** de forma predecible, incluso en el peor caso.\n\n- **Tiempo real duro**: perder un plazo es una falla. El airbag tiene que inflarse en milisegundos, siempre.\n- **Tiempo real blando**: perder un plazo empeora el resultado, pero el sistema sigue sirviendo. Un video que salta un cuadro molesta; no es una catástrofe.\n\n### Un RTOS\n\nCuando el firmware hace muchas cosas a la vez, un **sistema operativo de tiempo real** (RTOS) lo divide en **tareas**, cada una con su bucle, su pila y su **prioridad**. El planificador ejecuta siempre la tarea lista de mayor prioridad, y la desaloja apenas despierta otra más prioritaria. Una tarea que espera (un dato, un tiempo) se **bloquea** y no gasta CPU.\n\n### Inversión de prioridad\n\nUna tarea baja toma un recurso compartido protegido por un **mutex**; la alta lo pide y espera. Si despierta una tarea media, que no usa el recurso, desaloja a la baja… y la alta queda esperando a la media. Le pasó a la sonda Mars Pathfinder en 1997: se reiniciaba una y otra vez en Marte. La solución es la **herencia de prioridad**: mientras la baja tenga el mutex que espera la alta, corre con la prioridad de la alta.\n\n> En esta pista, un número de prioridad más alto es más urgente. Algunos RTOS lo usan al revés: revisa el tuyo.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "mutex",
+                "label": "mutex",
+                "x": 3.1,
+                "y": 0.3,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "alta",
+                "label": "Alta · 3",
+                "x": 0,
+                "y": 1.3
+              },
+              {
+                "id": "media",
+                "label": "Media · 2",
+                "x": 1.5,
+                "y": 1.3
+              },
+              {
+                "id": "baja",
+                "label": "Baja · 1",
+                "x": 3,
+                "y": 1.3
+              },
+              {
+                "id": "cpu",
+                "label": "CPU: baja",
+                "x": 1.25,
+                "y": 2.8,
+                "w": 1.5
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "baja",
+                  "mutex",
+                  "cpu"
+                ],
+                "say": "Solo la tarea **baja** está lista: corre y toma el **mutex** del bus."
+              },
+              {
+                "on": [
+                  "baja",
+                  "mutex"
+                ],
+                "bad": [
+                  "alta"
+                ],
+                "say": "Despierta la **alta** y desaloja a la baja, pero pide el mismo mutex y se **bloquea**. La baja vuelve a correr."
+              },
+              {
+                "set": {
+                  "cpu": "CPU: media"
+                },
+                "on": [
+                  "media",
+                  "cpu"
+                ],
+                "bad": [
+                  "alta"
+                ],
+                "dim": [
+                  "baja"
+                ],
+                "say": "Despierta la **media**, que no usa el bus. Es más prioritaria que la baja, así que la desaloja."
+              },
+              {
+                "on": [
+                  "media"
+                ],
+                "bad": [
+                  "alta",
+                  "cpu"
+                ],
+                "say": "La alta espera a la baja, y la baja espera a la media: **inversión de prioridad**. Le pasó a la sonda Mars Pathfinder en 1997."
+              },
+              {
+                "set": {
+                  "cpu": "CPU: baja",
+                  "baja": "Baja · 3"
+                },
+                "good": [
+                  "baja"
+                ],
+                "dim": [
+                  "media"
+                ],
+                "say": "Con **herencia de prioridad**, la baja corre con la prioridad 3 mientras tenga el mutex que espera la alta: la media ya no la desaloja."
+              },
+              {
+                "set": {
+                  "cpu": "CPU: alta",
+                  "baja": "Baja · 1"
+                },
+                "move": {
+                  "mutex": [
+                    0.1,
+                    0.3
+                  ]
+                },
+                "good": [
+                  "alta",
+                  "mutex",
+                  "cpu"
+                ],
+                "say": "La baja suelta el mutex y vuelve a su prioridad. La alta lo toma y avanza."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -786,6 +1457,121 @@
           "id": "jefe-tiempo",
           "title": "Jefe: Tiempo e interrupciones",
           "lesson": "### Repaso\n\n- **Polling** pregunta; una **interrupción** avisa. La ISR es corta: guarda, levanta una bandera y termina.\n- Lo que comparten la ISR y el bucle va con `volatile`; si es más ancho de lo que la CPU lee de una vez, se copia con las interrupciones desactivadas.\n- **Temporizador**: `f = f_reloj / (prescaler × (TOP + 1))`.\n- **Tiempo real**: cumplir plazos. Duro si perder uno es una falla; blando si solo empeora el resultado.\n- En un **RTOS** corre la tarea lista más prioritaria; contra la inversión de prioridad, **herencia de prioridad**.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "pol",
+                "label": "Polling o interrupción",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "isr",
+                "label": "ISR corta",
+                "x": 1.35,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "vol",
+                "label": "volatile",
+                "x": 2.7,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "tim",
+                "label": "Temporizador",
+                "x": 0,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "tr",
+                "label": "Tiempo real",
+                "x": 1.35,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "rtos",
+                "label": "RTOS",
+                "x": 2.7,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "nota",
+                "label": "",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "nota": "polling pregunta · interrupción avisa"
+                },
+                "show": [
+                  "nota"
+                ],
+                "on": [
+                  "pol"
+                ],
+                "say": "El **polling** pregunta una y otra vez; una **interrupción** avisa, y mientras nada pasa, el micro puede dormir."
+              },
+              {
+                "set": {
+                  "nota": "ISR: button_pressed = true; y nada más"
+                },
+                "on": [
+                  "isr"
+                ],
+                "say": "La ISR es corta: guarda el dato, levanta una bandera y termina. Lo lento va en el bucle."
+              },
+              {
+                "set": {
+                  "nota": "volatile: se lee de la memoria cada vez"
+                },
+                "on": [
+                  "vol"
+                ],
+                "say": "Lo que comparten la ISR y el bucle va con `volatile`; si es más ancho de lo que la CPU lee de una vez, se copia sin interrupciones."
+              },
+              {
+                "set": {
+                  "nota": "16 MHz / (64 × 250) = 1000 por segundo"
+                },
+                "on": [
+                  "tim"
+                ],
+                "say": "Un temporizador cuenta solo: interrumpe f_reloj / (prescaler × (TOP + 1)) veces por segundo."
+              },
+              {
+                "set": {
+                  "nota": "duro: airbag · blando: un video que salta"
+                },
+                "on": [
+                  "tr"
+                ],
+                "say": "Tiempo real es cumplir plazos: duro si perder uno es una falla, como un airbag; blando si solo empeora el resultado."
+              },
+              {
+                "set": {
+                  "nota": "la baja hereda la prioridad de la alta"
+                },
+                "on": [
+                  "rtos"
+                ],
+                "say": "En un **RTOS** corre la tarea lista más prioritaria. Contra la inversión de prioridad, **herencia de prioridad**."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -947,6 +1733,206 @@
           "id": "uart",
           "title": "UART",
           "lesson": "La **UART** es la forma más simple de que dos chips conversen: un cable para enviar (**TX**), otro para recibir (**RX**) y una tierra común (**GND**). Se cruzan: el TX de uno va al RX del otro.\n\nEs **asíncrona**: no hay cable de reloj. Los dos lados acuerdan de antemano la velocidad en **baudios**, que en la UART equivalen a bits por segundo: 9600 y 115 200 son las más comunes. El periférico obtiene esa velocidad dividiendo el reloj del micro.\n\n### La trama\n\nEn reposo, la línea está en 1. Cada byte viaja en una **trama**; la más usada es **8N1**: 8 bits de datos, sin paridad y 1 bit de parada.\n\n```text\nreposo  inicio  d0 d1 d2 d3 d4 d5 d6 d7  parada  reposo\n  1       0     datos, el bit 0 primero     1       1\n```\n\nAsí, cada byte ocupa **10 bits** en el cable: a 9600 baudios pasan 960 bytes por segundo.\n\n```text\ntiempo = bytes × 10 / baudios\n\"Hola mundo\\r\\n\" (12 bytes) a 9600 baudios: 120 / 9600 = 12,5 ms\n```\n\nSi los dos lados no usan los mismos baudios, el receptor lee cada bit en el momento equivocado y aparecen caracteres basura.\n\n> 12,5 ms parece poco, pero para un micro es una eternidad: no esperes a que salga un mensaje dentro de una ISR.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "a",
+                "label": "Micro",
+                "x": 0,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "b",
+                "label": "Otro chip",
+                "x": 2.8,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "st",
+                "label": "0",
+                "x": 0,
+                "y": 1.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "d0",
+                "label": "0",
+                "x": 0.4,
+                "y": 1.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "d1",
+                "label": "0",
+                "x": 0.8,
+                "y": 1.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "d2",
+                "label": "0",
+                "x": 1.2000000000000002,
+                "y": 1.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "d3",
+                "label": "1",
+                "x": 1.6,
+                "y": 1.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "d4",
+                "label": "0",
+                "x": 2.0,
+                "y": 1.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "d5",
+                "label": "0",
+                "x": 2.4,
+                "y": 1.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "d6",
+                "label": "1",
+                "x": 2.8000000000000003,
+                "y": 1.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "d7",
+                "label": "0",
+                "x": 3.2,
+                "y": 1.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "sp",
+                "label": "1",
+                "x": 3.6,
+                "y": 1.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "calc",
+                "label": "12 bytes × 10 bits / 9600 baudios = 12,5 ms",
+                "x": 0,
+                "y": 2.8,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "a",
+                "to": "b",
+                "id": "tx",
+                "label": "TX → RX"
+              },
+              {
+                "from": "b",
+                "to": "a",
+                "id": "rx",
+                "label": "TX → RX"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "a",
+                  "b",
+                  "tx",
+                  "rx"
+                ],
+                "say": "El TX de cada chip va al RX del otro, con una tierra común. No hay cable de reloj: los dos acuerdan antes los baudios."
+              },
+              {
+                "show": [
+                  "st"
+                ],
+                "on": [
+                  "st"
+                ],
+                "say": "En reposo, la línea está en 1. El **bit de inicio**, en 0, avisa que viene un byte."
+              },
+              {
+                "show": [
+                  "d0",
+                  "d1",
+                  "d2",
+                  "d3",
+                  "d4",
+                  "d5",
+                  "d6",
+                  "d7"
+                ],
+                "on": [
+                  "d0",
+                  "d1",
+                  "d2",
+                  "d3",
+                  "d4",
+                  "d5",
+                  "d6",
+                  "d7"
+                ],
+                "send": [
+                  {
+                    "from": "a",
+                    "to": "b",
+                    "label": "H"
+                  }
+                ],
+                "say": "Siguen los 8 bits de `'H'` (`0x48`, `0100 1000`), el bit 0 primero: `0001 0010`."
+              },
+              {
+                "show": [
+                  "sp"
+                ],
+                "on": [
+                  "sp"
+                ],
+                "say": "Y el **bit de parada**, en 1. En 8N1, cada byte ocupa 10 bits en el cable."
+              },
+              {
+                "show": [
+                  "calc"
+                ],
+                "on": [
+                  "calc"
+                ],
+                "say": "`\"Hola mundo\\r\\n\"` son 12 bytes: 120 bits, que a 9600 baudios tardan 120 / 9600 = 12,5 ms."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1039,6 +2025,174 @@
           "id": "i2c-y-spi",
           "title": "I2C y SPI",
           "lesson": "Para hablar con sensores, memorias y pantallas de la misma placa se usan buses **síncronos**: un cable lleva el reloj, así que no hay baudios que acordar. En los dos, el **maestro** (el micro) genera el reloj y decide quién habla, y los **esclavos** responden. Hoy también se les dice *controlador* y *periférico*.\n\n### I2C: dos cables y direcciones\n\n- **SDA** (datos) y **SCL** (reloj), más GND, compartidos por todos los dispositivos.\n- Cada esclavo tiene una **dirección** de 7 bits. El maestro envía la dirección y un bit más: 0 para escribir, 1 para leer.\n- Los dispositivos solo bajan las líneas a 0; unas **resistencias pull-up** las suben a 1.\n- Velocidades típicas: 100 o 400 kHz.\n\n```c\n// Leer del sensor con dirección 0x48:\nuint8_t first_byte = (0x48 << 1) | 1;   // 0x91\n```\n\n### SPI: más cables, más velocidad\n\n- **SCLK** (reloj), **MOSI** (del maestro al esclavo), **MISO** (del esclavo al maestro) y un **CS** (selección) **por cada esclavo**.\n- No hay direcciones: el maestro baja el CS del esclavo con el que quiere hablar.\n- Envía y recibe a la vez, y suele andar a varios MHz.\n\n### ¿Cuál?\n\nI2C ahorra pines cuando hay muchos dispositivos lentos (sensores, relojes). SPI gana cuando hace falta velocidad (pantallas, tarjetas SD, memorias flash).\n\n> Algunas hojas de datos dan la dirección I2C ya desplazada, con el bit de lectura incluido. Si un sensor «no responde», revisa eso primero.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "mcu",
+                "label": "Micro (maestro)",
+                "x": 0,
+                "y": 1.9,
+                "w": 1.2
+              },
+              {
+                "id": "i2c",
+                "label": "Bus I2C: SDA y SCL",
+                "x": 1.6,
+                "y": 0,
+                "w": 2.4
+              },
+              {
+                "id": "s1",
+                "label": "Sensor 0x48",
+                "x": 1.6,
+                "y": 1,
+                "w": 1.1
+              },
+              {
+                "id": "s2",
+                "label": "Reloj 0x68",
+                "x": 2.9,
+                "y": 1,
+                "w": 1.1
+              },
+              {
+                "id": "spi",
+                "label": "SPI: SCLK, MOSI y MISO",
+                "x": 1.6,
+                "y": 2.8,
+                "w": 2.4,
+                "hidden": true
+              },
+              {
+                "id": "p1",
+                "label": "Pantalla",
+                "x": 1.6,
+                "y": 3.8,
+                "w": 1.1,
+                "hidden": true
+              },
+              {
+                "id": "p2",
+                "label": "Memoria flash",
+                "x": 2.9,
+                "y": 3.8,
+                "w": 1.1,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "mcu",
+                "to": "i2c",
+                "dir": "none"
+              },
+              {
+                "from": "i2c",
+                "to": "s1",
+                "dir": "none"
+              },
+              {
+                "from": "i2c",
+                "to": "s2",
+                "dir": "none"
+              },
+              {
+                "from": "mcu",
+                "to": "spi",
+                "id": "e-spi",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "spi",
+                "to": "p1",
+                "id": "e-p1",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "spi",
+                "to": "p2",
+                "id": "e-p2",
+                "dir": "none",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "mcu",
+                  "i2c"
+                ],
+                "say": "En I2C, SDA (datos) y SCL (reloj), más GND, son de todos. El micro es el **maestro**: genera el reloj y decide quién habla."
+              },
+              {
+                "on": [
+                  "i2c"
+                ],
+                "send": [
+                  {
+                    "from": "mcu",
+                    "to": "s1",
+                    "label": "0x91"
+                  },
+                  {
+                    "from": "mcu",
+                    "to": "s2",
+                    "label": "0x91"
+                  }
+                ],
+                "say": "Para leer del sensor `0x48`, envía `(0x48 << 1) | 1` = `0x91`: la dirección y, al final, un 1 para leer."
+              },
+              {
+                "good": [
+                  "s1"
+                ],
+                "dim": [
+                  "s2"
+                ],
+                "send": [
+                  {
+                    "from": "s1",
+                    "to": "mcu",
+                    "label": "ACK, dato"
+                  }
+                ],
+                "say": "Todos ven ese byte, pero solo el `0x48` responde: con un ACK, y después con el dato."
+              },
+              {
+                "show": [
+                  "spi",
+                  "p1",
+                  "p2",
+                  "e-spi",
+                  "e-p1",
+                  "e-p2"
+                ],
+                "on": [
+                  "spi"
+                ],
+                "say": "En **SPI** no hay direcciones: SCLK, MOSI y MISO van a todos, y cada esclavo tiene su propio CS."
+              },
+              {
+                "on": [
+                  "p1"
+                ],
+                "dim": [
+                  "p2"
+                ],
+                "send": [
+                  {
+                    "from": "mcu",
+                    "to": "p1",
+                    "label": "CS en 0"
+                  }
+                ],
+                "say": "El maestro baja el CS de la pantalla y solo ella escucha. Envía y recibe a la vez, a varios MHz."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1135,6 +2289,120 @@
           "id": "iot",
           "title": "Internet de las cosas",
           "lesson": "Un aparato del **internet de las cosas** (IoT) mide algo y lo envía lejos. Hay que elegir qué protocolo usan los mensajes y qué radio hace el viaje.\n\n### MQTT: publicar y suscribirse\n\nEn **MQTT** nadie se habla directo: todos se conectan a un **broker**. Un sensor **publica** mensajes en un **tema**, y quien se **suscribió** a ese tema los recibe. El sensor no sabe quién escucha.\n\n```text\nsensor --publica \"22.5\" en casa/cocina/temperatura--> broker\nbroker --reenvía--> panel (suscrito a casa/+/temperatura)\n```\n\n- `+` reemplaza **un** nivel del tema: `casa/+/temperatura`.\n- `#` reemplaza todos los niveles que siguen, y va al final: `casa/#`.\n\nMQTT viaja sobre TCP/IP, así que necesita una red como Wi-Fi, Ethernet o celular.\n\n### Las radios\n\n- **Wi-Fi**: mucha velocidad y conexión directa a internet, pero gasta mucho.\n- **BLE** (Bluetooth de bajo consumo): decenas de metros con muy poco consumo; ideal para hablar con un teléfono.\n- **LoRa**: kilómetros con muy poco consumo, a cambio de mensajes de pocas decenas de bytes y no muy seguidos. Llega a internet a través de un *gateway*.\n\n> No hay radio que lo tenga todo: más alcance o más velocidad cuestan energía, o se pagan con menos datos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "sen",
+                "label": "Sensor de la cocina",
+                "x": 0,
+                "y": 1.5,
+                "w": 1.2
+              },
+              {
+                "id": "brk",
+                "label": "Broker",
+                "x": 1.5,
+                "y": 1.5,
+                "w": 1.1
+              },
+              {
+                "id": "panel",
+                "label": "Panel",
+                "x": 2.8,
+                "y": 0.6,
+                "w": 1.2
+              },
+              {
+                "id": "reg",
+                "label": "Registro",
+                "x": 2.8,
+                "y": 2.4,
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "n1",
+                "label": "Panel suscrito a casa/+/temperatura",
+                "x": 0,
+                "y": 3.5,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "Registro suscrito a casa/#",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "brk",
+                  "n1"
+                ],
+                "say": "En MQTT nadie se habla directo: todos se conectan al **broker**. El panel ya está suscrito a `casa/+/temperatura`."
+              },
+              {
+                "on": [
+                  "sen"
+                ],
+                "send": [
+                  {
+                    "from": "sen",
+                    "to": "brk",
+                    "label": "casa/cocina/temperatura"
+                  }
+                ],
+                "say": "El sensor publica `22.5` en el tema `casa/cocina/temperatura`. No sabe quién escucha."
+              },
+              {
+                "on": [
+                  "brk",
+                  "n1"
+                ],
+                "say": "El broker revisa qué suscripciones coinciden: `+` reemplaza **un** nivel, y `cocina` cabe ahí."
+              },
+              {
+                "set": {
+                  "panel": "Panel: 22,5 °C"
+                },
+                "good": [
+                  "panel"
+                ],
+                "send": [
+                  {
+                    "from": "brk",
+                    "to": "panel",
+                    "label": "22.5"
+                  }
+                ],
+                "say": "Le reenvía el mensaje al panel, que muestra 22,5 °C."
+              },
+              {
+                "show": [
+                  "reg",
+                  "n2"
+                ],
+                "good": [
+                  "reg",
+                  "n2"
+                ],
+                "send": [
+                  {
+                    "from": "brk",
+                    "to": "reg",
+                    "label": "22.5"
+                  }
+                ],
+                "say": "Un registro suscrito a `casa/#` también lo recibe: `#` reemplaza todos los niveles que siguen."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1227,6 +2495,105 @@
           "id": "jefe-comunicacion",
           "title": "Jefe: Comunicación",
           "lesson": "### Repaso\n\n- **UART**: TX y RX cruzados, GND común y los mismos baudios. En 8N1 cada byte son 10 bits: `tiempo = bytes × 10 / baudios`.\n- **I2C**: SDA y SCL con pull-ups; el primer byte es `(dirección << 1) | R/W`.\n- **SPI**: SCLK, MOSI, MISO y un CS por esclavo; más rápido.\n- **MQTT**: se publica en un tema; para suscribirse, `+` reemplaza un nivel y `#`, todos los que siguen.\n- **Radios**: Wi-Fi rápido y gastador, BLE corto y frugal, LoRa lejano y lento.\n\n> El caso de este jefe: una estación meteorológica con sensores, una tarjeta microSD y una radio.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "uart",
+                "label": "UART",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "i2c",
+                "label": "I2C",
+                "x": 1.35,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "spi",
+                "label": "SPI",
+                "x": 2.7,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "mqtt",
+                "label": "MQTT",
+                "x": 0.6,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "radio",
+                "label": "Radios",
+                "x": 2.1,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "nota",
+                "label": "",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "nota": "12 bytes × 10 / 9600 = 12,5 ms"
+                },
+                "show": [
+                  "nota"
+                ],
+                "on": [
+                  "uart"
+                ],
+                "say": "**UART**: TX y RX cruzados, GND común y los mismos baudios. En 8N1 cada byte son 10 bits: tiempo = bytes × 10 / baudios."
+              },
+              {
+                "set": {
+                  "nota": "(0x48 << 1) | 1 = 0x91: leer del 0x48"
+                },
+                "on": [
+                  "i2c"
+                ],
+                "say": "**I2C**: SDA y SCL con pull-ups, compartidos. El primer byte lleva la dirección y el bit de lectura o escritura."
+              },
+              {
+                "set": {
+                  "nota": "pantallas, tarjetas SD, memorias flash"
+                },
+                "on": [
+                  "spi"
+                ],
+                "say": "**SPI**: SCLK, MOSI, MISO y un CS por esclavo. Más cables, y mucha más velocidad."
+              },
+              {
+                "set": {
+                  "nota": "casa/+/temperatura · casa/#"
+                },
+                "on": [
+                  "mqtt"
+                ],
+                "say": "**MQTT**: se publica en un tema, y quien se suscribe con `+` reemplaza un nivel; con `#`, todos los que siguen."
+              },
+              {
+                "set": {
+                  "nota": "Wi-Fi rápido · BLE frugal · LoRa lejano"
+                },
+                "on": [
+                  "radio"
+                ],
+                "say": "**Radios**: Wi-Fi es rápido y gastador, BLE corto y frugal, LoRa lejano y lento. Ninguna lo tiene todo."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1379,6 +2746,127 @@
           "id": "memoria-limitada",
           "title": "Memoria limitada",
           "lesson": "Un microcontrolador típico tiene decenas o cientos de **KB** de memoria, no GB. Y tiene dos memorias muy distintas:\n\n- **Flash**: guarda el programa y las constantes. No se borra al cortar la energía, pero se escribe lento, por bloques y un número limitado de veces.\n- **RAM**: las variables. Es rápida, pero se pierde al apagar y es mucho más chica: un chip con 64 KB de flash puede tener solo 8 KB de RAM.\n\nEn la RAM conviven las variables globales, la **pila** (las variables locales y las direcciones de retorno de cada llamada) y, si lo usas, el *heap* de `malloc`. Un arreglo local grande o una recursión profunda pueden desbordar la pila y pisar otras variables, muchas veces sin ningún aviso.\n\n### Mejor estático\n\nEn firmware se evita `malloc`: con el tiempo, la memoria libre queda **fragmentada** en pedazos, lo que tarda no es predecible y, si falla, falla de madrugada y en el campo. Normas como MISRA C prohíben usarlo. Se reserva todo de forma estática, y el enlazador avisa al compilar si no cabe.\n\n```c\nstatic int16_t samples[256];           // 512 bytes de RAM, reservados al compilar\nstatic const uint8_t curve[256] = {    // tabla fija: con const, puede quedarse en flash\n    0, 0, 1, 1, 2, /* ... */\n};\n```\n\n> En chips como los ARM Cortex-M, los `const` globales se quedan en flash. En otros, como los AVR, hace falta además un atributo especial (`PROGMEM`): revisa tu compilador.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "flash",
+                "label": "Flash: 64 KB",
+                "x": 0,
+                "y": 0,
+                "w": 1.8
+              },
+              {
+                "id": "ram",
+                "label": "RAM: 8 KB",
+                "x": 2.2,
+                "y": 0,
+                "w": 1.8
+              },
+              {
+                "id": "prog",
+                "label": "programa",
+                "x": 0,
+                "y": 1,
+                "shape": "cell",
+                "w": 1.8
+              },
+              {
+                "id": "curve",
+                "label": "curve: 256 B, const",
+                "x": 0,
+                "y": 2,
+                "shape": "cell",
+                "w": 1.8,
+                "hidden": true
+              },
+              {
+                "id": "samples",
+                "label": "samples: 512 B",
+                "x": 2.2,
+                "y": 1,
+                "shape": "cell",
+                "w": 1.8,
+                "hidden": true
+              },
+              {
+                "id": "otras",
+                "label": "otras globales",
+                "x": 2.2,
+                "y": 2,
+                "shape": "cell",
+                "w": 1.8
+              },
+              {
+                "id": "libre",
+                "label": "libre",
+                "x": 2.2,
+                "y": 3,
+                "shape": "cell",
+                "w": 1.8
+              },
+              {
+                "id": "pila",
+                "label": "pila",
+                "x": 2.2,
+                "y": 4,
+                "shape": "cell",
+                "w": 1.8
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "flash",
+                  "ram"
+                ],
+                "say": "Un chip con 64 KB de flash y solo 8 KB de RAM. La flash guarda el programa y no se borra; la RAM, las variables."
+              },
+              {
+                "show": [
+                  "samples"
+                ],
+                "good": [
+                  "samples"
+                ],
+                "say": "`static int16_t samples[256]` reserva 512 bytes de RAM al compilar: 256 × 2. Si no cupiera, el enlazador avisaría."
+              },
+              {
+                "show": [
+                  "curve"
+                ],
+                "good": [
+                  "curve"
+                ],
+                "say": "`curve[256]` es una tabla fija: declarada `static const`, puede quedarse en la flash y no gastar RAM."
+              },
+              {
+                "on": [
+                  "pila"
+                ],
+                "say": "La pila guarda las variables locales y las direcciones de retorno de cada llamada. Crece con cada llamada."
+              },
+              {
+                "set": {
+                  "pila": "pila + arreglo local grande"
+                },
+                "move": {
+                  "pila": [
+                    2.2,
+                    2.6
+                  ]
+                },
+                "hide": [
+                  "libre"
+                ],
+                "bad": [
+                  "pila",
+                  "otras"
+                ],
+                "say": "Un arreglo local grande la hace crecer hasta pisar otras variables, muchas veces sin ningún aviso."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1477,6 +2965,127 @@
           "id": "energia",
           "title": "Energía",
           "lesson": "Muchos aparatos viven años con una pila. El truco es pasar casi todo el tiempo **dormidos**.\n\n### Modos de bajo consumo\n\nCada fabricante les pone otros nombres, pero la idea se repite:\n\n- **Activo**: la CPU corre; gasta miliamperios.\n- **Sleep**: la CPU se detiene y los periféricos siguen; cualquier interrupción la despierta.\n- **Deep sleep**: casi todo apagado, pero la RAM se conserva; la despierta un reloj de bajo consumo (RTC) o un pin. Gasta microamperios.\n- **Standby**: queda encendido poco más que el RTC y la RAM se pierde: al despertar, el firmware arranca de nuevo.\n\nAdemás: apaga los periféricos que no uses, baja el reloj y transmite lo menos posible, porque la radio suele ser lo que más gasta.\n\n### Cuánto dura la batería\n\n```text\ncorriente media = I_activo × (t_activo / periodo) + I_dormido × (t_dormido / periodo)\nduración (h)    = capacidad (mAh) / corriente media (mA)\n```\n\nEjemplo: despierta 1 s de cada 60 con 15 mA y duerme con 5 µA (0,005 mA). Media: 15 × 1/60 + 0,005 × 59/60 ≈ 0,255 mA. Con una pila de 2400 mAh: 2400 / 0,255 ≈ 9400 h, más de un año.\n\n> Es un cálculo ideal: el frío, la autodescarga y el voltaje mínimo de trabajo le restan. Deja margen.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "mcu",
+                "label": "Activo: 15 mA",
+                "x": 0,
+                "y": 0,
+                "w": 1.6
+              },
+              {
+                "id": "rtc",
+                "label": "RTC",
+                "x": 2.8,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "t1",
+                "label": "1 s",
+                "x": 0,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.4
+              },
+              {
+                "id": "t2",
+                "label": "59 s dormido",
+                "x": 0.4,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 3.6,
+                "hidden": true
+              },
+              {
+                "id": "c1",
+                "label": "Despierto: 15 × 1/60 = 0,25 mA",
+                "x": 0,
+                "y": 2.3,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "c2",
+                "label": "Dormido: 0,005 × 59/60 ≈ 0,005 mA",
+                "x": 0,
+                "y": 3.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "c3",
+                "label": "2400 mAh / 0,255 mA ≈ 9400 h",
+                "x": 0,
+                "y": 4.3,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "mcu",
+                  "t1"
+                ],
+                "say": "Despierto, el micro gasta 15 mA: mide, transmite y vuelve a dormir. Pasa así 1 segundo de cada 60."
+              },
+              {
+                "set": {
+                  "mcu": "Deep sleep: 5 µA"
+                },
+                "show": [
+                  "t2"
+                ],
+                "on": [
+                  "t2",
+                  "mcu"
+                ],
+                "send": [
+                  {
+                    "from": "rtc",
+                    "to": "mcu",
+                    "label": "despierta"
+                  }
+                ],
+                "say": "Los otros 59 s duerme en **deep sleep**: 5 µA, o sea 0,005 mA. La RAM se conserva, y lo despierta el RTC."
+              },
+              {
+                "show": [
+                  "c1"
+                ],
+                "on": [
+                  "c1",
+                  "t1"
+                ],
+                "say": "Cada estado pesa según la parte del tiempo que dura: despierto aporta 15 × 1/60 = 0,25 mA."
+              },
+              {
+                "show": [
+                  "c2"
+                ],
+                "on": [
+                  "c2",
+                  "t2"
+                ],
+                "say": "Dormido aporta 0,005 × 59/60, unos 0,005 mA. La corriente media: unos 0,255 mA."
+              },
+              {
+                "show": [
+                  "c3"
+                ],
+                "good": [
+                  "c3"
+                ],
+                "say": "Con una pila de 2400 mAh: 2400 / 0,255, unas 9400 horas, más de un año. Es lo ideal: el frío y la autodescarga le restan."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1579,6 +3188,53 @@
           "id": "confiabilidad",
           "title": "Confiabilidad",
           "lesson": "Un aparato embebido suele estar donde nadie puede apretar «reiniciar»: dentro de una pared, en un campo, en un satélite. Tiene que recuperarse solo.\n\n### Watchdog\n\nEl **watchdog** es un temporizador que reinicia el micro si nadie lo «alimenta» a tiempo. El firmware lo alimenta en el bucle principal, *después* de hacer el trabajo:\n\n```c\nwdt_start(500);           // reinicia si pasan 500 ms sin alimentarlo\nwhile (1) {\n    read_sensors();\n    update_outputs();\n    wdt_feed();           // llegué hasta aquí: todo avanza\n}\n```\n\nSi el código se cuelga, nadie llama a `wdt_feed()` y el watchdog reinicia el equipo.\n\n### Antirrebote\n\nAl apretar un botón, el contacto metálico **rebota**: durante unos milisegundos, el pin salta varias veces entre 0 y 1, y una pulsación puede contar como varias. El **antirrebote** acepta un cambio solo si el pin se mantiene estable un tiempo, por ejemplo 20 ms (o lo filtra con un capacitor en el hardware).\n\n### Actualizaciones OTA\n\nActualizar por radio (**OTA**, *over the air*) no puede dejar un ladrillo. La imagen nueva se descarga en una segunda partición, se **verifica su firma** (que sea tuya y esté entera), se arranca desde ella y, si no confirma que funciona, el bootloader vuelve a la anterior.\n\n> Nunca borres la única versión que funciona antes de tener la nueva verificada.",
+          "demo": {
+            "kind": "code",
+            "code": "wdt_start(500);\nwhile (1) {\n    read_sensors();\n    update_outputs();\n    wdt_feed();\n}",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "wdt_start(500)",
+                "vars": {
+                  "watchdog": "quedan 500 ms"
+                },
+                "say": "`wdt_start(500)` arranca el watchdog: si pasan 500 ms sin que nadie lo alimente, reinicia el micro."
+              },
+              {
+                "line": 4,
+                "hi": "update_outputs()",
+                "vars": {
+                  "watchdog": "quedan 420 ms"
+                },
+                "say": "El bucle trabaja, y mientras tanto la cuenta del watchdog baja."
+              },
+              {
+                "line": 5,
+                "hi": "wdt_feed()",
+                "vars": {
+                  "watchdog": "quedan 500 ms"
+                },
+                "say": "`wdt_feed()`, después del trabajo, dice «llegué hasta aquí»: la cuenta vuelve a empezar."
+              },
+              {
+                "line": 3,
+                "hi": "read_sensors()",
+                "vars": {
+                  "watchdog": "quedan 0 ms"
+                },
+                "err": "watchdog: 500 ms sin alimentarlo",
+                "say": "Un día `read_sensors()` se cuelga esperando un sensor. Nadie llama a `wdt_feed()`, y la cuenta llega a 0."
+              },
+              {
+                "line": 1,
+                "vars": {
+                  "watchdog": "quedan 500 ms"
+                },
+                "out": "reinicio por watchdog",
+                "say": "El watchdog reinicia el equipo y el firmware arranca de nuevo, sin que nadie tenga que apretar un botón."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1682,6 +3338,121 @@
           "id": "jefe-restricciones",
           "title": "Jefe: Restricciones",
           "lesson": "### Repaso\n\n- **Flash** para el programa y las constantes; **RAM** para las variables y la pila. Reserva todo de forma estática y evita `malloc`.\n- **Batería**: la corriente media suma cada estado por la fracción del tiempo que dura; duración = capacidad / corriente media.\n- **Watchdog**: se alimenta en el bucle principal, cuando el trabajo avanza.\n- **Antirrebote**: un cambio vale solo si se mantiene estable.\n- **OTA**: segunda partición, firma verificada y vuelta atrás si algo falla.\n\n> El caso de este jefe: un medidor de agua a pilas, enterrado en una vereda, que reporta su lectura por radio.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "mem",
+                "label": "Flash y RAM",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "est",
+                "label": "Estático",
+                "x": 1.35,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "bat",
+                "label": "Batería",
+                "x": 2.7,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "wdt",
+                "label": "Watchdog",
+                "x": 0,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "reb",
+                "label": "Antirrebote",
+                "x": 1.35,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "ota",
+                "label": "OTA",
+                "x": 2.7,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "nota",
+                "label": "",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "nota": "flash: programa y const · RAM: variables y pila"
+                },
+                "show": [
+                  "nota"
+                ],
+                "on": [
+                  "mem"
+                ],
+                "say": "La **flash** guarda el programa y las constantes; la **RAM**, las variables y la pila, y se pierde al apagar."
+              },
+              {
+                "set": {
+                  "nota": "static int16_t samples[256];  // 512 B"
+                },
+                "on": [
+                  "est"
+                ],
+                "say": "Reserva todo de forma estática y evita `malloc`: con el tiempo fragmenta la memoria, y falla en el campo."
+              },
+              {
+                "set": {
+                  "nota": "2400 mAh / 0,255 mA ≈ 9400 h"
+                },
+                "on": [
+                  "bat"
+                ],
+                "say": "La corriente media suma cada estado por la parte del tiempo que dura, y la duración es capacidad / corriente media."
+              },
+              {
+                "set": {
+                  "nota": "read_sensors(); …; wdt_feed();"
+                },
+                "on": [
+                  "wdt"
+                ],
+                "say": "El **watchdog** se alimenta en el bucle principal, después del trabajo: si algo se cuelga, reinicia."
+              },
+              {
+                "set": {
+                  "nota": "estable 20 ms → una pulsación"
+                },
+                "on": [
+                  "reb"
+                ],
+                "say": "El contacto de un botón **rebota**: un cambio vale solo si el pin se mantiene estable un tiempo, como 20 ms."
+              },
+              {
+                "set": {
+                  "nota": "partición B · firma · si falla, vuelve a A"
+                },
+                "on": [
+                  "ota"
+                ],
+                "say": "Una **OTA** baja la imagen a otra partición, verifica su firma y, si no confirma que funciona, vuelve a la anterior."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

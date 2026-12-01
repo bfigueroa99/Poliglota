@@ -16,6 +16,52 @@
           "id": "imperativo-declarativo",
           "title": "Imperativo y declarativo",
           "lesson": "### Cómo o qué\n\nUn programa **imperativo** dice *cómo* llegar al resultado: una secuencia de órdenes que van cambiando el estado (las variables) paso a paso. Uno **declarativo** dice *qué* resultado quieres y deja el cómo a otro: al motor de la base de datos, a una biblioteca, al lenguaje.\n\nUna tienda quiere sumar las ventas de más de 1000:\n\n```python\n# Imperativo: tú manejas el bucle y el acumulador\ntotal = 0\nfor venta in ventas:\n    if venta > 1000:\n        total += venta\n\n# Declarativo: describes el resultado\ntotal = sum(v for v in ventas if v > 1000)\n```\n\n```sql\n-- SQL es declarativo: no dices cómo recorrer la tabla\nSELECT SUM(monto) FROM ventas WHERE monto > 1000;\n```\n\n- En el estilo imperativo, el orden de las instrucciones importa y el estado cambia en cada paso.\n- En el declarativo describes el resultado, y quien lo ejecuta elige el algoritmo: el motor SQL decide si usa un índice o recorre la tabla entera.\n\nEs un espectro, no dos cajas: Python admite los dos estilos, y todo lo declarativo termina ejecutándose como instrucciones del procesador.\n\n> Los paradigmas son maneras de pensar el problema. Casi todos los lenguajes modernos mezclan varios.",
+          "demo": {
+            "kind": "code",
+            "code": "ventas = [800, 1200, 1500, 900]\n# Imperativo\ntotal = 0\nfor venta in ventas:\n    if venta > 1000:\n        total += venta\nprint(total)\n# Declarativo\nprint(sum(v for v in ventas if v > 1000))",
+            "steps": [
+              {
+                "line": 3,
+                "vars": {
+                  "total": "0",
+                  "ventas": "[800, 1200, 1500, 900]"
+                },
+                "say": "**Imperativo**: tú manejas el estado. `total` empieza en 0 y cada orden lo va a cambiar."
+              },
+              {
+                "line": 6,
+                "hi": "total += venta",
+                "vars": {
+                  "total": "1200",
+                  "venta": "1200"
+                },
+                "say": "800 no pasa el `if`. Con 1200 sí: `total += venta` cambia el estado a 1200."
+              },
+              {
+                "line": 6,
+                "hi": "total += venta",
+                "vars": {
+                  "total": "2700",
+                  "venta": "1500"
+                },
+                "say": "Con 1500, otra vez: `total` sube a 2700."
+              },
+              {
+                "line": 7,
+                "vars": {
+                  "venta": "900"
+                },
+                "out": "2700",
+                "say": "900 tampoco pasa el `if`. Al salir del bucle, `print` muestra 2700."
+              },
+              {
+                "line": 9,
+                "hi": "sum(v for v in ventas if v > 1000)",
+                "out": "2700",
+                "say": "**Declarativo**: dices qué quieres, la suma de las ventas de más de 1000, y `sum` hace el recorrido. Da lo mismo."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -111,6 +157,48 @@
           "id": "funcional",
           "title": "Programación funcional",
           "lesson": "### Funciones puras y de orden superior\n\nLa programación funcional arma programas con **funciones puras**: devuelven siempre lo mismo para los mismos argumentos y no tienen **efectos secundarios** (no cambian variables de afuera, no imprimen, no escriben archivos). Prefiere datos **inmutables**: en vez de modificar una lista, crea una nueva.\n\nEn este estilo, las funciones son valores: se guardan en variables, se pasan como argumento y se devuelven. Una **función de orden superior** recibe o devuelve funciones. Las tres clásicas:\n\n```python\nfrom functools import reduce\n\nprecios = [1200, 300, 4500, 800]\nrebajados = list(map(lambda p: p - 100, precios))    # [1100, 200, 4400, 700]\ncaros = list(filter(lambda p: p > 1000, precios))    # [1200, 4500]\ntotal = reduce(lambda acc, p: acc + p, precios, 0)   # 6800\n```\n\n- `map(f, xs)` aplica `f` a cada elemento.\n- `filter(pred, xs)` deja los elementos que hacen verdadero a `pred`.\n- `reduce(f, xs, inicial)` combina todo en un solo valor, de izquierda a derecha.\n\nEn Python, `map` y `filter` devuelven iteradores (por eso el `list(...)`), y `reduce` vive en el módulo `functools`.\n\n> Una función pura se prueba con un par de llamadas y se reutiliza sin miedo: no depende de nada más que de sus argumentos.",
+          "demo": {
+            "kind": "code",
+            "code": "from functools import reduce\nprecios = [1200, 300, 4500, 800]\nrebajados = list(map(lambda p: p - 100, precios))\ncaros = list(filter(lambda p: p > 1000, precios))\ntotal = reduce(lambda acc, p: acc + p, precios, 0)\nprint(precios)",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "precios": "[1200, 300, 4500, 800]"
+                },
+                "say": "`precios` es la lista de partida. Ninguna de las funciones que vienen la va a cambiar."
+              },
+              {
+                "line": 3,
+                "hi": "map(lambda p: p - 100, precios)",
+                "vars": {
+                  "rebajados": "[1100, 200, 4400, 700]"
+                },
+                "say": "`map` aplica la función a cada precio y arma una lista **nueva**, con 100 menos en cada uno."
+              },
+              {
+                "line": 4,
+                "hi": "filter(lambda p: p > 1000, precios)",
+                "vars": {
+                  "caros": "[1200, 4500]"
+                },
+                "say": "`filter` deja pasar solo los precios que hacen verdadero a `p > 1000`."
+              },
+              {
+                "line": 5,
+                "hi": "reduce(lambda acc, p: acc + p, precios, 0)",
+                "vars": {
+                  "total": "6800"
+                },
+                "say": "`reduce` combina todo en un valor, de izquierda a derecha: 0 + 1200 + 300 + 4500 + 800."
+              },
+              {
+                "line": 6,
+                "out": "[1200, 300, 4500, 800]",
+                "say": "`precios` sigue igual que al principio: funciones puras, que crean datos nuevos en vez de modificar los de afuera."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -207,6 +295,41 @@
           "id": "objetos",
           "title": "Orientación a objetos",
           "lesson": "### Objetos que responden mensajes\n\nUn **objeto** junta datos y el código que trabaja con ellos. Tres ideas lo sostienen:\n\n- **Encapsulamiento**: el objeto protege sus datos y ofrece métodos para usarlos. En Python es una convención: `_saldo` quiere decir «no lo toques desde afuera».\n- **Herencia o composición**: con herencia, una clase *es* otra más especializada; con composición, un objeto *tiene* otros y les delega trabajo. Ante la duda, la composición ata menos.\n- **Polimorfismo**: objetos distintos responden al mismo mensaje, cada uno a su manera.\n\n```python\nclass Pago:\n    def cobrar(self, monto):\n        return f\"Pago genérico de {monto}\"\n\nclass Tarjeta(Pago):\n    def cobrar(self, monto):\n        return f\"Tarjeta: {monto} en 3 cuotas\"\n\nclass Efectivo(Pago):\n    def cobrar(self, monto):\n        return f\"Efectivo: {monto} al contado\"\n\nfor medio in [Tarjeta(), Efectivo()]:\n    print(medio.cobrar(5000))\n```\n\nLa misma línea, `medio.cobrar(5000)`, ejecuta un método distinto en cada vuelta. Cuál se ejecuta se decide **mientras el programa corre**, según la clase del objeto: es el **despacho dinámico**. Si la clase no define el método, se busca en su clase padre, y así hacia arriba.\n\n> Un `if tipo == \"tarjeta\"` repetido por todo el código suele ser polimorfismo esperando nacer.",
+          "demo": {
+            "kind": "code",
+            "code": "class Pago:\n    def cobrar(self, monto):\n        return f\"Pago genérico de {monto}\"\n\nclass Tarjeta(Pago):\n    def cobrar(self, monto):\n        return f\"Tarjeta: {monto} en 3 cuotas\"\n\nclass Efectivo(Pago):\n    def cobrar(self, monto):\n        return f\"Efectivo: {monto} al contado\"\n\nfor medio in [Tarjeta(), Efectivo()]:\n    print(medio.cobrar(5000))",
+            "steps": [
+              {
+                "line": 13,
+                "vars": {
+                  "medio": "<Tarjeta object>"
+                },
+                "say": "Primera vuelta del bucle: `medio` es una `Tarjeta`."
+              },
+              {
+                "line": 14,
+                "hi": "medio.cobrar(5000)",
+                "say": "Se le manda el mensaje `cobrar(5000)`. Qué método responde se decide recién ahora, mirando la clase del objeto."
+              },
+              {
+                "line": 7,
+                "out": "Tarjeta: 5000 en 3 cuotas",
+                "say": "Responde el `cobrar` de `Tarjeta`: es el **despacho dinámico**."
+              },
+              {
+                "line": 13,
+                "vars": {
+                  "medio": "<Efectivo object>"
+                },
+                "say": "Segunda vuelta: ahora `medio` es un `Efectivo`."
+              },
+              {
+                "line": 11,
+                "out": "Efectivo: 5000 al contado",
+                "say": "La misma línea 14 ejecuta otro método, el de `Efectivo`: objetos distintos responden al mismo mensaje. Es **polimorfismo**."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -320,6 +443,57 @@
           "id": "jefe-paradigmas",
           "title": "Jefe: paradigmas",
           "lesson": "### Repaso\n\n- **Imperativo**: pasos que cambian el estado. **Declarativo**: describes el resultado y otro elige el cómo.\n- **Funcional**: funciones puras, datos inmutables y funciones de orden superior como `map`, `filter` y `reduce`.\n- **Objetos**: encapsulamiento, composición (*tiene un*) antes que herencia (*es un*), y polimorfismo: el método se elige al ejecutar, según la clase del objeto.\n\n```python\ntotal = sum(p.monto for p in pedidos if p.pagado)   # declarativo\nfor p in pedidos:                                   # imperativo...\n    p.notificar()                                   # ...con despacho dinámico\n```\n\n> Los tres estilos conviven: elige el que haga más claro cada trozo.",
+          "demo": {
+            "kind": "code",
+            "code": "from functools import reduce\n\nclass Pago:\n    def comision(self):\n        return 0\n\nclass Tarjeta(Pago):\n    def comision(self):\n        return 300\n\npagos = [Pago(), Tarjeta(), Tarjeta()]\ntotal = 0\nfor p in pagos:\n    total += p.comision()\nprint(total)\nprint(sum(p.comision() for p in pagos))\nprint(reduce(lambda acc, p: acc + p.comision(), pagos, 0))",
+            "steps": [
+              {
+                "line": 11,
+                "vars": {
+                  "pagos": "[<Pago …>, <Tarjeta …>, <Tarjeta …>]"
+                },
+                "say": "**Objetos**: `Tarjeta` hereda de `Pago` y redefine `comision`. La lista junta los dos tipos."
+              },
+              {
+                "line": 14,
+                "hi": "total += p.comision()",
+                "vars": {
+                  "p": "<Pago object>",
+                  "total": "0"
+                },
+                "say": "**Imperativo**: el bucle cambia `total` vuelta a vuelta. Un `Pago` no cobra comisión: suma 0."
+              },
+              {
+                "line": 14,
+                "hi": "p.comision()",
+                "vars": {
+                  "p": "<Tarjeta object>",
+                  "total": "300"
+                },
+                "say": "La misma línea llama al `comision` de `Tarjeta`: el **despacho dinámico** lo elige al ejecutar, según la clase."
+              },
+              {
+                "line": 15,
+                "vars": {
+                  "total": "600"
+                },
+                "out": "600",
+                "say": "La otra `Tarjeta` suma 300 más, y `print` muestra 600."
+              },
+              {
+                "line": 16,
+                "hi": "sum(p.comision() for p in pagos)",
+                "out": "600",
+                "say": "**Declarativo**: `sum` describe el resultado, sin acumulador ni bucle a la vista."
+              },
+              {
+                "line": 17,
+                "hi": "reduce(lambda acc, p: acc + p.comision(), pagos, 0)",
+                "out": "600",
+                "say": "**Funcional**: `reduce` combina la lista en un solo valor con una función que no toca nada de afuera."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -476,6 +650,159 @@
           "id": "sistemas-de-tipos",
           "title": "Sistemas de tipos",
           "lesson": "### Cuándo y cuánto se revisan los tipos\n\nUn sistema de tipos evita operaciones sin sentido, como restarle un texto a un número. Dos preguntas lo describen:\n\n- **¿Cuándo revisa?** Un lenguaje **estático** (C, Java, Rust) revisa los tipos al compilar, antes de ejecutar. Uno **dinámico** (Python, JavaScript) guarda el tipo en cada valor y lo revisa al ejecutar cada operación.\n- **¿Cuánto convierte por su cuenta?** Uno **fuerte** se niega a mezclar tipos si no se lo pides; uno **débil** convierte en silencio.\n\n```python\n\"5\" + 1      # Python: TypeError, no adivina qué querías\n```\n\n```js\n\"5\" + 1      // JavaScript: \"51\" (convierte el 1 en texto)\n\"5\" * 2      // 10 (aquí convierte el texto en número)\n```\n\nLa **inferencia** deduce el tipo sin que lo escribas: en TypeScript, `let total = 0` ya es `number`. El **tipado gradual** permite anotar solo una parte del programa, como TypeScript sobre JavaScript o los *type hints* de Python:\n\n```python\ndef doble(x: int) -> int:\n    return x * 2\n```\n\nPython **no revisa** esas anotaciones al ejecutar: las usa un verificador aparte, como `mypy`, o tu editor.\n\n> Son dos ejes distintos: C es estático y, aun así, convierte en silencio un `3.9` en el entero `3`.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "hf",
+                "label": "fuerte",
+                "x": 1,
+                "y": 0,
+                "shape": "tag",
+                "w": 1.5
+              },
+              {
+                "id": "hd",
+                "label": "débil",
+                "x": 2.5,
+                "y": 0,
+                "shape": "tag",
+                "w": 1.5
+              },
+              {
+                "id": "he",
+                "label": "Estático",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "id": "hy",
+                "label": "Dinámico",
+                "x": 0,
+                "y": 3
+              },
+              {
+                "id": "rs",
+                "label": "Rust",
+                "x": 1,
+                "y": 1,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "rsr",
+                "label": "error al compilar",
+                "x": 1,
+                "y": 2,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "label": "C",
+                "x": 2.5,
+                "y": 1,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "cr",
+                "label": "int n = 3.9 → 3",
+                "x": 2.5,
+                "y": 2,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "py",
+                "label": "Python",
+                "x": 1,
+                "y": 3,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "pyr",
+                "label": "\"5\" + 1 → TypeError",
+                "x": 1,
+                "y": 4,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "js",
+                "label": "JavaScript",
+                "x": 2.5,
+                "y": 3,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "jsr",
+                "label": "\"5\" + 1 → \"51\"",
+                "x": 2.5,
+                "y": 4,
+                "w": 1.5,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "py",
+                  "pyr"
+                ],
+                "on": [
+                  "hy",
+                  "hf",
+                  "py"
+                ],
+                "bad": [
+                  "pyr"
+                ],
+                "say": "Python revisa los tipos al **ejecutar** (dinámico) y no mezcla tipos por su cuenta (fuerte): `\"5\" + 1` da `TypeError`."
+              },
+              {
+                "show": [
+                  "js",
+                  "jsr"
+                ],
+                "on": [
+                  "hy",
+                  "hd",
+                  "js"
+                ],
+                "say": "JavaScript también revisa al ejecutar, pero es **débil**: convierte el 1 en texto y `\"5\" + 1` da `\"51\"`."
+              },
+              {
+                "show": [
+                  "rs",
+                  "rsr"
+                ],
+                "on": [
+                  "he",
+                  "hf",
+                  "rs"
+                ],
+                "bad": [
+                  "rsr"
+                ],
+                "say": "Rust revisa los tipos al **compilar** (estático): un `\"5\" + 1` no llega a ejecutarse."
+              },
+              {
+                "show": [
+                  "c",
+                  "cr"
+                ],
+                "on": [
+                  "he",
+                  "hd",
+                  "c"
+                ],
+                "say": "C también es estático, y aun así convierte en silencio: `int n = 3.9;` guarda el entero 3. Cuándo se revisa y cuánto se convierte son dos ejes distintos."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -572,6 +899,44 @@
           "id": "ambito-y-closures",
           "title": "Ámbito léxico y closures",
           "lesson": "### Dónde se busca un nombre\n\nCon **ámbito léxico**, lo que significa un nombre depende de dónde está escrito, no de quién llama a la función. Python busca de adentro hacia afuera: local, funciones que la rodean, global y nombres integrados (la regla *LEGB*).\n\nUna **closure** (clausura) es una función que recuerda las variables del lugar donde se creó, aunque la función de afuera ya haya terminado:\n\n```python\ndef contador():\n    n = 0\n    def siguiente():\n        nonlocal n      # sin esto, n += 1 trataría a n como local\n        n += 1\n        return n\n    return siguiente\n\nturno = contador()\nturno(); turno()\nprint(turno())          # 3\n```\n\n### El clásico del bucle\n\nUna closure captura la **variable**, no el valor que tenía al crearse:\n\n```python\nfs = [lambda: i for i in range(3)]\nprint([f() for f in fs])\n```\n\nLas tres lambdas comparten la misma `i`, y se llaman cuando el bucle ya terminó. ¿Qué imprime? Lo descubres en los ejercicios, junto con el arreglo.\n\n```js\n// En JavaScript pasa lo mismo con var; con let, cada vuelta tiene su propia i\nfor (let i = 0; i < 3; i++) setTimeout(() => console.log(i));\n```\n\n> `nonlocal` sirve para cambiar una variable de la función de afuera, y `global`, una del módulo. Para solo leerlas no hace falta ninguna de las dos.",
+          "demo": {
+            "kind": "code",
+            "code": "def contador():\n    n = 0\n    def siguiente():\n        nonlocal n\n        n += 1\n        return n\n    return siguiente\n\nturno = contador()\nturno(); turno()\nprint(turno())",
+            "steps": [
+              {
+                "line": 9,
+                "vars": {
+                  "n": "0",
+                  "turno": "<function contador.<locals>.siguiente>"
+                },
+                "say": "`contador()` crea `n = 0` y devuelve `siguiente`. Ya terminó, pero `turno` recuerda esa `n`: es una **closure**."
+              },
+              {
+                "line": 5,
+                "hi": "n += 1",
+                "vars": {
+                  "n": "1"
+                },
+                "say": "La primera llamada a `turno()` cambia esa `n`. Con `nonlocal`, `n += 1` usa la de afuera y no una local nueva."
+              },
+              {
+                "line": 5,
+                "hi": "n += 1",
+                "vars": {
+                  "n": "2"
+                },
+                "say": "La segunda llamada encuentra la misma `n`, y la deja en 2."
+              },
+              {
+                "line": 11,
+                "vars": {
+                  "n": "3"
+                },
+                "out": "3",
+                "say": "La tercera devuelve 3: la `n` sigue viva en la closure entre una llamada y otra."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -676,6 +1041,59 @@
           "id": "parametros-y-evaluacion",
           "title": "Parámetros y evaluación",
           "lesson": "### Qué recibe la función\n\n- **Por valor** (C): la función recibe una copia; cambiarla no toca la variable original.\n- **Por referencia** (C++ con `&`; en C se imita pasando un puntero): la función trabaja sobre la variable original.\n- **Por compartición** (Python; también JavaScript y Java con objetos): recibe una referencia al **mismo objeto**. Si lo modifica, se nota afuera; si reasigna el parámetro, no.\n\n```python\ndef agregar(lista):\n    lista.append(\"pan\")    # modifica el objeto compartido\n\ndef reemplazar(lista):\n    lista = [\"leche\"]      # solo cambia a qué apunta el nombre local\n\ncompras = []\nagregar(compras)\nreemplazar(compras)\nprint(compras)             # ['pan']\n```\n\n### Cuándo se evalúa\n\nPython es **estricto**: evalúa todos los argumentos antes de llamar a la función. La evaluación **perezosa** calcula un valor recién cuando hace falta, y Python la ofrece con los **generadores**:\n\n```python\ndef pares():\n    n = 0\n    while True:            # infinito, y no importa\n        yield n\n        n += 2\n\ng = pares()\nprint(next(g), next(g))    # 0 2\n```\n\nCada `next` corre el generador hasta el siguiente `yield` y lo deja en pausa. `and` y `or` también son perezosos: no evalúan el lado derecho si ya conocen el resultado.\n\n> Haskell es perezoso por defecto. La mayoría de los lenguajes son estrictos y ofrecen la pereza a pedido.",
+          "demo": {
+            "kind": "code",
+            "code": "def agregar(lista):\n    lista.append(\"pan\")\n\ndef reemplazar(lista):\n    lista = [\"leche\"]\n\ndef pares():\n    n = 0\n    while True:\n        yield n\n        n += 2\n\ncompras = []\nagregar(compras)\nreemplazar(compras)\nprint(compras)\ng = pares()\nprint(next(g), next(g))",
+            "steps": [
+              {
+                "line": 2,
+                "hi": "lista.append(\"pan\")",
+                "vars": {
+                  "lista": "['pan']",
+                  "compras": "['pan']"
+                },
+                "say": "`agregar(compras)`: `lista` y `compras` nombran el **mismo** objeto, así que `append` se nota afuera."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "lista": "['leche']"
+                },
+                "say": "`reemplazar` solo cambia a qué apunta su `lista` local. `compras` sigue apuntando a la de antes."
+              },
+              {
+                "line": 16,
+                "vars": {
+                  "lista": null
+                },
+                "out": "['pan']",
+                "say": "Es el paso **por compartición**: modificar el objeto se ve afuera; reasignar el parámetro, no."
+              },
+              {
+                "line": 17,
+                "vars": {
+                  "g": "<generator object pares>"
+                },
+                "say": "`pares()` crea el generador sin correr su cuerpo: el `while True` todavía no empieza."
+              },
+              {
+                "line": 10,
+                "hi": "yield n",
+                "vars": {
+                  "n": "0"
+                },
+                "say": "El primer `next` corre el cuerpo hasta el `yield`: entrega 0 y queda en pausa."
+              },
+              {
+                "line": 18,
+                "vars": {
+                  "n": "2"
+                },
+                "out": "0 2",
+                "say": "El segundo sigue justo después del `yield`: `n += 2`, otra vuelta, entrega 2. Se imprime `0 2`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -766,6 +1184,137 @@
           "id": "jefe-tipos-y-nombres",
           "title": "Jefe: tipos y nombres",
           "lesson": "### Repaso\n\n- **Tipos**: estático (se revisa al compilar) o dinámico (al ejecutar); fuerte (no convierte solo) o débil (convierte en silencio). La **inferencia** deduce tipos; el **tipado gradual** permite anotar de a poco.\n- **Ámbito léxico**: un nombre se busca donde está escrito. Una **closure** captura variables, no valores.\n- **Parámetros**: Python pasa por compartición. Modificar el objeto se nota afuera; reasignar el nombre, no.\n- **Evaluación**: Python es estricto con los argumentos; los generadores, `and` y `or` son perezosos.\n\n> Cuando un valor «cambia solo», pregúntate quién más tiene una referencia a ese objeto.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "t1",
+                "label": "Tipos",
+                "x": 0,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "t2",
+                "label": "Ámbito",
+                "x": 0,
+                "y": 1,
+                "w": 1.2
+              },
+              {
+                "id": "t3",
+                "label": "Parámetros",
+                "x": 0,
+                "y": 2,
+                "w": 1.2
+              },
+              {
+                "id": "t4",
+                "label": "Evaluación",
+                "x": 0,
+                "y": 3,
+                "w": 1.2
+              },
+              {
+                "id": "n1",
+                "label": "Python: \"5\" + 1 falla. JavaScript: \"51\"",
+                "x": 1.2,
+                "y": 0,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "turno() recuerda su n y la sigue cambiando",
+                "x": 1.2,
+                "y": 1,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "label": "append se nota afuera; reasignar, no",
+                "x": 1.2,
+                "y": 2,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "label": "next(g) corre hasta el siguiente yield",
+                "x": 1.2,
+                "y": 3,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "tip",
+                "label": "¿Quién más tiene una referencia a ese objeto?",
+                "x": 0,
+                "y": 4.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "t1",
+                  "n1"
+                ],
+                "say": "**Tipos**: Python es dinámico y fuerte, y `\"5\" + 1` falla al ejecutar; JavaScript es dinámico y débil, y da `\"51\"`."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "t2",
+                  "n2"
+                ],
+                "say": "**Ámbito léxico**: un nombre se busca donde está escrito. La closure `turno` captura la variable `n`, no su valor."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "t3",
+                  "n3"
+                ],
+                "say": "**Parámetros**: Python pasa por compartición. `agregar` modifica la lista de afuera; `reemplazar` solo mueve su nombre local."
+              },
+              {
+                "show": [
+                  "n4"
+                ],
+                "on": [
+                  "t4",
+                  "n4"
+                ],
+                "say": "**Evaluación**: los argumentos se evalúan antes de llamar. Un generador es perezoso: calcula recién cuando `next` le pide."
+              },
+              {
+                "show": [
+                  "tip"
+                ],
+                "on": [
+                  "tip",
+                  "n2",
+                  "n3"
+                ],
+                "say": "Cuando un valor «cambia solo», pregúntate quién más tiene una referencia a ese objeto."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -918,6 +1467,155 @@
           "id": "analisis-lexico",
           "title": "Análisis léxico",
           "lesson": "### De caracteres a tokens\n\nPara el compilador, tu programa empieza siendo una larga fila de caracteres. El **analizador léxico** (*lexer* o *scanner*) la recorre y la agrupa en **tokens**. Cada token tiene un **tipo** (nombre, número, operador…) y un **lexema**: el trozo exacto de texto que lo formó.\n\n```text\ntotal = precio * 2  # con IVA\n\nNAME 'total'   OP '='   NAME 'precio'   OP '*'   NUMBER '2'\n```\n\nLos espacios y los comentarios separan tokens, pero el parser no los recibe. (En Python, la sangría al principio de una línea sí cuenta: el lexer la convierte en tokens `INDENT` y `DEDENT`.) Para ver los tokens de un archivo de Python: `python -m tokenize archivo.py`.\n\nCada tipo de token se describe con una **expresión regular**:\n\n```python\nREGLAS = [\n    (\"NUMBER\", r\"\\d+\"),\n    (\"NAME\",   r\"[A-Za-z_]\\w*\"),\n    (\"OP\",     r\"==|[=+*/()-]\"),\n    (\"SKIP\",   r\"\\s+\"),\n]\n```\n\nDos reglas resuelven las ambigüedades:\n\n- **Gana el más largo** (*maximal munch*): `>=` es un solo token, no `>` seguido de `=`; `contador2` es un solo nombre.\n- **Las palabras clave tienen prioridad** sobre los nombres: `if` es palabra clave, pero `iffy` es un nombre cualquiera.\n\n> El lexer no sabe si el programa tiene sentido: `= = total 2` le parece perfecto. Revisar el orden es trabajo del parser.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "src",
+                "label": "total = precio * 2  # con IVA",
+                "x": 0,
+                "y": 0,
+                "shape": "cell",
+                "w": 4
+              },
+              {
+                "id": "t1",
+                "label": "NAME 'total'",
+                "x": 0,
+                "y": 1.5,
+                "shape": "cell",
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "label": "OP '='",
+                "x": 2,
+                "y": 1.5,
+                "shape": "cell",
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "label": "NAME 'precio'",
+                "x": 0,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "t4",
+                "label": "OP '*'",
+                "x": 2,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "t5",
+                "label": "NUMBER '2'",
+                "x": 0,
+                "y": 3.5,
+                "shape": "cell",
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "skip",
+                "label": "Espacios y comentario: descartados",
+                "x": 2,
+                "y": 3.5,
+                "shape": "note",
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "src": "= precio * 2  # con IVA"
+                },
+                "show": [
+                  "t1"
+                ],
+                "on": [
+                  "t1"
+                ],
+                "say": "El lexer lee desde el principio. `total` encaja en la regla de NAME: sale un token de tipo NAME y lexema `'total'`."
+              },
+              {
+                "set": {
+                  "src": "precio * 2  # con IVA"
+                },
+                "show": [
+                  "t2"
+                ],
+                "on": [
+                  "t2"
+                ],
+                "say": "El espacio separa tokens, pero no se emite. `=` encaja en la regla de OP."
+              },
+              {
+                "set": {
+                  "src": "* 2  # con IVA"
+                },
+                "show": [
+                  "t3"
+                ],
+                "on": [
+                  "t3"
+                ],
+                "say": "`precio` es otro NAME: gana la coincidencia más larga, así que no se corta en `p` ni en `pre`."
+              },
+              {
+                "set": {
+                  "src": "2  # con IVA"
+                },
+                "show": [
+                  "t4"
+                ],
+                "on": [
+                  "t4"
+                ],
+                "say": "`*` es un OP."
+              },
+              {
+                "set": {
+                  "src": "# con IVA"
+                },
+                "show": [
+                  "t5"
+                ],
+                "on": [
+                  "t5"
+                ],
+                "say": "`2` encaja en `\\d+`: un NUMBER."
+              },
+              {
+                "set": {
+                  "src": ""
+                },
+                "show": [
+                  "skip"
+                ],
+                "good": [
+                  "t1",
+                  "t2",
+                  "t3",
+                  "t4",
+                  "t5"
+                ],
+                "dim": [
+                  "src",
+                  "skip"
+                ],
+                "say": "`# con IVA` es un comentario: se descarta, como los espacios. Al parser le llegan solo los 5 tokens."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1021,6 +1719,155 @@
           "id": "analisis-sintactico",
           "title": "Análisis sintáctico",
           "lesson": "### De tokens a estructura\n\nEl **parser** recibe los tokens y comprueba que sigan la **gramática** del lenguaje: reglas que dicen cómo se arma cada construcción. La de una calculadora:\n\n```text\nexpr   → term ((\"+\" | \"-\") term)*\nterm   → factor ((\"*\" | \"/\") factor)*\nfactor → NUMBER | \"(\" expr \")\"\n```\n\nSe lee así: una `expr` es un `term` seguido de cero o más veces «`+` o `-`, y otro `term`».\n\nLa gramática fija la **precedencia**: `*` vive en una regla más profunda que `+`, así que se agrupa primero, y `2 + 3 * 4` se lee `2 + (3 * 4)`. La **asociatividad** decide qué pasa con operadores iguales seguidos: `-` asocia a la izquierda, así que `10 - 4 - 3` es `(10 - 4) - 3`. En Python, `**` asocia a la derecha.\n\n### Descenso recursivo\n\nLa manera más directa de escribir un parser: **una función por regla**, que llama a las funciones de las reglas que la componen. Este calcula mientras lee:\n\n```python\ndef term():\n    valor = factor()\n    while actual() in (\"*\", \"/\"):\n        op = consumir()\n        derecho = factor()\n        valor = valor * derecho if op == \"*\" else valor / derecho\n    return valor\n```\n\nSi los tokens no encajan en ninguna regla, hay un **error de sintaxis**: en `2 + * 3` todos los tokens son válidos, pero el orden es imposible.\n\n> El `while` hace que `term` asocie a la izquierda: va acumulando en `valor` de izquierda a derecha.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "ex",
+                "label": "expr",
+                "x": 0,
+                "y": 0,
+                "w": 4
+              },
+              {
+                "id": "t1",
+                "label": "term",
+                "x": 0,
+                "y": 1.5,
+                "w": 1,
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "label": "term",
+                "x": 1.6,
+                "y": 1.5,
+                "w": 2.4,
+                "hidden": true
+              },
+              {
+                "id": "c0",
+                "label": "2",
+                "x": 0,
+                "y": 3,
+                "shape": "cell",
+                "w": 1
+              },
+              {
+                "id": "c1",
+                "label": "+",
+                "x": 1,
+                "y": 3,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "c2",
+                "label": "3",
+                "x": 1.6,
+                "y": 3,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "c3",
+                "label": "*",
+                "x": 2.4,
+                "y": 3,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "c4",
+                "label": "4",
+                "x": 3.2,
+                "y": 3,
+                "shape": "cell",
+                "w": 0.8
+              }
+            ],
+            "edges": [
+              {
+                "from": "ex",
+                "to": "t1",
+                "id": "e1",
+                "hidden": true
+              },
+              {
+                "from": "ex",
+                "to": "t2",
+                "id": "e2",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "t1": "term → 2"
+                },
+                "show": [
+                  "t1",
+                  "e1"
+                ],
+                "on": [
+                  "ex",
+                  "t1",
+                  "c0"
+                ],
+                "say": "`expr()` llama a `term()`, y `term` a `factor()`, que lee el `2`. Lo que sigue es un `+`, que `term` no maneja: devuelve 2."
+              },
+              {
+                "on": [
+                  "ex",
+                  "c1"
+                ],
+                "say": "De vuelta en `expr`, el `while` ve el `+`: lo consume y llama otra vez a `term()`."
+              },
+              {
+                "set": {
+                  "t2": "term: 3 * 4 → 12"
+                },
+                "show": [
+                  "t2",
+                  "e2"
+                ],
+                "on": [
+                  "t2",
+                  "c2",
+                  "c3",
+                  "c4"
+                ],
+                "say": "Este `term` lee el 3, ve el `*` y lo consume él mismo: arma `3 * 4` entero y devuelve 12."
+              },
+              {
+                "set": {
+                  "ex": "expr: 2 + 12 → 14"
+                },
+                "good": [
+                  "ex"
+                ],
+                "say": "`expr` suma lo que le devolvieron: 2 + 12 = 14. El `*` se agrupó primero porque vive en una regla más profunda."
+              },
+              {
+                "set": {
+                  "c2": "*",
+                  "c3": "3",
+                  "ex": "expr"
+                },
+                "hide": [
+                  "t1",
+                  "t2",
+                  "e1",
+                  "e2",
+                  "c4"
+                ],
+                "bad": [
+                  "c2"
+                ],
+                "say": "En `2 + * 3` cada token es válido, pero después del `+`, `factor` espera un número y encuentra un `*`: error de sintaxis."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1117,6 +1964,135 @@
           "id": "ast-e-interpretes",
           "title": "Árboles e intérpretes",
           "lesson": "### El árbol de sintaxis abstracta\n\nLo habitual es que el parser no calcule, sino que arme un **árbol de sintaxis abstracta** (AST): cada nodo es una operación y sus hijos son sus operandos. Es *abstracto* porque deja afuera lo que solo servía para leer, como los paréntesis: la forma del árbol ya dice qué se agrupa con qué.\n\n```text\n(1 + 2) * 3          1 + 2 * 3\n\n     *                   +\n    / \\                 / \\\n   +   3               1   *\n  / \\                     / \\\n 1   2                   2   3\n```\n\n### Un intérprete\n\nUn **intérprete de árbol** recorre el AST y evalúa cada nodo después de evaluar sus hijos:\n\n```python\ndef evaluar(nodo):\n    if isinstance(nodo, int):\n        return nodo\n    op, izq, der = nodo\n    a, b = evaluar(izq), evaluar(der)\n    if op == \"+\":\n        return a + b\n    if op == \"*\":\n        return a * b\n\nprint(evaluar((\"*\", (\"+\", 1, 2), 3)))   # 9\n```\n\nPython te muestra su propio AST con el módulo `ast`:\n\n```python\nimport ast\nprint(ast.dump(ast.parse(\"1 + 2 * 3\", mode=\"eval\")))\n# Expression(body=BinOp(left=Constant(value=1), op=Add(),\n#   right=BinOp(left=Constant(value=2), op=Mult(), right=Constant(value=3))))\n```\n\n> El formato de `ast.dump` cambia entre versiones (antes de Python 3.8, los números eran nodos `Num`), pero la forma del árbol es la misma.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "mul",
+                "label": "*",
+                "x": 1.6,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "plus",
+                "label": "+",
+                "x": 0.6,
+                "y": 1.5,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "three",
+                "label": "3",
+                "x": 2.6,
+                "y": 1.5,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "one",
+                "label": "1",
+                "x": 0.1,
+                "y": 3,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "two",
+                "label": "2",
+                "x": 1.1,
+                "y": 3,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "src",
+                "label": "(1 + 2) * 3",
+                "x": 0,
+                "y": 4.3,
+                "shape": "cell",
+                "w": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "mul",
+                "to": "plus",
+                "dir": "none"
+              },
+              {
+                "from": "mul",
+                "to": "three",
+                "dir": "none"
+              },
+              {
+                "from": "plus",
+                "to": "one",
+                "dir": "none"
+              },
+              {
+                "from": "plus",
+                "to": "two",
+                "dir": "none"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "mul",
+                  "plus"
+                ],
+                "say": "El AST de `(1 + 2) * 3`: el `*` en la raíz y el `+` como su hijo izquierdo. Los paréntesis no están: la forma del árbol ya agrupa."
+              },
+              {
+                "on": [
+                  "one",
+                  "two"
+                ],
+                "say": "`evaluar` empieza por la raíz, pero antes de operar evalúa a sus hijos. Baja hasta las hojas: 1 y 2 se devuelven tal cual."
+              },
+              {
+                "set": {
+                  "plus": "+ → 3"
+                },
+                "good": [
+                  "plus"
+                ],
+                "dim": [
+                  "one",
+                  "two"
+                ],
+                "say": "Con sus dos hijos listos, el nodo `+` calcula 1 + 2 y devuelve 3."
+              },
+              {
+                "on": [
+                  "three"
+                ],
+                "dim": [
+                  "one",
+                  "two"
+                ],
+                "say": "Después viene el hijo derecho de la raíz: la hoja 3."
+              },
+              {
+                "set": {
+                  "mul": "* → 9"
+                },
+                "good": [
+                  "mul"
+                ],
+                "dim": [
+                  "one",
+                  "two",
+                  "plus",
+                  "three"
+                ],
+                "say": "La raíz aplica el `*` a 3 y 3: `evaluar` devuelve 9."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1219,6 +2195,235 @@
           "id": "jefe-texto-al-arbol",
           "title": "Jefe: del texto al árbol",
           "lesson": "### Repaso\n\n```text\ntexto → lexer → tokens → parser → AST → intérprete → resultado\n```\n\n- El **lexer** agrupa caracteres en tokens con expresiones regulares; gana la coincidencia más larga.\n- El **parser** comprueba la gramática. Las reglas más profundas fijan la **precedencia**; los bucles o la recursión de cada regla, la **asociatividad**.\n- El **AST** guarda la estructura sin paréntesis ni espacios, y un **intérprete** lo evalúa de las hojas a la raíz.\n\n> Ante un error, pregúntate en qué etapa nace: un token imposible, un orden imposible o un cálculo equivocado.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "lt",
+                "label": "texto",
+                "x": 0,
+                "y": 0,
+                "shape": "tag"
+              },
+              {
+                "id": "lk",
+                "label": "tokens",
+                "x": 0,
+                "y": 1,
+                "shape": "tag"
+              },
+              {
+                "id": "la",
+                "label": "AST",
+                "x": 0,
+                "y": 3.2,
+                "shape": "tag"
+              },
+              {
+                "id": "src",
+                "label": "2 + 3 * 4",
+                "x": 1,
+                "y": 0,
+                "shape": "cell",
+                "w": 3
+              },
+              {
+                "id": "k0",
+                "label": "2",
+                "x": 1,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "k1",
+                "label": "+",
+                "x": 1.6,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "label": "3",
+                "x": 2.2,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "k3",
+                "label": "*",
+                "x": 2.8,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "k4",
+                "label": "4",
+                "x": 3.4,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "plus",
+                "label": "+",
+                "x": 1.9,
+                "y": 2,
+                "shape": "cell",
+                "w": 0.7,
+                "hidden": true
+              },
+              {
+                "id": "two",
+                "label": "2",
+                "x": 1.1,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 0.7,
+                "hidden": true
+              },
+              {
+                "id": "mul",
+                "label": "*",
+                "x": 2.7,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 0.7,
+                "hidden": true
+              },
+              {
+                "id": "three",
+                "label": "3",
+                "x": 2.2,
+                "y": 4.4,
+                "shape": "cell",
+                "w": 0.7,
+                "hidden": true
+              },
+              {
+                "id": "four",
+                "label": "4",
+                "x": 3.2,
+                "y": 4.4,
+                "shape": "cell",
+                "w": 0.7,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "plus",
+                "to": "two",
+                "id": "a1",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "plus",
+                "to": "mul",
+                "id": "a2",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "mul",
+                "to": "three",
+                "id": "a3",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "mul",
+                "to": "four",
+                "id": "a4",
+                "dir": "none",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "k0",
+                  "k1",
+                  "k2",
+                  "k3",
+                  "k4"
+                ],
+                "on": [
+                  "lk",
+                  "k0",
+                  "k1",
+                  "k2",
+                  "k3",
+                  "k4"
+                ],
+                "say": "El **lexer** agrupa los caracteres en tokens: tres NUMBER y dos OP. Los espacios no pasan."
+              },
+              {
+                "show": [
+                  "plus",
+                  "two",
+                  "mul",
+                  "three",
+                  "four",
+                  "a1",
+                  "a2",
+                  "a3",
+                  "a4"
+                ],
+                "on": [
+                  "la",
+                  "plus",
+                  "mul"
+                ],
+                "say": "El **parser** comprueba la gramática y arma el AST. El `*` vive en una regla más profunda: queda abajo y se agrupa primero."
+              },
+              {
+                "set": {
+                  "mul": "* → 12"
+                },
+                "good": [
+                  "mul"
+                ],
+                "dim": [
+                  "three",
+                  "four"
+                ],
+                "say": "El **intérprete** evalúa de las hojas a la raíz: primero 3 * 4 = 12..."
+              },
+              {
+                "set": {
+                  "plus": "+ → 14"
+                },
+                "good": [
+                  "plus"
+                ],
+                "dim": [
+                  "two",
+                  "mul",
+                  "three",
+                  "four"
+                ],
+                "say": "...y después la raíz: 2 + 12 = 14."
+              },
+              {
+                "on": [
+                  "lt",
+                  "lk",
+                  "la"
+                ],
+                "say": "Cada error nace en una etapa: un token imposible es del lexer; un orden imposible, del parser; un cálculo equivocado, del intérprete."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1369,6 +2574,167 @@
           "id": "analisis-semantico",
           "title": "Análisis semántico",
           "lesson": "### ¿Tiene sentido?\n\nUn programa puede cumplir la gramática y no tener sentido: `return totl;` es sintaxis perfecta aunque `totl` no exista. El **análisis semántico** recorre el AST y revisa lo que la gramática no puede ver:\n\n- que cada nombre esté declarado antes de usarse,\n- que no se declare dos veces en el mismo ámbito,\n- que los tipos de cada operación encajen.\n\nPara eso arma una **tabla de símbolos**: por cada nombre, qué es (variable, función), su tipo y en qué ámbito vive. Los ámbitos se apilan: al entrar a una función o a un bloque se abre una tabla nueva, y un nombre se busca de la más interna hacia afuera.\n\n```c\nint total = 0;\nint sumar(int precio) {\n    int total = precio * 2;   // otra variable total: tapa a la global\n    return totl;              // error: 'totl' undeclared\n}\n```\n\nEl **chequeo de tipos** calcula el tipo de cada expresión, de las hojas a la raíz: si `precio` es `int`, `precio * 2` también es `int`, y eso tiene que coincidir con lo que la función promete devolver.\n\nEn C o TypeScript esto pasa al compilar. Python hace muy poco en esta etapa: un nombre mal escrito recién falla cuando se ejecuta esa línea, con `NameError`.\n\n> Léxico, sintáctico, semántico: cada etapa atrapa errores que la anterior deja pasar.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "src",
+                "label": "int total = 0;",
+                "x": 0,
+                "y": 0,
+                "shape": "cell",
+                "w": 4
+              },
+              {
+                "id": "ls",
+                "label": "sumar",
+                "x": 0,
+                "y": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "lp",
+                "label": "precio: int",
+                "x": 1,
+                "y": 1.5,
+                "shape": "cell",
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "lt",
+                "label": "total: int",
+                "x": 2.5,
+                "y": 1.5,
+                "shape": "cell",
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "gs",
+                "label": "global",
+                "x": 0,
+                "y": 3.5
+              },
+              {
+                "id": "gt",
+                "label": "total: int",
+                "x": 1,
+                "y": 3.5,
+                "shape": "cell",
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "gf",
+                "label": "sumar() → int",
+                "x": 2.5,
+                "y": 3.5,
+                "shape": "cell",
+                "w": 1.5,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "ls",
+                "to": "gs",
+                "id": "up",
+                "label": "afuera",
+                "dashed": true,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "gt"
+                ],
+                "on": [
+                  "gs",
+                  "gt"
+                ],
+                "say": "`int total = 0;` declara `total` en el ámbito global: la tabla de símbolos anota su nombre y su tipo, int."
+              },
+              {
+                "set": {
+                  "src": "int sumar(int precio) {"
+                },
+                "show": [
+                  "gf"
+                ],
+                "on": [
+                  "gs",
+                  "gf"
+                ],
+                "say": "`sumar` también entra a la tabla global: una función que devuelve int."
+              },
+              {
+                "show": [
+                  "ls",
+                  "lp",
+                  "up"
+                ],
+                "on": [
+                  "ls",
+                  "lp"
+                ],
+                "say": "Su cuerpo abre un ámbito nuevo, encima del global, con el parámetro `precio`: int."
+              },
+              {
+                "set": {
+                  "src": "int total = precio * 2;"
+                },
+                "show": [
+                  "lt"
+                ],
+                "on": [
+                  "lt"
+                ],
+                "dim": [
+                  "gt"
+                ],
+                "say": "`precio * 2` es int, así que el tipo encaja. Esta `total` es otra, del ámbito de adentro: tapa a la global."
+              },
+              {
+                "set": {
+                  "src": "return totl;"
+                },
+                "on": [
+                  "ls"
+                ],
+                "dim": [
+                  "lp",
+                  "lt"
+                ],
+                "send": [
+                  {
+                    "from": "src",
+                    "to": "ls",
+                    "label": "¿totl?"
+                  }
+                ],
+                "say": "`return totl;`: el nombre se busca de la tabla más interna hacia afuera. En `sumar` no está..."
+              },
+              {
+                "bad": [
+                  "src"
+                ],
+                "dim": [
+                  "gt",
+                  "gf"
+                ],
+                "send": [
+                  {
+                    "from": "ls",
+                    "to": "gs",
+                    "label": "¿totl?"
+                  }
+                ],
+                "say": "...ni en la global. Error: `'totl' undeclared`. La gramática no lo ve; el análisis semántico, sí."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1469,6 +2835,172 @@
           "id": "bytecode-y-pila",
           "title": "Bytecode y máquinas de pila",
           "lesson": "### Instrucciones para una máquina de pila\n\nMuchos lenguajes no traducen el AST directo al procesador: generan **bytecode**, instrucciones para una máquina virtual. Una forma muy común es la **máquina de pila**: cada instrucción saca sus operandos de la pila y deja ahí el resultado. Para generar el código se recorre el árbol: primero los hijos, después el operador.\n\n```text\na + b * c\n\nLOAD a        pila: a\nLOAD b        pila: a, b\nLOAD c        pila: a, b, c\nMUL           pila: a, b*c\nADD           pila: a + b*c\n```\n\nCPython hace exactamente esto, y el módulo `dis` te lo muestra (recortado):\n\n```python\nimport dis\ndis.dis(\"a + b * c\")\n#   LOAD_NAME    a\n#   LOAD_NAME    b\n#   LOAD_NAME    c\n#   BINARY_OP    5 (*)\n#   BINARY_OP    0 (+)\n```\n\nLos nombres cambian entre versiones de Python (antes de la 3.11 eran `BINARY_MULTIPLY` y `BINARY_ADD`): no hace falta memorizarlos, sí entender la pila.\n\n### Tres maneras de ejecutar\n\n- **Compilación AOT** (*ahead of time*): `gcc` traduce un programa en C a código de máquina antes de ejecutarlo.\n- **Interpretación**: CPython compila a bytecode, y un bucle ejecuta esas instrucciones una por una.\n- **JIT** (*just in time*): V8 (JavaScript) o PyPy compilan a código de máquina, mientras el programa corre, las partes que más se usan.\n\n> CPython guarda el bytecode de los módulos que importas en `__pycache__`, para no recompilarlos cada vez.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "i1",
+                "label": "LOAD a",
+                "x": 0,
+                "y": 0,
+                "shape": "cell",
+                "w": 2
+              },
+              {
+                "id": "i2",
+                "label": "LOAD b",
+                "x": 0,
+                "y": 1,
+                "shape": "cell",
+                "w": 2
+              },
+              {
+                "id": "i3",
+                "label": "LOAD c",
+                "x": 0,
+                "y": 2,
+                "shape": "cell",
+                "w": 2
+              },
+              {
+                "id": "i4",
+                "label": "MUL",
+                "x": 0,
+                "y": 3,
+                "shape": "cell",
+                "w": 2
+              },
+              {
+                "id": "i5",
+                "label": "ADD",
+                "x": 0,
+                "y": 4,
+                "shape": "cell",
+                "w": 2
+              },
+              {
+                "id": "expr",
+                "label": "a + b * c",
+                "x": 2.5,
+                "y": 0,
+                "shape": "cell",
+                "w": 1.5
+              },
+              {
+                "id": "s3",
+                "label": "c",
+                "x": 2.5,
+                "y": 2,
+                "shape": "cell",
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "s2",
+                "label": "b",
+                "x": 2.5,
+                "y": 3,
+                "shape": "cell",
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "s1",
+                "label": "a",
+                "x": 2.5,
+                "y": 4,
+                "shape": "cell",
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "pila",
+                "label": "pila",
+                "x": 2.75,
+                "y": 5,
+                "shape": "tag"
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "s1"
+                ],
+                "on": [
+                  "i1",
+                  "s1"
+                ],
+                "say": "Para `a + b * c` se recorre el árbol, primero los hijos. `LOAD a` deja el valor de `a` en la pila."
+              },
+              {
+                "show": [
+                  "s2"
+                ],
+                "on": [
+                  "i2",
+                  "s2"
+                ],
+                "say": "`LOAD b` lo apila encima."
+              },
+              {
+                "show": [
+                  "s3"
+                ],
+                "on": [
+                  "i3",
+                  "s3"
+                ],
+                "say": "`LOAD c`, encima de todo. Las tres hojas ya están cargadas."
+              },
+              {
+                "set": {
+                  "s2": "b*c"
+                },
+                "hide": [
+                  "s3"
+                ],
+                "on": [
+                  "i4"
+                ],
+                "good": [
+                  "s2"
+                ],
+                "say": "`MUL` saca los dos de arriba, `b` y `c`, y deja su producto en la pila."
+              },
+              {
+                "set": {
+                  "s1": "a + b*c"
+                },
+                "hide": [
+                  "s2"
+                ],
+                "on": [
+                  "i5"
+                ],
+                "good": [
+                  "s1"
+                ],
+                "say": "`ADD` saca `a` y `b*c` y deja la suma: el resultado queda solo en la pila."
+              },
+              {
+                "set": {
+                  "i1": "LOAD_NAME a",
+                  "i2": "LOAD_NAME b",
+                  "i3": "LOAD_NAME c",
+                  "i4": "BINARY_OP 5 (*)",
+                  "i5": "BINARY_OP 0 (+)"
+                },
+                "on": [
+                  "i1",
+                  "i2",
+                  "i3",
+                  "i4",
+                  "i5"
+                ],
+                "say": "CPython hace lo mismo: `dis.dis(\"a + b * c\")` muestra `LOAD_NAME` y `BINARY_OP`. Los nombres cambian entre versiones; la pila, no."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1566,6 +3098,169 @@
           "id": "optimizacion-y-memoria",
           "title": "Optimizaciones y memoria",
           "lesson": "### Hacer menos trabajo\n\nUn compilador optimizador reescribe el programa para que haga lo mismo con menos trabajo:\n\n- **Plegado de constantes**: calcula al compilar lo que no depende de nada; `24 * 60 * 60` queda como `86400`.\n- **Eliminación de código muerto**: borra lo que nunca se ejecuta, como el cuerpo de un `if False:`.\n- **Inlining**: reemplaza la llamada a una función corta por su cuerpo, para ahorrarse la llamada.\n\nCPython hace las dos primeras: `dis.dis(\"x = 24 * 60 * 60\")` muestra un solo `LOAD_CONST 86400`. Una optimización no puede cambiar lo que hace un programa correcto: solo cuánto le cuesta.\n\n### Recoger la basura\n\nUn objeto al que ya no llega ninguna referencia es basura. Dos maneras de liberarlo:\n\n- **Conteo de referencias**: cada objeto cuenta cuántas referencias apuntan a él y se libera en cuanto llega a 0. Falla con los **ciclos**.\n- **Marcar y barrer**: desde las raíces (variables globales, la pila de llamadas) marca todo lo alcanzable y libera lo que quedó sin marcar.\n\n```python\na = {}\nb = {\"otro\": a}\na[\"otro\"] = b    # un ciclo\ndel a, b         # nadie los alcanza, pero cada uno apunta al otro\n```\n\nCPython combina el conteo de referencias con un recolector de ciclos (el módulo `gc`). V8 y la JVM usan variantes de marcar y barrer.\n\n> En los dos casos sobra lo inalcanzable: código al que no llega la ejecución, objetos a los que no llega ninguna referencia.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "fold",
+                "label": "x = 24 * 60 * 60",
+                "x": 0,
+                "y": 0,
+                "shape": "cell",
+                "w": 4
+              },
+              {
+                "id": "ta",
+                "label": "a",
+                "x": 0.25,
+                "y": 1.5,
+                "shape": "tag",
+                "hidden": true
+              },
+              {
+                "id": "tb",
+                "label": "b",
+                "x": 2.75,
+                "y": 1.5,
+                "shape": "tag",
+                "hidden": true
+              },
+              {
+                "id": "da",
+                "label": "{}",
+                "x": 0,
+                "y": 3,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "db",
+                "label": "{'otro': …}",
+                "x": 2.5,
+                "y": 3,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "ca",
+                "label": "1 ref",
+                "x": 0.25,
+                "y": 4.2,
+                "shape": "tag",
+                "hidden": true
+              },
+              {
+                "id": "cb",
+                "label": "1 ref",
+                "x": 2.75,
+                "y": 4.2,
+                "shape": "tag",
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "ta",
+                "to": "da"
+              },
+              {
+                "from": "tb",
+                "to": "db"
+              },
+              {
+                "from": "db",
+                "to": "da",
+                "id": "e1",
+                "label": "otro"
+              },
+              {
+                "from": "da",
+                "to": "db",
+                "id": "e2",
+                "label": "otro",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "fold": "x = 86400"
+                },
+                "good": [
+                  "fold"
+                ],
+                "say": "**Plegado de constantes**: `24 * 60 * 60` no depende de nada y se calcula al compilar. `dis` muestra un solo `LOAD_CONST 86400`."
+              },
+              {
+                "show": [
+                  "ta",
+                  "tb",
+                  "da",
+                  "db"
+                ],
+                "dim": [
+                  "fold"
+                ],
+                "say": "`a = {}` y `b = {\"otro\": a}`: dos diccionarios, y el de `b` apunta al de `a`."
+              },
+              {
+                "set": {
+                  "da": "{'otro': …}"
+                },
+                "show": [
+                  "e2"
+                ],
+                "on": [
+                  "e2",
+                  "da"
+                ],
+                "dim": [
+                  "fold"
+                ],
+                "say": "`a[\"otro\"] = b` cierra un **ciclo**: cada diccionario apunta al otro."
+              },
+              {
+                "show": [
+                  "ca",
+                  "cb"
+                ],
+                "hide": [
+                  "ta",
+                  "tb"
+                ],
+                "bad": [
+                  "ca",
+                  "cb"
+                ],
+                "dim": [
+                  "fold"
+                ],
+                "say": "`del a, b` borra los nombres. A cada diccionario le queda 1 referencia, la del otro: el conteo nunca llega a 0."
+              },
+              {
+                "dim": [
+                  "fold",
+                  "da",
+                  "db",
+                  "e1",
+                  "e2"
+                ],
+                "say": "Un recolector de **marcar y barrer** parte de las raíces, las globales y la pila de llamadas, y no llega a ninguno de los dos."
+              },
+              {
+                "hide": [
+                  "da",
+                  "db",
+                  "ca",
+                  "cb"
+                ],
+                "dim": [
+                  "fold"
+                ],
+                "say": "Lo que quedó sin marcar es inalcanzable: sobra. En CPython, el recolector de ciclos del módulo `gc` los libera."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1662,6 +3357,167 @@
           "id": "jefe-arbol-a-la-maquina",
           "title": "Jefe: del árbol a la máquina",
           "lesson": "### Repaso\n\n```text\nAST → análisis semántico → generación de bytecode → máquina de pila\n```\n\n- El **análisis semántico** arma la tabla de símbolos, busca cada nombre de adentro hacia afuera y calcula los tipos de las hojas a la raíz.\n- La **generación de código** recorre el árbol en postorden. `dis` muestra el bytecode de CPython, que cambia entre versiones.\n- **AOT** compila antes de ejecutar, un **intérprete** ejecuta bytecode y un **JIT** compila mientras el programa corre.\n- Las **optimizaciones** ahorran trabajo sin cambiar el resultado. El **recolector de basura** libera lo inalcanzable; el conteo de referencias, solo, no puede con los ciclos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "s1",
+                "label": "Semántico",
+                "x": 0,
+                "y": 0,
+                "w": 1.5
+              },
+              {
+                "id": "s2",
+                "label": "Bytecode",
+                "x": 0,
+                "y": 1,
+                "w": 1.5
+              },
+              {
+                "id": "s3",
+                "label": "Ejecución",
+                "x": 0,
+                "y": 2,
+                "w": 1.5
+              },
+              {
+                "id": "s4",
+                "label": "Optimizar",
+                "x": 0,
+                "y": 3,
+                "w": 1.5
+              },
+              {
+                "id": "s5",
+                "label": "Memoria",
+                "x": 0,
+                "y": 4,
+                "w": 1.5
+              },
+              {
+                "id": "n1",
+                "label": "Cada nombre se busca de adentro hacia afuera",
+                "x": 1.5,
+                "y": 0,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "LOAD a, LOAD b, LOAD c, MUL, ADD",
+                "x": 1.5,
+                "y": 1,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "label": "AOT antes, intérprete paso a paso, JIT al correr",
+                "x": 1.5,
+                "y": 2,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "label": "24 * 60 * 60 llega como 86400",
+                "x": 1.5,
+                "y": 3,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "n5",
+                "label": "Se libera lo que ya nadie alcanza",
+                "x": 1.5,
+                "y": 4,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "s1",
+                "to": "s2"
+              },
+              {
+                "from": "s2",
+                "to": "s3"
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "s1",
+                  "n1"
+                ],
+                "say": "**Análisis semántico**: la tabla de símbolos guarda cada nombre con su tipo, y se busca del ámbito más interno hacia afuera."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "s2",
+                  "n2"
+                ],
+                "send": [
+                  {
+                    "from": "s1",
+                    "to": "s2",
+                    "label": "AST"
+                  }
+                ],
+                "say": "**Generación de código**: el árbol de `a + b * c` se recorre en postorden, hijos antes que el operador."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "s3",
+                  "n3"
+                ],
+                "send": [
+                  {
+                    "from": "s2",
+                    "to": "s3",
+                    "label": "bytecode"
+                  }
+                ],
+                "say": "**Ejecución**: `gcc` compila antes (AOT), CPython interpreta su bytecode y V8 compila con un JIT lo que más se usa."
+              },
+              {
+                "show": [
+                  "n4"
+                ],
+                "on": [
+                  "s4",
+                  "n4"
+                ],
+                "say": "**Optimizaciones**: menos trabajo, el mismo resultado. El plegado calcula al compilar lo que no depende de nada."
+              },
+              {
+                "show": [
+                  "n5"
+                ],
+                "on": [
+                  "s5",
+                  "n5"
+                ],
+                "say": "**Memoria**: el recolector libera lo inalcanzable. El conteo de referencias, solo, no puede con los ciclos."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
