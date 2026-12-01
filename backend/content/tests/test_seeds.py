@@ -223,3 +223,33 @@ class RealSeedsTests(TempDirMixin, TestCase):
         for name in files:
             with self.subTest(file=name):
                 self.assertEqual((out / name).read_bytes(), (seeds / name).read_bytes())
+
+
+class ImportQueriesTests(TestCase):
+    """Con la base lejos lo que cuesta son los viajes: en el mini PC de PantherIA, con Supabase en São Paulo, importar
+    las semillas fila por fila (~8500 consultas: cada `full_clean` revisaba con otra consulta que el padre existiera)
+    tardó ~12 min. Por lotes, el contenido entero se importa con unas pocas consultas por pista, y reimportarlo (todo
+    existe: se actualiza) también."""
+
+    MAX_POR_PISTA = 20
+
+    def test_the_repo_seeds_import_in_a_few_queries_per_track(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        from content.sync import default_dir, import_seeds
+
+        seeds = default_dir()
+        if not list(seeds.glob("*.json")):
+            self.skipTest("Sin semillas en content/seeds.")
+        with CaptureQueriesContext(connection) as primera:
+            import_seeds(seeds)
+        pistas, ejercicios = Track.objects.count(), Exercise.objects.count()
+        self.assertGreater(ejercicios, 1000)
+        with CaptureQueriesContext(connection) as segunda:
+            import_seeds(seeds)
+        self.assertEqual((Track.objects.count(), Exercise.objects.count()), (pistas, ejercicios))
+        for nombre, ctx in (("la primera", primera), ("la segunda", segunda)):
+            with self.subTest(importacion=nombre):
+                self.assertLessEqual(len(ctx), self.MAX_POR_PISTA * pistas,
+                                     f"{nombre} importación hizo {len(ctx)} consultas para {pistas} pistas")
