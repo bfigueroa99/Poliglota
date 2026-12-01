@@ -1,6 +1,11 @@
 """Lo de config/: el chequeo de la clave al arrancar, la lectura del JSON y los ajustes que salen del entorno."""
 
+import base64
+import hashlib
+import hmac
+import io
 import os
+import re
 import runpy
 import subprocess
 import sys
@@ -114,6 +119,49 @@ class EnvironmentSettingsTests(SimpleTestCase):
         self.assertEqual(options["connect_timeout"], 5)
         self.assertEqual(options["options"], "-c statement_timeout=10000")
 
+    def test_ssl_settings_reach_libpq(self):
+        # El PostgreSQL de compose está en la red de Docker: sin variables, libpq decide como siempre.
+        options = self.load(POSTGRES_HOST="db")["DATABASES"]["default"]["OPTIONS"]
+        self.assertNotIn("sslmode", options)
+        self.assertNotIn("sslrootcert", options)
+        loaded = self.load(
+            POSTGRES_HOST="db.example",
+            POSTGRES_SSLMODE="verify-full",
+            POSTGRES_SSLROOTCERT="/app/supabase/prod-ca-2021.crt",
+        )
+        options = loaded["DATABASES"]["default"]["OPTIONS"]
+        self.assertEqual(options["sslmode"], "verify-full")
+        self.assertEqual(options["sslrootcert"], "/app/supabase/prod-ca-2021.crt")
+
+    def test_supabase_needs_an_encrypted_session_connection(self):
+        pooler = {"POSTGRES_HOST": "aws-1-us-east-1.pooler.supabase.com", "POSTGRES_USER": "poliglota.ref"}
+        for sslmode in ("", "disable", "allow", "prefer"):
+            with self.subTest(sslmode=sslmode):
+                with self.assertRaisesMessage(ImproperlyConfigured, "PostgreSQL de Supabase sin cifrar"):
+                    self.load(**pooler, POSTGRES_SSLMODE=sslmode)
+        with self.assertRaisesMessage(ImproperlyConfigured, "PostgreSQL de Supabase sin cifrar"):
+            self.load(POSTGRES_HOST="db.abcdefghijklmnopqrst.supabase.co")  # La conexión directa también.
+        # El pooler en modo transacción le pasaría a otro cliente el candado de migrate_locked.
+        with self.assertRaisesMessage(ImproperlyConfigured, "modo transacción"):
+            self.load(**pooler, POSTGRES_SSLMODE="require", POSTGRES_PORT="6543")
+        for sslmode in ("require", "verify-ca", "verify-full"):
+            with self.subTest(sslmode=sslmode):
+                database = self.load(**pooler, POSTGRES_SSLMODE=sslmode)["DATABASES"]["default"]
+                self.assertEqual(database["PORT"], "5432")
+                self.assertEqual(database["OPTIONS"]["sslmode"], sslmode)
+
+    def test_on_supabase_the_role_sets_the_query_timeout(self):
+        # El pooler de Supabase no le pasa a PostgreSQL las `options` de la conexión: el tope de 10 s lo fija el rol
+        # (backend/supabase/crear.sql), y la conexión no manda algo que el pooler podría rechazar.
+        supabase = {"POSTGRES_HOST": "aws-1-us-east-1.pooler.supabase.com", "POSTGRES_SSLMODE": "verify-full"}
+        options = self.load(**supabase)["DATABASES"]["default"]["OPTIONS"]
+        self.assertNotIn("options", options)
+        self.assertEqual(options["connect_timeout"], 5)
+        sql = (settings.BASE_DIR / "supabase" / "crear.sql").read_text()
+        self.assertIn("alter role poliglota set statement_timeout = '10s';", sql)
+        compose = self.load(POSTGRES_HOST="db")["DATABASES"]["default"]["OPTIONS"]
+        self.assertEqual(compose["options"], "-c statement_timeout=10000")
+
     def test_each_log_line_says_its_level_and_logger(self):
         logging_config = self.load()["LOGGING"]
         formatter = logging_config["handlers"]["console"]["formatter"]
@@ -159,3 +207,36 @@ class HealthCheckTests(TestCase):
         response = self.client.post(self.url)
         self.assertEqual(response.status_code, 405)
         self.assertEqual(response["Allow"], "GET, HEAD")
+
+
+class SupabasePasswordTests(SimpleTestCase):
+    """backend/supabase/clave.py: el verificador que se pega en Supabase en vez de la contraseña."""
+
+    def setUp(self):
+        self.script = runpy.run_path(str(settings.BASE_DIR / "supabase" / "clave.py"))
+
+    def test_the_verifier_answers_the_rfc_7677_exchange(self):
+        # El ejemplo del RFC 7677 (SCRAM-SHA-256): con lo que guarda el verificador, el servidor acepta la prueba
+        # que manda el cliente que sabe la contraseña y firma la respuesta que el cliente espera.
+        salt = base64.b64decode("W22ZaJ0SNY7soEsUEjb6gQ==")
+        verifier = self.script["scram_sha256_verifier"]("pencil", salt, 4096)
+        self.assertTrue(verifier.startswith("SCRAM-SHA-256$4096:W22ZaJ0SNY7soEsUEjb6gQ==$"))
+        stored_key, server_key = (base64.b64decode(key) for key in verifier.split("$")[2].split(":"))
+        nonce = "rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0"
+        auth_message = f"n=user,r=rOprNGfwEbeRWgbNEkqO,r={nonce},s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096,c=biws,r={nonce}"
+        client_proof = base64.b64decode("dHzbZapWIk4jUhN+Ute9ytag9zjfMHgsqmmiz7AndVQ=")
+        client_signature = hmac.new(stored_key, auth_message.encode(), "sha256").digest()
+        client_key = bytes(a ^ b for a, b in zip(client_proof, client_signature))
+        self.assertEqual(hashlib.sha256(client_key).digest(), stored_key)
+        server_signature = hmac.new(server_key, auth_message.encode(), "sha256").digest()
+        self.assertEqual(base64.b64encode(server_signature).decode(), "6rriTRBi23WpRR/wtup+mMhUZUn/dB5nLTJRsjl95G4=")
+
+    def test_the_sql_line_carries_the_verifier_and_never_the_password(self):
+        with mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+            self.script["main"]()
+        printed = out.getvalue()
+        password = re.search(r"POSTGRES_PASSWORD=(\S+)", printed).group(1)
+        self.assertRegex(password, r"^[A-Za-z0-9_-]{43}$")  # Sin nada que escapar en .env ni en una URL.
+        sql = next(line.strip() for line in printed.splitlines() if "alter role" in line)
+        self.assertRegex(sql, r"^alter role poliglota password 'SCRAM-SHA-256\$4096:[^']+';$")
+        self.assertNotIn(password, sql)

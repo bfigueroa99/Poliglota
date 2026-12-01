@@ -1,0 +1,43 @@
+# Políglota con la base en Supabase en vez del PostgreSQL de compose.yaml (ver «Con Supabase» en backend/README.md).
+# Se enciende con una línea en .env, y desde ahí todo `docker compose` (también el hook post-merge) lo suma solo:
+#   COMPOSE_FILE=compose.yaml:compose.supabase.yaml
+
+services:
+  # El PostgreSQL local no arranca: queda detrás de un perfil que nadie enciende. Si tenía datos, su volumen sigue ahí.
+  db:
+    profiles: [postgres-local]
+
+  backend:
+    # Sin esperar al db local, que ya no arranca. Si Supabase no responde, migrate_locked reintenta un minuto.
+    depends_on: !reset {}
+    environment:
+      POSTGRES_HOST: ${POSTGRES_HOST:?Define POSTGRES_HOST en .env, el host del pooler de Supabase (ver .env.example)}
+      # El modo sesión del pooler. El 6543 (modo transacción) no sirve: config/settings.py no arranca con él.
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      POSTGRES_USER: ${POSTGRES_USER:?Define POSTGRES_USER en .env, poliglota.<ref del proyecto> (ver .env.example)}
+      # Cifrado y con la identidad del servidor comprobada contra el certificado raíz de Supabase, que va en la imagen.
+      POSTGRES_SSLMODE: ${POSTGRES_SSLMODE:-verify-full}
+      POSTGRES_SSLROOTCERT: /app/supabase/prod-ca-2021.crt
+
+  # Un respaldo del esquema de Políglota (cuentas, progreso, ranking, contenido), con pg_dump y la misma conexión del
+  # backend. No arranca con `up`: se corre a mano (ver «Respaldos» en backend/README.md):
+  #   docker compose run --rm -T respaldo > poliglota-$(date +%F).dump
+  respaldo:
+    # pg_dump tiene que ser de la misma versión mayor que el servidor o más nueva: Supabase va en la 17.
+    image: postgres:18-alpine
+    profiles: [herramientas]
+    environment:
+      PGHOST: ${POSTGRES_HOST:?Define POSTGRES_HOST en .env}
+      PGPORT: ${POSTGRES_PORT:-5432}
+      PGDATABASE: ${POSTGRES_DB:-postgres}
+      PGUSER: ${POSTGRES_USER:?Define POSTGRES_USER en .env}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGSSLMODE: ${POSTGRES_SSLMODE:-verify-full}
+      PGSSLROOTCERT: /certs/prod-ca-2021.crt
+    volumes:
+      - ./backend/supabase/prod-ca-2021.crt:/certs/prod-ca-2021.crt:ro
+    # Solo el esquema `poliglota`: el rol no puede leer lo de Supabase (auth, storage…), ni le hace falta.
+    entrypoint: ["pg_dump", "--format=custom", "--schema=poliglota", "--no-password"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
