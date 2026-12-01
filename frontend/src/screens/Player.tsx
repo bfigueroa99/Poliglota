@@ -10,6 +10,7 @@ import { BOOST_SESSIONS, boostsLeft, monthName, questText, sessionSeconds } from
 import { recordKeyStats, saveDailyShare } from '../core/storage';
 import type { Exercise, SyntaxId, TrackLike } from '../core/types';
 import { DEFAULT_MIN_ACCURACY, typingVerdict, type KeyStats, type TypingStats } from '../core/typing';
+import { TrapView, trapReport } from '../exercises/TrapView';
 import { TypingChallenge } from '../exercises/TypingChallenge';
 import { VimChallenge, vimVerdict, type VimSolved } from '../exercises/VimChallenge';
 import {
@@ -89,6 +90,7 @@ const KIND_LABEL: Record<Exercise['kind'], string> = {
   bug: 'Encuentra el error',
   vim: 'Reto de Vim',
   typing: 'Mecanografía',
+  trap: 'Salva a Termi',
 };
 
 /** Salir a medias: el nombre del botón (y de la pregunta) y qué se pierde, según la sesión. */
@@ -149,7 +151,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
   // En cada ejercicio nuevo, el foco va a la consigna (así un lector de pantalla la lee). El editor Vim, la
   // mecanografía y los ejercicios de escribir se enfocan solos.
   useEffect(() => {
-    if (phase === 'play' && (ex.kind === 'choice' || ex.kind === 'order' || ex.kind === 'bug')) {
+    if (phase === 'play' && (ex.kind === 'choice' || ex.kind === 'order' || ex.kind === 'bug' || ex.kind === 'trap')) {
       promptRef.current?.focus({ preventScroll: true });
     }
   }, [phase, turn.index, turn.attempt, ex.kind]);
@@ -380,7 +382,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
         return;
       }
       const inExercise = !target || target === document.body || target.closest('.exercise');
-      if (ex.kind === 'choice' && !turn.revealed && /^[1-9]$/.test(e.key) && inExercise && !target?.closest('input, textarea')) {
+      if ((ex.kind === 'choice' || ex.kind === 'trap') && !turn.revealed && /^[1-9]$/.test(e.key) && inExercise && !target?.closest('input, textarea')) {
         const pos = Number(e.key) - 1;
         const btn = document.querySelectorAll<HTMLButtonElement>('.options .option')[pos];
         btn?.click();
@@ -641,7 +643,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
                   elegir una opción o una línea, la correcta ya queda marcada en su lugar con ✓: aquí se repetiría, así
                   que solo la oye el lector de pantalla (este pie es la descripción del botón para seguir). */}
               {!turn.correct && ex.kind !== 'vim' && (
-                <div className={ex.kind === 'choice' || ex.kind === 'bug' ? 'correct-answer sr-only' : 'correct-answer'}>
+                <div className={ex.kind === 'choice' || ex.kind === 'bug' || ex.kind === 'trap' ? 'correct-answer sr-only' : 'correct-answer'}>
                   <span>Respuesta correcta:</span>
                   {ex.kind === 'order' || ex.kind === 'input' ? (
                     <CodeBlock code={correctAnswerText(ex)} syntax={ex.kind === 'input' && !ex.code ? 'plain' : item.syntax} />
@@ -652,6 +654,12 @@ export function Player({ spec }: { spec: PlaySpec }) {
                     </>
                   )}
                 </div>
+              )}
+              {/* La consola de la trampa ya lo dice arriba, junto a la escena: aquí solo lo oye el lector de pantalla. */}
+              {ex.kind === 'trap' && turn.value?.kind === 'choice' && turn.value.index !== null && (
+                <p className="sr-only">
+                  Termi corrió tu código: {trapReport(ex, turn.value.index).output}. {trapReport(ex, turn.value.index).outcome}
+                </p>
               )}
               {!turn.correct && chosenFeedback(ex, turn.value) && (
                 <p className="explain chosen"><Inline text={chosenFeedback(ex, turn.value)!} /></p>
@@ -710,6 +718,8 @@ function ExerciseBody({ ex, turn, syntax, setValue, onSubmit, onVimSolved, onTyp
       return v?.kind === 'order' ? <OrderView ex={ex} value={v} onChange={setValue} {...common} /> : null;
     case 'bug':
       return v?.kind === 'bug' ? <BugView ex={ex} value={v} onChange={setValue} {...common} /> : null;
+    case 'trap':
+      return v?.kind === 'choice' ? <TrapView ex={ex} value={v} onChange={setValue} {...common} /> : null;
     case 'typing':
       return <TypingChallenge ex={ex} locked={turn.revealed} onSolved={onTypingSolved} />;
     case 'vim':
@@ -733,7 +743,7 @@ function newTurn(items: SessionItem[], index: number, attempt: number): Turn {
 
 /** La explicación propia de la opción (o línea) equivocada que se eligió, si el ejercicio la trae. */
 function chosenFeedback(ex: Exercise, v: AnswerValue | null): string | undefined {
-  if (ex.kind === 'choice' && v?.kind === 'choice' && v.index !== null) return ex.feedback?.[String(v.index)];
+  if ((ex.kind === 'choice' || ex.kind === 'trap') && v?.kind === 'choice' && v.index !== null) return ex.feedback?.[String(v.index)];
   if (ex.kind === 'bug' && v?.kind === 'bug' && v.line !== null) return ex.lineFeedback?.[String(v.line)];
   return undefined;
 }

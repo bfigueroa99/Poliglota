@@ -487,6 +487,29 @@
                 "}",
                 "fmt.Println(conteo[\"go\"])"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "Termi quiere probar el puente sin su último tramo en una copia, sin tocar el de verdad. ¿Qué va en el hueco para que el puente siga midiendo 9 m?",
+              "explain": "Un slice es una ventana sobre un arreglo: asignarlo o recortarlo comparte esos elementos. Para una copia independiente, `slices.Clone(tramos)` (o `make` y `copy`) crea un arreglo nuevo con los mismos valores.",
+              "hint": "¿Cuál de las tres crea elementos nuevos?",
+              "scene": "puente",
+              "code": "tramos := []int{3, 3, 3}  // el puente: 9 m\ncopia := ___\ncopia[2] = 0  // la prueba, en la copia\npuente.Extender(tramos)",
+              "options": [
+                "tramos",
+                "tramos[:]",
+                "slices.Clone(tramos)"
+              ],
+              "answer": 2,
+              "outputs": [
+                "tramos = [3 3 0] → el puente mide 6 m",
+                "tramos = [3 3 0] → tramos[:] comparte la memoria",
+                "tramos = [3 3 3] → el puente mide 9 m"
+              ],
+              "feedback": {
+                "0": "Asignar un slice no copia los elementos: `copia` y `tramos` ven los mismos, y el 0 cae en el puente de verdad.",
+                "1": "Un subslice comparte la memoria con el original, también el que va de punta a punta."
+              }
             }
           ]
         },
@@ -2234,6 +2257,29 @@
                 "    return cuenta",
                 "}"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "La plataforma de destino se llama `\"sector-42\"`. ¿Qué va en el hueco para armar su nombre?",
+              "explain": "Para escribir un número como texto se usa `strconv.Itoa`: `strconv.Itoa(42)` es `\"42\"`. Convertir un entero con `string(...)` lo trata como el código de un carácter: `string(rune(42))` es `\"*\"`.",
+              "hint": "Una conversión trata el 42 como el código de un carácter.",
+              "scene": "teletransporte",
+              "code": "sector := 42\ndestino := \"sector-\" + ___\nteletransportar(destino)",
+              "options": [
+                "strconv.Itoa(sector)",
+                "string(sector)",
+                "string(rune(sector))"
+              ],
+              "answer": 0,
+              "outputs": [
+                "destino = \"sector-42\" → llegada",
+                "destino = \"sector-*\" → el carácter con código 42 es *",
+                "destino = \"sector-*\" → rune(42) también es *"
+              ],
+              "feedback": {
+                "1": "`string(42)` no escribe el número: da el carácter con código 42, un asterisco. `go vet` lo avisa.",
+                "2": "`rune(sector)` dice que 42 es un carácter, y el carácter 42 es el asterisco."
+              }
             }
           ]
         },

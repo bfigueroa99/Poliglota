@@ -8,7 +8,8 @@ misiones del día, un desafío del mes, un modo legendario, logros, un reto del 
 costó, práctica de tus teclas débiles en mecanografía, 40 puzzles de juego libre (entre ellos, un bot que programas
 en el lenguaje que quieras), cuentas y un ranking semanal.
 
-Contenido: 11 pistas, 55 mundos, 202 niveles y 1523 ejercicios, con más de 1500 explicaciones para las respuestas equivocadas típicas.
+Contenido: 11 pistas, 55 mundos, 202 niveles y 1540 ejercicios (17 de ellos, trampas), con más de 1500 explicaciones
+para las respuestas equivocadas típicas.
 
 ## Cómo se juega
 
@@ -16,6 +17,11 @@ Contenido: 11 pistas, 55 mundos, 202 niveles y 1523 ejercicios, con más de 1500
 - **Ejercicios**: elegir la respuesta, completar el código, predecir la salida, ordenar líneas, encontrar la línea
   con el error, **retos en un editor Vim de verdad** dentro de la app (con el par de teclas, como en el golf) y
   **mecanografía** con un teclado en pantalla que muestra qué dedo usar.
+- **Trampas**: algunos niveles de los lenguajes cierran con una. Termi, la mascota, está frente a un peligro (un
+  abismo, láseres, una esclusa, un reactor, una compactadora o un teletransportador) y el código con que va a salir
+  tiene un hueco. Eliges qué va en el hueco y Termi lo corre: con un error clásico del lenguaje (`.sort()` que
+  devuelve `None`, `||` con un `0`, `if (x = 2)`, `= NULL`…) la trampa se activa y la consola muestra qué hizo el
+  código de verdad.
 - **Vidas**: 3 por nivel (4 en los jefes). Un error cuesta una vida y el ejercicio vuelve al final de la cola.
 - **Estrellas**: 3 sin errores; cada error, cada reto de Vim sobre el par o cada texto de mecanografía bajo la meta
   quita una.
