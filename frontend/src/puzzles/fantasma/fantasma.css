@@ -3,10 +3,10 @@
    color. */
 
 .fg {
-  /* El fantasma usa el cian de los tipos del código: contrasta con el violeta del cursor propio, el verde de lo
-     escrito y el rojo de los errores, en los dos temas. */
-  --ghost: var(--tok-type);
-  --ghost-soft: color-mix(in srgb, var(--tok-type) 16%, transparent);
+  /* El fantasma va en magenta, el tono de lo especial: contrasta con el cian del cursor propio, el verde de lo escrito
+     y el rojo de los errores, en los dos temas. */
+  --ghost: var(--special-text);
+  --ghost-soft: color-mix(in srgb, var(--special) 16%, transparent);
 }
 
 .fg-rival {
@@ -28,6 +28,7 @@
 }
 
 .fg-stats strong {
+  font-family: var(--mono);
   font-size: var(--text-xl);
 }
 
@@ -66,8 +67,9 @@
 
 .fg-lane-bar {
   height: 10px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-xs);
   background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted) 35%, transparent);
   overflow: hidden;
 }
 
@@ -111,15 +113,18 @@
 .fg-track {
   position: relative;
   padding: 10px 20px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   border: 2px solid var(--border);
   background: var(--code-bg);
   cursor: text;
-  transition: border-color var(--dur-fast) var(--ease-out);
+  transition-property: border-color, box-shadow;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
 }
 
 .fg.is-focused .fg-track {
   border-color: var(--accent);
+  box-shadow: 0 0 18px var(--glow-soft);
 }
 
 .fg-input {
@@ -212,7 +217,7 @@
   left: -2px;
   translate: var(--fg-shift, 0px) 0;
   padding: 1px 6px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-xs);
   font: 700 0.5em/1.25 var(--font);
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -270,7 +275,7 @@
   padding: 20px 18px;
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--panel);
   box-shadow: var(--shadow-sm);
   text-align: center;
 }

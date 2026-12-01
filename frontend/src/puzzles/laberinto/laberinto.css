@@ -1,4 +1,5 @@
-/* El Laberinto Vim. Solo usa los tokens de styles.css (:root y sus temas): un cambio de paleta le llega solo. */
+/* El Laberinto Vim. Solo usa los tokens de styles.css (:root y sus temas): un cambio de paleta le llega solo. El
+   tablero es el editor Vim (una consola oscura en los dos temas); el marcador, lecturas del HUD. */
 
 .laberinto {
   display: grid;
@@ -23,7 +24,8 @@
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   background: var(--surface-2);
   color: var(--text);
   font-size: var(--text-sm);
@@ -36,6 +38,7 @@
 }
 
 .lab-coins.is-done {
+  border-color: color-mix(in srgb, var(--good) 45%, var(--border));
   background: var(--good-soft);
   color: var(--good-text);
 }
@@ -61,14 +64,16 @@
   display: flex;
 }
 
+/* Las paredes: bloques azul petróleo, como las piezas de un plano. */
 .vim .ch.lab-wall:not(.cur) {
-  background: var(--vim-key-edge);
-  color: var(--vim-bar-fg);
+  background: var(--vim-wall);
+  color: var(--vim-fg);
 }
 
 .vim .ch.lab-coin:not(.cur) {
   color: var(--vim-yellow);
   font-weight: 800;
+  text-shadow: 0 0 8px rgb(255 204 77 / 60%);
 }
 
 /* Recogida: se apaga, pero el asterisco sigue en el texto (`f*` también la encuentra). */

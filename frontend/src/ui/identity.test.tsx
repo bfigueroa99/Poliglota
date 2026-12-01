@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// La identidad visual: los íconos propios de los logros y la mascota (Cursi) con sus frases.
+// La identidad visual: los íconos propios de los logros y la mascota (Termi) con sus frases.
 
 import '@testing-library/jest-dom/vitest';
 import { render } from '@testing-library/react';
@@ -29,7 +29,7 @@ describe('íconos de los logros', () => {
   });
 });
 
-describe('Cursi, la mascota', () => {
+describe('Termi, la mascota', () => {
   it('es decorativa en todos sus estados', () => {
     const moods: MascotMood[] = ['contento', 'celebrando', 'pensando', 'sorprendido', 'durmiendo'];
     for (const mood of moods) {
@@ -56,5 +56,22 @@ describe('Cursi, la mascota', () => {
   it('habla corto: ninguna frase pasa de 90 caracteres', () => {
     const long = Object.values(MASCOT_LINES).flat().filter((l) => l.length > 90);
     expect(long).toEqual([]);
+  });
+
+  it('se presenta con su nombre en la bienvenida, y la mascota anterior ya no aparece', () => {
+    for (const line of MASCOT_LINES.bienvenida) expect(line).toContain('Termi');
+    expect(Object.values(MASCOT_LINES).flat().filter((l) => /Cursi/.test(l))).toEqual([]);
+  });
+
+  it('la cara se dibuja en la pantalla: el prompt contento, «…» pensando y la boca abierta al celebrar', () => {
+    const face = (mood: MascotMood) => {
+      const { container, unmount } = render(<Mascot mood={mood} />);
+      const html = container.innerHTML;
+      unmount();
+      return html;
+    };
+    expect(face('contento')).toContain('termi-cursor');
+    expect(face('pensando').match(/<circle/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(new Set((['contento', 'celebrando', 'pensando', 'sorprendido', 'durmiendo'] as MascotMood[]).map(face)).size).toBe(5);
   });
 });

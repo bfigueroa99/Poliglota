@@ -71,8 +71,11 @@ export function TrackMap({ trackId }: { trackId: string }) {
                 const open = isUnlocked(progress, track, level.id);
                 const isCurrent = level.id === current.id && !done;
                 const rec = progress.levels[levelKey(track.id, level.id)];
-                // Un zigzag suave: cada nodo se corre a un lado según su posición en la pista.
-                const offset = Math.round(Math.sin(i * 1.1) * 28);
+                // Un zigzag suave: cada nodo se corre a un lado según su posición en la pista. El trazo del mapa une
+                // cada nodo con el anterior del mismo mundo, así que la fila también sabe dónde quedó ese.
+                const zigzag = (k: number) => Math.round(Math.sin(k * 1.1) * 28);
+                const offset = zigzag(i);
+                const route = { '--zz': `${offset}%`, '--zz-prev': `${zigzag(i - 1)}%` } as CSSProperties;
                 const legend = rec?.legendary === true;
                 const state = done ? (legend ? 'done legendary' : 'done') : isCurrent ? 'current' : open ? 'open' : 'locked';
                 const stateText = done ? (legend ? 'legendario' : 'terminado') : isCurrent ? 'siguiente' : open ? 'abierto' : 'bloqueado';
@@ -90,7 +93,7 @@ export function TrackMap({ trackId }: { trackId: string }) {
                   </>
                 );
                 return (
-                  <li key={level.id} className="path-item" style={{ '--offset': `${offset}%` } as CSSProperties}>
+                  <li key={level.id} className={offset > 0 ? 'path-item is-right' : 'path-item'} style={route}>
                     {open ? (
                       <a className="path-link" href={hrefFor({ name: 'level', trackId: track.id, levelId: level.id })}>
                         {body}

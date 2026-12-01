@@ -142,7 +142,11 @@ describe('el modo legendario', () => {
   });
 
   it('sin errores, el nivel queda como legendario y da XP extra', async () => {
-    seedProgress({ levels: mastered });
+    // Las misiones de hoy, lejos de cumplirse: si no, las del día (cambian con la fecha) podían sumar 10 XP más.
+    seedProgress({
+      levels: mastered,
+      quests: { day: today(), list: [{ metric: 'xp', target: 100 }, { metric: 'levels', target: 3 }, { metric: 'combo', target: 5 }], counts: {}, done: [] },
+    });
     const user = userEvent.setup();
     renderWithGame(<Player spec={legendarySpec()} />);
     await user.click(screen.getByRole('button', { name: 'Empezar el intento' }));

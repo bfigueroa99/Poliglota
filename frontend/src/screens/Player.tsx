@@ -795,7 +795,7 @@ function Results({ spec, result, stats, onRetry }: {
       : `Perdiste ${plural(3 - result.stars, 'estrella')} por ${lost}.`;
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const eyebrow = legendary ? 'Modo legendario' : spec.level?.boss ? '¡Jefe vencido!' : 'Nivel terminado';
-  // Cursi celebra lo impecable y anima lo demás; en el legendario fallido, se sorprende con quien juega.
+  // Termi celebra lo impecable y anima lo demás; en el legendario fallido, se sorprende con quien juega.
   const great = legendary ? !!result.passed : result.stars === 3;
   const lines = great ? MASCOT_LINES.celebra : legendary ? MASCOT_LINES.legendarioFallido : MASCOT_LINES.anima;
   return (

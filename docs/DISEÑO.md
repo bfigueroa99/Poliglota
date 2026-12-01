@@ -113,38 +113,79 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   que dieron XP, para que repetir lo de hoy no las cumpla.
 - **Accesible**: el editor Vim y la mecanografía anuncian lo que pasa a un lector de pantalla; nada se comunica
   solo con color; todo se puede jugar con teclado (revisión con WCAG 2.2).
-- **Identidad visual: un cuaderno de programador.** La app se veía correcta pero genérica: el violeta de acento de
-  cualquier app, solo `system-ui`, emojis que cada sistema dibuja distinto y una franja de color en cada tarjeta. La
-  dirección elegida es la de un cuaderno hecho por y para gente que programa: cálido, con humor y con guiños a la
-  terminal y al editor, sin el verde fosforito sobre negro. Lo que ya tenía carácter se quedó: los botones con canto,
-  los niveles como monedas, el camino en zigzag y las insignias de pista en monoespaciada.
-  - *Papel, tinta y resaltador* (`styles.css`, tokens en `:root`): el fondo es papel crema con una cuadrícula de 24 px
-    (dos degradados, sin imagen), el texto un grafito cálido, lo que se toca va en tinta azul de lápiz pasta
-    (`--accent`, fuera del violeta a propósito) y el resaltador amarillo (`--marker`) es el cursor del editor, la
-    mascota y el «¡Aquí!» del mapa. El tema oscuro es una pizarra de grafito cálido, no azul marino; el editor y la
-    consola siguen oscuros en los dos, en ese mismo grafito. Cada par de texto y fondo se midió: 4.5:1 el texto y 3:1
-    los bordes y gráficos de los controles, y axe sin faltas en el navegador. Los colores de las pistas no se tocaron:
-    vienen del contenido.
-  - *Letras*: Bricolage Grotesque (variable, 200 a 800) para títulos e interfaz, cálida y con trampas de tinta; DM Mono
-    (400 y 500) para el código, las teclas, el editor y la mecanografía. Las dos van empaquetadas (la CSP solo deja
-    recursos del mismo origen), con `font-display: swap`, solo latin y latin-ext: unos 109 KB en total. DM Mono mide
-    0,6 em por carácter, como la monoespaciada de antes, así que el editor Vim y el teclado no cambiaron de geometría
-    (se comparó caja por caja en el navegador). Como la mono no trae negritas, `font-synthesis-weight: none` usa su 500
-    en vez de inventar una.
-  - *Cursi* (`ui/Mascot.tsx`): la mascota es el cursor de bloque del editor, con ojos y patas, dibujado como un
-    garabato en el margen. Pocos estados (contento, celebrando, pensando, sorprendido, durmiendo) y aparece donde hace
-    compañía: la bienvenida, los resultados (celebra lo impecable, anima lo demás), «Te quedaste sin vidas», los estados
-    vacíos (repaso, ranking sin servidor, Práctica) y las pantallas de carga. Habla poco, con humor y en español
-    neutro; la frase sale de una semilla (el día, la XP), no del azar en cada render. Es decorativa (`aria-hidden`) y
-    nunca dice sola algo importante. Se mueve menos de 5 segundos (dos parpadeos, un salto) y nada con «reducir
-    movimiento». Celebra o consuela, nunca apura: nada que presione a jugar.
-  - *Íconos propios* (`ui/Icons.tsx`): un set de trazo de 2 px en lugar de los emojis de logros, misiones e insignias;
-    cada logro va en un medallón con forma de tecla con canto, del tono de su tipo (avance, precisión, constancia,
-    retos, XP), y bloqueado lleva candado y borde punteado. Un logro nuevo sin ícono hace fallar `ui/identity.test.tsx`.
-  - *Guiños, sin recargar*: la esquina doblada de un archivo en las tarjetas de pista (en vez de la franja), un `//`
-    antes de los títulos de sección, los rótulos en monoespaciada como el nombre de un archivo, el consejo de la
-    lección como nota adhesiva, el reto del día como cupón recortable, la selección pintada con resaltador, todos los
-    botones con canto y el ícono de la pestaña con la cara de Cursi.
+- **Identidad visual: Holograma, con Termi.** El dueño pidió una sensación futurista y eligió esta dirección entre
+  tres maquetas (Holograma, Misión espacial y Cristal): es la que más se siente «futuro» y la que mejor encaja con el
+  código y la terminal, porque lo que Políglota ya tenía (el editor, el cursor, la consola) se vuelve parte de la
+  estética. Reemplazó entera a la anterior, un cuaderno de programador cálido con Cursi de mascota. La app es el panel
+  de una nave: fondo casi negro, líneas finas con las esquinas marcadas, cian que brilla para la acción y magenta
+  para lo especial. Una regla para todo el brillo: que se lea primero y brille después.
+  - *Oscura primero* (`styles.css`, tokens en `:root`): el tema oscuro vive en `:root` y el claro lo redefine (según
+    el sistema con `prefers-color-scheme: light` y forzado con `data-theme="light"`; `ui/styles.test.ts` exige que los
+    dos bloques sean idénticos y que estén en su consulta). Fondo `#04070d` con un resplandor azul petróleo arriba y
+    una cuadrícula técnica de 32 px que se desvanece hacia abajo, en una capa fija (`body::after`) que no se repinta
+    al desplazarse ni al escribir. Cian `#3ee6ff` (`--accent`) para lo que se toca, el foco y las esquinas; magenta
+    `#ff5bd6` (`--special`) para el reto del día, lo recomendado, lo legendario y el «¡Aquí!» del mapa.
+  - *El tema claro, «laboratorio»*: no es una inversión. Superficie clara y fría (`#e9f1f5` y paneles `#f9fcfd`),
+    tinta azul petróleo profunda (`#06293a`), y el cian y el magenta oscurecidos hasta cumplir el contraste (`#00758c`
+    y `#b0138f`, con texto blanco encima); el brillo baja a un halo suave. Lo que es una pantalla (el editor Vim, la
+    mecanografía, la consola de código, las insignias de pista y la cara de Termi) sigue oscuro en los dos temas.
+  - *Contraste*: cada par se midió en los dos temas. El texto que se lee pasa 7:1 (13 a 18 en el oscuro, 12 a 15 en
+    el claro); los rótulos y el texto de estado, 4.5:1 (el gris `--muted` da 8.4 y 6.9 sobre los paneles, el cian como
+    texto 12.1 y 6.2); los bordes de los campos y el foco, 3:1 (5.0 y 3.6). El brillo nunca cuenta como contraste. Los
+    colores de las pistas no se tocaron (vienen del contenido): cada logo va en su color sobre la pantalla oscura de
+    su insignia, con 3:1 o más en las once pistas (el más justo, Python, 3.96; `ui/badge.test.ts`). axe completo sin
+    faltas en el navegador, en los dos temas, en 1280 y 390 px.
+  - *Letras*: tres familias, cada una con un trabajo. **Chakra Petch** 600 para títulos e interfaz (rótulos en
+    mayúscula con espaciado, botones, navegación, nombres de tarjeta): la voz técnica del HUD. **Atkinson Hyperlegible
+    Next** 400 y 600 para el texto corrido (lecciones, explicaciones, opciones, descripciones): se probó Chakra Petch en
+    una lección y no sirve para párrafos, porque sus paréntesis parecen corchetes («(&mut)» se lee «[&mut]», grave en
+    una app de código) y sus letras cuadradas cansan; Atkinson se dibujó para distinguir cada letra (I, l y 1; 0 y O)
+    y pesa poco. **JetBrains Mono** variable para el código, el editor Vim, la mecanografía, las teclas y las cifras
+    (los contadores del inicio, la XP, las líneas de estado). Todas de Fontsource con versión exacta y licencia OFL,
+    empaquetadas (la CSP solo deja recursos del mismo origen), con `font-display: swap`, solo latin y latin-ext: unos
+    114 KB entre los dos subconjuntos (una página en español baja solo los latin, unos 75 KB). JetBrains Mono mide
+    0,6 em por carácter, como DM Mono, así que el editor y el teclado no cambiaron de geometría: se comparó caja por
+    caja en el navegador (el editor de un nivel, el teclado de mecanografía y el editor libre de Práctica, en 1280 y
+    390 px y en los dos temas). `font-synthesis-weight: none` sigue: lo que pide 700 usa el 600 de verdad.
+  - *Componentes con el lenguaje del HUD*: los paneles (`.card`, las tarjetas de pista, los contadores y los mundos)
+    son translúcidos sobre la cuadrícula, con borde fino y las esquinas marcadas en cian (una capa encima del borde,
+    `::after`, así que cualquier fondo las conserva; en el reto del día van en magenta y en el mundo en curso, en el
+    color de la pista). Los botones tienen dos esquinas cortadas (el cuerpo va en `::before` con `clip-path`, así el
+    marco del foco no se recorta) y un halo que sigue la forma cortada (`drop-shadow`): el principal brilla apenas en
+    reposo y todos se encienden al apuntar o enfocar. Rótulos y títulos de sección en mayúscula con espaciado, con un
+    marcador cian y una línea hasta el borde. Barras de progreso con marcas cada 10 % y el relleno que brilla en su
+    color. El foco es un marco cian de 2 px separado del control, que nunca se anima. Las líneas de estado del inicio
+    y de Puzzles tienen aire de prompt («> Rango 7 · Programador…» con un cursor que parpadea unas veces), sin cambiar
+    sus textos: la marca y el cursor son decorativos.
+  - *El mapa como mapa de navegación*: cada nivel es un punto de ruta (un disco con un anillo interior) y entre uno y
+    otro hay un trazo en ángulo recto, como una pista de circuito: lleno y en el color de la pista lo recorrido,
+    punteado y apagado lo que falta. Cada fila pone su nodo en su lugar del zigzag y dibuja su tramo vertical y el
+    horizontal que viene del nodo anterior, así el trazo no depende del alto de cada fila; a la derecha del centro el
+    nombre va a la izquierda del nodo. En el teléfono, un camino recto.
+  - *Consolas*: el editor Vim y la mecanografía son pantallas oscuras en los dos temas, con el cursor de bloque en
+    cian que brilla, la selección en azul petróleo y el marco que se enciende con el foco. Solo cambiaron colores y
+    brillo: bordes, rellenos, letra y alto de línea quedaron iguales.
+  - *Resultados con aire de «misión cumplida»*: el rótulo es una etiqueta de estado, las estrellas brillan sobre un
+    resplandor y una línea de escaneo recorre la tarjeta una vez al aparecer.
+  - *Termi* (`ui/Mascot.tsx`): una terminal chica (un monitor con su soporte) con la cara dibujada en la pantalla: los
+    ojos son barras y la boca, el prompt «>_» con su cursor magenta; pensando muestra «…», celebrando abre la boca y
+    pone los ojos en «^ ^», sorprendido abre los ojos en anillos y durmiendo los cierra. En esta identidad es un
+    holograma: contorno cian que brilla, cuerpo casi transparente, una línea de escaneo que recorre la pantalla y el
+    disco de luz del proyector debajo. Los mismos cinco estados y los mismos lugares que la mascota anterior
+    (la bienvenida, los resultados, «Te quedaste sin vidas», los estados vacíos, Puzzles y las pantallas de carga). Su
+    voz es humor seco de terminal (códigos de salida, colas, barras de progreso), pero se alegra de verdad: «Proceso
+    terminado con código 0. Es lo mejor que te puedo decir.» Habla en español neutro, tuteando y sin adjetivos con
+    género, y su globo es una salida de la terminal, en monoespaciada. Es decorativo (`aria-hidden`), la frase sale de
+    una semilla y no del azar, se mueve menos de 5 segundos (dos pasadas de escaneo, dos parpadeos, el cursor unas
+    veces, un salto al celebrar) y nada con «reducir movimiento». Celebra o consuela, nunca apura. El ícono de la
+    pestaña es su pantalla.
+  - *Íconos propios* (`ui/Icons.tsx`): el mismo set, con trazo fino (1,75 px). Cada logro va en un medallón
+    hexagonal de línea fina que brilla en el tono de su tipo (avance en cian, precisión en verde, constancia en
+    naranja, retos en magenta, XP en dorado); bloqueado, el contorno va punteado y apagado, con candado. Un logro nuevo
+    sin ícono hace fallar `ui/identity.test.tsx`.
+  - *Con mesura*: el brillo está en lo que se toca, en lo que avanza y en lo especial, nunca en el texto corrido;
+    `backdrop-filter` solo en la barra de arriba en pantallas anchas; nada se repinta en cada tecla salvo el cursor.
+    Con «reducir movimiento», nada se mueve.
 - **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): cuatro juegos que usan
   lo aprendido en las pistas de otra forma, ocho puzzles cada uno: el Laberinto Vim, el Crucigrama de regex, las
   Tuberías de Bash y la Carrera contra el fantasma.
@@ -179,7 +220,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     datos (`puzzles/catalog.ts`), que usan los logros, el inicio y la lectura del progreso: crece unos 8 KB.
   - *En la app*: «Puzzles» en la navegación principal (en el teléfono, la barra de abajo pasa a cuatro destinos, con
     la letra un punto más chica para que quepan en 360 px), una tarjeta en el inicio junto a Práctica y un enlace en
-    Práctica. Cursi acompaña el índice con una frase del día.
+    Práctica. Termi acompaña el índice con una frase del día.
 - **Pruebas de pantallas con Testing Library, no instantáneas**: cada pantalla se juega en jsdom como la juega
   alguien (por rol y nombre, con teclas de verdad) y pasa axe. Lo que jsdom no ve (contraste, diseño, scroll) se
   revisa en un navegador. Las instantáneas del DOM se descartaron: se rompen con cada cambio de estilo y no dicen

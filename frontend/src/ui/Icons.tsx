@@ -3,11 +3,12 @@
 // Cómo usarlos (también desde una sección nueva, como Puzzles):
 //   <Glyph name="bolt" />                       un ícono de línea de 24×24, del color del texto (currentColor)
 //   <Glyph name="lock" size={16} />             más chico
-//   <AchievementIcon id="racha-7" />            el medallón de un logro (una tecla con canto, del tono de su tipo)
-//   <AchievementIcon id="jefe" locked />        el mismo medallón, bloqueado (borde punteado y candado)
+//   <AchievementIcon id="racha-7" />            el medallón de un logro (un hexágono que brilla, del tono de su tipo)
+//   <AchievementIcon id="jefe" locked />        el mismo medallón, bloqueado (contorno punteado, apagado y candado)
 //   <Medal glyph="target" kind="reto" />        un medallón para algo que no está en ACHIEVEMENTS
-// Todos son decorativos (aria-hidden): el texto de al lado dice lo que significan. El trazo es de 2 px con puntas
-// redondas, como una línea de lápiz; el tamaño y el color los pone quien los usa.
+// Todos son decorativos (aria-hidden): el texto de al lado dice lo que significan. El trazo es fino (1,75 px) con
+// puntas redondas, como las líneas de un HUD; el tamaño y el color los pone quien los usa, y el brillo, el CSS donde
+// corresponde (medallones, misiones, insignias).
 
 import type { ReactNode } from 'react';
 
@@ -60,7 +61,7 @@ const GLYPHS: Record<GlyphName, ReactNode> = {
       {P('M10.5 19c0 1.4.6 2.3 1.5 2.8.9-.5 1.5-1.4 1.5-2.8')}
     </>
   ),
-  // Una terminal con su cursor de bloque: el de Vim, el de la mascota.
+  // Una terminal con su prompt y su cursor de bloque: la del editor Vim y la de Termi.
   terminal: (
     <>
       {P('M4 4.5h16a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 18V6A1.5 1.5 0 0 1 4 4.5z')}
@@ -120,7 +121,7 @@ export function Glyph({ name, size = 24, className }: { name: GlyphName; size?: 
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={2}
+      strokeWidth={1.75}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -132,8 +133,8 @@ export function Glyph({ name, size = 24, className }: { name: GlyphName; size?: 
 }
 
 /**
- * El tipo de un logro decide el tono de su medallón: avance (azul de la app), precisión (verde), constancia (naranja
- * de la racha), retos (rosa) y XP (dorado).
+ * El tipo de un logro decide el tono de su medallón: avance (el cian de la app), precisión (verde), constancia
+ * (naranja de la racha), retos (magenta, lo especial) y XP (dorado).
  */
 export type MedalKind = 'avance' | 'precision' | 'constancia' | 'reto' | 'xp';
 
@@ -176,16 +177,22 @@ export function achievementIcon(id: string): { glyph: GlyphName; kind: MedalKind
   return { glyph: 'sparkle', kind: 'reto' };
 }
 
-/** Un medallón: una tecla con canto (como los botones y las teclas de la app), con un ícono encima. */
+/** El contorno del medallón: un hexágono con el vértice arriba, como una pieza de un panel de instrumentos. */
+const HEX = 'M24 2.5L42.6 13.25V34.75L24 45.5L5.4 34.75V13.25Z';
+
+/** Un medallón: un hexágono de línea fina que brilla en el tono de su tipo, con un ícono adentro. */
 export function Medal({ glyph, kind, locked = false, size = 44 }: { glyph: GlyphName; kind: MedalKind; locked?: boolean; size?: number }) {
   return (
     <span className={`medal medal-${kind}${locked ? ' is-locked' : ''}`} style={{ width: size, height: size }} aria-hidden="true">
-      <Glyph name={locked ? 'lock' : glyph} size={Math.round(size * 0.56)} />
+      <svg className="medal-frame" viewBox="0 0 48 48" focusable="false">
+        <path d={HEX} />
+      </svg>
+      <Glyph name={locked ? 'lock' : glyph} size={Math.round(size * 0.48)} />
     </span>
   );
 }
 
-/** El medallón de un logro, por su id. Bloqueado: el candado, en gris y con el borde punteado. */
+/** El medallón de un logro, por su id. Bloqueado: el candado, apagado y con el contorno punteado. */
 export function AchievementIcon({ id, locked = false, size = 44 }: { id: string; locked?: boolean; size?: number }) {
   const { glyph, kind } = achievementIcon(id);
   return <Medal glyph={glyph} kind={kind} locked={locked} size={size} />;

@@ -1,7 +1,7 @@
-// El tema oscuro se declara dos veces en styles.css: según el sistema (@media prefers-color-scheme) y forzado con
-// data-theme="dark", que pone desde afuera el visor de artefactos donde también se publica la app. CSS no deja
-// juntar una consulta de medios y un selector en una sola regla, así que los dos bloques se copian a mano: esta
-// prueba avisa si se separan.
+// El diseño es oscuro primero: el tema oscuro vive en :root y el claro («laboratorio») se declara dos veces en
+// styles.css: según el sistema (@media prefers-color-scheme: light) y forzado con data-theme="light", que pone desde
+// afuera el visor de artefactos donde también se publica la app. CSS no deja juntar una consulta de medios y un
+// selector en una sola regla, así que los dos bloques se copian a mano: esta prueba avisa si se separan.
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -20,21 +20,29 @@ function tokensOf(source: string, selector: string): Map<string, string> {
   return tokens;
 }
 
-const SYSTEM_DARK = ":root:not([data-theme='light'])";
-const FORCED_DARK = ":root[data-theme='dark']";
+const SYSTEM_LIGHT = ":root:not([data-theme='dark'])";
+const FORCED_LIGHT = ":root[data-theme='light']";
 
-describe('styles.css: los dos bloques del tema oscuro', () => {
+describe('styles.css: los dos bloques del tema claro', () => {
   it('declaran las mismas variables con los mismos valores', () => {
-    const system = tokensOf(css, SYSTEM_DARK);
-    const forced = tokensOf(css, FORCED_DARK);
+    const system = tokensOf(css, SYSTEM_LIGHT);
+    const forced = tokensOf(css, FORCED_LIGHT);
     expect(system.size).toBeGreaterThan(20);
     expect(Object.fromEntries(forced)).toEqual(Object.fromEntries(system));
   });
 
-  it('solo redefinen variables que el tema claro ya declara', () => {
-    const light = tokensOf(css, ':root');
-    const missing = [...tokensOf(css, SYSTEM_DARK).keys()].filter((k) => !light.has(k));
+  it('solo redefinen variables que el tema oscuro de :root ya declara', () => {
+    const dark = tokensOf(css, ':root');
+    const missing = [...tokensOf(css, SYSTEM_LIGHT).keys()].filter((k) => !dark.has(k));
     expect(missing).toEqual([]);
+  });
+
+  it('el del sistema está dentro de la consulta del tema claro', () => {
+    const clean = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const media = clean.indexOf('@media (prefers-color-scheme: light) {');
+    expect(media).toBeGreaterThanOrEqual(0);
+    const next = clean.slice(media).replace(/\s+/g, ' ');
+    expect(next.startsWith(`@media (prefers-color-scheme: light) { ${SYSTEM_LIGHT} {`)).toBe(true);
   });
 
   it('la comparación nota una variable que falta o un valor distinto', () => {

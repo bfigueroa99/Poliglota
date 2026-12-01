@@ -25,10 +25,13 @@ export const KIND_LOOK: Record<PuzzleKindId, { glyph: GlyphName; tone: MedalKind
 
 const DIFFICULTY: Record<PuzzleDef['difficulty'], string> = { 1: 'Fácil', 2: 'Media', 3: 'Difícil' };
 
-/** La dificultad en palabras y con tres barras (llenas hasta su nivel, las demás solo con borde): no solo color. */
+/**
+ * La dificultad en palabras y con tres barras (llenas hasta su nivel, las demás solo con borde): no solo color. La clase
+ * no es `diff` a secas: así se llaman también las líneas distintas de la meta del editor Vim (VimChallenge.tsx).
+ */
 export function DifficultyTag({ level }: { level: PuzzleDef['difficulty'] }) {
   return (
-    <span className={`diff diff-${level}`}>
+    <span className={`puzzle-diff puzzle-diff-${level}`}>
       <span className="diff-meter" aria-hidden="true">
         {[1, 2, 3].map((n) => (
           <span key={n} className={n <= level ? 'on' : undefined} />

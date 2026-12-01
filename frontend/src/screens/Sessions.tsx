@@ -47,7 +47,7 @@ function Loading({ text }: { text: string }) {
 
 /**
  * Un estado vacío. `action`, si está, es el paso para empezar y va primero; volver a Práctica queda detrás. Arriba,
- * Cursi: con `line`, dice algo; si no, solo se lo ve (pensando, por omisión).
+ * Termi: con `line`, dice algo; si no, solo se lo ve (pensando, por omisión).
  */
 function Nothing({ title, text, action, note, mood = 'pensando', line }: {
   title: string;

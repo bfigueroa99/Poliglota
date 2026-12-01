@@ -54,7 +54,7 @@ export function Home() {
             </p>
           )}
         </div>
-        {/* La primera vez se presenta Cursi, la mascota; la frase cambia con el día. */}
+        {/* La primera vez se presenta Termi, la mascota; la frase cambia con el día. */}
         {welcome && <MascotSays className="hero-mascot" mood="contento" size={124} line={pickLine(MASCOT_LINES.bienvenida, dayOf(now))} />}
         {/* La primera vez, tres contadores en cero llegaban antes que el primer paso: se muestran desde que se juega. */}
         {!welcome && (
@@ -124,14 +124,14 @@ function TrackGrid() {
           );
         })}
         <a className="track-card dojo-card" href={hrefFor({ name: 'dojo' })}>
-          <span className="track-badge" style={{ '--track': 'var(--accent-fill)', '--track-ink': 'var(--accent-ink)' } as CSSProperties} aria-hidden><Glyph name="keyboard" size={24} /></span>
+          <span className="track-badge" style={{ '--track': 'var(--neon-cyan)' } as CSSProperties} aria-hidden><Glyph name="keyboard" size={24} /></span>
           <span className="track-card-body">
             <span className="track-card-title">Práctica</span>
             <span className="muted small">El repaso del día, práctica por pista, Vim y mecanografía libres, y JavaScript que corre de verdad.</span>
           </span>
         </a>
         <a className="track-card puzzles-card" href={hrefFor({ name: 'puzzles' })}>
-          <span className="track-badge" style={{ '--track': 'var(--marker)', '--track-ink': 'var(--marker-ink)' } as CSSProperties} aria-hidden><Glyph name="puzzle" size={24} /></span>
+          <span className="track-badge" style={{ '--track': 'var(--neon-magenta)' } as CSSProperties} aria-hidden><Glyph name="puzzle" size={24} /></span>
           <span className="track-card-body">
             <span className="track-card-title">Puzzles</span>
             <span className="muted small">Laberintos de Vim, crucigramas de regex, tuberías de Bash y carreras contra el fantasma. Todos abiertos.</span>

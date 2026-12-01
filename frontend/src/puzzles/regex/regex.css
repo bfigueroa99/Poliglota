@@ -64,6 +64,7 @@
 .rx-input:focus {
   border-color: var(--accent);
   background: var(--accent-soft);
+  box-shadow: 0 0 14px var(--glow-soft);
 }
 
 /* Revelada: otra tinta, borde punteado y una esquina marcada (no solo el color). */
@@ -174,7 +175,7 @@
 
 /* Las pistas de la fila y la columna de la casilla con el foco. */
 .rx-line.is-current .rx-pattern {
-  box-shadow: 0 0 0 2px var(--accent);
+  box-shadow: 0 0 0 2px var(--accent), 0 0 10px var(--glow-soft);
 }
 
 /* A la izquierda de la fila: alineadas contra la cuadrícula. */
@@ -239,7 +240,7 @@
 }
 
 .rx-result {
-  background: var(--surface);
+  background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);

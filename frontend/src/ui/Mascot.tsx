@@ -1,97 +1,92 @@
-// Cursi, la mascota de Políglota: el cursor de bloque del editor, que se escapó con ojos y patas. Un personaje
-// propio, dibujado en SVG: el cuerpo es el resaltador amarillo (el mismo color que el cursor del editor Vim) con el
-// borde a mano, como un garabato en el margen del cuaderno.
+// Termi, la mascota de Políglota: una terminal chica, un monitor con su soporte, con la cara dibujada en la pantalla.
+// Los ojos son barras y la boca, el prompt «>_» con su cursor; pensando muestra «…» y celebrando abre la boca. En la
+// identidad Holograma es una proyección: el contorno cian brilla, una línea de escaneo recorre la pantalla y flota sobre
+// el disco del proyector. La pantalla es oscura en los dos temas, como el editor Vim, y la cara va siempre en neón.
 //
 // Cómo usarla (también desde una sección nueva, como Puzzles):
 //   <Mascot mood="contento" />                              sola, 72 px
 //   <Mascot mood="pensando" size={56} />                    más chica (una pantalla de carga)
-//   <MascotSays mood="celebrando" line="¡Eso!" />           con un globo de diálogo
+//   <MascotSays mood="celebrando" line="Código 0." />       con un globo de diálogo
 //   pickLine(MASCOT_LINES.celebra, `nivel:${xp}`)           una frase de un banco, siempre la misma para una semilla
 //
-// Reglas: es decorativa (aria-hidden), así que lo importante nunca lo dice solo ella; el texto del globo es texto de
-// la página. Se mueve poco (parpadea dos veces, salta una vez al celebrar, sus «z» suben dos veces) y nada con
-// «reducir movimiento». Habla en español neutro, tuteando y sin adjetivos con género.
+// Reglas: es decorativa (aria-hidden), así que lo importante nunca lo dice sola; el texto del globo es texto de la
+// página. Se mueve poco y por poco tiempo (dos parpadeos, dos pasadas de escaneo, el cursor unas veces, un salto al
+// celebrar) y nada con «reducir movimiento». Habla en español neutro, tuteando y sin adjetivos con género.
 
 export type MascotMood = 'contento' | 'celebrando' | 'pensando' | 'sorprendido' | 'durmiendo';
 
-// El cuerpo: un bloque de cursor con el borde apenas torcido, como dibujado a mano.
-const BODY =
-  'M44 24.5C56 23.6 68 23.8 78.5 24.6Q87 25.2 87 33.5C87.6 50 87.2 69 86.6 87Q86.4 96 78 96.2C66 97 54 96.6 43.5 96Q35.2 95.6 35.5 87C35 69 35.4 49.5 36 33Q36.4 24.8 44 24.5Z';
-
+/** Los ojos, en la pantalla: barras (contento), «^ ^» (celebrando), mirando arriba (pensando), anillos y rayas. */
 function Eyes({ mood }: { mood: MascotMood }) {
   switch (mood) {
     case 'celebrando':
-      return (
-        <g className="mascot-face">
-          <path d="M46.5 54Q52 45.5 57.5 54" />
-          <path d="M64.5 54Q70 45.5 75.5 54" />
-        </g>
-      );
+      return <path className="termi-face" d="M44 43l6-7 6 7M64 43l6-7 6 7" />;
     case 'durmiendo':
-      return (
-        <g className="mascot-face">
-          <path d="M46.5 51Q52 56 57.5 51" />
-          <path d="M64.5 51Q70 56 75.5 51" />
-        </g>
-      );
+      return <path className="termi-face" d="M44 41h12M64 41h12" />;
     case 'sorprendido':
       return (
-        <g className="mascot-eyes">
-          <path className="mascot-face" d="M45 40Q51 35.5 57 39.5M65 39.5Q71 35.5 77 40" />
-          <circle className="mascot-white mascot-face" cx="52" cy="51" r="7.2" />
-          <circle className="mascot-white mascot-face" cx="70" cy="51" r="7.2" />
-          <circle className="mascot-ink" cx="52" cy="51.5" r="3.2" />
-          <circle className="mascot-ink" cx="70" cy="51.5" r="3.2" />
+        <g>
+          <circle className="termi-face" cx="50" cy="40" r="5.5" />
+          <circle className="termi-face" cx="70" cy="40" r="5.5" />
+          <circle className="termi-ink" cx="50" cy="40" r="1.8" />
+          <circle className="termi-ink" cx="70" cy="40" r="1.8" />
         </g>
       );
     case 'pensando':
       return (
-        <g className="mascot-eyes">
-          <path className="mascot-face" d="M66 41Q71 37.5 76.5 40.5" />
-          <ellipse className="mascot-ink" cx="54.5" cy="49.5" rx="4.2" ry="5.6" />
-          <ellipse className="mascot-ink" cx="72.5" cy="49.5" rx="4.2" ry="5.6" />
-          <circle className="mascot-white" cx="55.9" cy="47.2" r="1.5" />
-          <circle className="mascot-white" cx="73.9" cy="47.2" r="1.5" />
+        <g>
+          <rect className="termi-ink" x="49.5" y="33" width="5" height="8" rx="1.4" />
+          <rect className="termi-ink" x="69.5" y="33" width="5" height="8" rx="1.4" />
         </g>
       );
     default:
       return (
-        <g className="mascot-eyes">
-          <ellipse className="mascot-ink" cx="52" cy="52" rx="4.6" ry="6.2" />
-          <ellipse className="mascot-ink" cx="70" cy="52" rx="4.6" ry="6.2" />
-          <circle className="mascot-white" cx="53.6" cy="49.4" r="1.7" />
-          <circle className="mascot-white" cx="71.6" cy="49.4" r="1.7" />
+        <g className="termi-eyes">
+          <rect className="termi-ink" x="47.5" y="35" width="5" height="10" rx="1.4" />
+          <rect className="termi-ink" x="67.5" y="35" width="5" height="10" rx="1.4" />
         </g>
       );
   }
 }
 
+/** La boca: el prompt «>_» con su cursor magenta; «…» pensando; abierta al celebrar; una «o» sorprendida. */
 function Mouth({ mood }: { mood: MascotMood }) {
   switch (mood) {
     case 'celebrando':
       return (
         <>
-          <path className="mascot-ink" d="M51.5 63.5Q61 79 70.5 63.5Z" />
-          <path className="mascot-tongue" d="M56.5 70.8Q61 67.8 65.5 70.8 61 74.6 56.5 70.8Z" />
+          <path className="termi-ink" d="M50 51h20q0 11-10 11t-10-11Z" />
+          <path className="termi-cursor" d="M55 59q5-3.5 10 0q-5 3-10 0Z" />
         </>
       );
-    case 'sorprendido':
-      return <ellipse className="mascot-ink" cx="61" cy="68.5" rx="4.2" ry="5.2" />;
     case 'pensando':
-      return <path className="mascot-face" d="M55 68.5Q60 66.8 66.5 67.5" />;
+      return (
+        <g className="termi-ink">
+          <circle cx="51" cy="57" r="2" />
+          <circle cx="60" cy="57" r="2" />
+          <circle cx="69" cy="57" r="2" />
+        </g>
+      );
+    case 'sorprendido':
+      return <circle className="termi-face" cx="60" cy="57" r="3.6" />;
     case 'durmiendo':
-      return <path className="mascot-face" d="M57 68Q61 70.5 65 68" />;
+      return <path className="termi-face" d="M55 57h10" />;
     default:
-      return <path className="mascot-face" d="M53 65Q61 72.5 69 65" />;
+      return (
+        <>
+          <path className="termi-face" d="M49 50l6 4.5-6 4.5" />
+          <rect className="termi-cursor termi-blink" x="58" y="57" width="11" height="3" rx="0.8" />
+        </>
+      );
   }
 }
 
+/** Los brazos: dos cables finos que salen de los costados del monitor, uno por estado. */
 const ARMS: Record<MascotMood, string> = {
-  contento: 'M36 64Q28 68 27 77M86 64Q94 68 95 77',
-  celebrando: 'M36 56Q26 47 25 36M86 56Q96 47 97 36',
-  pensando: 'M36 66Q29 72 29 80M86 62Q99 57 96 42',
-  sorprendido: 'M36 60Q28 58 22 51M86 60Q94 58 100 51',
-  durmiendo: 'M36 66Q31 74 32 82M86 66Q91 74 90 82',
+  contento: 'M20 52Q11 55 10 66M100 52Q109 55 110 66',
+  celebrando: 'M20 46Q10 38 9 26M100 46Q110 38 111 26',
+  pensando: 'M20 54Q12 60 12 70M100 50Q113 46 106 32',
+  sorprendido: 'M20 48Q11 46 5 40M100 48Q109 46 115 40',
+  durmiendo: 'M20 56Q15 64 16 74M100 56Q105 64 104 74',
 };
 
 function Extras({ mood }: { mood: MascotMood }) {
@@ -99,25 +94,24 @@ function Extras({ mood }: { mood: MascotMood }) {
     case 'celebrando':
       return (
         <>
-          <path className="mascot-spark" d="M17 13C17.5 17.5 19.5 19.5 24 20 19.5 20.5 17.5 22.5 17 27 16.5 22.5 14.5 20.5 10 20 14.5 19.5 16.5 17.5 17 13Z" />
-          <path className="mascot-spark" d="M104 8C104.4 11.6 106.4 13.6 110 14 106.4 14.4 104.4 16.4 104 20 103.6 16.4 101.6 14.4 98 14 101.6 13.6 103.6 11.6 104 8Z" />
+          <path className="termi-spark" d="M14 10C14.5 14.5 16.5 16.5 21 17 16.5 17.5 14.5 19.5 14 24 13.5 19.5 11.5 17.5 7 17 11.5 16.5 13.5 14.5 14 10Z" />
+          <path className="termi-spark is-special" d="M106 4C106.4 7.6 108.4 9.6 112 10 108.4 10.4 106.4 12.4 106 16 105.6 12.4 103.6 10.4 100 10 103.6 9.6 105.6 7.6 106 4Z" />
         </>
       );
     case 'pensando':
       return (
-        <g className="mascot-thought">
-          <circle cx="95" cy="25" r="2.6" />
-          <circle cx="102.5" cy="16" r="3.6" />
-          <circle cx="111" cy="7" r="4.6" />
+        <g className="termi-thought">
+          <circle cx="104" cy="18" r="2.4" />
+          <circle cx="110" cy="10" r="3.2" />
         </g>
       );
     case 'sorprendido':
-      return <path className="mascot-line" d="M27 24l-6-6M95 24l6-6M61 15V7" />;
+      return <path className="termi-line" d="M14 14l-5-5M106 14l5-5M60 8V2" />;
     case 'durmiendo':
       return (
-        <g className="mascot-zz">
-          <path className="mascot-line mascot-z" d="M92 32h8l-8 9h8" />
-          <path className="mascot-line mascot-z mascot-z2" d="M101 9h11l-11 12.5h11" />
+        <g>
+          <path className="termi-line termi-z" d="M98 8h7l-7 8h7" />
+          <path className="termi-line termi-z termi-z2" d="M108 0h8l-8 9h8" />
         </g>
       );
     default:
@@ -125,7 +119,7 @@ function Extras({ mood }: { mood: MascotMood }) {
   }
 }
 
-/** Cursi. `size` es el lado en píxeles; el dibujo es cuadrado. */
+/** Termi. `size` es el lado en píxeles; el dibujo es cuadrado. */
 export function Mascot({ mood = 'contento', size = 72, className }: { mood?: MascotMood; size?: number; className?: string }) {
   return (
     <svg
@@ -136,27 +130,26 @@ export function Mascot({ mood = 'contento', size = 72, className }: { mood?: Mas
       aria-hidden="true"
       focusable="false"
     >
-      <ellipse className="mascot-shadow" cx="61" cy="109" rx="25" ry="3.5" />
-      <g className="mascot-figure">
-        <path className="mascot-line" d="M51 96v8h-4M71 96v8h4" />
-        <path className="mascot-body" d={BODY} />
-        <path className="mascot-shine" d="M43.5 34v17" />
-        {(mood === 'contento' || mood === 'celebrando' || mood === 'durmiendo') && (
-          <g className="mascot-cheek">
-            <ellipse cx="45" cy="62" rx="4.2" ry="2.6" />
-            <ellipse cx="77" cy="62" rx="4.2" ry="2.6" />
-          </g>
-        )}
+      {/* El proyector: el disco de abajo y el haz de luz que sube hasta el pie. */}
+      <path className="termi-beam" d="M38 110 L44 96 H76 L82 110 Z" />
+      <ellipse className="termi-pad" cx="60" cy="110" rx="27" ry="4.5" />
+      <g className="mascot-figure termi-figure">
+        <path className="termi-line" d={ARMS[mood]} />
+        <rect className="termi-shell" x="53" y="80" width="14" height="10" rx="1.5" />
+        <rect className="termi-shell" x="40" y="89" width="40" height="7" rx="3" />
+        <rect className="termi-shell" x="20" y="14" width="80" height="66" rx="10" />
+        <rect className="termi-screen" x="28" y="22" width="64" height="48" rx="5" />
+        <rect className="termi-scan" x="29" y="22.5" width="62" height="2.5" rx="1" />
+        <circle className="termi-led" cx="88" cy="75" r="1.8" />
         <Eyes mood={mood} />
         <Mouth mood={mood} />
-        <path className="mascot-line" d={ARMS[mood]} />
       </g>
       <Extras mood={mood} />
     </svg>
   );
 }
 
-/** Cursi con un globo de diálogo al lado. El globo es texto de la página: un lector de pantalla lo lee. */
+/** Termi con un globo de diálogo al lado. El globo es texto de la página: un lector de pantalla lo lee. */
 export function MascotSays({ mood = 'contento', line, size = 72, className }: { mood?: MascotMood; line: string; size?: number; className?: string }) {
   return (
     <div className={`mascot-says${className ? ` ${className}` : ''}`}>
@@ -182,59 +175,60 @@ export function pickLine(lines: readonly string[], seed: string): string {
 }
 
 /**
- * Lo que dice Cursi, por situación. Frases cortas, con humor y amables: nunca se ríen de quien juega ni lo apuran
- * (ver las no-metas de docs/DISEÑO.md). Ninguna dice algo que no esté también dicho en la pantalla.
+ * Lo que dice Termi, por situación. Humor seco de terminal (códigos de salida, colas, barras de progreso), pero se
+ * alegra de verdad. Frases cortas: nunca se ríen de quien juega ni lo apuran (ver las no-metas de docs/DISEÑO.md), y
+ * ninguna dice algo que no esté también dicho en la pantalla.
  */
 export const MASCOT_LINES = {
   bienvenida: [
-    'Hola, soy Cursi, el cursor de la casa (sí, el nombre es cursi).',
-    'Soy Cursi. Llevo toda la vida esperando a que escribas algo.',
-    'Hola, soy Cursi. Prometo no parpadear cuando te equivoques.',
+    'Hola, soy Termi. Espero tu primer comando: elegir una pista.',
+    'Soy Termi, la terminal de la casa. Tú escribes y yo devuelvo el código de salida.',
+    'Termi en línea. Sesión nueva, historial vacío: todo por estrenar.',
   ],
   celebra: [
-    '¡Impecable! Ni el linter encontró algo que decir.',
-    'Compiló a la primera. Esto merece un :wq triunfal.',
-    '¡Eso! Voy a enmarcar este commit.',
-    'Sin un solo warning. Me emociono y todo.',
+    'Proceso terminado con código 0. Es lo mejor que te puedo decir.',
+    '[##########] 100 %. No conozco una barra de progreso más linda.',
+    'Cero errores, cero warnings. Este log lo guardo para siempre.',
+    'Todas las pruebas en verde. Mi ventilador gira de emoción.',
   ],
   anima: [
-    'Salió. Todo buen código tuvo antes un par de versiones peores.',
-    'Terminado es mejor que perfecto. Lo perfecto queda para la revancha.',
-    '¡Bien hecho! Cada tropiezo de hoy es un bug menos mañana.',
-    'Paso a paso, como un buen depurador.',
+    'Terminado con advertencias. Compila, y eso ya es mucho.',
+    'Código 0 con un par de warnings. Lo demás se depura en la revancha.',
+    '[#######---] Buen avance. La próxima vez, la barra entera.',
+    'Hubo tropiezos, pero el proceso llegó al final. Eso cuenta.',
   ],
   sinVidas: [
-    'Ups. Hasta el mejor programa necesita un segundo intento.',
-    'No es un fallo: es un punto de interrupción. Respira y sigue.',
-    'Lo aprendido no se pierde. Otra vuelta y sale.',
+    'Proceso detenido con código 1. Nada grave: se reinicia y vuelve a correr.',
+    'Este intento se cayó, pero lo aprendido sigue en memoria.',
+    'Sin vidas, pero con caché: lo de esta vuelta no se borra.',
   ],
   legendarioFallido: [
-    'De memoria es otra cosa, ¿no? A la próxima sale.',
-    'La memoria también se entrena. Otra vuelta cuando quieras.',
+    'De memoria cuesta más: el caché todavía se está llenando.',
+    'Modo legendario: código 1. Otra corrida cuando quieras.',
   ],
   pruebaFallida: [
-    'Saltar está sobrevalorado. Los niveles te esperan.',
-    'Mejor jugarlos: así nada te toma por sorpresa después.',
+    'Salto cancelado. Los niveles siguen en la cola y no se van a ningún lado.',
+    'Mejor instalar paso a paso: así no falta ninguna dependencia.',
   ],
   sesion: [
-    'Tu yo del futuro te lo agradece.',
-    'Lo que se practica no se oxida.',
-    'Commit hecho. Mañana, otro.',
+    'Sesión cerrada. Tu yo del futuro recibe el commit.',
+    'Práctica guardada en disco. Lo que se practica no se oxida.',
+    'Repaso ejecutado. Mañana, otra corrida.',
   ],
   repasoVacio: [
-    'Nada pendiente. Aprovecho para dormir una siesta.',
-    'Cola vacía. Me voy a hibernar un rato.',
-    'Sin pendientes: modo de suspensión activado.',
+    'Cola vacía: 0 tareas pendientes. Entro en modo de suspensión.',
+    'Nada pendiente. Aprovecho de bajar el brillo un rato.',
+    'Sin pendientes. Despiértame con cualquier tecla.',
   ],
   sinServidor: [
+    'Ping al servidor: sin respuesta. Mientras tanto, ahorro energía.',
+    'Error 503: la tabla duerme. Lo entiendo perfectamente.',
     'El servidor no contesta. Debe estar en una reunión.',
-    'Sin servidor no hay tabla. Mientras tanto, descanso.',
-    'El servidor duerme. Lo entiendo perfectamente.',
   ],
   puzzles: [
-    'Aquí no hay vidas ni reloj: se piensa con calma.',
-    'Todos están abiertos. Empieza por el que te llame.',
+    'Aquí no hay vidas ni reloj: el proceso corre a tu ritmo.',
+    'Todos abiertos, sin orden de ejecución. Empieza por el que te llame.',
     'Un buen puzzle es un bug que alguien dejó a propósito.',
-    'Si uno se resiste, prueba otro y vuelve después.',
+    'Si uno se cuelga, prueba otro y vuelve después. A mí me funciona.',
   ],
 } as const satisfies Record<string, readonly string[]>;
