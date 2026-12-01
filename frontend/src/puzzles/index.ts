@@ -1,16 +1,18 @@
-// Los seis tipos de puzzle con su componente, en el orden de la sección (el de ./catalog.ts). Las pantallas de la
+// Los ocho tipos de puzzle con su componente, en el orden de la sección (el de ./catalog.ts). Las pantallas de la
 // sección (screens/Puzzles.tsx y screens/PuzzlePlay.tsx) los muestran todos igual, a través del contrato de ./types.ts.
 
-import { PUZZLE_KIND_IDS } from './catalog';
+import { banco } from './banco';
+import { isPuzzleOpen, PUZZLE_KIND_IDS } from './catalog';
 import { fabrica } from './fabrica';
 import { fantasma } from './fantasma';
 import { invernadero } from './invernadero';
 import { laberinto } from './laberinto';
 import { regex } from './regex';
+import { transmisiones } from './transmisiones';
 import { tuberias } from './tuberias';
 import type { PuzzleDef, PuzzleKind, PuzzleKindId } from './types';
 
-const BY_ID: Record<PuzzleKindId, PuzzleKind> = { laberinto, regex, tuberias, fantasma, invernadero, fabrica };
+const BY_ID: Record<PuzzleKindId, PuzzleKind> = { laberinto, regex, tuberias, fantasma, invernadero, fabrica, banco, transmisiones };
 
 export const PUZZLE_KINDS: readonly PuzzleKind[] = PUZZLE_KIND_IDS.map((id) => BY_ID[id]);
 
@@ -30,8 +32,12 @@ export function findPuzzle(kindId: string, puzzleId: string): PuzzleRef | null {
 /** Todos los puzzles en el orden de la sección: cada tipo, de fácil a difícil. */
 export const ALL_PUZZLES: readonly PuzzleRef[] = PUZZLE_KINDS.flatMap((kind) => kind.puzzles.map((puzzle) => ({ kind, puzzle })));
 
-/** El que sigue en el orden de la sección (al terminar un tipo, el primero del siguiente), o null después del último. */
-export function puzzleAfter(kindId: string, puzzleId: string): PuzzleRef | null {
+/**
+ * El que sigue en el orden de la sección (al terminar un tipo, el primero del siguiente), o null después del último.
+ * Se salta los que todavía no se abren (`today`, `AAAA-MM-DD`): «Siguiente puzzle» no lleva a una transmisión cerrada.
+ */
+export function puzzleAfter(kindId: string, puzzleId: string, today: string): PuzzleRef | null {
   const i = ALL_PUZZLES.findIndex((r) => r.kind.id === kindId && r.puzzle.id === puzzleId);
-  return i >= 0 ? (ALL_PUZZLES[i + 1] ?? null) : null;
+  if (i < 0) return null;
+  return ALL_PUZZLES.slice(i + 1).find((r) => isPuzzleOpen(r.puzzle, today)) ?? null;
 }

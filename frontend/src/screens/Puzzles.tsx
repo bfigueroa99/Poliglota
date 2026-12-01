@@ -1,15 +1,19 @@
 // La sección Puzzles: el índice. Un apartado por tipo (laberinto Vim, crucigrama de regex, tuberías de Bash, carrera
-// contra el fantasma) con su frase, su avance en estrellas, su «Cómo se juega» y sus puzzles. Es juego libre: todos
-// están abiertos desde el comienzo, sin bloqueos ni vidas, y el «recomendado» solo sugiere el siguiente sin resolver.
+// contra el fantasma, invernadero, fábrica, banco de pruebas, transmisiones) con su frase, su avance en estrellas, su
+// «Cómo se juega» y sus puzzles. Es juego libre: todos están abiertos desde el comienzo, sin bloqueos ni vidas, y el
+// «recomendado» solo sugiere el siguiente sin resolver. La única espera es la del calendario: cada Transmisión llega
+// su día de diciembre (`opensOn`) y antes se ve con su fecha, sin enlace.
 
 import { useId } from 'react';
 import { dayOf, nextPuzzle, puzzleStats } from '../core/game';
 import type { SyntaxId } from '../core/types';
 import { PUZZLE_KINDS } from '../puzzles';
+import { isPuzzleOpen } from '../puzzles/catalog';
+import { openingText } from '../puzzles/transmisiones/rules';
 import type { PuzzleDef, PuzzleKind, PuzzleKindId } from '../puzzles/types';
 import { hrefFor, useGame } from '../state';
 import { ProgressBar, Stars } from '../ui/common';
-import { Medal, type GlyphName, type MedalKind } from '../ui/Icons';
+import { Glyph, Medal, type GlyphName, type MedalKind } from '../ui/Icons';
 import { useFocusTitleOnMount } from '../ui/focus';
 import { Markdown } from '../ui/Markdown';
 import { MASCOT_LINES, MascotSays, pickLine } from '../ui/Mascot';
@@ -23,6 +27,8 @@ export const KIND_LOOK: Record<PuzzleKindId, { glyph: GlyphName; tone: MedalKind
   fantasma: { glyph: 'ghost', tone: 'constancia', syntax: 'plain' },
   invernadero: { glyph: 'sprout', tone: 'xp', syntax: 'javascript' },
   fabrica: { glyph: 'factory', tone: 'precision', syntax: 'javascript' },
+  banco: { glyph: 'flask', tone: 'reto', syntax: 'javascript' },
+  transmisiones: { glyph: 'antenna', tone: 'constancia', syntax: 'plain' },
 };
 
 const DIFFICULTY: Record<PuzzleDef['difficulty'], string> = { 1: 'Fácil', 2: 'Media', 3: 'Difícil' };
@@ -69,8 +75,10 @@ export function Puzzles() {
         <div className="puzzles-hero-text">
           <h1>Puzzles</h1>
           <p className="muted">
-            Seis juegos para usar lo que aprendes de otra forma: Vim, expresiones regulares, Bash, mecanografía, un bot que
-            programas y una fábrica que armas con código, en el lenguaje que quieras. Todos están abiertos: juega el que quieras, en el orden que quieras, y vuelve a cualquiera para mejorar sus estrellas.
+            Ocho juegos para usar lo que aprendes de otra forma: Vim, expresiones regulares, Bash, mecanografía, un bot que
+            programas, una fábrica que armas con código, funciones que pasan un banco de pruebas y un acertijo por día de
+            diciembre, en el lenguaje que quieras. Juega el que quieras, en el orden que quieras, y vuelve a cualquiera para
+            mejorar sus estrellas.
           </p>
           <p className="puzzles-total">
             <strong>{totals.solved}</strong> de {plural(totals.total, 'puzzle')} resueltos · <strong>{totals.stars}</strong> de{' '}
@@ -91,7 +99,10 @@ function KindSection({ kind }: { kind: PuzzleKind }) {
   const { progress } = useGame();
   const titleId = useId();
   const s = puzzleStats(progress, kind.id, kind.puzzles.map((p) => p.id));
-  const next = nextPuzzle(progress, kind.id, kind.puzzles);
+  const today = dayOf(new Date());
+  const open = kind.puzzles.filter((p) => isPuzzleOpen(p, today));
+  // Lo recomendado sale de lo que ya se abrió: una Transmisión de mañana no se puede recomendar hoy.
+  const next = nextPuzzle(progress, kind.id, open);
   const look = KIND_LOOK[kind.id];
   return (
     <section className="card puzzle-kind" aria-labelledby={titleId}>
@@ -114,6 +125,8 @@ function KindSection({ kind }: { kind: PuzzleKind }) {
           <a className="btn primary" href={hrefFor({ name: 'puzzle', kind: kind.id, puzzleId: next.id })}>
             Recomendado: {next.title}
           </a>
+        ) : open.length < kind.puzzles.length ? (
+          <p className="pill done">Resolviste todos los abiertos: el próximo llega el {openingText(kind.puzzles[open.length].opensOn!)}</p>
         ) : (
           <p className="pill done">Resolviste todos</p>
         )}
@@ -121,7 +134,11 @@ function KindSection({ kind }: { kind: PuzzleKind }) {
       <ul className="puzzle-tiles" aria-label={`Puzzles de ${kind.name}`}>
         {kind.puzzles.map((p, i) => (
           <li key={p.id}>
-            <PuzzleTile kind={kind} puzzle={p} n={i + 1} recommended={next?.id === p.id} />
+            {isPuzzleOpen(p, today) ? (
+              <PuzzleTile kind={kind} puzzle={p} n={i + 1} recommended={next?.id === p.id} />
+            ) : (
+              <LockedTile puzzle={p} n={i + 1} />
+            )}
           </li>
         ))}
       </ul>
@@ -148,5 +165,23 @@ function PuzzleTile({ kind, puzzle, n, recommended }: { kind: PuzzleKind; puzzle
         {record ? <Stars count={record.stars} size="sm" /> : <span className="puzzle-tile-todo">Sin resolver</span>}
       </span>
     </a>
+  );
+}
+
+/** Un puzzle que todavía no se abre (una Transmisión de otro día): se ve su número, su título y cuándo llega. */
+function LockedTile({ puzzle, n }: { puzzle: PuzzleDef; n: number }) {
+  return (
+    <div className="puzzle-tile is-locked">
+      <span className="puzzle-tile-top">
+        <span className="puzzle-tile-num" aria-hidden="true">
+          {String(n).padStart(2, '0')}
+        </span>
+        <Glyph name="lock" size={16} />
+      </span>{' '}
+      <span className="puzzle-tile-title">{puzzle.title}</span>{' '}
+      <span className="puzzle-tile-foot">
+        <DifficultyTag level={puzzle.difficulty} /> <span className="puzzle-tile-todo">Llega el {openingText(puzzle.opensOn!)}</span>
+      </span>
+    </div>
   );
 }

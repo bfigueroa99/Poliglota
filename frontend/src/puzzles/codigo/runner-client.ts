@@ -16,7 +16,17 @@ export interface RunCallbacks<O> {
   /** Python se está cargando: tarda unos segundos la primera vez. */
   loading(): void;
   done(outcome: O): void;
-  failed(message: string): void;
+  /** `timedOut`: el programa pasó el tope de tiempo y se cortó (un bucle sin fin, o un algoritmo lento). */
+  failed(message: string, timedOut?: boolean): void;
+}
+
+/** Lo que algunos juegos piden además del código. */
+export interface RunExtra {
+  /** La tanda de pruebas del Banco, la entrada de una Transmisión (games.ts). */
+  data?: string;
+  /** Otro tope, en milisegundos (la prueba grande del Banco), y lo que se dice si se pasa. */
+  limitMs?: number;
+  timeoutMessage?: string;
 }
 
 export interface RunHandle {
@@ -31,8 +41,10 @@ function killWorker() {
   worker = null;
 }
 
-export function startRun<G extends GameId>(game: G, puzzleId: string, lang: Lang, code: string, on: RunCallbacks<Outcomes[G]>): RunHandle {
-  if (typeof Worker === 'undefined') return runHere(game, puzzleId, lang, code, on);
+export function startRun<G extends GameId>(game: G, puzzleId: string, lang: Lang, code: string, on: RunCallbacks<Outcomes[G]>, extra: RunExtra = {}): RunHandle {
+  const data = extra.data ?? '';
+  if (typeof Worker === 'undefined') return runHere(game, puzzleId, lang, code, on, data);
+  const limit = extra.limitMs ?? RUN_LIMIT_MS;
 
   worker ??= new Worker(new URL('./programs.worker.ts', import.meta.url), { type: 'module' });
   const w = worker;
@@ -54,8 +66,11 @@ export function startRun<G extends GameId>(game: G, puzzleId: string, lang: Lang
       timer = window.setTimeout(() => {
         finish();
         killWorker();
-        on.failed(`Tu programa siguió corriendo después de ${RUN_LIMIT_MS / 1000} segundos sin terminar. ¿Hay un bucle que no llama al juego o que nunca se cumple?`);
-      }, RUN_LIMIT_MS);
+        on.failed(
+          extra.timeoutMessage ?? `Tu programa siguió corriendo después de ${limit / 1000} segundos sin terminar. ¿Hay un bucle que no llama al juego o que nunca se cumple?`,
+          true,
+        );
+      }, limit);
     }
     if (m.kind === 'done') {
       finish();
@@ -73,7 +88,7 @@ export function startRun<G extends GameId>(game: G, puzzleId: string, lang: Lang
   };
   w.addEventListener('message', onMessage);
   w.addEventListener('error', onError);
-  const request: WorkerRequest = { id, game, puzzleId, lang, code, pyodideBase: new URL(pyodideDir(), document.baseURI).href };
+  const request: WorkerRequest = { id, game, puzzleId, lang, code, data, pyodideBase: new URL(pyodideDir(), document.baseURI).href };
   w.postMessage(request);
   return {
     cancel() {
@@ -84,14 +99,14 @@ export function startRun<G extends GameId>(game: G, puzzleId: string, lang: Lang
   };
 }
 
-function runHere<G extends GameId>(game: G, puzzleId: string, lang: Lang, code: string, on: RunCallbacks<Outcomes[G]>): RunHandle {
+function runHere<G extends GameId>(game: G, puzzleId: string, lang: Lang, code: string, on: RunCallbacks<Outcomes[G]>, data: string): RunHandle {
   let cancelled = false;
   if (lang === 'python') {
     on.failed('Python necesita un navegador con workers.');
     return { cancel() {} };
   }
   const stripTypes = async (source: string) => (await import('sucrase')).transform(source, { transforms: ['typescript'], disableESTransforms: true }).code;
-  const running = runGame(game, puzzleId, lang, code, { stripTypes });
+  const running = runGame(game, puzzleId, lang, code, { stripTypes }, data);
   if (!running) {
     on.failed(`No hay un puzzle «${puzzleId}».`);
     return { cancel() {} };

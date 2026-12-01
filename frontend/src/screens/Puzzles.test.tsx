@@ -12,6 +12,9 @@ import { FABRICA } from '../puzzles/fabrica/puzzles';
 import { INVERNADERO } from '../puzzles/invernadero/puzzles';
 import { LABERINTOS } from '../puzzles/laberinto/data';
 import { REGEX_PUZZLES } from '../puzzles/regex/puzzles';
+import { KATAS } from '../puzzles/banco/katas';
+import { TRANSMISIONES } from '../puzzles/transmisiones/days';
+import { deviceSeed, inputFor } from '../puzzles/transmisiones/rules';
 import { axeViolations, renderApp, savedProgress, seedProgress, typed, vimTyped } from '../test/utils';
 
 /** Sin misiones hoy: así la XP guardada es solo la de los puzzles (las misiones tienen sus pruebas en core/). */
@@ -48,18 +51,21 @@ describe('las entradas a Puzzles', () => {
 });
 
 describe('el índice', () => {
-  it('un apartado por tipo, con su frase, su avance y su cómo se juega; todo abierto y un recomendado', async () => {
+  it('un apartado por tipo, con su frase, su avance y su cómo se juega; todo abierto (salvo los días por llegar) y un recomendado', async () => {
+    // El 1 de diciembre de 2026: la primera Transmisión ya llegó y las otras once no.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 1, 12));
     const at = '2026-11-20T10:00:00.000Z';
     seed({ puzzles: { [KEY]: { stars: 2, at }, 'regex/ecos': { stars: 3, at } } });
     const user = userEvent.setup();
     renderApp('#puzzles');
     // La sección se carga aparte (React.lazy): la primera vez llega un momento después.
     expect(await screen.findByRole('heading', { level: 1, name: 'Puzzles' })).toBeInTheDocument();
-    expect(screen.getByText(/de 48 puzzles resueltos/)).toHaveTextContent('2 de 48 puzzles resueltos · 5 de 144 estrellas');
+    expect(screen.getByText(/de 68 puzzles resueltos/)).toHaveTextContent('2 de 68 puzzles resueltos · 5 de 204 estrellas');
     expect(await axeViolations()).toEqual([]);
 
-    const names = ['Laberinto Vim', 'Crucigrama de regex', 'Tuberías de Bash', 'Carrera contra el fantasma', 'Invernadero', 'Fábrica'];
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(names);
+    const names = ['Laberinto Vim', 'Crucigrama de regex', 'Tuberías de Bash', 'Carrera contra el fantasma', 'Invernadero', 'Fábrica', 'Banco de pruebas'];
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([...names, 'Transmisiones']);
     for (const name of names) {
       const section = kindSection(name);
       // Juego libre: los ocho puzzles de cada tipo son enlaces, sin candados.
@@ -68,6 +74,16 @@ describe('el índice', () => {
       for (const item of items) expect(within(item).getByRole('link')).toHaveAttribute('href', expect.stringMatching(/^#puzzle-/));
       expect(within(section).getByRole('progressbar', { name: `Estrellas en ${name}` })).toBeInTheDocument();
     }
+    // Las Transmisiones llegan una por día: hoy, la primera es un enlace y las otras dicen cuándo llegan, sin enlace.
+    const radio = kindSection('Transmisiones');
+    const days = within(within(radio).getByRole('list', { name: 'Puzzles de Transmisiones' })).getAllByRole('listitem');
+    expect(days).toHaveLength(12);
+    expect(within(days[0]).getByRole('link')).toHaveAttribute('href', `#puzzle-transmisiones--${TRANSMISIONES[0].id}`);
+    expect(within(days[1]).queryByRole('link')).not.toBeInTheDocument();
+    expect(days[1]).toHaveTextContent(TRANSMISIONES[1].title);
+    expect(days[1]).toHaveTextContent('Llega el 2 de diciembre');
+    expect(days[11]).toHaveTextContent('Llega el 12 de diciembre');
+    expect(within(radio).getByRole('link', { name: `Recomendado: ${TRANSMISIONES[0].title}` })).toBeInTheDocument();
 
     const lab = kindSection('Laberinto Vim');
     expect(within(lab).getByText(/Recoge las monedas y sal del laberinto/)).toBeInTheDocument();
@@ -136,6 +152,19 @@ describe('la pantalla de un puzzle', () => {
     await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Páginas perdidas' })).toHaveFocus());
   });
 
+  it('una Transmisión que todavía no llega dice cuándo llega y no se juega', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 1, 23, 59));
+    seed();
+    renderApp(`#puzzle-transmisiones--${TRANSMISIONES[1].id}`);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Transmisiones' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: TRANSMISIONES[1].title })).toBeInTheDocument();
+    expect(screen.getByText(/^Esta transmisión llega el 2 de diciembre\./)).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Volver a Puzzles' })).toHaveAttribute('href', '#puzzles');
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it('un puzzle que no existe lo dice y lleva de vuelta a la sección', async () => {
     seed();
     renderApp('#puzzle-laberinto--no-existe');
@@ -146,6 +175,9 @@ describe('la pantalla de un puzzle', () => {
 
 describe('resolver un puzzle de cada tipo desde la app', () => {
   it('cada uno da su XP, guarda sus estrellas y sus logros, y el índice lo muestra', { timeout: 30_000 }, async () => {
+    // El 1 de diciembre de 2026: ya llegó la primera Transmisión.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 1, 12));
     seed();
     const user = userEvent.setup();
     renderApp('#puzzles');
@@ -157,13 +189,15 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
       expect(await screen.findByRole('heading', { level: 2, name: title })).toBeInTheDocument();
     }
     /** El aviso de resuelto: estrellas, XP y el camino de vuelta. */
-    async function solved(xp: number, achievement?: string) {
+    async function solved(xp: number, achievement?: string, hasNext = true) {
       const box = aviso();
       expect(box).toHaveAccessibleName('¡Puzzle resuelto!');
       expect(within(box).getByRole('img', { name: '3 de 3 estrellas' })).toBeInTheDocument();
       expect(within(box).getByText(`+${xp} XP`)).toBeInTheDocument();
       if (achievement) expect(within(box).getByText(achievement)).toBeInTheDocument();
-      expect(within(box).getByRole('link', { name: 'Siguiente puzzle' })).toBeInTheDocument();
+      // Después de la Transmisión de hoy no hay siguiente: la de mañana todavía no llega.
+      if (hasNext) expect(within(box).getByRole('link', { name: 'Siguiente puzzle' })).toBeInTheDocument();
+      else expect(within(box).queryByRole('link', { name: 'Siguiente puzzle' })).not.toBeInTheDocument();
       expect(await axeViolations()).toEqual([]);
       await user.click(within(box).getByRole('link', { name: 'Volver a Puzzles' }));
       expect(await screen.findByRole('heading', { level: 1, name: 'Puzzles' })).toBeInTheDocument();
@@ -223,6 +257,27 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     await solved(30);
     expect(savedProgress().puzzles?.[`fabrica/${cinta.id}`]).toMatchObject({ stars: 3 });
 
+    // Banco de pruebas: la solución clara de la primera kata, enviada a la primera.
+    const kata = KATAS[0];
+    await open('Banco de pruebas', kata.title);
+    const solution = screen.getByRole('textbox', { name: 'Tu solución · JavaScript' });
+    await user.clear(solution);
+    await user.click(solution);
+    await user.paste(kata.solutions[0].javascript);
+    await user.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(await screen.findByRole('region', { name: 'Aceptada' })).toBeInTheDocument();
+    await solved(30);
+    expect(savedProgress().puzzles?.[`banco/${kata.id}`]).toMatchObject({ stars: 3 });
+
+    // Transmisiones: las dos respuestas de la entrada de este dispositivo, escritas a mano.
+    const day = TRANSMISIONES[0];
+    await open('Transmisiones', day.title);
+    const input = inputFor(day, deviceSeed());
+    await user.type(screen.getByRole('textbox', { name: 'Respuesta de la parte 1' }), `${day.solve1(input)}{Enter}`);
+    await user.type(screen.getByRole('textbox', { name: 'Respuesta de la parte 2' }), `${day.solve2(input)}{Enter}`);
+    await solved(30, undefined, false);
+    expect(savedProgress().puzzles?.[`transmisiones/${day.id}`]).toMatchObject({ stars: 3 });
+
     // Fantasma: el texto sin errores, mucho antes que el rival de la primera vez. Con eso, uno de cada tipo.
     const ghost = GHOST_PUZZLES[0];
     await open('Carrera contra el fantasma', ghost.title);
@@ -231,14 +286,16 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     await solved(30, 'Todo terreno');
 
     const saved = savedProgress();
-    expect(saved.xp).toBe(180);
-    expect(Object.keys(saved.puzzles ?? {}).sort()).toEqual(['fantasma/haiku-del-bug', KEY, `regex/${cross.id}`, 'tuberias/paginas-perdidas', `invernadero/${row.id}`, `fabrica/${cinta.id}`].sort());
+    expect(saved.xp).toBe(240);
+    expect(Object.keys(saved.puzzles ?? {}).sort()).toEqual(
+      ['fantasma/haiku-del-bug', KEY, `regex/${cross.id}`, 'tuberias/paginas-perdidas', `invernadero/${row.id}`, `fabrica/${cinta.id}`, `banco/${kata.id}`, `transmisiones/${day.id}`].sort(),
+    );
     expect(Object.values(saved.puzzles ?? {}).every((r) => r.stars === 3 && !Number.isNaN(Date.parse(r.at)))).toBe(true);
     expect(saved.achievements).toHaveProperty('todo-terreno');
-    // Resolver algo nuevo sostiene la racha; las misiones vieron seis aciertos.
+    // Resolver algo nuevo sostiene la racha; las misiones vieron ocho aciertos.
     expect(saved.streak.count).toBe(1);
-    expect(saved.quests?.counts.right).toBe(6);
-    expect(screen.getByText(/de 48 puzzles resueltos/)).toHaveTextContent('6 de 48 puzzles resueltos · 18 de 144 estrellas');
+    expect(saved.quests?.counts.right).toBe(8);
+    expect(screen.getByText(/de 68 puzzles resueltos/)).toHaveTextContent('8 de 68 puzzles resueltos · 24 de 204 estrellas');
   });
 });
 

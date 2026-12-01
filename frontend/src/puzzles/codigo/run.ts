@@ -27,6 +27,8 @@ export interface PythonRuntime {
   runPython(code: string): unknown;
   setStdout(options: { batched: (text: string) => void }): void;
   setStderr(options: { batched: (text: string) => void }): void;
+  /** La entrada estándar: `read` llena el búfer que le dan con los bytes que siguen y dice cuántos (0 al final). */
+  setStdin(options: { read: (buffer: Uint8Array) => number }): void;
 }
 
 export interface RunOptions {
@@ -48,12 +50,28 @@ export interface Program {
 /** Un programa que imprime en un bucle no debería llenar la memoria de la página. */
 export const MAX_OUTPUT_LINES = 2000;
 
-export async function runCode(program: Program, lang: Lang, code: string, options: RunOptions = {}): Promise<CodeOutcome> {
+/** Una salida con tope: después de MAX_OUTPUT_LINES líneas, una sola que dice que se cortó. */
+export function outputCollector(): { output: OutLine[]; write: (kind: OutLine['kind'], text: string) => void } {
   const output: OutLine[] = [];
   const write = (kind: OutLine['kind'], text: string) => {
     if (output.length < MAX_OUTPUT_LINES) output.push({ kind, text });
     else if (output.length === MAX_OUTPUT_LINES) output.push({ kind: 'err', text: `(se cortó la salida: más de ${MAX_OUTPUT_LINES} líneas)` });
   };
+  return { output, write };
+}
+
+/** Lo que ve el programa como `console`: lo que imprime va a la salida. */
+export function fakeConsole(write: (kind: OutLine['kind'], text: string) => void) {
+  return {
+    log: (...a: unknown[]) => write('out', a.map(show).join(' ')),
+    info: (...a: unknown[]) => write('out', a.map(show).join(' ')),
+    warn: (...a: unknown[]) => write('err', a.map(show).join(' ')),
+    error: (...a: unknown[]) => write('err', a.map(show).join(' ')),
+  };
+}
+
+export async function runCode(program: Program, lang: Lang, code: string, options: RunOptions = {}): Promise<CodeOutcome> {
+  const { output, write } = outputCollector();
   let error: string | null = null;
   try {
     if (lang === 'python') {
@@ -68,7 +86,8 @@ export async function runCode(program: Program, lang: Lang, code: string, option
   return { output, error };
 }
 
-async function strip(code: string, options: RunOptions): Promise<string> {
+/** Quita los tipos de un programa de TypeScript; si no se puede, el error dice dónde. */
+export async function strip(code: string, options: RunOptions): Promise<string> {
   if (!options.stripTypes) throw new Error('TypeScript no está disponible aquí');
   try {
     return await options.stripTypes(code);
@@ -79,17 +98,12 @@ async function strip(code: string, options: RunOptions): Promise<string> {
 }
 
 /** Las líneas que agrega `new Function` antes del cuerpo: «function anonymous(…\n) {\n». */
-const FUNCTION_HEADER_LINES = 2;
+export const FUNCTION_HEADER_LINES = 2;
 
 function runJavaScript(program: Program, code: string, write: (kind: OutLine['kind'], text: string) => void): string | null {
   const api = program.jsApi((line) => program.send(line), (text) => write('out', text));
   const names = Object.keys(api);
-  const console = {
-    log: (...a: unknown[]) => write('out', a.map(show).join(' ')),
-    info: (...a: unknown[]) => write('out', a.map(show).join(' ')),
-    warn: (...a: unknown[]) => write('err', a.map(show).join(' ')),
-    error: (...a: unknown[]) => write('err', a.map(show).join(' ')),
-  };
+  const console = fakeConsole(write);
   let run: (...args: unknown[]) => unknown;
   try {
     // El programa es del jugador y corre en su navegador, dentro de un worker que no ve la página ni el progreso.
@@ -106,7 +120,11 @@ function runJavaScript(program: Program, code: string, write: (kind: OutLine['ki
   }
 }
 
-function describeJsError(e: unknown): string {
+/**
+ * Explica un error de un programa armado con `new Function` y un "use strict" en la primera línea del cuerpo, con la
+ * línea del programa del jugador si el motor la da.
+ */
+export function describeJsError(e: unknown): string {
   if (!(e instanceof Error)) return `Tu programa lanzó ${show(e)}`;
   // La línea, si el motor la da: «<anonymous>:7:5». Se descuentan las del encabezado y la del "use strict".
   const m = /<anonymous>:(\d+):\d+/.exec(e.stack ?? '');

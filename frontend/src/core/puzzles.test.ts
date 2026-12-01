@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ALL_PUZZLE_KEYS, PUZZLE_CATALOG, PUZZLE_KIND_IDS } from '../puzzles/catalog';
+import { ALL_PUZZLE_KEYS, isPuzzleOpen, PUZZLE_CATALOG, PUZZLE_KIND_IDS } from '../puzzles/catalog';
 import { ALL_PUZZLES, findPuzzle, PUZZLE_KINDS, puzzleAfter } from '../puzzles';
 import {
   ACHIEVEMENTS,
@@ -43,12 +43,16 @@ const solve = (over: Partial<PuzzleOutcome> = {}): PuzzleOutcome => ({
 });
 
 describe('el catálogo de los puzzles', () => {
-  it('son 48, ocho por tipo, en el orden de la sección y con el componente de cada tipo', () => {
-    expect(PUZZLE_KIND_IDS).toEqual(['laberinto', 'regex', 'tuberias', 'fantasma', 'invernadero', 'fabrica']);
+  it('son 68: ocho por tipo y doce Transmisiones, en el orden de la sección y con el componente de cada tipo', () => {
+    expect(PUZZLE_KIND_IDS).toEqual(['laberinto', 'regex', 'tuberias', 'fantasma', 'invernadero', 'fabrica', 'banco', 'transmisiones']);
     expect(PUZZLE_KINDS.map((k) => k.id)).toEqual(PUZZLE_KIND_IDS);
-    for (const kind of PUZZLE_KINDS) expect(kind.puzzles).toBe(PUZZLE_CATALOG[kind.id]);
-    expect(ALL_PUZZLE_KEYS).toHaveLength(48);
-    expect(ALL_PUZZLES).toHaveLength(48);
+    // El catálogo lleva lo que se lista de cada puzzle; el Banco y las Transmisiones, en una lista aparte y liviana
+    // (list.ts) que tiene que calzar con su contenido.
+    const meta = (p: { id: string; title: string; difficulty: number; opensOn?: string }) => ({ id: p.id, title: p.title, difficulty: p.difficulty, opensOn: p.opensOn });
+    for (const kind of PUZZLE_KINDS) expect(PUZZLE_CATALOG[kind.id].map(meta), kind.id).toEqual(kind.puzzles.map(meta));
+    for (const kind of PUZZLE_KIND_IDS) expect(PUZZLE_CATALOG[kind], kind).toHaveLength(kind === 'transmisiones' ? 12 : 8);
+    expect(ALL_PUZZLE_KEYS).toHaveLength(68);
+    expect(ALL_PUZZLES).toHaveLength(68);
   });
 
   it('el backend acepta todos los tipos del catálogo (si no, rechaza entero el progreso de quien los juegue)', () => {
@@ -69,10 +73,26 @@ describe('el catálogo de los puzzles', () => {
     expect(findPuzzle('regex', 'ecos')?.puzzle.title).toBe('Ecos');
     expect(findPuzzle('regex', 'no-existe')).toBeNull();
     expect(findPuzzle('sudoku', 'ecos')).toBeNull();
-    expect(puzzleAfter('laberinto', 'primeros-pasos')?.puzzle.id).toBe('cuenta-los-pasos');
-    expect(puzzleAfter('laberinto', 'portales')?.kind.id).toBe('regex');
+    expect(puzzleAfter('laberinto', 'primeros-pasos', '2026-12-01')?.puzzle.id).toBe('cuenta-los-pasos');
+    expect(puzzleAfter('laberinto', 'portales', '2026-12-01')?.kind.id).toBe('regex');
     const last = ALL_PUZZLES[ALL_PUZZLES.length - 1];
-    expect(puzzleAfter(last.kind.id, last.puzzle.id)).toBeNull();
+    expect(puzzleAfter(last.kind.id, last.puzzle.id, '2027-01-01')).toBeNull();
+  });
+
+  it('las Transmisiones se abren una por día, en hora local, y «el que sigue» se salta las que no llegan', () => {
+    const days = PUZZLE_CATALOG.transmisiones;
+    expect(days.map((d) => d.opensOn)).toEqual(days.map((_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`));
+    expect(isPuzzleOpen(days[0], '2026-11-30')).toBe(false);
+    expect(isPuzzleOpen(days[0], '2026-12-01')).toBe(true);
+    expect(isPuzzleOpen(days[1], '2026-12-01')).toBe(false);
+    expect(isPuzzleOpen(days[11], '2027-03-15')).toBe(true);
+    // Lo que no tiene fecha está siempre abierto.
+    expect(isPuzzleOpen(PUZZLE_CATALOG.banco[0], '2000-01-01')).toBe(true);
+    const lastKata = PUZZLE_CATALOG.banco[PUZZLE_CATALOG.banco.length - 1];
+    expect(puzzleAfter('banco', lastKata.id, '2026-12-01')?.puzzle.id).toBe(days[0].id);
+    expect(puzzleAfter('transmisiones', days[0].id, '2026-12-01')).toBeNull();
+    expect(puzzleAfter('transmisiones', days[0].id, '2026-12-02')?.puzzle.id).toBe(days[1].id);
+    expect(puzzleAfter('banco', lastKata.id, '2026-11-30')).toBeNull();
   });
 });
 
@@ -201,7 +221,7 @@ describe('logros de los puzzles', () => {
     expect(unlocked(last)).toEqual(['todo-terreno']);
   });
 
-  it('«Mente maestra» con los 48 en 3 estrellas, no antes', () => {
+  it('«Mente maestra» con los 68 en 3 estrellas, no antes', () => {
     const at = NOON.toISOString();
     const [lastKey, ...rest] = [...ALL_PUZZLE_KEYS].reverse();
     const puzzles = Object.fromEntries(rest.map((k) => [k, { stars: 3 as const, at }]));
@@ -211,7 +231,7 @@ describe('logros de los puzzles', () => {
     expect(unlocked(applyPuzzle(p, solve({ kind, puzzleId, stars: 2 }), [], NOON))).toEqual([]);
     const r = applyPuzzle(p, solve({ kind, puzzleId, stars: 3 }), [], NOON);
     expect(unlocked(r)).toEqual(['mente-maestra']);
-    expect(ACHIEVEMENTS.find((a) => a.id === 'mente-maestra')?.description).toBe('Resuelve los 48 puzzles con 3 estrellas.');
+    expect(ACHIEVEMENTS.find((a) => a.id === 'mente-maestra')?.description).toBe('Resuelve los 68 puzzles con 3 estrellas.');
   });
 });
 
