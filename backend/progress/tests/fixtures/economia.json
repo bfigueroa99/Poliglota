@@ -1,0 +1,295 @@
+[
+  {
+    "name": "progreso vacío",
+    "progress": {
+      "version": 1,
+      "xp": 0,
+      "levels": {},
+      "streak": {
+        "count": 0,
+        "best": 0,
+        "lastDay": null
+      },
+      "daily": {
+        "day": "",
+        "xp": 0
+      },
+      "dailyGoal": 50,
+      "achievements": {},
+      "stats": {
+        "perfectLevels": 0,
+        "underPar": 0,
+        "correct": 0,
+        "bosses": 0
+      },
+      "lastTrack": null
+    },
+    "tracks": [
+      {
+        "id": "a",
+        "worlds": [
+          {
+            "levels": [
+              {
+                "id": "a1",
+                "boss": false
+              },
+              {
+                "id": "a2",
+                "boss": false
+              },
+              {
+                "id": "aJ",
+                "boss": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "earned": 0,
+    "grades": {}
+  },
+  {
+    "name": "estrellas de niveles, con uno saltado",
+    "progress": {
+      "version": 1,
+      "xp": 0,
+      "levels": {
+        "a/a1": {
+          "stars": 3,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        },
+        "a/a2": {
+          "stars": 1,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z",
+          "skipped": true
+        },
+        "a/aJ": {
+          "stars": 2,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        }
+      },
+      "streak": {
+        "count": 0,
+        "best": 0,
+        "lastDay": null
+      },
+      "daily": {
+        "day": "",
+        "xp": 0
+      },
+      "dailyGoal": 50,
+      "achievements": {},
+      "stats": {
+        "perfectLevels": 0,
+        "underPar": 0,
+        "correct": 0,
+        "bosses": 0
+      },
+      "lastTrack": null
+    },
+    "tracks": [
+      {
+        "id": "a",
+        "worlds": [
+          {
+            "levels": [
+              {
+                "id": "a1",
+                "boss": false
+              },
+              {
+                "id": "a2",
+                "boss": false
+              },
+              {
+                "id": "aJ",
+                "boss": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "earned": 15,
+    "grades": {
+      "a": "bronce"
+    }
+  },
+  {
+    "name": "puzzles",
+    "progress": {
+      "version": 1,
+      "xp": 0,
+      "levels": {},
+      "streak": {
+        "count": 0,
+        "best": 0,
+        "lastDay": null
+      },
+      "daily": {
+        "day": "",
+        "xp": 0
+      },
+      "dailyGoal": 50,
+      "achievements": {},
+      "stats": {
+        "perfectLevels": 0,
+        "underPar": 0,
+        "correct": 0,
+        "bosses": 0
+      },
+      "lastTrack": null,
+      "puzzles": {
+        "laberinto/x": {
+          "stars": 2,
+          "at": "2026-12-01T10:00:00Z"
+        },
+        "regex/y": {
+          "stars": 3,
+          "at": "2026-12-01T10:00:00Z"
+        }
+      }
+    },
+    "tracks": [],
+    "earned": 5,
+    "grades": {}
+  },
+  {
+    "name": "misiones de dos meses",
+    "progress": {
+      "version": 1,
+      "xp": 0,
+      "levels": {},
+      "streak": {
+        "count": 0,
+        "best": 0,
+        "lastDay": null
+      },
+      "daily": {
+        "day": "",
+        "xp": 0
+      },
+      "dailyGoal": 50,
+      "achievements": {},
+      "stats": {
+        "perfectLevels": 0,
+        "underPar": 0,
+        "correct": 0,
+        "bosses": 0
+      },
+      "lastTrack": null,
+      "monthly": {
+        "2026-11": {
+          "quests": 3
+        },
+        "2026-12": {
+          "quests": 4
+        }
+      }
+    },
+    "tracks": [],
+    "earned": 35,
+    "grades": {}
+  },
+  {
+    "name": "una pista en plata y otra en épica",
+    "progress": {
+      "version": 1,
+      "xp": 0,
+      "levels": {
+        "p/p1": {
+          "stars": 2,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        },
+        "p/pJ": {
+          "stars": 2,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        },
+        "e/e1": {
+          "stars": 3,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z"
+        },
+        "e/eJ": {
+          "stars": 3,
+          "completions": 1,
+          "firstAt": "2026-12-01T10:00:00Z",
+          "lastAt": "2026-12-01T10:00:00Z",
+          "legendary": true
+        }
+      },
+      "streak": {
+        "count": 0,
+        "best": 0,
+        "lastDay": null
+      },
+      "daily": {
+        "day": "",
+        "xp": 0
+      },
+      "dailyGoal": 50,
+      "achievements": {},
+      "stats": {
+        "perfectLevels": 0,
+        "underPar": 0,
+        "correct": 0,
+        "bosses": 0
+      },
+      "lastTrack": null
+    },
+    "tracks": [
+      {
+        "id": "p",
+        "worlds": [
+          {
+            "levels": [
+              {
+                "id": "p1",
+                "boss": false
+              },
+              {
+                "id": "pJ",
+                "boss": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "e",
+        "worlds": [
+          {
+            "levels": [
+              {
+                "id": "e1",
+                "boss": false
+              },
+              {
+                "id": "eJ",
+                "boss": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "earned": 70,
+    "grades": {
+      "p": "plata",
+      "e": "epica"
+    }
+  }
+]

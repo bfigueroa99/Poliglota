@@ -22,6 +22,7 @@ import {
 } from './quests';
 import { addDays, markLearned, markMissed, mergeReview, scheduleReview, type ReviewItem } from './review';
 import { gradeCount, medalGrades, type MedalGrade } from './medals';
+import { coinsEarned, type ShopItemId } from './coins';
 import type { TrackLike } from './types';
 
 export interface LevelRecord {
@@ -69,6 +70,8 @@ export interface Progress {
   frozenDays?: string[];
   /** Los puzzles resueltos. Clave: `tipo/id` (puzzles/catalog.ts). Solo están los resueltos al menos una vez. */
   puzzles?: Record<string, PuzzleRecord>;
+  /** Lo comprado en la tienda, con cuándo y a qué precio. Solo aparece al comprar algo. */
+  purchases?: Partial<Record<ShopItemId, { at: string; price: number }>>;
 }
 
 /** Un puzzle resuelto: sus mejores estrellas y cuándo se resolvió la primera vez (fecha ISO). */
@@ -428,6 +431,8 @@ export interface AppliedResult {
   boostEarned: boolean;
   /** El mes (`AAAA-MM`) cuya insignia se ganó con esta sesión. */
   monthlyBadge: string | null;
+  /** Las monedas ganadas con esta sesión (lo ganado después menos lo ganado antes). */
+  coins: number;
 }
 
 /**
@@ -522,6 +527,7 @@ function finish(
     questsCompleted: completed,
     boostEarned,
     monthlyBadge,
+    coins: coinsEarned(progress, tracks) - coinsEarned(prev, tracks),
   };
 }
 
@@ -795,6 +801,16 @@ export function nextPuzzle<P extends { id: string }>(p: Progress, kind: string, 
   return puzzles.find((pz) => !p.puzzles?.[`${kind}/${pz.id}`]) ?? null;
 }
 
+/** Junta las compras de dos dispositivos: se unen, y de cada una queda la fecha más temprana. */
+export function mergePurchases(a: Progress['purchases'], b: Progress['purchases']): NonNullable<Progress['purchases']> {
+  const out: NonNullable<Progress['purchases']> = { ...b };
+  for (const [id, pa] of Object.entries(a ?? {}) as [ShopItemId, { at: string; price: number }][]) {
+    const pb = out[id];
+    out[id] = !pb || pa.at < pb.at ? pa : pb;
+  }
+  return out;
+}
+
 /** Junta los puzzles de dos dispositivos: de cada uno, las mejores estrellas y la primera vez que se resolvió. */
 export function mergePuzzles(a: Progress['puzzles'], b: Progress['puzzles']): Record<string, PuzzleRecord> {
   const out: Record<string, PuzzleRecord> = { ...b };
@@ -921,5 +937,6 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.history || b.history ? { history: mergeHistory(a.history, b.history) } : {}),
     ...(a.frozenDays || b.frozenDays ? { frozenDays: mergeFrozenDays(a.frozenDays, b.frozenDays) } : {}),
     ...(a.puzzles || b.puzzles ? { puzzles: mergePuzzles(a.puzzles, b.puzzles) } : {}),
+    ...(a.purchases || b.purchases ? { purchases: mergePurchases(a.purchases, b.purchases) } : {}),
   };
 }
