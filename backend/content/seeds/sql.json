@@ -335,6 +335,32 @@
               "lineFeedback": {
                 "2": "`IS NULL` es justo la forma de buscar las filas sin nota. El problema es qué cuenta el `SELECT`."
               }
+            },
+            {
+              "kind": "trap",
+              "prompt": "Los láseres del pasillo de Termi no tienen dueño (`dueno` es `NULL`), y el sistema apaga los que devuelva esta consulta. ¿Qué va en el hueco?",
+              "explain": "`NULL` es la falta de un dato, y cualquier comparación con él (`=`, `<>`, `<`) da `NULL`, que `WHERE` trata como falso. Para buscarlo se escribe `IS NULL`.",
+              "hint": "Para `NULL` hay un operador propio.",
+              "scene": "laser",
+              "code": "-- laseres(id, sector, dueno)\nSELECT id\nFROM laseres\nWHERE dueno ___;",
+              "options": [
+                "IS NULL",
+                "= NULL",
+                "= ''",
+                "IS NOT NULL"
+              ],
+              "answer": 0,
+              "outputs": [
+                "3 filas: 2, 5 y 7 → se apagan los del pasillo",
+                "0 filas: nada es igual a NULL, ni siquiera NULL",
+                "0 filas: NULL no es un texto vacío",
+                "4 filas: 1, 3, 4 y 6 → se apagan los otros"
+              ],
+              "feedback": {
+                "1": "Comparar con `NULL` usando `=` nunca da verdadero (da `NULL`), así que no sale ninguna fila.",
+                "2": "`NULL` es «sin dato», no un texto vacío: `''` es un texto que existe y está vacío.",
+                "3": "`IS NOT NULL` trae los que **sí** tienen dueño: se apagan los láseres equivocados."
+              }
             }
           ]
         },
@@ -922,6 +948,32 @@
                 "1": "Borrar todo para recuperar una parte es arriesgado: si te equivocas al reinsertar, pierdes datos.",
                 "2": "`DELETE *` no es SQL válido: `DELETE` borra filas enteras y no lleva columnas.",
                 "3": "`DROP TABLE` borra la tabla completa, con su estructura y todas las inscripciones."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "La tabla `compuertas` tiene la interior (id 1) y la exterior (id 2), las dos cerradas. ¿Qué va en el hueco para abrir **solo** la interior?",
+              "explain": "`UPDATE` cambia **todas** las filas que cumplen el `WHERE`, y un `WHERE` que las elige a todas es tan peligroso como no ponerlo. Antes de un `UPDATE`, corre un `SELECT` con el mismo `WHERE` y mira qué filas vas a tocar.",
+              "hint": "Corre en tu cabeza un `SELECT` con cada `WHERE`: ¿cuántas filas trae?",
+              "scene": "esclusa",
+              "code": "-- compuertas: (1, 'interior', 0), (2, 'exterior', 0)\nUPDATE compuertas\nSET abierta = 1\n___;",
+              "options": [
+                "WHERE nombre = 'interior'",
+                "WHERE abierta = 0",
+                "WHERE nombre LIKE '%r%'",
+                "WHERE id >= 1"
+              ],
+              "answer": 0,
+              "outputs": [
+                "1 fila: se abre la interior",
+                "2 filas: las dos estaban cerradas, así que se abren las dos",
+                "2 filas: 'interior' y 'exterior' tienen una r",
+                "2 filas: los dos ids son 1 o más"
+              ],
+              "feedback": {
+                "1": "Las dos compuertas tenían `abierta = 0`: el `WHERE` las elige a las dos.",
+                "2": "`'%r%'` es «tiene una r en cualquier parte», y las dos la tienen.",
+                "3": "`id >= 1` lo cumplen el 1 y el 2: es como no poner `WHERE`."
               }
             }
           ]

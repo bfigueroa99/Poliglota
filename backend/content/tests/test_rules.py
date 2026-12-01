@@ -24,6 +24,14 @@ class ExerciseCleanValidTests(SimpleTestCase):
             "bug": {"code": ["x = 1", "y = x +"], "answer": 1},
             "vim": {"start": "hola mundo", "cursor": [0, 0], "target": "chao mundo", "par": 8, "solution": "ciwchao<Esc>"},
             "typing": {"text": "asdf ñlkj\n¡hola, qué tal!", "targetWpm": 30, "minAccuracy": 0.95},
+            "trap": {
+                "scene": "puente",
+                "code": "puente.extender(___)",
+                "options": ["10", "'10'"],
+                "answer": 0,
+                "outputs": ["extender(10): 10 tramos", "extender('10'): un texto no es un largo"],
+                "feedback": {"1": "Entre comillas es un texto."},
+            },
         }
         for kind, data in valid.items():
             with self.subTest(kind=kind):
@@ -73,6 +81,19 @@ class ExerciseCleanInvalidTests(SimpleTestCase):
     def test_order(self):
         self.assertInvalid("order", {"lines": ["a", "b"]}, "al menos 3 líneas")
         self.assertInvalid("order", {"lines": ["a", "b", "a"]}, "líneas repetidas")
+
+    def test_trap(self):
+        base = {"scene": "laser", "code": "if ___:", "options": ["a", "b"], "answer": 0, "outputs": ["sí", "no"]}
+        self.assertInvalid("trap", {**base, "scene": "volcan"}, "La escena «volcan» no existe")
+        self.assertInvalid("trap", {**base, "code": "if a:"}, "exactamente un hueco ___ (tiene 0)")
+        self.assertInvalid("trap", {**base, "code": "___ = ___"}, "exactamente un hueco ___ (tiene 2)")
+        self.assertInvalid("trap", {**base, "options": ["a"], "outputs": ["sí"]}, "al menos 2 opciones")
+        self.assertInvalid("trap", {**base, "options": ["a", "x\ny"]}, "fragmento de una línea")
+        self.assertInvalid("trap", {**base, "answer": 2}, "La respuesta 2 no es una opción")
+        self.assertInvalid("trap", {**base, "outputs": ["sí"]}, "Hay 1 salidas para 2 opciones")
+        self.assertInvalid("trap", {**base, "outputs": ["sí", " "]}, "Una salida de la consola está vacía")
+        self.assertInvalid("trap", {**base, "feedback": {"0": "es la correcta"}}, "es la respuesta correcta")
+        self.assertInvalid("trap", {k: v for k, v in base.items() if k != "outputs"}, "Falta «outputs»")
 
     def test_bug(self):
         self.assertInvalid("bug", {"code": ["solo una"], "answer": 0}, "al menos 2 líneas")

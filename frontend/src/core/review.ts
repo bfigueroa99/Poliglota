@@ -48,6 +48,8 @@ function fingerprint(ex: Exercise): string {
       return [ex.prompt, ex.start].join('\n');
     case 'typing':
       return [ex.prompt, ex.text].join('\n');
+    case 'trap':
+      return [ex.prompt, ex.code, ...ex.options].join('\n');
   }
 }
 

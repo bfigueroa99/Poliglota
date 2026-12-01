@@ -17,6 +17,8 @@ export type AnswerValue =
 export function emptyAnswer(ex: Exercise): AnswerValue | null {
   switch (ex.kind) {
     case 'choice':
+    case 'trap':
+      // La trampa se responde como una pregunta de opciones: qué va en el hueco.
       return { kind: 'choice', index: null };
     case 'input':
       return { kind: 'input', text: '' };
@@ -46,7 +48,7 @@ export function isAnswered(ex: Exercise, v: AnswerValue | null): boolean {
 
 export function grade(ex: Exercise, v: AnswerValue | null): boolean {
   if (!v) return false;
-  if (ex.kind === 'choice' && v.kind === 'choice') return v.index === ex.answer;
+  if ((ex.kind === 'choice' || ex.kind === 'trap') && v.kind === 'choice') return v.index === ex.answer;
   if (ex.kind === 'input' && v.kind === 'input') return checkInput(ex, v.text);
   if (ex.kind === 'order' && v.kind === 'order') return v.picked.every((idx, i) => idx === i) && v.picked.length === ex.lines.length;
   if (ex.kind === 'bug' && v.kind === 'bug') return v.line === ex.answer;
@@ -57,6 +59,7 @@ export function grade(ex: Exercise, v: AnswerValue | null): boolean {
 export function correctAnswerText(ex: Exercise): string {
   switch (ex.kind) {
     case 'choice':
+    case 'trap':
       return ex.options[ex.answer];
     case 'input':
       return ex.answers[0];
@@ -85,7 +88,7 @@ interface ViewProps<E extends Exercise, V extends AnswerValue> {
 }
 
 /** Tras comprobar, cada opción dice si era la correcta o la elegida por error: con ícono y con texto. */
-function Verdict({ state }: { state: string }) {
+export function Verdict({ state }: { state: string }) {
   if (state === 'right') return <><span className="verdict-icon" aria-hidden="true">✓</span><span className="sr-only"> (correcta)</span></>;
   if (state === 'wrong') return <><span className="verdict-icon" aria-hidden="true">✗</span><span className="sr-only"> (tu respuesta, incorrecta)</span></>;
   return null;
@@ -158,7 +161,7 @@ function looksLikeProse(s: string): boolean {
 }
 
 /** El texto de una opción según cómo se ven todas. Una opción entera entre comillas invertidas es código a secas. */
-function OptionText({ text, look, syntax }: { text: string; look: OptionsLook; syntax: SyntaxId }) {
+export function OptionText({ text, look, syntax }: { text: string; look: OptionsLook; syntax: SyntaxId }) {
   if (look === 'prose') {
     return <span className="option-text"><Inline text={text} /></span>;
   }

@@ -17,6 +17,7 @@ FIELDS: dict[str, tuple[str, ...]] = {
     "bug": ("code", "answer", "lineFeedback"),
     "vim": ("start", "cursor", "target", "targetCursor", "par", "solution", "allowed"),
     "typing": ("text", "targetWpm", "minAccuracy"),
+    "trap": ("scene", "code", "options", "answer", "outputs", "feedback"),
 }
 
 # Opcionales que, vacíos, no dicen nada: se quitan en vez de guardarse. Un `target` vacío sí dice algo (borrar
@@ -25,20 +26,27 @@ DROP_WHEN_EMPTY: dict[str, set[str]] = {
     "choice": {"code", "feedback"},
     "input": {"code", "placeholder", "caseSensitive"},
     "bug": {"lineFeedback"},
+    "trap": {"feedback"},
 }
 
 # Comentarios por respuesta incorrecta: {"índice": "texto"}, que la app muestra cuando el jugador elige esa opción
 # (choice) o esa línea (bug). La respuesta correcta no lleva: para ella está `explain`.
-FEEDBACK_FIELDS = {"choice": "feedback", "bug": "lineFeedback"}
+FEEDBACK_FIELDS = {"choice": "feedback", "bug": "lineFeedback", "trap": "feedback"}
 # Un índice escrito como lo escribe JavaScript (`String(n)`): sin ceros a la izquierda, signos ni espacios.
 INDEX_KEY = re.compile(r"0|[1-9][0-9]*")
 
 # Un orden único para mostrar `data` en el admin sin saber el tipo; respeta el orden de cada tipo de FIELDS.
 DISPLAY_ORDER = (
-    "code", "options", "answers", "placeholder", "caseSensitive", "lines", "answer", "feedback", "lineFeedback",
+    "scene", "code", "options", "answers", "placeholder", "caseSensitive", "lines", "answer", "outputs", "feedback",
+    "lineFeedback",
     "start", "cursor", "target", "targetCursor", "par", "solution", "allowed",
     "text", "targetWpm", "minAccuracy",
 )  # fmt: skip
+
+# Las escenas de las trampas, como `TRAP_SCENES` en `src/core/types.ts`: cada una tiene su dibujo en la app.
+TRAP_SCENES = ("puente", "laser", "esclusa", "reactor", "compactadora", "teletransporte")
+# El hueco del código de una trampa: tres o más guiones bajos, como lo marca la app.
+TRAP_SLOT = re.compile(r"_{3,}")
 
 TYPING_MAX_LENGTH = 400
 # Letras, números, puntuación y símbolos (más el espacio y el salto de línea), como `\p{L}\p{N}\p{P}\p{S}` en
@@ -230,6 +238,36 @@ def _check_typing(data: dict, errors: list[str]) -> None:
         errors.append("«minAccuracy» tiene que ser mayor que 0 y como mucho 1.")
 
 
+def _check_trap(data: dict, errors: list[str]) -> None:
+    if _require(data, "scene", lambda v: isinstance(v, str), "texto", errors) and data["scene"] not in TRAP_SCENES:
+        errors.append(f"La escena «{data['scene']}» no existe (valen: {', '.join(TRAP_SCENES)}).")
+    if _require(data, "code", lambda v: isinstance(v, str), "texto", errors):
+        slots = len(TRAP_SLOT.findall(data["code"]))
+        if slots != 1:
+            errors.append(f"El código de una trampa lleva exactamente un hueco ___ (tiene {slots}).")
+    has_options = _require(data, "options", is_str_list, "una lista de textos", errors)
+    has_answer = _require(data, "answer", is_int, "un entero", errors)
+    has_outputs = _require(data, "outputs", is_str_list, "una lista de textos", errors)
+    if has_options:
+        options = data["options"]
+        if len(options) < 2:
+            errors.append("Una trampa necesita al menos 2 opciones.")
+        if len(set(options)) != len(options):
+            errors.append("Hay opciones repetidas.")
+        if any(not option.strip() or "\n" in option for option in options):
+            errors.append("Cada opción es un fragmento de una línea, no vacío: va dentro del hueco.")
+        if has_answer and not 0 <= data["answer"] < len(options):
+            errors.append(f"La respuesta {data['answer']} no es una opción (van de 0 a {len(options) - 1}).")
+        if has_outputs and len(data["outputs"]) != len(options):
+            errors.append(
+                f"Hay {len(data['outputs'])} salidas para {len(options)} opciones: va una por opción, en el mismo orden."
+            )
+    if has_outputs and any(not output.strip() for output in data["outputs"]):
+        errors.append("Una salida de la consola está vacía.")
+    count = len(data["options"]) if has_options else None
+    _check_feedback(data, "feedback", "opción", count, data["answer"] if has_answer else None, errors)
+
+
 CHECKS = {
     "choice": _check_choice,
     "input": _check_input,
@@ -237,4 +275,5 @@ CHECKS = {
     "bug": _check_bug,
     "vim": _check_vim,
     "typing": _check_typing,
+    "trap": _check_trap,
 }
