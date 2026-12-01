@@ -19,6 +19,8 @@ Lo que dijo Benjamin, tal cual:
 - **Por defecto**, el estilo de cuaderno («Papel») con **Cursi**: la captura que mandó es esa identidad (ab74eee;
   su última versión, con Puzzles y logos, es 43238ca).
 - «También incluye **medallas épicas de cada lenguaje**».
+- «La temática de **holograma** que se pueda **comprar en una tienda**», pagada con **monedas del juego** (eligió esa
+  opción frente a dinero real y frente a pagar con XP).
 
 ## Metas
 
@@ -33,10 +35,12 @@ Lo que dijo Benjamin, tal cual:
 7. Medallas épicas: una por pista (las 11 de `order.json`: Vim, Mecanografía, Rust, Python, JavaScript, TypeScript,
    Go, C, SQL, Bash e IA), que sube de Bronce a Plata, Oro y Épica. Se exhiben en el perfil, y una, la que elijas,
    junto a tu nombre en el ranking.
+8. Una tienda con monedas que se ganan jugando. Al salir vende Holograma; queda lista para vender más cosas después.
 
 ## Lo que no es (no-metas)
 
-- No hay tienda, ni monedas, ni nada que se compre.
+- No hay dinero real: nada se paga con tarjeta. La tienda vende con monedas del juego.
+- Al salir, la tienda vende solo Holograma. Las mascotas y los otros dos temas se ganan con retos, no se compran.
 - No hay editor de colores libre, ni nombres propios para la mascota, ni mascota «invitada» junto a la principal.
 - Un tema no cambia los textos ni los nombres de la navegación (la maqueta de Misión espacial decía «Base» y
   «Tripulación»): en los cuatro temas se llama igual cada cosa. Así nadie se pierde, el lector de pantalla dice lo
@@ -128,12 +132,11 @@ queda en la grilla de logros. Abierto = el logro está ganado.
 | Termi | Resuelve 3 puzzles de Tuberías de Bash | Una terminal chica |
 | Patito | Acierta 20 ejercicios en el repaso | El pato de goma: repasar en voz alta |
 | Bichi | Encuentra 15 errores en los ejercicios «Encuentra el error» | Un bug de los buenos |
-| Holograma | El logro que ya existe «Una semana» (`racha-7`): juega 7 días seguidos | Una semana a bordo |
 | Misión espacial | El logro que ya existe «Explorador» (`mundo`): juega todos los niveles de un mundo | Explorar |
 | Cristal | El logro que ya existe «Perfeccionista» (`perfeccionista`): 3 estrellas en 10 niveles | Pulido como el vidrio |
 
-Los de Michi, Tilde, Termi, Patito y Bichi son logros nuevos; los tres temas se abren con logros que ya existen (no se
-duplica un logro que se ganaría al mismo tiempo).
+Los de Michi, Tilde, Termi, Patito y Bichi son logros nuevos; Misión espacial y Cristal se abren con logros que ya existen (no se
+duplica un logro que se ganaría al mismo tiempo). Holograma no tiene reto: se compra en la tienda (ver abajo).
 
 - Michi, Tilde, Termi y los tres temas se calculan con lo que el progreso ya guarda (niveles por pista, `puzzles` y los
   logros existentes). Por eso un jugador con progreso los gana solos en su próxima partida.
@@ -183,18 +186,50 @@ Una medalla por pista, que sube de grado. Todo se calcula con lo que el progreso
 - La primera medalla épica (en cualquier pista) también es un logro nuevo, «Épica», para que aparezca en la grilla de
   logros. Las medallas mismas no son logros: tienen su estante.
 
+### La tienda y las monedas (propuesta de Claude, para que Benjamin la corrija)
+
+Las monedas **no se guardan como un saldo que se suma y se resta**: se calculan con el progreso, igual que las
+medallas. Lo ganado sale de lo que el progreso ya registra; lo gastado, de las compras guardadas. Saldo = ganado −
+gastado. Así quien ya jugó tiene monedas desde el primer día, y el servidor puede comprobar que nadie compre sin saldo
+con la misma cuenta, sin un contador que se pueda inflar a mano.
+
+| Se gana | Monedas |
+|---|---|
+| Cada estrella de un nivel (la mejor marca de cada nivel; repetirlo no da más) | 1 |
+| Cada estrella de un puzzle (igual) | 1 |
+| Cada misión del día cumplida (sale de `monthly`, que cuenta las misiones de cada mes) | 5 |
+| Cada grado de medalla (Bronce, Plata, Oro y Épica de cada pista) | 10 |
+
+Los niveles dados por sabidos con la prueba para saltar mundos (`skipped`) no dan monedas: no se jugaron.
+
+- **Holograma cuesta 150 monedas.** Con la meta diaria Normal (50 XP, unos 2 o 3 niveles y alguna misión) se ganan
+  unas 15 a 20 monedas al día: Holograma queda a una semana y media de juego. Los precios viven en un solo lugar del
+  código, para equilibrarlos sin tocar nada más.
+- **Dónde se ve**: el saldo va en la barra de arriba, junto a la XP y la racha, con un ícono de moneda propio. La
+  tienda es una sección de la vitrina del perfil (no una entrada nueva en la navegación: en el teléfono la barra de
+  abajo ya tiene cuatro destinos que apenas caben en 360 px). El saldo en la barra de arriba tampoco puede desbordarla en 360 px.
+- **Comprar** pide confirmación («¿Comprar Holograma por 150 monedas? Te quedan 40.»), porque no se deshace. Sin saldo,
+  el botón dice cuánto falta en vez de comprar. Lo comprado se pone al tiro, y queda para siempre en la vitrina.
+- **Al ganar monedas**, el aviso de fin de partida dice cuántas, junto a la XP.
+- Si más adelante se cambia cuánto da algo, el saldo de todos se recalcula: por eso las compras guardan el precio que
+  se pagó, no se descuentan del saldo de nuevo.
+
 ### Dónde se guarda
 
 - En el progreso, un campo nuevo y opcional con el tema, la mascota y la medalla destacada. Sin él, Papel, Cursi y
   ninguna medalla. Las medallas ganadas no se guardan: se calculan.
-- El backend lo valida: solo ids conocidos y, para lo que no viene de entrada, que su logro esté en `achievements`.
+- Las compras, en otro campo nuevo y opcional: qué se compró, cuándo y a qué precio. El servidor rechaza un artículo
+  que no existe y una compra que deja el saldo bajo cero (calculado como arriba).
+- El backend lo valida: solo ids conocidos y, para lo que no viene de entrada, que su logro esté en `achievements` (o,
+  para Holograma, que esté en las compras).
 - El modo claro/oscuro, en `localStorage`, como los sonidos.
 - Cuando se juega sin cuenta, todo vive en el navegador, como el resto del progreso.
 
 ### Quien ya juega
 
 - Todos pasan a ver Papel y Cursi, también quien hoy ve Holograma con Termi (salió el mismo 2026-12-01, así que son
-  pocos y por poco tiempo).
+  pocos y por poco tiempo). Como las monedas salen de su progreso, quien ya jugó bastante puede comprar Holograma de
+  inmediato.
 - Lo que su progreso ya ganó se abre en su próxima partida, con su aviso.
 
 ## Referencias
