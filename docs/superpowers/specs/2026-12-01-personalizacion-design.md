@@ -32,9 +32,9 @@ Lo que dijo Benjamin, tal cual:
    puesto. Elegir es un toque.
 5. El modo claro u oscuro (o automático, según el sistema) es un ajuste aparte y siempre libre.
 6. La elección viaja con la cuenta, como el resto del progreso.
-7. Medallas épicas: una por pista (las 11 de `order.json`: Vim, Mecanografía, Rust, Python, JavaScript, TypeScript,
-   Go, C, SQL, Bash e IA), que sube de Bronce a Plata, Oro y Épica. Se exhiben en el perfil, y una, la que elijas,
-   junto a tu nombre en el ranking.
+7. Medallas épicas: una por pista (todas las de `order.json`; al aprobarse eran 11: Vim, Mecanografía, Rust, Python,
+   JavaScript, TypeScript, Go, C, SQL, Bash e IA), que sube de Bronce a Plata, Oro y Épica. Se exhiben en el perfil, y
+   una, la que elijas, junto a tu nombre en el ranking.
 8. Una tienda con monedas que se ganan jugando. Al salir vende Holograma; queda lista para vender más cosas después.
 
 ## Lo que no es (no-metas)
@@ -177,8 +177,8 @@ Una medalla por pista, que sube de grado. Todo se calcula con lo que el progreso
 - **El momento de ganarla** es un festejo propio, más grande que el de un logro: la medalla aparece al terminar la
   partida que la dio, con su grado y su lenguaje, y la mascota puesta la celebra con su voz. Una sola vez por medalla y
   grado. Con «reducir movimiento», aparece sin animación.
-- **En el perfil**, un estante con las 11: las ganadas con su grado; las que faltan, en silueta, con el grado que sigue
-  y cuánto falta («Plata: 12 de 28 niveles de Rust»).
+- **En el perfil**, un estante con todas las pistas: las ganadas con su grado; las que faltan, en silueta, con el grado
+  que sigue y cuánto falta («Plata: 12 de 28 niveles de Rust»).
 - **En el ranking**, junto al nombre, la medalla que el jugador elija destacar (o ninguna). Elegirla es parte de la
   personalización: se hace en la vitrina, como el tema y la mascota.
 - El servidor no muestra en el ranking una medalla que el progreso guardado no respalde: la valida con los niveles del
@@ -262,6 +262,13 @@ El diseño de arriba se deja como se aprobó; esto es lo que se decidió distint
 9. **La medalla destacada se elige en el estante de medallas, no en la vitrina.** El estante va justo debajo de la
    vitrina, y cada medalla ganada lleva su botón «Destacar» (otro toque la quita). Ahí se ve cada medalla con su grado,
    que es lo que se elige; en la vitrina habría que repetirlas.
+10. **Las medallas son de todas las pistas, no de 11.** Mientras se construía, dev sumó 18 pistas de ciencias de la
+   computación (29 en total). Cada una tiene jefes en todos sus mundos y su ícono propio (`ui/TrackLogo.tsx`), así que
+   gana su medalla con las mismas reglas y la muestra con su ícono; el estante las muestra todas, en el orden del
+   contenido.
+11. **Las trampas de dev son de Termi, no de la mascota puesta.** Las semillas lo nombran en la historia de las
+   trampas (en la consigna, el código o la consola de 8 de las 17), y el contenido no se toca: la escena dibuja siempre
+   a Termi y dice «Salva a Termi», con cualquier mascota puesta.
 
 ## Referencias
 

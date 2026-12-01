@@ -155,10 +155,11 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     progreso: los logros que el progreso ya cumple se anotan sin festejo al abrir la app, al importar y al fusionar con
     otro dispositivo (`catchUpAchievements`), y la vitrina los marca «Nuevo». Los que se cuentan («7 de 10») se
     cumplen cuando su avance llega al objetivo: el umbral está en un solo lugar (`counted`, en `core/game.ts`).
-  - *Medallas por pista* (`core/medals.ts`): bronce, plata, oro y épica, calculadas con lo que el progreso ya guarda
-    por nivel (estrellas, `legendary`, `skipped`) y con los jefes del contenido. No se guardan: quien ya jugó las
-    recibe sola, y si el contenido cambia, la medalla cambia con él. Una partida que pasa de un grado a otro más alto
-    festeja solo el más alto.
+  - *Medallas por pista* (`core/medals.ts`), una por cada pista del contenido, también las de ciencias de la
+    computación: bronce, plata, oro y épica, calculadas con lo que el progreso ya guarda por nivel (estrellas,
+    `legendary`, `skipped`) y con los jefes del contenido. No se guardan: quien ya jugó las recibe sola, y si el
+    contenido cambia, la medalla cambia con él. Una partida que pasa de un grado a otro más alto festeja solo el más
+    alto.
   - *Economía calculada, no guardada* (`core/coins.ts`): el saldo es lo ganado menos lo gastado. Lo ganado sale del
     progreso (1 por estrella de nivel jugado y de puzzle, 5 por misión cumplida, 10 por grado de medalla); lo gastado,
     de las compras guardadas con el precio que se pagó. No hay un contador que se pueda inflar a mano, quien ya jugó
@@ -414,6 +415,12 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     estilo fijo y la animación solo recorre el camino: con «reducir movimiento» se ve directo el final, y Termi
     siempre termina a la vista. Lo que pasó lo dicen la consola (✓ o ✗ y texto) y el pie de la corrección, nunca
     solo el dibujo, que es decorativo.
+  - *Termi es el de la historia, no la mascota puesta*: las semillas lo nombran en las consignas, en los comentarios
+    del código y en lo que imprime la consola («Termi avanza sin puente»), y el contenido no se reescribe por la
+    mascota de cada jugador. Por eso la escena dibuja siempre a Termi y la interfaz dice «Salva a Termi», también con
+    Cursi o Michi puestas; la mascota puesta acompaña el resto de la partida. La escena es una pantalla oscura en los
+    cuatro temas, hecha con los tokens de cada uno (`--screen`, `--neon-cyan`, `--vim-*`); el trazo de Termi sobre
+    ella lo pone cada capa, y los brillos de lo que da luz son de Holograma.
 - **Pruebas de pantallas con Testing Library, no instantáneas**: cada pantalla se juega en jsdom como la juega
   alguien (por rol y nombre, con teclas de verdad) y pasa axe. Lo que jsdom no ve (contraste, diseño, scroll) se
   revisa en un navegador. Las instantáneas del DOM se descartaron: se rompen con cada cambio de estilo y no dicen
