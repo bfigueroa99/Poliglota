@@ -20,7 +20,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   el error). El código que se ejecuta vive en Práctica y en Puzzles (la zona de código, el Invernadero, la Fábrica, el
   Banco de pruebas y las Transmisiones), siempre en el navegador o en el computador de quien juega, nunca en el
   servidor. Ver «Lo que queda abierto».
-- Cubrir «todos» los lenguajes desde el día uno: hay once pistas y el formato está pensado para sumar más.
+- Cubrir «todos» los lenguajes desde el día uno: empezó con once pistas y el formato está pensado para sumar más.
+  Ya suma 29: las de ciencias de la computación (algoritmos, redes, sistemas operativos…) son pistas como las
+  demás, sin un motor aparte; el inicio las agrupa por área (`area` en cada semilla).
 - Pagos, ligas, notificaciones insistentes o vidas que se compran: nada que presione a jugar por la razón equivocada.
 
 ## Enfoques considerados
@@ -135,7 +137,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     el claro); los rótulos y el texto de estado, 4.5:1 (el gris `--muted` da 8.4 y 6.9 sobre los paneles, el cian como
     texto 12.1 y 6.2); los bordes de los campos y el foco, 3:1 (5.0 y 3.6). El brillo nunca cuenta como contraste. Los
     colores de las pistas no se tocaron (vienen del contenido): cada logo va en su color sobre la pantalla oscura de
-    su insignia, con 3:1 o más en las once pistas (el más justo, Python, 3.96; `ui/badge.test.ts`). axe completo sin
+    su insignia, con 3:1 o más en todas las pistas (el más justo, Nube y DevOps, 3.23; `ui/badge.test.ts`, que revisa
+    cada semilla). axe completo sin
     faltas en el navegador, en los dos temas, en 1280 y 390 px.
   - *Letras*: tres familias, cada una con un trabajo. **Chakra Petch** 600 para títulos e interfaz (rótulos en
     mayúscula con espaciado, botones, navegación, nombres de tarjeta): la voz técnica del HUD. **Atkinson Hyperlegible
