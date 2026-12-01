@@ -18,9 +18,9 @@ export function focusScreenTitle(): void {
 }
 
 /**
- * Lleva a una sección de la pantalla (la vitrina del perfil, `#perfil-estilo`): la sube hasta arriba y le da el foco a
- * su título, el que la nombra (aria-labelledby). Así se encuentra sin buscarla, y un lector de pantalla anuncia dónde
- * se llegó. Si no está, el título de la pantalla, como siempre.
+ * Lleva a una sección de la pantalla (la vitrina del perfil, `#perfil-estilo`, o su tienda, `#perfil-tienda`): la
+ * sube hasta arriba y le da el foco a su título, el que la nombra (aria-labelledby). Así se encuentra sin buscarla, y
+ * un lector de pantalla anuncia dónde se llegó. Si no está, el título de la pantalla, como siempre.
  */
 export function focusSection(id: string): void {
   const section = document.getElementById(id);

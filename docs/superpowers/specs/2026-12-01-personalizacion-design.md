@@ -259,6 +259,9 @@ El diseño de arriba se deja como se aprobó; esto es lo que se decidió distint
 8. **Lo puesto lleva la hora en que se eligió** (`look.at`). Al fusionar dos dispositivos gana la elección más nueva;
    un look guardado sin hora pierde contra uno que la tiene. Así se cumple la meta 6: lo elegido en el teléfono se ve
    en el computador, y abrir un dispositivo ya no cambia la medalla que los demás ven en el ranking.
+9. **La medalla destacada se elige en el estante de medallas, no en la vitrina.** El estante va justo debajo de la
+   vitrina, y cada medalla ganada lleva su botón «Destacar» (otro toque la quita). Ahí se ve cada medalla con su grado,
+   que es lo que se elige; en la vitrina habría que repetirlas.
 
 ## Referencias
 

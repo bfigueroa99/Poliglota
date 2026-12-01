@@ -189,7 +189,7 @@ export const CURSI: MascotDef = {
     pruebaFallida: [
       'Saltar está sobrevalorado. Los niveles te esperan.',
       'Mejor jugarlos: así nada te toma por sorpresa después.',
-      'Sin apuro: de a un nivel también se llega, y es más divertido.',
+      'Sin prisa: nivel a nivel también se llega, y es más divertido.',
     ],
     sesion: ['Tu yo del futuro te lo agradece.', 'Lo que se practica no se oxida.', 'Commit hecho. Mañana, otro.'],
     repasoVacio: [

@@ -201,7 +201,7 @@ export const MICHI: MascotDef = {
     ],
     pruebaFallida: [
       'Saltar no salió. Ni yo salto sin mirar antes.',
-      'Mejor de a un nivel: así se camina por el teclado sin borrar nada.',
+      'Mejor nivel por nivel: así se camina por el teclado sin borrar nada.',
       'Los niveles te esperan, y yo desde mi tecla.',
     ],
     sesion: [

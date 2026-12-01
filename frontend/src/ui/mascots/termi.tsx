@@ -171,7 +171,7 @@ export const TERMI: MascotDef = {
     ],
     legendarioFallido: [
       'De memoria cuesta más: el caché todavía se está llenando.',
-      'Modo legendario: código 1. Otra corrida cuando quieras.',
+      'Modo legendario: código 1. Otra ejecución cuando quieras.',
       'Sin --help a mano, todo cuesta más. El reintento está en el historial.',
     ],
     pruebaFallida: [
@@ -182,11 +182,11 @@ export const TERMI: MascotDef = {
     sesion: [
       'Sesión cerrada. Tu yo del futuro recibe el commit.',
       'Todo escrito en disco. Lo que se practica no se oxida.',
-      'Fin de la ejecución. Mañana, otra corrida.',
+      'Fin del proceso por hoy. Mañana, otra ejecución.',
     ],
     repasoVacio: [
       'Cola vacía: 0 tareas pendientes. Entro en modo de suspensión.',
-      'Nada pendiente. Aprovecho de bajar el brillo un rato.',
+      'top: 0 procesos activos. Aprovecho para bajar el brillo un rato.',
       'Sin pendientes. Despiértame con cualquier tecla.',
     ],
     sinServidor: [

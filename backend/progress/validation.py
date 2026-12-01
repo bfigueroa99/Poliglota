@@ -1,9 +1,9 @@
 """Revisa que un progreso tenga exactamente la forma de `Progress` en `src/core/game.ts` (version 1), con sus campos
 opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), `onboarded`, el día del último reto del
 día terminado (`challengeDay`), las misiones del día (`quests`), el desafío de cada mes (`monthly`), las partidas con XP
-doble (`boosts`), el historial (`history` y `frozenDays`), los puzzles resueltos (`puzzles`), y `skipped` y
-`legendary` en cada nivel, lo que lleva puesto (`look`: tema, mascota, medalla y cuándo se eligió) y las compras
-de la tienda (`purchases`).
+doble (`boosts`), los aciertos del repaso y los errores encontrados que cuentan los retos de las mascotas (`counts`), el
+historial (`history` y `frozenDays`), los puzzles resueltos (`puzzles`), `skipped` y `legendary` en cada nivel, lo que
+lleva puesto (`look`: tema, mascota, medalla y cuándo se eligió) y las compras de la tienda (`purchases`).
 
 Es estricta a propósito: lo que se guarda aquí vuelve a todos los dispositivos del jugador, así que un campo de más o
 un tipo cambiado se rechaza con un mensaje que diga dónde, en vez de propagarse.

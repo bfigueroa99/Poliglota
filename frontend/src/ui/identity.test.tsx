@@ -106,6 +106,13 @@ describe('las mascotas', () => {
     expect(Object.values(m.lines).flat().filter((l) => others.some((name) => name.test(l)))).toEqual([]);
   });
 
+  // Español neutro: giros de una región que en otra suenan raros, o peor («corrida»).
+  const REGIONAL = [/\bde a (un|una|uno)\b/i, /\baprovech\w* de\b/i, /\bapuro\b/i, /\bcorrida\b/i];
+
+  it.each(DEFS)('$name habla en español neutro: ni «de a uno», ni «aprovecho de», ni «apuro», ni «corrida»', (m) => {
+    expect(Object.values(m.lines).flat().filter((l) => REGIONAL.some((re) => re.test(l)))).toEqual([]);
+  });
+
   it('ninguna frase se repite entre dos mascotas distintas: cada una tiene su banco', () => {
     const owner = new Map<string, string>();
     const repeated: string[] = [];

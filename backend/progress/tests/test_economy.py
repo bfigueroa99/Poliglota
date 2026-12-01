@@ -69,7 +69,7 @@ class EconomiaCompartida(TestCase):
 
 
 class Medallas(TestCase):
-    """Los bordes de `medal_grade` que economia.json no cubre."""
+    """Los bordes de `medal_grade` de cerca. Los mismos bordes están en economia.json, que corren los dos lados."""
 
     WORLDS = [[("a1", False), ("a-jefe", True)], [("b1", False), ("b-jefe", True)]]
 

@@ -149,9 +149,11 @@ test.describe('en un teléfono de 360 px', () => {
     }
     await expect(page.getByRole('link', { name: 'Políglota' })).toBeVisible();
 
-    // El saldo lleva a la vitrina, con su título debajo de la barra (que con todos los números ocupa dos filas).
+    // El saldo lleva a la tienda de la vitrina, con su título debajo de la barra (que con todos los números ocupa dos
+    // filas).
     await app.monedas.click();
-    const titulo = page.getByRole('heading', { level: 2, name: 'Tu estilo' });
+    await expect(page).toHaveURL(/#perfil-tienda$/);
+    const titulo = page.getByRole('heading', { level: 3, name: 'Tienda' });
     await expect(titulo).toBeFocused();
     const barra = (await page.locator('.topbar').boundingBox())!;
     expect((await titulo.boundingBox())!.y, 'el título queda debajo de la barra de arriba').toBeGreaterThanOrEqual(barra.y + barra.height - 1);

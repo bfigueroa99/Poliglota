@@ -283,9 +283,10 @@ export function useFullTracks(ids: string[]): Track[] | undefined {
 
 /**
  * Una sección del perfil a la que se puede llegar directo: el id de la sección en la página. `estilo` es la vitrina
- * («Probarla», en el aviso de un logro que abre algo). App la desplaza hasta arriba y le da el foco a su título.
+ * («Probarla», en el aviso de un logro que abre algo); `tienda`, la tienda dentro de ella (el saldo de la barra de
+ * arriba). App la desplaza hasta arriba y le da el foco a su título.
  */
-export type ProfileSection = 'estilo';
+export type ProfileSection = 'estilo' | 'tienda';
 
 export type Route =
   | { name: 'home' }
@@ -307,12 +308,13 @@ export type Route =
 // Las rutas son nombres simples (letras, dígitos y guiones), que también viajan en el enlace de un artefacto:
 // `#pista-rust`, `#nivel-rust--hola-mundo`, `#perfil`, `#ranking`, `#practica`, `#repaso`, `#practica-rust`,
 // `#prueba-rust--2`, `#reto`, `#repaso-adelantado`, `#leyenda-rust--hola-mundo`, `#guia-rust--2`, `#puzzles`,
-// `#puzzle-laberinto--primeros-pasos`, `#perfil-estilo`. Los ids no llevan `--` (lo revisan el validador y las pruebas
-// de los puzzles).
+// `#puzzle-laberinto--primeros-pasos`, `#perfil-estilo`, `#perfil-tienda`. Los ids no llevan `--` (lo revisan el
+// validador y las pruebas de los puzzles).
 export function parseRoute(hash: string): Route {
   const h = decodeURIComponent(hash.replace(/^#\/?/, ''));
   if (h === 'perfil') return { name: 'profile' };
   if (h === 'perfil-estilo') return { name: 'profile', section: 'estilo' };
+  if (h === 'perfil-tienda') return { name: 'profile', section: 'tienda' };
   if (h === 'practica' || h === 'dojo') return { name: 'dojo' };
   if (h === 'repaso') return { name: 'review' };
   if (h === 'repaso-adelantado') return { name: 'ahead' };

@@ -70,19 +70,25 @@ Detalles que importan al cliente:
   misiones y el desafío del mes (`quests`, `monthly`), `boosts` (0 a 30), el historial (`history`, `frozenDays`),
   `puzzles` (los puzzles resueltos: `tipo/id` → `{stars 1..3, at}`, con `tipo` uno de `laberinto`, `regex`,
   `tuberias` o `fantasma`, el id en kebab-case y `at` la fecha y hora ISO de la primera vez que se resolvió, como
-  `"2026-11-30T14:05:00.000Z"`; hasta 500) y `skipped` y `legendary` (booleanos) en cada nivel. Con la personalización, tres campos más, también
-  opcionales:
+  `"2026-11-30T14:05:00.000Z"`; hasta 500) y `skipped` y `legendary` (booleanos) en cada nivel. Cada vez que la XP
+  guardada sube, se anota la diferencia: con eso se arma el ranking semanal. La XP tiene topes de subida (ver
+  «Límites»): un guardado que los pasa responde 200 y se guarda **recortado**; la respuesta trae la XP que quedó, y el
+  resto entra en los guardados siguientes. A lo más 20 guardados cada 10 s por jugador (la app sube 800 ms después del
+  último cambio, así que jugando no se acerca); el contador es de cada proceso, como los del login.
+
+  Con la personalización, tres campos más, también opcionales:
   - `counts`: `{review, bugs}`, enteros de 0 a 1.000.000 (los dos juntos). Los ejercicios acertados en el repaso y los
     errores encontrados en «Encuentra el error»; desde que salió esta versión, porque nada los medía antes. Los
     usan los logros de Patito y Bichi.
   - `look`: lo que el jugador lleva puesto, `{theme, mascot, medal, at}`. `theme` es `papel`, `holograma`, `mision` o
     `cristal`; `mascot`, `cursi`, `termi`, `tilde`, `patito`, `bichi` o `michi`; `medal`, `null` o el id (kebab-case)
     de la pista cuya medalla destaca; `at`, opcional, la fecha y hora ISO en que se eligió (hasta 40 caracteres): al
-    fusionar dos dispositivos, la app se queda con la elección más nueva. Un tema o una mascota que el jugador no tiene (el logro que lo abre no está en
-    `achievements` o, para Holograma, la compra no está en `purchases`) no da 400: se guarda `papel` o `cursi` en su
-    lugar, después de revisar las compras, y la respuesta lo trae. Que la pista de la medalla exista y tenga grado
-    necesita el contenido, y no se rechaza: al guardar se calcula la medalla que el progreso respalda y, si no la
-    respalda, el ranking muestra `null` (el contenido puede cambiar sin que el jugador haga nada).
+    fusionar dos dispositivos, la app se queda con la elección más nueva. Un tema o una mascota que el jugador no
+    tiene (el logro que lo abre no está en `achievements` o, para Holograma, la compra no está en `purchases`) no da
+    400: se guarda `papel` o `cursi` en su lugar, después de revisar las compras, y la respuesta lo trae. Que la pista
+    de la medalla exista y tenga grado necesita el contenido, y no se rechaza: al guardar se calcula la medalla que el
+    progreso respalda y, si no la respalda, el ranking muestra `null` (el contenido puede cambiar sin que el jugador
+    haga nada).
   - `purchases`: lo comprado en la tienda, `artículo` → `{at, price}` (la fecha y hora ISO de la compra y lo que
     costó). Hoy el único artículo es `holograma`, a 150 monedas; otra clave se rechaza.
 - **Monedas y compras**: las monedas no se guardan, se calculan (`progress/economy.py`, la misma cuenta que
@@ -96,12 +102,8 @@ Detalles que importan al cliente:
   mandar la compra, también todos los guardados siguientes. La respuesta trae lo que se guardó y la app lo adopta
   (`adoptSaved` en `frontend/src/core/game.ts`). Las compras viejas no se revisan otra vez: si el contenido cambia y
   lo ganado baja de lo gastado, lo comprado sigue siendo del jugador. Los precios y lo que abre cada tema y mascota
-  están escritos en los dos lados; `progress/tests/fixtures/catalogo.json`, que corren las pruebas de los dos, los ata. Cada vez que la XP
-  guardada sube, se anota la
-  diferencia: con eso se arma el ranking semanal. La XP tiene topes de subida (ver «Límites»): un guardado que los
-  pasa responde 200 y se guarda **recortado**; la respuesta trae la XP que quedó, y el resto entra en los guardados
-  siguientes. A lo más 20 guardados cada 10 s por jugador (la app sube 800 ms después del último cambio, así que
-  jugando no se acerca); el contador es de cada proceso, como los del login.
+  están escritos en los dos lados; `progress/tests/fixtures/catalogo.json`, que corren las pruebas de los dos, los
+  ata.
 - **Ranking**: a igual XP gana quien llegó primero (en `all`, quien alcanzó esa XP antes; en `week`, el de la
   última subida más temprana). Quien tiene 0 XP en el periodo no aparece; `me` solo viene con sesión y XP mayor que 0.
   Para sacar a alguien del ranking, se desactiva su usuario en el admin. La lista de cada periodo puede tener hasta

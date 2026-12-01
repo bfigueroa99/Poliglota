@@ -87,10 +87,12 @@ describe('rutas', () => {
     expect(hrefFor({ name: 'ahead' })).toBe('#repaso-adelantado');
   });
 
-  it('el perfil abierto en la vitrina: `#perfil-estilo`; otra sección no es una ruta', () => {
+  it('el perfil abierto en la vitrina o en su tienda: `#perfil-estilo` y `#perfil-tienda`; otra sección no es una ruta', () => {
     expect(hrefFor({ name: 'profile', section: 'estilo' })).toBe('#perfil-estilo');
+    expect(hrefFor({ name: 'profile', section: 'tienda' })).toBe('#perfil-tienda');
     expect(hrefFor({ name: 'profile' })).toBe('#perfil');
     expect(parseRoute('#perfil-estilo')).toEqual({ name: 'profile', section: 'estilo' });
+    expect(parseRoute('#perfil-tienda')).toEqual({ name: 'profile', section: 'tienda' });
     expect(parseRoute('#perfil-ajustes')).toEqual({ name: 'home' });
   });
 

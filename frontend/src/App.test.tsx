@@ -4,12 +4,16 @@
 
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Leaderboard, LeaderboardEntry } from './api';
 import { emptyProgress } from './core/game';
 import type { MedalGrade } from './core/medals';
 import { BUNDLED_TRACKS } from './content';
 import { axeViolations, network, renderApp, savedProgress, seedProgress } from './test/utils';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const vim = BUNDLED_TRACKS.find((t) => t.id === 'vim')!;
 const firstLevel = vim.worlds[0].levels[0];
@@ -116,6 +120,7 @@ describe('las pantallas', () => {
   it('la barra muestra el saldo, antes del rango, y lleva a la tienda de la vitrina', async () => {
     // 32 misiones del día cumplidas: 160 monedas ganadas.
     seedProgress({ monthly: { '2026-11': { quests: 32 } } });
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
     const user = userEvent.setup();
     renderApp('#practica');
     const bar = screen.getByRole('banner');
@@ -126,10 +131,28 @@ describe('las pantallas', () => {
     expect(await axeViolations()).toEqual([]);
 
     await user.click(coins);
-    expect(window.location.hash).toBe('#perfil-estilo');
-    const showcase = await screen.findByRole('region', { name: 'Tu estilo' });
-    await waitFor(() => expect(within(showcase).getByRole('heading', { level: 2, name: 'Tu estilo' })).toHaveFocus());
-    expect(within(showcase).getByText(/^Tienes/)).toHaveTextContent('Tienes 160 monedas.');
+    expect(window.location.hash).toBe('#perfil-tienda');
+    const shop = await screen.findByRole('group', { name: 'Tienda' });
+    // La tienda misma, no el comienzo de «Tu estilo»: sube hasta arriba y su título toma el foco.
+    await waitFor(() => expect(within(shop).getByRole('heading', { level: 3, name: 'Tienda' })).toHaveFocus());
+    expect(scrolled.mock.contexts).toContain(shop);
+    expect(within(shop).getByText(/^Tienes/)).toHaveTextContent('Tienes 160 monedas.');
+    // Sigue siendo el perfil: la navegación lo marca.
+    expect(screen.getByRole('link', { name: 'Perfil' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('el saldo lleva a la tienda también si ya se está en ella', async () => {
+    seedProgress({ monthly: { '2026-11': { quests: 32 } } });
+    const user = userEvent.setup();
+    renderApp('#perfil-tienda');
+    const title = await screen.findByRole('heading', { level: 3, name: 'Tienda' });
+    await waitFor(() => expect(title).toHaveFocus());
+    // El jugador se va a otra parte de la página (aquí, a «Meta diaria») y vuelve a tocar el saldo: el enlace no cambia
+    // la dirección, así que la página no se movería sola.
+    screen.getByLabelText('Meta diaria').focus();
+    await user.click(within(screen.getByRole('banner')).getByRole('link', { name: '160 monedas' }));
+    expect(window.location.hash).toBe('#perfil-tienda');
+    await waitFor(() => expect(title).toHaveFocus());
   });
 
   it('con una sola moneda, el chip dice «1 moneda»', () => {

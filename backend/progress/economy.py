@@ -65,7 +65,8 @@ def medal_grade(progress: dict, worlds: Worlds, track: str) -> int:
     """El grado de la medalla de la pista `track`: 0 sin medalla, 1 bronce, 2 plata, 3 oro, 4 épica.
 
     Bronce: jugado el jefe del primer mundo con niveles (o su último nivel, si no tiene jefe). Plata: todos jugados.
-    Oro: todos con 3 estrellas. Épica: además, todos los jefes en legendario; una pista sin jefes llega con el oro.
+    Oro: todos con 3 estrellas. Épica: además, todos los jefes en legendario; una pista sin jefes no tiene a quién
+    vencer, así que pasa a épica en cuanto tiene el oro (como `medalGrade` en el navegador).
     `track` hace falta para leer el progreso (`pista/nivel`): dos pistas pueden tener niveles con el mismo id.
     """
     first = next((levels for levels in worlds if levels), None)

@@ -282,6 +282,20 @@ describe('la tienda', () => {
     expect(within(shop).getByRole('button', { name: /^Te faltan 40 monedas/ })).toBeDisabled();
     expect(within(shop).queryByRole('button', { name: /Comprar/ })).not.toBeInTheDocument();
   });
+
+  it('con una moneda menos que el precio: «Te falta 1 moneda»', () => {
+    // 149: 29 misiones del día (145) y 4 estrellas de puzzles.
+    seedProgress({
+      monthly: { '2026-11': { quests: 29 } },
+      puzzles: { 'laberinto/uno': { stars: 3, at: DAY }, 'regex/dos': { stars: 1, at: DAY } },
+    });
+    renderWithGame(<Profile />);
+    const shop = screen.getByRole('group', { name: 'Tienda' });
+    expect(shop).toHaveTextContent('Tienes 149 monedas.');
+    const short = within(shop).getByRole('button', { name: /^Te falta 1 moneda(?!s)/ });
+    expect(short).toBeDisabled();
+    expect(short).toHaveTextContent(/^Te falta 1 moneda para Holograma$/);
+  });
 });
 
 describe('el modo, en Ajustes', () => {

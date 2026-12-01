@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type MouseEvent } from 'react';
 import { coinBalance } from './core/coins';
 import { currentStreak, dailyXp, playerLevel } from './core/game';
 import { boostsLeft } from './core/quests';
@@ -81,7 +81,7 @@ export function App() {
   }, [route, tracks]);
 
   // Al cambiar de pantalla, el foco va a su encabezado (ui/focus.ts), salvo en el inicio; si la ruta pide una sección
-  // (`#perfil-estilo`), al título de esa sección, con la sección arriba de la pantalla.
+  // (`#perfil-estilo`, `#perfil-tienda`), al título de esa sección, con la sección arriba de la pantalla.
   useEffect(() => {
     if (route.name === 'home') return;
     const section = route.name === 'profile' ? route.section : undefined;
@@ -150,6 +150,18 @@ function useTopBarHeight() {
   return bar;
 }
 
+const SHOP_HREF = hrefFor({ name: 'profile', section: 'tienda' });
+
+/**
+ * El saldo, tocado cuando ya se está en `#perfil-tienda`: el enlace no cambia la dirección, así que no hay
+ * `hashchange` y no pasaría nada aunque el jugador se haya movido por la página. Se lleva igual a la tienda.
+ */
+function toShopAgain(e: MouseEvent<HTMLAnchorElement>) {
+  if (window.location.hash !== SHOP_HREF) return;
+  e.preventDefault();
+  focusSection('tienda');
+}
+
 function TopBar({ active }: { active: string }) {
   const { progress, tracks } = useGame();
   const bar = useTopBarHeight();
@@ -189,7 +201,7 @@ function TopBar({ active }: { active: string }) {
             <span className="sr-only"> XP de hoy, de la meta diaria</span>
           </span>
           {/* El saldo lleva a la tienda, que está en la vitrina del perfil. */}
-          <a className="chip chip-coins" href={hrefFor({ name: 'profile', section: 'estilo' })} title="Monedas: se gastan en la tienda de tu perfil">
+          <a className="chip chip-coins" href={SHOP_HREF} title="Monedas: se gastan en la tienda de tu perfil" onClick={toShopAgain}>
             <Glyph name="coin" /> {coins}{' '}
             <span className="sr-only">{coins === 1 ? 'moneda' : 'monedas'}</span>
           </a>

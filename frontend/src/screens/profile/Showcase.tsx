@@ -60,6 +60,8 @@ const themeName = (id: ThemeId) => THEMES.find((t) => t.id === id)?.name ?? id;
 
 /** El id de la vitrina en la página: la sección del perfil a la que lleva la ruta `#perfil-estilo`. */
 const SHOWCASE_ID: ProfileSection = 'estilo';
+/** El de la tienda, dentro de la vitrina: adonde lleva el saldo de la barra de arriba (`#perfil-tienda`). */
+const SHOP_ID: ProfileSection = 'tienda';
 
 export function Showcase() {
   const { progress, setProgress, tracks, themeShown } = useGame();
@@ -254,6 +256,9 @@ const SHOP_BLURB: Record<ShopItemId, string> = {
   holograma: 'Un tema para toda la app: un panel de instrumentos con brillo cian, esquinas marcadas y línea de escaneo.',
 };
 
+/** Lo que falta para comprar: «Te falta 1 moneda», «Te faltan 40 monedas». */
+const shortBy = (n: number) => `${n === 1 ? 'Te falta' : 'Te faltan'} ${plural(n, 'moneda')}`;
+
 /** «Te quedan 10.» después de pagar. */
 function leftAfter(n: number): string {
   if (n === 0) return 'Te quedas sin monedas.';
@@ -282,7 +287,8 @@ function Shop({ onBuy }: { onBuy: (item: ShopItemId) => boolean }) {
   const asked = asking ? SHOP_ITEMS[asking] : null;
 
   return (
-    <div className="look-group" role="group" aria-labelledby={headingId}>
+    // Un id estable: el saldo de la barra de arriba lleva aquí (`#perfil-tienda`, ver focusSection en ui/focus.ts).
+    <div className="look-group" role="group" id={SHOP_ID} aria-labelledby={headingId}>
       <h3 id={headingId}>Tienda</h3>
       <div className="card shop">
         <p className="shop-balance">
@@ -327,7 +333,7 @@ function Shop({ onBuy }: { onBuy: (item: ShopItemId) => boolean }) {
                 ) : (
                   // Sin saldo, el botón dice cuánto falta en vez de comprar.
                   <button className="shop-short" type="button" disabled>
-                    Te faltan {plural(item.price - balance, 'moneda')}
+                    {shortBy(item.price - balance)}
                     <span className="sr-only"> para {item.name}</span>
                   </button>
                 )}

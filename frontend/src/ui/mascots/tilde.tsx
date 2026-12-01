@@ -177,7 +177,7 @@ export const TILDE: MascotDef = {
       'Casi. La memoria es como el mar: va y viene, y siempre vuelve.',
     ],
     pruebaFallida: [
-      'Sin atajos: las olas también llegan de a una. Los niveles te esperan.',
+      'Sin atajos: las olas también llegan una a una. Los niveles te esperan.',
       'Mejor nadar desde la orilla: los niveles tienen lo que falta.',
       'Saltar no salió, pero recorrer los niveles es la mejor parte del viaje.',
     ],
