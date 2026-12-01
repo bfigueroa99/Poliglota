@@ -1,7 +1,7 @@
 // Revisa que el contenido de una pista sea jugable: ids únicos, respuestas que existen y retos de Vim
 // que su propia solución de referencia resuelve dentro del par. Lo usan los tests: un error aquí es un nivel roto.
 
-import type { Exercise, Track } from '../core/types';
+import { TRAP_SCENES, type Exercise, type Track } from '../core/types';
 import { Vim } from '../vim/engine';
 import { keyAllowed, vimGoalReached } from '../vim/goal';
 import { keyCount, parseKeys } from '../vim/keys';
@@ -30,6 +30,10 @@ export function validateTrack(track: Track): string[] {
       level.exercises.forEach((ex, i) => {
         for (const m of validateExercise(ex)) err(`${where}#${i + 1}`, m);
       });
+      // La trampa cierra el nivel: una sola, al final, cuando ya se practicó la idea que pone a prueba.
+      const traps = level.exercises.flatMap((ex, i) => (ex.kind === 'trap' ? [i] : []));
+      if (traps.length > 1) err(where, 'un nivel lleva a lo más una trampa');
+      if (traps.length > 0 && traps[traps.length - 1] !== level.exercises.length - 1) err(where, 'la trampa va al final del nivel');
     }
   }
   return errors;
@@ -60,6 +64,20 @@ export function validateExercise(ex: Exercise): string[] {
         errors.push(`la línea ${ex.answer} no existe`);
       errors.push(...checkFeedback(ex.lineFeedback, ex.code.length, ex.answer, 'lineFeedback'));
       break;
+    case 'trap': {
+      if (!(TRAP_SCENES as readonly string[]).includes(ex.scene)) errors.push(`la escena «${ex.scene}» no existe (valen: ${TRAP_SCENES.join(', ')})`);
+      const slots = ex.code.match(/_{3,}/g)?.length ?? 0;
+      if (slots !== 1) errors.push(`el código de una trampa lleva exactamente un hueco ___ (tiene ${slots})`);
+      if (ex.options.length < 2) errors.push('una trampa necesita al menos 2 opciones');
+      if (new Set(ex.options).size !== ex.options.length) errors.push('opciones repetidas');
+      if (ex.options.some((o) => !o.trim() || o.includes('\n'))) errors.push('cada opción es un fragmento de una línea, no vacío');
+      if (!Number.isInteger(ex.answer) || ex.answer < 0 || ex.answer >= ex.options.length)
+        errors.push(`la respuesta ${ex.answer} no es una opción`);
+      if (ex.outputs.length !== ex.options.length) errors.push(`hay ${ex.outputs.length} salidas para ${ex.options.length} opciones: va una por opción`);
+      if (ex.outputs.some((o) => !o.trim())) errors.push('una salida de la consola está vacía');
+      errors.push(...checkFeedback(ex.feedback, ex.options.length, ex.answer, 'feedback'));
+      break;
+    }
     case 'typing': {
       const t = ex.text;
       if (t.length === 0 || t.length > 400) errors.push('el texto a escribir tiene que tener entre 1 y 400 caracteres');

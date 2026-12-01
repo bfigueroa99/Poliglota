@@ -32,9 +32,10 @@ MAX_MONTH_QUESTS = 93
 MAX_MONTHS = 600
 # Partidas con XP doble guardadas: 3 por cada día con las tres misiones (BOOST_SESSIONS en src/core/quests.ts).
 MAX_BOOSTS = 30
-# Los puzzles (src/puzzles/catalog.ts): `tipo/id`, de estos tipos. Hay 32; el tope deja lugar para muchos más sin
-# que el progreso crezca sin fin.
-PUZZLE_KINDS = ("laberinto", "regex", "tuberias", "fantasma")
+# Los puzzles (src/puzzles/catalog.ts): `tipo/id`, de estos tipos. Hay 48; el tope deja lugar para muchos más sin
+# que el progreso crezca sin fin. Un tipo nuevo en la app va aquí también, o el progreso de quien lo juegue se rechaza
+# entero.
+PUZZLE_KINDS = ("laberinto", "regex", "tuberias", "fantasma", "invernadero", "fabrica")
 PUZZLE_KEY = re.compile(rf"(?:{'|'.join(PUZZLE_KINDS)})/{KEBAB}")
 MAX_PUZZLES = 500
 MAX_PUZZLE_KEY = 100

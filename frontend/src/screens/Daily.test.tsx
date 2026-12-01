@@ -2,7 +2,7 @@
 // El reto del día, jugado de punta a punta con el contenido de verdad: las tres partes, el resultado con su XP, el
 // texto para compartir, la tarjeta del inicio y de Práctica, y que al día siguiente vuelva a estar disponible.
 
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BUNDLED_TRACKS, loadBundledTrack } from '../content';
@@ -57,7 +57,8 @@ describe('el reto del día', () => {
 
     // Primero, el reto de Vim.
     const editor = await screen.findByRole('textbox', { name: /Editor Vim/ });
-    expect(editor).toHaveFocus();
+    // El editor toma el foco en un efecto, después de aparecer: con la máquina cargada, eso llega un momento después.
+    await waitFor(() => expect(editor).toHaveFocus());
     expect(document.querySelector('.session-tag')).toHaveTextContent('Reto del día · Vim');
     expect(await axeViolations()).toEqual([]);
     await user.keyboard(vimTyped(c.vim!.exercise.solution));

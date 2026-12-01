@@ -223,6 +223,29 @@
                 "  }",
                 "}"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "El panel pide extender el puente **de inmediato** (`espera: 0`), y esperar 5 segundos solo si no hay dato. Termi sale enseguida: ¿qué operador va en el hueco?",
+              "explain": "`??` da el valor por defecto solo si lo de la izquierda es `null` o `undefined`. Un `0` es un dato válido, así que `config.espera ?? 5` es `0`. Con `||`, el `0` (falsy) se reemplaza por el 5.",
+              "hint": "`0` es falsy. ¿Cuál de los dos operadores de valor por defecto lo respeta?",
+              "scene": "puente",
+              "code": "const config = { espera: 0 };\nconst espera = config.espera ___ 5;\npuente.extenderEn(espera);\ntermi.avanzar();  // sale ya",
+              "options": [
+                "??",
+                "||",
+                "+"
+              ],
+              "answer": 0,
+              "outputs": [
+                "espera = 0 → el puente sale antes que Termi",
+                "espera = 5 → 0 es falsy y || lo cambió por 5: Termi avanza sin puente",
+                "espera = 5 → 0 + 5: el puente tarda 5 s y Termi no espera"
+              ],
+              "feedback": {
+                "1": "`||` usa el valor por defecto con **cualquier** falsy, y `0` es falsy: `espera` queda en 5.",
+                "2": "`+` suma: `0 + 5` es 5, y el puente tarda 5 segundos."
+              }
             }
           ]
         },
@@ -480,6 +503,32 @@
                 "const greet = makeGreeter('Buenas');",
                 "console.log(greet('Ada'));"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "Las paredes se cierran. La escotilla del techo se abre con `clave(7)`, que tiene que dar 49. ¿Qué va después de la flecha?",
+              "explain": "Una flecha **sin llaves** devuelve la expresión: `(n) => n * n` da 49. Con llaves, el cuerpo es un bloque como el de `function`, y hace falta `return`: `(n) => { return n * n; }`.",
+              "hint": "¿Qué devuelve una flecha con llaves si no tiene `return`?",
+              "scene": "compactadora",
+              "code": "const clave = (n) => ___;\nescotilla.abrir(clave(7));  // espera 49",
+              "options": [
+                "n * n",
+                "{ n * n }",
+                "n * 2",
+                "{ console.log(n * n) }"
+              ],
+              "answer": 0,
+              "outputs": [
+                "clave(7) → 49: la escotilla se abre",
+                "clave(7) → undefined: con llaves, la flecha necesita return",
+                "clave(7) → 14: clave equivocada",
+                "imprime 49, pero clave(7) → undefined"
+              ],
+              "feedback": {
+                "1": "Con llaves, el cuerpo es un bloque: sin `return`, la función devuelve `undefined`.",
+                "2": "`n * 2` es el doble: 14, no 49.",
+                "3": "`console.log` muestra 49 en la consola, pero la flecha, con llaves y sin `return`, devuelve `undefined`."
+              }
             }
           ]
         },

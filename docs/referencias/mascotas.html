@@ -1,0 +1,421 @@
+<title>Mascotas para Políglota</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: la página es una hoja del cuaderno de Políglota; cada mascota, una ficha pegada en ella. */
+  :root {
+    --paper: #f7f2e8;
+    --card: #fffdf8;
+    --ink: #22201b;
+    --muted: #665d4f;
+    --accent: #2350c8;
+    --hl: #ffd43b;
+    --rule: #e6dccb;
+    --grid: rgba(34, 32, 27, 0.055);
+    --line: #22201b;
+    --pupil: #22201b;
+    --bubble: #fffdf8;
+    --display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+    --mono: 'DM Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #171512; --card: #211e1a; --ink: #f2ebdf; --muted: #b6ab98; --accent: #94b4ff;
+      --rule: #3a342c; --grid: rgba(242, 235, 223, 0.05); --line: #f2ebdf; --bubble: #2a2621; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #171512; --card: #211e1a; --ink: #f2ebdf; --muted: #b6ab98; --accent: #94b4ff;
+    --rule: #3a342c; --grid: rgba(242, 235, 223, 0.05); --line: #f2ebdf; --bubble: #2a2621; color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background-color: var(--paper);
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+    color: var(--ink);
+    font-family: var(--display);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding-block: 40px 64px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  header { display: grid; gap: 10px; margin-bottom: 28px; }
+  .crumb { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+  .crumb b { color: var(--ink); font-weight: 500; background: var(--hl); color: #22201b; padding: 0 4px; border-radius: 3px; }
+  h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.05; margin: 0; letter-spacing: -0.02em; text-wrap: balance; }
+  .lede { max-width: 62ch; margin: 0; color: var(--muted); text-wrap: pretty; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 20px; }
+  .card {
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 4px 0 var(--line);
+    padding: 18px;
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+    position: relative;
+  }
+  .card.current::after {
+    content: 'la actual';
+    position: absolute; top: -12px; right: 16px;
+    font-family: var(--mono); font-size: 12px; font-weight: 500;
+    background: var(--hl); color: #22201b; border: 2px solid var(--line);
+    padding: 1px 8px; border-radius: 999px; transform: rotate(3deg);
+  }
+  .head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .letter {
+    font-family: var(--mono); font-weight: 500; font-size: 14px;
+    width: 30px; height: 30px; display: inline-grid; place-items: center;
+    border: 2px solid var(--line); border-radius: 8px; align-self: center;
+  }
+  .name { font-size: 26px; font-weight: 800; margin: 0; letter-spacing: -0.01em; }
+  .tag { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+
+  .stage { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; min-width: 0; }
+  .stage svg { width: 150px; height: 150px; overflow: visible; }
+  .bubble {
+    position: relative; min-width: 0;
+    background: var(--bubble); border: 2px solid var(--line); border-radius: 14px;
+    padding: 10px 12px; font-weight: 600; font-size: 15px; line-height: 1.35; text-wrap: pretty;
+  }
+  .bubble::before {
+    content: ''; position: absolute; left: -9px; top: 22px; width: 14px; height: 14px;
+    background: var(--bubble); border-left: 2px solid var(--line); border-bottom: 2px solid var(--line);
+    transform: rotate(45deg);
+  }
+  .moods { display: flex; gap: 8px; flex-wrap: wrap; }
+  .moods button {
+    font: inherit; font-size: 14px; font-weight: 600; color: var(--ink);
+    background: var(--card); border: 2px solid var(--line); border-radius: 10px;
+    padding: 6px 12px; min-height: 40px; cursor: pointer; box-shadow: 0 3px 0 var(--line);
+    transition: transform 120ms ease-out, box-shadow 120ms ease-out, background-color 120ms ease-out;
+  }
+  .moods button[aria-pressed="true"] { background: var(--hl); color: #22201b; }
+  .moods button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+  .moods button:focus-visible, .copy:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  dl { margin: 0; display: grid; gap: 6px; font-size: 15px; }
+  dl div { display: grid; grid-template-columns: 92px 1fr; gap: 8px; }
+  dt { font-family: var(--mono); font-size: 13px; color: var(--muted); padding-top: 2px; }
+  dd { margin: 0; text-wrap: pretty; }
+  .states { display: flex; gap: 6px; justify-content: space-between; border-top: 1px dashed var(--rule); padding-top: 10px; }
+  .states figure { margin: 0; display: grid; justify-items: center; gap: 2px; }
+  .states svg { width: 72px; height: 72px; overflow: visible; }
+  .states figcaption { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+  footer { margin-top: 32px; display: grid; gap: 8px; max-width: 70ch; }
+  footer h2 { margin: 0; font-size: 22px; }
+  footer h2::before { content: '// '; color: var(--accent); font-family: var(--mono); }
+  footer p { margin: 0; color: var(--muted); text-wrap: pretty; }
+
+  /* Dentro de los dibujos */
+  .ln { fill: none; stroke: var(--line); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .out { stroke: var(--line); stroke-width: 3; stroke-linejoin: round; }
+  .pupil { fill: var(--pupil); }
+  .eyeln { fill: none; stroke: var(--pupil); stroke-width: 3; stroke-linecap: round; }
+  .shine { fill: #fff; }
+  .blush { fill: #ff8fa3; opacity: 0.5; }
+  .spark { fill: var(--hl); stroke: var(--line); stroke-width: 2; stroke-linejoin: round; }
+  .think { fill: var(--card); stroke: var(--line); stroke-width: 2.4; }
+  .blink { animation: blink 5s infinite; transform-box: fill-box; transform-origin: center; }
+  .cursor-blink { animation: cursor 1.1s steps(1) infinite; }
+  @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+  @keyframes cursor { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .blink, .cursor-blink { animation: none; } }
+
+  @media (max-width: 420px) {
+    .stage { grid-template-columns: 1fr; justify-items: center; }
+    .bubble::before { left: 40px; top: -9px; transform: rotate(135deg); }
+    dl div { grid-template-columns: 1fr; gap: 0; }
+  }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="crumb">poliglota / identidad / <b>mascota.svg</b></span>
+    <h1>¿Quién acompaña a quien aprende?</h1>
+    <p class="lede">Seis mascotas posibles para Políglota, dibujadas en el estilo de la app (trazo a mano, papel y resaltador). Cada una aparece en la bienvenida, los resultados, los estados vacíos y «Te quedaste sin vidas». Toca los estados para ver cómo reacciona y qué diría.</p>
+  </header>
+
+  <main class="grid" id="mascotas"></main>
+
+  <footer>
+    <h2>Cómo elegir</h2>
+    <p>Dime la letra que te guste. También se pueden combinar: una protagonista en toda la app y otra como invitada en un rincón (por ejemplo, Bichi en «Encuentra el error» o Termi en las Tuberías de Bash). La que elijas la dejo dibujada con sus cinco estados, sus frases y su ícono de pestaña.</p>
+  </footer>
+</div>
+
+<script>
+  // Las caras se arman con piezas comunes (ojos, boca y extras por estado) sobre el cuerpo de cada mascota.
+  const MOODS = [
+    { id: 'contento', label: 'Contenta' },
+    { id: 'pensando', label: 'Pensando' },
+    { id: 'celebrando', label: 'Celebra' },
+  ];
+
+  function eyes(mood, c) {
+    const s = c.eye || 1;
+    const out = [];
+    for (const ex of [c.ex1, c.ex2]) {
+      const ey = c.ey;
+      if (c.eyeStyle === 'screen') {
+        if (mood === 'celebrando') out.push(`<path class="scr" d="M${ex - 5} ${ey + 2} l5 -6 l5 6" />`);
+        else if (mood === 'pensando') out.push(`<circle class="scrfill" cx="${ex + 1.5}" cy="${ey - 1.5}" r="2.6" />`);
+        else out.push(`<rect class="scrfill blink" x="${ex - 2.4}" y="${ey - 5}" width="4.8" height="9" rx="1.6" />`);
+        continue;
+      }
+      if (mood === 'celebrando') {
+        out.push(`<path class="eyeln" style="stroke:${c.eyeLine || 'var(--pupil)'}" d="M${ex - 5 * s} ${ey + 1} Q${ex} ${ey - 7 * s} ${ex + 5 * s} ${ey + 1}" />`);
+        continue;
+      }
+      const dx = mood === 'pensando' ? 1.6 : 0;
+      const dy = mood === 'pensando' ? -1.8 : 0;
+      if (c.eyeStyle === 'ring') {
+        out.push(`<circle cx="${ex}" cy="${ey}" r="${5.4 * s}" fill="#fff" class="out" style="stroke-width:2" />`);
+        out.push(`<g class="${mood === 'contento' ? 'blink' : ''}"><circle class="pupil" cx="${ex + dx}" cy="${ey + dy}" r="${2.6 * s}" /></g>`);
+        continue;
+      }
+      out.push(`<g class="${mood === 'contento' ? 'blink' : ''}"><ellipse class="pupil" cx="${ex + dx}" cy="${ey + dy}" rx="${4.2 * s}" ry="${5.8 * s}" /><circle class="shine" cx="${ex + dx + 1.5 * s}" cy="${ey + dy - 2.4 * s}" r="${1.5 * s}" /></g>`);
+    }
+    if (mood === 'pensando' && c.eyeStyle !== 'screen') {
+      out.push(`<path class="eyeln" style="stroke:${c.eyeLine || 'var(--pupil)'};stroke-width:2.6" d="M${c.ex2 - 5} ${c.ey - 10} q5 -4.5 10 -1" />`);
+    }
+    return out.join('');
+  }
+
+  function mouth(mood, c) {
+    const { mx, my } = c;
+    const col = c.mouthColor || 'var(--pupil)';
+    if (c.mouthStyle === 'none') return '';
+    if (c.mouthStyle === 'prompt') {
+      if (mood === 'celebrando') return `<path class="scrfill" d="M${mx - 8} ${my - 3} h16 q0 9 -8 9 q-8 0 -8 -9 z" />`;
+      if (mood === 'pensando') return [-6, 0, 6].map((d) => `<circle class="scrfill" cx="${mx + d}" cy="${my + 1}" r="1.8" />`).join('');
+      return `<path class="scr" d="M${mx - 9} ${my - 4} l4.5 3.5 l-4.5 3.5" /><path class="scr cursor-blink" d="M${mx - 1} ${my + 4} h9" />`;
+    }
+    if (c.mouthStyle === 'cat') {
+      if (mood === 'celebrando') return `<path fill="${col}" d="M${mx - 6} ${my - 1} Q${mx} ${my + 9} ${mx + 6} ${my - 1} Z" /><path class="eyeln" style="stroke:${col};stroke-width:2.4" d="M${mx - 2} ${my - 4} h4" />`;
+      return `<path class="eyeln" style="stroke:${col};stroke-width:2.4" d="M${mx - 2} ${my - 4} h4 M${mx} ${my - 4} v2 M${mx - 6} ${my} q3 ${mood === 'pensando' ? 1 : 3} 6 0 q3 ${mood === 'pensando' ? 1 : 3} 6 0" />`;
+    }
+    if (mood === 'celebrando') return `<path fill="${col}" d="M${mx - 7} ${my - 1} Q${mx} ${my + 12} ${mx + 7} ${my - 1} Z" /><path fill="#ff8fa3" d="M${mx - 3.5} ${my + 4.4} Q${mx} ${my + 2} ${mx + 3.5} ${my + 4.4} Q${mx} ${my + 7.6} ${mx - 3.5} ${my + 4.4} Z" />`;
+    if (mood === 'pensando') return `<path class="eyeln" style="stroke:${col}" d="M${mx - 5} ${my + 1} Q${mx} ${my - 1.5} ${mx + 5} ${my}" />`;
+    return `<path class="eyeln" style="stroke:${col}" d="M${mx - 7} ${my} Q${mx} ${my + 7} ${mx + 7} ${my}" />`;
+  }
+
+  function extras(mood) {
+    if (mood === 'pensando') return `<circle class="think" cx="94" cy="24" r="2.6" /><circle class="think" cx="101.5" cy="15" r="3.6" /><circle class="think" cx="110" cy="5.5" r="4.6" />`;
+    if (mood === 'celebrando') {
+      const star = (x, y, r) => `<path class="spark" d="M${x} ${y - r} C${x + r * 0.25} ${y - r * 0.25} ${x + r * 0.25} ${y - r * 0.25} ${x + r} ${y} C${x + r * 0.25} ${y + r * 0.25} ${x + r * 0.25} ${y + r * 0.25} ${x} ${y + r} C${x - r * 0.25} ${y + r * 0.25} ${x - r * 0.25} ${y + r * 0.25} ${x - r} ${y} C${x - r * 0.25} ${y - r * 0.25} ${x - r * 0.25} ${y - r * 0.25} ${x} ${y - r} Z" />`;
+      return star(14, 22, 7) + star(106, 14, 6) + star(108, 44, 4);
+    }
+    return '';
+  }
+
+  function blush(c) {
+    if (!c.blush) return '';
+    return `<ellipse class="blush" cx="${c.ex1 - 6}" cy="${c.ey + 10}" rx="4.2" ry="2.6" /><ellipse class="blush" cx="${c.ex2 + 6}" cy="${c.ey + 10}" rx="4.2" ry="2.6" />`;
+  }
+
+  // Los cuerpos, en un lienzo de 120 × 120. `back` va detrás de la cara; `front`, delante (picos, patas).
+  const MASCOTS = [
+    {
+      letter: 'A', name: 'Cursi', current: true,
+      tag: 'el cursor del editor, con ojos y patas',
+      concept: 'El cursor de bloque de Vim se escapó del editor. Es lo primero que ves al escribir y lo último que se mueve antes de un acierto.',
+      voice: 'Tierna y un poco cursi (de ahí el nombre). Celebra en grande y consuela sin sermones.',
+      pro: 'Nace de la app misma: nadie más tiene esta mascota. Ya está hecha, con sus cinco estados.',
+      con: 'Es abstracta: hay que explicar que es un cursor para que se entienda el chiste.',
+      lines: {
+        contento: 'Hola, soy Cursi. Prometo no parpadear cuando te equivoques.',
+        pensando: 'Mmm… ¿y si probamos con ciw en vez de borrar letra por letra?',
+        celebrando: 'Compiló a la primera. Esto merece un :wq triunfal.',
+      },
+      face: { ex1: 52, ex2: 70, ey: 52, mx: 61, my: 67, blush: true },
+      body: (mood) => {
+        const arms = {
+          contento: 'M36 62q-9 4-11 13M87 62q9 4 11 13',
+          pensando: 'M36 64q-9 5-9 14M87 66q4 9-12 9',
+          celebrando: 'M36 50q-9-5-13-17M87 50q9-5 13-17',
+        }[mood];
+        return `<ellipse cx="61" cy="109" rx="25" ry="3.5" fill="var(--grid)" />
+          <path class="ln" d="M51 96v8h-4M71 96v8h4" />
+          <path fill="#ffd43b" class="out" d="M44 24.5C56 23.6 68 23.8 78.5 24.6Q87 25.2 87 33.5C87.6 50 87.2 69 86.6 87Q86.4 96 78 96.2C66 97 54 96.6 43.5 96Q35.2 95.6 35.5 87C35 69 35.4 49.5 36 33Q36.4 24.8 44 24.5Z" />
+          <path d="M43.5 34v17" stroke="#fff" stroke-width="3.4" stroke-linecap="round" fill="none" opacity="0.8" />
+          <path class="ln" d="${arms}" />`;
+      },
+    },
+    {
+      letter: 'B', name: 'Tilde', tag: 'la virgulilla de la ñ (y del ~ de Vim)',
+      concept: 'La tilde que hace de la n una ñ, y el ~ que en Vim cambia mayúsculas. Una ola con cara que nunca se queda quieta.',
+      voice: 'Inquieta, juguetona y orgullosa de su idioma. Hace juegos de palabras con olas.',
+      pro: 'Es la más propia de una app en español: ninguna app de programación en inglés tiene una ñ de mascota.',
+      con: 'Su forma es simple: expresa con la cara y casi nada con el cuerpo.',
+      lines: {
+        contento: 'Soy la tilde de la ñ y el ~ de Vim. Doble trabajo, cero vacaciones.',
+        pensando: 'Si esto fuera una ola, ¿subirías con w o con b?',
+        celebrando: '¡Ola! Ah, no, perdón: ¡HOLA! Tres estrellas.',
+      },
+      face: { ex1: 32, ex2: 44, ey: 46, mx: 38, my: 55, eye: 0.78, blush: true },
+      body: () => `<ellipse cx="60" cy="108" rx="34" ry="3.5" fill="var(--grid)" />
+        <path d="M16 74C26 44 50 40 60 60S92 84 104 52" stroke="var(--line)" stroke-width="30" fill="none" stroke-linecap="round" />
+        <path d="M16 74C26 44 50 40 60 60S92 84 104 52" stroke="#ff7a59" stroke-width="24" fill="none" stroke-linecap="round" />
+        <path d="M26 54C32 44 42 42 48 44" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.6" />
+        <path class="ln" d="M70 92l-3 12M86 88l3 12" />`,
+    },
+    {
+      letter: 'C', name: 'Patito', tag: 'el pato de goma que escucha tus bugs',
+      concept: 'El pato de goma del escritorio: le explicas tu código en voz alta y, a mitad de la explicación, encuentras el error tú.',
+      voice: 'Calmo y paciente. Habla poco; a veces solo dice «cuac», y siempre entiendes qué quiso decir.',
+      pro: 'Es el meme más querido de la programación, y enseña una técnica de verdad para depurar.',
+      con: 'Un pájaro de mascota puede recordar a otras apps de aprender; y el amarillo es el mismo del resaltador.',
+      lines: {
+        contento: 'Explícame tu código. Yo escucho; a veces, cuac.',
+        pensando: 'Léelo en voz alta, línea por línea. Te espero.',
+        celebrando: '¡Cuac! (Significa: tres estrellas.)',
+      },
+      face: { ex1: 45, ex2: 59, ey: 40, mx: 52, my: 56, mouthStyle: 'none', blush: true, eye: 0.85 },
+      body: (mood) => {
+        const beak = mood === 'celebrando'
+          ? `<path fill="#ff8a3d" class="out" d="M41 52C45 47 59 47 63 52C57 54 47 54 41 52Z" /><path fill="var(--pupil)" d="M44 55C48 63 56 63 60 55Z" /><path fill="#ff8a3d" class="out" d="M44 55C48 62 56 62 60 55C56 57 48 57 44 55Z" />`
+          : `<path fill="#ff8a3d" class="out" d="M41 53C45 48 59 48 63 53C59 59 45 59 41 53Z" /><path class="ln" style="stroke-width:2" d="M44 54h16" />`;
+        return `<path d="M14 106q8-4 16 0t16 0t16 0t16 0t16 0t16 0" fill="none" stroke="#5aa9e6" stroke-width="3" stroke-linecap="round" />
+          <path fill="#ffd43b" class="out" d="M24 80C24 64 44 60 62 64C78 62 90 54 98 62C106 74 96 98 66 100C40 102 24 94 24 80Z" />
+          <path fill="#f5b82e" class="out" style="stroke-width:2.4" d="M60 78C68 70 82 72 84 82C76 87 66 87 60 78Z" />
+          <circle fill="#ffd43b" class="out" cx="52" cy="44" r="21" />
+          <path d="M38 34q4-8 12-10" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.7" />
+          ${beak}`;
+      },
+    },
+    {
+      letter: 'D', name: 'Termi', tag: 'una terminal chica con cara en la pantalla',
+      concept: 'Una computadora de escritorio de las de antes: la cara se dibuja en su pantalla con el prompt de la terminal.',
+      voice: 'Humor seco de terminal. Habla con códigos de salida y barras de progreso, pero se alegra de verdad.',
+      pro: 'Encaja con Bash, las Tuberías y la Práctica de código; el cursor «>_» parpadea como en la consola.',
+      con: 'Robots y pantallas con cara hay muchos: es la opción menos sorprendente.',
+      lines: {
+        contento: 'Listo para recibir comandos. El primero puede ser «empezar».',
+        pensando: 'Cargando idea… 42 %. No me apures, que se corrompe.',
+        celebrando: 'Proceso terminado con código 0. Es lo mejor que te puedo decir.',
+      },
+      face: { ex1: 50, ex2: 70, ey: 43, mx: 60, my: 57, eyeStyle: 'screen', mouthStyle: 'prompt' },
+      body: () => `<ellipse cx="60" cy="108" rx="30" ry="3.5" fill="var(--grid)" />
+        <path fill="#d9cdb8" class="out" d="M48 78h24l5 14H43Z" />
+        <rect fill="#e9e0cf" class="out" x="34" y="92" width="52" height="9" rx="3.5" />
+        <rect fill="#efe6d5" class="out" x="24" y="20" width="72" height="60" rx="11" />
+        <rect fill="#22201b" x="32" y="28" width="56" height="42" rx="6" />
+        <circle fill="#3fb950" cx="86" cy="75" r="2.2" />
+        <path class="ln" d="M24 52q-9 2-11 11M96 52q9 2 11 11" />`,
+    },
+    {
+      letter: 'E', name: 'Bichi', tag: 'un bug simpático (sí, un bug)',
+      concept: 'Una mariquita con puntos que son signos de código. Es un bug de los buenos: te ayuda a encontrar a sus primos.',
+      voice: 'Irónica y cómplice. Se burla de los bugs con cariño y nunca de quien se equivoca.',
+      pro: 'El chiste se entiende enseguida, y encaja con «Encuentra el error», el ejercicio favorito de muchos.',
+      con: 'A algunas personas los bichos les dan rechazo, aunque sean dibujos.',
+      lines: {
+        contento: 'Sí, soy un bug. Del bueno: te muestro dónde se esconden mis primos.',
+        pensando: 'Huelo un bug en la línea 3. O será mi perfume.',
+        celebrando: 'Error 404: excusas no encontradas. ¡Tres estrellas!',
+      },
+      face: { ex1: 54, ex2: 66, ey: 36, mx: 60, my: 45, eyeStyle: 'ring', mouthColor: '#fff', eyeLine: '#fff', eye: 0.9 },
+      body: () => `<ellipse cx="60" cy="108" rx="28" ry="3.5" fill="var(--grid)" />
+        <path class="ln" d="M33 62l-12-5M31 75H17M34 88l-11 7M87 62l12-5M89 75h14M86 88l11 7" />
+        <ellipse fill="#e8553d" class="out" cx="60" cy="73" rx="30" ry="28" />
+        <path class="ln" d="M60 47v53" />
+        <circle class="pupil" cx="45" cy="66" r="4.6" />
+        <circle class="pupil" cx="75" cy="66" r="4.6" />
+        <text x="46" y="92" font-family="DM Mono, monospace" font-size="15" font-weight="500" fill="#22201b" text-anchor="middle">;</text>
+        <text x="74" y="92" font-family="DM Mono, monospace" font-size="15" font-weight="500" fill="#22201b" text-anchor="middle">{}</text>
+        <path class="ln" d="M53 25q-5-11-12-11M67 25q5-11 12-11" />
+        <circle class="pupil" cx="41" cy="14" r="3" />
+        <circle class="pupil" cx="79" cy="14" r="3" />
+        <circle fill="#22201b" class="out" cx="60" cy="38" r="16" />`,
+    },
+    {
+      letter: 'F', name: 'Michi', tag: 'la gata que se sienta en el teclado',
+      concept: 'Una gata atigrada sentada sobre la tecla Esc. Todo el que programa con gato en casa sabe dónde se sienta.',
+      voice: 'Relajada y un poco presumida. Te anima con ronroneos y se atribuye tus aciertos.',
+      pro: 'Los gatos caen bien a casi todos, y el chiste del gato en el teclado lo entiende cualquiera.',
+      con: 'Es la menos ligada a programar: el teclado es su único vínculo con la app.',
+      lines: {
+        contento: 'Me siento en Esc porque es la tecla más importante de Vim. De nada.',
+        pensando: 'Si me paro en hjkl, ¿cuenta como moverse en Vim?',
+        celebrando: 'Ronroneo en el par: tres estrellas. Yo te ayudé, claro.',
+      },
+      face: { ex1: 52, ex2: 68, ey: 47, mx: 60, my: 57, mouthStyle: 'cat', blush: true, eye: 0.85 },
+      body: () => `<ellipse cx="60" cy="110" rx="32" ry="3.5" fill="var(--grid)" />
+        <rect fill="#f3ece0" class="out" x="30" y="82" width="60" height="24" rx="6" />
+        <rect fill="#fffdf8" class="out" style="stroke-width:2" x="35" y="84" width="50" height="15" rx="4" />
+        <text x="60" y="95.5" font-family="DM Mono, monospace" font-size="9" font-weight="500" fill="#22201b" text-anchor="middle">Esc</text>
+        <path d="M84 84C104 80 104 58 92 54" stroke="var(--line)" stroke-width="10" fill="none" stroke-linecap="round" />
+        <path d="M84 84C104 80 104 58 92 54" stroke="#f2a65a" stroke-width="5" fill="none" stroke-linecap="round" />
+        <ellipse fill="#f2a65a" class="out" cx="60" cy="74" rx="20" ry="13" />
+        <ellipse fill="#f2a65a" class="out" cx="51" cy="84" rx="6" ry="4" />
+        <ellipse fill="#f2a65a" class="out" cx="69" cy="84" rx="6" ry="4" />
+        <path fill="#f2a65a" class="out" d="M41 40L43 22L56 31Z" />
+        <path fill="#f2a65a" class="out" d="M79 40L77 22L64 31Z" />
+        <path fill="#ff9fb0" d="M45 35l1-8 5 4Z" />
+        <path fill="#ff9fb0" d="M75 35l-1-8-5 4Z" />
+        <circle fill="#f2a65a" class="out" cx="60" cy="48" r="20" />
+        <path class="ln" style="stroke-width:2.4" d="M60 29v6M53 30l1.5 5M67 30l-1.5 5" />
+        <path class="ln" style="stroke-width:1.6" d="M40 55l9 1M40 60l9-1M80 55l-9 1M80 60l-9-1" />`,
+    },
+  ];
+
+  function svg(m, mood, size) {
+    const c = m.face;
+    const scr = `<style>.scr{fill:none;stroke:#ffd43b;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.scrfill{fill:#ffd43b}</style>`;
+    return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" aria-hidden="true" focusable="false">${scr}${m.body(mood)}${blush(c)}${eyes(mood, c)}${mouth(mood, c)}${extras(mood)}</svg>`;
+  }
+
+  const root = document.getElementById('mascotas');
+  for (const m of MASCOTS) {
+    const card = document.createElement('article');
+    card.className = 'card' + (m.current ? ' current' : '');
+    card.setAttribute('aria-labelledby', `n-${m.letter}`);
+    card.innerHTML = `
+      <div class="head">
+        <span class="letter" aria-hidden="true">${m.letter}</span>
+        <h2 class="name" id="n-${m.letter}"><span class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Opción ${m.letter}: </span>${m.name}</h2>
+        <span class="tag">${m.tag}</span>
+      </div>
+      <div class="stage">
+        <div class="big">${svg(m, 'contento', 150)}</div>
+        <p class="bubble" aria-live="polite">${m.lines.contento}</p>
+      </div>
+      <div class="moods" role="group" aria-label="Estado de ${m.name}">
+        ${MOODS.map((md, i) => `<button type="button" data-mood="${md.id}" aria-pressed="${i === 0}">${md.label}</button>`).join('')}
+      </div>
+      <dl>
+        <div><dt>Qué es</dt><dd>${m.concept}</dd></div>
+        <div><dt>Cómo habla</dt><dd>${m.voice}</dd></div>
+        <div><dt>A favor</dt><dd>${m.pro}</dd></div>
+        <div><dt>En contra</dt><dd>${m.con}</dd></div>
+      </dl>
+      <div class="states" aria-hidden="true">
+        ${MOODS.map((md) => `<figure>${svg(m, md.id, 72)}<figcaption>${md.label.toLowerCase()}</figcaption></figure>`).join('')}
+      </div>`;
+    const big = card.querySelector('.big');
+    const bubble = card.querySelector('.bubble');
+    card.querySelectorAll('.moods button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mood = btn.dataset.mood;
+        card.querySelectorAll('.moods button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        big.innerHTML = svg(m, mood, 150);
+        bubble.textContent = m.lines[mood];
+      });
+    });
+    root.appendChild(card);
+  }
+</script>

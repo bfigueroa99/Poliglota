@@ -152,6 +152,7 @@ class ExerciseKind(models.TextChoices):
     BUG = "bug", "Encontrar el error"
     VIM = "vim", "Reto de Vim"
     TYPING = "typing", "Mecanografía"
+    TRAP = "trap", "Trampa (salva a Termi)"
 
 
 DATA_HELP = (
@@ -164,6 +165,9 @@ DATA_HELP = (
     '{"0": "…"}). '
     "vim: start, cursor? [fila, columna], target?, targetCursor?, par, solution, allowed?. "
     "typing: text, targetWpm, minAccuracy?. "
+    "trap: scene (puente, laser, esclusa, reactor, compactadora o teletransporte), code (con un solo hueco ___), "
+    "options (lo que puede ir en el hueco), answer (la que salva a Termi), outputs (lo que imprime la consola con "
+    'cada opción, en el mismo orden), feedback? ({"1": "…"}). '
     "Aquí se revisan la forma, las respuestas y que el par alcance para la solución, pero la solución de un reto "
     "de Vim solo la puede ejecutar el motor de TypeScript: después de editar retos de Vim, exporta el contenido "
     "(manage.py export_content) y corre la puerta (npm run verificar)."

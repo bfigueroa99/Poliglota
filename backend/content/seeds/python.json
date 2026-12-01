@@ -466,6 +466,32 @@
                 "print(format_price(9.5, currency=\"EUR\"))",
                 "print(format_price(3))"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "El reactor va a 950 °C y se ajusta con lo que devuelve `enfriar`. ¿Qué línea va en el hueco para bajarlo 600 grados?",
+              "explain": "Quien llama recibe lo que la función **devuelve**, y solo `return` devuelve algo. Sin `return`, una función devuelve `None`, aunque haya calculado o impreso el valor correcto.",
+              "hint": "¿Qué recibe `reactor.ajustar`: lo que se imprime o lo que se devuelve?",
+              "scene": "reactor",
+              "code": "def enfriar(temp):\n    ___\n\nreactor.ajustar(enfriar(950))",
+              "options": [
+                "return temp - 600",
+                "temp - 600",
+                "temp -= 600",
+                "print(temp - 600)"
+              ],
+              "answer": 0,
+              "outputs": [
+                "enfriar(950) → 350: el reactor baja a 350 °C",
+                "enfriar(950) → None: la resta se calcula y se pierde",
+                "enfriar(950) → None: temp cambia adentro, pero nadie la devuelve",
+                "imprime 350, pero enfriar(950) → None: el reactor no recibe nada"
+              ],
+              "feedback": {
+                "1": "La resta se calcula y se descarta: sin `return`, la función devuelve `None`.",
+                "2": "`temp -= 600` cambia la variable local, que desaparece al terminar la función. Devuelve `None`.",
+                "3": "`print` muestra el número en la pantalla, pero no lo devuelve: `enfriar(950)` sigue siendo `None`."
+              }
             }
           ]
         },
@@ -1322,6 +1348,29 @@
                 "for place, name in enumerate(podium, start=1):",
                 "    print(f\"{place}. {name}\")"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "Termi salta primero a la baliza más cercana. ¿Qué va en el hueco para que el teletransportador la encuentre?",
+              "explain": "`sorted` devuelve una lista **nueva** y ordenada: `ruta` la recibe y `ruta[0]` es `7`. `distancias.sort()` también ordena, pero en el lugar, y devuelve `None`; para usarla, primero ordenas y después lees `distancias[0]`.",
+              "hint": "Una de las dos formas de ordenar devuelve la lista; la otra la cambia y no devuelve nada.",
+              "scene": "teletransporte",
+              "code": "distancias = [42, 7, 19]\nruta = ___\nteletransportar(ruta[0])  # la más cercana",
+              "options": [
+                "sorted(distancias)",
+                "distancias.sort()",
+                "sorted(distancias, reverse=True)"
+              ],
+              "answer": 0,
+              "outputs": [
+                "ruta = [7, 19, 42] → salto a la baliza de 7 m",
+                "ruta = None → TypeError: 'NoneType' object is not subscriptable",
+                "ruta = [42, 19, 7] → salto a la baliza de 42 m, la más lejana"
+              ],
+              "feedback": {
+                "1": "`.sort()` ordena la lista en su lugar y devuelve `None`: `ruta` queda en `None` y `ruta[0]` falla.",
+                "2": "`reverse=True` ordena de mayor a menor: `ruta[0]` es la baliza más lejana."
+              }
             }
           ]
         },

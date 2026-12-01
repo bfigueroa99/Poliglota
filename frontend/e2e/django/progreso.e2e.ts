@@ -1,11 +1,13 @@
-// El progreso guardado en el servidor: con la cuenta abierta, cada nivel terminado se sube solo.
+// El progreso guardado en el servidor: con la cuenta abierta, cada nivel terminado (y cada puzzle) se sube solo.
 
+import { INVERNADERO } from '../../src/puzzles/invernadero/puzzles';
 import { nivel } from '../fixtures/contenido';
 import { expect, test } from '../fixtures/prueba';
 import { CLAVE, nombreUnico, progresoEnElServidor } from '../fixtures/servidor';
 import { App } from '../paginas/App';
 import { Nivel } from '../paginas/Nivel';
 import { Perfil } from '../paginas/Perfil';
+import { Puzzles } from '../paginas/Puzzles';
 
 const vim = nivel('vim');
 
@@ -31,4 +33,19 @@ test('con la cuenta abierta, jugar un nivel lo deja guardado en el servidor', as
   await perfil.abrir();
   await perfil.esperarGuardado();
   await expect.poll(() => perfil.xpTotal()).toBe(xp);
+});
+
+test('un puzzle del Invernadero también se guarda en el servidor (el tipo nuevo no rechaza el progreso)', async ({ page }) => {
+  const perfil = new Perfil(page);
+  await perfil.abrir();
+  await perfil.crearCuenta(nombreUnico('rosa'), CLAVE);
+  await perfil.esperarGuardado();
+
+  const fila = INVERNADERO[0];
+  const seccion = new Puzzles(page);
+  await seccion.abrir();
+  await seccion.jugarRecomendado('Invernadero', fila.title);
+  await seccion.invernadero(fila);
+  await expect(seccion.aviso).toBeVisible();
+  await expect.poll(async () => (await progresoEnElServidor(page))?.puzzles?.[`invernadero/${fila.id}`]?.stars).toBe(3);
 });

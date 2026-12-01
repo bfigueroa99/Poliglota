@@ -79,6 +79,24 @@ export class Puzzles {
     }
   }
 
+  /**
+   * El Invernadero: el programa en el editor (pegado de una vez, como se pega código), la reproducción al instante y
+   * Ejecutar. El programa corre en el worker de verdad.
+   */
+  async invernadero(p: { solution: string }, lenguaje = 'JavaScript', codigo = p.solution): Promise<void> {
+    if (lenguaje !== 'JavaScript') await this.page.getByRole('radio', { name: lenguaje }).check();
+    const editor = this.page.getByRole('textbox', { name: `Tu programa · ${lenguaje}` });
+    await editor.fill(codigo);
+    await this.page.getByRole('combobox', { name: 'Velocidad' }).selectOption({ label: 'Al instante' });
+    await editor.focus();
+    await this.page.keyboard.press('Control+Enter');
+  }
+
+  /** La Fábrica: el programa que la arma, igual que el del Invernadero; la fábrica corre al instante. */
+  async fabrica(p: { solution: string }, lenguaje = 'JavaScript', codigo = p.solution): Promise<void> {
+    await this.invernadero(p, lenguaje, codigo);
+  }
+
   /** El fantasma: el texto entero, a un ritmo rápido de persona (le gana al rival de la primera vez). */
   async carrera(p: GhostPuzzle): Promise<void> {
     await expect(this.page.getByRole('textbox', { name: 'Escribe el texto' })).toBeFocused();

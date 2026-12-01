@@ -584,6 +584,29 @@
                 "  return 'valor: ' + r.value;",
                 "}"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "`fijarEscudo(0)` apaga los láseres, y sin dato quedan al máximo. ¿Qué condición va en el hueco para que Termi pase?",
+              "explain": "Comprobar si un valor es verdadero (`if (nivel)`) estrecha el tipo a `number`, pero se lleva por delante los valores falsy, como `0` y `NaN`. Cuando el `0` es un dato válido, compara con lo que quieres descartar: `nivel !== undefined`, que TypeScript también entiende.",
+              "hint": "¿Qué valores de `number` son falsy?",
+              "scene": "laser",
+              "code": "function fijarEscudo(nivel: number | undefined) {\n  if (___) {\n    laseres.fijar(nivel);\n  } else {\n    laseres.fijar(100);  // sin dato: al máximo\n  }\n}\nfijarEscudo(0);",
+              "options": [
+                "nivel",
+                "nivel !== undefined",
+                "!!nivel"
+              ],
+              "answer": 1,
+              "outputs": [
+                "0 es falsy → else → fijar(100): los láseres quedan al máximo",
+                "0 !== undefined → fijar(0): los láseres se apagan",
+                "!!0 es false → else → fijar(100)"
+              ],
+              "feedback": {
+                "0": "`if (nivel)` descarta `undefined`, pero también el `0`, que es falsy: va al `else`.",
+                "2": "`!!nivel` convierte a booleano: `!!0` es `false`, igual que con `if (nivel)`."
+              }
             }
           ]
         },
@@ -964,6 +987,32 @@
                 "  return port;",
                 "}"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "El sensor manda la temperatura como texto dentro de un JSON. El reactor tiene que quedar en 100 °C: ¿qué va en el hueco?",
+              "explain": "`JSON.parse` devuelve `any`, y `any` acepta cualquier anotación sin revisar: `temp` dice `number`, pero vale `'80'`. Los tipos desaparecen al compilar, así que para cambiar el valor hay que convertirlo: `Number(temp)`. Mejor aún: recibe el JSON como `unknown` y compruébalo antes de usarlo.",
+              "hint": "Las anotaciones y `as` no existen cuando el programa corre. ¿Cuál opción convierte el valor?",
+              "scene": "reactor",
+              "code": "const lectura = JSON.parse('{\"temp\": \"80\"}');  // any\nconst temp: number = lectura.temp;  // compila\nreactor.fijar(___);  // 80 + 20",
+              "options": [
+                "temp + 20",
+                "Number(temp) + 20",
+                "(temp as number) + 20",
+                "temp! + 20"
+              ],
+              "answer": 1,
+              "outputs": [
+                "fijar('8020') → el reactor sube a 8020 °C",
+                "fijar(100) → el reactor queda en 100 °C",
+                "fijar('8020') → as no convierte nada: temp sigue siendo '80'",
+                "fijar('8020') → ! solo descarta null y undefined"
+              ],
+              "feedback": {
+                "0": "`temp` dice `number`, pero vale `'80'`: `JSON.parse` devuelve `any` y nadie lo revisó. `'80' + 20` concatena.",
+                "2": "`as` le habla al compilador, no al programa: no convierte el valor, que sigue siendo `'80'`.",
+                "3": "`!` le dice al compilador que el valor no es `null` ni `undefined`. No convierte: `'80' + 20` sigue siendo `'8020'`."
+              }
             }
           ]
         },
