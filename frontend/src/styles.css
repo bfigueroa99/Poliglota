@@ -5891,9 +5891,12 @@ h2[tabindex='-1']:focus {
 }
 
 /* ── Trampas (exercises/TrapView.tsx y exercises/TrapScene.tsx) ──────────────────
-   La escena es una pantalla de simulación: oscura en los dos temas, como el editor, con líneas en neón. Termi va en
-   cian de verdad también en el tema claro (se redefine --accent solo aquí adentro). El peligro va en rojo y la meta en
-   verde, pero lo que pasó también lo dice la consola con ✓ o ✗ y una frase: el color nunca va solo.
+   La escena es una pantalla de simulación: oscura en los dos modos, como el editor, con líneas en el neón de cada tema
+   (--neon-cyan, sobre --screen). Las piezas de la escena son tonos de esa pantalla, escritos aquí como variables
+   propias (--trap-*) hechas con los tokens del tema: así sale bien en los cuatro sin una versión por tema. Termi, el de
+   la historia de las trampas, lleva el trazo que cada capa le pone sobre la pantalla (themes/<id>.css, «Trampas»); los
+   brillos de lo que da luz (el puente, los láseres, el núcleo) son de Holograma y van en su capa. El peligro va en rojo
+   y la meta en verde, pero lo que pasó también lo dice la consola con ✓ o ✗ y una frase: el color nunca va solo.
    Cada pieza que se mueve tiene su estado final como estilo fijo, y la animación solo recorre el camino: con «reducir
    movimiento» (que apaga las animaciones) se ve directo el final. Todo termina en menos de 2,5 s y no se repite. */
 
@@ -5903,12 +5906,16 @@ h2[tabindex='-1']:focus {
 }
 
 .trap-stage {
-  --accent: var(--neon-cyan);
-  --glow: rgb(62 230 255 / 45%);
-  --trap-danger: #ff5b6e;
+  --trap-danger: var(--vim-red);
   --trap-ok: var(--vim-green);
-  --trap-line: rgb(62 230 255 / 70%);
-  --trap-dim: rgb(62 230 255 / 22%);
+  --trap-line: color-mix(in srgb, var(--neon-cyan) 70%, transparent);
+  --trap-dim: color-mix(in srgb, var(--neon-cyan) 22%, transparent);
+  /* Los materiales: la roca, el metal, las compuertas y las paredes que aplastan, cada uno un poco más claro que la
+     pantalla, en el neón o en el rojo del peligro. */
+  --trap-rock: color-mix(in srgb, var(--neon-cyan) 9%, var(--screen));
+  --trap-metal: color-mix(in srgb, var(--neon-cyan) 13%, var(--screen));
+  --trap-door: color-mix(in srgb, var(--neon-cyan) 20%, var(--screen));
+  --trap-wall: color-mix(in srgb, var(--trap-danger) 9%, var(--screen));
   border: 1px solid var(--vim-edge);
   border-radius: var(--radius-md);
   background: var(--screen);
@@ -5922,13 +5929,14 @@ h2[tabindex='-1']:focus {
   max-height: 220px;
   /* La cuadrícula de la simulación: la misma trama tenue del fondo de la app, dentro de la pantalla. */
   background-image:
-    linear-gradient(rgb(62 230 255 / 5%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(62 230 255 / 5%) 1px, transparent 1px);
+    linear-gradient(color-mix(in srgb, var(--neon-cyan) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--neon-cyan) 5%, transparent) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
-.trap-svg .termi-pad,
-.trap-svg .termi-beam {
+/* La escena tiene su propio piso: el de la mascota (la sombra o el disco del proyector, según el tema) sobra. */
+.trap-svg .mascot-ground,
+.trap-svg .mascot-beam {
   display: none;
 }
 
@@ -5961,7 +5969,7 @@ h2[tabindex='-1']:focus {
 }
 
 rect.ts-dim {
-  fill: rgb(62 230 255 / 6%);
+  fill: color-mix(in srgb, var(--neon-cyan) 6%, transparent);
 }
 
 .ts-dim-arc,
@@ -5985,19 +5993,19 @@ rect.ts-dim {
 }
 
 .ts-rock {
-  fill: #0c2333;
+  fill: var(--trap-rock);
   stroke: var(--trap-line);
   stroke-width: 1.5;
 }
 
 .ts-metal {
-  fill: #0f2a3b;
+  fill: var(--trap-metal);
   stroke: var(--trap-line);
   stroke-width: 1.5;
 }
 
 .ts-wall {
-  fill: #1a1f2b;
+  fill: var(--trap-wall);
   stroke: var(--trap-danger);
   stroke-width: 1.5;
 }
@@ -6010,7 +6018,6 @@ rect.ts-dim {
 
 .ts-bridge {
   fill: var(--neon-cyan);
-  filter: drop-shadow(0 0 4px var(--glow));
 }
 
 .ts-goal {
@@ -6020,17 +6027,16 @@ rect.ts-dim {
 
 .ts-goal-light {
   fill: var(--trap-ok);
-  filter: drop-shadow(0 0 4px var(--trap-ok));
 }
 
 .ts-door-ok {
-  fill: rgb(69 227 154 / 10%);
+  fill: color-mix(in srgb, var(--trap-ok) 10%, transparent);
   stroke: var(--trap-ok);
   stroke-width: 1.5;
 }
 
 .ts-door {
-  fill: #12324a;
+  fill: var(--trap-door);
   stroke: var(--trap-line);
   stroke-width: 1.5;
 }
@@ -6044,21 +6050,20 @@ rect.ts-dim {
   stroke: var(--trap-danger);
   stroke-width: 2.5;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 3px var(--trap-danger));
 }
 
 .ts-zap {
-  fill: #fff6a8;
+  fill: var(--vim-yellow);
   opacity: 0;
 }
 
 .ts-smoke {
-  fill: #6b7b88;
+  fill: var(--vim-muted);
   opacity: 0;
 }
 
 .ts-star {
-  fill: #dcf6ff;
+  fill: var(--vim-fg);
 }
 
 .ts-wind {
@@ -6069,21 +6074,20 @@ rect.ts-dim {
 }
 
 .ts-needle {
-  stroke: #dcf6ff;
+  stroke: var(--vim-fg);
   stroke-width: 2.5;
 }
 
 .ts-core {
   fill: var(--gold);
-  filter: drop-shadow(0 0 6px var(--gold));
 }
 
 .ts-beam {
-  fill: rgb(62 230 255 / 7%);
+  fill: color-mix(in srgb, var(--neon-cyan) 7%, transparent);
 }
 
 .ts-beam.is-goal {
-  fill: rgb(69 227 154 / 7%);
+  fill: color-mix(in srgb, var(--trap-ok) 7%, transparent);
 }
 
 .ts-pad {
@@ -6199,12 +6203,10 @@ rect.ts-dim {
 
 .scene-reactor.is-safe .trap-core {
   fill: var(--neon-cyan);
-  filter: drop-shadow(0 0 6px var(--neon-cyan));
 }
 
 .scene-reactor.is-fail .trap-core {
   fill: var(--trap-danger);
-  filter: drop-shadow(0 0 10px var(--trap-danger));
 }
 
 .scene-reactor.is-fail .trap-soot {
@@ -6518,7 +6520,7 @@ rect.ts-dim {
 }
 
 .trap-console.is-fail .trap-mark {
-  color: #ff8b80;
+  color: var(--vim-red);
 }
 
 .trap-outcome {

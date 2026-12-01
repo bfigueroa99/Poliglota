@@ -692,6 +692,13 @@
 }
 
 /* ── Resultado ── */
+/* ── Trampas ──
+   La escena es una pantalla oscura en los dos modos: Termi lleva el trazo claro de la pantalla, no el del texto (en
+   el modo claro no se vería). */
+:root[data-skin='cristal'] .trap-stage {
+  --mascot-stroke: var(--vim-fg);
+}
+
 :root[data-skin='cristal'] .result-card .eyebrow {
   display: inline-block;
   padding: 3px 12px;

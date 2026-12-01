@@ -930,6 +930,13 @@
 }
 
 /* ── Resultado ── */
+/* ── Trampas ──
+   La escena es una pantalla oscura en los dos modos: Termi lleva el trazo claro de la pantalla, no la tinta del
+   cuaderno (en el modo claro no se vería). Sin brillos: en Papel nada brilla. */
+:where(:root[data-skin='papel']) .trap-stage {
+  --mascot-stroke: var(--vim-fg);
+}
+
 :where(:root[data-skin='papel']) .xp-gain {
   gap: 4px;
   font-family: inherit;

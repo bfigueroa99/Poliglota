@@ -868,6 +868,39 @@
 }
 
 /* ── Resultado ──
+/* ── Trampas ──
+   La escena es una pantalla oscura en los dos modos: Termi va en el cian del neón, como en el modo oscuro, también en
+   el claro (donde el acento se oscurece y no se vería). Lo que da luz brilla: el puente, la baliza, los láseres y el
+   núcleo del reactor, que cambia de brillo con la temperatura (los dos estados se repiten aquí para que ganen a la
+   regla general del núcleo). */
+:root[data-skin='holograma'] .trap-stage {
+  --mascot-stroke: var(--neon-cyan);
+}
+
+:root[data-skin='holograma'] .ts-bridge {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--neon-cyan) 45%, transparent));
+}
+
+:root[data-skin='holograma'] .ts-goal-light {
+  filter: drop-shadow(0 0 4px var(--trap-ok));
+}
+
+:root[data-skin='holograma'] .ts-laser {
+  filter: drop-shadow(0 0 3px var(--trap-danger));
+}
+
+:root[data-skin='holograma'] .ts-core {
+  filter: drop-shadow(0 0 6px var(--gold));
+}
+
+:root[data-skin='holograma'] .scene-reactor.is-safe .trap-core {
+  filter: drop-shadow(0 0 6px var(--neon-cyan));
+}
+
+:root[data-skin='holograma'] .scene-reactor.is-fail .trap-core {
+  filter: drop-shadow(0 0 10px var(--trap-danger));
+}
+
    Con aire de «misión cumplida»: el panel lleva un resplandor detrás de las estrellas y, al aparecer, una línea de
    escaneo lo recorre una vez de arriba abajo. */
 :root[data-skin='holograma'] .result-card {

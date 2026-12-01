@@ -773,6 +773,13 @@
 }
 
 /* ── Resultado ──
+/* ── Trampas ──
+   La escena es una pantalla oscura en los dos modos: Termi lleva el trazo claro de la pantalla, no el del texto (en
+   el modo claro no se vería). */
+:root[data-skin='mision'] .trap-stage {
+  --mascot-stroke: var(--vim-fg);
+}
+
    Con aire de «misión cumplida»: el rótulo es una etiqueta de estado, con su luz. */
 :root[data-skin='mision'] .result-card .eyebrow {
   display: inline-flex;
