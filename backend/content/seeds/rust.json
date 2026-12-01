@@ -5,6 +5,7 @@
   "color": "#f74c00",
   "tagline": "Rápido y seguro: propiedad, préstamos, tipos y errores sin miedo.",
   "syntax": "rust",
+  "area": "languages",
   "worlds": [
     {
       "id": "primeros-pasos",
@@ -214,6 +215,29 @@
               "answers": [
                 "255"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "La nave nodriza está a 7 km y el teletransportador llega hasta la mitad: 3,5 km. ¿Qué va en el hueco?",
+              "explain": "Entre enteros, `/` descarta los decimales. Hay que convertir **antes** de dividir: `distancia as f64 / 2.0` es `3.5`. Convertir el resultado llega tarde.",
+              "hint": "¿Se convierte antes o después de dividir?",
+              "scene": "teletransporte",
+              "code": "let distancia = 7;     // km\nlet salto: f64 = ___;  // la mitad: 3.5\nteletransportar(salto);",
+              "options": [
+                "(distancia / 2) as f64",
+                "distancia as f64 / 2.0",
+                "f64::from(distancia / 2)"
+              ],
+              "answer": 1,
+              "outputs": [
+                "salto = 3.0 → 7 / 2 entre enteros ya era 3",
+                "salto = 3.5 → llegada",
+                "salto = 3.0 → convierte el 3 que quedó de 7 / 2"
+              ],
+              "feedback": {
+                "0": "Primero se divide entre enteros (`7 / 2` es `3`) y después se convierte: el medio kilómetro ya se perdió.",
+                "2": "`f64::from` convierte bien, pero convierte el resultado de `7 / 2`, que ya es `3`."
+              }
             }
           ]
         },
@@ -658,6 +682,32 @@
                 "1": "Es al revés: `continue` se ejecuta con los pares y los salta. Al `print!` llegan los impares.",
                 "2": "`continue` salta lo que queda de la vuelta, así que con los pares el `print!` no se ejecuta.",
                 "3": "`continue` no termina el bucle, solo salta a la vuelta siguiente. Terminarlo sería `break`."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El puente tiene los tramos numerados del 1 al 10, y hay que extenderlos todos. ¿Qué rango va en el hueco?",
+              "explain": "`a..b` va de `a` hasta antes de `b`; `a..=b` incluye `b`. Para los tramos del 1 al 10, `1..=10`.",
+              "hint": "Un rango con `..` deja afuera el último número.",
+              "scene": "puente",
+              "code": "for tramo in ___ {\n    puente.extender(tramo);\n}",
+              "options": [
+                "1..10",
+                "1..=10",
+                "0..10",
+                "(1..10).rev()"
+              ],
+              "answer": 1,
+              "outputs": [
+                "tramos 1 a 9: falta el 10",
+                "tramos 1 a 10: el puente llega al otro lado",
+                "tramos 0 a 9: el 0 no existe y falta el 10",
+                "tramos 9 a 1: al revés, y falta el 10"
+              ],
+              "feedback": {
+                "0": "`1..10` no incluye el final: recorre del 1 al 9.",
+                "2": "Son 10 vueltas, pero del 0 al 9: el tramo 10 nunca se extiende.",
+                "3": "`.rev()` recorre al revés el mismo rango `1..10`, que tampoco incluye el 10."
               }
             }
           ]

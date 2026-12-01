@@ -4,9 +4,11 @@
 // explicadas, la revancha, el reinicio, la línea para copiar). «Salir» está siempre arriba.
 
 import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
-import { applyPuzzle, puzzleSeconds, type AppliedResult } from '../core/game';
+import { applyPuzzle, dayOf, puzzleSeconds, type AppliedResult } from '../core/game';
 import { boostsLeft } from '../core/quests';
 import { findPuzzle, puzzleAfter } from '../puzzles';
+import { isPuzzleOpen } from '../puzzles/catalog';
+import { openingText } from '../puzzles/transmisiones/rules';
 import type { PuzzleDef, PuzzleKind, PuzzleResult } from '../puzzles/types';
 import { hrefFor, useGame } from '../state';
 import { Stars } from '../ui/common';
@@ -26,6 +28,19 @@ export function PuzzlePlay({ kind, puzzleId }: { kind: string; puzzleId: string 
       <main className="page narrow">
         <h1>Ese puzzle no existe</h1>
         <p className="muted">Puede que el enlace esté mal escrito. Todos los puzzles están en la sección.</p>
+        <a className="btn primary" href={hrefFor({ name: 'puzzles' })}>
+          Volver a Puzzles
+        </a>
+      </main>
+    );
+  }
+  if (!isPuzzleOpen(found.puzzle, dayOf(new Date()))) {
+    // Una Transmisión de otro día: el enlace existe, pero todavía no se juega.
+    return (
+      <main className="page narrow">
+        <h1>{found.kind.name}</h1>
+        <h2>{found.puzzle.title}</h2>
+        <p className="muted">Esta transmisión llega el {openingText(found.puzzle.opensOn!)}. Llega una por día: vuelve ese día y estará aquí.</p>
         <a className="btn primary" href={hrefFor({ name: 'puzzles' })}>
           Volver a Puzzles
         </a>
@@ -128,7 +143,7 @@ function PuzzleScreen({ kind, puzzle }: { kind: PuzzleKind; puzzle: PuzzleDef })
       </div>
       <HowTo kind={kind} open={firstOfKind} />
       <Component key={attempt} puzzle={puzzle} onSolved={onSolved} />
-      {solved && <SolvedNote solved={solved} puzzleKey={key} next={puzzleAfter(kind.id, puzzle.id)} onAgain={again} />}
+      {solved && <SolvedNote solved={solved} puzzleKey={key} next={puzzleAfter(kind.id, puzzle.id, dayOf(new Date()))} onAgain={again} />}
       <p className="sr-only" role="status">
         {say}
       </p>

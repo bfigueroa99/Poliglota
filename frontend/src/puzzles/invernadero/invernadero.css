@@ -1,0 +1,146 @@
+/* El tablero del Invernadero: la bahía, sus casillas, las plantas y el bot. Solo usa los tokens de styles.css; lo
+   común (escenario, marcador, controles, editor, consola) está en codigo/programa.css. La bahía es una pantalla
+   oscura en los dos temas, como el editor Vim (--vim-*). */
+
+.inv-board {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 3px;
+  max-width: calc(var(--cols) * 58px);
+  margin: 0 auto;
+}
+
+.inv-cell {
+  position: relative;
+  aspect-ratio: 1;
+  border: 1px solid var(--vim-rule);
+  border-radius: var(--radius-xs);
+  background: var(--vim-line);
+}
+
+/* La sombra: rayada, para que no dependa solo de lo oscuro. */
+.inv-cell.is-dark {
+  background: repeating-linear-gradient(135deg, var(--vim-bar) 0 5px, var(--vim-line) 5px 9px);
+}
+
+.inv-cell.is-pillar {
+  border-color: var(--vim-edge);
+  background: var(--vim-wall);
+  box-shadow: inset 0 0 0 3px var(--vim-bar);
+}
+
+/* La plaga se ve también en el borde de la casilla, no solo en los puntos. */
+.inv-cell.has-pest {
+  border: 2px dashed var(--vim-rose);
+}
+
+/* El muelle: una esquina marcada, donde se recarga el agua. */
+.inv-cell.is-dock::before {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 30%;
+  height: 30%;
+  border-top: 2px solid var(--vim-blue);
+  border-left: 2px solid var(--vim-blue);
+  content: '';
+}
+
+.inv-plant,
+.inv-bot {
+  position: absolute;
+  inset: 8%;
+  width: 84%;
+  height: 84%;
+}
+
+.inv-plant g path,
+.inv-plant g circle {
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.inv-lettuce path {
+  fill: color-mix(in srgb, var(--vim-green) 35%, transparent);
+  stroke: var(--vim-green);
+}
+
+.inv-lettuce .inv-vein {
+  fill: none;
+}
+
+.inv-tomato circle {
+  fill: color-mix(in srgb, var(--vim-red) 35%, transparent);
+  stroke: var(--vim-red);
+}
+
+.inv-tomato .inv-leaf {
+  fill: none;
+  stroke: var(--vim-green);
+}
+
+.inv-mushroom path {
+  fill: color-mix(in srgb, var(--vim-amber) 35%, transparent);
+  stroke: var(--vim-amber);
+}
+
+.inv-mushroom .inv-stem {
+  fill: none;
+}
+
+/* Madura: llena y con brillo. Verde: solo el contorno. */
+.inv-plant.is-ripe path,
+.inv-plant.is-ripe circle {
+  fill-opacity: 1;
+  filter: drop-shadow(0 0 3px currentColor);
+}
+
+.inv-plant.is-ripe .inv-lettuce path:not(.inv-vein) {
+  fill: var(--vim-green);
+}
+
+.inv-plant.is-ripe .inv-lettuce .inv-vein {
+  stroke: var(--vim-green-ink);
+}
+
+.inv-plant.is-ripe .inv-tomato circle {
+  fill: var(--vim-red);
+}
+
+.inv-plant.is-ripe .inv-mushroom path:not(.inv-stem) {
+  fill: var(--vim-amber);
+}
+
+.inv-plant.is-pest g:first-child {
+  opacity: 0.45;
+}
+
+.inv-pest circle {
+  fill: var(--vim-rose);
+  stroke: var(--vim-bg);
+  stroke-width: 0.6;
+}
+
+.inv-water {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--vim-blue);
+}
+
+.inv-bot {
+  z-index: 1;
+  fill: var(--vim-bg);
+  stroke: var(--vim-blue);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px var(--vim-blue));
+}
+
+.inv-bot .inv-bot-fill {
+  fill: var(--vim-blue);
+  stroke: none;
+}

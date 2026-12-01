@@ -1,0 +1,36 @@
+feature,area,priority,original,clone,notes
+Escribir un programa y correrlo en el robot,juego,must,yes,yes,
+Ver la grilla y al robot trabajar,juego,must,yes,yes,
+Moverse por la grilla,órdenes,must,yes,yes,
+Sembrar y cosechar,órdenes,must,yes,yes,
+Plantas que maduran con el tiempo,mundo,must,yes,yes,
+Mirar una casilla antes de actuar,órdenes,must,yes,yes,look y cell
+Actuar cuesta tiempo y mirar no,reglas,must,yes,yes,la batería es el tiempo
+Puntuar por el tiempo simulado,reglas,must,yes,yes,batería gastada contra el par
+Salida con lo que imprime el programa,depuración,must,yes,yes,
+Errores visibles y explicados,depuración,must,yes,yes,la referencia los calla y es una queja; aquí van con su línea
+Programar en Python,lenguajes,must,yes,yes,Pyodide en el navegador y python3 con el puente
+Documentación completa de cada orden,ayuda,should,yes,yes,la referencia la tiene incompleta y es una queja; «Comandos del bot» en tres formatos
+Las órdenes aparecen de a poco,progresión,should,yes,partial,todas funcionan desde el primer puzzle; cada puzzle marca las nuevas
+Pausar y avanzar de a un paso,depuración,should,yes,partial,"sobre la reproducción de las acciones, no dentro del código"
+Velocidad de la corrida,depuración,should,yes,yes,
+Programar en tu propio editor,lenguajes,should,yes,yes,"con el puente, en cualquier lenguaje"
+El código no se pierde,editor,should,yes,yes,la referencia pierde cambios y es una queja; el borrador se guarda en cada tecla
+El agua acelera o permite el crecimiento,mundo,should,yes,yes,en Turno de riego el agua es necesaria (la queja: el agua casi no importaba)
+Una grilla que crece,mundo,could,yes,yes,de 6x1 a 8x8 a lo largo de los puzzles
+Tipos de suelo,mundo,could,yes,yes,"bandeja con luz, sombra y pilares"
+Puntos de quiebre en el editor,depuración,could,yes,no,el programa corre de un tirón en un worker; la reproducción tiene pausa y paso
+Ver el valor de una variable al pasar el mouse,depuración,could,yes,no,igual que arriba: print para depurar
+Varios robots a la vez,juego,could,yes,no,para más adelante
+Probar con una semilla fija (simular),depuración,could,yes,partial,el simulador es determinista: no hay azar que fijar
+Tablas de tiempos en línea,social,could,yes,skip,el ranking de Políglota es semanal y por XP
+Árbol de desbloqueos pagado con recursos,progresión,should,yes,skip,en Políglota los puzzles están abiertos desde el comienzo (DISEÑO.md)
+Puzzles característicos de la referencia,mundo,should,yes,skip,son su firma: el nuestro tiene los suyos
+Sombreros y cosméticos,estilo,could,yes,skip,son su firma
+Guardar en ranuras,editor,could,yes,skip,Políglota guarda el progreso solo y el borrador de cada puzzle
+Desbloquear desde el código,progresión,could,yes,skip,no hay árbol de desbloqueos
+Programar en JavaScript y TypeScript en el navegador,lenguajes,must,no,yes,lo pidió Benjamin: cualquier lenguaje
+Programar en cualquier lenguaje con entrada y salida estándar,lenguajes,must,no,yes,"puente de Node; probado con Python, JavaScript, TypeScript, Rust, Go, C, Bash y Ruby"
+Verificar en el navegador una corrida hecha afuera,lenguajes,must,no,yes,código de repetición
+Plaga que se propaga,mundo,should,no,yes,puzzle propio
+Estrellas y XP de Políglota,reglas,must,no,yes,

@@ -1,0 +1,1840 @@
+{
+  "id": "sistemas-embebidos",
+  "name": "Sistemas embebidos",
+  "glyph": "Em",
+  "color": "#4d7c0f",
+  "tagline": "Programa la computadora escondida en las cosas: registros, interrupciones, buses y baterías.",
+  "syntax": "c",
+  "area": "computing",
+  "worlds": [
+    {
+      "id": "el-microcontrolador",
+      "title": "El microcontrolador",
+      "description": "Qué hay dentro de un aparato: el microcontrolador, su firmware, los pines y cómo mide y mueve el mundo físico.",
+      "levels": [
+        {
+          "id": "que-es-embebido",
+          "title": "Qué es un sistema embebido",
+          "lesson": "Un **sistema embebido** es una computadora escondida dentro de un aparato que hace una sola tarea: el control de un microondas, un termostato, un mouse, una cerradura electrónica. No tiene teclado ni pantalla de uso general: lee sensores y mueve cosas.\n\nSu cerebro suele ser un **microcontrolador** (MCU): un solo chip con CPU, memoria **flash** para el programa, **RAM** para las variables y **periféricos** (pines, temporizadores, conversores). Un **microprocesador**, como el de una laptop, es mucho más potente, pero necesita RAM y almacenamiento externos y normalmente corre un sistema operativo completo.\n\n```text\nMicrocontrolador             Microprocesador (laptop, teléfono)\nMHz, KB de RAM               GHz, GB de RAM\ntodo en un chip              varios chips + sistema operativo\n```\n\nEl programa del microcontrolador se llama **firmware**: vive en la flash y arranca apenas llega la energía. Casi siempre tiene esta forma, el *superloop*:\n\n```c\nint main(void) {\n    setup();               // reloj, pines y periféricos, una vez\n    while (1) {            // nunca termina\n        read_sensors();\n        decide();\n        drive_outputs();\n    }\n}\n```\n\n> El `while (1)` no es un descuido: no hay un sistema operativo al que volver cuando `main` termina.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos es un sistema embebido?",
+              "explain": "Un sistema embebido vive dentro de un aparato y hace una tarea fija: el del refrigerador lee un sensor de temperatura y prende o apaga el compresor, y no le puedes instalar otra cosa.",
+              "options": [
+                "El control de temperatura de un refrigerador",
+                "Una laptop en la que instalas programas",
+                "Un servidor que aloja páginas web",
+                "Una planilla de cálculo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una laptop es una computadora de uso general: corre lo que le instales. (Por dentro sí tiene microcontroladores, por ejemplo en el teclado o la batería.)",
+                "2": "Un servidor también es de uso general: corre muchos programas distintos sobre un sistema operativo completo.",
+                "3": "Una planilla es un programa, no un aparato: le falta el hardware dedicado a una tarea."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué distingue a un microcontrolador de un microprocesador?",
+              "explain": "Todo en un chip: CPU, flash, RAM, pines, temporizadores y conversores. Por eso un microcontrolador es barato, chico y gasta poco, ideal para un aparato que hace una sola cosa.",
+              "options": [
+                "Trae la CPU, la memoria y los periféricos en un mismo chip",
+                "Es siempre más rápido que un microprocesador",
+                "Necesita Linux para arrancar",
+                "No se puede programar en C"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es al revés: un microcontrolador anda a MHz y un microprocesador, a GHz. Gana en consumo, precio y tamaño, no en velocidad.",
+                "2": "Un microcontrolador corre su firmware directamente, sin sistema operativo o con uno pequeño de tiempo real.",
+                "3": "C es justamente el lenguaje más usado para programar microcontroladores."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "Es software «firme»: queda grabado en la memoria no volátil del aparato y es lo primero (y casi lo único) que corre. Actualizar el firmware cambia lo que hace el aparato.",
+              "code": "El programa guardado en la flash de un microcontrolador, que corre apenas recibe energía, se llama ___.",
+              "answers": [
+                "firmware",
+                "el firmware"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace el firmware de un termostato desde que lo enchufas.",
+              "explain": "Primero se configura todo una sola vez y después el bucle repite para siempre leer, decidir y actuar. Configurar los pines dentro del bucle no rompería nada, pero gastaría tiempo en cada vuelta sin ganar nada.",
+              "lines": [
+                "Arranca desde la flash al recibir energía",
+                "Configura el reloj, los pines y el conversor del sensor",
+                "Entra en el bucle while (1)",
+                "Lee la temperatura del sensor",
+                "Compara la temperatura con la deseada",
+                "Enciende o apaga la calefacción"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre el control remoto de un televisor es falsa?",
+              "explain": "Un control remoto no tiene sistema operativo: su firmware corre directo sobre el chip y responde en milisegundos. Arrancar un sistema operativo completo tardaría segundos y se comería las pilas.",
+              "code": [
+                "Su microcontrolador tiene la CPU, la flash y la RAM en el mismo chip.",
+                "El firmware queda guardado aunque le saques las pilas.",
+                "Pasa casi todo el tiempo dormido, esperando que aprietes un botón.",
+                "Antes de enviar cada señal, arranca un sistema operativo completo.",
+                "Con otro firmware, el mismo chip podría hacer otra tarea."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Es cierta: la flash no es volátil, así que el programa sobrevive sin energía. Lo que se pierde es lo que había en la RAM.",
+                "2": "Es cierta: dormir es lo que permite que las pilas duren meses o años."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué el `main` de un firmware termina en un `while (1)` que nunca sale?",
+              "explain": "El aparato funciona mientras tenga energía, así que el firmware tampoco termina: configura todo una vez y repite el bucle para siempre.",
+              "options": [
+                "Porque no hay un sistema operativo al que volver y el aparato tiene que seguir funcionando",
+                "Porque C exige que main tenga un bucle",
+                "Porque dar vueltas sin parar ahorra energía",
+                "Es un error: debería terminar con return 0"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "C no exige nada parecido: en una PC, un main sin bucle es lo normal.",
+                "2": "Dar vueltas sin parar gasta energía. Para ahorrar, el micro tiene que dormir entre una tarea y otra.",
+                "3": "En una PC, `return 0` le devuelve el control al sistema operativo. En un microcontrolador sin sistema operativo no hay quién lo reciba: lo que pase al salir de main depende del código de arranque, y nunca es lo que quieres."
+              }
+            }
+          ]
+        },
+        {
+          "id": "gpio-y-registros",
+          "title": "GPIO y registros",
+          "lesson": "### Pines y registros\n\nLos pines **GPIO** (entrada/salida de propósito general) son las patas del chip que puedes leer o mover. Cada pin se maneja con **registros**: posiciones de memoria especiales donde escribir cambia el hardware. En esta pista usamos registros **inventados** de 8 bits, donde el bit *n* corresponde al pin *n*:\n\n- `GPIO_DIR`: 1 = salida, 0 = entrada.\n- `GPIO_OUT`: lo que sale por cada pin de salida.\n- `GPIO_IN`: lo que se lee en cada pin.\n- `GPIO_PULLUP`: 1 = activa la resistencia pull-up interna.\n\nCada chip real tiene los suyos, con otros nombres, pero se usan igual.\n\n### Máscaras de bits\n\nPara tocar **un** pin sin cambiar los demás se usa una máscara, `1 << n`:\n\n```c\nGPIO_OUT |= (1 << 3);    // pone en 1 el bit 3\nGPIO_OUT &= ~(1 << 3);   // pone en 0 el bit 3\nGPIO_OUT ^= (1 << 3);    // invierte el bit 3\nif (GPIO_IN & (1 << 2)) { /* el pin 2 está en 1 */ }\n```\n\n### Pull-up\n\nUna entrada sin nada conectado *flota* y lee valores al azar. Con la **pull-up**, el pin lee 1 en reposo; un botón conectado entre el pin y tierra (GND) lo lleva a 0 mientras lo aprietas.\n\n> `GPIO_OUT = (1 << 3)` también enciende el pin 3… y apaga todos los demás.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Hay varios LEDs encendidos en el puerto. ¿Qué línea enciende además el del pin 3, sin tocar los otros?",
+              "explain": "`|=` hace un OR con la máscara `0000 1000`: el bit 3 queda en 1 y los demás quedan como estaban, porque `x | 0` es `x`.",
+              "options": [
+                "GPIO_OUT |= (1 << 3);",
+                "GPIO_OUT = (1 << 3);",
+                "GPIO_OUT &= (1 << 3);",
+                "GPIO_OUT |= 3;"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con `=` el registro entero queda en `0000 1000`: se enciende el 3 y se apagan todos los demás.",
+                "2": "`&` con la máscara conserva solo el bit 3 (si ya estaba en 1) y apaga el resto: sirve para leer un bit, no para encenderlo.",
+                "3": "3 es `0000 0011`: enciende los pines 0 y 1. La máscara del pin 3 es `1 << 3`, que vale 8."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuánto vale `GPIO_OUT` después de estas líneas? Responde en hexadecimal.",
+              "explain": "La máscara `(1 << 0) | (1 << 1)` es `0000 0011`, y `^` invierte justo esos bits: el bit 0 pasa de 1 a 0 y el bit 1, de 0 a 1. Queda `1010 0110`, es decir `0xA6`. Si repites la misma línea, vuelve a `0xA5`.",
+              "hint": "Escribe 0xA5 en binario y da vuelta solo los dos bits de la derecha.",
+              "code": "GPIO_OUT = 0xA5;                    // 1010 0101\nGPIO_OUT ^= (1 << 0) | (1 << 1);\n// GPIO_OUT vale ___",
+              "answers": [
+                "0xA6",
+                "A6",
+                "166",
+                "0b10100110",
+                "10100110",
+                "1010 0110"
+              ],
+              "placeholder": "0x.."
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para apagar el LED del pin 5 sin tocar los otros pines.",
+              "explain": "`~(1 << 5)` es `1101 1111`: un 0 en el bit 5 y unos en todo lo demás. Al hacer AND, el bit 5 queda en 0 y el resto no cambia, porque `x & 1` es `x`.",
+              "code": "GPIO_OUT ___ ~(1 << 5);",
+              "answers": [
+                "&="
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un botón está conectado entre el pin 2 y GND, con la pull-up del pin 2 activada. ¿Qué vale el bit 2 de `GPIO_IN` mientras lo aprietas?",
+              "explain": "Con pull-up, el botón es *activo en bajo*: suelto lee 1 y apretado, 0. Por eso se pregunta `if (!(GPIO_IN & (1 << 2)))` para saber si está apretado. Ojo: cuando el bit está en 1, `GPIO_IN & (1 << 2)` vale 4, no 1; en C, cualquier valor distinto de 0 cuenta como verdadero.",
+              "options": [
+                "0",
+                "1",
+                "Cambia al azar, porque la entrada flota",
+                "Lo que diga el bit 2 de GPIO_OUT"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "1 es lo que lee en reposo: la pull-up lo sube. Al apretar, el botón conecta el pin directo a GND.",
+                "2": "Flotaría sin la pull-up. Con ella activada, en reposo lee 1 y apretado lee 0.",
+                "3": "`GPIO_OUT` manda en los pines de salida; este pin es una entrada y se lee en `GPIO_IN`."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "`GPIO_OUT` vale `1111 1111`. Ordena los pasos con que se calcula `GPIO_OUT &= ~(1 << 4);`.",
+              "explain": "Primero se arma la máscara, después se invierte y recién entonces se combina con el registro. Los paréntesis importan: `~1 << 4` invertiría el 1 antes de desplazarlo y daría otra máscara.",
+              "lines": [
+                "1 << 4 da 0001 0000",
+                "~ lo invierte: 1110 1111",
+                "AND con 1111 1111 da 1110 1111",
+                "El resultado se guarda en GPIO_OUT: el pin 4 queda apagado"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código debería apagar el LED del pin 4 después de un segundo, pero apaga todos los pines del puerto. ¿Qué línea tiene el error?",
+              "explain": "`!` es el NO **lógico**: `!(1 << 4)` es `!16`, que vale 0, y `GPIO_OUT &= 0` borra el registro entero. Para invertir bit a bit se usa `~`: `GPIO_OUT &= ~(1 << 4);`.",
+              "code": [
+                "GPIO_DIR |= (1 << 4);     // pin 4 como salida",
+                "GPIO_OUT |= (1 << 4);     // enciende el LED",
+                "delay_ms(1000);",
+                "GPIO_OUT &= !(1 << 4);    // apaga el LED"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Está bien: con un 1 en el bit 4 de `GPIO_DIR`, el pin 4 queda como salida."
+              }
+            }
+          ]
+        },
+        {
+          "id": "sensores-y-actuadores",
+          "title": "Sensores y actuadores",
+          "lesson": "Un **sensor** convierte algo físico (temperatura, luz, presión) en un voltaje. Un **actuador** hace lo contrario: convierte una señal en algo físico (un LED, un motor, un parlante).\n\n### ADC: de voltaje a número\n\nEl **conversor analógico-digital** (ADC) mide un voltaje entre 0 y una referencia `Vref` y lo convierte en un número. Con *n* bits hay 2ⁿ valores: un ADC de 10 bits entrega de 0 a 1023. Para volver a voltios:\n\n```text\nvoltaje ≈ lectura × Vref / 2ⁿ\n12 bits, Vref = 3,3 V, lectura 1241:  1241 × 3,3 / 4096 ≈ 1,00 V\n```\n\nUn paso del ADC, su **resolución**, vale `Vref` / 2ⁿ: más bits, pasos más finos. Algunos textos dividen por 2ⁿ − 1 (4095 en vez de 4096); la diferencia es menor que un paso.\n\n### PWM: de número a «voltaje»\n\nUn pin digital solo da 0 V o el máximo. Con **PWM** (modulación por ancho de pulso) se enciende y apaga muy rápido, y el **ciclo de trabajo** es la fracción del periodo que pasa encendido:\n\n```text\n   +-+     +-+     +-+\n   | |     | |     | |\n---+ +-----+ +-----+ +---\n   <------->\n    periodo: encendido 2 de 8 partes = 25 %\n```\n\nUn LED o un motor *promedian*: con 3,3 V al 25 %, se comportan como si recibieran unos 0,8 V.\n\n> Un pin entrega solo unos pocos miliamperios (cuántos, lo dice la hoja de datos). Para un motor hace falta un transistor o un driver entre el pin y la carga.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Cuál es la lectura más alta que puede dar un ADC de 12 bits?",
+              "explain": "12 bits dan 2¹² = 4096 valores distintos y, como se empieza a contar en 0, el mayor es 4095. Con 10 bits serían 1024 valores, de 0 a 1023.",
+              "answers": [
+                "4095"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un ADC de 10 bits con `Vref` = 5 V lee 512. ¿Cuántos voltios mide? Responde con un decimal.",
+              "explain": "512 × 5 / 1024 = 2,5 V. Tiene sentido: 512 es la mitad de los 1024 valores, así que el voltaje es la mitad de `Vref`.",
+              "answers": [
+                "2.5",
+                "2,5",
+                "2.50",
+                "2,50",
+                "2.5 V",
+                "2.5V",
+                "2,5 V",
+                "2,5V"
+              ],
+              "placeholder": "en voltios"
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuánto vale, aproximadamente, un paso (la resolución) de un ADC de 12 bits con `Vref` = 3,3 V?",
+              "explain": "Resolución = `Vref` / 2ⁿ = 3,3 V / 4096 ≈ 0,8 mV. Un cambio más chico que eso no se nota en la lectura.",
+              "options": [
+                "0,8 mV",
+                "3,2 mV",
+                "0,275 V",
+                "3,3 mV"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es el paso de un ADC de 10 bits: 3,3 / 1024. Con 12 bits hay 4096 pasos, cuatro veces más finos.",
+                "2": "Dividiste por 12, la cantidad de bits. Hay que dividir por la cantidad de valores: 2¹² = 4096.",
+                "3": "Eso sería dividir en 1000 pasos. Un ADC binario divide en una potencia de 2: 4096 pasos con 12 bits."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un pin de 3,3 V hace PWM: está encendido 0,25 ms de cada 1 ms. ¿Qué recibe el LED?",
+              "explain": "El ciclo de trabajo es 0,25 / 1 = 25 %. El pin solo conoce dos valores; el LED se ve más tenue porque se prende y apaga mil veces por segundo, demasiado rápido para el ojo. El *promedio* es 3,3 × 0,25 ≈ 0,83 V.",
+              "options": [
+                "3,3 V el 25 % del tiempo y 0 V el resto, muy rápido",
+                "Unos 0,83 V constantes",
+                "3,3 V siempre, pero con menos corriente",
+                "Una onda suave que sube y baja entre 0 y 3,3 V"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "0,83 V es el promedio (3,3 × 0,25), pero el pin nunca está en ese valor: solo salta entre 0 y 3,3 V.",
+                "2": "El pin está encendido solo un cuarto del tiempo; el resto está en 0 V.",
+                "3": "PWM es una señal cuadrada: salta de 0 a 3,3 V y vuelve, sin pasos intermedios."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa en un ventilador que acelera cuando sube la temperatura.",
+              "explain": "Es la cadena de casi todo sistema embebido: sensor, ADC, decisión en el firmware y actuador. El ADC trae el mundo al firmware; el PWM lo devuelve.",
+              "lines": [
+                "La temperatura cambia el voltaje que entrega el sensor",
+                "El ADC convierte ese voltaje en un número",
+                "El firmware calcula los grados a partir de la lectura",
+                "El firmware elige un ciclo de trabajo más alto",
+                "El PWM, a través de un transistor, le da más energía media al motor",
+                "El ventilador gira más rápido"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código siempre imprime `0.00 V`, aunque el sensor marque 1,6 V. ¿Qué línea tiene el error?",
+              "explain": "`raw` y `ADC_STEPS` son enteros, así que `raw / ADC_STEPS` es una división entera: cualquier lectura menor que 4096 da 0, y 0 × 3,3 es 0. Multiplica primero por el `float`: `raw * VREF / ADC_STEPS`.",
+              "code": [
+                "#define VREF 3.3f",
+                "#define ADC_STEPS 4096                  // 12 bits",
+                "uint16_t raw = adc_read(0);              // de 0 a 4095",
+                "float volts = raw / ADC_STEPS * VREF;",
+                "printf(\"%.2f V\\n\", volts);"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "4096 está bien: 12 bits dan 2¹² valores y la fórmula divide por esa cantidad."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Conectas un motor de juguete directo a un pin GPIO y el micro se reinicia cada vez que el motor arranca. ¿Qué falta?",
+              "explain": "Un motor pide cientos de miliamperios, muchísimo más de lo que da un pin. El transistor (o un driver de motores) toma la corriente de la fuente y el pin solo lo comanda. Con motores y relés se agrega además un diodo que absorbe el pico de voltaje que generan al apagarse.",
+              "options": [
+                "Un transistor o un driver: el pin solo entrega unos pocos miliamperios",
+                "Una resistencia pull-up en el pin del motor",
+                "Un ADC de más bits",
+                "Configurar el pin como entrada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La pull-up es para entradas: fija un 1 en reposo. No le da más corriente a una salida.",
+                "2": "El ADC mide voltajes de entrada; no tiene nada que ver con mover un motor.",
+                "3": "Como entrada, el pin no entregaría nada: el motor ni se movería."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-microcontrolador",
+          "title": "Jefe: El microcontrolador",
+          "lesson": "### Repaso\n\n- Un **microcontrolador** trae CPU, flash, RAM y periféricos en un chip; su **firmware** corre en un `while (1)` que no termina.\n- Los pines se manejan con **registros**: `|=` con `1 << n` pone un bit en 1, `&= ~` lo pone en 0, `^=` lo invierte y `&` lo lee.\n- Con **pull-up**, un botón a GND lee 1 suelto y 0 apretado.\n- **ADC**: voltaje ≈ lectura × `Vref` / 2ⁿ. **PWM**: ciclo de trabajo = tiempo encendido / periodo.\n\n> Para predecir un registro, escríbelo en binario y aplica cada máscara bit a bit.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una estación meteorológica a pilas mide temperatura y humedad cada 10 minutos, durante años. ¿Qué cerebro le conviene?",
+              "explain": "Es el caso típico de un microcontrolador: una tarea fija, poco cálculo y energía escasa. Pasa casi todo el tiempo dormido y despierta solo para medir.",
+              "options": [
+                "Un microcontrolador, que duerme entre mediciones y gasta muy poco",
+                "Un microprocesador con Linux, por si hace falta más potencia",
+                "Una laptop vieja dentro de una caja estanca"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Medir dos números cada 10 minutos no necesita potencia, y un sistema operativo completo agotaría las pilas en días.",
+                "2": "Una laptop gasta en una hora más de lo que un microcontrolador dormido gasta en meses."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuánto vale `GPIO_OUT` al final? Responde en hexadecimal.",
+              "explain": "Paso a paso: `0000 1111` → con el bit 6 en 1, `0100 1111` → con el bit 2 en 0, `0100 1011` → con el bit 0 invertido, `0100 1010`, que es `0x4A`.",
+              "hint": "Haz una línea por vez, en binario: el bit 6, después el 2, después el 0.",
+              "code": "GPIO_OUT = 0x0F;          // 0000 1111\nGPIO_OUT |= (1 << 6);\nGPIO_OUT &= ~(1 << 2);\nGPIO_OUT ^= (1 << 0);\n// GPIO_OUT vale ___",
+              "answers": [
+                "0x4A",
+                "4A",
+                "74",
+                "0b01001010",
+                "01001010",
+                "0b1001010",
+                "1001010",
+                "0100 1010"
+              ],
+              "placeholder": "0x.."
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este bucle debería encender el LED del pin 3 mientras se aprieta el botón del pin 2 (con pull-up). El LED nunca se enciende. ¿Qué línea tiene el error?",
+              "explain": "En C, `==` se evalúa antes que `&`. La condición se lee `GPIO_IN & ((1 << 2) == 0)`, es decir `GPIO_IN & 0`, que siempre da 0. Con paréntesis funciona: `(GPIO_IN & (1 << 2)) == 0`. GCC avisa de esto con `-Wall`.",
+              "code": [
+                "GPIO_DIR &= ~(1 << 2);               // pin 2: entrada",
+                "GPIO_PULLUP |= (1 << 2);             // con pull-up",
+                "GPIO_DIR |= (1 << 3);                // pin 3: salida",
+                "while (1) {",
+                "    if (GPIO_IN & (1 << 2) == 0) {   // ¿apretado?",
+                "        GPIO_OUT |= (1 << 3);",
+                "    } else {",
+                "        GPIO_OUT &= ~(1 << 3);",
+                "    }",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Activar la pull-up está bien: sin ella, el botón suelto dejaría la entrada flotando.",
+                "7": "Apagar con `&= ~` es correcto; el problema es que la condición de arriba nunca se cumple."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un sensor entrega 10 mV por grado (0 V a 0 °C). El ADC de 10 bits, con `Vref` = 3,3 V, lee 78. ¿Cuántos grados marca, redondeando a un entero?",
+              "explain": "Voltaje: 78 × 3,3 / 1024 ≈ 0,251 V, es decir 251 mV. A 10 mV por grado, son unos 25 °C. Cada paso de este ADC vale unos 3,2 mV: distingue cambios de un tercio de grado.",
+              "hint": "Primero pasa la lectura a voltios; después divide por lo que vale un grado.",
+              "answers": [
+                "25",
+                "25 °C",
+                "25°C",
+                "25 C",
+                "25C",
+                "25 grados"
+              ],
+              "placeholder": "en °C"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un pin configurado como entrada, sin pull-up y sin nada conectado, lee a veces 0 y a veces 1. ¿Por qué?",
+              "explain": "Una entrada digital desconectada casi no consume corriente, así que cualquier ruido eléctrico la mueve. Una pull-up (o una pull-down) le da un valor fijo en reposo.",
+              "options": [
+                "Está flotando: nada fija su valor y capta ruido",
+                "El ADC está mal calibrado",
+                "Al firmware le falta el while (1)",
+                "GPIO_OUT está en 0"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una entrada digital no pasa por el ADC: solo distingue entre 0 y 1.",
+                "2": "Sin `while (1)` el programa terminaría, pero eso no haría cambiar la lectura de un pin.",
+                "3": "`GPIO_OUT` solo manda en los pines de salida; este es una entrada."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estas señales PWM, para el mismo LED, de menos a más brillo.",
+              "explain": "Pasa todo a ciclo de trabajo: 0,1 / 1 = 10 %, 30 %, 2 / 4 = 50 %, y si está apagado 0,25 de cada 1 ms, está encendido el 75 %. Siempre encendido es el 100 %. Mientras la frecuencia sea alta, importa la fracción, no el largo del periodo.",
+              "hint": "Una de las señales dice cuánto tiempo está apagada, no cuánto está encendida.",
+              "lines": [
+                "Encendido 0,1 ms de cada 1 ms",
+                "Ciclo de trabajo del 30 %",
+                "Encendido 2 ms de cada 4 ms",
+                "Apagado 0,25 ms de cada 1 ms",
+                "Siempre encendido"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué paso de este plan para leer un sensor de luz con un ADC de 10 bits tiene un error?",
+              "explain": "Con 10 bits hay 1024 valores, de 0 a **1023**: el 1024 no existe. Es el mismo error de contar desde 1 que aparece con los índices de un arreglo.",
+              "code": [
+                "1. Configurar el pin del sensor como entrada analógica.",
+                "2. Arrancar una conversión y esperar a que termine.",
+                "3. Leer el resultado: un número de 0 a 1024.",
+                "4. Convertir a voltios: lectura × Vref / 1024.",
+                "5. Si el voltaje baja de 0,5 V, encender la luz del pasillo."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Dividir por 1024 (2¹⁰) es la convención de esta pista; algunos textos usan 1023, y la diferencia es menor que un paso."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En el puerto hay tres LEDs encendidos (`GPIO_OUT` = `0011 1000`) y alguien escribe `GPIO_OUT = (1 << 0);`. ¿Qué queda encendido?",
+              "explain": "La asignación reemplaza los 8 bits: queda `0000 0001`, y los pines 3, 4 y 5 se apagan. Para sumar un pin sin tocar los demás: `GPIO_OUT |= (1 << 0);`.",
+              "options": [
+                "Solo el LED del pin 0",
+                "Los tres LEDs de antes y el del pin 0",
+                "Nada: la línea no compila",
+                "Los tres LEDs de antes; el del pin 0 sigue apagado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso haría `|=`. Con `=` se reemplaza el registro entero.",
+                "2": "Compila sin problemas: asignar un número a un registro es válido. Por eso el error es tan fácil de cometer.",
+                "3": "Con `=`, el registro queda exactamente en `0000 0001`, sin importar lo que tenía."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un motor de 12 V, comandado por un transistor, recibe PWM con un ciclo de trabajo del 75 %. ¿Qué voltaje medio ve?",
+              "explain": "Voltaje medio = ciclo de trabajo × voltaje máximo = 0,75 × 12 V = 9 V. Por su inercia, el motor gira más o menos como con 9 V continuos, aunque la señal solo salta entre 0 y 12 V.",
+              "options": [
+                "9 V",
+                "12 V",
+                "3 V",
+                "0,75 V"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "12 V es el pico, durante el 75 % del tiempo; el otro 25 % está en 0 V, así que el promedio es menor.",
+                "2": "3 V es el 25 %: sería el tiempo apagado, no el encendido.",
+                "3": "0,75 es el ciclo de trabajo como fracción; hay que multiplicarlo por los 12 V."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tiempo-e-interrupciones",
+      "title": "Tiempo e interrupciones",
+      "description": "Atender lo urgente sin descuidar lo demás: interrupciones, volatile, temporizadores y tiempo real.",
+      "levels": [
+        {
+          "id": "polling-e-interrupciones",
+          "title": "Polling e interrupciones",
+          "lesson": "Hay dos formas de enterarte de que tocaron el timbre: ir a mirar la puerta cada rato (**polling**) o que el timbre suene (**interrupción**).\n\n- Con **polling**, el bucle principal pregunta una y otra vez. Es simple, pero gasta tiempo y puede perderse un evento corto que pase entre dos preguntas.\n- Con una **interrupción**, el periférico avisa: la CPU deja lo que hacía, ejecuta una **rutina de interrupción** (ISR) y vuelve donde estaba. Mientras nada pasa, puede incluso dormir.\n\n### La ISR, corta\n\nMientras corre la ISR, el resto del programa espera. Por eso hace lo mínimo: guarda el dato, levanta una bandera y termina. Nada de esperas, `printf` ni cálculos largos.\n\n```c\nvolatile bool button_pressed = false;\n\nvoid BUTTON_IRQHandler(void) {   // la ISR\n    button_pressed = true;        // solo avisa\n}\n\nint main(void) {\n    setup();\n    while (1) {\n        if (button_pressed) {\n            button_pressed = false;\n            send_alert();         // lo lento, fuera de la ISR\n        }\n    }\n}\n```\n\n### ¿Por qué `volatile`?\n\nEl compilador no sabe que la ISR puede cambiar `button_pressed`: si el bucle no la modifica, puede leerla una sola vez y quedarse con ese valor. `volatile` lo obliga a leerla de la memoria cada vez. Los registros del hardware también se declaran `volatile`.\n\n> `volatile` no hace atómica una variable: si es más ancha de lo que la CPU lee de una vez (32 bits en un micro de 8), desactiva las interrupciones mientras la copias.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un control remoto a pilas tiene que reaccionar cuando aprietas un botón, cosa que pasa pocas veces al día. ¿Qué conviene?",
+              "explain": "Para eventos raros que no pueden perderse, gana la interrupción: la CPU duerme y el hardware la despierta justo cuando hace falta.",
+              "options": [
+                "Una interrupción del botón, para que el micro duerma mientras tanto",
+                "Un bucle que lea el botón sin parar",
+                "Leer el botón una vez por minuto",
+                "Una ISR que espere en un bucle hasta que sueltes el botón"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Funciona, pero la CPU pasaría el día despierta preguntando por algo que casi nunca ocurre: las pilas no durarían.",
+                "2": "Una pulsación dura una fracción de segundo: leyendo una vez por minuto te perderías casi todas.",
+                "3": "Una ISR no debe esperar: mientras espera, bloquea todo lo demás."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace `volatile` en `volatile bool data_ready;`?",
+              "explain": "Una ISR o el hardware pueden cambiar la variable entre dos instrucciones del bucle. `volatile` le dice al compilador que no suponga nada: cada lectura en el código es una lectura real de la memoria.",
+              "options": [
+                "Obliga al compilador a leerla de la memoria cada vez, porque puede cambiar sin que el código lo vea",
+                "La guarda en la flash para que sobreviva a un corte de energía",
+                "Hace que leerla y escribirla sea atómico",
+                "La vuelve más rápida, porque la deja en un registro de la CPU"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`volatile` no mueve nada a la flash. El nombre confunde: aquí quiere decir «puede cambiar en cualquier momento», no «se borra al apagar».",
+                "2": "No: evita que el compilador se guarde copias, pero una variable ancha se sigue leyendo en varios pasos. Para eso hace falta desactivar las interrupciones mientras se copia.",
+                "3": "Es al revés: impide que el compilador la deje en un registro, porque esa copia podría quedar vieja."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la declaración de la bandera que comparten la ISR y el bucle principal.",
+              "explain": "Sin `volatile`, con optimizaciones activadas, el compilador puede leer `data_ready` una vez antes del bucle y nunca más, y el programa no se entera del aviso de la ISR.",
+              "code": "___ bool data_ready = false;\n\nvoid ADC_IRQHandler(void) {\n    data_ready = true;\n}",
+              "answers": [
+                "volatile"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando llega una interrupción mientras corre el bucle principal.",
+              "explain": "Para el bucle principal, la interrupción es casi invisible: le «prestan» la CPU un momento y vuelve exactamente donde estaba. Por eso la ISR tiene que ser corta: todo ese tiempo, el bucle está detenido.",
+              "lines": [
+                "El periférico activa su bandera de interrupción",
+                "La CPU termina la instrucción que estaba ejecutando",
+                "Guarda en la pila dónde iba y parte de sus registros",
+                "Salta a la rutina de interrupción",
+                "La ISR guarda el dato, levanta una bandera y termina",
+                "La CPU recupera lo guardado y sigue donde estaba"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no debería estar en esta rutina de interrupción?",
+              "explain": "Mientras la ISR espera 100 ms, no corre nada más: ni el bucle principal ni las interrupciones de igual o menor prioridad. Además, muchas funciones de espera dependen de otra interrupción de temporizador y, dentro de una ISR, pueden quedarse colgadas. La pausa entre mediciones va en el bucle principal o en un temporizador.",
+              "code": [
+                "volatile uint16_t last_value;",
+                "volatile bool new_sample = false;",
+                "",
+                "void ADC_IRQHandler(void) {",
+                "    last_value = ADC_DATA;      // registro inventado del ADC",
+                "    new_sample = true;",
+                "    delay_ms(100);              // pausa antes de la próxima medición",
+                "}"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "4": "Leer el dato del periférico es justo lo que tiene que hacer la ISR: es corto y no puede esperar.",
+                "5": "Levantar una bandera es la forma correcta de avisarle al bucle principal."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Compilas este código con optimizaciones. La ISR pone `data_ready = true` a los 2 segundos. ¿Qué puede pasar?",
+              "explain": "GCC con `-O2` convierte ese `while` en «si ahora es falsa, salta para siempre a esta misma línea». Con `volatile`, cada vuelta vuelve a leer la memoria y ve el cambio de la ISR.",
+              "code": "bool data_ready = false;           // sin volatile\n\nvoid ADC_IRQHandler(void) { data_ready = true; }\n\nint main(void) {\n    start_adc();\n    while (!data_ready) { }        // espera el dato\n    process();\n}",
+              "options": [
+                "Se queda en el while para siempre, aunque la ISR ya cambió la bandera",
+                "Funciona igual: volatile es solo una recomendación",
+                "No compila: el compilador exige volatile",
+                "La ISR nunca llega a ejecutarse"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con optimizaciones, el compilador es libre de leer la bandera una sola vez: dentro del bucle nada la cambia, así que supone que nunca cambia.",
+                "2": "Compila sin un solo aviso: el error aparece al correr, y a veces solo con optimizaciones. Por eso cuesta tanto encontrarlo.",
+                "3": "La ISR sí corre y sí cambia la variable en la memoria; el problema es que el bucle no la vuelve a leer."
+              }
+            }
+          ]
+        },
+        {
+          "id": "temporizadores",
+          "title": "Temporizadores",
+          "lesson": "Un **temporizador** (timer) es un contador que avanza solo, al ritmo del reloj del micro. Mide el tiempo sin ocupar la CPU y puede pedir una interrupción cada cierto periodo.\n\nEl reloj suele ser demasiado rápido: a 16 MHz, un contador de 16 bits da la vuelta en unos 4 ms. Por eso pasa antes por un **prescaler**, un divisor:\n\n```text\nf_tick = f_reloj / prescaler\n```\n\nNuestro temporizador inventado cuenta de 0 a `TIMER_TOP`, vuelve a 0 y en ese momento interrumpe. Una vuelta son `TIMER_TOP + 1` ticks:\n\n```text\nf_interrupción = f_reloj / (prescaler × (TIMER_TOP + 1))\n```\n\nEjemplo: una interrupción cada 1 ms con un reloj de 16 MHz.\n\n```c\n// 16 MHz / 64 = 250 000 ticks por segundo: un tick cada 4 µs\nTIMER_PRESCALER = 64;\n// 1 ms / 4 µs = 250 ticks: cuenta de 0 a 249\nTIMER_TOP = 249;\nTIMER_CTRL |= TIMER_IRQ_ENABLE | TIMER_START;\n```\n\nUn prescaler más grande alcanza periodos más largos, a cambio de ticks más gruesos: con 64, nada más fino que 4 µs.\n\n> Ojo con el «+ 1»: el 0 también es un tick. Cada chip define su `TOP` a su manera; revisa la hoja de datos.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "Un micro corre a 8 MHz y el prescaler del temporizador es 8. ¿Cuánto dura un tick, en microsegundos?",
+              "explain": "8 MHz / 8 = 1 MHz: un millón de ticks por segundo, o sea, un tick por microsegundo. Con ticks de 1 µs, las cuentas de tiempo quedan muy cómodas.",
+              "answers": [
+                "1",
+                "1 µs",
+                "1µs",
+                "1 us",
+                "1us",
+                "1 microsegundo"
+              ],
+              "placeholder": "en µs"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con un reloj de 48 MHz y un prescaler de 48, quieres una interrupción cada 1 ms. ¿Qué valor va en `TIMER_TOP`?",
+              "explain": "48 MHz / 48 = 1 MHz, así que un tick dura 1 µs y 1 ms son 1000 ticks. Como la cuenta incluye el 0, va de 0 a 999: `TIMER_TOP = 999`.",
+              "options": [
+                "999",
+                "1000",
+                "48000",
+                "47999"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con 1000, el contador recorre de 0 a 1000: son 1001 ticks, y la interrupción llega cada 1,001 ms.",
+                "2": "48 000 serían los ticks con el reloj sin dividir, y aun así sobraría uno. El prescaler ya dejó el tick en 1 µs.",
+                "3": "Ese valor sirve sin prescaler (48 000 ticks de 1/48 µs). Con prescaler 48, cada tick ya dura 1 µs."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Reloj de 16 MHz, prescaler 256 y `TIMER_TOP = 62499`. ¿Cada cuántos milisegundos interrumpe?",
+              "explain": "16 000 000 / 256 = 62 500 ticks por segundo. Una vuelta son 62 499 + 1 = 62 500 ticks: justo un segundo, 1000 ms. Es la cuenta típica de un reloj que avanza de a un segundo.",
+              "hint": "Primero calcula cuántos ticks hay por segundo; después, cuántos ticks tiene una vuelta.",
+              "answers": [
+                "1000",
+                "1000 ms",
+                "1000ms",
+                "1 s",
+                "1s",
+                "1 segundo"
+              ],
+              "placeholder": "en ms"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con un reloj de 16 MHz y prescaler 1, un temporizador de 16 bits no llega a contar un segundo. ¿Qué haces?",
+              "explain": "Con prescaler 1, una vuelta completa dura 65 536 / 16 MHz ≈ 4 ms. Con prescaler 256, el tick dura 16 µs, y 62 500 ticks son 1 s, que sí cabe en 16 bits.",
+              "options": [
+                "Subir el prescaler, para que cada tick dure más",
+                "Bajar el prescaler a 0",
+                "Poner TIMER_TOP = 16000000",
+                "Llamar a delay_ms(1000) dentro de la ISR"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Bajar el divisor acorta los periodos, justo al revés de lo que necesitas. (Y en el temporizador de esta pista, dividir por 0 no tiene sentido.)",
+                "2": "Un registro de 16 bits llega como mucho a 65 535: 16 000 000 no cabe.",
+                "3": "Una ISR nunca espera: bloquearías el micro entero un segundo en cada interrupción."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para configurar una interrupción cada 1 ms con un reloj de 16 MHz y prescaler 64.",
+              "explain": "Cada paso usa el resultado del anterior: frecuencia del tick, duración del tick, ticks por vuelta y, al final, el «− 1». Solo el último paso toca el hardware.",
+              "lines": [
+                "Calcular la frecuencia del tick: 16 MHz / 64 = 250 kHz",
+                "Calcular cuánto dura un tick: 1 / 250 kHz = 4 µs",
+                "Calcular los ticks de una vuelta: 1 ms / 4 µs = 250",
+                "Restar uno, porque la cuenta empieza en 0: TIMER_TOP = 249",
+                "Escribir los registros y arrancar el temporizador"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este temporizador cuenta de 0 a `TIMER_TOP`, como el de la lección. Debería interrumpir cada 1 ms, pero el reloj que lleva `millis` se atrasa unos 14 segundos por hora. ¿Qué línea tiene el error?",
+              "explain": "De 0 a 250 hay 251 ticks: 1,004 ms por vuelta en vez de 1 ms. Un 0,4 % parece nada, pero en una hora son unos 14 segundos. Con `TIMER_TOP = 249`, la vuelta tiene justo 250 ticks.",
+              "hint": "¿Cuántos números hay de 0 a 250?",
+              "code": [
+                "// Reloj de 16 MHz; queremos una interrupción cada 1 ms",
+                "TIMER_PRESCALER = 64;      // 16 MHz / 64 = 250 kHz: un tick cada 4 µs",
+                "TIMER_TOP = 250;           // 250 ticks de 4 µs = 1 ms",
+                "TIMER_CTRL |= TIMER_IRQ_ENABLE | TIMER_START;",
+                "",
+                "void TIMER_IRQHandler(void) { millis++; }"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "El prescaler está bien: 16 MHz / 64 = 250 kHz, un tick cada 4 µs."
+              }
+            }
+          ]
+        },
+        {
+          "id": "tiempo-real",
+          "title": "Tiempo real",
+          "lesson": "Un sistema es de **tiempo real** cuando una respuesta correcta pero tardía también es un error. No se trata de ser rápido, sino de cumplir **plazos** de forma predecible, incluso en el peor caso.\n\n- **Tiempo real duro**: perder un plazo es una falla. El airbag tiene que inflarse en milisegundos, siempre.\n- **Tiempo real blando**: perder un plazo empeora el resultado, pero el sistema sigue sirviendo. Un video que salta un cuadro molesta; no es una catástrofe.\n\n### Un RTOS\n\nCuando el firmware hace muchas cosas a la vez, un **sistema operativo de tiempo real** (RTOS) lo divide en **tareas**, cada una con su bucle, su pila y su **prioridad**. El planificador ejecuta siempre la tarea lista de mayor prioridad, y la desaloja apenas despierta otra más prioritaria. Una tarea que espera (un dato, un tiempo) se **bloquea** y no gasta CPU.\n\n### Inversión de prioridad\n\nUna tarea baja toma un recurso compartido protegido por un **mutex**; la alta lo pide y espera. Si despierta una tarea media, que no usa el recurso, desaloja a la baja… y la alta queda esperando a la media. Le pasó a la sonda Mars Pathfinder en 1997: se reiniciaba una y otra vez en Marte. La solución es la **herencia de prioridad**: mientras la baja tenga el mutex que espera la alta, corre con la prioridad de la alta.\n\n> En esta pista, un número de prioridad más alto es más urgente. Algunos RTOS lo usan al revés: revisa el tuyo.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos es un sistema de tiempo real **duro**?",
+              "explain": "En el airbag, inflarse tarde equivale a no inflarse: el plazo es parte de lo que significa «funcionar bien». Eso es tiempo real duro.",
+              "options": [
+                "El control que dispara el airbag de un auto",
+                "Una app que reproduce música por streaming",
+                "Un termómetro de cocina que actualiza su pantalla cada segundo",
+                "Un sistema que envía el resumen diario de ventas por correo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si la música se corta un instante molesta, pero nadie sale herido: es tiempo real blando.",
+                "2": "Si la pantalla se actualiza medio segundo tarde, el termómetro sigue sirviendo: es blando, como mucho.",
+                "3": "Unos minutos de atraso no cambian nada: no tiene plazos estrictos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un compañero dice: «Nuestro sistema es de tiempo real porque es muy rápido». ¿Qué le respondes?",
+              "explain": "Lo que importa es el peor caso: si el plazo es 10 ms, un sistema que responde en 1 ms casi siempre, pero en 50 ms de vez en cuando, no sirve. Uno más lento pero siempre a tiempo, sí.",
+              "options": [
+                "Tiempo real es cumplir los plazos siempre, también en el peor caso; no ser rápido en promedio",
+                "Tiene razón: tiempo real significa lo más rápido posible",
+                "Solo es de tiempo real si usa un RTOS",
+                "Solo es de tiempo real si está conectado a internet"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un sistema rápido en promedio que a veces tarda diez veces más puede perder un plazo justo cuando importa.",
+                "2": "Un superloop bien hecho también puede cumplir plazos. Un RTOS ayuda a organizarlo, pero no lo garantiza solo.",
+                "3": "Internet no tiene nada que ver: muchos sistemas de tiempo real ni siquiera tienen red."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En este RTOS, un número mayor es más prioridad. Tres tareas están listas a la vez: `display` (prioridad 1), `motor` (3) y `log` (2). ¿Cuál corre?",
+              "explain": "El planificador elige siempre la tarea lista de mayor prioridad: `motor`. Las demás esperan hasta que `motor` se bloquee, por ejemplo, esperando su próximo periodo.",
+              "options": [
+                "motor",
+                "display",
+                "log",
+                "Las tres por turnos, un poco cada una"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`display` tiene la prioridad más baja: corre solo cuando las otras dos están bloqueadas.",
+                "2": "`log` es la intermedia: espera mientras `motor` esté lista.",
+                "3": "Los turnos se reparten entre tareas de la **misma** prioridad, si el RTOS lo permite. Con prioridades distintas, gana la más alta."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo ocurre una inversión de prioridad.",
+              "explain": "La alta no espera a la baja, que sería breve, sino a la media, que no tiene nada que ver con el bus. Con herencia de prioridad, la baja habría corrido con la prioridad de la alta y la media no habría podido desalojarla.",
+              "lines": [
+                "La tarea baja toma el mutex del bus",
+                "La tarea alta despierta, pide el mismo mutex y se bloquea",
+                "La tarea media despierta y desaloja a la baja",
+                "La media corre un buen rato mientras la alta sigue esperando",
+                "Cuando la media se bloquea, la baja termina y suelta el mutex",
+                "Recién entonces la alta toma el mutex y avanza"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama la técnica que resuelve la inversión de prioridad dándole a la tarea que tiene el mutex la prioridad de la que lo espera?",
+              "explain": "Con herencia de prioridad, la tarea baja sube temporalmente a la prioridad de la alta mientras tenga el mutex: ninguna tarea media puede desalojarla, suelta el recurso pronto y vuelve a su prioridad.",
+              "answers": [
+                "herencia de prioridad",
+                "herencia de prioridades",
+                "la herencia de prioridad",
+                "la herencia de prioridades",
+                "priority inheritance"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta tarea tiene la prioridad más alta y, desde que la agregaste, las demás casi nunca corren. ¿Qué línea lo causa?",
+              "explain": "Esperar dando vueltas deja a la tarea lista todo el tiempo y, como es la más prioritaria, el planificador nunca le da la CPU a otra. Una espera del RTOS, como `rtos_delay_ms(100)`, la bloquea: durante esos 100 ms, las demás tareas pueden correr.",
+              "code": [
+                "void sensor_task(void *arg) {",
+                "    while (1) {",
+                "        int value = read_sensor();",
+                "        queue_send(sensor_queue, &value);",
+                "        uint32_t start = rtos_ticks();",
+                "        while (rtos_ticks() - start < 100) { }   // espera 100 ms",
+                "    }",
+                "}"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "3": "Mandar el valor por una cola es la forma ordenada de pasárselo a otra tarea.",
+                "4": "Leer el contador de ticks no hace daño; el problema es lo que se hace con él en la línea siguiente."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-tiempo",
+          "title": "Jefe: Tiempo e interrupciones",
+          "lesson": "### Repaso\n\n- **Polling** pregunta; una **interrupción** avisa. La ISR es corta: guarda, levanta una bandera y termina.\n- Lo que comparten la ISR y el bucle va con `volatile`; si es más ancho de lo que la CPU lee de una vez, se copia con las interrupciones desactivadas.\n- **Temporizador**: `f = f_reloj / (prescaler × (TOP + 1))`.\n- **Tiempo real**: cumplir plazos. Duro si perder uno es una falla; blando si solo empeora el resultado.\n- En un **RTOS** corre la tarea lista más prioritaria; contra la inversión de prioridad, **herencia de prioridad**.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un sensor de lluvia avisa con un pulso de 2 µs. El bucle principal tarda 50 ms por vuelta y lee el pin una vez en cada vuelta. ¿Qué pasa y qué haces?",
+              "explain": "Con polling, el pulso se ve solo si coincide justo con una lectura: 2 µs de cada 50 000, casi nunca. Una interrupción por flanco lo captura siempre, porque el hardware lo registra aunque la CPU esté ocupada.",
+              "options": [
+                "Casi todos los pulsos caen entre dos lecturas: conviene una interrupción por flanco",
+                "Ningún problema: 50 ms es rápido comparado con la lluvia",
+                "Hay que declarar el pin como volatile",
+                "Hay que subir el prescaler del temporizador"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Lo que importa no es la lluvia, sino el pulso: dura 2 µs y el bucle mira el pin una vez cada 50 000 µs.",
+                "2": "`volatile` evita que el código use un valor viejo, pero no hace que el bucle mire el pin más seguido.",
+                "3": "El prescaler cambia los periodos del temporizador; no hace que el bucle vea un pulso que ya pasó."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "El LED debería cambiar en cada interrupción del temporizador, pero compilado con `-O2` no cambia nunca. ¿Qué línea tiene el error?",
+              "explain": "A `tick` la cambia la ISR, pero no es `volatile`: con optimizaciones, el compilador puede leerla una vez y concluir que dentro del bucle nunca cambia. Se declara `volatile bool tick = false;`.",
+              "code": [
+                "bool tick = false;",
+                "",
+                "void TIMER_IRQHandler(void) {",
+                "    tick = true;",
+                "}",
+                "",
+                "int main(void) {",
+                "    timer_start_1hz();",
+                "    while (1) {",
+                "        if (tick) {",
+                "            tick = false;",
+                "            GPIO_OUT ^= (1 << 3);",
+                "        }",
+                "    }",
+                "}"
+              ],
+              "answer": 0,
+              "lineFeedback": {
+                "10": "Bajar la bandera antes de atender el evento está bien: así no se pierde una interrupción que llegue mientras cambias el LED.",
+                "11": "`^=` invierte el pin 3 en cada tick: es justo un parpadeo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Reloj de 8 MHz y prescaler 8. ¿Qué valor va en `TIMER_TOP` para tener una interrupción cada 10 ms?",
+              "explain": "8 MHz / 8 = 1 MHz: un tick por microsegundo. 10 ms son 10 000 ticks y, como la cuenta empieza en 0, `TIMER_TOP = 9999`. Cabe de sobra en 16 bits.",
+              "answers": [
+                "9999"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos sistemas es de tiempo real **blando**?",
+              "explain": "En la videollamada, un cuadro que llega tarde se descarta y la llamada sigue: la calidad baja, pero el sistema cumple su función. Eso es tiempo real blando.",
+              "options": [
+                "Una videollamada que a veces pierde un cuadro",
+                "El control de los frenos ABS de un auto",
+                "Un marcapasos que estimula el corazón a tiempo",
+                "El controlador que mantiene estable a un dron en el aire"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si el ABS actúa tarde, la rueda se bloquea: perder el plazo es una falla.",
+                "2": "Un estímulo tarde es un estímulo mal dado: es un ejemplo clásico de tiempo real duro.",
+                "3": "Si la corrección llega tarde una y otra vez, el dron se desestabiliza y cae: es duro."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un micro de 8 bits incrementa `volatile uint32_t millis` en una ISR. De vez en cuando, el bucle principal lee valores absurdos, que saltan hacia adelante o hacia atrás. ¿Por qué?",
+              "explain": "En un micro de 8 bits, leer 32 bits son cuatro lecturas. Si la interrupción llega entre ellas, mezclas bytes viejos y nuevos. La solución: desactivar las interrupciones, copiar `millis` y volver a activarlas.",
+              "options": [
+                "La CPU lee los 4 bytes en varios pasos y la ISR puede cambiar el valor en medio",
+                "Falta volatile en millis",
+                "El prescaler está mal calculado",
+                "La ISR es demasiado corta"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ya es `volatile`: eso asegura que se lea de la memoria, pero no que se lea de una sola vez.",
+                "2": "Un prescaler mal calculado haría avanzar `millis` a otro ritmo, de forma pareja, sin saltos.",
+                "3": "Una ISR corta es lo correcto: aquí solo suma uno."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Con un reloj de 16 MHz, ordena estas configuraciones de la que interrumpe más seguido a la que interrumpe menos seguido.",
+              "explain": "El periodo es (TOP + 1) × prescaler / 16 MHz: 0,5 ms, 1 ms, 10 ms, 100 ms y 1 s. Compara prescaler 8 con prescaler 1: un prescaler más grande no siempre da un periodo más largo, porque también cuenta TOP.",
+              "hint": "Calcula el periodo de cada una: (TOP + 1) × prescaler / 16 000 000 segundos.",
+              "lines": [
+                "Prescaler 8, TIMER_TOP = 999",
+                "Prescaler 1, TIMER_TOP = 15999",
+                "Prescaler 64, TIMER_TOP = 2499",
+                "Prescaler 64, TIMER_TOP = 24999",
+                "Prescaler 256, TIMER_TOP = 62499"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué decisión de este diseño del firmware de un airbag está mal?",
+              "explain": "El diagnóstico puede esperar; inflar el airbag, no. Si la tarea del registro tiene más prioridad, puede desalojar a la de decisión justo durante un choque y hacerle perder el plazo.",
+              "code": [
+                "1. El acelerómetro interrumpe al micro cuando detecta un golpe fuerte.",
+                "2. La ISR guarda la lectura, avisa a la tarea de decisión y termina.",
+                "3. La tarea de decisión tiene que responder en pocos milisegundos.",
+                "4. La tarea que guarda el registro de diagnóstico tiene más prioridad que la de decisión.",
+                "5. Si hay choque, la tarea de decisión dispara el inflado dentro del plazo."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Es lo correcto: la ISR hace lo mínimo y deja la decisión a una tarea.",
+                "2": "Es el plazo duro del sistema: por eso esta tarea tiene que ser la más prioritaria."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un temporizador tiene un tick de 1 µs y `TIMER_TOP = 499`. ¿Cuántas interrupciones por segundo produce?",
+              "explain": "Una vuelta son 499 + 1 = 500 ticks de 1 µs: 0,5 ms. En un segundo caben 1 000 000 / 500 = 2000 vueltas, es decir, 2 kHz.",
+              "answers": [
+                "2000",
+                "2 000",
+                "2000 Hz",
+                "2000Hz",
+                "2 kHz",
+                "2kHz"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una tarea de baja prioridad tiene el mutex de la memoria flash; la tarea alta, que necesita escribir, espera, y mientras tanto una tarea media de cálculo corre durante segundos. ¿Qué lo resuelve mejor?",
+              "explain": "Es una inversión de prioridad de libro. Con herencia, la tarea baja corre con la prioridad de la alta mientras tenga el mutex: la media ya no la desaloja, la baja suelta la flash enseguida y la alta avanza.",
+              "options": [
+                "Un mutex con herencia de prioridad",
+                "Darle a la tarea de cálculo la prioridad más baja de todas",
+                "Quitar el mutex para que la alta escriba sin esperar",
+                "Declarar volatile la memoria flash"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Arreglaría este caso, pero cualquier otra tarea de prioridad intermedia volvería a causarlo. Hay que arreglar el mutex, no a la tarea de cálculo.",
+                "2": "Sin mutex, dos tareas podrían escribir la flash a la vez y corromperla.",
+                "3": "`volatile` evita copias viejas de una variable; no ordena quién usa un recurso compartido."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "comunicacion",
+      "title": "Comunicación",
+      "description": "Hablar con otros chips y con el mundo: UART, I2C, SPI y las redes del internet de las cosas.",
+      "levels": [
+        {
+          "id": "uart",
+          "title": "UART",
+          "lesson": "La **UART** es la forma más simple de que dos chips conversen: un cable para enviar (**TX**), otro para recibir (**RX**) y una tierra común (**GND**). Se cruzan: el TX de uno va al RX del otro.\n\nEs **asíncrona**: no hay cable de reloj. Los dos lados acuerdan de antemano la velocidad en **baudios**, que en la UART equivalen a bits por segundo: 9600 y 115 200 son las más comunes. El periférico obtiene esa velocidad dividiendo el reloj del micro.\n\n### La trama\n\nEn reposo, la línea está en 1. Cada byte viaja en una **trama**; la más usada es **8N1**: 8 bits de datos, sin paridad y 1 bit de parada.\n\n```text\nreposo  inicio  d0 d1 d2 d3 d4 d5 d6 d7  parada  reposo\n  1       0     datos, el bit 0 primero     1       1\n```\n\nAsí, cada byte ocupa **10 bits** en el cable: a 9600 baudios pasan 960 bytes por segundo.\n\n```text\ntiempo = bytes × 10 / baudios\n\"Hola mundo\\r\\n\" (12 bytes) a 9600 baudios: 120 / 9600 = 12,5 ms\n```\n\nSi los dos lados no usan los mismos baudios, el receptor lee cada bit en el momento equivocado y aparecen caracteres basura.\n\n> 12,5 ms parece poco, pero para un micro es una eternidad: no esperes a que salga un mensaje dentro de una ISR.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cómo conectas por UART un micro con un módulo GPS?",
+              "explain": "Lo que uno transmite, el otro lo recibe: los cables se cruzan. La tierra común hace que los dos midan los voltajes respecto del mismo 0 V.",
+              "options": [
+                "TX del micro al RX del GPS, RX del micro al TX del GPS, y GND con GND",
+                "TX con TX y RX con RX",
+                "Solo TX con RX: la tierra no hace falta",
+                "TX, RX y un cable de reloj compartido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Así los dos transmiten por el mismo cable y nadie escucha: lo que uno envía tiene que llegar a la entrada del otro.",
+                "2": "Sin tierra común, los dos lados no comparten la referencia de 0 V y los bits se leen mal.",
+                "3": "La UART es asíncrona: no tiene reloj. Por eso los dos lados tienen que acordar los baudios."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántos bytes por segundo, como máximo, pasan por una UART a 115 200 baudios en 8N1?",
+              "explain": "En 8N1 cada byte ocupa 10 bits (inicio + 8 de datos + parada), así que 115 200 / 10 = 11 520 bytes por segundo. Dividir por 8 daría 14 400: un 25 % más de lo que de verdad cabe.",
+              "answers": [
+                "11520",
+                "11 520",
+                "11.520"
+              ],
+              "placeholder": "bytes por segundo"
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántos milisegundos tarda en salir un mensaje de 48 bytes por UART a 9600 baudios, en 8N1?",
+              "explain": "48 bytes × 10 bits = 480 bits, y 480 / 9600 = 0,05 s = 50 ms. A 115 200 baudios, el mismo mensaje tardaría poco más de 4 ms.",
+              "answers": [
+                "50",
+                "50 ms",
+                "50ms"
+              ],
+              "placeholder": "en ms"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Conectas un sensor que transmite a 115 200 baudios y en la terminal solo aparecen caracteres basura. ¿Cuál es la causa más probable?",
+              "explain": "El receptor lee cada bit según sus propios baudios. Si espera 9600 y llegan a 115 200, mezcla pedazos de varios bits y arma bytes que no son: basura. Hay que poner la terminal a la misma velocidad que el sensor.",
+              "options": [
+                "La terminal está configurada con otros baudios",
+                "El mensaje es demasiado largo para una UART",
+                "Falta volatile en el buffer de recepción",
+                "Los cables TX y RX están cruzados"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La UART no tiene límite de largo: envía byte por byte, una trama tras otra.",
+                "2": "Un problema con `volatile` daría datos viejos o perdidos, no caracteres extraños desde el primer byte.",
+                "3": "Cruzarlos es lo correcto. Si no lo estuvieran, no llegaría nada en absoluto."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa por el cable TX al enviar un byte en 8N1.",
+              "explain": "El bit de inicio (un 0 después del reposo en 1) marca el comienzo y sincroniza al receptor. Los datos salen del menos significativo al más significativo, y el bit de parada devuelve la línea a 1, lista para el próximo byte.",
+              "lines": [
+                "La línea está en reposo, en 1",
+                "Bit de inicio, en 0",
+                "Bit 0 de datos, el menos significativo",
+                "Bits 1 a 6 de datos",
+                "Bit 7 de datos, el más significativo",
+                "Bit de parada, en 1"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Se quiere saber cuánto tarda en salir `TEMP=23.5\\r\\n` a 115 200 baudios, en 8N1. ¿Qué paso del cálculo está mal?",
+              "explain": "Cada byte lleva un bit de inicio y uno de parada: son 10 bits, no 8. Los pasos siguientes ya usan 10 (11 × 10 = 110 bits); solo esa afirmación está mal.",
+              "code": [
+                "El mensaje tiene 11 bytes, contando \\r y \\n.",
+                "En 8N1, cada byte ocupa 8 bits en el cable.",
+                "En total salen 110 bits.",
+                "A 115 200 baudios: 110 / 115 200 ≈ 0,95 ms."
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Es correcto: `\\r` y `\\n` son un byte cada uno, aunque no se vean.",
+                "3": "La cuenta es correcta: 110 / 115 200 s ≈ 0,95 ms."
+              }
+            }
+          ]
+        },
+        {
+          "id": "i2c-y-spi",
+          "title": "I2C y SPI",
+          "lesson": "Para hablar con sensores, memorias y pantallas de la misma placa se usan buses **síncronos**: un cable lleva el reloj, así que no hay baudios que acordar. En los dos, el **maestro** (el micro) genera el reloj y decide quién habla, y los **esclavos** responden. Hoy también se les dice *controlador* y *periférico*.\n\n### I2C: dos cables y direcciones\n\n- **SDA** (datos) y **SCL** (reloj), más GND, compartidos por todos los dispositivos.\n- Cada esclavo tiene una **dirección** de 7 bits. El maestro envía la dirección y un bit más: 0 para escribir, 1 para leer.\n- Los dispositivos solo bajan las líneas a 0; unas **resistencias pull-up** las suben a 1.\n- Velocidades típicas: 100 o 400 kHz.\n\n```c\n// Leer del sensor con dirección 0x48:\nuint8_t first_byte = (0x48 << 1) | 1;   // 0x91\n```\n\n### SPI: más cables, más velocidad\n\n- **SCLK** (reloj), **MOSI** (del maestro al esclavo), **MISO** (del esclavo al maestro) y un **CS** (selección) **por cada esclavo**.\n- No hay direcciones: el maestro baja el CS del esclavo con el que quiere hablar.\n- Envía y recibe a la vez, y suele andar a varios MHz.\n\n### ¿Cuál?\n\nI2C ahorra pines cuando hay muchos dispositivos lentos (sensores, relojes). SPI gana cuando hace falta velocidad (pantallas, tarjetas SD, memorias flash).\n\n> Algunas hojas de datos dan la dirección I2C ya desplazada, con el bit de lectura incluido. Si un sensor «no responde», revisa eso primero.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "Un micro habla por SPI con 3 esclavos. Sin contar GND, ¿cuántas líneas de señal necesita?",
+              "explain": "SCLK, MOSI y MISO se comparten (3) y cada esclavo necesita su propio CS (3 más): 6. Por I2C, esos mismos tres dispositivos irían en solo 2 líneas.",
+              "answers": [
+                "6",
+                "6 líneas",
+                "6 lineas",
+                "seis"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un sensor I2C tiene la dirección `0x48` y el micro quiere **escribirle**. ¿Qué primer byte envía? Responde en hexadecimal.",
+              "explain": "La dirección ocupa los 7 bits altos y el bit 0 indica la operación: `0x48 << 1` es `0x90` y, con un 0 (escribir), queda igual. Para leer sería `0x91`.",
+              "code": "uint8_t first_byte = (0x48 << 1) | 0;   // vale ___",
+              "answers": [
+                "0x90",
+                "90",
+                "144",
+                "0b10010000",
+                "10010000",
+                "1001 0000"
+              ],
+              "placeholder": "0x.."
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué bus elegirías para una pantalla a color que tiene que redibujarse muchas veces por segundo?",
+              "explain": "Una pantalla de 240 × 240 píxeles a 16 bits son 115 200 bytes por imagen. A 400 kHz por I2C, una sola imagen tardaría más de 2 segundos; a 40 MHz por SPI, unos 23 ms.",
+              "options": [
+                "SPI, porque es mucho más rápido",
+                "I2C, porque usa menos cables",
+                "UART, porque no necesita reloj",
+                "I2C, porque la pantalla tendría su propia dirección"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ahorrar cables está bien para sensores lentos, pero a 400 kHz una pantalla a color tardaría segundos en redibujarse.",
+                "2": "La UART une a dos dispositivos a velocidades más bajas; las pantallas rápidas casi siempre usan SPI.",
+                "3": "Tener dirección no la hace más rápida: el límite de I2C es la velocidad de su reloj."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Pones dos sensores iguales en el mismo bus I2C, y los dos tienen la dirección fija `0x40`. ¿Qué pasa?",
+              "explain": "Muchos sensores traen un pin para elegir entre dos o cuatro direcciones; si no, se usa un segundo bus o un multiplexor I2C. Lo que no puede haber son dos dispositivos con la misma dirección en el mismo bus.",
+              "options": [
+                "Responden los dos a la vez y chocan: hacen falta direcciones distintas u otro bus",
+                "El bus los numera solo: 0x40 y 0x41",
+                "Funciona: el maestro les habla por turnos",
+                "Hay que agregarle un CS a cada uno"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "I2C no asigna direcciones: cada dispositivo trae la suya de fábrica (a veces se puede cambiar con un pin).",
+                "2": "El maestro solo puede elegir por dirección, y las dos son iguales: no hay forma de hablarle a uno solo.",
+                "3": "El CS es de SPI. En I2C no existe: la dirección hace ese trabajo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena una lectura I2C de un byte (la más simple, sin elegir registro).",
+              "explain": "El maestro dirige todo: abre con START, nombra al esclavo y cierra con STOP. El ACK confirma que alguien con esa dirección está escuchando; si nadie responde, el maestro recibe un NACK y sabe que el dispositivo no está.",
+              "lines": [
+                "El maestro genera la condición de inicio (START)",
+                "Envía la dirección del esclavo con el bit de lectura",
+                "El esclavo responde con un ACK",
+                "El esclavo envía el byte de datos",
+                "El maestro responde NACK: no quiere más bytes",
+                "El maestro genera la condición de parada (STOP)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué paso de esta lista para cablear tres sensores I2C está mal?",
+              "explain": "El CS es de SPI. En I2C todos comparten las mismas dos líneas y el maestro elige al sensor por su dirección: no hace falta ningún pin extra.",
+              "code": [
+                "Conectar SDA del micro con SDA de los tres sensores.",
+                "Conectar SCL del micro con SCL de los tres sensores.",
+                "Poner una resistencia pull-up en SDA y otra en SCL.",
+                "Unir GND del micro con GND de los sensores.",
+                "Usar un pin CS distinto para cada sensor."
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Es necesario: en I2C los dispositivos solo bajan las líneas, y sin pull-ups nunca volverían a 1."
+              }
+            }
+          ]
+        },
+        {
+          "id": "iot",
+          "title": "Internet de las cosas",
+          "lesson": "Un aparato del **internet de las cosas** (IoT) mide algo y lo envía lejos. Hay que elegir qué protocolo usan los mensajes y qué radio hace el viaje.\n\n### MQTT: publicar y suscribirse\n\nEn **MQTT** nadie se habla directo: todos se conectan a un **broker**. Un sensor **publica** mensajes en un **tema**, y quien se **suscribió** a ese tema los recibe. El sensor no sabe quién escucha.\n\n```text\nsensor --publica \"22.5\" en casa/cocina/temperatura--> broker\nbroker --reenvía--> panel (suscrito a casa/+/temperatura)\n```\n\n- `+` reemplaza **un** nivel del tema: `casa/+/temperatura`.\n- `#` reemplaza todos los niveles que siguen, y va al final: `casa/#`.\n\nMQTT viaja sobre TCP/IP, así que necesita una red como Wi-Fi, Ethernet o celular.\n\n### Las radios\n\n- **Wi-Fi**: mucha velocidad y conexión directa a internet, pero gasta mucho.\n- **BLE** (Bluetooth de bajo consumo): decenas de metros con muy poco consumo; ideal para hablar con un teléfono.\n- **LoRa**: kilómetros con muy poco consumo, a cambio de mensajes de pocas decenas de bytes y no muy seguidos. Llega a internet a través de un *gateway*.\n\n> No hay radio que lo tenga todo: más alcance o más velocidad cuestan energía, o se pagan con menos datos.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "El panel está suscrito a `casa/+/temperatura`. ¿Cuál de estos mensajes recibe?",
+              "explain": "`casa/+/temperatura` acepta cualquier palabra en el nivel del medio y exige las demás tal cual: `casa/cocina/temperatura`, `casa/living/temperatura`… pero no un tema con más niveles.",
+              "options": [
+                "casa/cocina/temperatura",
+                "casa/cocina/horno/temperatura",
+                "casa/cocina/humedad",
+                "oficina/sala/temperatura"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`+` reemplaza exactamente un nivel, y aquí entre `casa` y `temperatura` hay dos: `cocina` y `horno`.",
+                "2": "El último nivel tiene que ser `temperatura`: el comodín solo está en el del medio.",
+                "3": "El primer nivel tiene que ser `casa`, tal cual."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿A qué tema te suscribes para recibir **todo** lo que se publique bajo `invernadero/`, tenga los niveles que tenga?",
+              "explain": "`#` reemplaza todos los niveles que siguen, sean uno o muchos: `invernadero/sector1/humedad` y `invernadero/riego/valvula/estado` llegan los dos. `invernadero/+` solo traería los temas de un nivel más.",
+              "answers": [
+                "invernadero/#"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un sensor de humedad del suelo está en un campo, a 5 km del galpón; funciona a pilas y envía 20 bytes cada hora. ¿Qué radio usa?",
+              "explain": "Mucho alcance, pocos datos y energía escasa: justo para lo que se hizo LoRa. 20 bytes por hora es poquísimo, y la radio pasa casi todo el tiempo apagada.",
+              "options": [
+                "LoRa",
+                "Wi-Fi",
+                "BLE"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Wi-Fi no llega a 5 km en condiciones normales, y se comería las pilas mucho antes.",
+                "2": "BLE alcanza decenas de metros, no kilómetros."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "El panel ya está suscrito a `casa/+/temperatura`. Ordena lo que pasa cuando mide el sensor de la cocina.",
+              "explain": "El sensor nunca habla con el panel: le entrega el mensaje al broker, y el broker lo reparte. Por eso puedes sumar un segundo panel, o un registro en la nube, sin tocar el firmware del sensor.",
+              "lines": [
+                "El sensor se conecta al broker",
+                "El sensor publica 22.5 en casa/cocina/temperatura",
+                "El broker revisa qué suscripciones coinciden con ese tema",
+                "El broker le reenvía el mensaje al panel",
+                "El panel muestra 22,5 °C"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una pulsera cuenta pasos y se los pasa al teléfono que llevas en el bolsillo. Tiene que durar una semana con una batería diminuta. ¿Qué radio usa?",
+              "explain": "Distancia corta, consumo mínimo y un teléfono al otro lado: es el caso para el que se diseñó el Bluetooth de bajo consumo.",
+              "options": [
+                "BLE",
+                "LoRa",
+                "Wi-Fi",
+                "Celular"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "LoRa es para kilómetros, y los teléfonos no traen radio LoRa.",
+                "2": "Wi-Fi gastaría la batería diminuta en horas, y el teléfono está a menos de un metro.",
+                "3": "Una radio celular gasta mucho más y necesitaría su propio plan de datos: el teléfono ya tiene uno."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación es falsa?",
+              "explain": "LoRa logra su alcance transmitiendo muy despacio: como mucho, unas pocas decenas de kilobits por segundo, y en la práctica bastante menos. Alcanza para lecturas de sensores, no para video.",
+              "code": [
+                "LoRa alcanza kilómetros con muy poco consumo.",
+                "BLE está pensado para distancias cortas y gasta muy poco.",
+                "Wi-Fi da mucha más velocidad, a cambio de más consumo.",
+                "LoRa sirve para transmitir video en vivo desde el campo.",
+                "MQTT necesita una red IP, como Wi-Fi o celular, para llegar al broker."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "4": "Es cierta: MQTT corre sobre TCP/IP. Los datos de un nodo LoRa llegan a MQTT recién en un servidor, detrás del gateway."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-comunicacion",
+          "title": "Jefe: Comunicación",
+          "lesson": "### Repaso\n\n- **UART**: TX y RX cruzados, GND común y los mismos baudios. En 8N1 cada byte son 10 bits: `tiempo = bytes × 10 / baudios`.\n- **I2C**: SDA y SCL con pull-ups; el primer byte es `(dirección << 1) | R/W`.\n- **SPI**: SCLK, MOSI, MISO y un CS por esclavo; más rápido.\n- **MQTT**: se publica en un tema; para suscribirse, `+` reemplaza un nivel y `#`, todos los que siguen.\n- **Radios**: Wi-Fi rápido y gastador, BLE corto y frugal, LoRa lejano y lento.\n\n> El caso de este jefe: una estación meteorológica con sensores, una tarjeta microSD y una radio.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "La estación vuelca su registro de 1152 bytes por UART a 115 200 baudios, en 8N1. ¿Cuántos milisegundos tarda?",
+              "explain": "1152 × 10 = 11 520 bits, y 11 520 / 115 200 = 0,1 s = 100 ms. Si hubieras contado 8 bits por byte, te habrían salido 80 ms: un 20 % menos de lo real.",
+              "answers": [
+                "100",
+                "100 ms",
+                "100ms"
+              ],
+              "placeholder": "en ms"
+            },
+            {
+              "kind": "choice",
+              "prompt": "La estación tiene un barómetro (I2C, dirección `0x76`), un sensor de humedad (I2C, `0x40`) y una tarjeta microSD donde guarda todo. ¿Cómo los conectas?",
+              "explain": "Los sensores son lentos y tienen direcciones distintas: comparten dos cables. La microSD mueve mucho más dato y se maneja por SPI.",
+              "options": [
+                "Los dos sensores al mismo bus I2C y la microSD por SPI",
+                "Cada sensor en su propio bus I2C, y la microSD por I2C",
+                "Todo por una sola UART",
+                "Los tres por SPI, compartiendo un solo CS"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No hacen falta dos buses I2C: las direcciones son distintas. Y la microSD habla SPI, no I2C.",
+                "2": "Una UART une solo a dos dispositivos: con tres, harían falta tres UART distintas.",
+                "3": "Con un CS compartido, los tres responderían a la vez. En SPI, cada esclavo necesita su propio CS."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué primer byte envía el micro para **leer** del barómetro de dirección `0x76`? Responde en hexadecimal.",
+              "explain": "`0x76` es `111 0110`; desplazado queda `1110 1100` (`0xEC`) y el bit de lectura lo vuelve `1110 1101`, `0xED`. Por eso hay hojas de datos que hablan de `0xEC` y `0xED`: dan la dirección ya desplazada.",
+              "code": "uint8_t first_byte = (0x76 << 1) | 1;   // vale ___",
+              "answers": [
+                "0xED",
+                "ED",
+                "237",
+                "0b11101101",
+                "11101101",
+                "1110 1101"
+              ],
+              "placeholder": "0x.."
+            },
+            {
+              "kind": "bug",
+              "prompt": "El barómetro de dirección `0x76` nunca responde. ¿Qué línea tiene el error?",
+              "explain": "`0x76 | 1` vale `0x77`, que en el cable significa «dirección `0x3B`, leer»: el micro llama a un dispositivo que no está. Falta desplazar: `(BARO_ADDR << 1) | 1`, que es `0xED`.",
+              "code": [
+                "#define BARO_ADDR 0x76",
+                "i2c_start();",
+                "i2c_write(BARO_ADDR | 1);          // dirección + lectura",
+                "uint8_t value = i2c_read_nack();",
+                "i2c_stop();"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Leer el último byte con NACK es lo correcto: le dice al esclavo que no se esperan más."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Cambiaste el reloj del micro de 16 a 8 MHz para ahorrar energía y, desde entonces, la consola por UART muestra solo basura. ¿Por qué?",
+              "explain": "La UART obtiene sus baudios dividiendo el reloj del micro. Con el mismo divisor y la mitad del reloj, transmite a 57 600 baudios mientras la consola espera 115 200: basura. Hay que recalcular el divisor.",
+              "options": [
+                "El divisor de la UART se calculó para 16 MHz: ahora transmite a la mitad de los baudios",
+                "A 8 MHz el micro no alcanza a transmitir a 115 200 baudios",
+                "Bajar el reloj cambia la trama de 8N1 a 7N1",
+                "Al cambiar el reloj se intercambian TX y RX"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "8 MHz sobra para 115 200 baudios. El problema es que el divisor ya no da esa velocidad.",
+                "2": "La trama la define la configuración de la UART, no el reloj.",
+                "3": "Los pines no cambian de función por cambiar el reloj."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una tablet quiere recibir el viento de todas las estaciones (`estaciones/norte/viento`, `estaciones/sur/viento`…), pero no la lluvia. ¿A qué tema se suscribe?",
+              "explain": "`+` ocupa exactamente el nivel de la estación, sea cual sea, y `viento` queda fijo: llegan `estaciones/norte/viento` y `estaciones/sur/viento`, y nada de lluvia.",
+              "options": [
+                "estaciones/+/viento",
+                "estaciones/#",
+                "estaciones/#/viento",
+                "+/viento"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`estaciones/#` trae todo, también `estaciones/norte/lluvia`.",
+                "2": "`#` solo puede ir al final del tema: `estaciones/#/viento` no es una suscripción válida.",
+                "3": "`+/viento` pide temas de dos niveles, como `norte/viento`; estos tienen tres."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que envía el micro para escribir el valor `0x27` en el registro `0xF4` del barómetro (dirección `0x76`).",
+              "explain": "Se abre con START y se nombra al dispositivo en modo escritura; después va el número de registro y luego el valor, porque así lo define el sensor; al final, STOP. Después de cada byte, el barómetro responde con un ACK.",
+              "lines": [
+                "START",
+                "0xEC: la dirección 0x76 con el bit de escritura",
+                "0xF4: el registro que se quiere escribir",
+                "0x27: el valor para ese registro",
+                "STOP"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función calcula cuántos milisegundos tarda un mensaje por UART en 8N1. ¿Qué línea tiene el error?",
+              "explain": "En 8N1 cada byte viaja con su bit de inicio y su bit de parada: `bytes * 10`. Con 8, la función promete tiempos un 20 % más cortos que los reales, y un plazo calculado con ella puede no cumplirse.",
+              "code": [
+                "uint32_t uart_ms(uint32_t bytes, uint32_t baud) {",
+                "    uint32_t bits = bytes * 8;",
+                "    return bits * 1000 / baud;",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "Multiplicar por 1000 antes de dividir evita perder la parte fraccionaria en la división entera."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Los dos sensores I2C no responden y, en el osciloscopio, SDA y SCL nunca suben a 1. ¿Qué falta?",
+              "explain": "En I2C, los dispositivos solo pueden bajar las líneas a 0; las pull-ups son las que las suben a 1. Sin ellas, el bus no sale de 0 (o queda flotando) y no hay comunicación posible.",
+              "options": [
+                "Las resistencias pull-up de SDA y SCL",
+                "Un CS para cada sensor",
+                "Configurar los mismos baudios en los dos lados",
+                "Un cable MISO"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El CS es de SPI; en I2C el maestro elige por dirección.",
+                "2": "I2C es síncrono: el maestro marca el ritmo con SCL y no hay baudios que acordar.",
+                "3": "MISO es una línea de SPI; I2C usa la misma SDA para ir y para volver."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "restricciones",
+      "title": "Restricciones",
+      "description": "Poca memoria, poca energía y nadie cerca para reiniciar: firmware que cabe, dura y se recupera solo.",
+      "levels": [
+        {
+          "id": "memoria-limitada",
+          "title": "Memoria limitada",
+          "lesson": "Un microcontrolador típico tiene decenas o cientos de **KB** de memoria, no GB. Y tiene dos memorias muy distintas:\n\n- **Flash**: guarda el programa y las constantes. No se borra al cortar la energía, pero se escribe lento, por bloques y un número limitado de veces.\n- **RAM**: las variables. Es rápida, pero se pierde al apagar y es mucho más chica: un chip con 64 KB de flash puede tener solo 8 KB de RAM.\n\nEn la RAM conviven las variables globales, la **pila** (las variables locales y las direcciones de retorno de cada llamada) y, si lo usas, el *heap* de `malloc`. Un arreglo local grande o una recursión profunda pueden desbordar la pila y pisar otras variables, muchas veces sin ningún aviso.\n\n### Mejor estático\n\nEn firmware se evita `malloc`: con el tiempo, la memoria libre queda **fragmentada** en pedazos, lo que tarda no es predecible y, si falla, falla de madrugada y en el campo. Normas como MISRA C prohíben usarlo. Se reserva todo de forma estática, y el enlazador avisa al compilar si no cabe.\n\n```c\nstatic int16_t samples[256];           // 512 bytes de RAM, reservados al compilar\nstatic const uint8_t curve[256] = {    // tabla fija: con const, puede quedarse en flash\n    0, 0, 1, 1, 2, /* ... */\n};\n```\n\n> En chips como los ARM Cortex-M, los `const` globales se quedan en flash. En otros, como los AVR, hace falta además un atributo especial (`PROGMEM`): revisa tu compilador.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Se corta la luz un momento y vuelve. ¿Qué perdió el aparato?",
+              "explain": "Al volver la energía, el firmware arranca de cero y las variables se inicializan de nuevo. Lo que tenga que sobrevivir (una configuración, un contador) se guarda a propósito en flash o en una EEPROM.",
+              "options": [
+                "Los valores de las variables en RAM",
+                "El firmware guardado en la flash",
+                "Las tablas const que estaban en la flash",
+                "Nada: la RAM también se conserva sin energía"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La flash no es volátil: el firmware sigue ahí y vuelve a arrancar.",
+                "2": "Lo que está en la flash sobrevive, igual que el resto del programa.",
+                "3": "La RAM necesita energía para mantener los datos: al cortarse, se pierden."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántos bytes de RAM ocupan estas dos variables globales?",
+              "explain": "Un `int16_t` ocupa 2 bytes: 300 × 2 = 600. Un `uint32_t` ocupa 4: 100 × 4 = 400. En total, 1000 bytes: en un micro con 2 KB de RAM, casi la mitad.",
+              "code": "static int16_t samples[300];\nstatic uint32_t timestamps[100];\n// ocupan ___ bytes",
+              "answers": [
+                "1000",
+                "1000 bytes",
+                "1000 B"
+              ],
+              "placeholder": "en bytes"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un registrador de datos usa `malloc` y `free` para cada mensaje. A los tres días, `malloc(200)` devuelve `NULL`, aunque en total quedan 1500 bytes libres. ¿Por qué?",
+              "explain": "Después de miles de pedidos y liberaciones de distinto tamaño, los huecos libres quedan salteados entre bloques ocupados: suman 1500 bytes, pero ninguno tiene 200 seguidos. Con buffers estáticos, eso no puede pasar.",
+              "options": [
+                "La memoria libre está fragmentada: no quedan 200 bytes seguidos",
+                "malloc tiene un límite de llamadas por día",
+                "Se llenó la flash",
+                "Falta volatile en el puntero"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No hay ningún límite de llamadas: el problema es cómo quedó repartida la memoria libre.",
+                "2": "`malloc` reparte RAM, no flash: la flash no tiene nada que ver aquí.",
+                "3": "`volatile` no cambia cómo se reparte la memoria."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "El micro tiene 2 KB de RAM, y la pila tiene reservados 512 bytes. Cada vez que se llama a `send_report`, el equipo se reinicia o hace cosas raras. ¿Qué línea lo causa?",
+              "explain": "Las variables locales viven en la pila, y 1024 bytes no caben en 512: el arreglo se desborda y pisa otras variables. Declarado `static`, el buffer se reserva al compilar, fuera de la pila, y el enlazador avisa si no hay lugar.",
+              "code": [
+                "void send_report(void) {",
+                "    char text[1024];",
+                "    format_report(text, sizeof text);",
+                "    uart_send(text);",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "Pasar el tamaño con `sizeof` está bien: evita escribir fuera del arreglo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estas variables globales de la que ocupa menos RAM a la que ocupa más (un `float` ocupa 4 bytes).",
+              "explain": "Multiplica la cantidad de elementos por lo que ocupa cada uno: 4, 16, 64 × 2 = 128, 200 × 1 = 200 y 64 × 4 = 256 bytes. El tipo pesa tanto como la cantidad: 64 `float` ocupan el doble que 64 `int16_t`.",
+              "lines": [
+                "uint32_t ticks;",
+                "uint8_t flags[16];",
+                "int16_t samples[64];",
+                "char line[200];",
+                "float readings[64];"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tienes una tabla de 1024 valores que nunca cambia. En un ARM Cortex-M, ¿cómo la declaras para que no gaste RAM?",
+              "explain": "Con `const`, el enlazador la deja en la flash y se lee directo desde ahí: 1024 bytes de RAM ahorrados. En un AVR haría falta además `PROGMEM`, porque allí los `const` también se copian a la RAM.",
+              "options": [
+                "static const uint8_t table[1024] = { ... };",
+                "static uint8_t table[1024] = { ... };",
+                "static volatile uint8_t table[1024] = { ... };",
+                "uint8_t *table = malloc(1024);"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin `const`, el compilador supone que la vas a modificar: la pone en la RAM y copia sus valores desde la flash al arrancar.",
+                "2": "`volatile` no decide dónde vive la variable, y sin `const` sigue yendo a la RAM.",
+                "3": "`malloc` reserva RAM en el heap, que es justo lo que querías evitar; además, habría que llenarla."
+              }
+            }
+          ]
+        },
+        {
+          "id": "energia",
+          "title": "Energía",
+          "lesson": "Muchos aparatos viven años con una pila. El truco es pasar casi todo el tiempo **dormidos**.\n\n### Modos de bajo consumo\n\nCada fabricante les pone otros nombres, pero la idea se repite:\n\n- **Activo**: la CPU corre; gasta miliamperios.\n- **Sleep**: la CPU se detiene y los periféricos siguen; cualquier interrupción la despierta.\n- **Deep sleep**: casi todo apagado, pero la RAM se conserva; la despierta un reloj de bajo consumo (RTC) o un pin. Gasta microamperios.\n- **Standby**: queda encendido poco más que el RTC y la RAM se pierde: al despertar, el firmware arranca de nuevo.\n\nAdemás: apaga los periféricos que no uses, baja el reloj y transmite lo menos posible, porque la radio suele ser lo que más gasta.\n\n### Cuánto dura la batería\n\n```text\ncorriente media = I_activo × (t_activo / periodo) + I_dormido × (t_dormido / periodo)\nduración (h)    = capacidad (mAh) / corriente media (mA)\n```\n\nEjemplo: despierta 1 s de cada 60 con 15 mA y duerme con 5 µA (0,005 mA). Media: 15 × 1/60 + 0,005 × 59/60 ≈ 0,255 mA. Con una pila de 2400 mAh: 2400 / 0,255 ≈ 9400 h, más de un año.\n\n> Es un cálculo ideal: el frío, la autodescarga y el voltaje mínimo de trabajo le restan. Deja margen.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "Un sensor consume 12 mA despierto y está despierto el 5 % del tiempo. Dormido gasta tan poco que lo desprecias. ¿Cuál es su corriente media, en mA?",
+              "explain": "12 mA × 0,05 = 0,6 mA. En promedio gasta veinte veces menos que despierto: por eso dormir es lo que más rinde.",
+              "answers": [
+                "0.6",
+                "0,6",
+                "0.60",
+                "0,60",
+                ".6",
+                "0.6 mA",
+                "0,6 mA",
+                "0.6mA",
+                "0,6mA"
+              ],
+              "placeholder": "en mA"
+            },
+            {
+              "kind": "input",
+              "prompt": "Con esa corriente media de 0,6 mA y una batería de 1200 mAh, ¿cuántas horas dura?",
+              "explain": "1200 mAh / 0,6 mA = 2000 h, unos 83 días. Si el sensor estuviera siempre despierto, 1200 / 12 = 100 h: ni cinco días.",
+              "answers": [
+                "2000",
+                "2 000",
+                "2000 h",
+                "2000h",
+                "2000 horas"
+              ],
+              "placeholder": "en horas"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un nodo despierta 2 s cada 10 minutos con 20 mA y duerme con 50 µA. ¿Cuánto dura con una batería de 2000 mAh?",
+              "explain": "Despierto: 20 × 2/600 ≈ 0,067 mA. Dormido: 0,05 × 598/600 ≈ 0,050 mA. Media ≈ 0,117 mA, y 2000 / 0,117 ≈ 17 000 h, casi 2 años. Aquí la corriente dormida pesa casi tanto como la activa: bajarla rinde tanto como despertar menos.",
+              "hint": "Pasa todo a mA y calcula por separado lo que aporta cada estado.",
+              "options": [
+                "Unos 2 años",
+                "Unos 3,4 años",
+                "Menos de 2 días",
+                "Unas 100 horas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sale si ignoras la corriente dormida. Pero 50 µA durante 598 de cada 600 s aportan 0,05 mA: casi tanto como los momentos despierto.",
+                "2": "Tomaste 50 µA como 50 mA. 1 mA son 1000 µA: 50 µA = 0,05 mA.",
+                "3": "Esas son las horas si estuviera siempre despierto: 2000 / 20. Falta el ciclo de trabajo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estos modos según su descripción, del que más consume al que menos.",
+              "explain": "Cada escalón apaga más cosas y tarda más en despertar. En standby, además, el firmware vuelve a arrancar desde el principio, porque la RAM se perdió.",
+              "lines": [
+                "Activo: la CPU ejecuta a toda velocidad",
+                "Sleep: la CPU detenida, los periféricos encendidos",
+                "Deep sleep: casi todo apagado, la RAM se conserva",
+                "Standby: poco más que el RTC encendido, la RAM se pierde"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Este firmware mide una vez por minuto. ¿Qué cambio reduce más su consumo?",
+              "explain": "Esperando así, la CPU está despierta el 100 % del tiempo, aunque solo trabaje 1 s por minuto. En deep sleep, esos 59 s pasan a costar microamperios en vez de miliamperios.",
+              "code": "while (1) {\n    measure_and_send();                 // tarda 1 s\n    uint32_t t0 = millis();\n    while (millis() - t0 < 59000) { }   // espera el próximo minuto\n}",
+              "options": [
+                "Dormir hasta que la alarma del RTC lo despierte, en vez de esperar dando vueltas",
+                "Escribir el bucle de espera en assembler para que sea más rápido",
+                "Medir cada 30 segundos en vez de cada minuto",
+                "Declarar t0 como volatile"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un bucle más rápido da más vueltas, pero sigue con la CPU despierta los 59 segundos: gasta lo mismo.",
+                "2": "Medir el doble de seguido duplica el tiempo despierto: gasta más, no menos.",
+                "3": "`volatile` no cambia el consumo: la CPU seguiría dando vueltas."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué paso de este cálculo de batería está mal?",
+              "explain": "La duración es la capacidad **dividida** por la corriente: 1000 / 0,27 ≈ 3700 horas, unos 5 meses. Las unidades lo delatan: mAh / mA da horas, y mAh × mA no da nada que sirva.",
+              "code": [
+                "Despierto: 15 mA durante 1 s de cada 60 s.",
+                "Aporte despierto: 15 × 1/60 = 0,25 mA.",
+                "Dormido: 20 µA = 0,02 mA, durante 59 s de cada 60.",
+                "Aporte dormido: 0,02 × 59/60 ≈ 0,02 mA.",
+                "Corriente media: 0,25 + 0,02 = 0,27 mA.",
+                "Con 1000 mAh: 1000 × 0,27 = 270 horas."
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "2": "Es correcto: 1 mA son 1000 µA, así que 20 µA son 0,02 mA.",
+                "3": "Redondear 0,0197 a 0,02 está bien para una estimación."
+              }
+            }
+          ]
+        },
+        {
+          "id": "confiabilidad",
+          "title": "Confiabilidad",
+          "lesson": "Un aparato embebido suele estar donde nadie puede apretar «reiniciar»: dentro de una pared, en un campo, en un satélite. Tiene que recuperarse solo.\n\n### Watchdog\n\nEl **watchdog** es un temporizador que reinicia el micro si nadie lo «alimenta» a tiempo. El firmware lo alimenta en el bucle principal, *después* de hacer el trabajo:\n\n```c\nwdt_start(500);           // reinicia si pasan 500 ms sin alimentarlo\nwhile (1) {\n    read_sensors();\n    update_outputs();\n    wdt_feed();           // llegué hasta aquí: todo avanza\n}\n```\n\nSi el código se cuelga, nadie llama a `wdt_feed()` y el watchdog reinicia el equipo.\n\n### Antirrebote\n\nAl apretar un botón, el contacto metálico **rebota**: durante unos milisegundos, el pin salta varias veces entre 0 y 1, y una pulsación puede contar como varias. El **antirrebote** acepta un cambio solo si el pin se mantiene estable un tiempo, por ejemplo 20 ms (o lo filtra con un capacitor en el hardware).\n\n### Actualizaciones OTA\n\nActualizar por radio (**OTA**, *over the air*) no puede dejar un ladrillo. La imagen nueva se descarga en una segunda partición, se **verifica su firma** (que sea tuya y esté entera), se arranca desde ella y, si no confirma que funciona, el bootloader vuelve a la anterior.\n\n> Nunca borres la única versión que funciona antes de tener la nueva verificada.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Dónde conviene alimentar el watchdog?",
+              "explain": "El watchdog tiene que vigilar lo que te importa: que el trabajo de verdad siga avanzando. Alimentarlo al final de una vuelta completa del bucle demuestra eso.",
+              "options": [
+                "En el bucle principal, después de comprobar que el trabajo avanza",
+                "En la ISR de un temporizador que interrumpe cada 10 ms",
+                "Una sola vez, al principio de main",
+                "En ningún lado: se alimenta solo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La ISR del temporizador sigue corriendo aunque el bucle principal esté colgado: el watchdog nunca reiniciaría.",
+                "2": "Si solo lo alimentas al principio, el watchdog reinicia el equipo apenas vence el plazo, una y otra vez.",
+                "3": "Si se alimentara solo, no detectaría nada: su valor está en que el firmware tenga que demostrar que sigue vivo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un contador de pulsaciones no tiene antirrebote. Aprietas el botón 3 veces y, en cada pulsación, el contacto rebota y produce 4 flancos de bajada de más. ¿Cuántas pulsaciones cuenta?",
+              "explain": "Cada pulsación produce su flanco real más 4 de rebote: 5 por pulsación, 15 en total. Con antirrebote, cada pulsación cuenta una sola vez, porque los rebotes no duran lo suficiente para pasar el filtro.",
+              "answers": [
+                "15",
+                "quince"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena una actualización OTA segura.",
+              "explain": "Hasta el último paso, la versión A sigue intacta: si la descarga se corta, si la firma no coincide o si el firmware nuevo no confirma, el bootloader vuelve a A. Verificar antes de marcar evita arrancar algo que no es tuyo.",
+              "lines": [
+                "Descargar la imagen nueva en la partición B, sin tocar la A, que está corriendo",
+                "Verificar la firma de la imagen con la clave pública guardada en el equipo",
+                "Marcar la partición B para el próximo arranque",
+                "Reiniciar y arrancar desde B",
+                "El firmware nuevo comprueba que funciona y confirma la actualización"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El bucle principal se cuelga a veces, pero el watchdog nunca reinicia el equipo. ¿Qué línea lo impide?",
+              "explain": "La ISR del temporizador sigue corriendo aunque el bucle principal esté trabado, así que el watchdog recibe su alimento cada 10 ms y nunca actúa. `wdt_feed()` va al final del `while (1)`, donde demuestra que el trabajo avanza.",
+              "code": [
+                "void TIMER_IRQHandler(void) {      // cada 10 ms",
+                "    ticks++;",
+                "    wdt_feed();",
+                "}",
+                "",
+                "int main(void) {",
+                "    wdt_start(100);                // reinicia si pasan 100 ms sin alimentarlo",
+                "    while (1) {",
+                "        read_sensors();",
+                "        update_outputs();",
+                "    }",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Contar ticks en la ISR es corto y correcto.",
+                "6": "100 ms es un plazo razonable si una vuelta del bucle tarda bastante menos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué estrategia de antirrebote cuenta bien cada pulsación?",
+              "explain": "Los rebotes duran unos pocos milisegundos; una pulsación real, mucho más. Exigir que el pin quede estable un tiempo (20 ms es un valor común; depende del botón) deja pasar las pulsaciones y descarta los rebotes.",
+              "options": [
+                "Aceptar un cambio del pin solo si se mantiene igual durante 20 ms",
+                "Leer el pin más seguido, cada microsegundo",
+                "Contar cada flanco de bajada como una pulsación",
+                "Esperar con delay_ms(1000) dentro de la ISR del botón"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Leer más rápido solo hace que veas mejor cada rebote: los contarías todos.",
+                "2": "Eso es justo lo que falla: cada rebote también es un flanco de bajada.",
+                "3": "Una ISR nunca espera: bloquearías el micro un segundo entero y perderías pulsaciones rápidas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué una OTA segura verifica una **firma** y no solo un checksum, como un CRC?",
+              "explain": "Un CRC lo calcula cualquiera: un atacante arma su firmware, le pone el CRC correcto y pasa. Una firma solo la puede producir quien tiene la clave privada, y el equipo la verifica con la clave pública.",
+              "options": [
+                "El CRC detecta errores accidentales, pero cualquiera puede calcularlo para una imagen falsa",
+                "Porque el CRC es más lento de calcular que una firma",
+                "Porque el CRC no funciona con archivos grandes",
+                "No hace falta firma: si la descarga va cifrada, nadie puede cambiar la imagen"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un CRC es mucho más rápido que verificar una firma: no es por velocidad.",
+                "2": "El CRC funciona con archivos de cualquier tamaño; el problema es que no prueba quién hizo la imagen.",
+                "3": "El cifrado protege el viaje, pero si alguien logra subir su imagen al servidor, o se hace pasar por él, la imagen llega cifrada igual. La firma prueba quién la hizo."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-restricciones",
+          "title": "Jefe: Restricciones",
+          "lesson": "### Repaso\n\n- **Flash** para el programa y las constantes; **RAM** para las variables y la pila. Reserva todo de forma estática y evita `malloc`.\n- **Batería**: la corriente media suma cada estado por la fracción del tiempo que dura; duración = capacidad / corriente media.\n- **Watchdog**: se alimenta en el bucle principal, cuando el trabajo avanza.\n- **Antirrebote**: un cambio vale solo si se mantiene estable.\n- **OTA**: segunda partición, firma verificada y vuelta atrás si algo falla.\n\n> El caso de este jefe: un medidor de agua a pilas, enterrado en una vereda, que reporta su lectura por radio.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "El medidor guarda un historial `uint16_t history[500];` y un mensaje `char msg[64];`. ¿Cuántos bytes de RAM ocupan juntos?",
+              "explain": "500 × 2 = 1000 bytes del historial, más 64 del mensaje: 1064. En un micro con 2 KB de RAM es más de la mitad, sin contar todavía la pila.",
+              "answers": [
+                "1064",
+                "1064 bytes",
+                "1064 B"
+              ],
+              "placeholder": "en bytes"
+            },
+            {
+              "kind": "choice",
+              "prompt": "El medidor despierta 1 s cada 15 minutos con 30 mA y duerme con 10 µA. ¿Cuánto dura, en teoría, con 3000 mAh?",
+              "explain": "Despierto: 30 × 1/900 ≈ 0,033 mA. Dormido: 0,01 × 899/900 ≈ 0,010 mA. Media ≈ 0,043 mA, y 3000 / 0,043 ≈ 69 000 h, casi 8 años en teoría. En la práctica, la autodescarga de la pila y el frío lo recortan: por eso se deja margen.",
+              "hint": "Calcula por separado lo que aporta estar despierto y lo que aporta estar dormido, todo en mA.",
+              "options": [
+                "Unos 8 años",
+                "Unos 10 años",
+                "Unos 12 días",
+                "Unas 100 horas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sale sin la corriente dormida, que aquí es casi un cuarto del total.",
+                "2": "Tomaste 10 µA como 10 mA: en realidad son 0,01 mA.",
+                "3": "Son las horas con el medidor siempre despierto: 3000 / 30."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Cada pocas horas, el medidor se cuelga y el watchdog lo reinicia. ¿Qué línea va contra las reglas de la memoria limitada?",
+              "explain": "Cada vuelta pide 64 bytes y nunca los libera: la RAM se agota en unas pocas decenas de vueltas, `malloc` devuelve `NULL` y `build_packet` escribe donde no debe. Aunque agregaras `free`, es mejor un buffer estático: `static uint8_t packet[64];`.",
+              "code": [
+                "while (1) {",
+                "    uint8_t *packet = malloc(64);",
+                "    build_packet(packet, read_meter());",
+                "    radio_send(packet, 64);",
+                "    wdt_feed();",
+                "    deep_sleep_until_alarm();",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "4": "Alimentar el watchdog al final de una vuelta completa es lo correcto.",
+                "5": "Dormir hasta la próxima alarma es justo lo que ahorra la batería."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El medidor duerme 15 minutos seguidos, y su watchdog reinicia el micro si pasan 8 s sin alimentarlo. En este chip, el watchdog sigue contando mientras el micro duerme. ¿Qué pasa?",
+              "explain": "A los 8 s de dormir, el watchdog reinicia el equipo: nunca llega a dormir 15 minutos. Se resuelve despertando con el RTC cada pocos segundos solo para alimentarlo, o con un chip cuyo watchdog se pueda pausar durante el sueño.",
+              "options": [
+                "El watchdog lo reinicia en mitad de cada sueño",
+                "Nada: dormir alimenta el watchdog automáticamente",
+                "El micro duerme más tiempo para compensar",
+                "El watchdog se apaga solo cuando el micro duerme"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Dormir no alimenta nada: el watchdog solo ve que pasa el tiempo sin que nadie lo alimente.",
+                "2": "El tiempo de sueño lo fija la alarma del RTC; el watchdog no lo cambia.",
+                "3": "Eso pasa en algunos chips, pero el enunciado dice que en este sigue contando."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Medir gasta 20 mA, dormir 10 µA y esperar despierto en un bucle 5 mA. Ordena estos diseños del que más hace durar la batería al que menos.",
+              "explain": "Las corrientes medias son unos 0,016 mA, 0,032 mA, 0,34 mA, 5,3 mA y 20 mA. Fíjate en los dos que miden cada minuto: con las mismas mediciones, esperar en un bucle cuesta más de 15 veces lo que cuesta dormir.",
+              "lines": [
+                "Mide 1 s cada hora y duerme el resto",
+                "Mide 1 s cada 15 minutos y duerme el resto",
+                "Mide 1 s cada minuto y duerme el resto",
+                "Mide 1 s cada minuto y espera el resto en un bucle",
+                "Mide sin parar"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "El medidor usa una tabla de calibración de 512 valores `uint16_t` que nunca cambia. En su ARM Cortex-M quedan 600 bytes de RAM libres. ¿Qué haces?",
+              "explain": "512 × 2 = 1024 bytes, que no caben en la RAM libre, pero tampoco necesitan estar ahí: con `static const`, el compilador la deja en la flash y se lee desde allí.",
+              "options": [
+                "La declaro static const: se queda en la flash y no gasta RAM",
+                "La declaro como variable global común: cabe en lo que queda",
+                "La creo con malloc al arrancar",
+                "La declaro como variable local de main"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "512 × 2 = 1024 bytes, y no caben en 600. Sin `const`, además, se copiaría a la RAM al arrancar.",
+                "2": "`malloc` toma la memoria del heap, que está en la misma RAM: 1024 bytes siguen sin caber.",
+                "3": "Como local, la tabla iría en la pila, que también es RAM: se desbordaría."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función de antirrebote se llama cada 1 ms. Con ella, cada pulsación se sigue contando varias veces. ¿Qué línea tiene el error?",
+              "explain": "Con `<=`, el cambio se acepta apenas ocurre, sin esperar: cada rebote cambia `stable`, y cada vez que pasa a 0 se cuenta una pulsación. La condición correcta es `>=`: el pin tiene que llevar `DEBOUNCE_MS` estable antes de aceptar el cambio.",
+              "hint": "¿Qué tiene que pasar con el tiempo desde el último cambio para aceptarlo?",
+              "code": [
+                "void poll_button(uint32_t now) {",
+                "    uint8_t raw = (GPIO_IN >> 2) & 1;          // pin 2, con pull-up",
+                "    if (raw != last_raw) {",
+                "        last_raw = raw;",
+                "        changed_at = now;",
+                "    }",
+                "    if (now - changed_at <= DEBOUNCE_MS && raw != stable) {",
+                "        stable = raw;",
+                "        if (stable == 0) presses++;            // 0 = apretado",
+                "    }",
+                "}"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "1": "`(GPIO_IN >> 2) & 1` deja el bit 2 como un 0 o un 1: es una forma correcta de leer un pin.",
+                "8": "Con pull-up, apretado es 0: contar cuando `stable` pasa a 0 es correcto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En plena OTA se corta la energía, con la partición B a medio escribir. Si la actualización está bien diseñada, ¿qué pasa al volver la energía?",
+              "explain": "Mientras B se escribe, A sigue intacta y sigue siendo la partición de arranque. Una imagen incompleta no pasa la verificación de la firma, así que nunca se marca para arrancar.",
+              "options": [
+                "Arranca desde A, que sigue intacta, y la descarga se vuelve a intentar",
+                "Arranca desde B con la mitad del firmware nuevo",
+                "Queda inservible hasta que alguien lo reprograme con un cable",
+                "Arranca desde B, pero solo con las funciones que alcanzaron a copiarse"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "B nunca se marcó para arrancar: eso pasa solo después de descargarla entera y verificar la firma.",
+                "2": "Eso le pasa a un diseño con una sola partición, que borra la versión vieja antes de tener la nueva. Para eso existe la segunda.",
+                "3": "Un firmware no se puede ejecutar a medias: una imagen incompleta ni siquiera pasaría la verificación."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Otro modelo del medidor tiene una corriente media de 0,25 mA y una pila de 2000 mAh. En teoría, ¿cuántas horas dura?",
+              "explain": "2000 / 0,25 = 8000 h, unos 333 días. Para llegar a varios años, como el modelo anterior, habría que bajar la corriente media: dormir más profundo o despertar menos seguido.",
+              "answers": [
+                "8000",
+                "8 000",
+                "8000 h",
+                "8000h",
+                "8000 horas"
+              ],
+              "placeholder": "en horas"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

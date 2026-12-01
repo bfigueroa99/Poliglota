@@ -1,0 +1,1818 @@
+{
+  "id": "nube-y-devops",
+  "name": "Nube y DevOps",
+  "glyph": "Nu",
+  "color": "#0369a1",
+  "tagline": "Contenedores, despliegues, observabilidad y costos: llevar un servicio a producción y mantenerlo en pie.",
+  "syntax": "bash",
+  "area": "computing",
+  "worlds": [
+    {
+      "id": "infraestructura",
+      "title": "Infraestructura",
+      "description": "Modelos de nube, máquinas virtuales, contenedores y Kubernetes: dónde corre tu código y quién se hace cargo de qué.",
+      "levels": [
+        {
+          "id": "modelos-de-nube",
+          "title": "IaaS, PaaS, SaaS y serverless",
+          "lesson": "Imagina una tienda online. Para ponerla en internet puedes hacerte cargo de todo o alquilar partes: cuanto más alquilas, menos administras y menos controlas.\n\n- **On-premises**: compras los servidores y los tienes en tu oficina o en un centro de datos. Todo es tuyo.\n- **IaaS** (infraestructura como servicio): alquilas máquinas virtuales, discos y redes. El sistema operativo y lo que corre encima los instalas y los mantienes al día tú.\n- **PaaS** (plataforma como servicio): subes tu código y la plataforma pone el sistema operativo, el runtime y el escalado.\n- **SaaS** (software como servicio): usas una aplicación terminada, como un correo web o un CRM.\n- **Serverless** (funciones como servicio): subes funciones que corren cuando llega un evento. Pagas por ejecución y, si no hay eventos, normalmente no hay nada encendido. La primera llamada tras un rato sin uso puede tardar más: es el *arranque en frío*.\n\n### Responsabilidad compartida\n\nEl proveedor responde por la seguridad **de** la nube; tú, por lo que pones **en** ella:\n\n```text\nCapa                 On-premises  IaaS   PaaS   SaaS\nAplicación           tú          tú     tú     prov.\nSistema operativo    tú          tú     prov.  prov.\nVirtualización       tú          prov.  prov.  prov.\nHardware y edificio  tú          prov.  prov.  prov.\n```\n\n> Fíjate en lo que no aparece en el cuadro: hay algo que es tuyo en todos los modelos.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una startup quiere publicar su API en Python sin administrar servidores ni aplicar parches al sistema operativo, pero el código lo quiere seguir escribiendo ella. ¿Qué modelo le conviene?",
+              "explain": "En una PaaS subes el código y la plataforma se encarga del sistema operativo, el runtime y el escalado. Ganas comodidad y cedes control: por ejemplo, no eliges la versión exacta del sistema donde corre.",
+              "options": [
+                "PaaS",
+                "IaaS",
+                "SaaS",
+                "On-premises"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En IaaS alquilas máquinas virtuales, pero el sistema operativo y sus parches siguen siendo tuyos.",
+                "2": "SaaS es usar una aplicación terminada de otro: aquí la API la escriben ellos.",
+                "3": "On-premises es justo lo contrario: comprar y mantener servidores propios."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los modelos de más a menos trabajo de administración para ti.",
+              "explain": "Cada paso le pasa al proveedor una capa más: primero el hardware y la virtualización, después el sistema operativo y el runtime, y al final la aplicación misma.",
+              "lines": [
+                "On-premises",
+                "IaaS",
+                "PaaS",
+                "SaaS"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Una empresa usa máquinas virtuales en una IaaS. ¿Qué línea de su reparto de tareas está equivocada?",
+              "explain": "En IaaS el sistema operativo de cada máquina virtual es tuyo: si sale una vulnerabilidad, el parche lo aplicas tú. Muchos proveedores ofrecen herramientas para automatizar los parches, pero activarlas y vigilarlas sigue siendo tarea del cliente.",
+              "code": [
+                "El proveedor protege los centros de datos y el acceso físico.",
+                "El proveedor mantiene el hardware y la capa de virtualización.",
+                "El proveedor aplica los parches del sistema operativo de nuestras máquinas virtuales.",
+                "Nosotros configuramos el firewall y quién puede entrar a cada máquina.",
+                "Nosotros decidimos qué datos guardamos y quién puede leerlos."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Esto sí es del cliente en IaaS: las reglas de red y los accesos a las máquinas los defines tú."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una función redimensiona cada foto que suben los clientes y pasa horas sin uso. Si corre en serverless, ¿qué es cierto?",
+              "explain": "Serverless cobra por uso y escala solo, incluso a cero, así que es barato para cargas esporádicas como esta. El precio de eso: la primera ejecución después de un rato sin uso puede tardar más (arranque en frío).",
+              "options": [
+                "Corre cuando llega una foto, y pagas por ejecuciones y tiempo de cómputo",
+                "Tiene un servidor encendido todo el mes que pagas aunque no se use",
+                "No hay servidores en ningún lado: el código corre en el navegador",
+                "Puede guardar archivos en su disco y contar con encontrarlos en la próxima ejecución"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso describe una máquina virtual o una PaaS con instancias fijas. En serverless, sin eventos normalmente no hay nada corriendo ni cobro por ejecución.",
+                "2": "«Serverless» quiere decir que los servidores no los administras tú, no que no existan: corren en los centros de datos del proveedor.",
+                "3": "Cada ejecución puede caer en una instancia nueva y el disco local es temporal: lo que deba durar va a una base de datos o a un almacenamiento de objetos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "El proveedor de un SaaS cuida la aplicación, pero no sabe quién de tu empresa debería ver qué. Dar permisos de más, compartir un enlace público o no activar el segundo factor son errores del cliente, en cualquier modelo.",
+              "hint": "Es lo que pones en la nube, no la nube misma.",
+              "code": "En todos los modelos, incluso en SaaS, siguen siendo responsabilidad tuya los ___ y quién puede acceder a ellos.",
+              "answers": [
+                "datos",
+                "los datos",
+                "tus datos",
+                "dato"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Los datos de los clientes de una tienda quedaron expuestos porque alguien configuró como público su bucket (un almacenamiento de archivos en la nube). ¿De quién es la responsabilidad?",
+              "explain": "Es la responsabilidad compartida en acción: el proveedor garantiza que el servicio funcione y sea seguro por dentro; quién puede leer tus archivos lo decides tú. Muchas filtraciones conocidas vienen de errores de configuración como este.",
+              "options": [
+                "Del cliente: quién puede leer el bucket es configuración suya",
+                "Del proveedor: el almacenamiento es un servicio suyo",
+                "Del proveedor: tendría que haber impedido cualquier acceso público",
+                "De nadie: los buckets son públicos por diseño"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El servicio es del proveedor, pero la configuración que eliges en él es tuya: es seguridad en la nube, no de la nube.",
+                "2": "Muchos proveedores hoy bloquean el acceso público por omisión y avisan, pero si alguien lo habilita, la decisión es del cliente. Además, el acceso público tiene usos legítimos, como servir las imágenes de una web.",
+                "3": "Hoy lo normal es lo contrario: un bucket nuevo es privado, y hacerlo público pide un paso explícito."
+              }
+            }
+          ]
+        },
+        {
+          "id": "contenedores",
+          "title": "Máquinas virtuales y contenedores",
+          "lesson": "Una **máquina virtual** (VM) simula una máquina completa: trae su propio sistema operativo con su kernel, pesa gigabytes y tarda en arrancar. Un **contenedor** comparte el kernel del anfitrión y solo aísla procesos: empaqueta tu app con sus dependencias, pesa megabytes y arranca en segundos o menos.\n\n### Imagen y contenedor\n\nUna **imagen** es la plantilla, de solo lectura; un **contenedor** es una imagen corriendo, con una capa propia donde escribe y que se pierde al borrarlo. La imagen se describe en un `Dockerfile`:\n\n```text\nFROM python:3.12.7-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nCMD [\"python\", \"app.py\"]\n```\n\nCada `RUN`, `COPY` o `ADD` agrega una **capa**. Docker guarda las capas en caché: si una cambia, se rehacen esa y todas las que vienen después.\n\n```bash\n# construye la imagen y la sube a un registro\ndocker build -t reg.ejemplo.com/tienda:1.4.0 .\ndocker push reg.ejemplo.com/tienda:1.4.0\n# publica el puerto 8000 del contenedor en el 8080 de tu máquina\ndocker run -d -p 8080:8000 reg.ejemplo.com/tienda:1.4.0\n```\n\n### Fija las versiones\n\n`python:latest` apunta a otra imagen cada vez que sale una versión nueva: el mismo Dockerfile puede dar otra imagen mañana. Usa una etiqueta concreta o, para bytes exactos, un **digest** (`python@sha256:…`), que identifica el contenido y no se puede reasignar.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál es la diferencia de fondo entre una máquina virtual y un contenedor?",
+              "explain": "Compartir el kernel hace al contenedor liviano y rápido, pero también lo ata al sistema del anfitrión: un contenedor Linux necesita un kernel Linux. La VM aísla más y pesa más.",
+              "options": [
+                "El contenedor comparte el kernel del anfitrión; cada VM trae su propio sistema operativo con su kernel",
+                "El contenedor trae su propio kernel; la VM usa el del anfitrión",
+                "Son lo mismo: contenedor es el nombre moderno de una VM",
+                "La VM solo puede correr Linux y el contenedor cualquier sistema"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es al revés: el contenedor no trae kernel, usa el del anfitrión. Por eso es liviano y arranca rápido.",
+                "2": "Una VM simula una máquina entera, con su sistema operativo; un contenedor solo aísla procesos dentro de un sistema que ya está corriendo.",
+                "3": "Una VM puede correr casi cualquier sistema, Windows incluido. Es el contenedor el que depende del kernel del anfitrión."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Arrancas tres contenedores desde la misma imagen y uno de ellos escribe un archivo en `/tmp`. ¿Qué pasa?",
+              "explain": "Cada contenedor suma una capa de escritura sobre la imagen. Al borrar el contenedor, esa capa se va con él: lo que tenga que durar va a un volumen o a una base de datos.",
+              "options": [
+                "Solo ese contenedor ve el archivo: queda en su propia capa de escritura",
+                "Los tres lo ven, porque comparten la imagen",
+                "La imagen cambia y los contenedores nuevos también tendrán el archivo",
+                "Falla: un contenedor no puede escribir en su sistema de archivos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Comparten las capas de la imagen, que son de solo lectura; lo que escribe cada uno queda en una capa aparte.",
+                "2": "Usar un contenedor no modifica la imagen. Para cambiarla hay que construir otra.",
+                "3": "La imagen es de solo lectura, pero cada contenedor tiene encima una capa donde sí puede escribir."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena este Dockerfile: la imagen base primero, el comando de arranque al final, y que cambiar el código no reinstale las dependencias.",
+              "explain": "`WORKDIR` va antes de copiar, para que los archivos caigan en `/app`. Copiar primero solo los archivos de dependencias deja que `npm ci` salga de la caché mientras no cambien; el resto del código, que cambia a cada rato, va después.",
+              "lines": [
+                "FROM node:22.11.0-slim",
+                "WORKDIR /app",
+                "COPY package.json package-lock.json ./",
+                "RUN npm ci",
+                "COPY . .",
+                "CMD [\"node\", \"server.js\"]"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "La app escucha en el puerto 3000 dentro del contenedor. Completa el comando para que responda en el puerto 80 de tu máquina.",
+              "explain": "`-p` va como `anfitrión:contenedor`. Con `-p 3000:80` publicarías el puerto 80 del contenedor, donde no escucha nadie.",
+              "hint": "El orden es el de la lección: primero tu máquina, después el contenedor.",
+              "code": "docker run -d -p ___ tienda:1.4.0",
+              "answers": [
+                "80:3000"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con este Dockerfile, cambias una línea de `app.py` y vuelves a construir. ¿Qué pasos se ejecutan de nuevo?",
+              "explain": "`COPY . .` copia `app.py`, que cambió: esa capa y las siguientes se rehacen. Por eso se copian primero solo los archivos de dependencias: el paso lento queda en caché mientras no los toques.",
+              "code": "FROM python:3.12.7-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nCMD [\"python\", \"app.py\"]",
+              "options": [
+                "Desde COPY . . en adelante; la instalación de dependencias sale de la caché",
+                "Todos, desde FROM",
+                "Solo RUN pip install",
+                "Ninguno: la etiqueta de la imagen es la misma"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La caché se pierde a partir de la primera capa cuyo contenido cambió. FROM, WORKDIR y la copia de requirements.txt siguen iguales.",
+                "2": "Es al revés: pip install es justo lo que se salva, porque requirements.txt no cambió.",
+                "3": "Docker no mira la etiqueta: compara cada instrucción y el contenido de los archivos que copia. app.py cambió, así que COPY . . se rehace."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este Dockerfile construía bien ayer. Hoy, sin cambios en el repositorio, la imagen sale con otra versión de Python y la app no arranca. ¿Qué línea lo permite?",
+              "explain": "`latest` es una etiqueta que se mueve a cada versión nueva: el mismo Dockerfile produjo hoy otra imagen. Con `python:3.12.7-slim`, o con un digest, el build da lo mismo hoy y en seis meses.",
+              "code": [
+                "FROM python:latest",
+                "WORKDIR /app",
+                "COPY requirements.txt .",
+                "RUN pip install --no-cache-dir -r requirements.txt",
+                "COPY . .",
+                "CMD [\"python\", \"app.py\"]"
+              ],
+              "answer": 0,
+              "lineFeedback": {
+                "3": "Si requirements.txt no fija versiones, esta línea puede traer otras librerías, pero no otro Python: la versión de Python la decide la imagen base."
+              }
+            }
+          ]
+        },
+        {
+          "id": "kubernetes",
+          "title": "Orquestar con Kubernetes",
+          "lesson": "Para un contenedor en una máquina te basta `docker run`. Para decenas de contenedores en varias máquinas necesitas un **orquestador** que los reparta, los reinicie y los conecte. El más usado es **Kubernetes**.\n\nFunciona por **estado deseado**: le describes lo que quieres, y él compara una y otra vez lo que hay con lo pedido y corrige la diferencia.\n\n- **Pod**: la unidad mínima. Uno o más contenedores que comparten red y volúmenes. Es desechable: si muere, se crea otro, con otra IP.\n- **Deployment**: mantiene N **réplicas** de un pod y las actualiza poco a poco.\n- **Service**: un nombre y una IP estables que reparten el tráfico entre los pods que tienen cierta etiqueta.\n\n```text\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: tienda\nspec:\n  replicas: 3\n  selector:\n    matchLabels: { app: tienda }\n  template:\n    metadata:\n      labels: { app: tienda }\n    spec:\n      containers:\n        - name: web\n          image: tienda:1.4.0\n          readinessProbe:\n            httpGet: { path: /listo, port: 8000 }\n          livenessProbe:\n            httpGet: { path: /vivo, port: 8000 }\n```\n\n### Sondas de salud\n\n- **readiness**: ¿puede recibir tráfico? Si falla, el Service deja de mandarle peticiones, sin reiniciarlo.\n- **liveness**: ¿sigue vivo? Si falla varias veces seguidas, Kubernetes reinicia el contenedor.\n\n```bash\nkubectl apply -f tienda.yaml\nkubectl get pods\n```",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un Deployment tiene `replicas: 3` y borras a mano uno de sus pods. ¿Qué pasa?",
+              "explain": "Es el estado deseado en acción: tú dices cuántas réplicas quieres y Kubernetes se encarga de que existan. Si un pod muere o un nodo se apaga, aparece otro en su lugar.",
+              "options": [
+                "Kubernetes crea un pod nuevo para volver a tener 3",
+                "Quedan 2 hasta que alguien cree otro a mano",
+                "El mismo pod vuelve, con la misma IP",
+                "Se borra el Deployment entero"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El Deployment declara 3 réplicas, y Kubernetes corrige cualquier diferencia entre lo pedido y lo que hay, sin que nadie intervenga.",
+                "2": "Vuelve a haber 3, pero el pod es otro: otro nombre y, en general, otra IP. Por eso los clientes hablan con el Service y no con los pods.",
+                "3": "Borrar un pod no toca al Deployment: sigue ahí, y es justo quien lo reemplaza."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el comando que envía el manifiesto al clúster para crear o actualizar lo que describe.",
+              "explain": "`apply` es declarativo: mandas el estado deseado y Kubernetes calcula qué crear o cambiar. Si lo corres dos veces con el mismo archivo, la segunda no cambia nada.",
+              "code": "kubectl ___ -f tienda.yaml",
+              "answers": [
+                "apply"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Al arrancar, la app tarda 40 segundos en cargar su catálogo en memoria, y antes de eso responde con errores. ¿Qué sonda evita que le llegue tráfico en ese rato?",
+              "explain": "Mientras la readiness falle, el pod no entra al Service: no recibe peticiones, pero tampoco se reinicia. Cuando `/listo` responde bien, empieza a recibir tráfico.",
+              "options": [
+                "readinessProbe",
+                "livenessProbe",
+                "Ninguna: el Service espera solo a que la app esté lista",
+                "Ninguna: basta con subir replicas a 6"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La liveness decide si se reinicia el contenedor. Si fallara durante la carga, Kubernetes lo reiniciaría una y otra vez sin dejarlo terminar.",
+                "2": "Kubernetes no sabe cuándo tu app está lista: sin sonda de readiness, el pod recibe tráfico apenas arranca el contenedor.",
+                "3": "Más réplicas no cambian que cada una reciba tráfico antes de estar lista."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Los pods del Deployment tienen la etiqueta `app: tienda` y escuchan en el puerto 8000. Este Service no manda tráfico a ningún pod. ¿Qué línea está mal?",
+              "explain": "El Service elige sus pods por etiqueta, y ningún pod tiene `app: tiendas`. Una letra de más deja al Service sin pods a los que mandar tráfico, aunque todo lo demás esté bien.",
+              "code": [
+                "apiVersion: v1",
+                "kind: Service",
+                "metadata:",
+                "  name: tienda",
+                "spec:",
+                "  selector:",
+                "    app: tiendas",
+                "  ports:",
+                "    - port: 80",
+                "      targetPort: 8000"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "3": "El nombre del Service puede ser cualquiera: lo que lo une con los pods es el selector.",
+                "9": "Está bien: el Service recibe en el 80 y reenvía al 8000, donde escucha la app."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa desde que aplicas un Deployment nuevo con `replicas: 3` hasta que sus pods reciben tráfico.",
+              "explain": "Todo parte del estado deseado: el Deployment pide los pods, el planificador elige el nodo de cada uno y el nodo los arranca. Solo cuando la sonda de readiness pasa, el pod entra al Service.",
+              "lines": [
+                "kubectl envía el manifiesto a la API del clúster",
+                "El Deployment registra el estado deseado: 3 réplicas",
+                "Se crean 3 pods a partir de la plantilla",
+                "Cada pod se asigna a un nodo",
+                "El nodo descarga la imagen y arranca el contenedor",
+                "La readiness responde bien y el Service empieza a mandarle tráfico"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "La sonda de liveness de un contenedor falla varias veces seguidas. ¿Qué hace Kubernetes?",
+              "explain": "Una liveness que falla dice «este proceso está colgado y no se va a recuperar solo», así que Kubernetes lo reinicia. Ojo con hacerla depender de la base de datos: si la base cae, reiniciarías todos los pods sin arreglar nada.",
+              "options": [
+                "Reinicia ese contenedor",
+                "Lo saca del Service, pero no lo toca",
+                "Borra el Deployment",
+                "Agrega una réplica más para compensar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso hace la readiness. La liveness responde otra pregunta: ¿está colgado sin remedio?",
+                "2": "El Deployment no se toca: la sonda actúa sobre ese contenedor, no sobre el conjunto.",
+                "3": "Las sondas no cambian la cantidad de réplicas: esa la fija el Deployment."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-infraestructura",
+          "title": "Jefe: Infraestructura",
+          "lesson": "### Repaso del mundo\n\n- **IaaS, PaaS, SaaS y serverless**: cuanto más alquilas, menos administras. Tus datos y sus accesos son siempre tuyos.\n- **VM y contenedor**: la VM trae su sistema operativo; el contenedor comparte el kernel del anfitrión.\n- **Imagen**: plantilla de solo lectura, hecha de capas en caché. El contenedor escribe en una capa propia que se pierde al borrarlo.\n- **Versiones fijas**: nada de `latest`; un digest identifica bytes exactos.\n- **Kubernetes**: el Deployment mantiene las réplicas, el Service las une por etiqueta, la readiness decide el tráfico y la liveness, los reinicios.\n\n> En cada caso, pregúntate quién se hace cargo y qué pasa si una pieza muere.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una tienda corre en máquinas virtuales de una IaaS. Sale una vulnerabilidad grave en OpenSSL, una librería del sistema operativo. ¿Quién aplica el parche?",
+              "explain": "En IaaS el sistema operativo de cada VM es del cliente. En una PaaS, en cambio, la librería del sistema la actualizaría la plataforma; al cliente le quedarían las dependencias de su propio código.",
+              "options": [
+                "El cliente: el sistema operativo de sus VM es suyo",
+                "El proveedor: es su infraestructura",
+                "Nadie: las librerías del sistema se actualizan solas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En IaaS el proveedor cuida el hardware y la virtualización; del sistema operativo hacia arriba, todo es del cliente.",
+                "2": "Un sistema se puede configurar para instalar parches solo, pero alguien tiene que activarlo, vigilarlo y muchas veces reiniciar los servicios: sigue siendo tarea del cliente."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Necesitas correr una aplicación de Windows en un servidor con Linux. ¿Qué te sirve?",
+              "explain": "Una VM simula una máquina completa y trae su propio sistema operativo, así que puede correr Windows sobre un anfitrión Linux. Docker Desktop hace el camino inverso en Mac y Windows: corre una VM Linux escondida para tus contenedores Linux.",
+              "options": [
+                "Una máquina virtual con Windows",
+                "Un contenedor de Windows sobre el kernel Linux del servidor",
+                "Un pod de Kubernetes con dos contenedores"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un contenedor usa el kernel del anfitrión, y un programa de Windows necesita el kernel de Windows.",
+                "2": "Un pod sigue usando el kernel del nodo donde corre: no cambia nada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con este Dockerfile, agregas una librería a `requirements.txt` y vuelves a construir. ¿Desde dónde se pierde la caché?",
+              "explain": "La primera capa distinta es la que copia `requirements.txt`; desde ahí se rehace todo, instalación incluida. Es un costo aceptable: las dependencias cambian poco, y por eso van antes que el código.",
+              "code": "FROM python:3.12.7-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nCMD [\"python\", \"app.py\"]",
+              "options": [
+                "Desde COPY requirements.txt . en adelante",
+                "Solo en COPY . .",
+                "Desde FROM: hay que bajar Python de nuevo",
+                "Solo en RUN pip install, porque los COPY no cambian"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasa cuando cambia solo el código. Aquí cambió requirements.txt, que se copia antes.",
+                "2": "La imagen base no cambió: FROM y WORKDIR salen de la caché.",
+                "3": "Docker compara el contenido de los archivos que copia: requirements.txt cambió, así que esa capa ya es otra."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "La app escucha en el puerto 8000 y responde en `/listo` cuando puede atender. Los pods arrancan, pero nunca reciben tráfico. ¿Qué línea está mal?",
+              "explain": "La sonda consulta el puerto 80, donde nadie escucha: falla siempre, el pod nunca queda listo y el Service no le manda tráfico. Como es una readiness y no una liveness, Kubernetes no lo reinicia: queda vivo y sin trabajo.",
+              "code": [
+                "containers:",
+                "  - name: web",
+                "    image: tienda:1.4.0",
+                "    ports:",
+                "      - containerPort: 8000",
+                "    readinessProbe:",
+                "      httpGet:",
+                "        path: /listo",
+                "        port: 80"
+              ],
+              "answer": 8,
+              "lineFeedback": {
+                "4": "El 8000 es justo donde escucha la app: esta línea está bien.",
+                "7": "`/listo` es la ruta que la app responde cuando está lista: está bien."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el camino de un cambio desde el Dockerfile hasta que recibe tráfico en Kubernetes.",
+              "explain": "Los nodos del clúster no ven tu máquina: descargan la imagen del registro. Por eso el `push` va antes del `apply`, y la imagen que nombra el Deployment tiene que ser la que subiste.",
+              "lines": [
+                "Escribes el Dockerfile",
+                "Construyes la imagen con docker build",
+                "La subes a un registro con docker push",
+                "Aplicas el Deployment con kubectl apply",
+                "Los nodos descargan la imagen y arrancan los pods",
+                "La readiness pasa y el Service les manda tráfico"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un pod guarda en su propio sistema de archivos las fotos que suben los clientes. Su nodo se apaga y Kubernetes crea un pod nuevo en otro nodo. ¿Qué pasa con las fotos?",
+              "explain": "Los contenedores son desechables: lo que deba durar va fuera de ellos, a un volumen persistente, una base de datos o un almacenamiento de objetos. Así cualquier réplica puede morir sin llevarse nada.",
+              "options": [
+                "Se pierden: estaban en la capa de escritura del contenedor viejo",
+                "Pasan al pod nuevo, porque viene de la misma imagen",
+                "Quedan guardadas en la imagen",
+                "Las conserva el Service"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El pod nuevo parte de la imagen, que no tiene esas fotos: lo que escribió el anterior no viaja.",
+                "2": "La imagen es de solo lectura; usar un contenedor no la modifica.",
+                "3": "El Service solo reparte tráfico: no guarda datos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un Deployment tiene `replicas: 4`. Se apaga un nodo donde corrían 2 de esos pods, y en los otros nodos hay espacio. ¿Cuántos pods del Deployment habrá corriendo cuando Kubernetes termine de corregirlo?",
+              "explain": "El estado deseado sigue siendo 4. Kubernetes nota que faltan 2 y los crea en otros nodos. Si no hubiera espacio, quedarían pendientes hasta que lo hubiera.",
+              "answers": [
+                "4",
+                "cuatro"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de esta descripción de una función serverless de la tienda es falsa?",
+              "explain": "Cada ejecución puede caer en una instancia distinta, y las instancias aparecen y desaparecen. Una variable global a veces sobrevive entre llamadas a la misma instancia, pero no se puede contar con eso: el carrito va a una base de datos o a una caché compartida.",
+              "code": [
+                "Se ejecuta cada vez que llega un pedido nuevo.",
+                "Si no llegan pedidos, no corre ni se cobra tiempo de ejecución.",
+                "El proveedor administra los servidores donde corre.",
+                "Guarda el carrito en una variable global y lo encuentra seguro en el próximo pedido.",
+                "Tú respondes por su código y por los permisos que le das."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Así funciona el pago por uso: sin eventos no hay ejecuciones que cobrar (el almacenamiento y otros servicios se cobran aparte)."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué referencia de imagen asegura que cada despliegue use exactamente los mismos bytes?",
+              "explain": "El digest es un hash del contenido: si cambia un solo byte, cambia el hash. Las etiquetas son nombres cómodos que alguien puede mover. Muchos equipos leen la etiqueta y despliegan el digest.",
+              "options": [
+                "tienda@sha256:9f86d081884c7d65…",
+                "tienda:latest",
+                "tienda:1.4",
+                "tienda:1.4.0"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "latest se mueve a cada versión nueva: hoy y mañana pueden ser imágenes distintas.",
+                "2": "1.4 suele apuntar a la última 1.4.x, así que cambia con cada parche.",
+                "3": "Mucho mejor, pero una etiqueta se puede volver a apuntar a otra imagen. El digest no se puede reasignar."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "automatizar",
+      "title": "Automatizar",
+      "description": "Infraestructura como código, pipelines de CI/CD y estrategias de despliegue: que cada cambio llegue a producción construido una vez, probado y con vuelta atrás.",
+      "levels": [
+        {
+          "id": "infra-como-codigo",
+          "title": "Infraestructura como código",
+          "lesson": "Crear servidores con clics en una consola web no deja rastro: después nadie sabe qué se cambió ni puede repetirlo. La **infraestructura como código** (IaC) describe redes, máquinas y bases de datos en archivos que van al repositorio y se revisan como cualquier código.\n\n### Imperativo o declarativo\n\n- **Imperativo**: das los pasos. «Crea una máquina. Crea otra.» Si lo corres dos veces, tienes cuatro.\n- **Declarativo**: describes el resultado. «Quiero dos máquinas.» La herramienta compara con lo que hay y hace solo la diferencia.\n\nTerraform (y OpenTofu, su bifurcación de código abierto) es declarativo. Un recurso, con AWS como ejemplo:\n\n```text\nresource \"aws_instance\" \"web\" {\n  count         = 2\n  ami           = \"ami-0abc1234\"\n  instance_type = \"t3.small\"\n}\n```\n\n```bash\nterraform init    # descarga los proveedores\nterraform plan    # muestra qué haría, sin tocar nada\nterraform apply   # lo hace, después de pedir confirmación\n```\n\nEl plan marca cada recurso: `+` crear, `~` cambiar en el lugar, `-` destruir y `-/+` reemplazar (destruir y volver a crear). Cierra con un resumen: `Plan: 2 to add, 0 to change, 0 to destroy.`\n\n### Estado y deriva\n\nEl **estado** es donde Terraform anota qué recurso real corresponde a cada bloque del código. En equipo vive en un almacenamiento remoto con bloqueo, y nunca en git: puede tener secretos. Si alguien cambia algo a mano, hay **deriva**: lo real ya no coincide con el código.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "Aplicas dos veces seguidas, sin cambiar nada, una configuración de Terraform que declara `count = 2`. ¿Cuántas máquinas hay al final?",
+              "explain": "El segundo `apply` compara el código con lo que ya existe, no encuentra diferencias y no hace nada. Un script imperativo que crea dos máquinas, corrido dos veces, dejaría cuatro.",
+              "answers": [
+                "2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace `terraform plan`?",
+              "explain": "El plan es lo que hace segura a la IaC: ves cada `+`, `~` y `-` antes de que pase, y otra persona lo puede revisar en el pull request.",
+              "options": [
+                "Compara el código con el estado y la infraestructura real, y muestra qué cambiaría sin tocar nada",
+                "Crea los recursos que faltan",
+                "Descarga los proveedores que usa el proyecto",
+                "Borra lo que no está en el código, sin preguntar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso lo hace apply. plan es el ensayo: lo revisas antes de aplicar.",
+                "2": "Eso es terraform init, que se corre al empezar o al agregar un proveedor.",
+                "3": "plan no borra nada. Si un recurso sobra, plan lo marca con un menos, y apply lo destruye después de pedir confirmación."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo creas por primera vez la infraestructura de un proyecto nuevo con Terraform.",
+              "explain": "`init` lee los archivos para saber qué proveedores bajar, así que ellos van primero. Después, siempre el mismo ritmo: plan, revisar y apply.",
+              "lines": [
+                "Escribes los archivos .tf con los recursos",
+                "Corres terraform init para descargar los proveedores",
+                "Corres terraform plan",
+                "Revisas qué va a crear, cambiar o destruir",
+                "Corres terraform apply y confirmas"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Alguien cambió a mano, desde la consola web, el tamaño de una máquina que administra Terraform. ¿Qué muestra el siguiente `terraform plan`?",
+              "explain": "Para Terraform, el código manda: si lo real se apartó, propone volver a lo escrito. Si el cambio a mano era correcto, el arreglo es llevarlo al código; si no, el apply lo deshace.",
+              "options": [
+                "Un cambio (~) para devolverla al tamaño que dice el código",
+                "Nada: Terraform solo mira su archivo de estado, nunca la nube",
+                "Actualiza los archivos .tf para que coincidan con lo real",
+                "Un error que obliga a borrar el estado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Por omisión, plan consulta la infraestructura real antes de comparar: así detecta la deriva.",
+                "2": "Terraform nunca escribe tus archivos .tf. Si el cambio manual era bueno, lo pasas tú al código.",
+                "3": "La deriva no rompe nada: el plan la muestra como un cambio más."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de esta guía para leer un plan de Terraform es falsa?",
+              "explain": "`-/+` es un **reemplazo**: Terraform destruye el recurso y crea otro, porque ese cambio no se puede hacer en el lugar (por ejemplo, cambiar la imagen de arranque de una máquina). Si es una base de datos, puedes perder lo que tenía: lee cada `-/+` con lupa.",
+              "code": [
+                "+ crea un recurso nuevo.",
+                "- destruye un recurso.",
+                "~ cambia el recurso en el lugar.",
+                "-/+ cambia el recurso en el lugar, sin borrarlo.",
+                "La última línea resume cuántos recursos agrega, cambia y destruye."
+              ],
+              "answer": 3
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué práctica de este equipo con el estado de Terraform está mal?",
+              "explain": "El estado es la memoria de Terraform: editarlo a mano para esquivar un plan lo separa de la realidad, y el próximo apply puede crear duplicados o borrar lo que no debe. Si el plan no te gusta, cambias el código. Para mover o adoptar recursos existen comandos como `terraform state mv` y `terraform import`.",
+              "code": [
+                "El estado relaciona cada recurso del código con su id real en la nube.",
+                "Lo guardamos en un almacenamiento remoto compartido por el equipo.",
+                "El almacenamiento bloquea el estado mientras alguien corre apply.",
+                "Cuando un plan no nos gusta, editamos el estado a mano.",
+                "No lo subimos a git: puede tener contraseñas en texto plano."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "El bloqueo evita que dos apply simultáneos pisen el mismo estado: es una buena práctica."
+              }
+            }
+          ]
+        },
+        {
+          "id": "pipelines",
+          "title": "Pipelines de CI/CD",
+          "lesson": "Un **pipeline** es la cadena de pasos que corre sola con cada cambio. Hay tres ideas de nombre parecido:\n\n- **Integración continua (CI)**: cada push se construye y se prueba solo, y los cambios se integran a menudo a la rama principal, en trozos pequeños.\n- **Entrega continua**: cada cambio que pasa el pipeline queda listo para producción; una persona decide cuándo sale.\n- **Despliegue continuo**: si pasa todo, llega a producción sin que nadie apriete un botón.\n\n```text\npush --> probar --> construir --> publicar --> staging --> producción\n         lint       imagen         registro\n         tests      tienda:a1b2c3d\n```\n\nLas etapas baratas van primero: si el lint falla en 20 segundos, no gastas 10 minutos en construir.\n\n### Construir una vez\n\nLa construcción produce un **artefacto**: una imagen, un binario, un `.jar`. Se etiqueta con el hash del commit y viaja **sin cambios** de staging a producción. Si lo reconstruyes para cada entorno, lo que probaste no es lo que despliegas.\n\n### Builds reproducibles\n\nEl mismo commit tiene que dar el mismo artefacto hoy y dentro de un mes:\n\n- dependencias desde un lockfile, con versiones exactas (`npm ci`, por ejemplo);\n- imagen base con versión fija;\n- nada descargado «a la última» durante el build.\n\n> La sintaxis cambia entre GitHub Actions, GitLab CI y otros; las etapas son las mismas.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué diferencia hay entre entrega continua y despliegue continuo?",
+              "explain": "Las dos dejan cada cambio probado y empaquetado. La entrega continua se detiene antes de producción y espera una decisión; el despliegue continuo sigue de largo. Elegir una u otra depende de cuánto confías en tus pruebas y en tu forma de volver atrás.",
+              "options": [
+                "En la entrega, el cambio queda listo y una persona decide cuándo sale; en el despliegue, sale solo si pasa todo",
+                "Son sinónimos",
+                "La entrega solo corre tests y el despliegue solo construye",
+                "El despliegue continuo se salta los tests para ir más rápido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Comparten la sigla CD, pero no son lo mismo: la diferencia es si hay un botón humano antes de producción.",
+                "2": "Las dos corren el pipeline entero; lo que cambia es el último paso.",
+                "3": "Es al revés: sin nadie que revise antes de producción, los tests importan todavía más."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las etapas para que lo barato falle primero y a producción llegue solo lo probado en staging.",
+              "explain": "Cada etapa usa lo que dejó la anterior: no puedes probar sin dependencias ni desplegar una imagen que no está en el registro. Y producción recibe la misma imagen que ya pasó por staging.",
+              "lines": [
+                "Bajar el código del commit",
+                "Instalar las dependencias desde el lockfile",
+                "Correr lint y tests unitarios",
+                "Construir la imagen y etiquetarla con el hash del commit",
+                "Publicar la imagen en el registro",
+                "Desplegar en staging",
+                "Desplegar en producción"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas prácticas hace que el build **no** sea reproducible?",
+              "explain": "`^2.1.0` acepta cualquier 2.x.y desde la 2.1.0: si mañana sale la 2.4.0, el mismo commit se construye con otra versión. Con un lockfile, cada build instala exactamente lo mismo.",
+              "options": [
+                "Instalar dependencias con rangos como ^2.1.0 y sin lockfile",
+                "Fijar la imagen base a python:3.12.7-slim",
+                "Instalar desde un lockfile con versiones exactas",
+                "Etiquetar la imagen con el hash del commit"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Fijar la imagen base es justo lo recomendado: el build parte siempre del mismo sistema.",
+                "2": "El lockfile fija cada dependencia, también las indirectas: es la base de un build reproducible.",
+                "3": "La etiqueta con el commit no cambia lo que se construye, pero te dice exactamente de dónde salió cada imagen."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué etapa de este pipeline rompe la regla de construir una vez? (`desplegar` es un script del equipo.)",
+              "explain": "Producción construye una imagen nueva en vez de usar la que pasó por staging. Aunque el código sea el mismo, la imagen puede salir distinta (otra versión de una dependencia, otra imagen base), y lo que llega a producción nunca se probó. Hay que desplegar `tienda:$COMMIT`.",
+              "code": [
+                "probar:     npm ci && npm test",
+                "construir:  docker build -t reg.ejemplo.com/tienda:$COMMIT .",
+                "publicar:   docker push reg.ejemplo.com/tienda:$COMMIT",
+                "staging:    desplegar reg.ejemplo.com/tienda:$COMMIT",
+                "produccion: docker build -t reg.ejemplo.com/tienda:prod . && desplegar reg.ejemplo.com/tienda:prod"
+              ],
+              "answer": 4
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama lo que produce la etapa de construcción y viaja sin cambios de staging a producción, sea una imagen, un binario o un `.jar`?",
+              "explain": "El artefacto es el resultado del build, etiquetado con su versión. Promover el mismo artefacto de un entorno al siguiente garantiza que lo que se probó es lo que se despliega.",
+              "answers": [
+                "artefacto",
+                "un artefacto",
+                "el artefacto",
+                "artefactos",
+                "artifact"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Los tests pasan en tu máquina y fallan en el pipeline. ¿Cuál es la causa más probable?",
+              "explain": "El pipeline parte de cero, en una máquina limpia: es la prueba de que el build no depende de lo que tienes instalado tú. Por eso lo que vale es «pasa en el pipeline», no «en mi máquina funciona».",
+              "options": [
+                "Tu máquina tiene algo que el pipeline no: otra versión de una dependencia, una variable de entorno o un archivo sin commitear",
+                "El pipeline es más lento, y por eso falla",
+                "Los pipelines fallan al azar: basta con reintentar",
+                "El pipeline corre tests distintos de los que tienes en el repositorio"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La lentitud por sí sola no rompe tests, salvo que dependan de tiempos, y esos tests son frágiles en cualquier lado.",
+                "2": "Reintentar hasta que pase esconde el problema. Un test que a veces pasa y a veces no es un test inestable, y hay que arreglarlo.",
+                "3": "El pipeline corre los tests del repositorio: los mismos que tienes tú si estás al día con la rama."
+              }
+            }
+          ]
+        },
+        {
+          "id": "estrategias-de-despliegue",
+          "title": "Estrategias de despliegue",
+          "lesson": "Desplegar es cambiar la versión que atiende a los usuarios. Hacerlo de golpe y sin vuelta atrás es la forma más rápida de tener un mal día. Hay estrategias para bajar el riesgo:\n\n```text\nRolling:     v1 v1 v1 v1 → v2 v1 v1 v1 → v2 v2 v1 v1 → … → v2 v2 v2 v2\nBlue-green:  azul (v1) 100 % ──cambio en el balanceador──▶ verde (v2) 100 %\nCanary:      v2 al 5 % → 25 % → 50 % → 100 %, mirando métricas en cada paso\n```\n\n- **Rolling**: reemplaza las instancias poco a poco. Es lo que hace por omisión un Deployment de Kubernetes. Por un rato conviven las dos versiones.\n- **Blue-green**: levantas la versión nueva completa al lado de la vieja y cambias todo el tráfico de una vez. Volver atrás es cambiarlo de vuelta. Mientras tanto, pagas el doble de capacidad.\n- **Canary**: mandas una pequeña parte del tráfico a la versión nueva y comparas sus errores y su latencia con los de la vieja antes de seguir.\n- **Feature flags**: el código nuevo se despliega apagado y se enciende aparte, para todos o para algunos. Separa *desplegar* de *lanzar*.\n\n### Rollback\n\nVolver a la versión anterior tiene que ser rápido y estar ensayado:\n\n```bash\nkubectl rollout undo deployment/tienda\n```\n\n> Cuidado con la base de datos: si la versión nueva cambia el esquema de una forma que la vieja no entiende, el rollback ya no te salva.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "Quieres probar la versión nueva con el 5 % de los usuarios reales y comparar sus errores con los de la vieja antes de seguir. ¿Cómo se llama esa estrategia?",
+              "explain": "En un canary, la versión nueva recibe una porción pequeña del tráfico real. Si se porta mal, el daño queda acotado a ese 5 %, y volver atrás es sacarla del reparto. Blue-green, en cambio, mueve todo el tráfico de una vez, y rolling reemplaza instancias sin detenerse a comparar.",
+              "answers": [
+                "canary",
+                "canario",
+                "un canary",
+                "despliegue canary",
+                "despliegue canario",
+                "canary release"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un Deployment de 4 réplicas se actualiza con rolling update. ¿Qué es cierto mientras dura?",
+              "explain": "Rolling es barato y no corta el servicio, pero las dos versiones conviven: la v2 tiene que tolerar los datos y mensajes de la v1, y al revés. Lo mismo vale para el esquema de la base de datos.",
+              "options": [
+                "Por un rato, pods de la v1 y de la v2 atienden usuarios a la vez",
+                "El servicio se corta hasta que estén listas las 4 réplicas nuevas",
+                "Necesitas el doble de réplicas durante todo el despliegue",
+                "Todos los usuarios pasan a la v2 en el mismo instante"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Rolling justamente no corta: siempre hay pods atendiendo mientras se reemplazan los demás.",
+                "2": "Eso se parece a blue-green. Rolling usa solo un poco de capacidad extra: en Kubernetes, por omisión, hasta un 25 % más de pods.",
+                "3": "Eso describe blue-green. En rolling, mientras dura el cambio, cada petición puede caer en una versión u otra."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el comando para volver un Deployment a su versión anterior.",
+              "explain": "`rollout undo` vuelve a la revisión anterior del Deployment, con otro rolling update. Funciona porque Kubernetes guarda el historial de revisiones: `kubectl rollout history` lo muestra.",
+              "code": "kubectl rollout ___ deployment/tienda",
+              "answers": [
+                "undo"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos de un canary.",
+              "explain": "Cada paso agranda la exposición solo si el anterior salió bien. Si en cualquier momento la v2 empeora las métricas, el tráfico vuelve a la v1 y el daño queda acotado al porcentaje de ese momento.",
+              "lines": [
+                "Despliegas la v2 al lado de la v1, sin tráfico",
+                "Mandas el 5 % del tráfico a la v2",
+                "Comparas los errores y la latencia de la v2 con los de la v1",
+                "Si se ven bien, subes la v2 al 50 %",
+                "Pasas el 100 % a la v2 y retiras la v1"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este plan de despliegue tiene un paso que puede dejar la app rota aunque hagas rollback. ¿Cuál?",
+              "explain": "Mientras dura el rolling, los pods de la v1 siguen buscando la columna `email`, que ya no existe; y si vuelves a la v1, el problema sigue ahí. Se hace en pasos compatibles: agregar `correo`, escribir en las dos, copiar los datos y, en un despliegue posterior, borrar `email`.",
+              "code": [
+                "Antes de desplegar, la v2 pasa todos los tests en staging.",
+                "Desplegamos la v2 con rolling update, un pod a la vez.",
+                "En el mismo despliegue, la v2 renombra la columna email a correo.",
+                "Miramos los errores y la latencia durante 15 minutos.",
+                "Si algo falla, volvemos a la imagen de la v1."
+              ],
+              "answer": 2
+            },
+            {
+              "kind": "choice",
+              "prompt": "El nuevo checkout ya está en producción, pero apagado. Marketing quiere activarlo el lunes a las 9 sin desplegar nada ese día. ¿Qué lo permite?",
+              "explain": "Con un feature flag, desplegar y lanzar son momentos distintos: el código viaja apagado en cualquier despliegue y se enciende cuando el negocio quiera, para todos o solo para algunos. Si algo falla, se apaga sin desplegar.",
+              "options": [
+                "Un feature flag",
+                "Un rollback",
+                "Un despliegue blue-green",
+                "Un canary al 100 %"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Rollback vuelve a una versión anterior; aquí se quiere encender algo que ya está en la versión actual.",
+                "2": "Blue-green es una forma de desplegar, y aquí se pide no desplegar.",
+                "3": "Un canary también es un despliegue. El código ya está en producción: falta encenderlo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál es la ventaja principal de blue-green, y su costo?",
+              "explain": "El entorno viejo queda intacto y listo mientras el nuevo atiende: si algo falla, el balanceador vuelve al azul en segundos. El precio es tener, por un rato, toda la capacidad duplicada.",
+              "options": [
+                "Volver atrás es devolver el tráfico al entorno anterior; a cambio, mantienes dos entornos completos",
+                "No necesita capacidad extra; a cambio, el rollback es lento",
+                "Las dos versiones reciben tráfico a la vez; a cambio, hay que comparar métricas",
+                "No hace falta probar la versión nueva; a cambio, se despliega más lento"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es al revés: necesita el doble de capacidad, y el rollback es su punto fuerte.",
+                "2": "Eso describe un canary. En blue-green, en cada momento todo el tráfico va a un solo entorno.",
+                "3": "Al contrario: el entorno verde se puede probar antes de recibir tráfico, y esa es otra de sus ventajas."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-automatizar",
+          "title": "Jefe: Automatizar",
+          "lesson": "### Repaso del mundo\n\n- **IaC declarativa**: describes el resultado; `plan` muestra la diferencia y `apply` la aplica. Lo que se cambia a mano es deriva.\n- **Estado**: remoto, con bloqueo y fuera de git.\n- **Pipeline**: lo barato primero; un artefacto construido una vez y etiquetado con el commit; builds reproducibles con versiones fijas.\n- **Despliegues**: rolling (conviven versiones), blue-green (cambio de golpe, doble capacidad), canary (un porcentaje y métricas) y feature flags (desplegar no es lanzar).\n- **Rollback**: rápido, ensayado y con cambios de base de datos compatibles con la versión anterior.\n\n> Lee cada caso buscando el paso que no se puede repetir o no se puede deshacer.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos es un ejemplo **declarativo**?",
+              "explain": "El Deployment describe el resultado: «quiero 3». Aplicarlo una o diez veces deja 3, porque Kubernetes compara y corrige solo la diferencia. Es la misma idea que el `count = 2` de Terraform.",
+              "options": [
+                "Un Deployment con replicas: 3, aplicado con kubectl apply",
+                "Un script que llama tres veces a crear_vm",
+                "Un instructivo: «entra a la consola y haz clic tres veces en Crear»",
+                "Un bucle que corre docker run tres veces"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es imperativo: da los pasos. Si lo corres dos veces, tienes seis máquinas.",
+                "2": "Son pasos a mano y sin registro: lo opuesto a la IaC.",
+                "3": "Cada vuelta arranca un contenedor más: correrlo de nuevo no deja 3, deja 6."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué práctica de este equipo trae problemas?",
+              "explain": "El cambio a mano crea deriva: el código ya no describe lo real, y el próximo `apply` puede deshacer el arreglo urgente sin que nadie lo note. Aunque urja, se hace por código, con un pull request corto.",
+              "code": [
+                "Cada push corre lint y tests.",
+                "Si pasan, se construye la imagen una vez y se etiqueta con el commit.",
+                "La infraestructura se cambia con terraform plan, revisado en el pull request.",
+                "Después del merge, el pipeline corre terraform apply.",
+                "Si algo urge, se cambia a mano en la consola y el código se actualiza cuando haya tiempo.",
+                "La imagen probada en staging es la misma que llega a producción."
+              ],
+              "answer": 4
+            },
+            {
+              "kind": "input",
+              "prompt": "Terraform administra 10 recursos. El plan termina con `Plan: 2 to add, 1 to change, 1 to destroy.` ¿Cuántos recursos administrará después del apply?",
+              "explain": "Se destruye 1 (quedan 9) y se agregan 2 (quedan 11). El que cambia en el lugar sigue siendo uno solo. Si hubiera un reemplazo (`-/+`), contaría como 1 a agregar y 1 a destruir, y el total daría lo mismo.",
+              "hint": "El recurso que cambia no suma ni resta.",
+              "answers": [
+                "11",
+                "once"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un canary al 5 %, la v2 tiene un 2 % de errores y la v1, un 0,1 %. ¿Qué haces?",
+              "explain": "El canary hizo su trabajo: detectó el problema con solo el 5 % del tráfico expuesto. Se saca la v2 del reparto y se investiga con calma.",
+              "options": [
+                "Vuelves el 100 % del tráfico a la v1 y revisas la v2",
+                "Subes la v2 al 50 % para tener más datos",
+                "Sigues: un 2 % de errores es poco",
+                "Esperas a que termine el canary para decidir"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con 20 veces más errores que la v1, subir el porcentaje solo agranda el daño. Los datos que tienes ya alcanzan para decidir.",
+                "2": "Lo que importa es la comparación: con el mismo tipo de tráfico, la v2 falla 20 veces más que la v1.",
+                "3": "El canary existe justo para decidir en cada paso, y las métricas ya hablaron."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el camino de un cambio en un equipo con entrega continua y canary.",
+              "explain": "La entrega continua deja el cambio listo y espera una decisión humana; solo entonces empieza el canary. La imagen de producción es la misma que pasó por staging.",
+              "lines": [
+                "Abres un pull request",
+                "El pipeline corre lint y tests",
+                "Tras el merge, se construye la imagen y se etiqueta con el commit",
+                "Se despliega esa imagen en staging",
+                "Alguien aprueba el paso a producción",
+                "Canary: la v2 recibe el 5 % del tráfico",
+                "La v2 pasa al 100 %"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un bug en la nueva búsqueda molesta a los usuarios. La búsqueda salió detrás de un feature flag, en el mismo despliegue que un arreglo urgente de pagos. ¿Qué es lo más rápido y seguro?",
+              "explain": "Apagar el flag quita solo la búsqueda nueva, en segundos y sin desplegar, y deja el arreglo de pagos en su lugar. Es la ventaja de separar desplegar de lanzar.",
+              "options": [
+                "Apagar el flag de la búsqueda",
+                "Hacer rollback de todo el despliegue",
+                "Desplegar un arreglo sin pasar por staging",
+                "Borrar los datos de la búsqueda en la base"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El rollback también se llevaría el arreglo de pagos, que sí querías.",
+                "2": "Saltarse staging para correr cambia un problema por otro riesgo. Con el flag apagado tienes tiempo de arreglarlo bien.",
+                "3": "El problema está en el código nuevo, no en los datos: borrarlos no lo arregla y puede romper otras cosas."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué paso de este despliegue blue-green le quita su mayor ventaja?",
+              "explain": "La gracia de blue-green es volver atrás en segundos, devolviendo el tráfico al azul. Si lo borras apenas cambias, un problema que aparece a los diez minutos obliga a reconstruir la v1 con prisa. El azul se mantiene un rato, hasta confiar en la v2.",
+              "code": [
+                "El entorno azul atiende el 100 % con la v1.",
+                "Desplegamos la v2 en el entorno verde, sin tráfico.",
+                "Probamos el verde con algunas peticiones de prueba.",
+                "Cambiamos el balanceador: 100 % al verde.",
+                "Apagamos y borramos el azul enseguida, para no pagar el doble."
+              ],
+              "answer": 4
+            },
+            {
+              "kind": "input",
+              "prompt": "Un rolling update reemplaza 12 réplicas, 3 a la vez, y cada tanda tarda 2 minutos en arrancar y pasar la readiness. ¿Cuántos minutos dura el despliegue?",
+              "explain": "12 / 3 = 4 tandas, y 4 × 2 = 8 minutos. Durante esos 8 minutos conviven pods de las dos versiones: por eso la v2 tiene que entenderse con lo que deja la v1.",
+              "answers": [
+                "8",
+                "ocho",
+                "8 minutos",
+                "8 min"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Ayer y hoy el pipeline construyó el mismo commit, y las dos imágenes traen versiones distintas de una librería. ¿Qué falta?",
+              "explain": "Sin lockfile, cada build vuelve a resolver los rangos de versiones y toma lo último que haya. Fijar las versiones (y la imagen base) hace que el mismo commit dé siempre el mismo artefacto.",
+              "options": [
+                "Un lockfile o versiones exactas para las dependencias",
+                "Correr los tests dos veces",
+                "Etiquetar la imagen con latest",
+                "Desplegar con blue-green"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Más tests no cambian qué versiones se instalan.",
+                "2": "latest empeora el problema: es una etiqueta que se mueve.",
+                "3": "La estrategia de despliegue decide cómo sale la imagen, no qué lleva adentro."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "operar",
+      "title": "Operar",
+      "description": "Observabilidad, objetivos de servicio y guardias: saber qué pasa en producción, cuánto puede fallar y qué hacer cuando falla.",
+      "levels": [
+        {
+          "id": "observabilidad",
+          "title": "Logs, métricas y trazas",
+          "lesson": "Cuando algo falla en producción no puedes poner un breakpoint: dependes de lo que el sistema cuenta de sí mismo, su **observabilidad**. Se apoya en tres señales:\n\n- **Logs**: eventos con detalle. Escríbelos **estructurados**, con campos, para poder filtrarlos y contarlos.\n- **Métricas**: números agregados en el tiempo, como peticiones por segundo. Son baratas de guardar y alimentan paneles y alertas.\n- **Trazas**: el recorrido de *una* petición por todos los servicios que toca, con lo que tardó cada tramo. Un `trace_id` viaja con la petición y une las piezas.\n\n```text\nTexto libre:   ERROR pago fallido pedido 812 usuario 55\nEstructurado:  {\"nivel\":\"error\",\"evento\":\"pago_fallido\",\"pedido_id\":812,\"trace_id\":\"4bf92f35\"}\n```\n\n### Las cuatro señales doradas\n\nSi solo puedes medir cuatro cosas de un servicio, que sean estas:\n\n- **Latencia**: cuánto tarda. Mírala en percentiles: el p99 es el tiempo bajo el cual queda el 99 % de las peticiones.\n- **Tráfico**: cuánta demanda recibe.\n- **Errores**: qué parte de las peticiones falla.\n- **Saturación**: qué tan lleno está (CPU, memoria, disco, colas).\n\n> Nunca escribas en un log contraseñas, tokens ni números de tarjeta: los logs los lee mucha gente y se guardan por meses.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una compra tarda 3 segundos y pasa por la API, el servicio de pagos y la base de datos. ¿Qué te muestra en qué tramo se va el tiempo?",
+              "explain": "Una traza junta los tramos de una misma petición en todos los servicios, con su duración. De un vistazo ves, por ejemplo, que 2,7 de los 3 segundos se fueron esperando al servicio de pagos.",
+              "options": [
+                "Una traza de esa petición",
+                "La métrica de peticiones por segundo",
+                "El promedio de CPU de los servidores",
+                "Un log de texto libre de la API"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es tráfico: cuánta demanda hay, no dónde se demora una petición.",
+                "2": "La CPU dice qué tan cargada está una máquina, no qué servicio demoró esta compra.",
+                "3": "El log de la API sabe cuánto tardó en total, pero no qué pasó dentro de pagos o de la base."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "De 100 peticiones, 99 tardan 100 ms y una tarda 10 000 ms. ¿Cuál es la latencia promedio, en milisegundos?",
+              "explain": "(99 × 100 + 10 000) / 100 = 199 ms. El promedio casi duplica lo que vivió el 99 % de los usuarios y, a la vez, esconde los 10 segundos del más lento: no describe a nadie. Por eso la latencia se mira en percentiles.",
+              "hint": "Suma todos los tiempos y divide por la cantidad de peticiones.",
+              "answers": [
+                "199",
+                "199 ms",
+                "199ms"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "La latencia promedio es de 120 ms, pero hay usuarios que esperan 5 segundos. ¿Qué métrica deja ver ese problema?",
+              "explain": "Si más del 1 % de las peticiones tarda 5 segundos, el p99 lo muestra, aunque el promedio se vea tranquilo; si son menos, aparece en el p99,9 o en el máximo. Por eso los paneles suelen mostrar varios percentiles juntos.",
+              "options": [
+                "El percentil 99 (p99) de la latencia",
+                "El promedio por minuto en vez de por hora",
+                "La mediana (p50) de la latencia",
+                "Las peticiones por segundo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sigue siendo un promedio: los casos lentos se diluyen entre los rápidos.",
+                "2": "La mediana muestra lo que vive el usuario típico, y aquí el típico está bien.",
+                "3": "Eso es tráfico, otra señal: no dice cuánto tarda cada petición."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este log estructurado tiene un problema serio. ¿En qué línea?",
+              "explain": "Un número de tarjeta no puede ir a un log: los logs se copian a muchos sistemas, los lee mucha gente y se guardan por meses. Si hace falta identificar la tarjeta, alcanza con los últimos 4 dígitos.",
+              "code": [
+                "{",
+                "  \"nivel\": \"info\",",
+                "  \"evento\": \"pago_aprobado\",",
+                "  \"pedido_id\": 812,",
+                "  \"monto\": 15990,",
+                "  \"numero_tarjeta\": \"4111 1111 1111 1111\",",
+                "  \"trace_id\": \"4bf92f3577b34da6\"",
+                "}"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "6": "El `trace_id` es justo lo que une este log con la traza de la petición: está bien."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo investigas un problema usando las tres señales.",
+              "explain": "Las métricas dicen que algo pasa y, a grandes rasgos, dónde; los logs dan un caso concreto; la traza muestra el recorrido entero de esa petición. Cada paso achica el problema.",
+              "lines": [
+                "Una alerta basada en métricas avisa que los errores subieron al 5 %",
+                "En el panel ves que solo falla el endpoint /pagar",
+                "Filtras los logs de error de /pagar y copias el trace_id de uno",
+                "Abres la traza con ese trace_id y ves que el tiempo se va en el servicio de pagos"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "El disco de la base de datos está al 95 % y la cola de trabajos pendientes no deja de crecer, aunque todavía no hay errores. ¿Qué señal dorada describe eso?",
+              "explain": "La saturación mide qué tan lleno está un recurso, y suele avisar antes que las otras señales: un disco al 95 % todavía no da errores, pero los dará. No es tráfico: la demanda puede ser la de siempre.",
+              "answers": [
+                "saturación",
+                "saturacion",
+                "la saturación",
+                "la saturacion"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "slo-y-presupuesto",
+          "title": "SLI, SLO, SLA y presupuesto de error",
+          "lesson": "¿Cuánto tiene que funcionar un servicio? «Siempre» no es una respuesta: el 100 % no existe, y cada nueve extra cuesta mucho más. Se acuerda un número con cuatro términos:\n\n- **SLI** (indicador): lo que mides. Por ejemplo, el porcentaje de peticiones que responden bien y en menos de 300 ms.\n- **SLO** (objetivo): la meta interna para ese indicador. «El 99,9 % de las peticiones, en ventanas de 30 días.»\n- **SLA** (acuerdo): el contrato con los clientes, con compensaciones si no se cumple. Suele ser más laxo que el SLO.\n- **Presupuesto de error**: lo que el SLO deja fallar: 100 % − SLO.\n\n### Calcular el presupuesto\n\nUn mes de 30 días tiene 30 × 24 × 60 = 43 200 minutos. Con un SLO de 99 %:\n\n```text\npresupuesto = 100 % − 99 % = 1 % = 0,01\n43 200 min × 0,01 = 432 min = 7,2 horas al mes\n```\n\nCada nueve extra divide el presupuesto por diez. La cuenta para 99,9 % te toca a ti en los ejercicios.\n\n### Gastar el presupuesto\n\nEl presupuesto se *gasta*: en despliegues, experimentos y fallas. Si sobra, puedes arriesgar más. Si se acaba, la política habitual es frenar los cambios riesgosos y dedicarse a la confiabilidad hasta recuperar margen.\n\n> Un SLO se mide en lo que vive el usuario: una petición que falla cuenta aunque el servidor «esté arriba».",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Tu equipo se propone que el 99,9 % de las peticiones del mes respondan bien. ¿Qué es ese número?",
+              "explain": "El SLO es la meta interna sobre un indicador medido. El SLI dice cómo vamos; el SLO, cómo deberíamos ir; y lo que falta para el 100 % es el presupuesto de error.",
+              "options": [
+                "Un SLO",
+                "Un SLI",
+                "Un SLA",
+                "El presupuesto de error"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El SLI es lo que se mide (el porcentaje real de peticiones buenas); el 99,9 % es la meta para ese indicador.",
+                "2": "Un SLA es un contrato con clientes, con compensaciones. Aquí es una meta que se pone el propio equipo.",
+                "3": "El presupuesto es lo que queda para fallar: el 0,1 %."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con un SLO de 99,9 % en un mes de 30 días, ¿cuántos minutos de caída total permite el presupuesto de error?",
+              "explain": "Presupuesto: 0,1 % = 0,001. 43 200 × 0,001 = 43,2 minutos, unos 43 minutos y 12 segundos al mes. En un mes de 31 días serían 44,64.",
+              "hint": "43 200 minutos × 0,1 %. Ojo: 0,1 % es 0,001.",
+              "answers": [
+                "43,2",
+                "43.2",
+                "43,2 minutos",
+                "43.2 minutos",
+                "43,2 min",
+                "43.2 min"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Y con un SLO de 99,99 % en el mismo mes?",
+              "explain": "0,01 % de 43 200 = 4,32 minutos, unos 4 minutos y 19 segundos. Con tan poco margen, un solo despliegue que falle unos minutos se lo come entero: por eso cada nueve cuesta tanto.",
+              "options": [
+                "Unos 4,3 minutos",
+                "Unos 43 minutos",
+                "Unas 7,2 horas",
+                "Unos 26 segundos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es 99,9 %. Un nueve más divide el presupuesto por diez.",
+                "2": "Eso es 99 %: 432 minutos.",
+                "3": "Eso es 99,999 %: 0,432 minutos, unos 26 segundos."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿En qué paso de esta cuenta está el error?",
+              "explain": "0,05 % es 0,0005, no 0,05: el porcentaje se divide por 100 antes de multiplicar. La cuenta correcta da 43 200 × 0,0005 = 21,6 minutos. Con 15 minutos caídos todavía hay margen, pero solo 6,6 minutos.",
+              "code": [
+                "SLO: 99,95 % de disponibilidad en un mes de 30 días.",
+                "Presupuesto de error: 100 % − 99,95 % = 0,05 %.",
+                "El mes tiene 30 × 24 × 60 = 43 200 minutos.",
+                "0,05 % de 43 200 = 43 200 × 0,05 = 2160 minutos.",
+                "Llevamos 15 minutos caídos este mes: todavía hay margen."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "4": "Con el presupuesto bien calculado (21,6 minutos), 15 minutos caídos todavía dejan margen: esta conclusión vale."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estos objetivos para un mes de 30 días, del más exigente (el que deja menos tiempo caído) al menos exigente.",
+              "explain": "En minutos: 99,99 % deja 4,32; después vienen los 5 minutos; 99,9 % deja 43,2; después, la hora (60), y 99 % deja 432. Comparar en la misma unidad evita sorpresas.",
+              "hint": "Pasa todo a minutos: el 1 % de 43 200 son 432.",
+              "lines": [
+                "99,99 % de disponibilidad",
+                "Como máximo 5 minutos caídos al mes",
+                "99,9 % de disponibilidad",
+                "Como máximo 1 hora caída al mes",
+                "99 % de disponibilidad"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué el SLO interno suele ser más estricto que el SLA firmado con los clientes?",
+              "explain": "Si el SLO es 99,9 % y el SLA 99,5 %, al romper el SLO todavía cumples el contrato: tienes tiempo para corregir antes de deber compensaciones.",
+              "options": [
+                "Para enterarte y reaccionar antes de incumplir el contrato",
+                "Porque el SLA se mide en horas y el SLO en minutos",
+                "Porque así el SLA se cumple solo, sin medirlo",
+                "No es así: el SLA siempre es más estricto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los dos se pueden medir en la misma unidad. Lo que importa es el margen entre uno y otro.",
+                "2": "El SLA también hay que medirlo: es un compromiso con consecuencias.",
+                "3": "Un SLA más estricto que tu propia meta significa que puedes cumplir tu objetivo y aun así deber compensaciones."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Faltan 10 días para cerrar el mes y ya gastaste todo el presupuesto de error. ¿Qué indica una política de presupuesto de error típica?",
+              "explain": "El presupuesto convierte la confiabilidad en una decisión de negocio: con margen, se arriesga y se lanza; sin margen, se estabiliza. Así producto e ingeniería discuten con un número, no con opiniones.",
+              "options": [
+                "Frenar los despliegues riesgosos y priorizar la confiabilidad hasta recuperar margen",
+                "Subir el SLO para tener más margen",
+                "Nada: el presupuesto es solo informativo",
+                "Desplegar más a menudo para arreglarlo todo rápido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Subir el SLO achica el presupuesto: con 99,99 % tendrías todavía menos margen. Si el SLO no es realista, lo que se discute es bajarlo, con calma.",
+                "2": "Un presupuesto que no cambia ninguna decisión no sirve: su gracia es ordenar prioridades.",
+                "3": "Más cambios traen más riesgo justo cuando no te queda margen para fallar."
+              }
+            }
+          ]
+        },
+        {
+          "id": "alertas-e-incidentes",
+          "title": "Alertas e incidentes",
+          "lesson": "Una alerta que despierta a alguien a las 3 de la mañana tiene que valer la pena. Antes de crearla, tres preguntas: ¿es urgente?, ¿afecta a los usuarios?, ¿se puede hacer algo ahora?\n\n### Síntomas, no causas\n\nAlerta sobre lo que sienten los usuarios: errores, latencia, un presupuesto de error que se gasta demasiado rápido. Una CPU al 90 % es una causa posible, pero si los usuarios están bien, no es urgente. Cada cosa en su canal:\n\n- **Página**: urgente; despierta a alguien.\n- **Ticket**: hay que hacerlo, pero puede esperar a mañana.\n- **Panel**: información para mirar cuando haga falta.\n\nLas alertas que suenan sin motivo enseñan a ignorarlas.\n\n### Guardias e incidentes\n\nLa persona de **guardia** recibe las páginas por turnos y tiene a mano un **runbook**: un documento que dice, para cada alerta, qué revisar y cómo mitigar. En un incidente, primero se **mitiga** (rollback, apagar un flag, sumar capacidad) y después se busca la causa.\n\n```text\n14:02  despliegue v2.3           14:05  alerta: 30 % de errores en /pagar\n14:09  la guardia la reconoce    14:40  rollback; los errores vuelven a 0,1 %\n```\n\n### Postmortem sin culpables\n\nDespués se escribe un **postmortem**: impacto, línea de tiempo, causas y acciones con responsable. Es **sin culpables**: no pregunta quién se equivocó, sino qué permitió que el error llegara a producción. Si castigas al que se equivocó, la próxima vez nadie cuenta lo que pasó.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas alertas merece despertar a alguien a las 3 de la mañana?",
+              "explain": "Pagos que fallan es un síntoma que sienten los usuarios, es urgente y hay algo que hacer. Las otras tres son información útil, pero ninguna justifica despertar a nadie.",
+              "options": [
+                "El 5 % de los pagos falla desde hace 10 minutos",
+                "La CPU de un nodo está al 85 %, sin efecto en los usuarios",
+                "Un pod se reinició una vez y volvió a estar listo",
+                "El disco de la base llegará al 90 % dentro de dos semanas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es una causa posible, no un síntoma: si los usuarios están bien, va a un panel.",
+                "2": "Kubernetes ya lo resolvió solo. Si pasa a menudo, merece un ticket, no una página.",
+                "3": "Es real y hay que atenderlo, pero puede esperar a mañana: es un ticket."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama el documento que le dice a la guardia qué revisar y cómo mitigar cada alerta?",
+              "explain": "Un buen runbook dice qué significa la alerta, qué mirar primero y cómo mitigar. A las 3 de la mañana nadie razona igual que a mediodía: tenerlo escrito ahorra minutos de incidente.",
+              "hint": "Es una palabra en inglés: un *libro* que se *corre* paso a paso.",
+              "answers": [
+                "runbook",
+                "un runbook",
+                "el runbook",
+                "runbooks",
+                "playbook"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo se maneja un incidente.",
+              "explain": "Primero se frena el daño y se confirma con datos que paró; la causa de fondo y las mejoras quedan para el postmortem, con calma.",
+              "lines": [
+                "Suena la alerta y la guardia la reconoce",
+                "Evalúa el impacto y declara el incidente",
+                "Mitiga: hace rollback a la versión anterior",
+                "Confirma en las métricas que los errores volvieron a lo normal",
+                "Escribe el postmortem con la línea de tiempo y las acciones"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Los errores subieron justo después del despliegue de hace 20 minutos, y aún no sabes la causa exacta. ¿Qué haces primero?",
+              "explain": "Mitigar va antes que entender. Si el problema empezó con un despliegue, volver atrás es la mitigación más segura: devuelve un estado conocido que funcionaba.",
+              "options": [
+                "Rollback para frenar el impacto; la causa se investiga después",
+                "Investigar hasta encontrar la línea culpable antes de tocar nada",
+                "Esperar: quizás se arregla solo",
+                "Desplegar un arreglo improvisado directo en producción"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cada minuto que investigas con el servicio roto gasta presupuesto de error y paciencia de los usuarios. Con el rollback hecho, investigas sin presión.",
+                "2": "Si coincide con un despliegue, lo más probable es que no se arregle solo.",
+                "3": "Un arreglo hecho con prisa y sin pruebas puede empeorar las cosas. El rollback vuelve a algo que ya funcionaba."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de este postmortem rompe la regla de no buscar culpables?",
+              "explain": "Señalar a una persona cierra la conversación sin arreglar nada: el próximo error lo cometerá otra. La pregunta útil es qué dejó pasar el error, y la respuesta está en la línea siguiente: nada validaba la configuración.",
+              "code": [
+                "Impacto: 38 minutos con el 30 % de los pagos fallando.",
+                "Línea de tiempo: 14:02 despliegue, 14:05 alerta, 14:40 rollback.",
+                "Causa: Martín se equivocó al escribir la configuración.",
+                "Factor: la configuración no se validaba en el pipeline.",
+                "Acción: validar la configuración en el pipeline (responsable: equipo de plataforma)."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "4": "Que una acción tenga responsable no es buscar culpables: es asegurarse de que alguien la haga."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La guardia recibe 40 alertas por semana y casi todas se resuelven solas. ¿Cuál es el riesgo?",
+              "explain": "Es la fatiga de alertas. Cada alerta que suena sin motivo se borra, se pasa a ticket o se ajusta su umbral, hasta que cada página signifique que hay que actuar.",
+              "options": [
+                "Que se acostumbren a ignorarlas y se pierda la que importa",
+                "Ninguno: más alertas, más seguridad",
+                "Que el sistema se vuelva lento por enviar tantas alertas",
+                "Que se gaste el presupuesto de error"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una alerta que no pide hacer nada entrena a ignorar alertas. La seguridad viene de que cada página signifique algo.",
+                "2": "Enviar alertas casi no consume recursos: el costo es humano.",
+                "3": "Las alertas no gastan presupuesto: lo gastan las fallas que ven los usuarios."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-operar",
+          "title": "Jefe: Operar",
+          "lesson": "### Repaso del mundo\n\n- **Señales**: logs estructurados para el caso puntual, métricas para tendencias y alertas, trazas para seguir una petición.\n- **Señales doradas**: latencia (en percentiles), tráfico, errores y saturación.\n- **SLI, SLO y SLA**: lo que mides, tu meta y el contrato, que es más laxo que la meta.\n- **Presupuesto**: 100 % − SLO. Un mes de 30 días tiene 43 200 minutos.\n- **Alertas**: páginas solo por síntomas urgentes; lo demás, ticket o panel.\n- **Incidentes**: primero se mitiga; después, postmortem sin culpables.\n\n> En las cuentas, pasa el porcentaje a decimal antes de multiplicar: 0,1 % es 0,001.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "El SLO es que el 99,9 % de las peticiones salgan bien, y este mes llegan 2 000 000. ¿Cuántas pueden fallar sin romper el SLO?",
+              "explain": "0,1 % de 2 000 000 = 2000. Un SLO por peticiones se lee igual que uno por tiempo: el presupuesto es la parte que puede fallar, aquí 2000 peticiones.",
+              "answers": [
+                "2000",
+                "2 000",
+                "2.000",
+                "2,000",
+                "dos mil"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu panel muestra tráfico normal, 0 % de errores y un p99 que pasó de 300 ms a 4 s. ¿Qué señal se degradó, y qué te dice dónde se va el tiempo?",
+              "explain": "Subió el p99 de la latencia. Una traza de una petición lenta muestra cada tramo con su duración y te lleva directo al servicio que se demora.",
+              "options": [
+                "La latencia; una traza de una petición lenta",
+                "Los errores; los logs de la API",
+                "La saturación; el uso de CPU de los nodos",
+                "El tráfico; las peticiones por segundo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los errores siguen en 0 %: las peticiones responden bien, solo que tarde.",
+                "2": "La saturación puede ser la causa, pero lo que el panel muestra degradado es la latencia, y la CPU no dice en qué servicio se demora una petición.",
+                "3": "El tráfico está normal: no llegan más peticiones que antes."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué regla de alertas de este equipo está mal clasificada?",
+              "explain": "Un reinicio aislado que se recuperó solo no afecta a los usuarios ni pide hacer nada ahora: a lo más, un ticket si se repite. Las páginas son para síntomas urgentes, como las dos primeras.",
+              "code": [
+                "Página: errores de /pagar sobre 2 % durante 5 minutos.",
+                "Página: p99 de /buscar sobre 2 s durante 10 minutos.",
+                "Página: un pod se reinició una vez y volvió a estar listo.",
+                "Ticket: el disco de la base llegará al 90 % en 7 días.",
+                "Panel: uso de CPU de cada nodo."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Es un problema real pero no urgente: un ticket es justo lo que corresponde.",
+                "4": "La CPU es una causa posible, no un síntoma: en un panel está bien."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántos minutos de caída permite un SLO de 99,5 % en un mes de 30 días?",
+              "explain": "Presupuesto: 0,5 % = 0,005. 43 200 × 0,005 = 216 minutos, es decir, 3,6 horas. Queda entre el 99 % (432 minutos) y el 99,9 % (43,2 minutos).",
+              "hint": "0,5 % es 0,005.",
+              "answers": [
+                "216",
+                "216 minutos",
+                "216 min"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu SLO de 99,9 % deja 43,2 minutos al mes. A mitad de mes ya llevas 30 minutos caídos. ¿Qué es lo más sensato?",
+              "explain": "Ya gastaste cerca del 70 % del presupuesto en la mitad del mes. Bajar el riesgo ahora protege el SLO; esperar a que se acabe te deja sin margen para cualquier imprevisto.",
+              "options": [
+                "Ser prudente (cambios pequeños, canary, prioridad a la confiabilidad): a este ritmo el presupuesto se acaba antes de fin de mes",
+                "Seguir igual: el SLO todavía no se rompió",
+                "Bajar el SLO a 99 % para que sobre margen este mes",
+                "Desplegar ahora todo lo pendiente, mientras queda presupuesto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al ritmo actual (30 minutos en 15 días) llegarías a unos 60 minutos en el mes: el SLO se rompería. El presupuesto sirve para actuar antes.",
+                "2": "El SLO se discute con el negocio y con calma; no se baja a mitad de mes para tapar un mal número.",
+                "3": "Concentrar los cambios concentra el riesgo, justo cuando te quedan 13,2 minutos de margen."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena este incidente, de la alerta al cierre.",
+              "explain": "Síntoma, diagnóstico con las señales, mitigación sin desplegar (el flag) y confirmación con métricas. El postmortem viene cuando el fuego ya se apagó.",
+              "lines": [
+                "Página: errores de /pagar sobre 2 % durante 5 minutos",
+                "La guardia reconoce la alerta y abre el panel del servicio",
+                "Una traza muestra que el tiempo se va en la llamada al nuevo proveedor de pagos",
+                "Mitiga: apaga el feature flag del nuevo proveedor",
+                "Las métricas de errores vuelven a lo normal",
+                "Postmortem sin culpables, con acciones y responsables"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de este documento de objetivos de servicio es un error?",
+              "explain": "El SLA promete más que la propia meta del equipo: podrías cumplir tu SLO y aun así deber compensaciones. Lo sano es un SLA más laxo, por ejemplo 99,5 %, que deje margen para reaccionar.",
+              "code": [
+                "SLI: porcentaje de peticiones a /pagar sin error 5xx y en menos de 500 ms.",
+                "Se mide en el balanceador, lo más cerca del usuario que tenemos.",
+                "SLO: 99,9 % en ventanas de 30 días.",
+                "Presupuesto de error: 0,1 %, unos 43 minutos al mes.",
+                "SLA con clientes: 99,99 %, con devolución de dinero si no se cumple."
+              ],
+              "answer": 4
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un cliente reclama que su pedido 812 falló ayer a las 18:03. ¿Qué te permite encontrar ese caso puntual?",
+              "explain": "Los logs guardan cada evento con sus campos. Con `pedido_id` como campo el filtro es directo, y el `trace_id` de ese log te lleva a la traza completa de la petición.",
+              "options": [
+                "Los logs estructurados, filtrando por pedido_id = 812",
+                "La métrica de errores por minuto",
+                "El p99 de la latencia de ayer",
+                "El SLO del mes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La métrica te dice cuántos errores hubo a las 18:03, pero no cuáles: agrega, no guarda cada caso.",
+                "2": "El p99 resume miles de peticiones en un número: no sabe nada del pedido 812.",
+                "3": "El SLO es una meta para el conjunto, no un registro de casos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En el postmortem, alguien pregunta: «¿Quién corrió ese comando en producción?». ¿Qué pregunta lleva a mejores acciones?",
+              "explain": "La pregunta sobre el sistema lleva a acciones concretas: confirmación antes de comandos destructivos, permisos mínimos, ensayos en staging. Y la gente sigue contando lo que pasó, que es lo que hace útil un postmortem.",
+              "options": [
+                "¿Qué permitió que un comando así llegara a producción sin ningún freno?",
+                "¿Cómo nos aseguramos de que esa persona no vuelva a tocar producción?",
+                "¿Cuántos incidentes causó esa persona este año?",
+                "¿Por qué no tuvo más cuidado?"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sacar a la persona no saca el riesgo: el mismo hueco queda abierto para la próxima.",
+                "2": "Contar incidentes por persona es buscar culpables con números, y enseña a esconder los errores.",
+                "3": "Pedir más cuidado no es una acción que se pueda comprobar. Un freno en el sistema, sí."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "escalar-y-costear",
+      "title": "Escalar y costear",
+      "description": "Escalado vertical y horizontal, cachés y CDN, zonas, respaldos y costos: crecer sin caerse y sin pagar de más.",
+      "levels": [
+        {
+          "id": "escalado",
+          "title": "Escalar: vertical u horizontal",
+          "lesson": "Tu app de delivery se pone lenta los viernes por la noche. Tienes dos caminos:\n\n- **Escalar en vertical**: una máquina más grande, con más CPU y memoria. Es simple, pero tiene techo, suele pedir un reinicio y sigue siendo un solo punto de falla.\n- **Escalar en horizontal**: más máquinas iguales, con un **balanceador de carga** delante que reparte las peticiones. Casi no tiene techo y, si una se cae, las demás siguen.\n\n```text\n                  +--> app-1 --+\nusuarios --> LB --+--> app-2 --+--> Redis (sesiones) y base de datos\n                  +--> app-3 --+\n```\n\nEl balanceador reparte (por turnos, o a la instancia con menos conexiones) y hace **chequeos de salud**: si una instancia no responde, deja de mandarle tráfico.\n\n### Sin estado\n\nPara escalar en horizontal, cada réplica tiene que ser **sin estado**: cualquier petición puede caer en cualquier réplica. Lo que tiene que durar entre peticiones no puede vivir en la memoria ni en el disco de una réplica:\n\n- las sesiones y los carritos, en un almacén compartido como Redis;\n- los archivos subidos, en un almacenamiento de objetos;\n- los datos, en la base de datos.\n\nCon réplicas sin estado, el **autoescalado** puede sumar o quitar réplicas según la carga, por ejemplo cuando la CPU pasa del 70 %.\n\n> Calcula la capacidad con margen: si pierdes una réplica en la hora pico, las que quedan tienen que aguantar.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué ventaja tiene escalar en horizontal frente a escalar en vertical?",
+              "explain": "Con varias réplicas no hay un solo punto de falla, y el techo lo pone tu presupuesto, no el tamaño de la máquina más grande. El precio es que la app tiene que estar preparada: sin estado.",
+              "options": [
+                "Si una máquina se cae, las otras siguen atendiendo",
+                "No hay que cambiar nada en la aplicación",
+                "No necesita balanceador de carga",
+                "Siempre sale más barato"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Muchas veces sí hay que cambiar algo: la app tiene que ser sin estado para que cualquier réplica atienda cualquier petición.",
+                "2": "Con varias réplicas, algo tiene que repartir las peticiones entre ellas: ese es el balanceador.",
+                "3": "Depende: varias máquinas pequeñas pueden costar más que una grande, y se suman el balanceador y los almacenes compartidos. La ventaja segura es la tolerancia a fallas."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con esta arquitectura, los usuarios dicen que a veces la app les cierra la sesión sola. ¿Qué línea lo explica?",
+              "explain": "Inicias sesión en la réplica 1; la siguiente petición cae en la 2, que no te conoce, y te pide entrar de nuevo. Con las sesiones en un almacén compartido, como Redis, cualquier réplica las encuentra. Mandar a cada usuario siempre a la misma réplica (sesiones «pegajosas») lo esconde, pero si esa réplica se cae, la sesión se pierde de todos modos.",
+              "code": [
+                "3 réplicas de la API detrás de un balanceador.",
+                "El balanceador reparte las peticiones por turnos.",
+                "Cada réplica guarda las sesiones en su propia memoria.",
+                "Las fotos de los platos van al almacenamiento de objetos.",
+                "Los pedidos se guardan en la base de datos compartida."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Repartir por turnos es normal. El problema aparece porque cada réplica guarda algo que las otras no ven.",
+                "3": "Esto está bien: así las fotos no dependen de la réplica que las recibió."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Cada réplica atiende 250 peticiones por segundo. En la hora pico llegan 1800 por segundo, y quieres aguantar aunque se caiga una réplica. ¿Cuántas réplicas necesitas como mínimo?",
+              "explain": "1800 / 250 = 7,2, así que la carga pide 8. Para aguantar la caída de una, sumas otra: 9. Con 8, si se cae una quedan 7, que atienden 1750: no alcanza.",
+              "hint": "Primero redondea hacia arriba lo que pide la carga; después piensa qué pasa si se cae una.",
+              "answers": [
+                "9",
+                "nueve"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una de las 4 instancias que hay detrás del balanceador se cuelga y no responde. ¿Qué hace un balanceador con chequeos de salud?",
+              "explain": "Los chequeos de salud consultan cada instancia cada pocos segundos. Si una deja de responder, sale del reparto; si vuelve, entra otra vez. Es la misma idea que la sonda de readiness de Kubernetes.",
+              "options": [
+                "Deja de mandarle tráfico hasta que vuelva a responder",
+                "La reinicia",
+                "Le manda más tráfico para ver si reacciona",
+                "Sigue repartiendo igual, y una de cada cuatro peticiones falla"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El balanceador no administra las instancias: solo decide a quién mandar tráfico. Reiniciar es trabajo de otra pieza, como Kubernetes con la sonda de liveness.",
+                "2": "Eso empeoraría las cosas: los usuarios de esas peticiones esperarían en vano.",
+                "3": "Eso pasaría sin chequeos de salud. Con ellos, el balanceador la saca del reparto."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el recorrido de una petición en la arquitectura de la lección.",
+              "explain": "El usuario nunca habla directo con una réplica: entra por el balanceador, que elige una sana. Como la sesión y los datos están afuera, da igual cuál le toque.",
+              "lines": [
+                "El usuario pide /pedidos desde la app",
+                "El DNS traduce el nombre a la dirección del balanceador",
+                "El balanceador elige una réplica sana",
+                "La réplica lee la sesión en Redis y los pedidos en la base de datos",
+                "La respuesta vuelve al usuario a través del balanceador"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "La base de datos ya está en la máquina más grande que ofrece tu proveedor y no da abasto con las lecturas. ¿Qué opción escala en horizontal?",
+              "explain": "Las réplicas de lectura copian los datos de la principal y atienden consultas. Las escrituras siguen yendo a una sola, y las réplicas pueden ir unos instantes atrasadas: lo recién escrito quizás no aparece de inmediato.",
+              "options": [
+                "Agregar réplicas de solo lectura y repartir las lecturas entre ellas",
+                "Pasar a una máquina con más memoria",
+                "Agregar más disco a la máquina actual",
+                "Subir el límite de conexiones de la base"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es escalar en vertical, y ya llegaste al techo: no hay máquina más grande.",
+                "2": "Más disco da más espacio, no más capacidad para atender lecturas.",
+                "3": "Más conexiones sobre la misma máquina solo reparten la misma CPU entre más clientes."
+              }
+            }
+          ]
+        },
+        {
+          "id": "cache-y-cdn",
+          "title": "Caché y CDN",
+          "lesson": "Una **caché** guarda una copia de un resultado cerca de quien lo pide, para no repetir un trabajo caro. Puede vivir en varios lugares, del más cercano al usuario al más lejano:\n\n- el **navegador**, que obedece la cabecera `Cache-Control`;\n- una **CDN**, una red de servidores repartidos por el mundo que entrega imágenes, CSS y JavaScript desde cerca del usuario;\n- la **app**, con un almacén en memoria como Redis para consultas caras;\n- la **base de datos**, con su caché interna.\n\nSi la caché tiene lo pedido, es un **acierto** (hit); si no, un **fallo** (miss), y hay que ir al origen.\n\n### Cache-aside\n\n```python\ndef producto(producto_id):\n    clave = f\"producto:{producto_id}\"\n    dato = redis.get(clave)\n    if dato is None:                           # fallo: vamos a la base\n        dato = db.buscar_producto(producto_id)\n        redis.set(clave, dato, ex=300)         # vale por 5 minutos\n    return dato\n```\n\n### Invalidar\n\nLo difícil es que la copia no quede vieja. Hay tres herramientas:\n\n- un **TTL** (`ex=300`): la copia vence sola;\n- **borrar la clave** cuando cambias el dato en la base;\n- **cambiar el nombre**: `app.3f9a2c.js` lleva un hash del contenido, así que cada versión nueva es otro archivo.\n\n```text\n/static/app.3f9a2c.js   Cache-Control: public, max-age=31536000, immutable\n/api/mi-cuenta          Cache-Control: private, no-store\n```\n\n> Lo privado de cada usuario nunca va a una caché compartida.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "El logo, el CSS y el JavaScript de la tienda se descargan desde todo el continente. ¿Dónde conviene cachearlos?",
+              "explain": "La CDN guarda copias en servidores de muchas ciudades: el usuario descarga desde el más cercano y tu origen casi no recibe esas peticiones. Es la caché ideal para lo que es igual para todos.",
+              "options": [
+                "En una CDN, cerca de los usuarios",
+                "En Redis, junto a la app",
+                "En la base de datos",
+                "En ningún lado: son archivos pequeños"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Redis está junto a tus servidores: el archivo tiene que cruzar el continente de todos modos para llegar al usuario.",
+                "2": "La base de datos es lo más lejano y caro de la cadena: no es lugar para servir archivos estáticos.",
+                "3": "Son pequeños, pero se piden millones de veces y desde lejos: la distancia suma latencia a cada carga."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "De 2000 peticiones, 1500 se respondieron desde la caché. ¿Cuál es la tasa de aciertos, en porcentaje?",
+              "explain": "1500 / 2000 = 0,75, un 75 %. Las otras 500 fueron fallos y llegaron al origen: subir la tasa de aciertos es bajar la carga de la base.",
+              "answers": [
+                "75",
+                "75 %",
+                "75%",
+                "75 por ciento"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un usuario ve en pantalla los datos de la cuenta de otro. ¿Qué línea de esta configuración de caché lo explica?",
+              "explain": "`public` deja que una caché compartida, como la CDN, guarde la respuesta de `/api/mi-cuenta` y se la entregue al siguiente que pida esa URL, aunque sea otra persona. Lo privado va con `private` o `no-store`.",
+              "code": [
+                "/static/app.3f9a2c.js   Cache-Control: public, max-age=31536000, immutable",
+                "/img/logo.png           Cache-Control: public, max-age=86400",
+                "/api/productos          Cache-Control: public, max-age=60",
+                "/api/mi-cuenta          Cache-Control: public, max-age=3600",
+                "/api/pagar              Cache-Control: no-store"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Un catálogo igual para todos puede ir a la CDN por un minuto: los precios quedan, como mucho, 60 segundos atrasados."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con el código cache-aside de la lección, cambias el precio de un producto en la base, pero la página muestra el precio viejo hasta por 5 minutos. ¿Cuál es el arreglo habitual?",
+              "explain": "Borrar la clave al escribir hace que la próxima lectura sea un fallo y traiga el dato nuevo de la base. El TTL queda como red de seguridad, por si algún borrado se pierde.",
+              "options": [
+                "Al guardar el precio nuevo, borrar la clave producto:{producto_id} de Redis",
+                "Bajar el TTL a 0",
+                "Reiniciar Redis después de cada cambio",
+                "Cachear el producto también en el navegador"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con TTL 0 la caché no guarda nada: arreglas el precio viejo perdiendo todos los aciertos.",
+                "2": "Reiniciar borra todas las claves, no solo la que cambió: la base recibe de golpe todas las lecturas.",
+                "3": "Otra capa de caché agrega otro lugar donde el precio puede quedar viejo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena qué pasa cuando dos personas de la misma ciudad piden `app.3f9a2c.js` a través de una CDN.",
+              "explain": "Solo el primer pedido que recibe cada servidor de la CDN llega al origen; los siguientes salen de la CDN mientras la copia sea válida. Con `max-age` de un año e `immutable`, eso es casi siempre.",
+              "lines": [
+                "La primera persona pide app.3f9a2c.js",
+                "La atiende el servidor de la CDN más cercano",
+                "Ese servidor no tiene el archivo (fallo) y lo pide al origen",
+                "Lo guarda según su Cache-Control y se lo entrega",
+                "La segunda persona lo recibe directo de la CDN (acierto)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué los archivos estáticos se publican con nombres como `app.3f9a2c.js` y un `max-age` de un año?",
+              "explain": "Si el contenido cambia, cambia el hash y, con él, el nombre. Las copias viejas pueden quedarse un año en las cachés sin molestar: nadie las pide. Lo que sí lleva un `max-age` corto es el HTML, que dice qué nombres usar.",
+              "options": [
+                "Porque cada versión tiene otro nombre: nunca hay que invalidar, y el HTML nuevo apunta al archivo nuevo",
+                "Para que los navegadores no puedan leerlos",
+                "Porque las CDN solo aceptan nombres con un hash",
+                "Para que el archivo pese menos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El hash no oculta nada: el archivo se lee igual. Lo que identifica es la versión del contenido.",
+                "2": "Las CDN cachean cualquier nombre. El hash es una técnica para no tener que invalidar.",
+                "3": "El nombre no cambia el peso. Para eso están la minificación y la compresión."
+              }
+            }
+          ]
+        },
+        {
+          "id": "confiabilidad-y-costos",
+          "title": "Confiabilidad y costos",
+          "lesson": "### Regiones y zonas\n\nUna **región** es un área geográfica del proveedor, como São Paulo o Virginia. Dentro de cada región hay **zonas de disponibilidad**: centros de datos separados, con energía y red propias, unidos por enlaces rápidos.\n\n- Réplicas en **varias zonas**: sobrevives a que se caiga un centro de datos, con poca latencia extra.\n- Réplicas en **varias regiones**: sobrevives a un desastre regional, pero cuesta más y complica los datos.\n\n### Respaldos, RPO y RTO\n\nUna réplica no es un respaldo: si alguien borra una tabla, la réplica la borra también. Los respaldos se guardan aparte, por ejemplo en otra región, y se **prueba restaurarlos**: un respaldo que nunca restauraste es una esperanza, no un plan.\n\n- **RPO**: cuántos datos, medidos en tiempo, puedes perder. Con un respaldo diario, hasta 24 horas.\n- **RTO**: cuánto puedes tardar en volver a funcionar.\n\nBajar el RPO y el RTO cuesta: respaldos más frecuentes, réplicas en espera, ensayos.\n\n### Pagar por lo que usas\n\nEn la nube pagas por hora, por petición o por GB:\n\n- apaga lo que no usas, como los entornos de prueba fuera de horario;\n- para una carga base estable, comprometerte a un uso por uno o tres años trae descuento;\n- para los picos, autoescalado y pago por uso.\n\n> Mira también el tráfico de salida: sacar datos de la nube suele cobrarse aparte.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Tu app corre en 3 réplicas, todas en la misma zona de disponibilidad. ¿Qué riesgo queda?",
+              "explain": "Las zonas existen para esto: fallan por separado. Repartir las réplicas entre al menos dos zonas, con un balanceador que las vea a todas, convierte la caída de un centro de datos en una baja de capacidad y no en una caída del servicio.",
+              "options": [
+                "Si esa zona falla, se caen las tres a la vez",
+                "Ninguno: con 3 réplicas ya hay alta disponibilidad",
+                "Que la latencia entre las réplicas sea muy alta",
+                "Que el proveedor cobre más por tenerlas juntas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Tres réplicas te protegen de que falle una máquina, no de que falle el centro de datos donde están todas.",
+                "2": "Al contrario: dentro de una zona la latencia es la más baja posible. El problema es que comparten destino.",
+                "3": "El precio depende de cuántas réplicas tienes, no de que estén juntas. Repartirlas en zonas, si acaso, suma algo de tráfico entre zonas."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "La base se respalda todos los días a las 02:00 y no hay otra copia. Un disco falla a las 23:30. ¿Cuántas horas de datos se pierden?",
+              "explain": "De 02:00 a 23:30 pasan 21,5 horas: se pierde todo lo escrito desde el último respaldo. El peor caso, una falla justo antes de las 02:00, son casi 24 horas: ese es el RPO de este esquema.",
+              "hint": "Cuenta desde el último respaldo, no desde la medianoche.",
+              "answers": [
+                "21,5",
+                "21.5",
+                "21,5 horas",
+                "21.5 horas",
+                "21 horas y media",
+                "21 h 30 min"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "El negocio dice: «Podemos perder como mucho 5 minutos de pedidos, y tenemos que volver a funcionar en menos de 1 hora». ¿Qué es cada número?",
+              "explain": "El RPO mira hacia atrás: cuánto de lo ya escrito puedes perder. El RTO mira hacia adelante: cuánto tardas en volver. Un RPO de 5 minutos pide copiar los cambios al menos cada 5 minutos: un respaldo diario no alcanza.",
+              "options": [
+                "5 minutos es el RPO y 1 hora es el RTO",
+                "5 minutos es el RTO y 1 hora es el RPO",
+                "Los dos son el SLO",
+                "Los dos son el RTO"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Están al revés: los datos que puedes perder son el RPO (punto de recuperación), y el tiempo para volver es el RTO (tiempo de recuperación).",
+                "2": "El SLO habla de cuánto funciona el servicio en el día a día. RPO y RTO hablan de cómo te recuperas de un desastre.",
+                "3": "Solo uno habla del tiempo para volver. El otro mide cuántos datos se pierden."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de este plan de respaldos está equivocada?",
+              "explain": "La réplica copia todo lo que pasa en la principal, también el borrado: segundos después, la tabla tampoco está ahí. La réplica te protege de que falle una máquina o una zona; de los errores, te protege el respaldo.",
+              "code": [
+                "Respaldo completo de la base cada noche, más una copia de los cambios cada 5 minutos.",
+                "Los respaldos se copian a otra región.",
+                "Se guardan los respaldos de los últimos 30 días.",
+                "La réplica en otra zona reemplaza a los respaldos: si alguien borra una tabla, la sacamos de ahí.",
+                "Una vez al mes probamos restaurar un respaldo y medimos cuánto tarda."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "4": "Medir cuánto tarda la restauración te dice si cumples tu RTO."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estas arquitecturas de la que sobrevive a menos fallas a la que sobrevive a más.",
+              "explain": "Cada paso sobrevive a lo mismo que el anterior y a algo más: la caída de una máquina, la de un centro de datos y la de una región entera. Y cada paso cuesta más y complica más los datos: se elige según cuánto cuesta estar caído.",
+              "lines": [
+                "Una sola máquina",
+                "Varias réplicas en una zona",
+                "Réplicas repartidas en varias zonas de una región",
+                "Réplicas repartidas en varias regiones"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un entorno de pruebas usa una máquina de US$ 0,10 la hora (un precio de ejemplo). Encendida los 30 días del mes cuesta US$ 72. ¿Cuántos dólares cuesta si solo la enciendes 10 horas al día durante 20 días hábiles?",
+              "explain": "10 × 20 = 200 horas, y 200 × 0,10 = US$ 20: menos de un tercio de los 72. Apagar lo que no se usa es el ahorro más fácil de la nube.",
+              "answers": [
+                "20",
+                "US$ 20",
+                "$20",
+                "20 dólares",
+                "20 dolares",
+                "20 usd"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu tienda tiene una carga base estable todo el año y picos en Navidad. ¿Qué combinación suele salir más barata?",
+              "explain": "Lo estable se compromete con descuento, porque lo vas a usar de todos modos; lo variable se paga por uso, solo cuando aparece. Así no pagas capacidad ociosa ni precio completo por lo seguro.",
+              "options": [
+                "Un compromiso de uso con descuento para la base, y autoescalado con pago por uso para los picos",
+                "Todo con pago por uso, sin compromisos",
+                "Un compromiso de uso que cubra todo el pico de Navidad, durante todo el año",
+                "Una sola máquina enorme, siempre encendida"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Funciona, pero pagas precio completo por una base que sabes que vas a usar todo el año.",
+                "2": "Pagarías todo el año la capacidad que solo usas unas semanas.",
+                "3": "Pagas el pico todo el año, y además es un solo punto de falla."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-escalar",
+          "title": "Jefe: Escalar y costear",
+          "lesson": "### Repaso del mundo\n\n- **Vertical u horizontal**: una máquina más grande tiene techo; más réplicas detrás de un balanceador piden una app sin estado.\n- **Capacidad**: redondea hacia arriba y deja margen para perder una réplica, o una zona entera.\n- **Caché**: navegador, CDN, app y base. Se invalida con TTL, borrando la clave o cambiando el nombre. Lo privado, nunca en una caché compartida.\n- **Zonas y regiones**: cuanto más repartes, a más fallas sobrevives, y más pagas.\n- **RPO y RTO**: cuántos datos pierdes y cuánto tardas en volver. Una réplica no es un respaldo.\n- **Costos**: paga por lo que usas; compromete solo lo estable.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una app de delivery tiene 6 réplicas, guarda las sesiones en memoria y sirve las fotos de los platos desde el disco de cada réplica. ¿Qué hace falta antes de sumar réplicas y autoescalado?",
+              "explain": "Mientras una réplica guarde algo que las demás no ven, sumar réplicas multiplica los problemas: sesiones perdidas y fotos que aparecen o no según dónde caiga la petición. Sin estado en las réplicas, sumar o quitar una es trivial.",
+              "options": [
+                "Sacar las sesiones a un almacén compartido y las fotos a un almacenamiento de objetos",
+                "Pasar cada réplica a una máquina más grande",
+                "Poner una CDN delante de todo",
+                "Bajar el TTL de la caché"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Escalar en vertical no resuelve que cada réplica tenga datos que las otras no ven.",
+                "2": "La CDN ayuda a entregar las fotos, pero necesita un origen que las tenga todas, y las sesiones seguirían atadas a una réplica.",
+                "3": "El TTL no tiene que ver: el problema es dónde vive el estado."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Cada réplica aguanta 400 peticiones por segundo y esperas un pico de 3000. Repartes las réplicas por igual en 3 zonas y quieres aguantar el pico aunque se caiga una zona entera. ¿Cuántas réplicas necesitas en total, como mínimo?",
+              "explain": "Si cae una zona quedan dos tercios de las réplicas, y tienen que sumar 3000 / 400 = 7,5, o sea 8. Con 9 en total (3 por zona) quedarían 6, que aguantan 2400: no alcanza. Con 12 (4 por zona) quedan 8, que aguantan 3200.",
+              "hint": "Calcula cuántas tienen que quedar en pie en las 2 zonas que sobreviven, y repártelas por igual.",
+              "answers": [
+                "12",
+                "doce"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Después de cambiar un precio, la tienda muestra el viejo durante una hora. ¿Qué línea tiene el error?",
+              "explain": "Se borra `productos:42`, pero la copia está en `producto:42`: el borrado no encuentra nada y la copia vieja vive hasta que vence el TTL de una hora. Armar la clave en una sola función, usada al leer y al borrar, evita este error.",
+              "code": [
+                "def leer_producto(producto_id):",
+                "    clave = f\"producto:{producto_id}\"",
+                "    dato = redis.get(clave)",
+                "    if dato is None:",
+                "        dato = db.buscar_producto(producto_id)",
+                "        redis.set(clave, dato, ex=3600)",
+                "    return dato",
+                "def cambiar_precio(producto_id, precio):",
+                "    db.actualizar_precio(producto_id, precio)",
+                "    redis.delete(f\"productos:{producto_id}\")"
+              ],
+              "answer": 9,
+              "lineFeedback": {
+                "5": "El TTL de una hora no es el error: es la red de seguridad que hace que el precio viejo, al menos, no dure para siempre."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La página de un producto es igual para todos; la de «mis pedidos» es distinta para cada usuario. ¿Qué debería guardar la CDN?",
+              "explain": "Lo que es igual para todos se cachea en la CDN; lo personal, como mucho, en el navegador de su dueño (`private`) o en ningún lado (`no-store`).",
+              "options": [
+                "Solo la página del producto; «mis pedidos» va con private o no-store",
+                "Las dos, con el mismo max-age",
+                "Solo «mis pedidos», porque es la que más se consulta",
+                "Ninguna: las CDN solo sirven imágenes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con la misma regla, la CDN entregaría los pedidos de un usuario a otro: es un problema de privacidad, no de rendimiento.",
+                "2": "Justamente por ser personal no puede ir a una caché compartida: la CDN se la daría a cualquiera que pida esa URL.",
+                "3": "Las CDN cachean cualquier respuesta que lo permita, incluidas páginas HTML y respuestas de una API."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "La base se respalda cada 6 horas: a las 00:00, 06:00, 12:00 y 18:00. Se pierde a las 17:45. ¿Cuántos minutos de datos se pierden?",
+              "explain": "El último respaldo fue a las 12:00: de 12:00 a 17:45 hay 5 horas y 45 minutos, es decir, 345 minutos. El RPO de este esquema, su peor caso, es de 6 horas.",
+              "hint": "Busca el último respaldo antes de la falla.",
+              "answers": [
+                "345",
+                "345 minutos",
+                "345 min"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena desde dónde le llega más rápido un archivo a un usuario en Santiago, del más rápido al más lento.",
+              "explain": "Cada salto suma distancia o trabajo: el navegador no sale a la red, la CDN está en la misma ciudad, el origen está a miles de kilómetros, y armar la respuesta consultando la base suma todavía más. Por eso se cachea lo más cerca del usuario que se pueda.",
+              "lines": [
+                "La caché de su propio navegador",
+                "Un servidor de la CDN en Santiago",
+                "El servidor de origen, en otro país del continente",
+                "Un servidor de origen en otro continente, que además consulta la base de datos para armarlo"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de esta arquitectura de alta disponibilidad es un error?",
+              "explain": "Si el disco falla, se lleva la base y sus respaldos a la vez. Un respaldo tiene que vivir lejos de lo que respalda: en otro almacenamiento y, mejor aún, en otra región.",
+              "code": [
+                "Réplicas de la API repartidas en 3 zonas de disponibilidad.",
+                "Un balanceador con chequeos de salud delante de las réplicas.",
+                "La base de datos, con una réplica en espera en otra zona.",
+                "Las sesiones en Redis, fuera de las réplicas.",
+                "Respaldos diarios, guardados en el mismo disco que la base de datos."
+              ],
+              "answer": 4
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un webhook recibe unas 200 llamadas al día y cada una tarda medio segundo. ¿Qué opción sigue mejor el principio de pagar por lo que usas?",
+              "explain": "200 llamadas de medio segundo son 100 segundos de cómputo al día. En serverless pagas esos 100 segundos (o nada, si caben en la capa gratuita del proveedor); una máquina fija cobra las 24 horas.",
+              "options": [
+                "Una función serverless, que cobra por ejecución",
+                "Tres máquinas virtuales encendidas todo el mes, por si acaso",
+                "Una máquina virtual grande con compromiso de uso a tres años",
+                "Un clúster de Kubernetes dedicado al webhook"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Pagarías el mes entero de tres máquinas por unos minutos de trabajo al día.",
+                "2": "El compromiso de uso conviene para cargas estables y grandes, no para 100 segundos de trabajo al día.",
+                "3": "Un clúster tiene su propio costo fijo y su trabajo de mantenimiento, desproporcionados para esta carga."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Durante una oferta se saturan la API, que es sin estado, y la base de datos, que recibe sobre todo lecturas del catálogo. ¿Qué combinación es razonable?",
+              "explain": "Cada pieza escala a su manera: la API sin estado, sumando réplicas; la base, quitándole lecturas con una caché y repartiendo las que quedan entre réplicas de lectura.",
+              "options": [
+                "Más réplicas de la API y, para la base, una caché del catálogo y réplicas de lectura",
+                "Solo más réplicas de la API: la base se arregla sola",
+                "Pasar la API a una máquina más grande y no tocar la base",
+                "Guardar el catálogo en la memoria de cada réplica, sin TTL ni invalidación"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Más réplicas de la API mandan todavía más consultas a la base, que ya está saturada.",
+                "2": "La API es sin estado: puedes sumar réplicas, que no tienen el techo de una máquina grande. Y la base sigue saturada.",
+                "3": "Sin TTL ni invalidación, un cambio de precio no llegaría nunca a esas copias."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

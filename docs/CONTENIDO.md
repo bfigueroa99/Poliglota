@@ -19,18 +19,22 @@ Hay dos formas de editar:
 ## La forma de una pista
 
 ```
-Track    id, name, glyph (1-2 letras), color (#rrggbb), tagline, syntax, worlds
+Track    id, name, glyph (1-2 letras), color (#rrggbb), tagline, syntax, area, worlds
 World    id, title, description, levels         ← un capítulo temático
 Level    id, title, lesson, boss?, exercises    ← una lección corta + sus ejercicios
 ```
 
+- **Área** (`area`): la sección del inicio en que aparece la pista: `tools` (herramientas: Vim, mecanografía, IA),
+  `languages` (lenguajes de programación) o `computing` (las áreas de las ciencias de la computación: algoritmos,
+  redes, sistemas operativos…). Dentro de cada sección, las pistas van en el orden de `order.json`.
 - **Ids**: kebab-case, sin tildes ni `--` (el doble guion separa pista y nivel en la URL). El id de un nivel es
   parte de la clave del progreso guardado: una vez publicado, no se renombra. Los ids de nivel no se repiten
   dentro de la pista.
 - **Mundos**: capítulos temáticos. El último nivel de cada mundo es un **jefe** (`"boss": true`): un nivel que
   mezcla todo lo del mundo, más largo (8 a 10 ejercicios) y algo más difícil. El jefe vuelve sobre lo visto: no
   estrena temas. (En la app, «repaso» es solo el repaso espaciado: no lo uses para el jefe.)
-- **Niveles**: una idea por nivel. 5 a 7 ejercicios (al menos 3). Empiezan fácil y suben.
+- **Niveles**: una idea por nivel. 5 a 7 ejercicios (al menos 3), más una **trampa** al final si el tema tiene un
+  error clásico que la merezca (ver `trap`). Empiezan fácil y suben.
 - **Idioma**: todo en español neutro, tuteando. El código y los nombres en el código, como se escriben de verdad
   en ese lenguaje (en inglés si es lo idiomático).
 - **Formato del archivo**: el que escribe `export_content` (2 espacios de sangría, claves en el orden de la API).
@@ -69,6 +73,20 @@ que es el nombre de cada lenguaje o herramienta) y se ve si el jugador la pide; 
   solo orden válido. La indentación se conserva y se muestra.
 - **`bug`**: `code` es una lista de líneas y `answer` el índice (desde 0) de la que tiene el error. Opcional
   **`lineFeedback`**, como `feedback` pero por línea.
+- **`trap`**: una trampa. Termi está en peligro y el código con que va a salir tiene un hueco. `scene` es la escena
+  (`puente`, `laser`, `esclusa`, `reactor`, `compactadora` o `teletransporte`), `code` el código con **un solo**
+  `___`, `options` lo que puede ir en el hueco (fragmentos de una línea), `answer` la que salva a Termi y `outputs` lo
+  que imprime la consola con cada opción, en el mismo orden: el valor que salió y por qué («ruta = None → TypeError:
+  …»); la app le antepone ✓ o ✗. Opcional `feedback`, como en `choice`. Va **una por nivel, al final**, cuando la
+  idea ya se practicó: es el cierre del nivel, no un ejercicio más. Reglas para escribirlas:
+  - Un error **clásico** del lenguaje, de los que pasan de verdad (devolver `None`, `||` con un `0`, `string(42)`,
+    `= NULL`, `>` en lugar de `>>`), que la lección del nivel ya nombró o que se deduce de ella.
+  - La escena tiene que cuadrar con **todas** las opciones equivocadas: cada escena termina siempre igual cuando
+    falla (el puente no llega, los láseres siguen, se abre la compuerta exterior, el reactor se recalienta, las
+    paredes se cierran, el salto sale mal; las frases están en `exercises/TrapScene.tsx`). Elige la escena según
+    lo que haría el código equivocado.
+  - Opciones que **compilan y corren**: si una no compila, nada se ejecuta y la escena no tendría qué mostrar.
+  - Cada `outputs` se comprueba corriendo el código en el lenguaje de verdad antes de publicarlo.
 - **`vim`**: un reto en el editor Vim de la app. `start` es el texto inicial, `cursor` dónde empieza el cursor
   (`[fila, columna]` desde 0), y la meta es `target` (el texto final), `targetCursor` (dónde tiene que quedar el
   cursor) o ambas. `solution` es una solución en notación de Vim (`dw`, `ciwhola<Esc>`, `:s/a/b/g<CR>`, `<C-r>`) y

@@ -5,6 +5,7 @@
   "color": "#ec4899",
   "tagline": "Escribe sin mirar el teclado: más rápido y con menos errores.",
   "syntax": "plain",
+  "area": "tools",
   "worlds": [
     {
       "id": "postura-y-fila-base",

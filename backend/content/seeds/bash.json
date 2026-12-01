@@ -5,6 +5,7 @@
   "color": "#4eaa25",
   "tagline": "Automatiza la terminal: comandos, tuberías y scripts.",
   "syntax": "bash",
+  "area": "languages",
   "worlds": [
     {
       "id": "la-terminal",
@@ -460,6 +461,29 @@
                 "echo \"- leche\" >> compras.md",
                 "cat compras.md"
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "`reactor.conf` ya tiene `modo=seguro` y `limite=900`. ¿Qué va en el hueco para sumar la orden de enfriar sin borrar las otras?",
+              "explain": "`>>` agrega al final del archivo; `>` lo vacía y escribe desde cero, sin preguntar. Para sumar una línea a una configuración, `>>`.",
+              "hint": "Una de las flechas reemplaza; la otra agrega.",
+              "scene": "reactor",
+              "code": "echo \"enfriar=si\" ___ reactor.conf\nreactor --config reactor.conf",
+              "options": [
+                ">>",
+                ">",
+                "<"
+              ],
+              "answer": 0,
+              "outputs": [
+                "reactor.conf: modo, limite y enfriar → el reactor se enfría",
+                "reactor.conf: solo enfriar=si → sin límite, el reactor se dispara",
+                "echo no lee su entrada: enfriar=si sale por la pantalla y el archivo queda igual"
+              ],
+              "feedback": {
+                "1": "`>` reemplaza el archivo entero: se pierden `modo=seguro` y `limite=900`.",
+                "2": "`<` le da el archivo como entrada a `echo`, que no la lee: la línea sale por la pantalla y nadie la guarda."
+              }
             }
           ]
         },
@@ -795,6 +819,32 @@
                 "cp -r \"$1\" \"$destino\"",
                 "echo \"Copiado $1 en $destino\""
               ]
+            },
+            {
+              "kind": "trap",
+              "prompt": "El destino tiene un espacio: `plataforma norte`. ¿Qué va en el hueco para que `teletransportar` reciba el nombre completo?",
+              "explain": "Una variable sin comillas se parte en los espacios, y cada pedazo es un argumento aparte. Entre comillas **dobles**, Bash la reemplaza y la deja entera: `\"$destino\"` es un solo argumento.",
+              "hint": "Necesitas que Bash reemplace la variable y que además la deje en una sola pieza.",
+              "scene": "teletransporte",
+              "code": "destino=\"plataforma norte\"\nteletransportar ___",
+              "options": [
+                "\"$destino\"",
+                "$destino",
+                "'$destino'",
+                "${destino}"
+              ],
+              "answer": 0,
+              "outputs": [
+                "1 argumento: «plataforma norte» → llegada",
+                "2 argumentos: «plataforma» y «norte» → destino equivocado",
+                "1 argumento: «$destino», tal cual → ese destino no existe",
+                "2 argumentos: las llaves no protegen del espacio"
+              ],
+              "feedback": {
+                "1": "Sin comillas, Bash parte el valor en los espacios: llegan dos argumentos.",
+                "2": "Entre comillas simples todo queda literal: llega el texto `$destino`, sin reemplazar.",
+                "3": "`${destino}` es lo mismo que `$destino`: las llaves marcan dónde termina el nombre, pero el valor se sigue partiendo."
+              }
             }
           ]
         },
@@ -893,6 +943,29 @@
                 "1": "Eso pasaría sin comillas, con `$@` solo. `\"$@\"` entrega cada argumento tal como llegó.",
                 "2": "Eso haría `\"$*\"`, que junta todo en un solo texto. `\"$@\"` los entrega por separado.",
                 "3": "Entre comillas dobles, `$@` se expande: no queda literal."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "La escotilla se abre si la presión pasa de 900, y va en 1200. ¿Qué comparación va en el hueco?",
+              "explain": "En `[[ ]]`, los números se comparan con `-eq`, `-lt`, `-gt` y compañía; `<` y `>` comparan textos letra por letra, como en un diccionario. Para usar `>` con números, está `(( presion > 900 ))`.",
+              "hint": "En `[[ ]]`, ¿qué compara `>`: números o textos?",
+              "scene": "compactadora",
+              "code": "presion=1200\nif [[ $presion ___ 900 ]]; then\n    abrir_escotilla\nfi",
+              "options": [
+                "-gt",
+                ">",
+                "-lt"
+              ],
+              "answer": 0,
+              "outputs": [
+                "1200 -gt 900 → verdadero: se abre",
+                "compara texto: «1200» va antes que «900» → falso",
+                "1200 -lt 900 → falso"
+              ],
+              "feedback": {
+                "1": "Dentro de `[[ ]]`, `>` compara **texto** en orden alfabético: «1» va antes que «9», así que «1200» queda antes que «900».",
+                "2": "`-lt` es «menor que», y 1200 no es menor que 900."
               }
             }
           ]

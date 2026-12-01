@@ -1,11 +1,11 @@
 // El contrato común de los puzzles: cada tipo (laberinto Vim, crucigrama de regex, tuberías de Bash, carrera contra
-// el fantasma) trae su lista de puzzles y el componente que juega uno. La sección Puzzles los muestra todos igual y
-// guarda el resultado; cada tipo solo sabe jugar el suyo.
+// el fantasma, invernadero, fábrica, banco de pruebas, transmisiones) trae su lista de puzzles y el componente que
+// juega uno. La sección Puzzles los muestra todos igual y guarda el resultado; cada tipo solo sabe jugar el suyo.
 
 import type { ReactElement } from 'react';
 
 /** Los tipos de puzzle. Son parte de la clave del progreso guardado: no se renombran. */
-export type PuzzleKindId = 'laberinto' | 'regex' | 'tuberias' | 'fantasma';
+export type PuzzleKindId = 'laberinto' | 'regex' | 'tuberias' | 'fantasma' | 'invernadero' | 'fabrica' | 'banco' | 'transmisiones';
 
 /** Lo mínimo de un puzzle. Cada tipo agrega sus datos. */
 export interface PuzzleDef {
@@ -14,6 +14,11 @@ export interface PuzzleDef {
   title: string;
   /** 1 fácil, 2 medio, 3 difícil. */
   difficulty: 1 | 2 | 3;
+  /**
+   * El día en que se abre (`AAAA-MM-DD`, hora local), si no está abierto desde el comienzo: las Transmisiones salen una
+   * por día, del 1 al 12 de diciembre. Antes de esa fecha se ve en el índice pero no se juega.
+   */
+  opensOn?: string;
 }
 
 /** Cómo salió un puzzle resuelto. */

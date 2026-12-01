@@ -1,0 +1,2252 @@
+{
+  "id": "algoritmos",
+  "name": "Algoritmos",
+  "glyph": "Al",
+  "color": "#8b5cf6",
+  "tagline": "Cuenta pasos, elige la estructura justa y diseña algoritmos que escalan.",
+  "syntax": "python",
+  "area": "computing",
+  "worlds": [
+    {
+      "id": "medir",
+      "title": "Medir algoritmos",
+      "description": "Qué es un algoritmo, cómo contar sus pasos, la notación O grande y por qué la búsqueda binaria le gana a la lineal.",
+      "levels": [
+        {
+          "id": "contar-pasos",
+          "title": "Algoritmos y pasos",
+          "lesson": "Un **algoritmo** es una receta precisa y finita: recibe una entrada, sigue pasos sin ambigüedad y termina con una salida. «Encontrar el precio más alto de una tienda» es el problema; el algoritmo es *cómo* lo resuelves:\n\n```python\ndef highest(prices):\n    best = prices[0]\n    for p in prices[1:]:\n        if p > best:        # una comparación por precio\n            best = p\n    return best\n```\n\nPara comparar algoritmos no medimos segundos, que dependen del computador, sino **pasos**: operaciones básicas como comparar, sumar o asignar. Lo que importa es cómo crece esa cuenta cuando crece la entrada, que llamamos `n`. Con `n` precios, `highest` hace `n - 1` comparaciones: el doble de precios, el doble de trabajo.\n\nLos bucles anidados multiplican:\n\n```python\nfor i in range(n):\n    for j in range(n):\n        ...                 # se ejecuta n · n veces\n```\n\nA veces los pasos dependen de *cuál* es la entrada, no solo de su tamaño. Buscar un nombre en una lista puede terminar en el primero o recorrerla entera: por eso se habla del **mejor caso** y del **peor caso**.\n\n> Cuenta lo que más se repite: casi siempre es el bucle más interno.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Quieres saber si un nombre está en la lista de un curso. ¿Cuál de estas descripciones es un algoritmo?",
+              "explain": "Un algoritmo dice exactamente qué hacer en cada paso y cuándo terminar. «Hasta llegar al final» garantiza que termina aunque el nombre no esté.",
+              "options": [
+                "Revisa los nombres de la lista uno por uno, desde el primero, hasta encontrarlo o llegar al final",
+                "Revisa la lista hasta que te parezca que el nombre no está",
+                "Encuentra el nombre en la lista",
+                "Revisa nombres al azar, sin anotar cuáles viste, hasta encontrarlo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "«Hasta que te parezca» no es un paso preciso: dos personas lo harían distinto. Un algoritmo no deja nada a la interpretación.",
+                "2": "Eso es el problema, no la receta: no dice cómo encontrarlo.",
+                "3": "Si el nombre no está, nunca termina, y aunque esté puede revisar el mismo nombre muchas veces. Un algoritmo tiene que terminar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas veces se evalúa `p > best` con una lista de 8 precios?",
+              "explain": "El primer precio se toma como punto de partida y cada uno de los otros 7 se compara una vez: `n - 1` comparaciones. Con 16 precios serían 15: los pasos crecen igual que `n`.",
+              "code": "def highest(prices):\n    best = prices[0]\n    for p in prices[1:]:\n        if p > best:\n            best = p\n    return best\n\n# con 8 precios, comparaciones p > best: ___",
+              "answers": [
+                "7",
+                "siete"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuánto vale `count` al terminar, con `n = 5`?",
+              "explain": "El bucle interno da `i` vueltas: 0 + 1 + 2 + 3 + 4 = 10. En general son `n(n - 1)/2` vueltas, la mitad de `n · n`, y siguen creciendo como `n²`.",
+              "hint": "Escribe cuántas vueltas da el bucle interno para i = 0, 1, 2, 3 y 4, y súmalas.",
+              "code": "count = 0\nfor i in range(n):\n    for j in range(i):\n        count += 1",
+              "options": [
+                "10",
+                "25",
+                "15",
+                "5"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "25 sería `n · n`, si el bucle interno diera siempre `n` vueltas. Aquí da `i` vueltas: 0, 1, 2, 3 y 4.",
+                "2": "15 es 1 + 2 + 3 + 4 + 5, pero `range(i)` llega hasta `i - 1`: con `i = 0` el bucle interno no da ninguna vuelta.",
+                "3": "5 son las vueltas del bucle externo. Por cada una, el interno se repite `i` veces."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos del algoritmo que encuentra el precio más alto.",
+              "explain": "Es el recorrido de `highest`: un valor de partida, una comparación por cada precio restante y la respuesta al final. Como mira cada precio una vez, sus pasos crecen en proporción a `n`.",
+              "lines": [
+                "Toma el primer precio como el mayor visto hasta ahora",
+                "Pasa al siguiente precio de la lista",
+                "Si es mayor que el mayor visto, pasa a ser el nuevo mayor",
+                "Repite con cada precio hasta llegar al final",
+                "Devuelve el mayor visto"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Buscas a «Zoe» recorriendo desde el principio la lista de 30 alumnos de un curso. ¿Cuál es el **peor caso**?",
+              "explain": "El peor caso es la entrada que más pasos exige: recorrer la lista entera. Se mira el peor caso porque es una garantía: nunca será más lento que eso.",
+              "options": [
+                "Que Zoe esté al final o no esté: 30 comparaciones",
+                "Que Zoe esté al principio: 1 comparación",
+                "Que la lista esté ordenada: 15 comparaciones",
+                "Siempre son 30 comparaciones, esté donde esté"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es el mejor caso: encontrarla al primer intento.",
+                "2": "Recorrer desde el principio no aprovecha el orden, y no hay un caso fijo de 15. En orden alfabético, Zoe seguramente queda al final: el recorrido más largo.",
+                "3": "La búsqueda se detiene apenas la encuentra: si Zoe está primera, basta una comparación."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre contar pasos es falsa?",
+              "explain": "Anidados, se multiplican: por cada una de las `n` vueltas de afuera, el bucle de adentro da `n` vueltas, `n · n` en total. Uno después del otro, en cambio, se suman.",
+              "code": [
+                "`for x in items:` con n elementos repite su cuerpo n veces.",
+                "Dos bucles de n vueltas, uno después del otro, dan 2n vueltas en total.",
+                "Dos bucles de n vueltas, uno dentro del otro, dan n + n vueltas en total.",
+                "Leer `items[0]` es un paso, sin importar el largo de la lista.",
+                "Contar pasos permite comparar algoritmos sin depender del computador."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Es cierta: seguidos, cada bucle hace su trabajo una vez, y los trabajos se suman.",
+                "3": "Es cierta: Python va directo a la posición, sin recorrer la lista."
+              }
+            }
+          ]
+        },
+        {
+          "id": "o-grande",
+          "title": "La notación O grande",
+          "lesson": "Contar pasos exactos es engorroso y depende de detalles. La notación **O grande** se queda con lo que importa: cómo crece el trabajo cuando `n` se hace grande. Para obtenerla:\n\n- Quédate con el término que crece más rápido: `3n² + 5n + 2` es `O(n²)`.\n- Quita las constantes que multiplican: `4n` es `O(n)`, y `n/2` también.\n\nLas clases más comunes, de la que crece más lento a la que crece más rápido:\n\n```text\nO(1)        constante     leer items[i]\nO(log n)    logarítmica   búsqueda binaria\nO(n)        lineal        recorrer una lista\nO(n log n)  cuasilineal   ordenar con sorted\nO(n²)       cuadrática    comparar todos con todos\n```\n\n¿Cuánto importa? Con un millón de datos, un algoritmo `O(n)` da del orden de un millón de pasos; uno `O(n²)`, del orden de un billón. Si el computador hace cien millones de pasos por segundo, el primero tarda una centésima de segundo y el segundo, casi tres horas.\n\nO grande es una **cota superior** del crecimiento y se suele dar para el peor caso. No dice cuál es más rápido con 10 datos: ahí las constantes sí pesan.\n\n> En `O(log n)` la base del logaritmo no importa: log₂ n y log₁₀ n solo difieren en una constante.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "Simplifica: ¿cuál es la O grande de `5n² + 300n + 7`?",
+              "explain": "El término que manda es `5n²`: con `n = 1000` vale 5 millones, mientras `300n` vale 300 000. Después se quita la constante 5 y queda `O(n²)`.",
+              "answers": [
+                "O(n²)",
+                "O(n^2)",
+                "O(n**2)",
+                "O(n*n)",
+                "O(n·n)",
+                "n²",
+                "n^2",
+                "n**2"
+              ],
+              "placeholder": "O(...)"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un algoritmo hace `n/2` pasos. ¿Cuál es su O grande?",
+              "explain": "Dividir por 2 es multiplicar por una constante, y las constantes se quitan. `n/2` crece igual que `n`: si `n` se duplica, los pasos se duplican.",
+              "options": [
+                "O(n)",
+                "O(n/2)",
+                "O(log n)",
+                "O(1)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es correcto como cota, pero no es la forma simplificada: O grande quita las constantes, y 1/2 es una.",
+                "2": "`O(log n)` es dividir el problema a la mitad **en cada paso**, como la búsqueda binaria. Aquí solo se hace la mitad de un recorrido.",
+                "3": "`O(1)` es una cantidad fija de pasos. `n/2` crece cuando crece `n`."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena de la que crece más lento a la que crece más rápido.",
+              "explain": "Con `n = 1024`: 1, 10, 1024, 10 240, más de un millón y un número de 309 cifras. `O(2ⁿ)`, la exponencial, aparece cuando se prueban todas las combinaciones: la verás en la recursión sin cuidado y en el backtracking.",
+              "hint": "Prueba con n = 1024: log₂ 1024 = 10.",
+              "lines": [
+                "O(1)",
+                "O(log n)",
+                "O(n)",
+                "O(n log n)",
+                "O(n²)",
+                "O(2ⁿ)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál es la O grande de esta función en el peor caso?",
+              "explain": "Si no hay repetidos, compara cada par una vez: `n(n - 1)/2` comparaciones. El término dominante es `n²/2` y, sin la constante, `O(n²)`.",
+              "code": "def has_duplicates(items):\n    for i in range(len(items)):\n        for j in range(i + 1, len(items)):\n            if items[i] == items[j]:\n                return True\n    return False",
+              "options": [
+                "O(n²)",
+                "O(n)",
+                "O(n log n)",
+                "O(n²/2)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Hay dos bucles anidados: por cada elemento se recorren los que vienen después. Eso es más que un recorrido.",
+                "2": "El bucle interno se achica, pero en promedio da unas `n/2` vueltas, no `log n`. Achicarse de a uno no es partir a la mitad.",
+                "3": "La cuenta exacta es cercana a `n²/2`, pero O grande quita la constante: se escribe `O(n²)`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con la O grande de `report`, con `n = len(prices)`.",
+              "explain": "Son dos recorridos seguidos: `n + n = 2n` pasos. Los bucles uno después del otro se suman, y `2n` sin la constante es `O(n)`.",
+              "code": "def report(prices):\n    total = 0\n    for p in prices:\n        total += p\n    for p in prices:\n        print(p)\n    return total\n\n# O grande de report: ___",
+              "answers": [
+                "O(n)",
+                "n"
+              ],
+              "placeholder": "O(...)"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un compañero simplificó estas expresiones. ¿Cuál está mal?",
+              "explain": "Hay que quedarse con el término que crece **más rápido**, y `n³` le gana a `n²`: la expresión es `O(n³)`. Con `n = 100`, `n³` vale un millón y `n²`, diez mil.",
+              "code": [
+                "7 → O(1)",
+                "2n + 10 → O(n)",
+                "n³ + n² → O(n²)",
+                "n² + 1000n → O(n²)",
+                "n log n + n → O(n log n)"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Está bien: `1000n` parece grande, pero `n²` lo supera apenas `n` pasa de 1000, y O grande mira los `n` grandes.",
+                "4": "Está bien: `n log n` crece más rápido que `n`, así que `n` se descarta."
+              }
+            }
+          ]
+        },
+        {
+          "id": "busqueda-binaria",
+          "title": "Búsqueda lineal y binaria",
+          "lesson": "La **búsqueda lineal** revisa los elementos uno por uno: sirve para cualquier lista, pero en el peor caso los mira todos, `O(n)`.\n\nSi la lista está **ordenada**, se puede hacer mucho mejor, como al buscar una palabra en un diccionario de papel: abres por la mitad, ves si tu palabra va antes o después y descartas la otra mitad. Eso es la **búsqueda binaria**:\n\n```python\ndef binary_search(items, target):\n    lo, hi = 0, len(items) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if items[mid] == target:\n            return mid\n        if items[mid] < target:\n            lo = mid + 1        # descarta la mitad izquierda\n        else:\n            hi = mid - 1        # descarta la mitad derecha\n    return -1                   # no está\n```\n\nCada vuelta parte el rango a la mitad, así que da a lo más unas `log₂ n` vueltas: `O(log n)`. Con un millón de elementos, la lineal puede necesitar un millón de comparaciones; la binaria, 20, porque 2²⁰ ya pasa del millón.\n\n- Si la lista no está ordenada, la binaria da respuestas equivocadas sin avisar.\n- Ordenar cuesta `O(n log n)`: conviene si vas a buscar muchas veces en la misma lista.\n\n> En Python no hace falta escribirla a mano: el módulo `bisect` ya la trae.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué necesita la búsqueda binaria para funcionar?",
+              "explain": "Descartar una mitad solo es seguro si sabes que el objetivo no puede estar ahí, y eso lo garantiza el orden. Con una lista desordenada, la binaria puede descartar justo la mitad donde estaba.",
+              "options": [
+                "Que la lista esté ordenada",
+                "Que el largo de la lista sea una potencia de 2",
+                "Que los elementos sean números",
+                "Que el elemento buscado esté en la lista"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Funciona con cualquier largo: `(lo + hi) // 2` redondea hacia abajo y las mitades pueden ser desiguales.",
+                "2": "Sirve con cualquier cosa que se pueda comparar con `<`: textos, fechas, tuplas.",
+                "3": "Si no está, el rango se vacía (`lo > hi`) y devuelve -1. Eso también es una respuesta correcta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas vueltas del `while` da `binary_search`, como máximo, en una lista ordenada de 1000 elementos?",
+              "explain": "Cada vuelta deja, como mucho, la mitad del rango: 1000, 500, 250, 125, 62, 31, 15, 7, 3 y 1. Son 10 vueltas, porque 2¹⁰ = 1024 ya pasa de 1000. Una lineal podría necesitar 1000 comparaciones.",
+              "hint": "¿Cuántas veces puedes partir 1000 por la mitad hasta que quede un solo elemento?",
+              "answers": [
+                "10",
+                "diez"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Buscas 10 en `[3, 8, 15, 21, 30, 42, 57]` con `binary_search`. ¿Qué valores mira, en orden, antes de devolver -1?",
+              "explain": "Primero el centro, posición 3 (21): 10 es menor, así que `hi = 2`. Después la posición 1 (8): 10 es mayor, `lo = 2`. Luego la posición 2 (15): 10 es menor, `hi = 1`. Como `lo > hi`, el 10 no está.",
+              "hint": "Lleva la cuenta de `lo` y `hi` en cada vuelta; empiezan en 0 y 6.",
+              "options": [
+                "21, 8 y 15",
+                "3, 8 y 15",
+                "21 y 8",
+                "21, 8, 15 y 30"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería empezar desde el principio, como la lineal. La binaria empieza por el centro.",
+                "2": "Falta una vuelta: después de 8 todavía queda la posición 2 por revisar, porque `lo = hi = 2`.",
+                "3": "Después de mirar 15, el rango queda vacío (`lo = 2`, `hi = 1`): el 30 ya fue descartado en la primera vuelta."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Buscas 57 en `[3, 8, 15, 21, 30, 42, 57]`. Ordena lo que hace `binary_search`.",
+              "explain": "Tres miradas para siete elementos: cada una descarta lo que no puede contener el 57. El último elemento es uno de los casos más largos, pero sigue siendo `O(log n)`.",
+              "lines": [
+                "Con lo = 0 y hi = 6, mira la posición 3, que tiene 21",
+                "Como 21 < 57, descarta la izquierda: lo = 4",
+                "Mira la posición 5, que tiene 42",
+                "Como 42 < 57, descarta la izquierda: lo = 6",
+                "Mira la posición 6, encuentra 57 y devuelve 6"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app de delivery busca 500 veces al día en una lista de 100 000 restaurantes que no está ordenada. ¿Qué conviene?",
+              "explain": "Ordenar una vez cuesta unos 1,7 millones de pasos (`n log n`) y cada búsqueda, unos 17. Con lineal serían 500 × 100 000 = 50 millones de comparaciones al día.",
+              "options": [
+                "Ordenarla una vez y usar búsqueda binaria en cada consulta",
+                "Usar búsqueda binaria directamente, sin ordenar",
+                "Ordenarla antes de cada búsqueda y después usar binaria",
+                "Da igual: las dos búsquedas son O(n)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin orden, la binaria puede descartar la mitad donde estaba el restaurante y decir que no existe.",
+                "2": "Ordenar 500 veces cuesta mucho más que las 500 búsquedas lineales. El orden se paga una vez y se aprovecha muchas.",
+                "3": "La binaria es `O(log n)`: con 100 000 elementos, 17 comparaciones como mucho."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con `binary_search([1, 3], 3)` esta versión no termina nunca. ¿Qué línea tiene el error?",
+              "explain": "Con `lo = 0` y `hi = 1`, `mid` es 0; como 1 < 3, `lo = mid` deja `lo` en 0 otra vez, y se repite para siempre. Hay que descartar también `mid`, que ya se revisó: `lo = mid + 1`.",
+              "code": [
+                "def binary_search(items, target):",
+                "    lo, hi = 0, len(items) - 1",
+                "    while lo <= hi:",
+                "        mid = (lo + hi) // 2",
+                "        if items[mid] == target:",
+                "            return mid",
+                "        if items[mid] < target:",
+                "            lo = mid",
+                "        else:",
+                "            hi = mid - 1",
+                "    return -1"
+              ],
+              "answer": 7,
+              "lineFeedback": {
+                "2": "`<=` está bien: con `<`, cuando queda un solo candidato (`lo == hi`) no se revisaría.",
+                "3": "`//` redondea hacia abajo, y eso está bien siempre que después se avance más allá de `mid`."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-medir",
+          "title": "Jefe: medir algoritmos",
+          "lesson": "### Repaso\n\n- Un algoritmo es una receta finita y precisa. Se mide en **pasos**, no en segundos, mirando cómo crecen con `n`.\n- Los bucles anidados se multiplican; los seguidos, se suman.\n- **O grande**: quédate con el término dominante y quita las constantes. De menos a más: `O(1)`, `O(log n)`, `O(n)`, `O(n log n)`, `O(n²)`.\n- La **búsqueda binaria** es `O(log n)`, pero solo en una lista **ordenada**; la lineal es `O(n)` y sirve siempre.\n\n> Para estimar, pregúntate: si `n` se duplica, ¿qué pasa con los pasos?",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un programa `O(n²)` tarda 2 segundos con 10 000 datos. ¿Cuánto esperas que tarde con 20 000?",
+              "explain": "Si `n` se duplica, `n²` se multiplica por 2² = 4: de 2 a unos 8 segundos. Es una estimación: con datos chicos las constantes pesan, pero con datos grandes el crecimiento manda.",
+              "options": [
+                "Unos 8 segundos",
+                "Unos 4 segundos",
+                "Unos 2 segundos",
+                "Unos 16 segundos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría con un algoritmo `O(n)`: el doble de datos, el doble de tiempo.",
+                "2": "Solo un algoritmo `O(1)` tarda lo mismo con más datos.",
+                "3": "16 sería multiplicar por 2³, como un `O(n³)`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas veces se ejecuta `print`?",
+              "explain": "Los bucles anidados dan 10 · 10 = 100 vueltas y el de abajo, 10 más: 110. Anidados se multiplican; seguidos, se suman. En O grande, `n² + n` es `O(n²)`.",
+              "code": "for i in range(10):\n    for j in range(10):\n        print(i, j)\nfor k in range(10):\n    print(k)\n\n# veces que se ejecuta print: ___",
+              "answers": [
+                "110",
+                "ciento diez"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál es la O grande de `halvings`?",
+              "explain": "Cada vuelta parte `n` a la mitad, así que da unas `log₂ n` vueltas: `halvings(100)` da 6 y `halvings(1 000 000)`, 19. Es la misma idea de la búsqueda binaria.",
+              "code": "def halvings(n):\n    steps = 0\n    while n > 1:\n        n = n // 2\n        steps += 1\n    return steps",
+              "options": [
+                "O(log n)",
+                "O(n)",
+                "O(n/2)",
+                "O(1)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No recorre los valores de uno en uno: en cada vuelta `n` se reduce a la mitad.",
+                "2": "Partir a la mitad **en cada vuelta** no es hacer la mitad de las vueltas: con 100 da 6 vueltas, no 50.",
+                "3": "El número de vueltas depende de `n`: con 100 son 6, con 1 000 000 son 19."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un catálogo tiene 2 000 000 de productos ordenados por código. ¿Cuántas comparaciones hace, como máximo, una búsqueda binaria?",
+              "explain": "2²⁰ = 1 048 576 no alcanza a cubrir dos millones, pero 2²¹ = 2 097 152 sí: en el peor caso son 21 comparaciones. Duplicar los datos agrega una sola comparación.",
+              "hint": "Busca la primera potencia de 2 que pase de 2 000 000. Sirve saber que 2²⁰ es poco más de un millón.",
+              "answers": [
+                "21",
+                "veintiuno"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "`items` es una lista ordenada y `data`, una desordenada; cada una tiene un millón de números. Ordena las instrucciones de la que da menos pasos a la que da más.",
+              "explain": "Leer una posición es `O(1)`; `bisect` es búsqueda binaria, `O(log n)`; `sum` recorre todo, `O(n)`; ordenar es `O(n log n)`; y armar todos los pares es `O(n²)`: un billón de tuplas, que ni siquiera cabrían en memoria.",
+              "lines": [
+                "first = items[0]",
+                "pos = bisect.bisect_left(items, 42)",
+                "total = sum(data)",
+                "ordered = sorted(data)",
+                "pairs = [(a, b) for a in data for b in data]"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación es falsa?",
+              "explain": "O grande habla de cómo crece el trabajo con `n` grande, no de cada caso. Con pocos datos, un `O(n²)` con constantes chicas puede ganarle a un `O(n)` con constantes grandes. Por eso Timsort, el ordenamiento de Python, usa inserción para los tramos cortos.",
+              "code": [
+                "Si un recorrido lineal tarda 1 s con 1000 datos, con 2000 tardará cerca de 2 s.",
+                "Una búsqueda binaria casi no nota que n se duplique: da una vuelta más.",
+                "Con 10 datos, un algoritmo O(n²) puede ser más rápido que uno O(n log n).",
+                "Un algoritmo O(n²) es más lento que uno O(n), sea cual sea n.",
+                "En una lista desordenada, la búsqueda binaria puede no encontrar algo que sí está."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Es cierta: O grande ignora las constantes, y con 10 datos son justamente las constantes las que deciden."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`find([10, 20, 30], 30)` devuelve -1, aunque el 30 está. ¿Qué línea tiene el error?",
+              "explain": "El `return -1` quedó dentro del `for`: si el primer elemento no es el buscado, la función termina en la primera vuelta. Va al nivel de la función, después del bucle, para que se ejecute solo cuando se revisó todo.",
+              "code": [
+                "def find(items, target):",
+                "    for i in range(len(items)):",
+                "        if items[i] == target:",
+                "            return i",
+                "        return -1"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "3": "Devolver apenas se encuentra está bien: es lo que hace que el mejor caso sea una sola comparación."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál es el **mejor caso** de la búsqueda binaria?",
+              "explain": "La primera posición que mira la binaria es la del centro: si el objetivo está ahí, termina en una vuelta, `O(1)`. Por eso se suele dar la complejidad del peor caso, que es la que promete algo.",
+              "options": [
+                "Que el elemento buscado esté justo en el centro: 1 comparación",
+                "Que el elemento buscado sea el primero de la lista",
+                "Que el elemento no esté en la lista",
+                "No tiene mejor caso: siempre hace log₂ n comparaciones"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es el mejor caso de la lineal. La binaria empieza por el centro, y el primero está entre los que más vueltas le cuestan.",
+                "2": "Si no está, el rango se reduce hasta vaciarse: eso es de los casos más largos.",
+                "3": "Termina apenas encuentra el objetivo: si está en el centro, basta una comparación."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Para revisar si una lista de `n` correos tiene repetidos, A compara todos los pares y B ordena con `sorted` y después compara cada correo con el siguiente. ¿Cuál es la O grande de cada uno?",
+              "explain": "A compara cerca de `n²/2` pares: `O(n²)`. B ordena en `O(n log n)` y después hace un recorrido `O(n)`; la suma es `O(n log n)`, porque el término que manda es el del orden. Con un millón de correos, B gana por mucho.",
+              "hint": "En B hay dos etapas seguidas: se suman, y después te quedas con la que crece más rápido.",
+              "options": [
+                "A: O(n²); B: O(n log n)",
+                "A: O(n²); B: O(n)",
+                "A: O(n); B: O(n log n)",
+                "Los dos son O(n²)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El recorrido de B es `O(n)`, pero antes hay que ordenar, y ordenar cuesta `O(n log n)`.",
+                "2": "A tiene dos bucles anidados sobre la lista: eso es cuadrático.",
+                "3": "B no compara todos con todos: después de ordenar, los repetidos quedan juntos y basta mirar vecinos."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lineales",
+      "title": "Estructuras lineales",
+      "description": "Arreglos dinámicos y listas enlazadas, pilas y colas, y tablas hash: dónde guardar los datos para que cada operación cueste poco.",
+      "levels": [
+        {
+          "id": "arreglos-y-listas",
+          "title": "Arreglos y listas enlazadas",
+          "lesson": "Una `list` de Python es un **arreglo dinámico**: guarda sus elementos (en realidad, referencias a ellos) uno al lado del otro en memoria. Por eso `items[i]` es `O(1)`: la dirección de la posición `i` se calcula, no se busca.\n\nInsertar al principio es otra historia: `items.insert(0, x)` tiene que correr todos los demás un lugar, `O(n)`.\n\n### ¿Y `append`?\n\nEl arreglo reserva más espacio del que usa. Mientras sobra lugar, `append` es `O(1)`. Cuando se llena, pide un bloque más grande y **copia todo**, `O(n)`. Como el bloque crece en proporción a su tamaño (por ejemplo, al doble), las copias son cada vez más raras:\n\n```text\ncapacidad 1 → 2 → 4 → 8 → 16     16 appends: 1 + 2 + 4 + 8 = 15 copias\n```\n\nRepartido entre todos los `append`, cada uno cuesta en promedio una cantidad constante: es `O(1)` **amortizado**. Hay `append` caros, pero son pocos.\n\n### Listas enlazadas\n\nUna **lista enlazada** guarda cada elemento en un nodo que apunta al siguiente:\n\n```text\ncabeza → [7] → [3] → [9] → None\n```\n\n- Insertar o quitar al principio: `O(1)`, solo cambian punteros.\n- Llegar al elemento `i`: `O(n)`, hay que seguir los punteros desde la cabeza.\n\n> CPython no duplica exactamente: crece en una proporción menor, pero el crecimiento sigue siendo geométrico y `append` sigue siendo O(1) amortizado.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué `items[500]` es O(1) en una `list` de Python?",
+              "explain": "Los elementos están seguidos en memoria y todas las referencias ocupan lo mismo: la posición 500 está en `inicio + 500 × tamaño`. Da igual que la lista tenga 1000 o mil millones de elementos.",
+              "options": [
+                "Porque la dirección se calcula a partir del inicio y la posición, sin recorrer nada",
+                "Porque recorre los primeros 500 elementos muy rápido",
+                "Porque la list es una lista enlazada y salta de nodo en nodo",
+                "Porque Python guarda una copia ordenada de la lista"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Recorrer 500 elementos sería `O(n)`, por rápido que se haga. El arreglo va directo a la posición.",
+                "2": "Al revés: en una lista enlazada, llegar al nodo 500 obliga a seguir 500 punteros. La `list` de Python es un arreglo.",
+                "3": "No guarda ninguna copia, y el orden no tiene nada que ver con leer una posición."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas operaciones sobre una `list` es O(n)?",
+              "explain": "Insertar al principio obliga a correr cada elemento un lugar a la derecha. Con un millón de elementos son un millón de movimientos.",
+              "options": [
+                "items.insert(0, x)",
+                "items[i]",
+                "items.append(x)",
+                "len(items)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Leer una posición es `O(1)`: la dirección se calcula.",
+                "2": "`append` es `O(1)` amortizado: de vez en cuando copia todo, pero repartido entre todos los `append` el costo promedio es constante.",
+                "3": "La lista guarda su largo y lo actualiza con cada cambio: `len` es `O(1)`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un arreglo empieza vacío, con capacidad 1, y duplica su capacidad cada vez que se llena. ¿Cuántas copias de elementos hace en total al recibir 32 `append`?",
+              "explain": "Copia al llenarse con 1, 2, 4, 8 y 16 elementos: 1 + 2 + 4 + 8 + 16 = 31. Son menos copias que `append`: en promedio, menos de una copia por `append`. Por eso es `O(1)` amortizado.",
+              "hint": "Se copia cuando el arreglo está lleno y llega uno más. ¿Con cuántos elementos pasa eso antes de llegar a 32?",
+              "answers": [
+                "31",
+                "treinta y uno"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Un `append` llega a un arreglo dinámico lleno. Ordena lo que pasa.",
+              "explain": "La copia es la parte cara, `O(n)`. Como la capacidad se duplica, la próxima copia tardará el doble de `append` en llegar: el costo se diluye.",
+              "lines": [
+                "Comprueba que el bloque actual está lleno",
+                "Reserva un bloque nuevo del doble de tamaño",
+                "Copia los elementos del bloque viejo al nuevo",
+                "Escribe el elemento nuevo después del último copiado"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una app de música, el usuario agrega canciones al **principio** de su cola muchas veces, y casi nunca salta a la canción número k. Entre estas dos estructuras, ¿cuál le conviene?",
+              "explain": "La operación frecuente decide. Al principio, la lista enlazada solo cambia un puntero; el arreglo corre todo. En Python, `collections.deque` resuelve esto mismo, y la verás en el próximo nivel.",
+              "options": [
+                "Una lista enlazada: insertar al principio es O(1)",
+                "Un arreglo dinámico: insertar al principio es O(1) amortizado",
+                "Un arreglo dinámico: leer la canción k es O(1), y eso es lo más importante",
+                "Da igual: las dos insertan al principio en O(1)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El `O(1)` amortizado es del `append`, al **final**. Al principio, el arreglo corre todos los elementos: `O(n)`.",
+                "2": "El acceso por índice es justo lo que casi no se usa aquí. Lo frecuente es insertar al principio.",
+                "3": "El arreglo tiene que correr todos los elementos para hacer lugar al principio: `O(n)`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`to_list` debería convertir `7 → 3 → 9` en `[7, 3, 9]`, pero devuelve `[7, 3]`. ¿Qué línea tiene el error?",
+              "explain": "El bucle se detiene cuando el nodo actual no tiene siguiente, justo antes de guardar el último. La condición es `while node is not None`. Además, con una lista vacía (`head = None`), `node.next` lanza `AttributeError`.",
+              "code": [
+                "def to_list(head):",
+                "    out = []",
+                "    node = head",
+                "    while node.next is not None:",
+                "        out.append(node.value)",
+                "        node = node.next",
+                "    return out"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "5": "Avanzar al siguiente está bien: el problema es cuándo se deja de avanzar."
+              }
+            }
+          ]
+        },
+        {
+          "id": "pilas-y-colas",
+          "title": "Pilas y colas",
+          "lesson": "Dos estructuras que solo dejan entrar y salir por lugares fijos:\n\n- Una **pila** (*stack*) es LIFO: el último que entra es el primero que sale, como una pila de platos. Sirve para deshacer cambios, para el botón «atrás» del navegador y para la pila de llamadas de un programa.\n- Una **cola** (*queue*) es FIFO: el primero que entra es el primero que sale, como la fila del banco.\n\nEn Python, una `list` es una buena pila: `append` y `pop()` trabajan al final y son `O(1)`. Para una cola, en cambio, `list.pop(0)` es `O(n)`. Usa `collections.deque`, que agrega y quita por los dos extremos en `O(1)`:\n\n```python\nfrom collections import deque\n\norders = deque()\norders.append(\"pedido 1\")     # entra por la derecha\norders.append(\"pedido 2\")\norders.popleft()              # sale \"pedido 1\"\n```\n\n### Paréntesis balanceados\n\nUna pila resuelve un problema clásico: ¿están bien cerrados los paréntesis de `(a[b]{c})`? Cada apertura va a la pila, y cada cierre tiene que corresponder a la apertura que está **encima**:\n\n```python\ndef balanced(text):\n    pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n    stack = []\n    for ch in text:\n        if ch in \"([{\":\n            stack.append(ch)\n        elif ch in pairs:\n            if not stack or stack.pop() != pairs[ch]:\n                return False\n    return not stack      # si quedó algo, faltó cerrar\n```",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué estructura usarías para el botón «deshacer» de un editor de texto?",
+              "explain": "Deshacer recorre la historia hacia atrás: el último cambio es el primero en salir. Eso es LIFO, una pila. Con una `list`, `append` al editar y `pop()` al deshacer.",
+              "options": [
+                "Una pila: se deshace primero el último cambio",
+                "Una cola: se deshace primero el cambio más antiguo",
+                "Da igual: una pila y una cola devuelven los elementos en el mismo orden"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con una cola, el primer «deshacer» te devolvería al documento en blanco del principio.",
+                "2": "Salen en órdenes opuestos: la pila devuelve primero el último que entró; la cola, el primero."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con la función `balanced` de la lección, ¿al leer qué carácter devuelve False?",
+              "explain": "La pila tiene `(` y `[`. Al llegar el `)`, saca la apertura de encima, que es `[`, y no corresponde: devuelve False ahí mismo. Los cierres tienen que llegar en el orden inverso a las aperturas.",
+              "hint": "Anota cómo queda la pila después de cada apertura y mira qué hay encima cuando llega el primer cierre.",
+              "code": "balanced(\"(a[b)c]\")\n\n# devuelve False al leer el carácter: ___",
+              "answers": [
+                ")"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este código?",
+              "explain": "La cola pasa por `[1, 2]`, `[1, 2, 3]`, `[2, 3]` (sale el 1) y `[2, 3, 4]`. El siguiente `popleft` saca al primero de la fila, el 2: los que llegaron después esperan.",
+              "code": "from collections import deque\n\nq = deque([1, 2])\nq.append(3)\nq.popleft()\nq.append(4)\nprint(q.popleft())\n\n# imprime: ___",
+              "answers": [
+                "2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un servidor recibe un millón de pedidos y los atiende en orden con `pedidos.pop(0)` sobre una `list`. ¿Qué pasa?",
+              "explain": "Sacar el primero obliga a correr el resto un lugar: el primer `pop(0)` mueve casi un millón de elementos, el segundo uno menos… En total, del orden de `n²/2`. Con `deque.popleft()`, cada uno es `O(1)`.",
+              "options": [
+                "Cada pop(0) corre todos los demás: atenderlos todos es O(n²)",
+                "Va bien: pop(0) es O(1), igual que pop()",
+                "Falla: una list no puede usarse como cola",
+                "Cada pop(0) es O(log n), porque la lista está ordenada por llegada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`pop()` saca el último, que no obliga a mover nada. `pop(0)` saca el primero y corre todos los demás.",
+                "2": "Funciona y da el resultado correcto: el problema es que es lento.",
+                "3": "Estar ordenada no ayuda a sacar el primero: lo caro es correr los demás, no encontrarlo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "En una pila vacía entran A, B y C, en ese orden. Después se saca uno, entra D y se sacan todos los que quedan. Ordena los elementos según el orden en que salen.",
+              "explain": "Sale C, que es el de encima. Entra D y queda arriba de B, así que sale antes que B y que A. En una pila, el que acaba de llegar es el primero en salir.",
+              "lines": [
+                "C",
+                "D",
+                "B",
+                "A"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta versión dice que `\"(()\"` está balanceado. ¿Qué línea tiene el error?",
+              "explain": "Al terminar de leer `(()` queda un `(` en la pila: alguien abrió y nunca cerró. Hay que devolver `not stack`, que es True solo si la pila quedó vacía.",
+              "code": [
+                "def balanced(text):",
+                "    pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}",
+                "    stack = []",
+                "    for ch in text:",
+                "        if ch in \"([{\":",
+                "            stack.append(ch)",
+                "        elif ch in pairs:",
+                "            if not stack or stack.pop() != pairs[ch]:",
+                "                return False",
+                "    return True"
+              ],
+              "answer": 9,
+              "lineFeedback": {
+                "7": "Esta línea está bien: `not stack` evita sacar de una pila vacía cuando llega un cierre sin apertura, como en `())`."
+              }
+            }
+          ]
+        },
+        {
+          "id": "tablas-hash",
+          "title": "Tablas hash",
+          "lesson": "¿Cómo encuentra un `dict` una clave entre un millón sin recorrerlas? Con una **tabla hash**: un arreglo de casillas y una **función hash**, que convierte cada clave en un número. Ese número, módulo la cantidad de casillas, dice en qué casilla va. Con 8 casillas, por ejemplo:\n\n```text\nhash(\"ana\") % 8 → 3      la clave \"ana\" va a la casilla 3\n```\n\nPara buscar, calculas el hash y vas directo a esa casilla: `O(1)` en promedio, sin importar cuántas claves haya.\n\n### Colisiones\n\nDos claves distintas pueden caer en la misma casilla: es una **colisión**, y es inevitable. Hay dos formas clásicas de resolverlas:\n\n- **Encadenamiento**: cada casilla guarda una lista con las claves que cayeron ahí.\n- **Direccionamiento abierto**: si la casilla está ocupada, se prueba otra según una regla. Es lo que usa el `dict` de CPython.\n\n### Factor de carga\n\nEl **factor de carga** es `claves / casillas`. Si sube, hay más colisiones y todo se vuelve lento, así que la tabla se agranda (y reubica todas las claves) cuando pasa de un límite. En el peor caso, con todas las claves en la misma casilla, buscar es `O(n)`.\n\nEn Python, `dict` y `set` son tablas hash: por eso `x in un_set` es `O(1)` en promedio y `x in una_lista` es `O(n)`.\n\n> Las claves tienen que ser **hashables**: una `list` no puede ser clave, porque puede cambiar; una `tuple` de valores inmutables, sí.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué buscar una clave en un `dict` es O(1) en promedio?",
+              "explain": "Calcular el hash cuesta lo mismo haya 10 o 10 millones de claves, y la casilla que indica tiene, en promedio, muy pocas claves que revisar.",
+              "options": [
+                "Porque el hash de la clave indica en qué casilla mirar, sin recorrer las demás",
+                "Porque Python mantiene las claves ordenadas y usa búsqueda binaria",
+                "Porque un dict guarda pocas claves",
+                "Porque compara la clave con todas las demás a la vez"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La búsqueda binaria sería `O(log n)`, no `O(1)`. Además, la tabla no ordena sus claves.",
+                "2": "Un `dict` puede tener millones de claves y la búsqueda sigue siendo `O(1)` en promedio.",
+                "3": "No hay comparación «a la vez»: el hash evita mirar la mayoría de las claves."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una tabla hash tiene 8 casillas y ubica cada clave en `h % 8`, donde `h` es su hash. ¿En qué casilla va una clave cuyo hash es 29?",
+              "explain": "29 = 3 · 8 + 5, así que `29 % 8` es 5. El módulo asegura que cualquier hash, por grande que sea, caiga en una casilla que existe: de 0 a 7.",
+              "answers": [
+                "5",
+                "cinco",
+                "la 5",
+                "casilla 5"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una tabla de 10 casillas usa `h % 10`. ¿Qué hash choca con el de una clave cuyo hash es 47?",
+              "explain": "Chocan los hashes que dejan el mismo resto: `47 % 10` y `57 % 10` dan 7. Son claves distintas en la misma casilla: una colisión.",
+              "options": [
+                "57",
+                "74",
+                "48",
+                "470"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "74 tiene los mismos dígitos, pero `74 % 10` es 4: va a otra casilla.",
+                "2": "48 está al lado, pero `48 % 10` es 8: casilla 8.",
+                "3": "`470 % 10` es 0. Lo que importa es el resto de la división, no que se parezcan."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una tabla con encadenamiento tiene 4 casillas y 1000 claves, y nunca se agranda. ¿Qué pasa al buscar?",
+              "explain": "El factor de carga es 1000 / 4 = 250. El hash te lleva a la casilla, pero ahí hay que recorrer una lista de unas 250 claves. Por eso las tablas se agrandan cuando el factor de carga pasa de un límite.",
+              "options": [
+                "Cada casilla guarda unas 250 claves: buscar se vuelve casi una búsqueda lineal",
+                "Sigue siendo O(1): el hash siempre va directo a la clave",
+                "Es imposible: una tabla no puede tener más claves que casillas",
+                "Se vuelve O(log n), porque cada casilla está ordenada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El hash va directo a la **casilla**, no a la clave. Si la casilla tiene 250 claves, hay que revisarlas.",
+                "2": "Con encadenamiento sí puede: cada casilla es una lista y crece sin límite. Con direccionamiento abierto, en cambio, no.",
+                "3": "Las listas de cada casilla no están ordenadas: se recorren de una en una."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace una tabla hash con direccionamiento abierto al buscar `d[\"ana\"]`.",
+              "explain": "El hash no basta: dos claves pueden caer en la misma casilla, así que siempre se compara la clave guardada con la buscada. Si no coincide, la regla de colisiones dice dónde seguir.",
+              "lines": [
+                "Calcula el hash de \"ana\"",
+                "Lo reduce a un número de casilla, por ejemplo con % m",
+                "Va a esa casilla",
+                "Compara la clave guardada ahí con \"ana\"",
+                "Si coincide, devuelve el valor; si no, prueba otra casilla según la regla"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este programa termina con `TypeError: unhashable type: 'list'`. ¿Qué línea lo provoca?",
+              "explain": "Una `list` puede cambiar después de guardada, y entonces su hash dejaría de corresponder a su casilla. Por eso Python no deja usarla como clave. Una tupla como `(\"Quito\", 2024)` sí sirve.",
+              "code": [
+                "visits = {}",
+                "visits[(\"Lima\", 2024)] = 3",
+                "visits[[\"Quito\", 2024]] = 5",
+                "print(len(visits))"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Esta está bien: una tupla de valores inmutables es hashable y sirve como clave."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-lineales",
+          "title": "Jefe: estructuras lineales",
+          "lesson": "### Repaso\n\n- `list` es un arreglo dinámico: índice `O(1)`, `append` `O(1)` amortizado, insertar o quitar al principio `O(n)`.\n- Una lista enlazada inserta al principio en `O(1)`, pero llegar al elemento `i` cuesta `O(n)`.\n- Pila (LIFO): `append` y `pop()` de una `list`. Cola (FIFO): `collections.deque`, con `append` y `popleft()`.\n- `dict` y `set` son tablas hash: buscar es `O(1)` en promedio. Las colisiones y un factor de carga alto lo empeoran.\n\n> Antes de elegir una estructura, pregúntate qué operación vas a hacer más veces.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Un colegio tiene 5000 alumnos inscritos y necesita comprobar miles de veces al día si una matrícula está inscrita. ¿Dónde guarda las matrículas?",
+              "explain": "La operación frecuente es «¿está?», y en un `set` eso es `O(1)` en promedio. En una `list`, `x in matriculas` revisa hasta 5000 elementos cada vez.",
+              "options": [
+                "En un set",
+                "En una list sin ordenar",
+                "En una pila",
+                "En una cola (deque)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`in` sobre una `list` recorre los elementos: hasta 5000 comparaciones por consulta.",
+                "2": "Una pila solo da acceso rápido al de encima: para saber si una matrícula está, hay que revisarla entera.",
+                "3": "Una cola sirve para atender en orden de llegada, no para preguntar si algo está: `in` sobre una `deque` también es `O(n)`."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Los pedidos 1, 2, 3 y 4 entran a una pila en ese orden. Se sacan dos y pasan a una cola; luego el pedido 5 entra a la pila; luego se vacía la pila hacia la cola. Ordena los pedidos según cómo los atiende la cola.",
+              "explain": "La pila suelta primero los de encima: 4 y 3. El 5 queda arriba de 2 y 1, así que al vaciarla salen 5, 2 y 1. La cola los atiende en el orden en que le llegaron: 4, 3, 5, 2, 1.",
+              "hint": "Lleva por separado el contenido de la pila y el de la cola después de cada paso.",
+              "lines": [
+                "Pedido 4",
+                "Pedido 3",
+                "Pedido 5",
+                "Pedido 2",
+                "Pedido 1"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este código?",
+              "explain": "La `deque` pasa por `[1, 2, 3, 4]`; `pop()` quita el 4 de la derecha, `popleft()` quita el 1 de la izquierda y `append(9)` agrega a la derecha. Una `deque` sirve de pila y de cola a la vez.",
+              "code": "from collections import deque\n\nd = deque()\nfor x in [1, 2, 3, 4]:\n    d.append(x)\nd.pop()\nd.popleft()\nd.append(9)\nprint(list(d))\n\n# imprime: ___",
+              "answers": [
+                "[2, 3, 9]",
+                "2, 3, 9",
+                "2 3 9"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una tabla hash de 8 casillas se agranda al doble cuando, al insertar, el factor de carga pasaría de 0,75. Empieza vacía. ¿Con qué clave se agranda por primera vez?",
+              "explain": "Con 6 claves el factor es 6/8 = 0,75, que no **pasa** de 0,75. Con 7 sería 7/8 = 0,875: ahí se agranda a 16 casillas y reubica todas las claves. Agrandar antes de llenarse mantiene pocas colisiones.",
+              "hint": "Calcula claves / casillas con 6 y con 7 claves.",
+              "options": [
+                "Al insertar la séptima",
+                "Al insertar la sexta",
+                "Al insertar la novena, cuando ya no cabe",
+                "Al insertar la cuarta, cuando llega a la mitad"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con 6 claves el factor es exactamente 0,75, y la regla es **pasar** de 0,75.",
+                "2": "No espera a llenarse: con la tabla casi llena, las colisiones ya la habrían vuelto lenta.",
+                "3": "Con 4 claves el factor es 0,5, todavía lejos del límite."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función tendría que usar una tabla hash para que cada `in` sea O(1), pero con un millón de clientes tarda muchísimo. ¿Qué línea hay que cambiar?",
+              "explain": "`known_set = known` solo le pone otro nombre a la misma `list`, y `in` sobre una lista es `O(n)`. Con `known_set = set(known)` se arma la tabla una vez, en `O(n)`, y cada consulta pasa a ser `O(1)` en promedio.",
+              "code": [
+                "def new_customers(today, known):",
+                "    # known es una list con un millón de clientes ya registrados",
+                "    known_set = known",
+                "    return [c for c in today if c not in known_set]"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "La comprensión está bien: con un `set`, cada `not in` es `O(1)` en promedio. El problema es qué es `known_set`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "El botón «deshacer» de este editor vuelve a la **primera** versión del documento, no a la anterior. ¿Qué línea tiene el error?",
+              "explain": "`pop(0)` saca el más antiguo: eso es una cola. Deshacer necesita una pila, que devuelve el último guardado: `history.pop()`. De paso, `pop()` es `O(1)` y `pop(0)`, `O(n)`.",
+              "code": [
+                "history = []",
+                "",
+                "def edit(text, change):",
+                "    history.append(text)",
+                "    return change(text)",
+                "",
+                "def undo():",
+                "    return history.pop(0)"
+              ],
+              "answer": 7,
+              "lineFeedback": {
+                "3": "Guardar la versión anterior al final de la lista está bien: es el `append` de una pila."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas operaciones sobre una `list` NO es O(1), ni siquiera amortizado?",
+              "explain": "Quitar el primero obliga a correr todos los demás un lugar: `O(n)`. Las demás trabajan en una posición calculada o al final, sin mover el resto.",
+              "options": [
+                "items.pop(0)",
+                "items.append(x)",
+                "items[-1]",
+                "items.pop()"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`append` es `O(1)` amortizado: las copias al agrandarse son raras y, repartidas, cuestan una constante.",
+                "2": "`items[-1]` es leer una posición calculada (la última): `O(1)`.",
+                "3": "`pop()` quita el último: no hay que mover a nadie."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tienes una lista enlazada con 10 000 canciones y solo un puntero a la cabeza. ¿Qué operación es O(1)?",
+              "explain": "Al principio basta crear el nodo, apuntarlo a la cabeza actual y moverla: tres pasos fijos. Todo lo demás obliga a seguir punteros desde la cabeza.",
+              "options": [
+                "Agregar una canción al principio",
+                "Leer la canción número 5000",
+                "Agregar una canción al final",
+                "Buscar una canción por su nombre"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para llegar a la 5000 hay que seguir 5000 punteros desde la cabeza: `O(n)`.",
+                "2": "Sin un puntero a la cola, primero hay que recorrer la lista entera para encontrar el último nodo.",
+                "3": "Buscar por nombre es recorrer nodo por nodo: `O(n)`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una tabla hash con encadenamiento tiene 1000 casillas y guarda 3000 claves. ¿Cuál es su factor de carga?",
+              "explain": "Factor de carga = claves / casillas = 3000 / 1000 = 3. Si las claves están bien repartidas, cada casilla tiene unas 3, y buscar sigue siendo rápido; si crece mucho más, conviene agrandar la tabla.",
+              "answers": [
+                "3",
+                "3.0",
+                "3,0",
+                "tres"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "recursion-y-orden",
+      "title": "Recursión y ordenamiento",
+      "description": "Funciones que se llaman a sí mismas, la pila de llamadas y cinco formas de ordenar: de las cuadráticas a merge sort y quicksort.",
+      "levels": [
+        {
+          "id": "recursion",
+          "title": "Recursión",
+          "lesson": "Una función **recursiva** se llama a sí misma con un problema más chico. Necesita dos partes:\n\n- El **caso base**: un problema tan chico que se responde sin recursión.\n- El **caso recursivo**: achica el problema y confía en que la llamada lo resuelve.\n\n```python\ndef total(prices):\n    if not prices:                         # caso base: lista vacía\n        return 0\n    return prices[0] + total(prices[1:])   # caso recursivo\n```\n\n### La pila de llamadas\n\nCada llamada queda esperando en la **pila de llamadas** hasta que la siguiente le devuelve su resultado:\n\n```text\ntotal([4, 1, 2])\n  4 + total([1, 2])\n        1 + total([2])\n              2 + total([])\n                    0\n```\n\nAl llegar al caso base, las respuestas vuelven hacia arriba: 0, 2, 3 y 7.\n\nCada llamada ocupa memoria mientras espera. Si no hay caso base, o el problema no se achica, las llamadas se acumulan hasta que Python corta con `RecursionError`. En CPython el límite por omisión es de unas 1000 llamadas (lo ves con `sys.getrecursionlimit()`), así que una recursión que baja un nivel por elemento no sirve para listas largas: ahí conviene un bucle.\n\n> Antes de escribir el caso recursivo, escribe el caso base.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa al llamar `countdown(3)`?",
+              "explain": "No hay caso base: nada detiene la cuenta al llegar a 0. Cada llamada queda esperando en la pila y, al pasar el límite (unas 1000 en CPython), Python lanza `RecursionError`. Falta algo como `if n == 0: return`.",
+              "code": "def countdown(n):\n    print(n)\n    countdown(n - 1)",
+              "options": [
+                "Imprime 3, 2, 1, 0, -1… hasta que Python corta con RecursionError",
+                "Imprime 3, 2 y 1, y termina",
+                "Imprime números para siempre, sin ningún error",
+                "No imprime nada: Python detecta el problema antes de empezar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Nada en la función dice que hay que parar en 1: sin un caso base, sigue con 0, -1, -2…",
+                "2": "Cada llamada ocupa lugar en la pila de llamadas, y la pila tiene un límite: Python termina con `RecursionError`.",
+                "3": "Python no revisa la lógica antes de ejecutar: el error aparece recién cuando la pila se llena."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas veces se llama `power` en total (contando la primera llamada) al calcular `power(2, 5)`?",
+              "explain": "Se llama con `exp` igual a 5, 4, 3, 2, 1 y 0: seis llamadas, la última es el caso base. Con exponente `n` son `n + 1` llamadas: `O(n)`.",
+              "hint": "No olvides la llamada del caso base.",
+              "code": "def power(base, exp):\n    if exp == 0:\n        return 1\n    return base * power(base, exp - 1)\n\n# llamadas a power con power(2, 5): ___",
+              "answers": [
+                "6",
+                "seis"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "`fact(n)` devuelve 1 si `n <= 1` y, si no, `n * fact(n - 1)`. Al calcular `fact(4)`, ordena las llamadas según el momento en que **terminan**.",
+              "explain": "`fact(4)` es la primera en empezar y la última en terminar: espera a `fact(3)`, que espera a `fact(2)`, que espera a `fact(1)`. El caso base termina primero y los resultados vuelven hacia arriba, como en una pila.",
+              "lines": [
+                "fact(1) devuelve 1",
+                "fact(2) devuelve 2",
+                "fact(3) devuelve 6",
+                "fact(4) devuelve 24"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Llamas `total` de la lección con una lista de 5000 precios, en CPython y con la configuración por omisión. ¿Qué pasa?",
+              "explain": "`total` baja un nivel por elemento: con 5000 precios, 5000 llamadas apiladas, y el límite es de unas 1000. Para listas largas, un bucle (o `sum(prices)`) no tiene ese problema.",
+              "options": [
+                "Lanza RecursionError: necesitaría unas 5000 llamadas esperando a la vez",
+                "Funciona, solo que tarda un poco más",
+                "Devuelve 0, porque no alcanza a llegar al caso base",
+                "Python convierte la recursión en un bucle por su cuenta"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No es cuestión de tiempo: la pila de llamadas tiene un límite y 5000 llamadas lo pasan.",
+                "2": "Python no devuelve un valor a medias: corta con una excepción, `RecursionError`.",
+                "3": "CPython no convierte recursiones en bucles: cada llamada ocupa su lugar en la pila hasta que termina."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué condición va en el hueco para que `count_digits(n)` cuente bien los dígitos de cualquier entero `n >= 0`?",
+              "explain": "Un número menor que 10 tiene un dígito: ese es el caso base. Los demás pierden un dígito con `n // 10` y suman 1. Con 472: 472, 47, 4, y la cuenta da 3.",
+              "hint": "¿Qué números tienen exactamente un dígito?",
+              "code": "def count_digits(n):\n    if ___:\n        return 1\n    return 1 + count_digits(n // 10)",
+              "options": [
+                "n < 10",
+                "n == 0",
+                "n == 1",
+                "n > 10"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con 5, la función no se detiene en 5: baja a `5 // 10 = 0` y cuenta un dígito de más. Daría 2.",
+                "2": "Solo para si `n` llega a valer exactamente 1. Con 5, salta a 0, y `0 // 10` es 0 otra vez: `RecursionError`.",
+                "3": "Con 5, no es mayor que 10, así que sigue con 0, después 0… y termina en `RecursionError`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`sum_digits(472)` debería devolver 13, pero termina en `RecursionError`. ¿Qué línea tiene el error?",
+              "explain": "La llamada recursiva recibe el mismo `n`: el problema nunca se achica y nunca llega al caso base. Hay que quitarle el último dígito: `sum_digits(n // 10)`. Así, 472 → 47 → 4, y suma 2 + 7 + 4 = 13.",
+              "code": [
+                "def sum_digits(n):",
+                "    if n < 10:",
+                "        return n",
+                "    return n % 10 + sum_digits(n)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "El caso base está bien: un número de un dígito suma lo mismo que vale."
+              }
+            }
+          ]
+        },
+        {
+          "id": "ordenamientos-simples",
+          "title": "Ordenamientos cuadráticos",
+          "lesson": "Tres formas simples de ordenar, todas `O(n²)` en el peor caso:\n\n- **Burbuja**: recorre la lista comparando vecinos y los intercambia si están al revés. Tras cada pasada, el mayor de lo que faltaba queda al final.\n- **Selección**: busca el mínimo de lo que falta ordenar y lo intercambia con el primer lugar libre.\n- **Inserción**: toma los elementos de uno en uno y los inserta en su lugar dentro de la parte ya ordenada, como quien ordena las cartas de su mano.\n\n```python\ndef insertion_sort(items):\n    for i in range(1, len(items)):\n        current = items[i]\n        j = i - 1\n        while j >= 0 and items[j] > current:\n            items[j + 1] = items[j]     # corre el mayor a la derecha\n            j -= 1\n        items[j + 1] = current\n```\n\nCon `[5, 2, 4, 1]`, la inserción avanza así (la parte ordenada, a la izquierda de `|`):\n\n```text\n[5 | 2, 4, 1] → [2, 5 | 4, 1] → [2, 4, 5 | 1] → [1, 2, 4, 5]\n```\n\n¿Por qué se siguen usando? Con listas chicas son rápidos, y la inserción hace muy poco trabajo con una lista **casi ordenada**: si ya está ordenada, cada `while` se detiene a la primera comparación y el total es `O(n)`.\n\nUn ordenamiento es **estable** si los elementos iguales conservan su orden original. Burbuja e inserción lo son; selección, en su versión clásica con intercambios, no.\n\n> Selección hace siempre unas n²/2 comparaciones, aunque la lista ya venga ordenada.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Cómo queda `items` después de esta **única** pasada de burbuja?",
+              "explain": "4 > 3: intercambia, `[3, 4, 1, 2]`. 4 > 1: intercambia, `[3, 1, 4, 2]`. 4 > 2: intercambia, `[3, 1, 2, 4]`. El mayor viajó hasta el final; el resto todavía no está ordenado, y harán falta más pasadas.",
+              "hint": "Compara posiciones 0 y 1, después 1 y 2, después 2 y 3, usando la lista tal como va quedando.",
+              "code": "items = [4, 3, 1, 2]\nfor j in range(len(items) - 1):          # una sola pasada\n    if items[j] > items[j + 1]:\n        items[j], items[j + 1] = items[j + 1], items[j]\n\n# items queda: ___",
+              "answers": [
+                "[3, 1, 2, 4]",
+                "3, 1, 2, 4",
+                "3 1 2 4"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cómo queda `[4, 3, 1, 2]` después de la **primera** pasada de selección?",
+              "explain": "El mínimo es 1, en la posición 2, y se intercambia con la posición 0: el 1 pasa adelante y el 4 va a donde estaba el 1. Lo demás no se toca.",
+              "options": [
+                "[1, 3, 4, 2]",
+                "[1, 4, 3, 2]",
+                "[3, 1, 2, 4]",
+                "[1, 2, 3, 4]"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería correr los elementos para hacerle lugar al 1, como la inserción. Selección **intercambia**: el 4 va a parar a donde estaba el 1.",
+                "2": "Esa es la primera pasada de burbuja, que lleva el mayor al final. Selección trae el menor al principio.",
+                "3": "Una pasada de selección ubica un solo elemento, el mínimo. El 2 todavía no se movió."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los estados de `[4, 1, 3, 2]` mientras `insertion_sort` avanza, del primero al último.",
+              "explain": "El 1 se inserta antes que el 4; el 3, entre el 1 y el 4; el 2, entre el 1 y el 3. En cada paso la parte izquierda está ordenada y crece en un elemento.",
+              "lines": [
+                "[4, 1, 3, 2]",
+                "[1, 4, 3, 2]",
+                "[1, 3, 4, 2]",
+                "[1, 2, 3, 4]"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas veces compara `items[j] > current` el `insertion_sort` de la lección con una lista **ya ordenada** de 10 elementos?",
+              "explain": "Para cada `i` de 1 a 9 hay una sola comparación, que da False, y el `while` termina. Son 9: `n - 1`, es decir `O(n)`. Por eso la inserción es tan buena con listas casi ordenadas.",
+              "hint": "¿Cuántas vueltas da el `for`? ¿Cuántas veces entra al `while` en cada una?",
+              "answers": [
+                "9",
+                "nueve"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Ordenas los pedidos de una tienda por hora de entrega. Los que tienen la misma hora ya venían ordenados por número de pedido, y quieres que conserven ese orden. ¿Qué tiene que cumplir el ordenamiento?",
+              "explain": "Un ordenamiento estable no cambia el orden relativo de los iguales: los pedidos de las 14:00 siguen ordenados por número. Así se puede ordenar por varios criterios en pasadas sucesivas.",
+              "options": [
+                "Ser estable",
+                "Ser O(n log n)",
+                "Ordenar en el lugar, sin memoria extra",
+                "Ser recursivo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La velocidad no dice nada sobre los empates: hay ordenamientos `O(n log n)` estables (merge sort) y otros que no (quicksort clásico).",
+                "2": "Ordenar en el lugar habla de memoria, no de empates. Selección ordena en el lugar y no es estable.",
+                "3": "Que sea recursivo o no da igual: lo que importa es qué hace con los elementos iguales."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este `insertion_sort` convierte `[2, 3, 1]` en `[2, 1, 3]`. ¿Qué línea tiene el error?",
+              "explain": "Con `j > 0`, el `while` nunca compara con la posición 0: ningún elemento puede llegar al principio. El 1 se detiene detrás del 2. La condición correcta es `j >= 0`.",
+              "code": [
+                "def insertion_sort(items):",
+                "    for i in range(1, len(items)):",
+                "        current = items[i]",
+                "        j = i - 1",
+                "        while j > 0 and items[j] > current:",
+                "            items[j + 1] = items[j]",
+                "            j -= 1",
+                "        items[j + 1] = current"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Empezar en 1 está bien: un elemento solo, el de la posición 0, ya está ordenado.",
+                "7": "Está bien: al salir del `while`, `j + 1` es el hueco que quedó libre."
+              }
+            }
+          ]
+        },
+        {
+          "id": "merge-y-quick",
+          "title": "Merge sort y quicksort",
+          "lesson": "**Divide y vencerás**: parte el problema en pedazos, resuelve cada uno (con recursión) y combina las respuestas.\n\n### Merge sort\n\nDivide la lista en dos mitades, ordena cada una y las **mezcla**: como las dos están ordenadas, basta comparar sus primeros elementos y sacar el menor, una y otra vez.\n\n```python\ndef merge_sort(items):\n    if len(items) <= 1:\n        return items\n    mid = len(items) // 2\n    left = merge_sort(items[:mid])\n    right = merge_sort(items[mid:])\n    return merge(left, right)      # mezcla en O(n)\n```\n\nHay unos `log₂ n` niveles de mitades y en cada nivel se mezclan `n` elementos en total: `O(n log n)` en **todos** los casos. Es estable, pero usa `O(n)` de memoria extra.\n\n### Quicksort\n\nElige un **pivote**, deja a su izquierda los menores y a su derecha los mayores, y ordena cada lado. Si el pivote parte la lista en mitades parecidas, también es `O(n log n)`, y suele ser muy rápido porque reordena en el lugar. Pero si el pivote es siempre el menor o el mayor, cada partición solo aparta un elemento: `O(n²)`. Pasa, por ejemplo, si eliges siempre el primero como pivote y la lista ya viene ordenada. Elegir el pivote al azar lo vuelve muy improbable. La versión habitual, que reordena en el lugar, no es estable.\n\n> `sorted` y `list.sort` usan Timsort, un merge sort adaptativo: estable y `O(n log n)` en el peor caso.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué merge sort es O(n log n)?",
+              "explain": "Con 8 elementos hay tres niveles de mezclas: cuatro que arman listas de 2, dos que arman listas de 4 y una que arma la de 8. Cada nivel mueve los 8 elementos: `log₂ 8 = 3` niveles de `n` trabajo cada uno, `n log n`.",
+              "options": [
+                "Hay unos log₂ n niveles de mitades, y cada nivel mezcla n elementos en total",
+                "Divide la lista n veces, y cada división cuesta log n",
+                "Compara cada elemento con todos los demás una sola vez",
+                "Solo la mezcla final cuesta n log n, y lo demás es gratis"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Partir una lista es barato. Lo que cuesta es mezclar: `n` por nivel, y los niveles son `log₂ n` porque cada uno parte a la mitad.",
+                "2": "Comparar todos con todos sería `O(n²)`. La mezcla solo compara los primeros de cada mitad.",
+                "3": "La mezcla final cuesta `O(n)`, pero hay mezclas en todos los niveles, y esas suman."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un quicksort usa siempre el **primer** elemento como pivote y recibe una lista ya ordenada de 1000 números distintos. ¿Cuántos elementos quedan en el lado más grande después de la primera partición?",
+              "explain": "El pivote es el menor de todos: ninguno va a la izquierda y los otros 999 van a la derecha. La partición siguiente deja 998, después 997… Son cerca de `n²/2` comparaciones en total: el peor caso, `O(n²)`.",
+              "hint": "¿Cuántos elementos son menores que el primero de una lista ordenada?",
+              "answers": [
+                "999",
+                "novecientos noventa y nueve"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace el `merge_sort` de la lección con `[5, 2, 4, 1]`.",
+              "explain": "`left` se calcula antes que `right`, así que la mitad izquierda se ordena entera antes de tocar la derecha. La última mezcla saca 1, 2, 4 y 5 comparando siempre los primeros de cada mitad.",
+              "lines": [
+                "Divide [5, 2, 4, 1] en [5, 2] y [4, 1]",
+                "Divide [5, 2] en [5] y [2], y las mezcla: [2, 5]",
+                "Divide [4, 1] en [4] y [1], y las mezcla: [1, 4]",
+                "Mezcla [2, 5] con [1, 4]: [1, 2, 4, 5]"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Con qué entrada es más lento un quicksort que usa siempre el **primer** elemento como pivote?",
+              "explain": "En una lista ordenada, el primero es el mínimo: cada partición deja un lado vacío y el otro con todos menos el pivote. Es `O(n²)`, justo con la entrada que parecía más fácil.",
+              "options": [
+                "Una lista ya ordenada",
+                "Una lista desordenada al azar",
+                "Una lista con todos los elementos distintos",
+                "Una lista cuyo largo es una potencia de 2"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al azar, el primero suele caer cerca del medio, y las particiones salen parejas: `O(n log n)` en promedio.",
+                "2": "Que sean distintos no molesta. Lo que importa es dónde cae el pivote entre los demás.",
+                "3": "El largo no decide nada: lo que hace caer al quicksort son las particiones desparejas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tienes que ordenar 10 millones de movimientos de un banco por monto, y entre los de igual monto tiene que mantenerse el orden por fecha que ya traían. ¿Cuál eliges?",
+              "explain": "Hacen falta dos cosas: escalar a 10 millones (`O(n log n)`) y respetar los empates (estabilidad). Merge sort cumple las dos. En Python, `sorted` también: Timsort es estable.",
+              "options": [
+                "Merge sort: O(n log n) siempre, y estable",
+                "Quicksort clásico: es el más rápido en promedio",
+                "Inserción: es estable",
+                "Selección: hace pocos intercambios"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es rápido, pero la versión en el lugar no es estable: los movimientos del mismo monto podrían desordenarse por fecha.",
+                "2": "Es estable, pero `O(n²)`: con 10 millones serían del orden de 10¹³ pasos en el peor caso.",
+                "3": "Es `O(n²)` y, en su versión clásica, no es estable."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`merge_sort([3, 1])` termina en `RecursionError`. ¿Qué línea tiene el error?",
+              "explain": "Con un solo elemento, `mid` es 0: `items[:0]` es vacía e `items[0:]` es la misma lista de uno. La llamada se repite con el mismo problema para siempre. El caso base tiene que ser `len(items) <= 1`: una lista de uno ya está ordenada.",
+              "code": [
+                "def merge_sort(items):",
+                "    if len(items) == 0:",
+                "        return items",
+                "    mid = len(items) // 2",
+                "    left = merge_sort(items[:mid])",
+                "    right = merge_sort(items[mid:])",
+                "    return merge(left, right)"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "3": "`//` está bien: con largos impares, una mitad tiene un elemento más que la otra, y no pasa nada."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-recursion-y-orden",
+          "title": "Jefe: recursión y ordenamiento",
+          "lesson": "### Repaso\n\n- Una función recursiva necesita un **caso base** y un caso recursivo que **achique** el problema. Cada llamada espera en la pila; sin caso base, `RecursionError`.\n- Burbuja, selección e inserción son `O(n²)`. La inserción es `O(n)` con una lista ya ordenada.\n- Merge sort: `O(n log n)` siempre, estable, `O(n)` de memoria extra.\n- Quicksort: `O(n log n)` en promedio, `O(n²)` con malos pivotes; en el lugar y no estable.\n- **Estable**: los iguales conservan su orden original.\n\n> Para elegir, pregúntate: ¿cuántos datos hay?, ¿vienen casi ordenados?, ¿importan los empates?",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué devuelve `mystery([3, 8, 2, 5])`?",
+              "explain": "`mystery` devuelve el mayor: el caso base es una lista de uno, y cada llamada compara su primer elemento con el mayor del resto. Desde el fondo: 5, después max(2, 5) = 5, max(8, 5) = 8 y max(3, 8) = 8.",
+              "hint": "Empieza por la llamada más profunda, `mystery([5])`, y sube.",
+              "code": "def mystery(items):\n    if len(items) == 1:\n        return items[0]\n    rest = mystery(items[1:])\n    return items[0] if items[0] > rest else rest",
+              "options": [
+                "8",
+                "3",
+                "5",
+                "2"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "3 es el primero, pero la función no lo devuelve sin más: lo compara con el mayor del resto.",
+                "2": "5 es lo que devuelve el caso base, `mystery([5])`. Después las llamadas de arriba lo comparan con 2, 8 y 3.",
+                "3": "2 sería el mínimo. Fíjate en el `>`: se queda con el mayor de los dos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas llamadas a `merge_sort` (contando la primera) hace el de la lección con una lista de 8 elementos?",
+              "explain": "1 llamada con 8, 2 con 4, 4 con 2 y 8 con 1 (los casos base): 1 + 2 + 4 + 8 = 15. Son `log₂ 8 + 1 = 4` niveles, y en cada uno los elementos suman 8.",
+              "hint": "Dibuja el árbol de llamadas por niveles: 8, después 4 y 4…",
+              "answers": [
+                "15",
+                "quince"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas veces se ejecuta `items[j + 1] = items[j]` al ordenar `[5, 4, 3, 2, 1]` con el `insertion_sort` de la lección?",
+              "explain": "El 4 corre 1 elemento, el 3 corre 2, el 2 corre 3 y el 1 corre 4: 1 + 2 + 3 + 4 = 10, que es `n(n - 1)/2`. Una lista al revés es el peor caso de la inserción: `O(n²)`.",
+              "hint": "Cada elemento nuevo tiene que pasar por encima de todos los que ya están a su izquierda.",
+              "answers": [
+                "10",
+                "diez"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "`show(n)` no hace nada si `n == 0`; si no, imprime `entra n`, llama a `show(n - 1)` e imprime `sale n`. Ordena lo que imprime `show(3)`.",
+              "explain": "Cada llamada imprime su `entra` antes de llamar a la siguiente, y su `sale` solo cuando la siguiente terminó. Las entradas bajan por la pila y las salidas suben en orden inverso: la última en entrar es la primera en salir.",
+              "lines": [
+                "entra 3",
+                "entra 2",
+                "entra 1",
+                "sale 1",
+                "sale 2",
+                "sale 3"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este `quicksort` devuelve `[2]` para `[3, 1, 2]`. ¿Qué línea tiene el error?",
+              "explain": "Al armar el resultado se olvida el pivote, que no está ni en `smaller` ni en `larger`: cada nivel pierde uno. Tiene que ser `quicksort(smaller) + [pivot] + quicksort(larger)`.",
+              "code": [
+                "def quicksort(items):",
+                "    if len(items) <= 1:",
+                "        return items",
+                "    pivot = items[0]",
+                "    smaller = [x for x in items[1:] if x < pivot]",
+                "    larger = [x for x in items[1:] if x >= pivot]",
+                "    return quicksort(smaller) + quicksort(larger)"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "5": "Está bien: con `>=`, los repetidos del pivote van a la derecha y no se pierden."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un sistema de notas ordena las listas de un curso de 30 alumnos que casi siempre llegan ordenadas, salvo uno o dos fuera de lugar. ¿Qué algoritmo hace menos trabajo?",
+              "explain": "Con una lista casi ordenada, la inserción mueve muy pocos elementos: cerca de `n` pasos más uno por cada par fuera de orden. Por eso Timsort la usa en los tramos cortos.",
+              "options": [
+                "Inserción",
+                "Selección",
+                "Quicksort con el primero como pivote",
+                "Merge sort"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Selección hace siempre unas `n²/2` comparaciones: no aprovecha que la lista venga ordenada.",
+                "2": "Con una lista ordenada, el primero es el mínimo y las particiones salen desparejas: es su peor caso.",
+                "3": "Merge sort es `O(n log n)` venga como venga la lista, y además copia todo a listas nuevas. Con una lista casi ordenada, la inserción se acerca a `n` pasos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una tienda tiene sus productos en orden alfabético y los ordena por precio con un ordenamiento **estable**. Entre los productos que cuestan lo mismo, ¿en qué orden quedan?",
+              "explain": "Estable significa que los empates conservan el orden que traían, y traían el alfabético. Es la forma de ordenar por dos criterios: primero por el secundario y después, con un ordenamiento estable, por el principal.",
+              "options": [
+                "En orden alfabético",
+                "En un orden cualquiera",
+                "En orden alfabético inverso",
+                "Del más nuevo al más viejo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría con uno inestable, como el quicksort clásico. Con uno estable, el orden de los empates está garantizado.",
+                "2": "Un ordenamiento estable no invierte los empates: los deja como venían.",
+                "3": "El ordenamiento no sabe nada de fechas: los empates quedan como venían, en orden alfabético."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación es falsa?",
+              "explain": "La selección busca el mínimo de lo que falta recorriéndolo entero, venga como venga la lista: siempre `n(n - 1)/2` comparaciones. No tiene forma de enterarse de que ya estaba ordenada.",
+              "code": [
+                "Merge sort hace O(n log n) comparaciones incluso en el peor caso.",
+                "Quicksort con pivote al azar es O(n log n) en promedio.",
+                "La inserción es O(n) si la lista ya está ordenada.",
+                "La selección es O(n) si la lista ya está ordenada.",
+                "Merge sort necesita memoria extra proporcional a n."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Es cierta: con la lista ordenada, el `while` de la inserción se detiene a la primera comparación.",
+                "4": "Es cierta: la mezcla escribe en una lista nueva, y eso ocupa `O(n)`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`merge_sort` funciona con un millón de elementos sin llegar al límite de recursión, pero `total` (que baja un nivel por elemento) no. ¿Por qué?",
+              "explain": "Lo que llena la pila es la **profundidad**: cuántas llamadas esperan a la vez. `total` llegaría a un millón; `merge_sort` no pasa de 21, porque cada nivel parte la lista a la mitad (2²⁰ ya pasa del millón). Hace muchas llamadas, pero pocas a la vez.",
+              "options": [
+                "Cada llamada de merge_sort parte la lista a la mitad: la pila nunca pasa de unas 21 llamadas",
+                "Python le da a merge_sort un límite de recursión más alto",
+                "merge_sort no es recursiva",
+                "Porque merge_sort usa O(n) de memoria extra"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El límite es el mismo para todas las funciones. La diferencia está en cuántas llamadas esperan a la vez.",
+                "2": "Sí lo es: se llama a sí misma para cada mitad.",
+                "3": "Esa memoria es para las listas que mezcla, no para la pila de llamadas."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arboles-y-grafos",
+      "title": "Árboles y grafos",
+      "description": "Árboles binarios de búsqueda, heaps para las colas de prioridad y grafos que se recorren en anchura y en profundidad.",
+      "levels": [
+        {
+          "id": "arboles-de-busqueda",
+          "title": "Árboles binarios de búsqueda",
+          "lesson": "Un **árbol binario** tiene nodos con hasta dos hijos. En un **árbol binario de búsqueda** (ABB; en inglés, BST) cada nodo cumple una regla: todo lo de su subárbol izquierdo es menor y todo lo del derecho es mayor.\n\n```text\n        8\n      /   \\\n     3     10\n    / \\      \\\n   1   6      14\n```\n\nPara buscar 6: como 6 < 8, vas a la izquierda; como 6 > 3, a la derecha; ahí está. Cada paso descarta un subárbol entero, como la búsqueda binaria. Buscar e insertar cuestan `O(h)`, donde `h` es la **altura** del árbol: el largo del camino más largo desde la raíz hasta una hoja.\n\n```python\ndef contains(node, key):\n    while node is not None:\n        if key == node.key:\n            return True\n        node = node.left if key < node.key else node.right\n    return False\n```\n\nSi recorres el árbol **en orden** (subárbol izquierdo, nodo, subárbol derecho) obtienes las claves ordenadas: 1, 3, 6, 8, 10, 14.\n\n### El problema del desbalance\n\nLa altura depende del orden en que llegan las claves. Si llegan mezcladas, suele quedar cerca de `log n`. Si llegan **ordenadas** (1, 2, 3, 4…), cada una cuelga a la derecha de la anterior: el árbol es una lista y buscar cuesta `O(n)`.\n\n> Los árboles autobalanceados (AVL, rojo-negro) reacomodan nodos al insertar para que la altura siga siendo O(log n).",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuáles de estos árboles son ABB válidos?",
+              "explain": "En A, el 7 está a la derecha del 5 (mayor, bien) y a la izquierda del 8 (menor, bien). B pone el 6 a la izquierda del 5. C es la trampa: el 6 es mayor que su padre, el 3, pero está en el subárbol **izquierdo** del 5, y la regla vale para todo el subárbol.",
+              "hint": "La regla no es solo entre padre e hijo: todo lo que está a la izquierda de un nodo tiene que ser menor que él.",
+              "code": "A        5\n        / \\\n       3   8\n          /\n         7\n\nB        5\n        / \\\n       6   8\n\nC        5\n        / \\\n       3   8\n        \\\n         6",
+              "options": [
+                "Solo A",
+                "A y C",
+                "Solo C",
+                "Los tres"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "C cumple la regla entre cada padre y su hijo, pero el 6 está en el subárbol izquierdo del 5, y 6 > 5. Buscar 6 desde la raíz iría a la derecha y no lo encontraría.",
+                "2": "C esconde un 6 a la izquierda del 5. A, en cambio, está bien: el 7 queda entre el 5 y el 8.",
+                "3": "B tiene un 6 como hijo izquierdo del 5: a la izquierda solo pueden ir claves menores."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Insertas 50, 30, 70, 20, 40 y 60, en ese orden, en un ABB vacío. Después insertas 45. ¿De qué nodo queda colgando el 45?",
+              "explain": "45 < 50: izquierda, al 30. 45 > 30: derecha, al 40. 45 > 40: derecha, y ahí no hay nadie, así que queda como hijo derecho del 40. Insertar es buscar hasta encontrar un lugar vacío.",
+              "hint": "Haz el camino de una búsqueda del 45 desde la raíz.",
+              "answers": [
+                "40",
+                "del 40",
+                "de 40",
+                "el 40"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Insertas las claves 1, 2, 3, …, 1000, en ese orden, en un ABB sin balanceo. ¿Cuántos nodos visita, como máximo, una búsqueda?",
+              "explain": "Cada clave es mayor que todas las anteriores y cuelga a la derecha de la última: el árbol es una fila de 1000 nodos, de altura máxima. Buscar el 1000 visita los 1000: `O(n)`, como una lista.",
+              "options": [
+                "1000",
+                "10",
+                "500",
+                "1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "10 sería la altura de un árbol balanceado de 1000 nodos (`log₂ 1000 ≈ 10`). Con las claves en orden, el árbol no se balancea solo.",
+                "2": "No hay mitades: cada nodo tiene un solo hijo, a la derecha. El peor caso los recorre todos.",
+                "3": "Una sola visita es el mejor caso: buscar la raíz, que es el 1."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "En el árbol de la lección (8, 3, 10, 1, 6, 14), `contains` busca el 13. Ordena lo que pasa.",
+              "explain": "Tres comparaciones bastan para saber que el 13 no está: si estuviera, tendría que estar justo ahí, a la izquierda del 14. Una búsqueda fallida también cuesta `O(h)`.",
+              "lines": [
+                "Compara con 8: 13 es mayor, va a la derecha",
+                "Compara con 10: 13 es mayor, va a la derecha",
+                "Compara con 14: 13 es menor, va a la izquierda",
+                "No hay hijo izquierdo: devuelve False"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Insertas 42, 7, 19, 88 y 3 en un ABB vacío y lo recorres **en orden** (izquierda, nodo, derecha). ¿Qué obtienes?",
+              "explain": "El recorrido en orden de un ABB siempre da las claves de menor a mayor, sin importar en qué orden se insertaron: todo lo de la izquierda es menor y se visita antes. Ordenar insertando en un ABB y recorriendo es `O(n log n)` si el árbol queda balanceado.",
+              "options": [
+                "3, 7, 19, 42, 88",
+                "42, 7, 19, 88, 3",
+                "42, 7, 3, 19, 88",
+                "88, 42, 19, 7, 3"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es el orden de inserción. El recorrido en orden sigue la forma del árbol, no la historia.",
+                "2": "Ese recorrido visita cada nodo **antes** que sus hijos (se llama preorden). En orden, primero va todo el subárbol izquierdo.",
+                "3": "Ese es el orden de mayor a menor: saldría recorriendo primero la derecha."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este `insert` arma árboles que no cumplen la regla del ABB. ¿Qué línea tiene el error?",
+              "explain": "Una clave mayor tiene que bajar por el subárbol **derecho**: `insert(node.right, key)`. Como está, cada clave mayor baja por el subárbol izquierdo y termina mezclada con las menores: las búsquedas ya no la encuentran.",
+              "code": [
+                "def insert(node, key):",
+                "    if node is None:",
+                "        return Node(key)",
+                "    if key < node.key:",
+                "        node.left = insert(node.left, key)",
+                "    else:",
+                "        node.right = insert(node.left, key)",
+                "    return node"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "2": "Está bien: al llegar a un lugar vacío, el nodo nuevo ocupa ese lugar.",
+                "7": "Está bien: devolver el nodo permite que el padre lo vuelva a enganchar."
+              }
+            }
+          ]
+        },
+        {
+          "id": "heaps",
+          "title": "Heaps y colas de prioridad",
+          "lesson": "En una **cola de prioridad** no sale el que llegó primero, sino el más urgente: la guardia de un hospital, los pedidos *express* de un delivery. Se implementa con un **heap**.\n\nUn **min-heap** es un árbol binario casi completo (se llena por niveles, de izquierda a derecha) en el que cada padre es menor o igual que sus hijos. Así, el mínimo está siempre en la raíz. Se guarda en una lista, sin punteros:\n\n```text\n        1          lista: [1, 3, 2, 7, 4]\n      /   \\\n     3     2       hijos de i: 2i + 1 y 2i + 2\n    / \\            padre de i: (i - 1) // 2\n   7   4\n```\n\n- Ver el mínimo: `O(1)`, es `heap[0]`.\n- Insertar: va al final y **sube**, intercambiándose con su padre mientras sea menor. `O(log n)`.\n- Sacar el mínimo: el último pasa a la raíz y **baja**, intercambiándose con su hijo menor. `O(log n)`.\n\nPython trae el módulo `heapq`, que trabaja sobre una `list` común:\n\n```python\nimport heapq\n\ntasks = []\nheapq.heappush(tasks, (2, \"responder correo\"))\nheapq.heappush(tasks, (1, \"arreglar servidor\"))\nheapq.heappop(tasks)     # (1, 'arreglar servidor')\n```\n\nLas tuplas se comparan por su primer elemento, la prioridad. Y `heapq.heapify(lista)` convierte una lista en heap en `O(n)`.\n\n> `heapq` es un min-heap. Para que salga primero el mayor, guarda las prioridades con el signo cambiado.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas listas es un min-heap válido?",
+              "explain": "Revisa cada padre `i` con sus hijos `2i + 1` y `2i + 2`. En la correcta: 1 ≤ 4 y 2; 4 ≤ 5 y 6; 2 ≤ 3. Un heap no tiene por qué estar ordenado: el 4 va antes que el 2 y no importa.",
+              "hint": "Para cada índice i, compara la lista en i con sus hijos, en 2i + 1 y 2i + 2.",
+              "options": [
+                "[1, 4, 2, 5, 6, 3]",
+                "[1, 2, 3, 4, 5, 0]",
+                "[2, 1, 3]",
+                "[1, 5, 2, 3, 6]"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El 0, en el índice 5, es hijo del índice 2, que tiene un 3: un hijo menor que su padre. Además, el mínimo tendría que estar en la raíz.",
+                "2": "La raíz tiene que ser el mínimo, y aquí el 1 está debajo del 2.",
+                "3": "El 5, en el índice 1, tiene como hijo al 3, en el índice 3: un padre mayor que su hijo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En la lista que guarda un heap, ¿en qué índice está el padre del elemento que está en el índice 9?",
+              "explain": "Padre de `i`: `(i - 1) // 2` = 8 // 2 = 4. Comprobación: los hijos de 4 son 2 · 4 + 1 = 9 y 2 · 4 + 2 = 10. Con estas cuentas, el árbol vive en una lista sin un solo puntero.",
+              "answers": [
+                "4",
+                "cuatro",
+                "el 4"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este código?",
+              "explain": "5 entra solo; 3 sube sobre 5: `[3, 5]`; 8 se queda abajo: `[3, 5, 8]`; 1 entra en el índice 3, sube sobre el 5 y después sobre el 3: `[1, 3, 8, 5]`. El mínimo está adelante, pero la lista no está ordenada.",
+              "hint": "Cada elemento nuevo va al final y sube mientras sea menor que su padre, en (i - 1) // 2.",
+              "code": "import heapq\n\nh = []\nfor x in [5, 3, 8, 1]:\n    heapq.heappush(h, x)\nprint(h)\n\n# imprime: ___",
+              "answers": [
+                "[1, 3, 8, 5]",
+                "1, 3, 8, 5",
+                "1 3 8 5"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app de delivery tiene 100 000 pedidos pendientes. Llegan pedidos nuevos todo el tiempo y siempre se despacha el de mayor prioridad. ¿Qué conviene?",
+              "explain": "Con un heap, cada pedido nuevo y cada despacho cuestan unas 17 operaciones (`log₂ 100 000`). Las otras opciones pagan `O(n)` o más en cada paso.",
+              "options": [
+                "Un heap: insertar y sacar el más urgente cuestan O(log n)",
+                "Una list que se reordena con sorted después de cada pedido nuevo",
+                "Una list sin ordenar, buscando el más urgente con min() cada vez",
+                "Una deque, porque popleft es O(1)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Reordenar todo con cada pedido cuesta `O(n log n)` cada vez: demasiado para algo que pasa todo el tiempo.",
+                "2": "Insertar es `O(1)`, pero cada despacho recorre los 100 000 pedidos: `O(n)`.",
+                "3": "`popleft` saca el que llegó primero, no el más urgente: una `deque` es una cola, no una cola de prioridad."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa al sacar el mínimo del heap `[1, 3, 2, 7, 4]`.",
+              "explain": "El último elemento tapa el hueco de la raíz y baja por el camino de los hijos menores hasta que ya no es mayor que ninguno. Recorre a lo más la altura del árbol: `O(log n)`. `heapq.heappop` llega al mismo `[2, 3, 4, 7]`.",
+              "lines": [
+                "Guarda el 1 de la raíz para devolverlo",
+                "Pone el último, el 4, en la raíz: [4, 3, 2, 7]",
+                "Compara el 4 con sus hijos, 3 y 2: el menor es el 2",
+                "Intercambia el 4 con el 2: [2, 3, 4, 7]",
+                "El 4 ya no tiene hijos: termina"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código quería sacar el **mayor** puntaje y debería imprimir 95, pero imprime -40. ¿Qué línea tiene el error?",
+              "explain": "`heapq` es un min-heap: para que salga primero el mayor hay que guardar los valores con el signo cambiado, `heapq.heappush(heap, -s)`. Así sale -95, y el signo de la línea siguiente lo vuelve 95. Como está, sale el menor, 40, y el signo lo deja en -40.",
+              "code": [
+                "import heapq",
+                "scores = [40, 95, 70]",
+                "heap = []",
+                "for s in scores:",
+                "    heapq.heappush(heap, s)",
+                "best = -heapq.heappop(heap)",
+                "print(best)"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "5": "Este signo menos está bien: deshace el cambio de signo que debería hacerse al guardar."
+              }
+            }
+          ]
+        },
+        {
+          "id": "grafos-bfs-dfs",
+          "title": "Grafos: BFS y DFS",
+          "lesson": "Un **grafo** son **vértices** unidos por **aristas**: estaciones de metro y los tramos entre ellas, personas y sus amistades. Se puede guardar de dos formas:\n\n- **Matriz de adyacencia**: una tabla de V × V con un 1 donde hay arista. Saber si dos vértices están unidos es `O(1)`, pero ocupa `O(V²)` aunque haya pocas aristas.\n- **Lista de adyacencia**: para cada vértice, la lista de sus vecinos. Ocupa `O(V + E)` (E es el número de aristas). Es lo habitual cuando cada vértice tiene pocos vecinos.\n\n```python\ngraph = {                      # A ── B\n    \"A\": [\"B\", \"C\"],           # │    │\n    \"B\": [\"A\", \"D\"],           # C ── D ── E\n    \"C\": [\"A\", \"D\"],\n    \"D\": [\"B\", \"C\", \"E\"],\n    \"E\": [\"D\"],\n}\n```\n\n**BFS** (en anchura) visita el inicio, después todos sus vecinos, después los vecinos de esos… Usa una **cola**, y por eso encuentra el camino con **menos aristas** en un grafo sin pesos:\n\n```python\nfrom collections import deque\n\ndef bfs(graph, start):\n    seen = {start}\n    queue = deque([start])\n    order = []\n    while queue:\n        v = queue.popleft()\n        order.append(v)\n        for w in graph[v]:\n            if w not in seen:\n                seen.add(w)\n                queue.append(w)\n    return order\n```\n\n**DFS** (en profundidad) sigue un camino hasta el fondo antes de retroceder: usa una **pila** o recursión. Los dos visitan cada vértice y revisan cada arista una vez: `O(V + E)`.\n\n> Sin el conjunto `seen`, el ciclo A–B–D–C–A te haría dar vueltas para siempre.",
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Una red social tiene 10 millones de usuarios y cada uno tiene unos 200 amigos. ¿Cómo guardas el grafo de amistades?",
+              "explain": "La matriz tendría (10⁷)² = 10¹⁴ casillas, casi todas en cero. Las listas guardan unos 10⁷ · 200 = 2 · 10⁹ vecinos en total: muchísimo menos.",
+              "options": [
+                "Con listas de adyacencia: ocupan del orden de V + E",
+                "Con una matriz de adyacencia: saber si dos son amigos es O(1)",
+                "Con una matriz, porque ocupa lo mismo que las listas",
+                "Da igual: las dos ocupan del orden de V²"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es cierto que la consulta es `O(1)`, pero una matriz de 10¹⁴ casillas no cabe en ningún computador común.",
+                "2": "La matriz guarda una casilla por cada **par** de usuarios, sean amigos o no: `V²`. Las listas, solo las amistades que existen.",
+                "3": "Solo la matriz ocupa `V²`. Las listas crecen con las aristas que existen: `V + E`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿En qué orden visita los vértices `bfs(graph, \"D\")`? Escribe las letras separadas por comas.",
+              "explain": "Primero D; después sus vecinos, en el orden de su lista: B, C y E. A es vecino de B, así que entra a la cola después de E. Al sacar C, A ya está en `seen`: no se repite.",
+              "hint": "Lleva la cola a mano: saca uno por la izquierda y agrega al final sus vecinos que no estén en seen.",
+              "code": "graph = {\n    \"A\": [\"B\", \"C\"],\n    \"B\": [\"A\", \"D\"],\n    \"C\": [\"A\", \"D\"],\n    \"D\": [\"B\", \"C\", \"E\"],\n    \"E\": [\"D\"],\n}\n\nbfs(graph, \"D\")\n\n# orden de visita: ___",
+              "answers": [
+                "D, B, C, E, A",
+                "D B C E A",
+                "DBCEA",
+                "['D', 'B', 'C', 'E', 'A']"
+              ],
+              "placeholder": "D, ..."
+            },
+            {
+              "kind": "order",
+              "prompt": "Un DFS recursivo recorre el grafo de la lección desde A, visitando los vecinos en el orden de cada lista. Ordena los vértices según cuándo los visita.",
+              "explain": "De A va a B (su primer vecino); de B, a D, porque A ya está visto; de D, a C. C no tiene vecinos nuevos, así que retrocede a D y sigue con E. DFS se mete hasta el fondo antes de volver; BFS, en cambio, habría visitado C antes que D.",
+              "hint": "Desde cada vértice, entra al primer vecino no visitado y solo retrocede cuando no queda ninguno.",
+              "lines": [
+                "A",
+                "B",
+                "D",
+                "C",
+                "E"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres el camino con **menos estaciones** entre dos estaciones de metro. ¿Qué recorrido lo encuentra?",
+              "explain": "BFS llega a cada estación por primera vez desde la capa más cercana posible, así que ese primer camino es el de menos tramos. Si los tramos tuvieran distinta duración, ya no bastaría: harían falta pesos y otro algoritmo.",
+              "options": [
+                "BFS, porque visita por capas: primero las estaciones a 1 tramo, después las de 2…",
+                "DFS, porque llega antes al fondo del grafo",
+                "Cualquiera de los dos: siempre encuentran el más corto",
+                "Ninguno: primero hay que ordenar las estaciones"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "DFS sigue el primer camino que encuentra hasta el fondo, y puede llegar al destino dando una vuelta larguísima.",
+                "2": "Los dos visitan todo, pero solo BFS garantiza que el primer camino que encuentra a cada vértice es el de menos aristas.",
+                "3": "Los recorridos no necesitan orden: siguen las aristas del grafo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con una **matriz** de adyacencia de V vértices, ¿cuánto cuesta listar todos los vecinos de un vértice?",
+              "explain": "Hay que revisar la fila entera, V casillas, aunque el vértice tenga dos vecinos. Por eso BFS y DFS con una matriz son `O(V²)`, y con listas, `O(V + E)`.",
+              "options": [
+                "O(V)",
+                "O(1)",
+                "O(grado del vértice)",
+                "O(V²)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`O(1)` es preguntar por **un** par: «¿están unidos A y B?». Listar todos obliga a mirar la fila completa.",
+                "2": "Eso cuesta con una lista de adyacencia, que guarda solo los vecinos. La matriz tiene una casilla para cada vértice del grafo.",
+                "3": "`O(V²)` es recorrer la matriz entera. Para un vértice, basta su fila."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este `bfs` no visita por capas: desde A, en el grafo de la lección, da A, C, D, E, B. ¿Qué línea tiene el error?",
+              "explain": "`pop()` saca por la derecha el último que entró: la `deque` funciona como pila y el recorrido se mete en profundidad. Una cola saca por el otro extremo: `queue.popleft()`.",
+              "code": [
+                "def bfs(graph, start):",
+                "    seen = {start}",
+                "    queue = deque([start])",
+                "    order = []",
+                "    while queue:",
+                "        v = queue.pop()",
+                "        order.append(v)",
+                "        for w in graph[v]:",
+                "            if w not in seen:",
+                "                seen.add(w)",
+                "                queue.append(w)",
+                "    return order"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "9": "Marcar al encolar está bien: así ningún vértice entra dos veces a la cola."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-arboles-y-grafos",
+          "title": "Jefe: árboles y grafos",
+          "lesson": "### Repaso\n\n- **ABB**: menores a la izquierda, mayores a la derecha. Buscar e insertar cuestan `O(h)`: `O(log n)` si está balanceado, `O(n)` si degeneró en una fila. El recorrido en orden da las claves ordenadas.\n- **Heap**: cada padre es menor o igual que sus hijos; se guarda en una lista (hijos en `2i + 1` y `2i + 2`). Mínimo en `O(1)`; insertar y sacar en `O(log n)`. En Python, `heapq`.\n- **Grafos**: listas de adyacencia, `O(V + E)`, o matriz, `O(V²)`. BFS usa una cola y da el camino con menos aristas; DFS usa una pila o recursión. Ambos, `O(V + E)`.\n\n> Marca los vértices visitados: los grafos tienen ciclos.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué estructura usa cada uno?",
+              "explain": "BFS atiende a los vértices en el orden en que los descubre (FIFO); DFS sigue con el último que descubrió (LIFO, o la pila de llamadas si es recursivo); una cola de prioridad saca el mínimo, y eso lo hace un heap.",
+              "options": [
+                "BFS, una cola; DFS, una pila; una cola de prioridad, un heap",
+                "BFS, una pila; DFS, una cola; una cola de prioridad, un heap",
+                "BFS y DFS, un heap; una cola de prioridad, una cola",
+                "BFS, un heap; DFS, una cola; una cola de prioridad, una pila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al revés: con una pila, el recorrido sigue siempre con el último descubierto y se mete en profundidad. Eso es DFS.",
+                "2": "Un heap ordena por prioridad, y los recorridos no tienen prioridades: les basta una cola o una pila.",
+                "3": "Una cola de prioridad no saca por orden de llegada ni al revés: saca el más urgente. Eso lo hace un heap."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Insertas las claves del 1 al 7 en dos ABB sin balanceo: en el primero en el orden 1, 2, 3, 4, 5, 6, 7; en el segundo, en el orden 4, 2, 6, 1, 3, 5, 7. ¿Cuántos nodos visita la búsqueda del 7 en cada uno?",
+              "explain": "El primero es una fila: 1, 2, …, 7, siete visitas. El segundo queda perfecto: 4 en la raíz, 2 y 6 debajo, y 1, 3, 5, 7 como hojas: 4, 6 y 7, tres visitas. Mismas claves, distinto orden de llegada, distinta altura.",
+              "hint": "Dibuja los dos árboles. En el segundo, la raíz es 4.",
+              "options": [
+                "7 en el primero y 3 en el segundo",
+                "3 en los dos",
+                "7 en los dos",
+                "3 en el primero y 7 en el segundo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En el primero cada clave cuelga a la derecha de la anterior: el árbol es una fila de 7 nodos.",
+                "2": "En el segundo, el 4 de la raíz parte las claves a la mitad: el 7 está a solo tres niveles.",
+                "3": "Al revés: la fila es el primero, el de las claves en orden."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En la lista que guarda un heap, ¿en qué índices están los hijos del elemento que está en el índice 4?",
+              "explain": "Hijos de `i`: `2i + 1` y `2i + 2`, es decir 9 y 10. Y al revés, el padre de 9 o de 10 es `(i - 1) // 2` = 4. Si la lista tiene menos de 10 elementos, alguno de esos hijos no existe.",
+              "answers": [
+                "9 y 10",
+                "9, 10",
+                "9 10",
+                "10 y 9",
+                "10, 9"
+              ],
+              "placeholder": "9 y …"
+            },
+            {
+              "kind": "order",
+              "prompt": "Haces `heappush` del 2 en el heap `[3, 5, 8, 9, 6]`. Ordena lo que pasa.",
+              "explain": "El nuevo sube por el camino hacia la raíz mientras sea menor que su padre: índice 5, después 2 (porque `(5 - 1) // 2 = 2`), después 0. Como mucho, la altura del árbol: `O(log n)`.",
+              "lines": [
+                "Agrega el 2 al final: [3, 5, 8, 9, 6, 2]",
+                "Su padre, en el índice 2, es el 8: como 2 es menor, los intercambia",
+                "Queda [3, 5, 2, 9, 6, 8]",
+                "Su nuevo padre, en el índice 0, es el 3: los intercambia",
+                "Queda [2, 5, 3, 9, 6, 8]: llegó a la raíz y termina"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta DFS termina en `RecursionError` con el grafo de la lección. ¿Qué línea está en el lugar equivocado?",
+              "explain": "`v` se marca recién al terminar con sus vecinos. Mientras tanto, A llama a B, B ve que A no está marcado y lo llama de nuevo, y así sin fin. La marca va al principio: `seen.add(v)` antes del `for`.",
+              "code": [
+                "def dfs(graph, v, seen):",
+                "    for w in graph[v]:",
+                "        if w not in seen:",
+                "            dfs(graph, w, seen)",
+                "    seen.add(v)",
+                "    return seen"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Revisar `seen` antes de llamar está bien: el problema es que `v` todavía no está en `seen` cuando sus vecinos lo miran."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "En el árbol de la lección (8, 3, 10, 1, 6, 14), `contains(root, 6)` devuelve False. ¿Qué línea tiene el error?",
+              "explain": "Las direcciones están invertidas: si la clave es menor, hay que ir a la **izquierda**, `node.left if key < node.key else node.right`. Así, 6 < 8 la manda al 10, después al 14 y se cae del árbol.",
+              "code": [
+                "def contains(node, key):",
+                "    while node is not None:",
+                "        if key == node.key:",
+                "            return True",
+                "        node = node.right if key < node.key else node.left",
+                "    return False"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Está bien: el bucle termina cuando cae a un hijo que no existe, y ahí devuelve False."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El mapa de una ciudad tiene 50 000 esquinas y cada una se conecta con unas 4 calles. ¿Cuántas casillas tendría su matriz de adyacencia?",
+              "explain": "Una casilla por par de esquinas: 50 000 × 50 000 = 2500 millones, casi todas en cero. Las listas de adyacencia guardarían unos 200 000 vecinos en total. Los mapas de calles son grafos con pocas aristas por vértice.",
+              "options": [
+                "2500 millones",
+                "200 000",
+                "50 000",
+                "100 000"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "200 000 es lo que guardarían las listas de adyacencia: 50 000 esquinas con unos 4 vecinos cada una. La matriz guarda todos los pares, existan o no.",
+                "2": "Eso es una casilla por esquina. La matriz tiene una fila **y** una columna por esquina: V × V.",
+                "3": "La matriz no depende de las calles, sino de los pares de esquinas: V²."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas afirmaciones sobre un min-heap es cierta?",
+              "explain": "La regla solo compara a cada padre con sus hijos: entre hermanos o primos no hay orden. Por eso el mínimo sale en `O(1)`, pero buscar otro valor obliga a revisar la lista: `O(n)`.",
+              "options": [
+                "El mínimo está en la raíz, pero el resto no tiene por qué estar ordenado",
+                "La lista del heap siempre está ordenada de menor a mayor",
+                "El máximo está siempre en el último índice",
+                "Buscar un elemento cualquiera cuesta O(log n)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`[1, 3, 8, 5]` es un heap y no está ordenada: el 8 va antes que el 5.",
+                "2": "El máximo está en alguna hoja, pero no necesariamente en la última: en `[1, 5, 2]`, la última es el 2.",
+                "3": "La regla del heap no dice si un valor está a la izquierda o a la derecha, así que no se puede descartar una mitad: hay que revisar todo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas aristas tiene este grafo no dirigido?",
+              "explain": "Las listas suman 2 + 2 + 2 + 3 + 1 = 10 vecinos, pero en un grafo no dirigido cada arista aparece dos veces (A tiene a B y B tiene a A): 10 / 2 = 5. Las aristas son A–B, A–C, B–D, C–D y D–E.",
+              "hint": "Suma los largos de las listas y piensa cuántas veces aparece cada arista.",
+              "code": "graph = {\n    \"A\": [\"B\", \"C\"],\n    \"B\": [\"A\", \"D\"],\n    \"C\": [\"A\", \"D\"],\n    \"D\": [\"B\", \"C\", \"E\"],\n    \"E\": [\"D\"],\n}\n\n# aristas: ___",
+              "answers": [
+                "5",
+                "cinco"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "diseno",
+      "title": "Técnicas de diseño",
+      "description": "Algoritmos codiciosos y Dijkstra, programación dinámica y backtracking: tres estrategias para atacar problemas nuevos.",
+      "levels": [
+        {
+          "id": "codiciosos",
+          "title": "Codiciosos y Dijkstra",
+          "lesson": "Un algoritmo **codicioso** (*greedy*) arma la solución eligiendo en cada paso lo que en ese momento parece mejor, sin volver atrás. Es rápido, pero solo sirve si esas elecciones locales llevan al óptimo.\n\n### Dar vuelto\n\nPara dar 68 con monedas de 1, 5, 10 y 25, toma siempre la más grande que quepa: 25 + 25 + 10 + 5 + 1 + 1 + 1, siete monedas. Con ese sistema, el codicioso da siempre el mínimo. Pero con monedas de 1, 3 y 4, para dar 6 elige 4 + 1 + 1, tres monedas, cuando 3 + 3 usa dos.\n\n### Dijkstra\n\nEn un grafo con **pesos** (minutos entre estaciones), el camino de menos aristas no tiene por qué ser el más rápido. **Dijkstra** calcula la distancia mínima desde un origen a todos los vértices con una elección codiciosa: entre los vértices sin cerrar, cierra el de menor distancia conocida y, desde él, intenta mejorar la de sus vecinos.\n\n```python\nimport heapq\n\ndef dijkstra(graph, start):      # graph[v]: lista de (vecino, peso)\n    dist = {start: 0}\n    heap = [(0, start)]\n    while heap:\n        d, v = heapq.heappop(heap)\n        if d > dist[v]:\n            continue              # entrada vieja: ya hay una mejor\n        for w, cost in graph[v]:\n            if d + cost < dist.get(w, float(\"inf\")):\n                dist[w] = d + cost\n                heapq.heappush(heap, (dist[w], w))\n    return dist\n```\n\nCon un heap cuesta `O((V + E) log V)`. Solo funciona con pesos **no negativos**.\n\n> Antes de confiar en un codicioso, busca un contraejemplo pequeño.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas monedas usa el algoritmo codicioso para dar 87 con monedas de 1, 5, 10 y 25?",
+              "explain": "25 + 25 + 25 = 75; quedan 12, cabe un 10; quedan 2, dos monedas de 1. En total, 3 + 1 + 2 = 6. Con este sistema de monedas, el codicioso siempre da el mínimo.",
+              "hint": "Toma la moneda más grande que quepa en lo que falta, una y otra vez.",
+              "answers": [
+                "6",
+                "seis"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con monedas de 1, 6 y 10, ¿cuántas monedas usa el codicioso para dar 12, y cuántas hacen falta como mínimo?",
+              "explain": "El codicioso toma el 10 porque es la más grande y después necesita 1 + 1: tres monedas. Pero 6 + 6 usa dos. Tomar la más grande parecía lo mejor y cerró el camino al óptimo.",
+              "options": [
+                "Codicioso 3; mínimo 2",
+                "Los dos usan 2",
+                "Codicioso 2; mínimo 3",
+                "Los dos usan 3"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El codicioso no ve el 6 + 6: lo primero que hace es tomar el 10, y desde ahí solo le quedan monedas de 1.",
+                "2": "El codicioso nunca usa menos monedas que el mínimo: por definición, el mínimo es lo mejor posible.",
+                "3": "6 + 6 = 12 con dos monedas: el mínimo es 2."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué Dijkstra puede fallar si hay una arista con peso negativo?",
+              "explain": "Al cerrar el vértice más cercano, Dijkstra supone que ningún camino que pase por vértices más lejanos puede llegar a ser más corto. Con pesos no negativos es cierto; con uno negativo, no. Para esos grafos existen otros algoritmos, como Bellman-Ford.",
+              "options": [
+                "Porque da por definitiva la distancia de cada vértice que cierra, y una arista negativa vista después podría mejorarla",
+                "Porque heapq no acepta números negativos",
+                "Porque una arista negativa crea un ciclo en el grafo",
+                "Porque Dijkstra solo funciona en grafos sin ciclos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`heapq` ordena números negativos sin problema. Lo que se rompe es la suposición del algoritmo.",
+                "2": "Un peso es solo un número en una arista: no agrega aristas ni ciclos.",
+                "3": "Dijkstra funciona con ciclos sin problema, siempre que los pesos no sean negativos."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Grafo no dirigido con aristas A–B 4, A–C 1, B–C 2, B–D 1 y C–D 5. Ordena lo que hace Dijkstra desde A.",
+              "explain": "Cierra siempre el más cercano de los pendientes. La arista directa A–B (4) pierde contra A–C–B (1 + 2 = 3), y D termina a 4 por A–C–B–D. Los vértices se cierran en orden de distancia: 0, 1, 3 y 4.",
+              "hint": "Lleva una tabla con la mejor distancia conocida de cada vértice y cierra siempre el menor de los pendientes.",
+              "lines": [
+                "Cierra A (0) y anota C = 1 y B = 4",
+                "Cierra C (1): mejora B a 3 y anota D = 6",
+                "Cierra B (3): mejora D a 4",
+                "Cierra D (4): ya no hay nada que mejorar"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app de mapas quiere la ruta más rápida, en minutos, entre dos esquinas. Cada cuadra tarda distinto según el tráfico. ¿Qué usas?",
+              "explain": "Con pesos, lo que importa es la suma de minutos, no cuántas cuadras. Dijkstra la minimiza mientras ningún tiempo sea negativo, y el tiempo nunca lo es.",
+              "options": [
+                "Dijkstra, porque las cuadras tienen pesos distintos y ninguno es negativo",
+                "BFS, porque da el camino con menos aristas",
+                "DFS, porque explora hasta el fondo",
+                "Un codicioso que siempre toma la cuadra más rápida desde donde está"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "BFS minimiza la cantidad de cuadras, no los minutos: un camino de 3 cuadras lentas puede tardar más que uno de 5 rápidas.",
+                "2": "DFS encuentra **un** camino, no el mejor.",
+                "3": "Tomar la cuadra más rápida desde cada esquina puede llevarte lejos del destino. Dijkstra también es codicioso, pero elige el vértice más cercano **al origen**, no la próxima cuadra."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`greedy_change(30, [1, 5, 10, 25])` devuelve treinta monedas de 1. ¿Qué línea tiene el error?",
+              "explain": "El codicioso tiene que probar primero la moneda más grande: `sorted(coins, reverse=True)`. De menor a mayor, la de 1 se lleva todo el monto antes de que las demás tengan su turno.",
+              "code": [
+                "def greedy_change(amount, coins):",
+                "    used = []",
+                "    for c in sorted(coins):",
+                "        while amount >= c:",
+                "            amount -= c",
+                "            used.append(c)",
+                "    return used"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "El `while` está bien: usa la misma moneda mientras quepa."
+              }
+            }
+          ]
+        },
+        {
+          "id": "programacion-dinamica",
+          "title": "Programación dinámica",
+          "lesson": "Este Fibonacci recursivo es correcto, pero lentísimo:\n\n```python\ndef fib(n):\n    if n < 2:\n        return n\n    return fib(n - 1) + fib(n - 2)\n```\n\n`fib(5)` calcula `fib(3)` dos veces y `fib(2)`, tres. Los mismos **subproblemas** se resuelven una y otra vez, y las llamadas crecen de forma exponencial: `fib(40)` hace más de 300 millones.\n\nLa **programación dinámica** resuelve cada subproblema **una sola vez** y guarda su respuesta. Hay dos maneras:\n\n- **Memoización** (de arriba hacia abajo): la misma recursión, con un diccionario que recuerda lo ya calculado. En Python, `@functools.cache` lo hace por ti.\n- **Tabla** (de abajo hacia arriba): llenas un arreglo desde los casos más chicos, sin recursión.\n\n```python\ndef fib_table(n):\n    table = [0, 1] + [0] * (n - 1)\n    for i in range(2, n + 1):\n        table[i] = table[i - 1] + table[i - 2]\n    return table[n]\n```\n\nLas dos versiones son `O(n)`, y la tabla, además, no tiene el límite de recursión.\n\n### Cuándo sirve\n\nCuando la solución se arma con soluciones de subproblemas que **se repiten**. Un ejemplo clásico es la **subsecuencia común más larga** de dos textos: letras en el mismo orden, no necesariamente seguidas. Para `\"ABCBDAB\"` y `\"BDCABA\"` mide 4, por ejemplo `\"BCBA\"`. Se llena una tabla en la que la casilla `[i][j]` guarda la respuesta para los primeros `i` caracteres de un texto y los primeros `j` del otro.\n\n> Para diseñar una solución dinámica, decide primero qué guarda cada casilla.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "Con el `fib` recursivo de la lección, ¿cuántas veces se llama `fib(2)` al calcular `fib(6)`?",
+              "explain": "`fib(6)` llama a `fib(5)` y `fib(4)`; cada una vuelve a abrirse en dos, y `fib(2)` aparece 5 veces. Es justo un número de Fibonacci: las repeticiones crecen igual de rápido que el resultado. Con memoización, `fib(2)` se calcularía una sola vez.",
+              "hint": "Dibuja el árbol de llamadas de `fib(6)` o fíjate en el patrón: en `fib(5)`, `fib(2)` aparece 3 veces.",
+              "answers": [
+                "5",
+                "cinco"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué cambia al poner `@functools.cache` sobre el `fib` recursivo?",
+              "explain": "La primera vez que se pide `fib(k)` se calcula y se guarda; las siguientes se responden desde la caché, sin bajar más. Quedan unas `n` llamadas que calculan algo.",
+              "options": [
+                "Guarda cada resultado: cada fib(k) se calcula una vez y fib(n) pasa a ser O(n)",
+                "Convierte la recursión en una tabla, y desaparece el límite de recursión",
+                "Reduce las llamadas a la mitad, pero sigue siendo exponencial",
+                "Nada: la caché solo sirve entre ejecuciones distintas del programa"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sigue siendo recursiva: pedir `fib(5000)` con la caché vacía todavía choca con el límite de recursión. Para evitarlo está la tabla.",
+                "2": "No es la mitad: cada subproblema se resuelve **una** vez, y el crecimiento pasa de exponencial a lineal.",
+                "3": "La caché vive en memoria mientras corre el programa y sirve para todas las llamadas de esa ejecución."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuánto mide la subsecuencia común más larga de `\"MARTES\"` y `\"TOMATE\"`?",
+              "explain": "Una de largo 4 es `\"MATE\"`: en MARTES aparece si te saltas la R, y en TOMATE, si te saltas la T y la O del principio. No hay ninguna de 5. Que las letras no tengan que ir seguidas es lo que la distingue de una subcadena.",
+              "hint": "Busca letras que aparezcan en el mismo orden en las dos palabras, aunque haya otras entre medio.",
+              "answers": [
+                "4",
+                "cuatro"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las líneas de un `fib` con memoización que recibe el diccionario `memo` ya iniciado, por ejemplo `fib(30, {0: 0, 1: 1})`.",
+              "explain": "Primero se consulta lo guardado; solo si no está, se calcula, se guarda y se devuelve. Los casos base ya vienen en `memo`, así que la primera pregunta también los resuelve.",
+              "lines": [
+                "def fib(n, memo):",
+                "    if n in memo:",
+                "        return memo[n]",
+                "    memo[n] = fib(n - 1, memo) + fib(n - 2, memo)",
+                "    return memo[n]"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué tienen en común los problemas que se resuelven bien con programación dinámica?",
+              "explain": "Si los subproblemas no se repitieran, guardar no ahorraría nada (como en merge sort, donde cada mitad es distinta). Si se repiten mucho, guardar cambia un costo exponencial por uno polinomial.",
+              "options": [
+                "Se arman con subproblemas que se repiten, y conviene guardar sus respuestas",
+                "Siempre se pueden resolver eligiendo lo mejor de cada paso",
+                "Sus datos tienen que venir ordenados",
+                "Son variantes de la sucesión de Fibonacci"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es un codicioso, que no vuelve atrás. La programación dinámica considera todas las opciones de cada subproblema, pero cada subproblema lo resuelve una vez.",
+                "2": "El orden de los datos no tiene nada que ver: la subsecuencia común más larga trabaja con textos cualesquiera.",
+                "3": "Fibonacci es solo el ejemplo más chico. La subsecuencia común más larga, el vuelto con menos monedas o la mochila son otros."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`fib_table(6)` devuelve 0 en vez de 8. ¿Qué línea tiene el error?",
+              "explain": "`range(2, n)` se detiene en `n - 1`: la casilla `table[n]` nunca se llena y queda con el 0 inicial. Tiene que ser `range(2, n + 1)`.",
+              "code": [
+                "def fib_table(n):",
+                "    table = [0, 1] + [0] * (n - 1)",
+                "    for i in range(2, n):",
+                "        table[i] = table[i - 1] + table[i - 2]",
+                "    return table[n]"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "La tabla tiene `n + 1` casillas, de 0 a `n`: el tamaño está bien. Lo que falta es llenarla hasta el final."
+              }
+            }
+          ]
+        },
+        {
+          "id": "backtracking",
+          "title": "Backtracking",
+          "lesson": "Algunos problemas obligan a explorar muchas combinaciones: ubicar reinas en un tablero, elegir qué productos caben en un presupuesto. El **backtracking** (vuelta atrás) construye la solución paso a paso y, cuando un camino no puede llevar a una solución, **deshace** el último paso y prueba otra opción.\n\nEl esquema es siempre el mismo: elegir, explorar, deshacer.\n\n```python\ndef subsets(items):\n    result, current = [], []\n\n    def explore(i):\n        if i == len(items):\n            result.append(current[:])       # una copia\n            return\n        current.append(items[i])           # elegir: con items[i]\n        explore(i + 1)\n        current.pop()                      # deshacer\n        explore(i + 1)                     # sin items[i]\n\n    explore(0)\n    return result\n```\n\nCon `n` elementos hay `2ⁿ` subconjuntos: el backtracking es exponencial. Por eso importa la **poda**, que corta una rama apenas se sabe que no sirve. Si buscas productos que sumen exactamente 100 y lo elegido ya suma 120, no tiene sentido seguir agregando, siempre que los precios sean positivos.\n\n### N reinas\n\nHay que ubicar `n` reinas en un tablero de `n × n` sin que se ataquen: ni en la misma fila, ni en la misma columna, ni en la misma diagonal. Se pone una reina por fila; en cada fila se prueban las columnas que no están atacadas, y si ninguna sirve, se vuelve a la fila anterior. Con 4 reinas hay 2 soluciones; con 8, 92.\n\n> Si el problema pide *una* solución, devuelve apenas la encuentres; si pide *todas*, sigue explorando.",
+          "exercises": [
+            {
+              "kind": "input",
+              "prompt": "¿Cuántos subconjuntos devuelve `subsets` con una lista de 5 elementos?",
+              "explain": "Cada elemento está o no está: 2 · 2 · 2 · 2 · 2 = 2⁵ = 32, contando el vacío y la lista completa. Cada elemento más duplica el trabajo.",
+              "answers": [
+                "32",
+                "treinta y dos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace la **poda** en un backtracking?",
+              "explain": "Cada rama cortada se ahorra todo lo que habría debajo, que puede ser exponencial. Una buena poda no cambia las soluciones que se encuentran: solo evita trabajo inútil.",
+              "options": [
+                "Deja de explorar una rama apenas se sabe que no puede llevar a una solución",
+                "Ordena las soluciones al final",
+                "Borra las soluciones repetidas después de encontrarlas",
+                "Elige siempre la mejor opción y nunca vuelve atrás"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ordenar o arreglar el resultado al final no ahorra exploración. La poda actúa **durante** la búsqueda.",
+                "2": "Borrar al final no ahorra nada: el trabajo ya se hizo. La poda evita explorar.",
+                "3": "Eso es un codicioso. El backtracking sí vuelve atrás; la poda solo le ahorra caminos que no sirven."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los subconjuntos según el orden en que `subsets([1, 2])` los agrega a `result`.",
+              "explain": "La función prueba primero **con** cada elemento y después **sin** él. Con 1 y con 2 da `[1, 2]`; deshace el 2: `[1]`. Deshace el 1 y prueba con 2: `[2]`. Sin nada: `[]`.",
+              "hint": "En cada nivel, la rama «con items[i]» se explora entera antes que la rama «sin items[i]».",
+              "lines": [
+                "[1, 2]",
+                "[1]",
+                "[2]",
+                "[]"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En el problema de las 4 reinas, la primera está en la fila 0, columna 0. ¿En qué columnas de la fila 1 se puede poner la segunda?",
+              "explain": "La columna 0 está atacada en vertical y la 1, en diagonal (una fila más abajo, una columna más a la derecha). Quedan la 2 y la 3. El backtracking prueba la 2 primero y, si esa rama fracasa, deshace y prueba la 3.",
+              "options": [
+                "En la 2 y en la 3",
+                "Solo en la 1",
+                "En la 1, la 2 y la 3",
+                "Solo en la 3"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La columna 1 es la diagonal de la reina en (0, 0): fila +1, columna +1.",
+                "2": "La 1 está en la diagonal de la primera reina: fila +1, columna +1.",
+                "3": "La 2 no está atacada: no comparte columna con la reina en (0, 0) y queda a dos columnas de distancia en la fila siguiente, fuera de su diagonal."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un backtracking sin poda prueba todos los subconjuntos de 30 productos. ¿Del orden de cuántos explora?",
+              "explain": "2³⁰ = 1 073 741 824. Con 40 productos serían más de un billón. Por eso, en estos problemas, la poda o una solución dinámica valen oro.",
+              "options": [
+                "Unos mil millones (2³⁰)",
+                "900 (30²)",
+                "30",
+                "Unos 150 (30 · log₂ 30)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`n²` sería mirar todos los pares. Los subconjuntos son muchísimos más: cada producto está o no está.",
+                "2": "30 es la cantidad de productos, no la de formas de combinarlos.",
+                "3": "`n log n` es lo que cuesta ordenar. Combinar es exponencial."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`subsets([1, 2])` devuelve `[[], [], [], []]`. ¿Qué línea tiene el error?",
+              "explain": "`result` guarda cuatro veces la **misma** lista `current`, no lo que tenía en ese momento. Como al final todo se deshizo, esa lista queda vacía. Hay que guardar una copia: `result.append(current[:])`.",
+              "hint": "¿Cuántas listas distintas hay dentro de `result`?",
+              "code": [
+                "def subsets(items):",
+                "    result, current = [], []",
+                "    def explore(i):",
+                "        if i == len(items):",
+                "            result.append(current)",
+                "            return",
+                "        current.append(items[i])",
+                "        explore(i + 1)",
+                "        current.pop()",
+                "        explore(i + 1)",
+                "    explore(0)",
+                "    return result"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "8": "El `pop` está bien: es el «deshacer». El problema es que lo deshecho también desaparece de lo que ya estaba en `result`."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-diseno",
+          "title": "Jefe: técnicas de diseño",
+          "lesson": "### Repaso\n\n- **Codicioso**: elige lo mejor de cada paso y no vuelve atrás. Rápido, pero solo es óptimo en algunos problemas: el vuelto con 1, 5, 10 y 25 sí; con 1, 3 y 4, no.\n- **Dijkstra**: un codicioso que cierra siempre el vértice más cercano. Da las distancias mínimas si los pesos no son negativos.\n- **Programación dinámica**: subproblemas que se repiten, resueltos una sola vez, con memoización o con una tabla.\n- **Backtracking**: elegir, explorar, deshacer. Es exponencial; la poda corta las ramas inútiles.\n\n> Si encuentras un contraejemplo para el codicioso, piensa en programación dinámica.",
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Con monedas de 1, 3 y 4 quieres el mínimo de monedas para cualquier monto. ¿Qué técnica lo garantiza de forma eficiente?",
+              "explain": "El mínimo para `m` es 1 más el mínimo para `m - c`, con la mejor moneda `c`, y esos montos más chicos se repiten muchísimo. Una tabla de `0` a `m` lo resuelve en `O(m · monedas)`.",
+              "options": [
+                "Programación dinámica: el mejor resultado para m se arma con los de m - c, para cada moneda c",
+                "Codicioso: la moneda más grande primero",
+                "Backtracking sin poda, probando todas las combinaciones",
+                "Búsqueda binaria sobre las monedas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con estas monedas el codicioso falla: para 6 da 4 + 1 + 1, y el mínimo es 3 + 3.",
+                "2": "Encuentra el mínimo, pero probando una cantidad exponencial de combinaciones: correcto, no eficiente.",
+                "3": "No hay nada que buscar en las monedas: el problema es cómo combinarlas."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué devuelve `min_coins(10, [1, 3, 4])`?",
+              "explain": "La tabla encuentra 4 + 3 + 3: tres monedas. El codicioso habría dado 4 + 4 + 1 + 1, cuatro. Cada `best[m]` se calcula una vez, a partir de casillas ya llenas.",
+              "hint": "Busca la combinación de 1, 3 y 4 que sume 10 con la menor cantidad de monedas.",
+              "code": "def min_coins(amount, coins):\n    best = [0] + [float(\"inf\")] * amount\n    for m in range(1, amount + 1):\n        for c in coins:\n            if c <= m:\n                best[m] = min(best[m], best[m - c] + 1)\n    return best[amount]\n\n# min_coins(10, [1, 3, 4]) devuelve: ___",
+              "answers": [
+                "3",
+                "tres"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres listar **todas** las formas de sentar a 6 invitados en una fila sin que dos que se llevan mal queden juntos. ¿Qué técnica usas?",
+              "explain": "Hay que recorrer combinaciones y descartar las que rompen una regla: elegir, explorar, deshacer. La poda corta una rama apenas dos que se llevan mal quedan juntos, sin probar cómo sigue.",
+              "options": [
+                "Backtracking: sienta de uno en uno y deshace cuando se rompe una regla",
+                "Dijkstra",
+                "Programación dinámica con la tabla de Fibonacci",
+                "Un codicioso que sienta a cada uno en el primer lugar libre"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Dijkstra busca distancias mínimas en un grafo con pesos; aquí no hay distancias, sino combinaciones que cumplen reglas.",
+                "2": "La tabla de Fibonacci resuelve Fibonacci. Este problema pide enumerar combinaciones, y eso es backtracking.",
+                "3": "Un codicioso da a lo más una ubicación, y puede quedar trabado. Se piden todas."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Tramos de metro, en minutos: Centro–Museo 2, Centro–Feria 5, Museo–Feria 1, Museo–Parque 6, Feria–Parque 2, Parque–Estadio 1 y Feria–Estadio 7. Ordena las estaciones según el orden en que Dijkstra las cierra, saliendo de Centro.",
+              "explain": "Distancias finales: Centro 0, Museo 2, Feria 3 (por Museo, no los 5 del tramo directo), Parque 5 (por Feria) y Estadio 6 (por Parque, no los 10 por Feria–Estadio). Dijkstra cierra en orden creciente de distancia.",
+              "hint": "Lleva una tabla con la mejor distancia conocida de cada estación. Cierra siempre la menor de las pendientes y actualiza sus vecinas.",
+              "lines": [
+                "Centro",
+                "Museo",
+                "Feria",
+                "Parque",
+                "Estadio"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este `fib` «con memoización» hace tantas llamadas como el recursivo simple. ¿Qué línea tiene el error?",
+              "explain": "`memo` se crea vacío en **cada** llamada, así que nada de lo guardado llega a las demás: `n not in memo` es siempre cierto. El diccionario tiene que vivir fuera de las llamadas: global, pasado como argumento o con `@functools.cache`.",
+              "code": [
+                "def fib(n):",
+                "    memo = {}",
+                "    if n < 2:",
+                "        return n",
+                "    if n not in memo:",
+                "        memo[n] = fib(n - 1) + fib(n - 2)",
+                "    return memo[n]"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "5": "Guardar el resultado está bien; el problema es que se guarda en un diccionario que nadie más va a ver."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con A–B 4, A–C 1, B–C 2, B–D 1 y C–D 5, este `dijkstra` dice que D está a 2 de A, cuando el camino más corto mide 4. ¿Qué línea tiene el error?",
+              "explain": "El heap tiene que ordenar por la distancia **desde el origen**, `(dist[w], w)`, no por el peso de la última arista. Con `cost`, al sacar un vértice, `d` es un tramo suelto y las sumas siguientes salen demasiado chicas.",
+              "hint": "¿Qué número decide el orden en que salen los vértices del heap?",
+              "code": [
+                "def dijkstra(graph, start):",
+                "    dist = {start: 0}",
+                "    heap = [(0, start)]",
+                "    while heap:",
+                "        d, v = heapq.heappop(heap)",
+                "        if d > dist[v]:",
+                "            continue",
+                "        for w, cost in graph[v]:",
+                "            if d + cost < dist.get(w, float(\"inf\")):",
+                "                dist[w] = d + cost",
+                "                heapq.heappush(heap, (cost, w))",
+                "    return dist"
+              ],
+              "answer": 10,
+              "lineFeedback": {
+                "5": "Saltar entradas viejas está bien: un vértice puede quedar varias veces en el heap con distancias que ya mejoraron.",
+                "8": "La condición está bien: solo actualiza si el camino nuevo es más corto que el conocido."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un programa compara dos versiones de un texto buscando la subsecuencia común más larga de sus líneas. ¿Por qué le sirve la programación dinámica?",
+              "explain": "La casilla `[i][j]` sale de `[i - 1][j - 1]`, `[i - 1][j]` o `[i][j - 1]`. Llenar la tabla cuesta `O(n · m)`, en vez de las combinaciones exponenciales de la fuerza bruta.",
+              "options": [
+                "Porque la respuesta para dos prefijos se arma con las de prefijos más cortos, que se repiten",
+                "Porque las líneas de un texto vienen ordenadas",
+                "Porque emparejar cada línea con la primera igual que aparece siempre da el óptimo",
+                "Porque hay que probar los 2ⁿ subconjuntos de líneas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El orden alfabético de las líneas no importa: importa el orden en que aparecen en cada versión.",
+                "2": "Eso es un codicioso, y falla: emparejar la primera coincidencia puede impedir una subsecuencia más larga.",
+                "3": "Eso sería la fuerza bruta, que es justo lo que la tabla evita."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En 4 reinas, el backtracking pone la primera reina en la fila 0, columna 0. ¿Qué termina pasando?",
+              "explain": "Las dos soluciones de 4 reinas tienen la reina de la fila 0 en la columna 1 o en la 2. Desde la esquina, cada intento termina trabado, y el backtracking vuelve hasta la primera fila. Ninguna rama se repite, así que siempre termina.",
+              "hint": "Prueba a mano: con la reina en (0, 0), la segunda puede ir en la columna 2 o en la 3. ¿Qué pasa después?",
+              "options": [
+                "Ninguna forma de seguir funciona: deshace y prueba la primera reina en la columna 1",
+                "Encuentra una solución con esa reina en la esquina",
+                "Se queda en un bucle infinito",
+                "Salta a la fila 2, porque la fila 1 está toda atacada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ninguna de las 2 soluciones tiene una reina en una esquina: desde ahí, todas las ramas fracasan.",
+                "2": "Cada rama prueba columnas distintas y nunca repite un estado: el backtracking siempre termina.",
+                "3": "En la fila 1 quedan libres las columnas 2 y 3. Además, nunca se salta una fila: hay una reina por fila."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas veces se ejecuta la suma `table[i - 1] + table[i - 2]` en `fib_table(10)`?",
+              "explain": "El `for` va de `i = 2` a `i = 10`: nueve vueltas, una suma por vuelta. En general son `n - 1`: `O(n)`, contra los cientos de llamadas del `fib` recursivo para el mismo `n`.",
+              "code": "def fib_table(n):\n    table = [0, 1] + [0] * (n - 1)\n    for i in range(2, n + 1):\n        table[i] = table[i - 1] + table[i - 2]\n    return table[n]\n\n# sumas en fib_table(10): ___",
+              "answers": [
+                "9",
+                "nueve"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

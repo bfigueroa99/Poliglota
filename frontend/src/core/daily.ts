@@ -11,7 +11,7 @@ import { typingVerdict } from './typing';
 export const DAILY_VIM_TRACK = 'vim';
 export const DAILY_TYPING_TRACK = 'mecanografia';
 /** Lo que puede tocar de la pista del día: Vim y mecanografía ya tienen su parte. */
-const TRACK_KINDS: ReadonlySet<Exercise['kind']> = new Set(['choice', 'input', 'order', 'bug']);
+const TRACK_KINDS: ReadonlySet<Exercise['kind']> = new Set(['choice', 'input', 'order', 'bug', 'trap']);
 
 /** Una parte del reto: el ejercicio, su clave del repaso y lo que la pantalla necesita para mostrarlo. */
 export interface DailyPart<E extends Exercise = Exercise> extends DueExercise {

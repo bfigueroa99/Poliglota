@@ -1,0 +1,21 @@
+feature,area,priority,original,clone,notes
+Poner edificios en una grilla mirando hacia un lado,construir,must,yes,yes,con place desde el programa
+Cintas que mueven piezas una casilla por tic,mundo,must,yes,yes,
+Las filas esperan cuando adelante está lleno,mundo,must,yes,yes,
+Máquinas con receta y tiempo de trabajo,mundo,must,yes,yes,"horno, prensa y mezcladora con dos recetas"
+Fuentes de materia prima,mundo,must,yes,yes,
+Un pedido con cantidad y tiempo,reglas,must,yes,yes,
+Correr la fábrica y verla trabajar,juego,must,yes,yes,
+Puntaje por costo,reglas,must,yes,yes,estrellas contra el par
+Pausar y avanzar de a un paso,depuración,should,yes,yes,
+Avanzar rápido (no esperar las piezas),depuración,should,yes,yes,velocidad rápida y «al instante»; era una queja
+Las máquinas muestran su estado,depuración,should,yes,partial,borde verde mientras trabajan; lo que tienen adentro no se dibuja
+Decir por qué no se pudo construir,depuración,should,yes,yes,la consola cuenta cada place rechazado y su motivo; era una falla común
+Muros y caminos que rodear,mundo,could,yes,yes,
+Varias métricas con histogramas,social,could,yes,skip,Políglota no compara con otros jugadores por puzzle
+Divisores de cinta,mundo,could,yes,no,para más adelante
+Proporciones en el juego,ayuda,could,yes,partial,las recetas dicen su tiempo; no hay una calculadora
+Editor de puzzles,social,could,yes,skip,el contenido de Políglota vive en el repositorio
+Construir con código en cualquier lenguaje,lenguajes,must,no,yes,"JavaScript, TypeScript y Python en el navegador; cualquier otro con el puente"
+Verificar en el navegador una fábrica armada afuera,lenguajes,must,no,yes,código de la fábrica (fab1)
+Estrellas y XP de Políglota,reglas,must,no,yes,

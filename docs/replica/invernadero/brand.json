@@ -1,0 +1,5 @@
+{
+  "avoid": ["The Farmer Was Replaced", "Farmer Was Replaced", "Farmer's Remains", "TFWR", "can_harvest", "get_entity_type", "get_world_size", "get_pos_x", "get_pos_y", "get_ground_type", "do_a_flip", "pet_the_piggy"],
+  "domains": ["thefarmerwasreplaced.wiki.gg"],
+  "colors": []
+}

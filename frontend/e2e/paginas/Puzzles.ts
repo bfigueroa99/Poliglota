@@ -79,6 +79,50 @@ export class Puzzles {
     }
   }
 
+  /**
+   * El Invernadero: el programa en el editor (pegado de una vez, como se pega código), la reproducción al instante y
+   * Ejecutar. El programa corre en el worker de verdad.
+   */
+  async invernadero(p: { solution: string }, lenguaje = 'JavaScript', codigo = p.solution): Promise<void> {
+    if (lenguaje !== 'JavaScript') await this.page.getByRole('radio', { name: lenguaje }).check();
+    const editor = this.page.getByRole('textbox', { name: `Tu programa · ${lenguaje}` });
+    await editor.fill(codigo);
+    await this.page.getByRole('combobox', { name: 'Velocidad' }).selectOption({ label: 'Al instante' });
+    await editor.focus();
+    await this.page.keyboard.press('Control+Enter');
+  }
+
+  /** La Fábrica: el programa que la arma, igual que el del Invernadero; la fábrica corre al instante. */
+  async fabrica(p: { solution: string }, lenguaje = 'JavaScript', codigo = p.solution): Promise<void> {
+    await this.invernadero(p, lenguaje, codigo);
+  }
+
+  /**
+   * El Banco de pruebas: la solución en el editor (pegada de una vez) y «Enviar». Las pruebas corren en el worker de
+   * verdad; la prueba grande, aparte y con su tope.
+   */
+  async banco(codigo: string, lenguaje = 'JavaScript'): Promise<void> {
+    if (lenguaje !== 'JavaScript') await this.page.getByRole('radio', { name: lenguaje }).check();
+    await this.page.getByRole('textbox', { name: `Tu solución · ${lenguaje}` }).fill(codigo);
+    await this.page.getByRole('button', { name: 'Enviar' }).click();
+  }
+
+  /** Una Transmisión: las respuestas de cada parte escritas a mano, como las traería alguien de su computador. */
+  async transmision(respuestas: readonly string[]): Promise<void> {
+    for (const [i, r] of respuestas.entries()) {
+      const campo = this.page.getByRole('textbox', { name: `Respuesta de la parte ${i + 1}` });
+      await campo.fill(r);
+      await campo.press('Enter');
+    }
+  }
+
+  /** La entrada de este dispositivo en una Transmisión, como se ve desplegada. */
+  async entrada(): Promise<string> {
+    const panel = this.page.getByRole('region', { name: 'Tu entrada' });
+    await panel.getByText(/^Ver (la entrada|las \d+ líneas)$/).click();
+    return (await panel.getByLabel('Tu entrada completa').textContent()) ?? '';
+  }
+
   /** El fantasma: el texto entero, a un ritmo rápido de persona (le gana al rival de la primera vez). */
   async carrera(p: GhostPuzzle): Promise<void> {
     await expect(this.page.getByRole('textbox', { name: 'Escribe el texto' })).toBeFocused();

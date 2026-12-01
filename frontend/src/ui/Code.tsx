@@ -236,3 +236,26 @@ export function CodeBlock({ code, syntax }: { code: string; syntax: SyntaxId }) 
     </pre>
   );
 }
+
+/**
+ * Un bloque de código con su hueco (`___`) lleno con lo que eligió el jugador, marcado para que se vea qué parte puso
+ * él. Sin `fill`, el hueco se ve vacío, como en `CodeBlock`. Lo usan las trampas: el código cambia al elegir.
+ */
+export function SlotCodeBlock({ code, syntax, fill, fillClass }: { code: string; syntax: SyntaxId; fill: string | null; fillClass?: string }) {
+  const { ref, scrolls } = useScrollsSideways(code + (fill ?? ''));
+  const m = /_{3,}/.exec(code);
+  if (!m || fill === null) return <CodeBlock code={code} syntax={syntax} />;
+  const before = code.slice(0, m.index);
+  const after = code.slice(m.index + m[0].length);
+  return (
+    <pre ref={ref} className="code-block" tabIndex={scrolls ? 0 : undefined}>
+      <code>
+        <Highlighted code={before} syntax={syntax} />
+        <mark className={`slot-fill${fillClass ? ` ${fillClass}` : ''}`}>
+          <Highlighted code={fill} syntax={syntax} />
+        </mark>
+        <Highlighted code={after} syntax={syntax} />
+      </code>
+    </pre>
+  );
+}

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { Track } from '../core/types';
+import type { Exercise, Track, TrapScene } from '../core/types';
 import { BUNDLED_TRACKS } from './index';
 import { toSummary } from './summary';
 import { validateTrack } from './validate';
@@ -17,6 +17,7 @@ describe('contenido', () => {
     it(id, () => {
       const track = read(id);
       expect(track.id).toBe(id);
+      expect(track.area).toBeDefined();
       expect(validateTrack(track)).toEqual([]);
     });
   }
@@ -29,6 +30,48 @@ describe('contenido', () => {
 
   it('el índice empaquetado coincide con las semillas', () => {
     expect(BUNDLED_TRACKS).toEqual(order.map((id) => toSummary(read(id))));
+  });
+});
+
+describe('validador: trampas', () => {
+  const trap = {
+    kind: 'trap' as const,
+    prompt: 'p',
+    explain: 'e',
+    scene: 'puente' as TrapScene,
+    code: 'puente.extender(___)',
+    options: ['10', "'10'"],
+    answer: 0,
+    outputs: ['10 tramos', 'un texto no es un largo'],
+  };
+  const level = (exercises: Exercise[]): Track => ({
+    id: 'pista',
+    name: 'Pista',
+    glyph: 'P',
+    color: '#123456',
+    tagline: 't',
+    syntax: 'plain' as const,
+    worlds: [{ id: 'm', title: 'M', description: 'd', levels: [{ id: 'n', title: 'N', lesson: 'x'.repeat(50), exercises }] }],
+  });
+  const choice = { kind: 'choice' as const, prompt: 'p', explain: 'e', options: ['a', 'b'], answer: 0 };
+
+  it('pide una escena que existe, un solo hueco y una salida por opción', async () => {
+    const { validateExercise } = await import('./validate');
+    expect(validateExercise(trap)).toEqual([]);
+    expect(validateExercise({ ...trap, scene: 'volcan' as never })).toEqual([expect.stringContaining('la escena «volcan» no existe')]);
+    expect(validateExercise({ ...trap, code: 'puente.extender(10)' })).toEqual([expect.stringContaining('(tiene 0)')]);
+    expect(validateExercise({ ...trap, code: '___(___)' })).toEqual([expect.stringContaining('(tiene 2)')]);
+    expect(validateExercise({ ...trap, outputs: ['solo una'] })).toEqual([expect.stringContaining('hay 1 salidas para 2 opciones')]);
+    expect(validateExercise({ ...trap, outputs: ['10 tramos', ' '] })).toEqual(['una salida de la consola está vacía']);
+    expect(validateExercise({ ...trap, options: ['10', 'a\nb'] })).toEqual(['cada opción es un fragmento de una línea, no vacío']);
+    expect(validateExercise({ ...trap, feedback: { '0': 'es la correcta' } })).toHaveLength(1);
+  });
+
+  it('va una sola por nivel, y al final', async () => {
+    const { validateTrack } = await import('./validate');
+    expect(validateTrack(level([choice, choice, trap]))).toEqual([]);
+    expect(validateTrack(level([choice, trap, choice]))).toEqual(['pista/n: la trampa va al final del nivel']);
+    expect(validateTrack(level([choice, trap, trap]))).toEqual(['pista/n: un nivel lleva a lo más una trampa']);
   });
 });
 

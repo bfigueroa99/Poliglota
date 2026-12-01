@@ -36,6 +36,14 @@ class Syntax(models.TextChoices):
     PLAIN = "plain", "Texto plano"
 
 
+class Area(models.TextChoices):
+    """Las secciones del inicio en que se agrupan las pistas (`TrackArea`)."""
+
+    TOOLS = "tools", "Herramientas"
+    LANGUAGES = "languages", "Lenguajes"
+    COMPUTING = "computing", "Ciencias de la computación"
+
+
 class Track(models.Model):
     slug = models.CharField("id", max_length=50, unique=True, validators=[KEBAB_CASE], help_text=SLUG_HELP)
     name = models.CharField("nombre", max_length=100)
@@ -44,6 +52,9 @@ class Track(models.Model):
     tagline = models.CharField("lema", max_length=200)
     syntax = models.CharField(
         "resaltado", max_length=20, choices=Syntax.choices, help_text="El lenguaje con que se resalta el código."
+    )
+    area = models.CharField(
+        "área", max_length=20, choices=Area.choices, default=Area.LANGUAGES, help_text="La sección del inicio en que aparece."
     )
     order = models.PositiveIntegerField("orden", default=0, help_text=ORDER_HELP)
 
@@ -152,6 +163,7 @@ class ExerciseKind(models.TextChoices):
     BUG = "bug", "Encontrar el error"
     VIM = "vim", "Reto de Vim"
     TYPING = "typing", "Mecanografía"
+    TRAP = "trap", "Trampa (salva a Termi)"
 
 
 DATA_HELP = (
@@ -164,6 +176,9 @@ DATA_HELP = (
     '{"0": "…"}). '
     "vim: start, cursor? [fila, columna], target?, targetCursor?, par, solution, allowed?. "
     "typing: text, targetWpm, minAccuracy?. "
+    "trap: scene (puente, laser, esclusa, reactor, compactadora o teletransporte), code (con un solo hueco ___), "
+    "options (lo que puede ir en el hueco), answer (la que salva a Termi), outputs (lo que imprime la consola con "
+    'cada opción, en el mismo orden), feedback? ({"1": "…"}). '
     "Aquí se revisan la forma, las respuestas y que el par alcance para la solución, pero la solución de un reto "
     "de Vim solo la puede ejecutar el motor de TypeScript: después de editar retos de Vim, exporta el contenido "
     "(manage.py export_content) y corre la puerta (npm run verificar)."

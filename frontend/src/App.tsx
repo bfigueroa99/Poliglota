@@ -18,9 +18,9 @@ import { focusScreenTitle, focusSection } from './ui/focus';
 import { Glyph } from './ui/Icons';
 import { Mascot } from './ui/Mascot';
 
-// La sección Puzzles se baja al entrar: sus cuatro tipos (el simulador de Bash, el crucigrama, el laberinto, la
-// carrera) con sus estilos sumaban un 20 % al JavaScript inicial, y no todos los juegan. Con el índice y la pantalla
-// de un puzzle en el mismo pedazo, pasar de uno a otro no vuelve a cargar nada.
+// La sección Puzzles se baja al entrar: sus tipos (el simulador de Bash, el crucigrama, el laberinto, la carrera, el
+// invernadero) con sus estilos sumaban un 20 % al JavaScript inicial, y no todos los juegan. Con el índice y la
+// pantalla de un puzzle en el mismo pedazo, pasar de uno a otro no vuelve a cargar nada.
 const Puzzles = lazy(() => import('./screens/Puzzles').then((m) => ({ default: m.Puzzles })));
 const PuzzlePlay = lazy(() => import('./screens/PuzzlePlay').then((m) => ({ default: m.PuzzlePlay })));
 
