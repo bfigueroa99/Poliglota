@@ -428,7 +428,8 @@
 :root[data-skin='mision'] .world-num,
 :root[data-skin='mision'] .tip-label,
 :root[data-skin='mision'] .pane-title,
-:root[data-skin='mision'] .cheat-group h2 {
+:root[data-skin='mision'] .cheat-group h2,
+:root[data-skin='mision'] .area-title {
   font-family: var(--mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;

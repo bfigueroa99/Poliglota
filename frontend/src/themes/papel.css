@@ -356,7 +356,8 @@
 :where(:root[data-skin='papel']) .world-num,
 :where(:root[data-skin='papel']) .tip-label,
 :where(:root[data-skin='papel']) .pane-title,
-:where(:root[data-skin='papel']) .cheat-group h2 {
+:where(:root[data-skin='papel']) .cheat-group h2,
+:where(:root[data-skin='papel']) .area-title {
   font-family: var(--mono);
   font-size: 0.8125rem;
   font-weight: 500;

@@ -402,7 +402,8 @@
 :root[data-skin='cristal'] .world-num,
 :root[data-skin='cristal'] .tip-label,
 :root[data-skin='cristal'] .pane-title,
-:root[data-skin='cristal'] .cheat-group h2 {
+:root[data-skin='cristal'] .cheat-group h2,
+:root[data-skin='cristal'] .area-title {
   letter-spacing: 0.04em;
 }
 

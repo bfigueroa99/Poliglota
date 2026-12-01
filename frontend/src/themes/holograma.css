@@ -401,7 +401,8 @@
 :root[data-skin='holograma'] .world-num,
 :root[data-skin='holograma'] .tip-label,
 :root[data-skin='holograma'] .pane-title,
-:root[data-skin='holograma'] .cheat-group h2 {
+:root[data-skin='holograma'] .cheat-group h2,
+:root[data-skin='holograma'] .area-title {
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -1124,4 +1125,25 @@
 
 :root[data-skin='holograma'] .puzzle-title {
   letter-spacing: 0.02em;
+}
+
+/* Los rótulos de los juegos de programar, el Banco de pruebas y las Transmisiones (sus hojas se bajan con cada
+   puzzle: el prefijo les gana igual). */
+:root[data-skin='holograma'] .prg-brief-k,
+:root[data-skin='holograma'] .prg-stat-k,
+:root[data-skin='holograma'] .prg-langs legend,
+:root[data-skin='holograma'] .banco-failed dt,
+:root[data-skin='holograma'] .trm-day {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* En la bahía del Invernadero, el bot y lo que está maduro brillan. */
+:root[data-skin='holograma'] .inv-plant.is-ripe path,
+:root[data-skin='holograma'] .inv-plant.is-ripe circle {
+  filter: drop-shadow(0 0 3px currentColor);
+}
+
+:root[data-skin='holograma'] .inv-bot {
+  filter: drop-shadow(0 0 4px var(--vim-blue));
 }

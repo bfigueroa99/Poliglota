@@ -1,6 +1,7 @@
 /* Lo común de las pantallas de los juegos de programar (el Invernadero, la Fábrica): la historia y sus fichas, el
    escenario (tablero oscuro y marcador), los controles, el editor, la consola, la tabla de órdenes y el panel del
-   puente. Solo usa los tokens de styles.css. Cada juego dibuja su tablero en su propia hoja. */
+   puente. Solo usa tokens, que declara cada tema (themes/<id>.css); las mayúsculas espaciadas de los rótulos son de
+   Holograma y van en su capa. Cada juego dibuja su tablero en su propia hoja. */
 
 .prg {
   display: grid;
@@ -50,8 +51,6 @@
   margin-right: 4px;
   color: var(--muted);
   font: 600 var(--text-xs) / 1.4 var(--font-display);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 /* ── El escenario: el tablero y el marcador ─────────────────────────────────── */
@@ -166,6 +165,23 @@
   font-size: var(--text-sm);
 }
 
+/* Los <select> (la velocidad, el iniciador del puente) son campos como los de los ajustes: la superficie y el texto
+   del tema, con el borde de 3:1. Sin esto toman el fondo del navegador y el gris del rótulo, que en el modo oscuro no
+   llega a 4.5:1. */
+.prg select {
+  padding: 6px 8px;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.prg select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
 .prg-langs {
   display: flex;
   flex-wrap: wrap;
@@ -179,8 +195,6 @@
   margin-bottom: 6px;
   color: var(--muted);
   font: 600 var(--text-xs) / 1.4 var(--font-display);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .prg-lang {

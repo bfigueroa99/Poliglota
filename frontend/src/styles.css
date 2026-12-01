@@ -1018,7 +1018,8 @@ html:has(.topbar) {
 }
 
 /* Las secciones de la lista de pistas (herramientas, lenguajes, ciencias de la computación…): un rótulo chico sobre
-   cada grilla, más discreto que el título de la sección para que se lea como una subdivisión. */
+   cada grilla, más discreto que el título de la sección para que se lea como una subdivisión. Cada tema le da la voz
+   de sus rótulos (la de .eyebrow): mayúsculas espaciadas en Holograma, monoespaciada en Papel. */
 .area + .area {
   margin-top: 22px;
 }
@@ -1027,8 +1028,6 @@ html:has(.topbar) {
   margin: 0 0 10px;
   font-size: var(--text-xs);
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 
@@ -5683,11 +5682,15 @@ h2[tabindex='-1']:focus {
   font-weight: 600;
 }
 
+/* Una palabra larga en una ficha angosta («comunicación», con la letra ancha de Misión espacial a 360 px) se parte en
+   sílabas, con su guion (el documento es lang="es"); donde el navegador no sabe, se corta donde sea antes que
+   desbordar. */
 .puzzle-tile-title {
   flex: 1;
   font-family: var(--font-display);
   font-weight: 600;
   line-height: 1.25;
+  hyphens: auto;
   overflow-wrap: anywhere;
 }
 
