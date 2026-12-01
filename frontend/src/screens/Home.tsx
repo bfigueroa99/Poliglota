@@ -134,7 +134,7 @@ function TrackGrid() {
           <span className="track-badge" style={{ '--track': 'var(--neon-magenta)' } as CSSProperties} aria-hidden><Glyph name="puzzle" size={24} /></span>
           <span className="track-card-body">
             <span className="track-card-title">Puzzles</span>
-            <span className="muted small">Laberintos de Vim, crucigramas de regex, tuberías de Bash y carreras contra el fantasma. Todos abiertos.</span>
+            <span className="muted small">Laberintos de Vim, regex, Bash, bots y fábricas que programas, katas con pruebas y una transmisión por día de diciembre.</span>
             {puzzles.solved > 0 && (
               <span className="muted small">
                 {puzzles.solved} de {plural(puzzles.total, 'puzzle')} resueltos · {puzzles.stars} ★

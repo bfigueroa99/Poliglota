@@ -110,7 +110,7 @@ function PuzzlesLink() {
       <Medal glyph="puzzle" kind="reto" size={44} />
       <span className="grow puzzles-link-text">
         <strong>Puzzles</strong>
-        <span className="muted small">Laberintos de Vim, crucigramas de regex, tuberías de Bash y carreras contra el fantasma. Sin vidas.</span>
+        <span className="muted small">Laberintos de Vim, regex, Bash, katas con pruebas, acertijos de diciembre y más. Sin vidas.</span>
       </span>
       <span className="puzzles-link-go" aria-hidden="true">
         →

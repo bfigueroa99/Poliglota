@@ -44,8 +44,8 @@ para las respuestas equivocadas típicas.
   acertar no cambia su fecha y fallar los trae mañana), práctica libre de cada pista (sin vidas), un editor Vim libre
   con guía rápida y retos al azar, mecanografía libre (con tus propios textos y con tus teclas débiles: las que más
   errores y lentitud te dan, con palabras para practicarlas) y una zona de código donde JavaScript corre de verdad.
-- **Puzzles** (`#puzzles`): seis juegos para usar lo aprendido de otra forma, con ocho puzzles cada uno, de fácil
-  a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
+- **Puzzles** (`#puzzles`): ocho juegos para usar lo aprendido de otra forma, con ocho puzzles cada uno (doce las
+  Transmisiones), de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
   regex** (llenar una cuadrícula para que cada fila y columna calce con su expresión regular), las **Tuberías de
   Bash** (encadenar `grep`, `sort`, `cut`, `uniq` y compañía hasta que la salida calce), la **Carrera contra el
   fantasma** (escribir un texto antes que el fantasma, que después es tu mejor carrera), el **Invernadero**
@@ -54,8 +54,15 @@ para las respuestas equivocadas típicas.
   gastando poco). Los dos últimos se programan en **cualquier lenguaje**: JavaScript, TypeScript y Python corren en
   el navegador (Python con Pyodide, servido por la misma app), y cualquier otro corre en tu computador con el puente
   (`invernadero.mjs` o `fabrica.mjs`), que se descarga desde el puzzle (ver [`docs/replica/invernadero/architecture.md`](docs/replica/invernadero/architecture.md)
-  y [`docs/replica/fabrica/architecture.md`](docs/replica/fabrica/architecture.md)). Es
-  juego libre: todos están abiertos, sin vidas, y cada tipo recomienda el siguiente sin resolver. Un puzzle vale según
+  y [`docs/replica/fabrica/architecture.md`](docs/replica/fabrica/architecture.md)). El **Banco de pruebas** es
+  escribir una función y pasarla por las pruebas, como en los sitios de práctica de algoritmos: «Probar» con los
+  ejemplos no cuenta, «Enviar» corre también las ocultas y, en algunas katas, una prueba grande con tope de tiempo que
+  solo pasa un algoritmo rápido; al resolverla se abren otras soluciones con su idea y su complejidad, y comentarios
+  sobre el estilo. Las **Transmisiones** son un acertijo por día del 1 al 12 de diciembre, en dos partes y con una
+  entrada propia de cada dispositivo: se resuelve en el navegador o en cualquier lenguaje, y se entrega solo la
+  respuesta (ver [`docs/replica/retos/`](docs/replica/retos/), con el recon de los sitios de práctica). Es
+  juego libre: todos están abiertos (las Transmisiones, desde su día), sin vidas, y cada tipo recomienda el siguiente
+  sin resolver. Un puzzle vale según
   su dificultad y sus mejores estrellas (de 10 a 50 XP): la primera vez da su valor y mejorar las estrellas da la
   diferencia, así que resolverlo perfecto a la primera rinde lo mismo que mejorar de a poco; repetirlo no da nada.
   Resolver por primera vez o mejorar suma a la racha.

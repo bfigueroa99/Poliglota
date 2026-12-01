@@ -1,0 +1,37 @@
+feature,area,priority,original,clone,notes
+Escribir una función y correrla contra pruebas,banco,must,yes,yes,"LeetCode, HackerRank, Codewars, Exercism"
+Probar con los ejemplos sin que cuente,banco,must,yes,yes,el «Run» de LeetCode
+Enviar contra las pruebas ocultas,banco,must,yes,yes,el «Submit» de LeetCode
+Ver el caso que falló: entrada y esperado y obtenido,banco,must,yes,yes,en la sintaxis del lenguaje elegido
+Errores del programa con su línea,banco,must,yes,yes,en JavaScript y TypeScript y Python
+Tiempo límite: correcta pero lenta,banco,must,yes,yes,prueba grande aparte con 4 segundos de tope; cinco katas la tienen
+Programar en JavaScript y TypeScript y Python,banco,must,yes,yes,"los tres corren en el navegador; otros lenguajes, no (en el Banco hay que llamar a la función)"
+Enunciado con ejemplos y restricciones,banco,must,yes,yes,
+Dificultad,banco,must,yes,yes,fácil media difícil
+Etiquetas por tema,banco,should,yes,yes,
+Soluciones de referencia al resolver,banco,should,yes,yes,"Clara, Ingeniosa y Eficiente; en lugar de las de otras personas"
+Explicación con la idea y la complejidad,banco,should,yes,yes,
+Ver las soluciones sin resolver renunciando a lo que se gana,banco,should,yes,yes,deja a lo más una estrella
+Comentarios automáticos sobre la solución,banco,should,yes,yes,diez reglas en JavaScript y Python; no quitan estrellas
+Resolver la misma kata en otro lenguaje,banco,could,yes,yes,se recuerda en el dispositivo; no da XP de nuevo si no mejora
+Borrador que no se pierde,banco,should,yes,yes,por kata y lenguaje
+Acertijo con entrada propia de cada persona,calendario,must,yes,yes,por dispositivo (semilla local); no por cuenta
+Dos partes y la segunda se abre con la primera,calendario,must,yes,yes,
+Solo se entrega la respuesta: cualquier lenguaje,calendario,must,yes,yes,
+Un día por acertijo del 1 al 12 de diciembre,calendario,must,yes,yes,en hora local; después quedan abiertos
+Ejemplo con su respuesta en el enunciado,calendario,must,yes,yes,
+Bajar o copiar la entrada,calendario,must,yes,yes,
+Resolver en el navegador sin salir,calendario,should,no,yes,lo pide el teléfono: JavaScript y TypeScript y Python con INPUT y la entrada estándar
+Probar el programa con el ejemplo,calendario,should,no,yes,
+Acertijos matemáticos sin entrada,calendario,could,yes,partial,los días de la órbita y de la escalera son de matemática; todos tienen entrada
+Sin tabla global,calendario,should,yes,yes,
+Respuesta equivocada con espera,calendario,could,yes,skip,aquí cuesta una estrella
+Ronda cronometrada con penalización,ronda,could,yes,no,"Codeforces, AtCoder: queda abierta (DISEÑO.md)"
+Rating entre personas,ronda,could,yes,skip,no-meta de DISEÑO.md: nada que presione
+Mentoría humana,comunidad,should,yes,skip,pide una comunidad y moderación
+Foros y soluciones de otras personas con votos,comunidad,should,yes,skip,pide una comunidad y moderación
+Etiquetas por empresa y planes pagos,catálogo,could,yes,skip,datos ajenos y pagos (no-meta)
+Certificaciones,catálogo,could,yes,skip,HackerRank: no aplica
+Diseños para replicar en HTML y CSS,maquetas,could,yes,no,Frontend Mentor: queda abierto (DISEÑO.md)
+Bots en juegos,bots,should,yes,yes,el Invernadero y la Fábrica (docs/replica/invernadero y fabrica)
+Estrellas y XP y logros de Políglota,reglas,must,no,yes,dentro del contrato de Puzzles: misiones y racha y Todo terreno y Mente maestra

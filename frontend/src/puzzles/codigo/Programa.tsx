@@ -317,12 +317,12 @@ export function PlaybackBar({ controls, busy, resetLabel }: { controls: Playback
   );
 }
 
-export function LangPicker({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => void }) {
+export function LangPicker({ mode, onChange, modes = MODES }: { mode: Mode; onChange: (mode: Mode) => void; modes?: readonly { id: Mode; name: string }[] }) {
   const ids = useId();
   return (
     <fieldset className="prg-langs">
       <legend>Lenguaje</legend>
-      {MODES.map((m) => (
+      {modes.map((m) => (
         <label key={m.id} className={mode === m.id ? 'prg-lang is-on' : 'prg-lang'}>
           <input type="radio" name={`${ids}-lang`} value={m.id} checked={mode === m.id} onChange={() => onChange(m.id)} />
           {m.name}
@@ -340,6 +340,12 @@ export function CodePane(props: {
   onRun: () => void;
   onStop: () => void;
   onRestore: () => void;
+  /** El título del editor: «Tu programa» si no se dice otra cosa. */
+  title?: string;
+  /** Lo que hace Ctrl+Enter, para la ayuda bajo el editor: «corre el programa» si no se dice otra cosa. */
+  runKeyText?: string;
+  /** Los botones de abajo, si no son Ejecutar y Detener (el Banco de pruebas tiene Probar y Enviar). */
+  actions?: ReactNode;
 }) {
   const ids = useId();
   const { mode, phase } = props;
@@ -348,7 +354,7 @@ export function CodePane(props: {
     <div className="prg-code">
       <div className="prg-code-head">
         <label className="pane-title" htmlFor={`${ids}-code`}>
-          Tu programa · {MODES.find((m) => m.id === mode)!.name}
+          {props.title ?? 'Tu programa'} · {MODES.find((m) => m.id === mode)!.name}
         </label>
         <button className="btn ghost small-btn" type="button" onClick={props.onRestore}>
           Volver al inicial
@@ -356,9 +362,10 @@ export function CodePane(props: {
       </div>
       <CodeEditor id={`${ids}-code`} value={props.code} onChange={props.onChange} onRun={props.onRun} indent={mode === 'python' ? 4 : 2} describedBy={`${ids}-keys`} />
       <p className="muted small prg-keys" id={`${ids}-keys`}>
-        Ctrl+Enter corre el programa. Tab indenta; Esc y después Tab sale del editor.
+        Ctrl+Enter {props.runKeyText ?? 'corre el programa'}. Tab indenta; Esc y después Tab sale del editor.
         {mode === 'typescript' && ' Los tipos se quitan antes de correr: no se revisan.'}
       </p>
+      {props.actions ?? (
       <div className="prg-actions">
         {busy ? (
           <button className="btn primary" type="button" onClick={props.onStop}>
@@ -372,6 +379,7 @@ export function CodePane(props: {
         {phase === 'loading' && <span className="muted small">Cargando Python…</span>}
         {phase === 'running' && <span className="muted small">Corriendo tu programa…</span>}
       </div>
+      )}
     </div>
   );
 }

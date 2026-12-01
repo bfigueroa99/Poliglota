@@ -1,0 +1,116 @@
+/* Las Transmisiones: el enunciado de cada parte, la entrada (una pantalla oscura, como la consola) y el campo de la
+   respuesta. Lo demás (editor, consola, selector de lenguaje) es de codigo/programa.css. Solo usa los tokens de
+   styles.css. */
+
+.trm-day {
+  margin: 0;
+  color: var(--muted);
+  font: 600 var(--text-xs) / 1.4 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.trm-part {
+  display: grid;
+  gap: 8px;
+}
+
+.trm-part .md p {
+  margin: 0 0 8px;
+}
+
+.trm-part-title {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  font: 600 var(--text-lg) var(--font-display);
+}
+
+.trm-solved {
+  margin: 0;
+}
+
+.trm-input {
+  display: grid;
+  /* minmax(0, 1fr) y min-width: 0: una línea larga de la entrada se desplaza dentro de su caja en vez de ensanchar la
+     página (en un teléfono, la entrada desplegada medía 457 px en una pantalla de 390). */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.trm-input > *,
+.trm-input-all {
+  min-width: 0;
+}
+
+.trm-input p {
+  margin: 0;
+}
+
+.trm-input-all summary {
+  cursor: pointer;
+  color: var(--accent-text);
+  font: 600 var(--text-sm) var(--font-display);
+}
+
+/* La entrada es una pantalla, como la consola: oscura en los dos temas. */
+.trm-input-text {
+  max-height: 320px;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--vim-edge);
+  border-radius: var(--radius-md);
+  background: var(--vim-bg);
+  color: var(--vim-fg);
+  font: var(--text-code) / 1.5 var(--mono);
+  white-space: pre;
+}
+
+.trm-input-preview {
+  margin: 0;
+  max-height: none;
+  overflow: hidden;
+}
+
+.trm-other {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+}
+
+.trm-answer {
+  display: grid;
+  gap: 8px;
+}
+
+.trm-answer label {
+  font: 600 var(--text-sm) var(--font-display);
+}
+
+.trm-answer p {
+  margin: 0;
+}
+
+.trm-answer-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trm-answer-input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--text-base) var(--mono);
+}
+
+.trm-problem {
+  color: var(--bad-text);
+}

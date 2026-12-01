@@ -235,6 +235,8 @@
   background: var(--vim-bg);
   color: var(--vim-fg);
   font: var(--text-code) / 1.6 var(--mono);
+  /* Lo que se escribe se ve tal cual: con las ligaduras de JetBrains Mono, «!==» se dibujaba como un solo signo. */
+  font-variant-ligatures: none;
   tab-size: 4;
   resize: vertical;
 }
