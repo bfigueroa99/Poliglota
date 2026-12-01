@@ -1,0 +1,154 @@
+// @vitest-environment jsdom
+// La sección Talleres desde el lado del jugador: el índice por lenguaje, un paso que falla con su pista, el mismo paso
+// que pasa, seguir al siguiente con Enter (y con Ctrl+Enter), el borrador que no se pierde y un lab terminado. Sin
+// workers (jsdom), JavaScript corre en el mismo hilo, como en las pruebas de los otros juegos de programar.
+
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { WORKSHOP_STEP_XP, WORKSHOP_DONE_XP } from '../core/workshops';
+import { axeViolations, renderApp, savedProgress, seedProgress } from '../test/utils';
+import { findWorkshop } from '../workshops/index';
+
+const BITACORA = findWorkshop('bitacora-de-a-bordo')!;
+const FICHA = findWorkshop('ficha-de-tripulante')!;
+
+const editor = () => screen.getByRole('textbox', { name: /Tu código/ });
+/** «Paso 3 de 8», el contador de la cabecera. */
+const stepLine = () => screen.getByText((_, el) => el?.tagName === 'P' && /^Paso \d+ de \d+$/.test(el.textContent ?? '')).textContent;
+const tests = () => within(screen.getByRole('heading', { name: 'Pruebas' }).closest('section')!).getAllByRole('listitem');
+
+/** Reemplaza el código del editor pegándolo, como alguien que copia de otro lado. */
+async function replaceCode(user: ReturnType<typeof userEvent.setup>, code: string) {
+  await user.clear(editor());
+  await user.click(editor());
+  await user.paste(code);
+}
+
+describe('el índice de los talleres', () => {
+  it('agrupa los talleres y labs por lenguaje, con su avance y el enlace a la certificación', async () => {
+    seedProgress({ workshops: { 'bitacora-de-a-bordo': { steps: 3, at: '2026-12-01T10:00:00.000Z' } } });
+    renderApp('#talleres');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Talleres' })).toBeInTheDocument();
+    const js = screen.getByRole('region', { name: 'JavaScript' });
+    expect(within(js).getByRole('link', { name: /Taller Bitácora de a bordo .*Paso 4 de 8/ })).toHaveAttribute('href', '#taller-bitacora-de-a-bordo');
+    expect(within(js).getByRole('link', { name: /Lab Ficha de tripulante .*Sin empezar/ })).toBeInTheDocument();
+    expect(within(js).getByRole('link', { name: 'certificación de JavaScript' })).toHaveAttribute('href', '#certificacion-javascript');
+    expect(screen.getByRole('region', { name: 'Python' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Talleres' })).toHaveAttribute('aria-current', 'page');
+    expect(await axeViolations()).toEqual([]);
+  });
+});
+
+describe('un paso de un taller', () => {
+  it('con un error, dice qué prueba falta y su pista; corregido, pasa, da XP y sigue con Enter', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    renderApp('#taller-bitacora-de-a-bordo');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bitácora de a bordo' })).toBeInTheDocument();
+    expect(stepLine()).toBe('Paso 1 de 8');
+    expect(editor()).toHaveValue(BITACORA.start);
+    expect(tests()[0]).toHaveTextContent('Esperando: Imprimes Bitácora abierta.');
+
+    await user.click(editor());
+    await user.keyboard('console.log("hola");');
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    expect(await screen.findByText(/No pasa:/)).toBeInTheDocument();
+    expect(tests()[0]).toHaveTextContent('Pista: Usa console.log("Bitácora abierta");');
+    expect(screen.getByRole('region', { name: 'Consola' })).toHaveTextContent('hola');
+    expect(savedProgress().workshops).toBeUndefined();
+    expect(await axeViolations()).toEqual([]);
+
+    await replaceCode(user, BITACORA.steps[0].solution);
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    expect(await screen.findByRole('button', { name: 'Seguir al paso 2' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('¡Pasa! Tu código cumple el paso.');
+    expect(tests()[0]).toHaveTextContent('Pasa: Imprimes Bitácora abierta.');
+    expect(screen.getByText(`+${WORKSHOP_STEP_XP} XP`)).toBeInTheDocument();
+    expect(savedProgress().workshops?.['bitacora-de-a-bordo']?.steps).toBe(1);
+    expect(savedProgress().xp).toBe(WORKSHOP_STEP_XP);
+    const next = screen.getByRole('button', { name: 'Seguir al paso 2' });
+    expect(next).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+    expect(stepLine()).toBe('Paso 2 de 8');
+    // El código de partida del paso 2 es la solución del paso 1.
+    expect(editor()).toHaveValue(BITACORA.steps[0].solution);
+    expect(tests()[0]).toHaveTextContent('Esperando:');
+  });
+
+  it('Ctrl+Enter, con el paso ya aprobado y el código sin cambios, sigue al siguiente', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    renderApp('#taller-bitacora-de-a-bordo');
+    await screen.findByRole('heading', { level: 1, name: 'Bitácora de a bordo' });
+    await replaceCode(user, BITACORA.steps[0].solution);
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    await screen.findByRole('button', { name: 'Seguir al paso 2' });
+    await user.click(editor());
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    expect(stepLine()).toBe('Paso 2 de 8');
+  });
+
+  it('el borrador de un paso no se pierde al salir, y se puede volver al código de partida', async () => {
+    seedProgress({ workshops: { 'bitacora-de-a-bordo': { steps: 2, at: '2026-12-01T10:00:00.000Z' } } });
+    const user = userEvent.setup();
+    const first = renderApp('#taller-bitacora-de-a-bordo');
+    await screen.findByRole('heading', { level: 1, name: 'Bitácora de a bordo' });
+    // Abre en el paso que toca: el 3.
+    expect(stepLine()).toBe('Paso 3 de 8');
+    await user.click(editor());
+    await user.keyboard('// a medias');
+    first.unmount();
+
+    renderApp('#taller-bitacora-de-a-bordo');
+    await screen.findByRole('heading', { level: 1, name: 'Bitácora de a bordo' });
+    expect(editor()).toHaveValue(`${BITACORA.steps[1].solution}// a medias`);
+    // Los pasos aprobados se pueden repasar; los de más adelante, no.
+    expect(screen.getByRole('button', { name: 'Paso siguiente' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Paso anterior' }));
+    expect(stepLine()).toBe('Paso 2 de 8');
+    expect(screen.getByRole('button', { name: 'Paso siguiente' })).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: 'Paso siguiente' }));
+    await user.click(screen.getByRole('button', { name: 'Volver al inicial' }));
+    await user.click(within(screen.getByRole('group', { name: 'Volver al código de partida' })).getByRole('button', { name: 'Volver al inicial' }));
+    expect(editor()).toHaveValue(BITACORA.steps[1].solution);
+  });
+
+  it('un error del programa se muestra en la consola con su línea', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    renderApp('#taller-bitacora-de-a-bordo');
+    await screen.findByRole('heading', { level: 1, name: 'Bitácora de a bordo' });
+    await replaceCode(user, 'const a = 1;\na = 2;');
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Consola' })).toHaveTextContent('Línea 2: TypeError'));
+  });
+});
+
+describe('un lab', () => {
+  it('no tiene pasos: con todas las pruebas, se termina y da lo de terminarlo', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    renderApp('#taller-ficha-de-tripulante');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ficha de tripulante' })).toBeInTheDocument();
+    expect(screen.queryByText(/Paso 1 de/)).not.toBeInTheDocument();
+    expect(tests()).toHaveLength(FICHA.steps[0].tests.length);
+    await replaceCode(user, FICHA.steps[0].solution);
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    const done = await screen.findByRole('region', { name: '¡Lab terminado: Ficha de tripulante!' });
+    expect(within(done).getByText(`+${WORKSHOP_STEP_XP + WORKSHOP_DONE_XP.lab} XP`)).toBeInTheDocument();
+    expect(within(done).getByText('Manos a la obra')).toBeInTheDocument();
+    expect(within(done).getByRole('link', { name: /Seguir: taller Inventario de la bodega/ })).toHaveAttribute('href', '#taller-inventario-de-la-bodega');
+    expect(savedProgress().workshops?.['ficha-de-tripulante']).toMatchObject({ steps: 1 });
+    expect(savedProgress().workshops?.['ficha-de-tripulante']?.doneAt).toBeTruthy();
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('un taller que no existe lo dice', async () => {
+    seedProgress();
+    renderApp('#taller-no-existe');
+    expect(await screen.findByRole('heading', { level: 1, name: 'No encontré ese taller' })).toBeInTheDocument();
+  });
+});

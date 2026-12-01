@@ -1,0 +1,39 @@
+feature,area,priority,original,clone,notes
+Taller: un programa que se arma paso a paso,talleres,must,yes,yes,"dos talleres en JavaScript y uno en Python, propios y en la nave"
+El código de partida de un paso es el del paso anterior,talleres,must,yes,yes,la solución de referencia del paso anterior; lo escrito queda como borrador
+Instrucciones del paso en markdown con ejemplos,talleres,must,yes,yes,
+Comprobar con un botón y con Ctrl+Enter,talleres,must,yes,yes,Ctrl+Enter con el paso aprobado sigue al siguiente
+Pruebas por paso con su pista,talleres,must,yes,yes,la pista de la primera que falla
+Consola con lo que imprimió el programa,talleres,must,yes,yes,con el error y su línea
+Avance del taller en porcentaje,talleres,should,yes,yes,«Paso n de m» con barra
+Seguir al paso siguiente al aprobar,talleres,must,yes,yes,el botón recibe el foco: Enter sigue
+Reiniciar el paso,talleres,should,yes,yes,«Volver al inicial» con confirmación en la página
+El código de cada paso no se pierde,talleres,should,yes,yes,"por taller y paso, en el navegador"
+Talleres en JavaScript,talleres,must,yes,yes,
+Talleres en Python,talleres,should,yes,yes,con Pyodide en el worker
+Lab: historias de usuario y pruebas sin guía,labs,must,yes,yes,dos labs: uno en JavaScript y uno en Python
+Pruebas numeradas que esperan hasta correr el código,labs,should,yes,yes,✓ ✗ · y su texto para el lector de pantalla
+Avance sincronizado entre dispositivos,talleres,should,yes,yes,"Progress.workshops, validado y fusionado"
+Quiz de veinte preguntas con mínimo para aprobar,certificacion,should,yes,yes,es el examen de la certificación: 18 de 20
+Proyectos requeridos antes del examen,certificacion,must,yes,yes,"en JavaScript y Python, sus talleres y labs; en las demás, solo los niveles"
+Examen de la certificación,certificacion,must,yes,yes,"20 preguntas de todos los mundos, sin ayudas; otro intento al día siguiente"
+Certificado con nombre y fecha,certificacion,must,yes,yes,el nombre lo elige el jugador
+Enlace para verificar un certificado,certificacion,must,yes,yes,el servidor lo emite solo si el progreso guardado lo respalda; sin cuenta no hay enlace
+Imprimir o compartir el certificado,certificacion,should,yes,yes,imprimir o guardar como PDF y copiar el texto con el enlace
+Compromiso de honestidad antes de reclamar,certificacion,should,yes,yes,la portada enlaza su política de honestidad académica
+Reto de código del día,reto,should,yes,partial,"Políglota tiene un reto del día (Vim, mecanografía y un ejercicio), sin escribir código"
+Archivo del reto del día por mes,reto,could,yes,no,
+Racha actual y más larga,perfil,should,yes,yes,el perfil de Políglota ya las tiene
+Mapa de actividad,perfil,should,yes,yes,el calendario de la racha y la semana del perfil
+Puntos totales,perfil,should,yes,yes,la XP y el rango
+Línea de tiempo de lo completado,perfil,could,yes,no,
+Perfil público,perfil,could,yes,skip,el perfil de Políglota es de cada uno
+Teoría en lecciones cortas,curriculo,must,yes,yes,las lecciones de cada nivel
+Repaso del módulo,curriculo,should,yes,yes,la guía de cada mundo
+Módulos con n de m pasos,curriculo,should,yes,yes,el mapa de cada pista
+Talleres de HTML y CSS dibujados en la página,talleres,could,yes,skip,pide dibujar el HTML del jugador: queda abierto
+Examen en una aplicación aparte que vigila,certificacion,could,yes,skip,en el navegador y con un compromiso de honestidad
+Videos y foro para pedir ayuda,comunidad,could,yes,skip,no-meta de DISEÑO.md: no hay comunidad que moderar
+Donaciones,comunidad,could,yes,skip,fuera de alcance
+Cursos de inglés y otros idiomas,curriculo,could,yes,skip,fuera de alcance
+Compartir en LinkedIn,certificacion,could,yes,skip,es de una empresa ajena: el certificado trae su enlace y un texto para copiar

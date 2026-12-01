@@ -111,6 +111,28 @@ banderas `g` `i`), `:g`/`:v` con `d` o con otro comando, `:normal`, `:sort`, `:d
 espacios. `cc`, `o` y Enter conservan la sangría. Si un reto necesita algo más, primero hay que sumarlo al editor
 con su test.
 
+## Los talleres
+
+Los talleres y labs (`#talleres`) no son semillas: viven en `frontend/src/workshops/content/<lenguaje>.ts`, porque sus
+pruebas son funciones. Un taller es una lista de pasos; un lab, un solo paso con las historias de usuario. Cada paso
+trae:
+
+- `instructions`: una idea, en mini-markdown, con un ejemplo que no sea la respuesta, y qué escribir.
+- `tests`: cada una con `text` (lo que se pide, como una oración que se cumple o no), `hint` (una pista, no la
+  respuesta: se muestra si es la primera que falla) y `check`, que recibe lo que hizo el programa. Las ayudas de
+  `workshops/grade.ts` leen lo impreso (`logged`, `printed`), los nombres (`valueOf`, `isFunction`, `defined`) y las
+  llamadas (`returned`, `callPrinted`). Mira lo que el programa hace; el código como texto, solo en los pasos de
+  sintaxis, y sin comentarios ni textos (`codeOnly`).
+- `inspect`: los nombres que las pruebas leen (`vars`) y las llamadas que hacen (`calls`, con sus argumentos, que
+  viajan como JSON). Un nombre de JavaScript no puede ser uno que ya exista en la página o en el worker (`name`,
+  `status`, `describe`…): se vería aunque el programa no lo declare.
+- `solution`: el código completo después del paso. Es el de partida del paso siguiente.
+
+Los ids son claves del progreso: no se renombran. Un taller nuevo se suma también a `workshops/list.ts` y, si es de una
+pista con certificación, a `backend/progress/certification.py` y a `backend/progress/tests/fixtures/certificacion.json`
+(las pruebas de los dos lados lo exigen). `frontend/src/workshops/content.test.ts` corre cada paso de verdad: tiene que
+fallar con su código de partida y pasar con su solución.
+
 ## La puerta
 
 `npm run verificar` en la raíz. Los tests del frontend (`frontend/src/content/content.test.ts`) corren

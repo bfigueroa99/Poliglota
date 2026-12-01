@@ -1,0 +1,18 @@
+{
+  "exam": {
+    "size": 20,
+    "pass": 18
+  },
+  "name": {
+    "min": 2,
+    "max": 60
+  },
+  "workshops": [
+    { "id": "bitacora-de-a-bordo", "track": "javascript", "steps": 8 },
+    { "id": "ficha-de-tripulante", "track": "javascript", "steps": 1 },
+    { "id": "inventario-de-la-bodega", "track": "javascript", "steps": 10 },
+    { "id": "raciones-del-viaje", "track": "javascript", "steps": 1 },
+    { "id": "calculadora-de-combustible", "track": "python", "steps": 9 },
+    { "id": "turnos-de-guardia", "track": "python", "steps": 1 }
+  ]
+}

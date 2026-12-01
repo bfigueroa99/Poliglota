@@ -1,0 +1,64 @@
+// El contenido de los talleres: cada paso tiene que fallar con su código de partida (si no, no pide nada) y pasar con
+// su solución, que es la partida del siguiente. Corre todo de verdad: JavaScript aquí mismo y Python con Pyodide.
+
+import { describe, expect, it } from 'vitest';
+import { nodeRunOptions as options } from '../test/python';
+import { gradeStep } from './grade';
+import { stepStart, WORKSHOPS } from './index';
+import { WORKSHOP_LIST } from './list';
+import { runStep } from './run';
+
+describe('el contenido de los talleres', () => {
+  it('la lista liviana es la del contenido, en el mismo orden', () => {
+    expect(WORKSHOP_LIST).toEqual(
+      WORKSHOPS.map((w) => ({ id: w.id, kind: w.kind, lang: w.lang, trackId: w.trackId, title: w.title, tagline: w.tagline, topics: w.topics, steps: w.steps.length })),
+    );
+  });
+
+  it('los ids son únicos, en kebab-case y sin «--» (las rutas los separan así)', () => {
+    const ids = WORKSHOPS.map((w) => w.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(id).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  });
+
+  it('un lab tiene un solo paso; un taller, varios; y cada prueba dice qué pide y trae su pista', () => {
+    for (const w of WORKSHOPS) {
+      if (w.kind === 'lab') expect(w.steps, w.id).toHaveLength(1);
+      else expect(w.steps.length, w.id).toBeGreaterThan(2);
+      for (const s of w.steps) {
+        expect(s.tests.length, w.id).toBeGreaterThan(0);
+        for (const t of s.tests) {
+          expect(t.text.trim(), w.id).not.toBe('');
+          expect(t.hint.trim(), w.id).not.toBe('');
+        }
+      }
+    }
+  });
+
+  it('los nombres que mira un paso de JavaScript no son de la página ni del worker', () => {
+    for (const w of WORKSHOPS.filter((x) => x.lang === 'javascript')) {
+      for (const s of w.steps) {
+        for (const n of [...(s.inspect?.vars ?? []), ...(s.inspect?.calls ?? []).map((c) => c.fn)]) {
+          // `name`, `status` o `length` existen en `self`: un programa que no los declare los vería igual.
+          expect(n in globalThis, `${w.id}: ${n}`).toBe(false);
+        }
+      }
+    }
+  });
+
+  for (const w of WORKSHOPS) {
+    describe(w.title, () => {
+      w.steps.forEach((step, i) => {
+        it(`paso ${i + 1}: falla con su código de partida y pasa con su solución`, async () => {
+          const start = stepStart(w, i);
+          const before = gradeStep(step, await runStep(w.lang, start, step.inspect, options), start);
+          expect(before.some((r) => !r.passed), 'el código de partida ya pasa todo: el paso no pide nada').toBe(true);
+          const run = await runStep(w.lang, step.solution, step.inspect, options);
+          expect(run.error).toBeNull();
+          const after = gradeStep(step, run, step.solution);
+          expect(after.filter((r) => !r.passed).map((r) => r.text)).toEqual([]);
+        }, 60_000);
+      });
+    });
+  }
+});

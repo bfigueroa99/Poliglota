@@ -8,10 +8,12 @@ import { Home } from './screens/Home';
 import { LevelPlayer } from './screens/LevelPlayer';
 import { Profile } from './screens/Profile';
 import { Ranking } from './screens/Ranking';
+import { CertificateView, Certification, ExamSession, VerifyCertificate } from './screens/Certification';
 import { AheadSession, DailySession, PlacementSession, PracticeSession, ReviewSession } from './screens/Sessions';
 import { TrackMap } from './screens/TrackMap';
 import type { TrackSummary } from './core/types';
 import { isPuzzleKindId, PUZZLE_CATALOG } from './puzzles/catalog';
+import { WORKSHOP_LIST } from './workshops/list';
 import { hrefFor, useGame, useRoute, type Route } from './state';
 import { Bolt, Flame } from './ui/common';
 import { focusScreenTitle, focusSection } from './ui/focus';
@@ -23,6 +25,9 @@ import { Mascot } from './ui/Mascot';
 // pantalla de un puzzle en el mismo pedazo, pasar de uno a otro no vuelve a cargar nada.
 const Puzzles = lazy(() => import('./screens/Puzzles').then((m) => ({ default: m.Puzzles })));
 const PuzzlePlay = lazy(() => import('./screens/PuzzlePlay').then((m) => ({ default: m.PuzzlePlay })));
+// Los talleres también: su contenido, el editor y el corredor de pruebas llegan al entrar a la sección.
+const Workshops = lazy(() => import('./screens/Workshops').then((m) => ({ default: m.Workshops })));
+const WorkshopPlay = lazy(() => import('./screens/Workshops').then((m) => ({ default: m.WorkshopPlay })));
 
 const TITLES: Record<string, string> = {
   home: 'Inicio',
@@ -40,7 +45,15 @@ const TITLES: Record<string, string> = {
   guide: 'Guía',
   puzzles: 'Puzzles',
   puzzle: 'Puzzle',
+  workshops: 'Talleres',
+  workshop: 'Taller',
+  certification: 'Certificación',
+  exam: 'Examen',
+  certificate: 'Certificado',
+  verify: 'Verificar un certificado',
 };
+
+const workshopTitle = (id: string) => WORKSHOP_LIST.find((w) => w.id === id)?.title;
 
 /** El nombre de la pantalla para la pestaña: el de la pista o el nivel cuando se conoce, si no el genérico. */
 function screenTitle(route: Route, tracks: TrackSummary[]): string {
@@ -49,6 +62,7 @@ function screenTitle(route: Route, tracks: TrackSummary[]): string {
     const puzzle = isPuzzleKindId(route.kind) ? PUZZLE_CATALOG[route.kind].find((p) => p.id === route.puzzleId) : undefined;
     return puzzle ? `${puzzle.title} · Puzzles` : generic;
   }
+  if (route.name === 'workshop') return `${workshopTitle(route.workshopId) ?? generic} · Talleres`;
   if (!('trackId' in route)) return generic;
   const track = tracks.find((t) => t.id === route.trackId);
   if (!track) return generic;
@@ -66,13 +80,16 @@ function screenTitle(route: Route, tracks: TrackSummary[]): string {
     const world = track.worlds[route.worldIndex];
     return world ? `Guía de ${world.title} · ${track.name}` : track.name;
   }
+  if (route.name === 'certification') return `Certificación de ${track.name}`;
+  if (route.name === 'exam') return `Examen de ${track.name}`;
+  if (route.name === 'certificate') return `Certificado de ${track.name}`;
   return track.name;
 }
 
 export function App() {
   const route = useRoute();
   const { tracks } = useGame();
-  const playing = ['level', 'legendary', 'review', 'practice', 'placement', 'daily', 'ahead', 'puzzle'].includes(route.name);
+  const playing = ['level', 'legendary', 'review', 'practice', 'placement', 'daily', 'ahead', 'puzzle', 'workshop', 'exam'].includes(route.name);
 
   // El título de la pestaña nombra la pantalla. Va aparte del foco: cuando llega el índice de pistas del servidor
   // el título se actualiza, pero el foco no debe volver a saltar al encabezado.
@@ -105,21 +122,30 @@ export function App() {
       {route.name === 'daily' && <DailySession />}
       {route.name === 'ahead' && <AheadSession />}
       {(route.name === 'puzzles' || route.name === 'puzzle') && (
-        <Suspense fallback={<LoadingPuzzles />}>
+        <Suspense fallback={<LoadingSection text="Cargando los puzzles…" />}>
           {route.name === 'puzzles' ? <Puzzles /> : <PuzzlePlay kind={route.kind} puzzleId={route.puzzleId} />}
         </Suspense>
       )}
+      {(route.name === 'workshops' || route.name === 'workshop') && (
+        <Suspense fallback={<LoadingSection text="Cargando los talleres…" />}>
+          {route.name === 'workshops' ? <Workshops /> : <WorkshopPlay workshopId={route.workshopId} />}
+        </Suspense>
+      )}
+      {route.name === 'certification' && <Certification trackId={route.trackId} />}
+      {route.name === 'exam' && <ExamSession trackId={route.trackId} />}
+      {route.name === 'certificate' && <CertificateView trackId={route.trackId} />}
+      {route.name === 'verify' && <VerifyCertificate code={route.code} />}
     </>
   );
 }
 
-/** Mientras llega la sección Puzzles (la primera vez que se abre). */
-function LoadingPuzzles() {
+/** Mientras llega una sección que se carga aparte (Puzzles, Talleres), la primera vez que se abre. */
+function LoadingSection({ text }: { text: string }) {
   return (
     <main className="page narrow">
       <div className="loading-note">
         <Mascot mood="pensando" size={64} />
-        <p className="muted" role="status">Cargando los puzzles…</p>
+        <p className="muted" role="status">{text}</p>
       </div>
     </main>
   );
@@ -179,6 +205,7 @@ function TopBar({ active }: { active: string }) {
       </a>
       <nav className="topnav" aria-label="Principal">
         <a className={active === 'dojo' ? 'active' : ''} aria-current={active === 'dojo' ? 'page' : undefined} href={hrefFor({ name: 'dojo' })}>Práctica</a>
+        <a className={active === 'workshops' ? 'active' : ''} aria-current={active === 'workshops' ? 'page' : undefined} href={hrefFor({ name: 'workshops' })}>Talleres</a>
         <a className={active === 'puzzles' ? 'active' : ''} aria-current={active === 'puzzles' ? 'page' : undefined} href={hrefFor({ name: 'puzzles' })}>Puzzles</a>
         <a className={active === 'ranking' ? 'active' : ''} aria-current={active === 'ranking' ? 'page' : undefined} href={hrefFor({ name: 'ranking' })}>Ranking</a>
         <a className={active === 'profile' ? 'active' : ''} aria-current={active === 'profile' ? 'page' : undefined} href={hrefFor({ name: 'profile' })}>Perfil</a>

@@ -1,4 +1,5 @@
-"""El progreso de cada jugador (el `Progress` de `src/core/game.ts`, tal cual) y la XP ganada, para el ranking."""
+"""El progreso de cada jugador (el `Progress` de `src/core/game.ts`, tal cual), la XP ganada, para el ranking, y los
+certificados emitidos, con su código público (progress/certification.py)."""
 
 from django.conf import settings
 from django.db import models
@@ -74,3 +75,26 @@ class XpEvent(models.Model):
 
     def __str__(self):
         return f"{self.user} +{self.amount} XP"
+
+
+class Certificate(models.Model):
+    """Un certificado emitido: el de una pista, a nombre de quien lo reclamó. Se comprueba por su código, que es público."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="certificates", verbose_name="usuario"
+    )
+    track_id = models.CharField("pista", max_length=50)
+    code = models.CharField("código", max_length=12, unique=True)
+    name = models.CharField("nombre en el certificado", max_length=60)
+    # La fecha del certificado: cuándo lo reclamó en el navegador (la que anotó el progreso), no cuándo llegó aquí.
+    issued_at = models.DateTimeField("reclamado")
+    created_at = models.DateTimeField("emitido", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-issued_at", "-id"]
+        verbose_name = "certificado"
+        verbose_name_plural = "certificados"
+        constraints = [models.UniqueConstraint(fields=["user", "track_id"], name="certificate_one_per_track")]
+
+    def __str__(self):
+        return f"{self.name} · {self.track_id} · {self.code}"

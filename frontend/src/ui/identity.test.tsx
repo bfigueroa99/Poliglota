@@ -56,6 +56,7 @@ const CATEGORIES = Object.keys({
   repasoVacio: 1,
   sinServidor: 1,
   puzzles: 1,
+  talleres: 1,
 } satisfies Record<LineCategory, 1>) as LineCategory[];
 
 const DEFS = Object.values(MASCOT_DEFS);

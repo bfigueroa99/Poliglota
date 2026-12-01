@@ -3,7 +3,8 @@ opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), 
 día terminado (`challengeDay`), las misiones del día (`quests`), el desafío de cada mes (`monthly`), las partidas con XP
 doble (`boosts`), los aciertos del repaso y los errores encontrados que cuentan los retos de las mascotas (`counts`), el
 historial (`history` y `frozenDays`), los puzzles resueltos (`puzzles`), `skipped` y `legendary` en cada nivel, lo que
-lleva puesto (`look`: tema, mascota, medalla y cuándo se eligió) y las compras de la tienda (`purchases`).
+lleva puesto (`look`: tema, mascota, medalla y cuándo se eligió), las compras de la tienda (`purchases`), los talleres
+empezados (`workshops`), el examen de cada certificación (`exams`) y los certificados reclamados (`certificates`).
 
 Es estricta a propósito: lo que se guarda aquí vuelve a todos los dispositivos del jugador, así que un campo de más o
 un tipo cambiado se rechaza con un mensaje que diga dónde, en vez de propagarse.
@@ -70,6 +71,23 @@ DEFAULT_LOOK = {"theme": "papel", "mascot": "cursi"}
 MAX_PRICE = 100_000
 
 TOP_LEVEL = ("version", "xp", "levels", "streak", "daily", "dailyGoal", "achievements", "stats", "lastTrack")
+# Los talleres (src/workshops/), los exámenes y los certificados (src/core/exams.ts). Las claves son ids en kebab-case
+# (de un taller o de una pista): los topes dejan lugar para muchos más sin que el progreso crezca sin fin.
+MAX_WORKSHOPS = 200
+MAX_WORKSHOP_STEPS = 100
+MAX_EXAM_QUESTIONS = 100
+MAX_CERTIFICATES = 200
+MAX_ID = 100
+WORKSHOP_RECORD = ("steps", "at")
+WORKSHOP_RECORD_OPTIONAL = ("doneAt",)
+EXAM_RECORD = ("best", "total", "lastDay")
+EXAM_RECORD_OPTIONAL = ("passedAt",)
+CERTIFICATE_RECORD = ("at", "name")
+# El nombre del certificado: el que limpia `cleanName` en el navegador (sin caracteres de control ni espacios de sobra).
+NAME_MIN = 2
+NAME_MAX = 60
+CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+
 TOP_LEVEL_OPTIONAL = (
     "review",
     "freezes",
@@ -84,6 +102,9 @@ TOP_LEVEL_OPTIONAL = (
     "puzzles",
     "look",
     "purchases",
+    "workshops",
+    "exams",
+    "certificates",
 )
 LEVEL_RECORD = ("stars", "completions", "firstAt", "lastAt")
 LEVEL_RECORD_OPTIONAL = ("skipped", "legendary")
@@ -248,6 +269,12 @@ def validate_progress(progress) -> list[str]:
         _check_purchases(c, p["purchases"])
     if "look" in p:
         _check_look(c, p["look"])
+    if "workshops" in p:
+        _check_workshops(c, p["workshops"])
+    if "exams" in p:
+        _check_exams(c, p["exams"])
+    if "certificates" in p:
+        _check_certificates(c, p["certificates"], p.get("exams"))
 
     if len(c.errors) > MAX_ERRORS:
         hidden = len(c.errors) - MAX_ERRORS
@@ -412,3 +439,80 @@ def _check_look(c: _Checker, look) -> None:
     medal = look["medal"]
     if medal is not None and not (isinstance(medal, str) and re.fullmatch(KEBAB, medal)):
         c.error("«look.medal» tiene que ser null o el id de una pista (kebab-case).")
+
+
+def _ids(c: _Checker, value, field: str, maximum: int) -> bool:
+    """Un objeto `id -> registro` con hasta `maximum` entradas y las claves en kebab-case."""
+    if not isinstance(value, dict):
+        c.error(f"«{field}» tiene que ser un objeto.")
+        return False
+    if len(value) > maximum:
+        c.error(f"«{field}» tiene {format_int(len(value))} entradas y el máximo es {format_int(maximum)}.")
+        return False
+    for key in value:
+        if len(key) > MAX_ID or not re.fullmatch(KEBAB, key):
+            shown = key if len(key) <= 60 else key[:59] + "…"
+            c.error(f"La clave «{shown}» de «{field}» tiene que ser un id en kebab-case de hasta {MAX_ID} caracteres.")
+    return True
+
+
+def _instant(c: _Checker, value, path: str) -> None:
+    if isinstance(value, str) and len(value) > MAX_INSTANT:
+        c.error(f"«{path}» tiene que ser una fecha y hora ISO de hasta {MAX_INSTANT} caracteres.")
+    else:
+        c.instant(value, path)
+
+
+def _check_workshops(c: _Checker, workshops) -> None:
+    """Los talleres empezados: id -> {steps 1..100: pasos aprobados, at: el primero, doneAt?: el último}."""
+    if not _ids(c, workshops, "workshops", MAX_WORKSHOPS):
+        return
+    for key, record in workshops.items():
+        path = f"workshops.{key}"
+        if c.obj(record, WORKSHOP_RECORD, path, optional=WORKSHOP_RECORD_OPTIONAL):
+            c.integer(record["steps"], f"{path}.steps", 1, MAX_WORKSHOP_STEPS)
+            _instant(c, record["at"], f"{path}.at")
+            if "doneAt" in record:
+                _instant(c, record["doneAt"], f"{path}.doneAt")
+
+
+def _check_exams(c: _Checker, exams) -> None:
+    """El examen de cada certificación: pista -> {best, total, lastDay, passedAt?}, con la nota que no pasa del total."""
+    if not _ids(c, exams, "exams", MAX_CERTIFICATES):
+        return
+    for key, record in exams.items():
+        path = f"exams.{key}"
+        if not c.obj(record, EXAM_RECORD, path, optional=EXAM_RECORD_OPTIONAL):
+            continue
+        c.integer(record["total"], f"{path}.total", 1, MAX_EXAM_QUESTIONS)
+        total = record["total"] if isinstance(record["total"], int) and not isinstance(record["total"], bool) else MAX_EXAM_QUESTIONS
+        c.integer(record["best"], f"{path}.best", 0, max(0, min(total, MAX_EXAM_QUESTIONS)))
+        c.day(record["lastDay"], f"{path}.lastDay")
+        if "passedAt" in record:
+            _instant(c, record["passedAt"], f"{path}.passedAt")
+
+
+def _check_certificates(c: _Checker, certificates, exams) -> None:
+    """Los certificados reclamados: pista -> {at, name}. Cada uno pide el examen de esa pista aprobado."""
+    if not _ids(c, certificates, "certificates", MAX_CERTIFICATES):
+        return
+    passed = exams if isinstance(exams, dict) else {}
+    for key, record in certificates.items():
+        path = f"certificates.{key}"
+        if not c.obj(record, CERTIFICATE_RECORD, path):
+            continue
+        _instant(c, record["at"], f"{path}.at")
+        name = record["name"]
+        if (
+            not isinstance(name, str)
+            or not NAME_MIN <= len(name) <= NAME_MAX
+            or CONTROL.search(name)
+            or name != " ".join(name.split())
+        ):
+            c.error(
+                f"«{path}.name» tiene que ser un nombre de {NAME_MIN} a {NAME_MAX} caracteres, sin caracteres de control "
+                "ni espacios de sobra."
+            )
+        exam = passed.get(key)
+        if not (isinstance(exam, dict) and exam.get("passedAt")):
+            c.error(f"«{path}» pide el examen de esa pista aprobado («exams.{key}.passedAt»).")

@@ -202,5 +202,10 @@ export const TILDE: MascotDef = {
       'Un buen puzzle es como un trabalenguas: sale despacito.',
       'Si uno se resiste, prueba otro: las olas tampoco llegan en orden.',
     ],
+    talleres: [
+      'Línea a línea, como las olas: el programa crece solito.',
+      'Escribe con calma; Ctrl+Enter comprueba cuando quieras.',
+      'Una prueba que no pasa no es un tropiezo: es la ola que sigue.',
+    ],
   },
 };
