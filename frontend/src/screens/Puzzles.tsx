@@ -22,6 +22,7 @@ export const KIND_LOOK: Record<PuzzleKindId, { glyph: GlyphName; tone: MedalKind
   tuberias: { glyph: 'pipe', tone: 'precision', syntax: 'bash' },
   fantasma: { glyph: 'ghost', tone: 'constancia', syntax: 'plain' },
   invernadero: { glyph: 'sprout', tone: 'xp', syntax: 'javascript' },
+  fabrica: { glyph: 'factory', tone: 'precision', syntax: 'javascript' },
 };
 
 const DIFFICULTY: Record<PuzzleDef['difficulty'], string> = { 1: 'Fácil', 2: 'Media', 3: 'Difícil' };
@@ -68,8 +69,8 @@ export function Puzzles() {
         <div className="puzzles-hero-text">
           <h1>Puzzles</h1>
           <p className="muted">
-            Cinco juegos para usar lo que aprendes de otra forma: Vim, expresiones regulares, Bash, mecanografía y un bot
-            que programas en el lenguaje que quieras. Todos están abiertos: juega el que quieras, en el orden que quieras, y vuelve a cualquiera para mejorar sus estrellas.
+            Seis juegos para usar lo que aprendes de otra forma: Vim, expresiones regulares, Bash, mecanografía, un bot que
+            programas y una fábrica que armas con código, en el lenguaje que quieras. Todos están abiertos: juega el que quieras, en el orden que quieras, y vuelve a cualquiera para mejorar sus estrellas.
           </p>
           <p className="puzzles-total">
             <strong>{totals.solved}</strong> de {plural(totals.total, 'puzzle')} resueltos · <strong>{totals.stars}</strong> de{' '}

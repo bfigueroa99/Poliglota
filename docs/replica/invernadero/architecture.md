@@ -1,5 +1,9 @@
 # Arquitectura: el Invernadero
 
+> Desde la Fábrica, lo que no es del Invernadero (correr código, Python, el worker, el puente, la pantalla común)
+> vive en `frontend/src/puzzles/codigo/` (ver `../fabrica/architecture.md`). Lo de abajo sigue valiendo; cambiaron
+> los archivos: `bot.worker.ts` es `codigo/programs.worker.ts` y `build-bridge.ts`, `codigo/build-bridge.ts`.
+
 Paso 2 del proceso `replica-*` (skill `replica-architect`). Parte de `recon.md` y `features.csv`.
 
 **El juego**: la bahía de cultivo de la nave (la identidad Holograma de Políglota: la app es el panel de una nave).

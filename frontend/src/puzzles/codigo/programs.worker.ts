@@ -1,18 +1,18 @@
-// Corre el programa del jugador lejos de la página: un worker no ve el DOM ni el progreso. Recibe el puzzle, el
-// lenguaje y el código; contesta con lo que pasó (run.ts). La página lo termina si tarda demasiado (un bucle que no
-// llama al bot), y entonces arma otro.
+// Corre el programa del jugador lejos de la página: un worker no ve el DOM ni el progreso. Recibe el juego, el
+// puzzle, el lenguaje y el código; contesta con lo que pasó (games.ts). La página lo termina si tarda demasiado (un
+// bucle que no llama al juego), y entonces arma otro.
 //
 // Sucrase (TypeScript) y Pyodide (Python) se cargan la primera vez que hacen falta, y Python queda cargado para las
-// corridas siguientes: tarda unos segundos en despertar.
+// corridas siguientes, de cualquier juego: tarda unos segundos en despertar.
 
-import { INVERNADERO } from './puzzles';
-import { runProgram, type Lang, type PythonRuntime, type RunOutcome } from './run';
+import { runGame, type GameId, type Outcomes } from './games';
+import type { Lang, PythonRuntime } from './run';
 
-export type WorkerRequest = { id: number; puzzleId: string; lang: Lang; code: string; pyodideBase: string };
+export type WorkerRequest = { id: number; game: GameId; puzzleId: string; lang: Lang; code: string; pyodideBase: string };
 export type WorkerReply =
   | { id: number; kind: 'loading' }
   | { id: number; kind: 'started' }
-  | { id: number; kind: 'done'; outcome: RunOutcome }
+  | { id: number; kind: 'done'; outcome: Outcomes[GameId] }
   | { id: number; kind: 'failed'; message: string };
 
 const post = (m: WorkerReply) => (self as unknown as Worker).postMessage(m);
@@ -44,19 +44,18 @@ async function stripTypes(code: string): Promise<string> {
 }
 
 self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
-  const { id, puzzleId, lang, code, pyodideBase } = e.data;
-  const puzzle = INVERNADERO.find((p) => p.id === puzzleId);
-  if (!puzzle) {
-    post({ id, kind: 'failed', message: `No hay un puzzle «${puzzleId}».` });
-    return;
-  }
+  const { id, game, puzzleId, lang, code, pyodideBase } = e.data;
   try {
     // Lo lento de la primera vez (cargar Python o Sucrase) no cuenta para el tope de tiempo del programa.
     if (lang === 'python') await loadPython(pyodideBase, id);
     if (lang === 'typescript') await import('sucrase');
     post({ id, kind: 'started' });
-    const outcome = await runProgram(puzzle, lang, code, { loadPython: () => loadPython(pyodideBase, id), stripTypes });
-    post({ id, kind: 'done', outcome });
+    const running = runGame(game, puzzleId, lang, code, { loadPython: () => loadPython(pyodideBase, id), stripTypes });
+    if (!running) {
+      post({ id, kind: 'failed', message: `No hay un puzzle «${puzzleId}».` });
+      return;
+    }
+    post({ id, kind: 'done', outcome: await running });
   } catch (err) {
     const why = err instanceof Error ? err.message : String(err);
     post({ id, kind: 'failed', message: lang === 'python' ? `No pude cargar Python: ${why}` : why });

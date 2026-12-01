@@ -186,9 +186,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Con mesura*: el brillo está en lo que se toca, en lo que avanza y en lo especial, nunca en el texto corrido;
     `backdrop-filter` solo en la barra de arriba en pantallas anchas; nada se repinta en cada tecla salvo el cursor.
     Con «reducir movimiento», nada se mueve.
-- **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): cinco juegos que usan
+- **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): seis juegos que usan
   lo aprendido en las pistas de otra forma, ocho puzzles cada uno: el Laberinto Vim, el Crucigrama de regex, las
-  Tuberías de Bash, la Carrera contra el fantasma y el Invernadero (más abajo).
+  Tuberías de Bash, la Carrera contra el fantasma, el Invernadero y la Fábrica (más abajo).
   - *Un contrato para todos* (`puzzles/types.ts`): cada tipo trae sus puzzles (id, título, dificultad de 1 a 3) y un
     componente que juega uno y avisa con `onSolved({ stars, detail })`. La sección los muestra todos igual: el
     índice, el «Cómo se juega» (el `howTo` del tipo, plegable; abierto la primera vez que se juega ese tipo, y una sola
@@ -209,7 +209,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Racha*: la sostiene resolver un puzzle por primera vez o mejorar sus estrellas, porque eso es aprender; repetirlo
     no, como repetir un nivel dominado.
   - *Logros*: «Primer puzzle», «Todo terreno» (uno de cada tipo; el pedido decía «Puzzlero», que no es neutro en
-    género) y «Mente maestra» (todos con 3 estrellas: 40 desde el Invernadero).
+    género) y «Mente maestra» (todos con 3 estrellas: 48 desde la Fábrica).
   - *En el progreso*: `puzzles`, con clave `tipo/id` y valor `{ stars, at }` (las mejores estrellas y la fecha de la
     primera vez). La fusión entre dispositivos se queda con las mejores estrellas y la fecha más vieja; el servidor
     la valida estricta (tipos conocidos, ids en kebab-case, hasta 500 entradas) y `parseProgress` descarta solo las
@@ -262,6 +262,29 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *El backend acepta el tipo*: `PUZZLE_KINDS` en `progress/validation.py` ahora incluye `invernadero`. Sin eso, el
     progreso de quien resolviera un puzzle del Invernadero se rechazaba entero al guardarse; una prueba del frontend
     compara las dos listas para que no se vuelvan a separar.
+- **La Fábrica** (`src/puzzles/fabrica/`): el programa del jugador arma la cubierta de producción de la nave (cintas,
+  hornos, prensas y mezcladoras) y, cuando termina, la fábrica corre sola hasta cumplir el pedido. Se pidió como
+  «otro modo para crear una fábrica a partir de programación», en cualquier lenguaje. Recon, arquitectura, pruebas,
+  paridad y marca en `docs/replica/fabrica/`.
+  - *El código construye, no maneja*: en el Invernadero el programa maneja al bot paso a paso; aquí el programa es el
+    plano. Por eso un puzzle se piensa como un diseño (funciones que arman módulos, bucles que tienden cintas, una
+    búsqueda en anchura que traza el camino) y el puntaje es lo que cuesta, no el tiempo. El tiempo es un límite.
+  - *Original*: de los juegos de fábricas se tomó lo que es del género (cintas, colas, recetas con tiempo, un pedido,
+    puntaje por costo); no sus objetos, sus máquinas ni su arte (`docs/replica/fabrica/recon.md`, «Fuera de
+    alcance»). Las piezas tienen forma además de color.
+  - *Determinista*: un tic mueve lo que puede moverse (repitiendo hasta que nada cambie, en orden de lectura, para
+    que una fila llena avance entera y dos caminos se turnen siempre igual), después trabajan las máquinas y al final
+    entregan las fuentes. Una cinta no recibe por su frente. La fábrica es su lista de edificios: el código
+    `fab1.…` la lleva del puente al navegador, que la arma con las mismas reglas y la corre.
+  - *Lo que el recon pedía*: `place` dice por qué no pudo (ocupado, muro, fuera) y la consola lo cuenta, porque
+    construir encima de algo es la falla más común de quien arma con código; la reproducción tiene «rápida» y «al
+    instante», porque esperar a las piezas aburre; las máquinas que trabajan se marcan en verde.
+- **Lo común de los juegos de programar** (`src/puzzles/codigo/`): al llegar la Fábrica, todo lo que no es de un
+  juego salió del Invernadero: correr JavaScript, TypeScript y Python contra cualquier juego que hable por líneas
+  (`run.ts`), la base de las bibliotecas de Python (`python.ts`), un solo worker para los dos juegos (Python se carga
+  una vez y cada corrida vuelve a definir la biblioteca de su juego), el puente y su armado (un `.mjs` por juego) y la
+  pantalla (`Programa.tsx`: lenguaje, borrador, reproducción, consola, puente, tabla de órdenes). Las pruebas del
+  Invernadero siguieron pasando sin cambios de comportamiento.
 - **Trampas** (`kind: "trap"`; `exercises/TrapView.tsx` y `exercises/TrapScene.tsx`), a pedido: el dueño mostró
   los videos de 99bugs.dev, donde un personaje cae en una trampa por un error sutil del código, y pidió puzzles así
   dentro de las lecciones. Se tomó el formato (código con un error clásico y su consecuencia a la vista) y no sus

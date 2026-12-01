@@ -6,17 +6,10 @@
 // del género los calla, y es una de las quejas más repetidas (docs/replica/invernadero/recon.md). Que el bot no pueda hacer algo
 // (un pilar, una casilla ocupada) no es un error del programa: la función devuelve `false` y la consola lo avisa.
 
-/** Se lanza cuando la corrida terminó (meta cumplida o sin batería): corta el programa sin que sea un error. */
-export const RUN_ENDED = Symbol('fin de la corrida');
+import { BotError, DIRECTIONS_HELP, int, RUN_ENDED, show, word } from '../codigo/errors';
 
-export class BotError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'BotError';
-  }
-}
+export { BotError, DIRECTIONS_HELP, RUN_ENDED, show };
 
-export const DIRECTIONS_HELP = '"north", "south", "east" o "west"';
 export const CROPS_HELP = '"lettuce", "tomato" o "mushroom"';
 
 export interface CellInfo {
@@ -53,17 +46,9 @@ export function makeApi(send: (line: string) => string, print: (text: string) =>
     if (reply === 'end') throw RUN_ENDED;
     return reply;
   };
-  const word = (fn: string, value: unknown, what: string) => {
-    if (typeof value !== 'string') throw new BotError(`${fn}: falta ${what}, entre comillas`);
-    return value;
-  };
   const cropReply = (fn: string, crop: unknown, reply: string) => {
     if (reply === 'err crop') throw new BotError(`${fn}: no conozco el cultivo ${JSON.stringify(crop)}. Usa ${CROPS_HELP}.`);
     return reply;
-  };
-  const int = (fn: string, value: unknown, name: string) => {
-    if (typeof value !== 'number' || !Number.isInteger(value)) throw new BotError(`${fn}: ${name} tiene que ser un número entero`);
-    return value;
   };
   return {
     move: (dir: unknown) => {
@@ -100,14 +85,4 @@ export function makeApi(send: (line: string) => string, print: (text: string) =>
     need: (crop: unknown) => Number(cropReply('need', crop, ask(`need ${word('need', crop, 'el cultivo')}`))),
     print: (...args: unknown[]) => print(args.map(show).join(' ')),
   };
-}
-
-export function show(value: unknown): string {
-  if (typeof value === 'string') return value;
-  if (value instanceof Error) return `${value.name}: ${value.message}`;
-  try {
-    return JSON.stringify(value) ?? String(value);
-  } catch {
-    return String(value);
-  }
 }

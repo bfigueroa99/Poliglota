@@ -1,0 +1,365 @@
+/* Lo común de las pantallas de los juegos de programar (el Invernadero, la Fábrica): la historia y sus fichas, el
+   escenario (tablero oscuro y marcador), los controles, el editor, la consola, la tabla de órdenes y el panel del
+   puente. Solo usa los tokens de styles.css. Cada juego dibuja su tablero en su propia hoja. */
+
+.prg {
+  display: grid;
+  /* minmax(0, 1fr): un bloque de código largo se desplaza dentro de su caja en vez de ensanchar la página. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.prg > *,
+.prg-steps li,
+.prg-bridge > * {
+  min-width: 0;
+}
+
+.prg-story,
+.prg-tip {
+  margin: 0;
+}
+
+.prg-tip {
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.prg-brief {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prg-brief li {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+.prg-brief-k,
+.prg-stat-k {
+  margin-right: 4px;
+  color: var(--muted);
+  font: 600 var(--text-xs) / 1.4 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ── El escenario: el tablero y el marcador ─────────────────────────────────── */
+
+
+.prg-stage {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 720px) {
+  .prg-stage {
+    grid-template-columns: minmax(0, 1fr) 200px;
+    align-items: start;
+  }
+}
+
+.prg-board-wrap {
+  padding: 10px;
+  border: 1px solid var(--vim-edge);
+  border-radius: var(--radius-md);
+  background: var(--vim-bg);
+}
+
+/* ── El marcador ──────────────────────────────────────────────────────────── */
+
+.prg-hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (min-width: 720px) {
+  .prg-hud {
+    flex-direction: column;
+  }
+}
+
+.prg-stat {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 140px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.prg-stat-v {
+  color: var(--text);
+  font: 600 var(--text-sm) / 1.4 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.prg-stat.is-done {
+  border-color: color-mix(in srgb, var(--good) 45%, var(--border));
+  background: var(--good-soft);
+}
+
+.prg-stat.is-done .prg-stat-v {
+  color: var(--good-text);
+}
+
+.prg-stat.is-bad .prg-stat-v {
+  color: var(--bad-text);
+}
+
+.prg-meter {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+
+.prg-meter-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-fill);
+}
+
+.prg-meter.is-over .prg-meter-fill {
+  background: var(--gold);
+}
+
+.prg-meter-par {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--text);
+}
+
+/* ── Controles ────────────────────────────────────────────────────────────── */
+
+.prg-playback,
+.prg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.prg-speed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.prg-langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.prg-langs legend {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font: 600 var(--text-xs) / 1.4 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.prg-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.prg-lang.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.prg-lang:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.prg-lang input {
+  accent-color: var(--accent);
+}
+
+/* ── El editor y la consola ───────────────────────────────────────────────── */
+
+.prg-code {
+  display: grid;
+  gap: 8px;
+}
+
+.prg-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.prg-editor,
+.prg-replay {
+  width: 100%;
+  min-height: 240px;
+  padding: 12px 14px;
+  border: 1px solid var(--vim-edge);
+  border-radius: var(--radius-md);
+  background: var(--vim-bg);
+  color: var(--vim-fg);
+  font: var(--text-code) / 1.6 var(--mono);
+  tab-size: 4;
+  resize: vertical;
+}
+
+.prg-replay {
+  min-height: 80px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.prg-editor:focus-visible,
+.prg-replay:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.prg-keys {
+  margin: 0;
+}
+
+.prg-console {
+  min-height: 90px;
+  max-height: 320px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--vim-bg);
+  color: var(--vim-fg);
+  font: var(--text-code) / 1.5 var(--mono);
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.prg-console .muted,
+.prg-line.is-note {
+  color: var(--vim-muted);
+}
+
+.prg-line.is-err,
+.prg-line.is-bad {
+  color: var(--vim-red);
+}
+
+.prg-line.is-good {
+  color: var(--vim-green);
+  font-weight: 700;
+}
+
+/* ── Comandos y puente ────────────────────────────────────────────────────── */
+
+.prg-commands summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.prg-table-wrap {
+  overflow-x: auto;
+}
+
+.prg-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.prg-table th,
+.prg-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.prg-table tbody th {
+  white-space: nowrap;
+  font-weight: 400;
+}
+
+.prg-new {
+  margin-left: 6px;
+}
+
+.prg-bridge {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.prg-bridge h3 {
+  margin: 0;
+}
+
+.prg-steps {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.prg-steps li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.prg-steps p {
+  margin: 0;
+}
+
+.prg-starter .code-block {
+  max-height: 260px;
+  overflow: auto;
+}
+
+.prg-file {
+  position: relative;
+  cursor: pointer;
+}
+
+.prg-file:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.prg-problem {
+  margin: 0;
+  color: var(--bad-text);
+}

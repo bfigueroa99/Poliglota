@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runBridge } from './bridge';
-import { buildBridge } from './build-bridge';
+import { buildBridge } from '../codigo/build-bridge';
 import { INVERNADERO } from './puzzles';
 import { decodeReplay, replay } from './replay';
 import { STARTERS, type StarterId } from './starters';
@@ -21,7 +21,7 @@ const OPTIONAL: Partial<Record<StarterId, string>> = { rust: 'rustc', go: 'go', 
 let dir = '';
 beforeAll(async () => {
   dir = mkdtempSync(join(tmpdir(), 'invernadero-'));
-  writeFileSync(join(dir, 'invernadero.mjs'), await buildBridge());
+  writeFileSync(join(dir, 'invernadero.mjs'), await buildBridge('invernadero.mjs'));
   for (const s of STARTERS) writeFileSync(join(dir, s.file), s.code);
 }, 60_000);
 afterAll(() => {

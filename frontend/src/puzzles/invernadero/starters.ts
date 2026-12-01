@@ -6,7 +6,8 @@
 // El protocolo es tan simple que cualquier otro lenguaje sirve igual: escribir una orden por línea, vaciar la salida
 // (flush) y leer una línea de respuesta.
 
-import { PYTHON_LIB, PYTHON_STDIO } from './python';
+import { PYTHON_BASE, PYTHON_STDIO } from '../codigo/python';
+import { PYTHON_LIB } from './python';
 
 export type StarterId = 'python' | 'javascript' | 'typescript' | 'rust' | 'go' | 'c' | 'bash' | 'ruby';
 
@@ -23,7 +24,7 @@ export interface Starter {
 const PYTHON = `# El bot del Invernadero, en Python. Córrelo con el puente:
 #   node invernadero.mjs <puzzle> -- python3 bot.py
 # Lo que imprimas con print(..., file=sys.stderr) aparece en tu terminal; la salida estándar es para hablar con el bot.
-${PYTHON_LIB}${PYTHON_STDIO}
+${PYTHON_BASE}${PYTHON_LIB}${PYTHON_STDIO}
 
 # ── Tu programa ──────────────────────────────────────────────────────────────
 while need("lettuce") > 0:

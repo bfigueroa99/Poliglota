@@ -1,0 +1,150 @@
+/* El tablero de la Fábrica: la cubierta, sus casillas, los edificios y las piezas. Solo usa los tokens de styles.css;
+   lo común (escenario, marcador, controles, editor, consola) está en codigo/programa.css. La cubierta es una pantalla
+   oscura en los dos temas, como el editor Vim (--vim-*). Cada pieza tiene su forma además de su color. */
+
+.fab-board {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 2px;
+  max-width: calc(var(--cols) * 56px);
+  margin: 0 auto;
+}
+
+.fab-cell {
+  position: relative;
+  aspect-ratio: 1;
+  border: 1px solid var(--vim-rule);
+  border-radius: var(--radius-xs);
+  background: var(--vim-line);
+}
+
+.fab-cell.is-wall {
+  border-color: var(--vim-edge);
+  background: var(--vim-wall);
+  box-shadow: inset 0 0 0 3px var(--vim-bar);
+}
+
+.fab-cell.is-source,
+.fab-cell.is-receiver {
+  border-color: var(--vim-blue);
+}
+
+.fab-cell svg {
+  position: absolute;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Las cintas: dos chevrones hacia donde llevan. */
+.fab-belt {
+  inset: 18%;
+  width: 64%;
+  height: 64%;
+  stroke: var(--vim-muted);
+  stroke-width: 2;
+}
+
+.fab-receiver {
+  inset: 14%;
+  width: 72%;
+  height: 72%;
+  stroke: var(--vim-blue);
+  stroke-width: 1.6;
+}
+
+/* La fuente: su materia prima chica y una flecha hacia donde entrega. */
+.fab-source-dir {
+  right: 0;
+  bottom: 0;
+  width: 45%;
+  height: 45%;
+  stroke: var(--vim-blue);
+  stroke-width: 2.4;
+}
+
+.fab-machine {
+  inset: 6%;
+  width: 88%;
+  height: 88%;
+  stroke: var(--vim-fg);
+  stroke-width: 1.4;
+}
+
+.fab-machine rect {
+  fill: var(--vim-bar);
+}
+
+.is-smelter .fab-mark {
+  stroke: var(--vim-red);
+}
+
+.is-press .fab-mark {
+  stroke: var(--vim-yellow);
+}
+
+.is-mixer .fab-mark {
+  stroke: var(--vim-rose);
+}
+
+.fab-cell.is-busy {
+  border-color: var(--vim-green);
+}
+
+.fab-cell.is-busy .fab-machine rect {
+  stroke: var(--vim-green);
+}
+
+.fab-machine-dir {
+  right: -2px;
+  bottom: -2px;
+  width: 38%;
+  height: 38%;
+  stroke: var(--vim-fg);
+  stroke-width: 2.6;
+}
+
+/* Las piezas: encima de su cinta o a la salida de su máquina. */
+.fab-item {
+  inset: 22%;
+  z-index: 1;
+  width: 56%;
+  height: 56%;
+  stroke: var(--vim-bg);
+  stroke-width: 1.2;
+}
+
+.fab-item.is-small {
+  inset: 10% auto auto 10%;
+  width: 50%;
+  height: 50%;
+}
+
+.fab-item.is-ore {
+  fill: var(--vim-amber);
+}
+
+.fab-item.is-ice {
+  fill: var(--vim-blue);
+}
+
+.fab-item.is-metal {
+  fill: var(--vim-fg);
+}
+
+.fab-item.is-plate {
+  fill: var(--vim-yellow);
+}
+
+.fab-item.is-alloy {
+  fill: var(--vim-rose);
+}
+
+.fab-item.is-module {
+  fill: var(--vim-green);
+}
+
+.fab-item .fab-pins {
+  stroke: var(--vim-green);
+  stroke-width: 1.4;
+}
