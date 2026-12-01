@@ -1,6 +1,6 @@
 # Personalización: temas y mascotas que se ganan jugando
 
-Diseño, 2026-12-01. Estado: borrador para que Benjamin lo apruebe.
+Diseño, 2026-12-01. Estado: aprobado por Benjamin el 2026-12-01 («Si a todo»).
 
 ## Para qué
 
