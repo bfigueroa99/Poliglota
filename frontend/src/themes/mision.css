@@ -524,6 +524,11 @@
 }
 
 @media (max-width: 560px) {
+  /* En el celular la barra va opaca, como en la base (sin desenfoque, lo de abajo se leería a través). */
+  :root[data-skin='mision'] .topbar {
+    background: var(--bg);
+  }
+
   :root[data-skin='mision'] .topnav a {
     letter-spacing: 0;
   }
@@ -598,6 +603,11 @@
   background: repeating-linear-gradient(90deg, var(--bar) 0 7px, color-mix(in srgb, var(--bar) 55%, transparent) 7px 9px);
 }
 
+/* Una misión cumplida llena su tanque en verde, como en la base: la regla de arriba le ganaría por venir después. */
+:root[data-skin='mision'] .quest.done .progress-fill {
+  --bar: var(--good);
+}
+
 /* La insignia de una pista es un planeta: el disco del color de la pista con el logo en su tinta (casi negra, o la
    que elige badgeInk donde esa no llega a 4.5:1) y una sombra de lado, la noche del planeta, que no llega al logo. */
 :root[data-skin='mision'] .track-badge {
@@ -641,7 +651,6 @@
 }
 
 :root[data-skin='mision'] .track-card-title {
-  font-size: var(--text-base);
   font-weight: 700;
 }
 
@@ -718,7 +727,6 @@
 
 :root[data-skin='mision'] .node-title {
   font-weight: 700;
-  font-size: 0.95rem;
 }
 
 :root[data-skin='mision'] .start-tag {
@@ -753,7 +761,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 3px 12px;
+  padding: 3px 10px;
   border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--border));
   border-radius: var(--radius-pill);
   background: var(--accent-soft);
