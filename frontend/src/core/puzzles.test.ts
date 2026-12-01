@@ -198,7 +198,7 @@ describe('logros de los puzzles', () => {
     const [lastKey, ...rest] = [...ALL_PUZZLE_KEYS].reverse();
     const puzzles = Object.fromEntries(rest.map((k) => [k, { stars: 3 as const, at }]));
     // El último, con 2 estrellas: falta uno.
-    const p = calm({ puzzles: { ...puzzles, [lastKey]: { stars: 2, at } }, achievements: { 'primer-puzzle': at, 'todo-terreno': at } });
+    const p = calm({ puzzles: { ...puzzles, [lastKey]: { stars: 2, at } }, achievements: { 'primer-puzzle': at, 'todo-terreno': at, termi: at } });
     const [kind, puzzleId] = lastKey.split('/');
     expect(unlocked(applyPuzzle(p, solve({ kind, puzzleId, stars: 2 }), [], NOON))).toEqual([]);
     const r = applyPuzzle(p, solve({ kind, puzzleId, stars: 3 }), [], NOON);

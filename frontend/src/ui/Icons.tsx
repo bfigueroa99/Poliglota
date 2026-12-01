@@ -166,6 +166,11 @@ export const ACHIEVEMENT_ICONS: Record<string, { glyph: GlyphName; kind: MedalKi
   'primer-puzzle': { glyph: 'puzzle', kind: 'reto' },
   'todo-terreno': { glyph: 'compass', kind: 'avance' },
   'mente-maestra': { glyph: 'bulb', kind: 'precision' },
+  michi: { glyph: 'terminal', kind: 'reto' },
+  tilde: { glyph: 'keyboard', kind: 'reto' },
+  termi: { glyph: 'pipe', kind: 'reto' },
+  patito: { glyph: 'loop', kind: 'reto' },
+  bichi: { glyph: 'ghost', kind: 'reto' },
 };
 
 /** El ícono de un logro que no está en la tabla: por el comienzo de su id, y si no, una estrella de reto. */

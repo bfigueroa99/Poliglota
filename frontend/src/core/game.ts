@@ -274,6 +274,8 @@ export interface Achievement {
   description: string;
   icon: string;
   check: (p: Progress, tracks: TrackLike[]) => boolean;
+  /** El avance hacia el logro, para la vitrina («4 de 10»). Solo lo llevan los que se pueden contar. */
+  goal?: (p: Progress, tracks: TrackLike[]) => { current: number; target: number };
 }
 
 const tracksStarted = (p: Progress) => new Set(Object.keys(p.levels).map((k) => k.split('/')[0])).size;
@@ -286,13 +288,32 @@ const trackDone = (p: Progress, tracks: TrackLike[], id: string) => {
   const t = tracks.find((x) => x.id === id);
   return t !== undefined && allLevels(t).every((l) => played(p, id, l.id));
 };
+/** Los niveles jugados de una pista (los saltados con la prueba no cuentan). */
+const playedIn = (p: Progress, tracks: TrackLike[], id: string) => {
+  const t = tracks.find((x) => x.id === id);
+  return t === undefined ? 0 : allLevels(t).filter((l) => played(p, id, l.id)).length;
+};
+const puzzlesSolvedOf = (p: Progress, kind: string) => Object.keys(p.puzzles ?? {}).filter((k) => k.startsWith(`${kind}/`)).length;
+/** El mundo más avanzado (el de mayor fracción jugada; a igualdad, el primero) con sus niveles jugados y totales. */
+const furthestWorld = (p: Progress, tracks: TrackLike[]) => {
+  let best: { current: number; target: number } | undefined;
+  for (const t of tracks) {
+    for (const w of t.worlds) {
+      if (w.levels.length === 0) continue;
+      const current = w.levels.filter((l) => played(p, t.id, l.id)).length;
+      // Compara las fracciones sin dividir: current/target > best.current/best.target.
+      if (!best || current * best.target > best.current * w.levels.length) best = { current, target: w.levels.length };
+    }
+  }
+  return best ?? { current: 0, target: 1 };
+};
 const anyWorldDone = (p: Progress, tracks: TrackLike[]) =>
   tracks.some((t) => t.worlds.some((w) => w.levels.length > 0 && w.levels.every((l) => played(p, t.id, l.id))));
 
 export const ACHIEVEMENTS: Achievement[] = [
   { id: 'primer-paso', icon: '👣', title: 'Primer paso', description: 'Termina tu primer nivel.', check: (p) => Object.keys(p.levels).length >= 1 },
   { id: 'impecable', icon: '⭐', title: 'Impecable', description: 'Termina un nivel con 3 estrellas.', check: (p) => p.stats.perfectLevels >= 1 },
-  { id: 'perfeccionista', icon: '🌟', title: 'Perfeccionista', description: 'Termina diez niveles con 3 estrellas.', check: (p) => p.stats.perfectLevels >= 10 },
+  { id: 'perfeccionista', icon: '🌟', title: 'Perfeccionista', description: 'Termina diez niveles con 3 estrellas.', check: (p) => p.stats.perfectLevels >= 10, goal: (p) => ({ current: Math.min(p.stats.perfectLevels, 10), target: 10 }) },
   { id: 'golfista', icon: '⛳', title: 'Golfista', description: 'Resuelve un reto de Vim bajo el par o supera con holgura la meta de mecanografía.', check: (p) => p.stats.underPar >= 1 },
   { id: 'bajo-par', icon: '🏌️', title: 'Bajo par', description: 'Resuelve veinte retos bajo el par (Vim o mecanografía).', check: (p) => p.stats.underPar >= 20 },
   { id: 'bilingue', icon: '🗣️', title: 'Bilingüe', description: 'Termina niveles de dos pistas distintas.', check: (p) => tracksStarted(p) >= 2 },
@@ -303,7 +324,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'racha-100', icon: '🏆', title: 'Cien días', description: 'Juega cien días seguidos.', check: (p) => p.streak.best >= 100 },
   { id: 'racha-365', icon: '🎖️', title: 'Un año', description: 'Juega 365 días seguidos.', check: (p) => p.streak.best >= 365 },
   { id: 'jefe', icon: '👑', title: 'Cazajefes', description: 'Vence a tu primer jefe.', check: (p) => p.stats.bosses >= 1 },
-  { id: 'mundo', icon: '🗺️', title: 'Explorador', description: 'Juega todos los niveles de un mundo.', check: anyWorldDone },
+  { id: 'mundo', icon: '🗺️', title: 'Explorador', description: 'Juega todos los niveles de un mundo.', check: anyWorldDone, goal: furthestWorld },
   { id: 'cien', icon: '💯', title: 'Cien aciertos', description: 'Acierta cien ejercicios a la primera.', check: (p) => p.stats.correct >= 100 },
   { id: 'xp-1000', icon: '⚡', title: 'Mil XP', description: 'Gana 1000 XP.', check: (p) => p.xp >= 1000 },
   { id: 'xp-5000', icon: '🚀', title: 'Cinco mil XP', description: 'Gana 5000 XP.', check: (p) => p.xp >= 5000 },
@@ -327,6 +348,46 @@ export const ACHIEVEMENTS: Achievement[] = [
     title: 'Mente maestra',
     description: `Resuelve los ${ALL_PUZZLE_KEYS.length} puzzles con 3 estrellas.`,
     check: (p) => ALL_PUZZLE_KEYS.every((k) => p.puzzles?.[k]?.stars === 3),
+  },
+  {
+    id: 'michi',
+    icon: '🐱',
+    title: 'Gato en el teclado',
+    description: 'Termina diez niveles de Vim.',
+    check: (p, t) => playedIn(p, t, 'vim') >= 10,
+    goal: (p, t) => ({ current: Math.min(playedIn(p, t, 'vim'), 10), target: 10 }),
+  },
+  {
+    id: 'tilde',
+    icon: '⌨️',
+    title: 'Dedos con tilde',
+    description: 'Termina cinco niveles de Mecanografía.',
+    check: (p, t) => playedIn(p, t, 'mecanografia') >= 5,
+    goal: (p, t) => ({ current: Math.min(playedIn(p, t, 'mecanografia'), 5), target: 5 }),
+  },
+  {
+    id: 'termi',
+    icon: '🚰',
+    title: 'Fontanero',
+    description: 'Resuelve tres puzzles de Tuberías de Bash.',
+    check: (p) => puzzlesSolvedOf(p, 'tuberias') >= 3,
+    goal: (p) => ({ current: Math.min(puzzlesSolvedOf(p, 'tuberias'), 3), target: 3 }),
+  },
+  {
+    id: 'patito',
+    icon: '🦆',
+    title: 'Pato de goma',
+    description: 'Acierta veinte ejercicios en el repaso.',
+    check: (p) => countsOf(p).review >= 20,
+    goal: (p) => ({ current: Math.min(countsOf(p).review, 20), target: 20 }),
+  },
+  {
+    id: 'bichi',
+    icon: '🐛',
+    title: 'Cazabichos',
+    description: 'Encuentra quince errores en «Encuentra el error».',
+    check: (p) => countsOf(p).bugs >= 15,
+    goal: (p) => ({ current: Math.min(countsOf(p).bugs, 15), target: 15 }),
   },
 ];
 
