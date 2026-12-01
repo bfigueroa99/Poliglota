@@ -11,7 +11,7 @@ import { currentLook, MASCOTS, owns, setLook, THEMES, type Look, type ThemeId, t
 import { ACHIEVEMENTS, type Progress } from '../../core/game';
 import { loadSeen, saveSeen } from '../../core/storage';
 import type { TrackLike } from '../../core/types';
-import { useGame } from '../../state';
+import { useGame, type ProfileSection } from '../../state';
 import { Glyph } from '../../ui/Icons';
 import { Mascot } from '../../ui/Mascot';
 import { MASCOT_DEFS } from '../../ui/mascots';
@@ -58,6 +58,9 @@ function lookFor(item: ShopItemId): { key: ItemKey; patch: Partial<Look> } | nul
 
 const themeName = (id: ThemeId) => THEMES.find((t) => t.id === id)?.name ?? id;
 
+/** El id de la vitrina en la página: la sección del perfil a la que lleva la ruta `#perfil-estilo`. */
+const SHOWCASE_ID: ProfileSection = 'estilo';
+
 export function Showcase() {
   const { progress, setProgress, tracks, themeShown } = useGame();
   const look = currentLook(progress, tracks);
@@ -99,8 +102,11 @@ export function Showcase() {
   const mascotasId = useId();
 
   return (
-    <section className="showcase">
-      <h2 className="section-title">Tu estilo</h2>
+    // Un id estable: «Probarla», en el aviso de un logro, lleva aquí (`#perfil-estilo`, ver focusSection en ui/focus.ts).
+    <section className="showcase" id={SHOWCASE_ID} aria-labelledby={`${SHOWCASE_ID}-titulo`}>
+      <h2 className="section-title" id={`${SHOWCASE_ID}-titulo`}>
+        Tu estilo
+      </h2>
 
       <div className="look-group" role="group" aria-labelledby={temasId}>
         <h3 id={temasId}>Temas</h3>

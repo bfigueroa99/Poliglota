@@ -1,6 +1,6 @@
 // El perfil: nivel, estadísticas, la semana y el calendario de la racha, insignias del mes, logros, avance por
-// pista, la vitrina («Tu estilo»: temas, mascotas y la tienda) y los ajustes (meta diaria, modo, sonido, exportar,
-// importar y reiniciar).
+// pista, la vitrina («Tu estilo»: temas, mascotas y la tienda), el estante de medallas y los ajustes (meta diaria,
+// modo, sonido, exportar, importar y reiniciar).
 
 import { useRef, useState, type CSSProperties } from 'react';
 import { ACHIEVEMENTS, currentStreak, dayOf, emptyProgress, playerLevel, trackStats, type Progress } from '../core/game';
@@ -13,6 +13,7 @@ import { StreakCalendar, WeekChart } from '../ui/History';
 import { AchievementIcon, Glyph } from '../ui/Icons';
 import { plural } from '../ui/plural';
 import { setSoundEnabled, soundEnabled } from '../ui/sound';
+import { MedalShelf } from './profile/MedalShelf';
 import { Showcase } from './profile/Showcase';
 
 export function Profile() {
@@ -149,6 +150,8 @@ export function Profile() {
       </div>
 
       <Showcase />
+
+      <MedalShelf />
 
       <h2 className="section-title">Ajustes</h2>
       <div className="card settings">

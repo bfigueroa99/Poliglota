@@ -2803,6 +2803,313 @@ a.path-link:hover {
   }
 }
 
+/* ── Las medallas de las pistas (ui/TrackMedal.tsx) ─────────────────────────────
+   La forma (la cinta en V, el disco con su canto estriado y el logo al centro) y los colores del grado son de la
+   medalla: el componente los pone como variables (--grade-rim, --grade-face, --grade-shade, --grade-light y
+   --grade-ink; la cinta va en el color de la pista, --track). El trazo y los efectos los pone el tema, con estas
+   variables que declara cada capa, sin tocar el color del grado:
+   - --track-medal-stroke y --track-medal-stroke-width: el contorno de la cinta y del canto.
+   - --track-medal-glow: el filtro de la medalla entera (una sombra, un brillo o nada).
+   - --track-medal-backing y --track-medal-backing-width: el borde de calcomanía (la misma forma, más gruesa, detrás).
+   - --track-medal-tilt: lo torcida que va pegada.
+   - --track-medal-holo: la trama de holograma sobre la cara (0: sin trama).
+   - --track-medal-shine: el reflejo de la cara.
+   La que falta va en silueta: plana, con el borde punteado y el logo apagado, sin material ni efectos. */
+.track-medal {
+  flex: none;
+  overflow: visible;
+  filter: var(--track-medal-glow);
+  rotate: var(--track-medal-tilt);
+}
+
+.track-medal-backing {
+  fill: var(--track-medal-backing);
+  stroke: var(--track-medal-backing);
+  stroke-width: var(--track-medal-backing-width);
+  stroke-linejoin: round;
+}
+
+.track-medal-strap,
+.track-medal-rim {
+  stroke: var(--track-medal-stroke);
+  stroke-width: var(--track-medal-stroke-width);
+  stroke-linejoin: round;
+}
+
+.track-medal-strap {
+  fill: var(--track);
+}
+
+.track-medal-stripe {
+  fill: var(--grade-face);
+}
+
+.track-medal-rim {
+  fill: var(--grade-rim);
+}
+
+/* Las estrías del canto, como en una moneda. */
+.track-medal-ridge {
+  fill: none;
+  stroke: var(--grade-shade);
+  stroke-width: 1.6;
+  stroke-dasharray: 1.2 2;
+}
+
+.track-medal-face {
+  fill: var(--grade-face);
+}
+
+.track-medal-shade {
+  fill: var(--grade-shade);
+}
+
+.track-medal-shine {
+  fill: var(--grade-light);
+  opacity: var(--track-medal-shine);
+}
+
+.track-medal-holo {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 0.8;
+  opacity: var(--track-medal-holo);
+}
+
+/* El brillo de la épica: una franja de luz sobre la cara. Quieta, salvo la pasada de abajo. */
+.track-medal-sheen {
+  fill: var(--grade-light);
+  opacity: 0.5;
+}
+
+.track-medal-mark {
+  fill: var(--grade-ink);
+  color: var(--grade-ink);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.track-medal.is-locked {
+  filter: none;
+  rotate: none;
+}
+
+.track-medal.is-locked :is(.track-medal-strap, .track-medal-rim) {
+  fill: var(--surface-2);
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+.track-medal.is-locked .track-medal-face {
+  fill: var(--surface-2);
+}
+
+.track-medal.is-locked :is(.track-medal-backing, .track-medal-stripe, .track-medal-ridge, .track-medal-shade, .track-medal-shine, .track-medal-holo) {
+  display: none;
+}
+
+.track-medal.is-locked .track-medal-mark {
+  fill: var(--border-strong);
+  color: var(--border-strong);
+}
+
+/* Se mueve poco y una sola vez (WCAG 2.2.2): el brillo de la épica la cruza y vuelve a su lugar; la medalla del
+   festejo entra con un salto. Con «reducir movimiento», quietas: el brillo se ve en su lugar. */
+@media (prefers-reduced-motion: no-preference) {
+  .track-medal-sheen {
+    animation: track-medal-sheen 2.4s var(--ease-out) 0.3s 1 both;
+  }
+
+  .medal-won .track-medal {
+    animation: track-medal-in var(--dur-slow) var(--ease-spring) both;
+  }
+}
+
+/* La franja va girada con la medalla: se mueve a lo largo de su eje, de un borde de la cara al otro. */
+@keyframes track-medal-sheen {
+  0% {
+    translate: -46px 0;
+  }
+
+  50% {
+    translate: 46px 0;
+    opacity: 0.5;
+  }
+
+  51% {
+    translate: 0 0;
+    opacity: 0;
+  }
+
+  100% {
+    translate: 0 0;
+    opacity: 0.5;
+  }
+}
+
+@keyframes track-medal-in {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* El estante del perfil (screens/profile/MedalShelf.tsx): una tarjeta por pista, de a dos en el teléfono. La ganada,
+   con su texto y «Destacar»; la que falta, con el borde punteado, como un logro sin ganar. */
+.medal-rules {
+  margin: -4px 0 12px;
+}
+
+.medal-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.medal-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  text-align: center;
+}
+
+.medal-card.is-locked {
+  background: transparent;
+  border-style: dashed;
+}
+
+.medal-card .track-medal {
+  margin-bottom: 4px;
+}
+
+/* Un nombre largo («Medalla de bronce de Mecanografía») se corta entre palabras, nunca a lo ancho de la tarjeta. */
+.medal-name {
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.medal-next {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+/* «Destacar»: un botón que queda apretado (aria-pressed) en la destacada, con el acento y la marca, no solo el color. */
+.medal-pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 40px;
+  /* Al pie de la tarjeta: en una fila, los botones quedan a la misma altura aunque los textos midan distinto. */
+  margin-top: auto;
+  padding: 6px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.medal-pick:hover {
+  background: var(--surface-2);
+}
+
+.medal-pick[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.medal-pick:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .medal-pick {
+    min-height: 44px;
+  }
+}
+
+/* El festejo de una medalla nueva, en el aviso de fin de partida: la medalla grande, su título y la mascota que la
+   celebra, dentro de un marco dorado. */
+.medal-won {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 4px;
+  padding: 18px 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--border));
+  border-radius: var(--radius-lg);
+}
+
+.medal-won h2 {
+  margin: 0;
+  font-size: var(--text-2xl);
+}
+
+/* Las monedas ganadas, junto a la XP: más chicas y en el dorado de lo que se gana. Cada cifra es su propio elemento:
+   «+25 XP» se lee (y se busca) sola. */
+.xp-gain {
+  flex-wrap: wrap;
+}
+
+/* El rayo y la cifra, con el espacio que cada tema le da a la línea. */
+.xp-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+}
+
+.coin-gain {
+  margin-left: 8px;
+  color: var(--gold-text);
+  font-size: var(--text-lg);
+}
+
+.coin-gain:first-child {
+  margin-left: 0;
+}
+
+/* Lo que abre un logro nuevo, con el enlace para probarlo en la vitrina. */
+.achievement-opens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 6px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

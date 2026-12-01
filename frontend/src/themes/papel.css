@@ -210,6 +210,16 @@
   --mascot-shadow: 0.12;
   --mascot-ring: 0;
   --mascot-beam: 0;
+  /* La medalla de una pista (styles.css, «Las medallas de las pistas»): una calcomanía pegada en el cuaderno, un poco
+     torcida, con su borde blanco recortado, la línea en la tinta y la sombra justa de un papel que se levanta. */
+  --track-medal-stroke: var(--text);
+  --track-medal-stroke-width: 2.2;
+  --track-medal-glow: drop-shadow(0 1.5px 0 rgb(0 0 0 / 45%));
+  --track-medal-backing: #fffdf8;
+  --track-medal-backing-width: 11;
+  --track-medal-tilt: -4deg;
+  --track-medal-holo: 0;
+  --track-medal-shine: 0.45;
   color-scheme: dark;
 }
 
@@ -255,6 +265,7 @@
     --shadow-sm: 0 1px 2px rgb(60 45 20 / 9%), 0 1px 1px rgb(60 45 20 / 5%);
     --shadow-lg: 0 2px 4px rgb(60 45 20 / 7%), 0 12px 32px rgb(60 45 20 / 13%);
     --shadow-up: 0 -6px 24px rgb(60 45 20 / 7%);
+    --track-medal-glow: drop-shadow(0 1.5px 0 rgb(60 45 20 / 30%));
     color-scheme: light;
   }
 }
@@ -298,6 +309,7 @@
   --shadow-sm: 0 1px 2px rgb(60 45 20 / 9%), 0 1px 1px rgb(60 45 20 / 5%);
   --shadow-lg: 0 2px 4px rgb(60 45 20 / 7%), 0 12px 32px rgb(60 45 20 / 13%);
   --shadow-up: 0 -6px 24px rgb(60 45 20 / 7%);
+  --track-medal-glow: drop-shadow(0 1.5px 0 rgb(60 45 20 / 30%));
   color-scheme: light;
 }
 

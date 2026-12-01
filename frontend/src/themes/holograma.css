@@ -237,6 +237,16 @@
   --mascot-shadow: 0;
   --mascot-ring: 0.7;
   --mascot-beam: 0.08;
+  /* La medalla de una pista (styles.css, «Las medallas de las pistas»): un holograma que brilla. El contorno en el cian,
+     el halo alrededor y la trama de líneas de escaneo sobre la cara, sin cambiarle el color al grado. */
+  --track-medal-stroke: var(--accent);
+  --track-medal-stroke-width: 1.2;
+  --track-medal-glow: drop-shadow(0 0 6px var(--glow));
+  --track-medal-backing: transparent;
+  --track-medal-backing-width: 0;
+  --track-medal-tilt: 0deg;
+  --track-medal-holo: 0.4;
+  --track-medal-shine: 0.3;
   color-scheme: dark;
 }
 

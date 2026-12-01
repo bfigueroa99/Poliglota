@@ -3,9 +3,11 @@
 // por adelantado, la práctica libre y el reto del día (sin vidas) y para la prueba de saltar mundos (el jefe con dos
 // vidas). Lo que cambia entre modos está en `PlaySpec`; las reglas, en src/core.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { dailyShareText, gradeDaily, type DailyChallenge, type DailyOutcome } from '../core/daily';
+import { MASCOTS, THEMES } from '../core/cosmetics';
 import { applyDaily, applyLegendary, applyOutcome, applyPlacement, applySession, DAILY_XP, PLACEMENT_MAX_MISTAKES, playerLevel, type AppliedResult } from '../core/game';
+import type { MedalGrade } from '../core/medals';
 import { BOOST_SESSIONS, boostsLeft, monthName, questText, sessionSeconds } from '../core/quests';
 import { recordKeyStats, saveDailyShare } from '../core/storage';
 import type { Exercise, SyntaxId, TrackLike } from '../core/types';
@@ -32,6 +34,7 @@ import { MascotSays, useMascotLine } from '../ui/Mascot';
 import { plural } from '../ui/plural';
 import { ShareBox } from '../ui/Share';
 import { play } from '../ui/sound';
+import { medalCheer, TrackMedal } from '../ui/TrackMedal';
 
 /** Un ejercicio de la sesión, con de dónde viene (para el repaso) y cómo resaltar su código. */
 export interface SessionItem {
@@ -809,7 +812,7 @@ function Results({ spec, result, stats, onRetry }: {
     <main className="page narrow center-page">
       {!reduced && (!legendary || result.passed) && <Confetti />}
       <div className="card result-card">
-        <MascotSays mood={great ? 'celebrando' : legendary ? 'sorprendido' : 'contento'} line={line} />
+        {!wonMedal(result) && <MascotSays mood={great ? 'celebrando' : legendary ? 'sorprendido' : 'contento'} line={line} />}
         <p className="eyebrow">{eyebrow}</p>
         <h1>{legendary ? (result.passed ? `¡${spec.title}: legendario!` : spec.title) : spec.title}</h1>
         {legendary ? (
@@ -830,6 +833,7 @@ function Results({ spec, result, stats, onRetry }: {
           {stats.underPar > 0 && <span><strong>{stats.underPar}</strong> bajo el par</span>}
         </div>
         <DayChips result={result} />
+        <NewMedals result={result} />
         <NewAchievements result={result} />
         <div className="result-actions">
           {legendary ? (
@@ -850,12 +854,20 @@ function Results({ spec, result, stats, onRetry }: {
   );
 }
 
-/** La XP ganada: la de la sesión (con la XP doble, si estaba activa) y, aparte, la de las misiones cumplidas. */
+/**
+ * La XP ganada: la de la sesión (con la XP doble, si estaba activa) y, aparte, la de las misiones cumplidas. Junto a
+ * ella, las monedas que dio la partida (core/coins.ts: estrellas nuevas, misiones y grados de medalla).
+ */
 export function XpGain({ result }: { result: AppliedResult }) {
-  if (result.xp === 0 && result.questXp === 0) return null;
+  const xp = result.xp + result.questXp;
+  if (xp === 0 && result.coins === 0) return null;
   return (
     <>
-      <p className="xp-gain"><Bolt /> +{result.xp + result.questXp} XP</p>
+      {/* Sin XP (repetir el mismo día) puede haber monedas: un grado de medalla nuevo. Entonces, solo las monedas. */}
+      <p className="xp-gain">
+        {xp > 0 && <span className="xp-amount"><Bolt /> +{xp} XP</span>}
+        {result.coins > 0 && <> <span className="coin-gain">+{plural(result.coins, 'moneda')}</span></>}
+      </p>
       {(result.boosted || result.questXp > 0) && (
         <p className="muted small">
           {listOf([
@@ -892,18 +904,66 @@ export function DayChips({ result }: { result: AppliedResult }) {
   );
 }
 
+/** Lo que un logro abre en la vitrina (core/cosmetics.ts): una mascota («Probarla») o un tema («Probarlo»). */
+function opensWith(achievementId: string): { what: string; cta: string } | null {
+  const mascot = MASCOTS.find((m) => m.unlock.by === 'achievement' && m.unlock.id === achievementId);
+  if (mascot) return { what: `Abre la mascota ${mascot.name}`, cta: 'Probarla' };
+  const theme = THEMES.find((t) => t.unlock.by === 'achievement' && t.unlock.id === achievementId);
+  return theme ? { what: `Abre el tema ${theme.name}`, cta: 'Probarlo' } : null;
+}
+
 export function NewAchievements({ result }: { result: AppliedResult }) {
   if (result.newAchievements.length === 0) return null;
   return (
     <div className="new-achievements">
       <p className="eyebrow">Logros nuevos</p>
-      {result.newAchievements.map((a) => (
-        <div key={a.id} className="achievement unlocked pop">
-          <AchievementIcon id={a.id} />
-          <span><strong>{a.title}</strong><br /><span className="muted small">{a.description}</span></span>
-        </div>
-      ))}
+      {result.newAchievements.map((a) => {
+        const opens = opensWith(a.id);
+        return (
+          <div key={a.id} className="achievement unlocked pop">
+            <AchievementIcon id={a.id} />
+            <span>
+              <strong>{a.title}</strong>
+              <br />
+              <span className="muted small">{a.description}</span>
+              {/* Lo nuevo se prueba en un toque: el enlace lleva a la vitrina misma, no al comienzo del perfil. */}
+              {opens && (
+                <span className="achievement-opens">
+                  <span>{opens.what}.</span>
+                  <a className="btn ghost small-btn" href={hrefFor({ name: 'profile', section: 'estilo' })}>{opens.cta}</a>
+                </span>
+              )}
+            </span>
+          </div>
+        );
+      })}
     </div>
+  );
+}
+
+/** Si la partida dio una medalla: su festejo trae a la mascota, que entonces no va arriba del aviso. */
+export const wonMedal = (result: AppliedResult) => result.newMedals.length > 0;
+
+/**
+ * El festejo de una medalla nueva, más grande que el de un logro: la medalla grande con su grado y su lenguaje, y la
+ * mascota puesta que la celebra con su voz. Sale una vez por medalla y grado (newMedals trae solo lo que subió). Con
+ * «reducir movimiento», aparece sin animación.
+ */
+export function NewMedals({ result }: { result: AppliedResult }) {
+  return result.newMedals.map((m) => <MedalWon key={`${m.trackId}/${m.grade}`} trackId={m.trackId} grade={m.grade} />);
+}
+
+function MedalWon({ trackId, grade }: { trackId: string; grade: MedalGrade }) {
+  const { tracks } = useGame();
+  const line = useMascotLine('celebra', `medalla|${trackId}|${grade}`);
+  const titleId = useId();
+  const title = medalCheer(tracks.find((t) => t.id === trackId)?.name ?? trackId, grade);
+  return (
+    <section className="medal-won" aria-labelledby={titleId}>
+      <TrackMedal trackId={trackId} grade={grade} size={132} />
+      <h2 id={titleId}>{title}</h2>
+      <MascotSays mood="celebrando" size={56} line={line} />
+    </section>
   );
 }
 
@@ -947,10 +1007,12 @@ function SessionResults({ spec, result, firstTryRight, total, passed, seconds, o
   return (
     <main className="page narrow center-page">
       <div className="card result-card">
-        <MascotSays
-          mood={failedPlacement ? 'pensando' : spec.mode === 'placement' || wrong === 0 ? 'celebrando' : 'contento'}
-          line={line}
-        />
+        {!wonMedal(result) && (
+          <MascotSays
+            mood={failedPlacement ? 'pensando' : spec.mode === 'placement' || wrong === 0 ? 'celebrando' : 'contento'}
+            line={line}
+          />
+        )}
         <p className="eyebrow">{spec.title}</p>
         <h1>{head}</h1>
         <p className="muted">{sub}</p>
@@ -962,6 +1024,7 @@ function SessionResults({ spec, result, firstTryRight, total, passed, seconds, o
         )}
         <XpGain result={result} />
         <DayChips result={result} />
+        <NewMedals result={result} />
         <NewAchievements result={result} />
         <div className="result-actions">
           {onAgain && <button className="btn primary big" type="button" onClick={onAgain}>Otra ronda</button>}
@@ -1000,7 +1063,7 @@ function DailyResults({ spec, daily, result, outcome }: { spec: PlaySpec; daily:
   return (
     <main className="page narrow center-page">
       <div className="card result-card">
-        <MascotSays mood={allOk ? 'celebrando' : 'contento'} line={line} />
+        {!wonMedal(result) && <MascotSays mood={allOk ? 'celebrando' : 'contento'} line={line} />}
         <p className="eyebrow">{spec.title}</p>
         <h1>Reto del día terminado</h1>
         {/* Cada parte dice con palabras cómo salió y cuánta XP dio: el ✓ y el ✗ acompañan, no reemplazan. */}
@@ -1015,6 +1078,7 @@ function DailyResults({ spec, daily, result, outcome }: { spec: PlaySpec; daily:
         {rows.some((r) => !r.ok) && <p className="muted small">Lo que no salió vuelve mañana al repaso.</p>}
         <XpGain result={result} />
         <DayChips result={result} />
+        <NewMedals result={result} />
         <NewAchievements result={result} />
         <ShareBox text={dailyShareText(daily, outcome)} />
         <div className="result-actions">

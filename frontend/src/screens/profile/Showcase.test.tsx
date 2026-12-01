@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// La vitrina del perfil («Tu estilo»): elegir tema y mascota, lo que falta y cómo se abre, la marca «Nuevo», la tienda
-// con su confirmación y el modo claro u oscuro de «Ajustes».
+// La vitrina del perfil («Tu estilo»): elegir tema y mascota, lo que falta y cómo se abre, la marca «Nuevo», el enlace
+// «Probarla» que lleva a ella, la tienda con su confirmación y el modo claro u oscuro de «Ajustes».
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL as NodeURL } from 'node:url';
@@ -9,8 +9,11 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COINS_PER_QUEST } from '../../core/coins';
 import { THEMES, type ThemeId } from '../../core/cosmetics';
-import { emptyProgress, type Progress } from '../../core/game';
-import { axeViolations, renderWithGame, savedProgress, seedProgress } from '../../test/utils';
+import { loadBundledTrack } from '../../content';
+import { dayOf, emptyProgress, type Progress } from '../../core/game';
+import { exerciseKey } from '../../core/review';
+import type { InputExercise, Track } from '../../core/types';
+import { axeViolations, renderApp, renderWithGame, savedProgress, seedProgress } from '../../test/utils';
 import { forgetSkinLoads, skinLayers } from '../../themes';
 import { Profile } from '../Profile';
 import { SKIN_ART } from './Showcase';
@@ -145,6 +148,54 @@ describe('temas y mascotas', () => {
     first.unmount();
     renderWithGame(<Profile />);
     expect(screen.getByText('Nuevo')).toBeInTheDocument();
+  });
+});
+
+describe('«Probarla» lleva a la vitrina', () => {
+  /** Un ejercicio de escribir la respuesta, de verdad, con su clave del repaso. */
+  async function inputExercise() {
+    const rust = (await loadBundledTrack('rust')) as Track;
+    const level = rust.worlds.flatMap((w) => w.levels).find((l) => l.exercises.some((e) => e.kind === 'input'))!;
+    const ex = level.exercises.find((e): e is InputExercise => e.kind === 'input')!;
+    return { ex, key: exerciseKey('rust', level.id, ex) };
+  }
+
+  it('desde el aviso del logro: abre el perfil en «Tu estilo», con el foco en su título', async () => {
+    // Un acierto más en el repaso abre a Patito («Pato de goma»).
+    const { ex, key } = await inputExercise();
+    seedProgress({ counts: { review: 19, bugs: 0 }, review: { [key]: { box: 1, due: dayOf(new Date()), misses: 1 } } });
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
+    const user = userEvent.setup();
+    renderApp('#repaso');
+    await user.click(await screen.findByRole('textbox', { name: 'Tu respuesta' }));
+    await user.paste(ex.answers[0]);
+    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    const logro = screen.getByText('Pato de goma').closest('.achievement') as HTMLElement;
+    expect(logro).toHaveTextContent('Abre la mascota Patito');
+
+    await user.click(within(logro).getByRole('link', { name: 'Probarla' }));
+    const showcase = await screen.findByRole('region', { name: 'Tu estilo' });
+    const title = within(showcase).getByRole('heading', { level: 2, name: 'Tu estilo' });
+    await waitFor(() => expect(title).toHaveFocus());
+    // La vitrina sube hasta arriba de la pantalla (no se queda en el comienzo del perfil), y lo nuevo está ahí.
+    expect(scrolled.mock.contexts).toContain(showcase);
+    expect(tile('Patito')).toHaveAccessibleDescription(/Nuevo/);
+    // Sigue siendo el perfil: la navegación lo marca.
+    expect(screen.getByRole('link', { name: 'Perfil' })).toHaveAttribute('aria-current', 'page');
+    expect(document.title).toBe('Perfil · Políglota');
+    expect(await axeViolations()).toEqual([]);
+
+    // «Perfil» en la navegación vuelve al comienzo, con el foco en el título de la pantalla, como siempre.
+    await user.click(screen.getByRole('link', { name: 'Perfil' }));
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
+  });
+
+  it('el enlace sirve también al abrir la app (recargar la página)', async () => {
+    seedProgress();
+    renderApp('#perfil-estilo');
+    const title = screen.getByRole('heading', { level: 2, name: 'Tu estilo' });
+    await waitFor(() => expect(title).toHaveFocus());
   });
 });
 

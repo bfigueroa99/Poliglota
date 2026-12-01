@@ -57,6 +57,9 @@ const RUTAS: { nombre: string; abrir: (page: Page) => Promise<void> }[] = [
     abrir: async (page) => {
       await new Perfil(page).abrir();
       await expect(page.getByRole('heading', { name: 'Logros' })).toBeVisible();
+      // El estante de medallas, con una de cada grado (la épica, destacada) y las demás en silueta.
+      await expect(new Perfil(page).estante.getByText('Medalla épica de Bash', { exact: true })).toBeVisible();
+      await expect(new Perfil(page).estante.getByRole('button', { name: 'Destacar la medalla épica de Bash' })).toHaveAttribute('aria-pressed', 'true');
     },
   },
   {

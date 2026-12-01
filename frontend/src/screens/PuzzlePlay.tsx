@@ -15,7 +15,7 @@ import { Medal } from '../ui/Icons';
 import { MascotSays, useMascotLine } from '../ui/Mascot';
 import { plural } from '../ui/plural';
 import { play } from '../ui/sound';
-import { DayChips, NewAchievements, XpGain } from './Player';
+import { DayChips, NewAchievements, NewMedals, wonMedal, XpGain } from './Player';
 import { DifficultyTag, HowTo, KIND_LOOK } from './Puzzles';
 
 export function PuzzlePlay({ kind, puzzleId }: { kind: string; puzzleId: string }) {
@@ -143,10 +143,11 @@ function noXpReason(result: PuzzleResult, before: Solved['before']): string {
     : 'Sin XP esta vez: ya lo habías resuelto así. Mejora tus estrellas para ganar más.';
 }
 
-/** Lo que oye un lector de pantalla al resolverlo: el componente ya anunció las estrellas; aquí, la XP. */
+/** Lo que oye un lector de pantalla al resolverlo: el componente ya anunció las estrellas; aquí, la XP y las monedas. */
 function xpSentence(applied: AppliedResult, result: PuzzleResult, before: Solved['before']): string {
   const gained = applied.xp + applied.questXp;
-  return gained > 0 ? `Ganaste ${gained} XP.` : noXpReason(result, before);
+  const coins = applied.coins > 0 ? ` y ${plural(applied.coins, 'moneda')}` : '';
+  return gained > 0 ? `Ganaste ${gained} XP${coins}.` : noXpReason(result, before);
 }
 
 function SolvedNote({ solved, puzzleKey, next, onAgain }: { solved: Solved; puzzleKey: string; next: ReturnType<typeof puzzleAfter>; onAgain: () => void }) {
@@ -158,7 +159,7 @@ function SolvedNote({ solved, puzzleKey, next, onAgain }: { solved: Solved; puzz
   const titleId = useId();
   return (
     <section className="card puzzle-solved" aria-labelledby={titleId}>
-      <MascotSays mood={result.stars === 3 ? 'celebrando' : 'contento'} size={64} line={line} />
+      {!wonMedal(applied) && <MascotSays mood={result.stars === 3 ? 'celebrando' : 'contento'} size={64} line={line} />}
       <h2 id={titleId}>{title}</h2>
       <div className="puzzle-solved-score">
         <Stars count={result.stars} size="lg" />
@@ -169,6 +170,7 @@ function SolvedNote({ solved, puzzleKey, next, onAgain }: { solved: Solved; puzz
       {/* Un cero sin explicación parece un error. */}
       {applied.xp === 0 && <p className="muted small xp-note">{noXpReason(result, before)}</p>}
       <DayChips result={applied} />
+      <NewMedals result={applied} />
       <NewAchievements result={applied} />
       <div className="result-actions">
         {next && (

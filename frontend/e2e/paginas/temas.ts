@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
 import { buy, COINS_PER_QUEST, SHOP_ITEMS } from '../../src/core/coins';
 import { currentLook, setLook, THEMES, type ThemeId } from '../../src/core/cosmetics';
-import { emptyProgress, type Progress } from '../../src/core/game';
+import { emptyProgress, type LevelRecord, type Progress } from '../../src/core/game';
+import { pista } from '../fixtures/contenido';
 import { CLAVE_PROGRESO } from './App';
 
 export type Modo = 'light' | 'dark';
@@ -22,9 +23,21 @@ const AHORA = new Date(`${HOY}T15:00:00.000Z`);
 const FECHA = `${AYER}T15:00:00.000Z`;
 
 /**
+ * Los niveles de una pista jugados, para las medallas del estante: todos con `stars` estrellas (y los jefes en
+ * legendario, con `legendary`), o solo los que nombra `solo`.
+ */
+function nivelesDe(pistaId: string, stars: number, { legendary = false, solo }: { legendary?: boolean; solo?: string[] } = {}): Progress['levels'] {
+  const niveles = pista(pistaId).worlds.flatMap((w) => w.levels).filter((l) => !solo || solo.includes(l.id));
+  return Object.fromEntries(
+    niveles.map((l): [string, LevelRecord] => [`${pistaId}/${l.id}`, { stars, completions: 1, firstAt: FECHA, lastAt: FECHA, ...(legendary && l.boss ? { legendary: true } : {}) }]),
+  );
+}
+
+/**
  * Un jugador que ya jugó un poco, para que las pantallas muestren sus estados y no solo los vacíos: niveles con
- * estrellas (y el siguiente abierto), una racha, un puzzle resuelto, logros, días jugados y dos de las tres misiones
- * de hoy cumplidas (la tercera, a medias).
+ * estrellas (y el siguiente abierto), una racha, un puzzle resuelto, logros, días jugados, dos de las tres misiones
+ * de hoy cumplidas (la tercera, a medias) y una medalla de cada grado en el estante del perfil (la épica, destacada),
+ * con las demás pistas en silueta.
  */
 function jugador(): Progress {
   return {
@@ -35,10 +48,15 @@ function jugador(): Progress {
       'vim/modos': { stars: 3, completions: 2, firstAt: '2026-11-28T15:00:00.000Z', lastAt: FECHA },
       'vim/hjkl': { stars: 2, completions: 1, firstAt: '2026-11-29T15:00:00.000Z', lastAt: '2026-11-29T15:00:00.000Z' },
       'rust/hola-mundo': { stars: 1, completions: 1, firstAt: FECHA, lastAt: FECHA },
+      ...nivelesDe('python', 2, { solo: ['jefe-fundamentos'] }),
+      ...nivelesDe('typescript', 2),
+      ...nivelesDe('c', 3),
+      ...nivelesDe('bash', 3, { legendary: true }),
     },
     streak: { count: 3, best: 5, lastDay: AYER },
     daily: { day: HOY, xp: 20 },
-    achievements: { 'primer-paso': '2026-11-28T15:00:00.000Z', impecable: '2026-11-28T15:00:00.000Z', 'racha-3': FECHA },
+    // Con la épica de Bash (y sus jefes en legendario) vienen sus logros: «Épica» y «Leyenda».
+    achievements: { 'primer-paso': '2026-11-28T15:00:00.000Z', impecable: '2026-11-28T15:00:00.000Z', 'racha-3': FECHA, leyenda: FECHA, epica: FECHA },
     stats: { perfectLevels: 1, underPar: 1, correct: 30, bosses: 0 },
     lastTrack: 'vim',
     history: { '2026-11-28': 100, '2026-11-29': 150, [AYER]: 150, [HOY]: 20 },
@@ -80,7 +98,8 @@ export function progresoConTema(theme: ThemeId, { puesto = true } = {}): Progres
   }
   p = setLook(p, { theme }, []);
   expect(currentLook(p, []).theme, `el jugador sembrado tiene puesto ${theme}`).toBe(theme);
-  return p;
+  // La medalla destacada: setLook la valida con las pistas, que aquí no están; la app la valida al abrir (currentLook).
+  return { ...p, look: { ...p.look!, medal: 'bash' } };
 }
 
 /**

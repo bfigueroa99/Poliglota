@@ -238,6 +238,16 @@
   --mascot-shadow: 0.1;
   --mascot-ring: 0;
   --mascot-beam: 0;
+  /* La medalla de una pista (styles.css, «Las medallas de las pistas»): pulida como el vidrio. El canto de luz del
+     vidrio como contorno, el halo suave alrededor y un reflejo fuerte en la cara. */
+  --track-medal-stroke: var(--glass-edge);
+  --track-medal-stroke-width: 1.2;
+  --track-medal-glow: drop-shadow(0 0 8px var(--glow-soft));
+  --track-medal-backing: transparent;
+  --track-medal-backing-width: 0;
+  --track-medal-tilt: 0deg;
+  --track-medal-holo: 0;
+  --track-medal-shine: 0.7;
   color-scheme: dark;
 }
 

@@ -265,6 +265,16 @@
   --mascot-shadow: 0;
   --mascot-ring: 0.45;
   --mascot-beam: 0;
+  /* La medalla de una pista (styles.css, «Las medallas de las pistas»): una insignia de misión, con la línea en la
+     tinta del panel y el resplandor de señal alrededor. */
+  --track-medal-stroke: var(--text);
+  --track-medal-stroke-width: 1.4;
+  --track-medal-glow: drop-shadow(0 0 6px var(--glow-soft));
+  --track-medal-backing: transparent;
+  --track-medal-backing-width: 0;
+  --track-medal-tilt: 0deg;
+  --track-medal-holo: 0;
+  --track-medal-shine: 0.4;
   color-scheme: dark;
 }
 

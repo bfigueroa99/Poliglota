@@ -18,6 +18,20 @@ export function focusScreenTitle(): void {
 }
 
 /**
+ * Lleva a una sección de la pantalla (la vitrina del perfil, `#perfil-estilo`): la sube hasta arriba y le da el foco a
+ * su título, el que la nombra (aria-labelledby). Así se encuentra sin buscarla, y un lector de pantalla anuncia dónde
+ * se llegó. Si no está, el título de la pantalla, como siempre.
+ */
+export function focusSection(id: string): void {
+  const section = document.getElementById(id);
+  const title = section && document.getElementById(section.getAttribute('aria-labelledby') ?? '');
+  if (!section || !title) return focusScreenTitle();
+  title.tabIndex = -1;
+  section.scrollIntoView({ block: 'start' });
+  title.focus({ preventScroll: true });
+}
+
+/**
  * Lo mismo, al montarse una pantalla que se carga aparte (React.lazy): App mueve el foco en el cuadro siguiente al
  * cambio de ruta, y la primera vez esa pantalla puede llegar después. Corre un cuadro más tarde, cuando el editor de
  * la pantalla ya tomó el foco si lo toma.

@@ -160,6 +160,8 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
       expect(box).toHaveAccessibleName('¡Puzzle resuelto!');
       expect(within(box).getByRole('img', { name: '3 de 3 estrellas' })).toBeInTheDocument();
       expect(within(box).getByText(`+${xp} XP`)).toBeInTheDocument();
+      // Junto a la XP, las monedas: una por estrella.
+      expect(within(box).getByText('+3 monedas')).toBeInTheDocument();
       if (achievement) expect(within(box).getByText(achievement)).toBeInTheDocument();
       expect(within(box).getByRole('link', { name: 'Siguiente puzzle' })).toBeInTheDocument();
       expect(await axeViolations()).toEqual([]);
@@ -170,7 +172,7 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     // Laberinto: con las teclas de su solución, en el par.
     await open('Laberinto Vim', primeros.title);
     await user.keyboard(vimTyped(primeros.solution));
-    expect(screen.getByText('Ganaste 30 XP.')).toBeInTheDocument();
+    expect(screen.getByText('Ganaste 30 XP y 3 monedas.')).toBeInTheDocument();
     await solved(30, 'Primer puzzle');
     expect(savedProgress().puzzles?.[KEY]).toMatchObject({ stars: 3 });
     expect(savedProgress().xp).toBe(30);

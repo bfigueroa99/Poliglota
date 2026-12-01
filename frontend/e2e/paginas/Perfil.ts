@@ -1,5 +1,5 @@
 // El perfil: la tarjeta de la cuenta (crearla, entrar, salir y el estado de la sincronización), la XP total, la vitrina
-// («Tu estilo») y el modo de «Ajustes».
+// («Tu estilo»), el estante de medallas y el modo de «Ajustes».
 
 import { expect, type Page } from '@playwright/test';
 
@@ -51,6 +51,16 @@ export class Perfil {
   /** La tarjeta de un tema o de una mascota en la vitrina: un botón con su nombre (aria-pressed el puesto). */
   tarjeta(nombre: string) {
     return this.page.getByRole('button', { name: nombre, exact: true });
+  }
+
+  /** La vitrina, «Tu estilo»: una región con su título. */
+  get vitrina() {
+    return this.page.getByRole('region', { name: 'Tu estilo' });
+  }
+
+  /** El estante de medallas: una por pista. */
+  get estante() {
+    return this.page.getByRole('list', { name: 'Medallas por pista' });
   }
 
   /** El modo claro u oscuro, en «Ajustes». */

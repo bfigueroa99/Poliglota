@@ -13,7 +13,7 @@ import type { TrackSummary } from './core/types';
 import { isPuzzleKindId, PUZZLE_CATALOG } from './puzzles/catalog';
 import { hrefFor, useGame, useRoute, type Route } from './state';
 import { Bolt, Flame } from './ui/common';
-import { focusScreenTitle } from './ui/focus';
+import { focusScreenTitle, focusSection } from './ui/focus';
 import { Mascot } from './ui/Mascot';
 
 // La sección Puzzles se baja al entrar: sus cuatro tipos (el simulador de Bash, el crucigrama, el laberinto, la
@@ -78,10 +78,12 @@ export function App() {
     document.title = `${screenTitle(route, tracks)} · Políglota`;
   }, [route, tracks]);
 
-  // Al cambiar de pantalla, el foco va a su encabezado (ui/focus.ts), salvo en el inicio.
+  // Al cambiar de pantalla, el foco va a su encabezado (ui/focus.ts), salvo en el inicio; si la ruta pide una sección
+  // (`#perfil-estilo`), al título de esa sección, con la sección arriba de la pantalla.
   useEffect(() => {
     if (route.name === 'home') return;
-    const id = window.requestAnimationFrame(focusScreenTitle);
+    const section = route.name === 'profile' ? route.section : undefined;
+    const id = window.requestAnimationFrame(() => (section ? focusSection(section) : focusScreenTitle()));
     return () => window.cancelAnimationFrame(id);
   }, [route]);
   return (
