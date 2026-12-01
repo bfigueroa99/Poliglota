@@ -1,6 +1,7 @@
 // El logo de cada lenguaje en la insignia de su pista. Los de lenguajes salen de simple-icons (CC0: los dibujos son
 // de dominio público; las marcas siguen siendo de sus dueños y aquí solo nombran el lenguaje que se enseña). Las
-// pistas que no son un lenguaje con logo (Mecanografía, IA y SQL, que no tiene uno oficial) usan un ícono propio.
+// pistas que no son un lenguaje con logo (Mecanografía, IA, SQL, que no tiene uno oficial, y las de ciencias de la
+// computación) usan un ícono propio.
 // Si una pista nueva no está en ninguna lista, la insignia muestra su `glyph` de texto, como antes.
 
 import { siC, siGnubash, siGo, siJavascript, siPython, siRust, siTypescript, siVim } from 'simple-icons';
@@ -21,6 +22,25 @@ const OWN_GLYPHS: Record<string, GlyphName> = {
   mecanografia: 'keyboard',
   ia: 'sparkle',
   sql: 'database',
+  // Las áreas de las ciencias de la computación, cada una con su ícono.
+  matematicas: 'sigma',
+  algoritmos: 'bars',
+  'teoria-de-la-computacion': 'automaton',
+  arquitectura: 'chip',
+  'sistemas-operativos': 'layers',
+  redes: 'wifi',
+  'bases-de-datos': 'table',
+  compiladores: 'braces',
+  'ingenieria-de-software': 'branch',
+  seguridad: 'shield',
+  'sistemas-distribuidos': 'servers',
+  'desarrollo-web': 'browser',
+  'nube-y-devops': 'cloud',
+  'sistemas-embebidos': 'pulse',
+  'computacion-grafica': 'cube',
+  'aprendizaje-automatico': 'neural',
+  ihc: 'cursor',
+  'etica-y-profesion': 'scales',
 };
 
 /** Qué dibuja la insignia de una pista: el logo del lenguaje, un ícono propio o, si no hay, su texto. */
