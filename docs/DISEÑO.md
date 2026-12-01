@@ -216,12 +216,12 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     brillo: bordes, rellenos, letra y alto de línea quedaron iguales.
   - *Resultados con aire de «misión cumplida»*: el rótulo es una etiqueta de estado, las estrellas brillan sobre un
     resplandor y una línea de escaneo recorre la tarjeta una vez al aparecer.
-  - *Termi* (`ui/mascots/termi.tsx`; en Holograma, y gris en los demás temas): una terminal chica (un monitor con su soporte) con la cara dibujada en la pantalla: los
+  - *Termi* (`ui/mascots/termi.tsx`; gris en los cuatro temas, y el tema pone solo el trazo y los efectos): una terminal chica (un monitor con su soporte) con la cara dibujada en la pantalla: los
     ojos son barras y la boca, el prompt «>_» con su cursor magenta; pensando muestra «…», celebrando abre la boca y
-    pone los ojos en «^ ^», sorprendido abre los ojos en anillos y durmiendo los cierra. En esta identidad es un
-    holograma: contorno cian que brilla, cuerpo casi transparente, una línea de escaneo que recorre la pantalla y el
-    disco de luz del proyector debajo. Los mismos cinco estados y los mismos lugares que la mascota anterior
-    (la bienvenida, los resultados, «Te quedaste sin vidas», los estados vacíos, Puzzles y las pantallas de carga). Su
+    pone los ojos en «^ ^», sorprendido abre los ojos en anillos y durmiendo los cierra. La carcasa es opaca y gris
+    en todos los temas (`--termi-gray`); la pantalla es oscura y la cara va en neón. En Holograma el tema le suma el
+    contorno cian que brilla, una línea de escaneo que recorre la pantalla y el disco de luz del proyector debajo. Es
+    una de las seis mascotas y puede acompañar los mismos lugares que las otras (la bienvenida, los resultados, «Te quedaste sin vidas», los estados vacíos, Puzzles y las pantallas de carga). Su
     voz es humor seco de terminal (códigos de salida, colas, barras de progreso), pero se alegra de verdad: «Proceso
     terminado con código 0. Es lo mejor que te puedo decir.» Habla en español neutro, tuteando y sin adjetivos con
     género, y su globo es una salida de la terminal, en monoespaciada. Es decorativo (`aria-hidden`), la frase sale de
