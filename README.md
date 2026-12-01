@@ -127,6 +127,10 @@ crea un superusuario:
 docker compose exec backend python manage.py createsuperuser
 ```
 
+Para actualizar, `git pull` y `docker compose up -d --build`: el backend migra y carga el contenido nuevo solo. En el
+servidor, `git config core.hooksPath scripts/hooks` hace que baste con `git pull` (respalda la base y levanta la
+versión nueva; ver «Actualizar y volver atrás» en [`backend/README.md`](backend/README.md)).
+
 ## Desarrollo
 
 La app (necesita Node 22 o más nuevo):

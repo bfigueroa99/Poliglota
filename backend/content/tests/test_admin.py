@@ -6,7 +6,7 @@ from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 
-from content.models import Exercise, Level, Track, World
+from content.models import ContentImport, Exercise, Level, Track, World
 
 from .helpers import import_fixtures, make_level
 
@@ -30,6 +30,8 @@ class AdminPagesTests(TestCase):
             "/admin/content/level/add/",
             "/admin/content/exercise/",
             f"/admin/content/exercise/{level.exercises.first().pk}/change/",
+            "/admin/content/contentimport/",
+            f"/admin/content/contentimport/{ContentImport.objects.first().pk}/change/",
             "/admin/progress/progress/",
             "/admin/progress/xpevent/",
         ]

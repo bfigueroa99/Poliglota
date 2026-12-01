@@ -13,3 +13,4 @@
 # Ningún .env entra al build: `COPY frontend/ ./` metería uno de frontend/ en la etapa de Node.
 **/.env
 **/.env.*
+respaldos/
