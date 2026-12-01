@@ -691,7 +691,6 @@
   box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px var(--glow-soft);
 }
 
-/* ── Resultado ── */
 /* ── Trampas ──
    La escena es una pantalla oscura en los dos modos: Termi lleva el trazo claro de la pantalla, no el del texto (en
    el modo claro no se vería). */
@@ -699,6 +698,7 @@
   --mascot-stroke: var(--vim-fg);
 }
 
+/* ── Resultado ── */
 :root[data-skin='cristal'] .result-card .eyebrow {
   display: inline-block;
   padding: 3px 12px;

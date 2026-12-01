@@ -867,7 +867,6 @@
   text-transform: uppercase;
 }
 
-/* ── Resultado ──
 /* ── Trampas ──
    La escena es una pantalla oscura en los dos modos: Termi va en el cian del neón, como en el modo oscuro, también en
    el claro (donde el acento se oscurece y no se vería). Lo que da luz brilla: el puente, la baliza, los láseres y el
@@ -901,6 +900,7 @@
   filter: drop-shadow(0 0 10px var(--trap-danger));
 }
 
+/* ── Resultado ──
    Con aire de «misión cumplida»: el panel lleva un resplandor detrás de las estrellas y, al aparecer, una línea de
    escaneo lo recorre una vez de arriba abajo. */
 :root[data-skin='holograma'] .result-card {
