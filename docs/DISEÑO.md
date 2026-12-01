@@ -113,12 +113,60 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   que dieron XP, para que repetir lo de hoy no las cumpla.
 - **Accesible**: el editor Vim y la mecanografía anuncian lo que pasa a un lector de pantalla; nada se comunica
   solo con color; todo se puede jugar con teclado (revisión con WCAG 2.2).
-- **Identidad visual: Holograma, con Termi.** El dueño pidió una sensación futurista y eligió esta dirección entre
-  tres maquetas (Holograma, Misión espacial y Cristal): es la que más se siente «futuro» y la que mejor encaja con el
-  código y la terminal, porque lo que Políglota ya tenía (el editor, el cursor, la consola) se vuelve parte de la
-  estética. Reemplazó entera a la anterior, un cuaderno de programador cálido con Cursi de mascota. La app es el panel
-  de una nave: fondo casi negro, líneas finas con las esquinas marcadas, cian que brilla para la acción y magenta
-  para lo especial. Una regla para todo el brillo: que se lea primero y brille después.
+- **Identidad visual: cuatro temas sobre una base común** (`docs/superpowers/specs/2026-12-01-personalizacion-design.md`).
+  El dueño pidió una sensación futurista y eligió Holograma entre tres maquetas (Holograma, Misión espacial y Cristal).
+  Después pidió que la app fuera personalizable de punta a punta, así que Holograma dejó de ser «la» identidad: hoy hay
+  cuatro temas (**Papel**, el cuaderno de programador y el de por defecto; **Holograma**; **Misión espacial** y
+  **Cristal**), cada uno en claro y en oscuro, y se eligen en la vitrina del perfil. Lo que sigue explica por qué está
+  hecho así; el detalle de Holograma, que fue el primero, queda más abajo.
+  - *Una base y una capa por tema* (`frontend/src/themes/`): la estructura y los componentes se escriben una vez en
+    `styles.css`, solo con tokens; cada tema es un archivo (`papel.css`, `holograma.css`, `mision.css`, `cristal.css`)
+    con su paleta, sus letras y sus detalles propios, todo bajo `:root[data-skin='<id>']`. Se descartaron dos caminos:
+    una hoja completa por tema (cuatro copias de unas 5.000 líneas: cada pantalla nueva se dibujaría cuatro veces y
+    alguna se quedaría atrás) y solo la paleta (Papel y Holograma serían la misma app con otra pintura).
+  - *Qué viene en el paquete principal*: la capa de Papel, porque es la que no puede fallar (es lo que se ve si
+    el tema elegido no tiene capa o su capa no cargó). Las otras tres se bajan la primera vez que se eligen
+    (`import()` de un CSS): así la app no pesa más para quien no las usa, y las fuentes de cada tema viajan con su capa.
+  - *Dos atributos, dos trabajos*: `data-skin` es el tema y `data-theme` sigue siendo solo claro u oscuro, porque el
+    visor de artefactos donde se publica la app pone `data-theme` desde afuera. El modo (Automático, Claro u Oscuro)
+    vive en `localStorage`, como los sonidos, porque el mismo jugador puede querer oscuro en el teléfono de noche y
+    claro en el computador; el tema, en cambio, viaja con el progreso (`look`).
+  - *Un tema no cambia los textos*: la navegación se llama igual en los cuatro (la maqueta de Misión espacial decía
+    «Base» y «Tripulación»). Así nadie se pierde, el lector de pantalla dice lo mismo y las pruebas por rol sirven.
+  - *Ocho paletas, todas con contraste*: cada tema pasa axe con el contraste en claro y en oscuro, en las pantallas
+    principales, a 360 px, en el navegador real (`frontend/e2e/estatico/temas.e2e.ts`); jsdom no mide contraste.
+  - *Geometría*: Papel conserva las medidas de la identidad anterior (el canto de los botones, las barras más altas, la
+    letra de 16 px en los botones); Misión espacial y Cristal miden como Holograma. Lo que importa es que ninguna
+    pantalla se desborde a 360 px en ningún tema, y eso lo mira la misma prueba.
+  - *Mascotas intercambiables* (`frontend/src/ui/mascots/`): una ilustración SVG por mascota (Cursi, Termi, Tilde,
+    Patito, Bichi y Michi), cada una con sus cinco caras y su banco de frases. La forma y los colores de cada una son
+    suyos y están en su archivo (Termi es gris en los cuatro temas); el tema pone solo el trazo y los efectos. Así las
+    seis se ven bien en los cuatro temas sin dibujar 24 versiones. Siguen las reglas de siempre: decorativas
+    (`aria-hidden`), frase por semilla y no por azar, español neutro sin adjetivos con género, poco movimiento y nada
+    con «reducir movimiento».
+  - *Lo que se abre con retos y lo que se compra*: cada mascota y los temas Misión espacial y Cristal se abren con
+    un logro, para que cada reto empuje a probar una parte de la app (`core/cosmetics.ts`: `Unlock` por defecto, por
+    logro o por tienda). Holograma se compra con monedas. Lo que ya se ganó se abre solo, porque todo sale del
+    progreso.
+  - *Medallas por pista* (`core/medals.ts`): bronce, plata, oro y épica, calculadas con lo que el progreso ya guarda
+    por nivel (estrellas, `legendary`, `skipped`) y con los jefes del contenido. No se guardan: quien ya jugó las
+    recibe sola, y si el contenido cambia, la medalla cambia con él. Una partida que pasa de un grado a otro más alto
+    festeja solo el más alto.
+  - *Economía calculada, no guardada* (`core/coins.ts`): el saldo es lo ganado menos lo gastado. Lo ganado sale del
+    progreso (1 por estrella de nivel jugado y de puzzle, 5 por misión cumplida, 10 por grado de medalla); lo gastado,
+    de las compras guardadas con el precio que se pagó. No hay un contador que se pueda inflar a mano, quien ya jugó
+    tiene monedas el primer día y, si más adelante cambia cuánto da algo, el saldo de todos se recalcula. Los niveles
+    saltados con la prueba no dan monedas: no se jugaron. Los precios viven en un solo lugar (`SHOP_ITEMS`).
+  - *El servidor revisa las compras* (`backend/progress/economy.py`, `store.py`): repite la misma cuenta en Python
+    (los dos lados corren los casos de `economia.json`, así que si una cambia sin la otra, alguna prueba falla) y, al
+    guardar con la fila bloqueada, rechaza un artículo desconocido, un precio que no es el de hoy y una compra que
+    deja el saldo bajo cero. Una compra ya guardada no se vuelve a revisar y conserva su fecha y su precio.
+  - *Dónde se ve*: la vitrina («Tu estilo») y la tienda, en el perfil (la barra de abajo del teléfono ya tiene cuatro
+    destinos que apenas caben en 360 px); el saldo, en la barra de arriba; la medalla destacada, junto al nombre en el
+    ranking. En el celular, si la barra de arriba lleva números, se esconde «Políglota» y queda el logo, y si los chips
+    no caben van en dos filas.
+  - *El tema Holograma* (el primero de los futuristas, `themes/holograma.css`) se describe a continuación. Fue la
+    identidad única de la app por poco tiempo; hoy es uno de los cuatro temas.
   - *Oscura primero* (`themes/holograma.css`, la capa del tema sobre la base común de `styles.css`): el modo oscuro
     vive en `:root[data-skin='holograma']` y el claro lo redefine (según el sistema con `prefers-color-scheme: light`
     y forzado con `data-theme="light"`; `ui/styles.test.ts` exige que los dos bloques sean idénticos y que estén en su
@@ -168,7 +216,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     brillo: bordes, rellenos, letra y alto de línea quedaron iguales.
   - *Resultados con aire de «misión cumplida»*: el rótulo es una etiqueta de estado, las estrellas brillan sobre un
     resplandor y una línea de escaneo recorre la tarjeta una vez al aparecer.
-  - *Termi* (`ui/Mascot.tsx`): una terminal chica (un monitor con su soporte) con la cara dibujada en la pantalla: los
+  - *Termi* (`ui/mascots/termi.tsx`; en Holograma, y gris en los demás temas): una terminal chica (un monitor con su soporte) con la cara dibujada en la pantalla: los
     ojos son barras y la boca, el prompt «>_» con su cursor magenta; pensando muestra «…», celebrando abre la boca y
     pone los ojos en «^ ^», sorprendido abre los ojos en anillos y durmiendo los cierra. En esta identidad es un
     holograma: contorno cian que brilla, cuerpo casi transparente, una línea de escaneo que recorre la pantalla y el

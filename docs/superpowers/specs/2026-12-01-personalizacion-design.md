@@ -1,6 +1,6 @@
 # Personalización: temas y mascotas que se ganan jugando
 
-Diseño, 2026-12-01. Estado: aprobado por Benjamin el 2026-12-01 («Si a todo»).
+Diseño, 2026-12-01. Estado: implementado (aprobado por Benjamin el 2026-12-01, «Si a todo»; lo decidido distinto al construirlo está en «Lo que cambió al construirlo»).
 
 ## Para qué
 
@@ -231,6 +231,22 @@ Los niveles dados por sabidos con la prueba para saltar mundos (`skipped`) no da
   pocos y por poco tiempo). Como las monedas salen de su progreso, quien ya jugó bastante puede comprar Holograma de
   inmediato.
 - Lo que su progreso ya ganó se abre en su próxima partida, con su aviso.
+
+## Lo que cambió al construirlo
+
+El diseño de arriba se deja como se aprobó; esto es lo que se decidió distinto durante la implementación.
+
+1. **La geometría no es la misma en los cuatro temas.** Papel conserva las medidas de 43238ca (el canto de los
+   botones, las barras más altas y la letra de 16 px en los botones), porque Benjamin pidió ese Papel con su captura.
+   Misión espacial y Cristal miden como Holograma. El propósito sigue en pie: que nada se desborde a 360 px en ningún
+   tema. Lo vigila `frontend/e2e/estatico/temas.e2e.ts` en las ocho paletas.
+2. **Termi es gris en los cuatro temas.** Los colores propios de cada mascota están en su archivo
+   (`frontend/src/ui/mascots/`); el tema pone solo el trazo y los efectos.
+3. **Grados saltados.** Si una partida pasa de bronce a oro, se festeja solo el grado más alto. Las monedas cuentan
+   todos los grados (10 por cada uno), se hayan festejado o no.
+4. **«Probarla» lleva a la vitrina misma.** La ruta `#perfil-estilo` le da el foco al título de la vitrina.
+5. **En el celular**, cuando la barra de arriba lleva números (XP, racha, monedas), se esconde «Políglota» y queda
+   el logo. Si los chips no caben, van en dos filas.
 
 ## Referencias
 
