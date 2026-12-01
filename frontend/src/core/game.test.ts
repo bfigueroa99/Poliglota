@@ -8,6 +8,7 @@ import {
   applyOutcome,
   applyPlacement,
   applySession,
+  catchUpAchievements,
   countsOf,
   currentStreak,
   DAILY_XP,
@@ -531,5 +532,36 @@ describe('logros de los retos de las mascotas', () => {
   it('el avance de Explorador sigue al mundo más avanzado, y sin nada jugado arranca en cero', () => {
     expect(byId('mundo').goal!(playedLevels('vim', 4), TRACKS)).toEqual({ current: 4, target: 4 });
     expect(byId('mundo').goal!(emptyProgress(), TRACKS).current).toBe(0);
+  });
+
+  it('el avance que muestra la vitrina y lo que abre son lo mismo: llegar al objetivo es cumplirlo', () => {
+    // Si el umbral de `check` y el de `goal` se separan, la vitrina muestra «10 de 10» con candado (o abre «9 de 10»).
+    const samples = [
+      emptyProgress(),
+      ...[3, 4, 9, 10].map((n) => playedLevels('vim', n)),
+      ...[4, 5].map((n) => playedLevels('mecanografia', n)),
+      ...[2, 3].map((n) => solvedPuzzles('tuberias', n)),
+      withCounts(19, 14),
+      withCounts(20, 15),
+      perfect(9),
+      perfect(10),
+    ];
+    for (const a of ACHIEVEMENTS.filter((x) => x.goal)) {
+      for (const p of samples) {
+        const g = a.goal!(p, TRACKS);
+        expect(a.check(p, TRACKS), `${a.id}: ${g.current} de ${g.target}`).toBe(g.current >= g.target);
+      }
+    }
+  });
+
+  it('lo que el progreso ya cumple se anota solo, con la fecha de hoy, y lo ya anotado conserva la suya', () => {
+    const NOW = new Date('2026-12-01T10:00:00.000Z');
+    // De antes de los logros nuevos: diez niveles de Vim jugados (el primer mundo entero), «Primer paso» ya anotado.
+    const before = { ...playedLevels('vim', 10), achievements: { 'primer-paso': '2026-11-01T10:00:00.000Z' } };
+    const after = catchUpAchievements(before, TRACKS, NOW);
+    expect(after.achievements).toEqual({ 'primer-paso': '2026-11-01T10:00:00.000Z', mundo: NOW.toISOString(), michi: NOW.toISOString() });
+    expect(before.achievements).toEqual({ 'primer-paso': '2026-11-01T10:00:00.000Z' });
+    // Sin nada que anotar, el mismo progreso: no hay cambio que guardar ni que subir.
+    expect(catchUpAchievements(after, TRACKS, NOW)).toBe(after);
   });
 });

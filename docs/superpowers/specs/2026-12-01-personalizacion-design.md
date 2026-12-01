@@ -252,6 +252,10 @@ El diseño de arriba se deja como se aprobó; esto es lo que se decidió distint
    progreso se guarda igual y el navegador adopta lo guardado. Un 400 dejaba sin guardar también la XP, los niveles y
    la racha, en ese guardado y en todos los siguientes. Los precios no viven «en un solo lugar»: están en el navegador
    y en el servidor, y una prueba que corren los dos (`catalogo.json`) los ata.
+7. **Lo que el progreso ya ganó se abre al abrir la app, sin aviso.** No espera a la partida siguiente: los logros que
+   el progreso ya cumple se anotan al abrir la app, al importar un archivo y al fusionar con otro dispositivo, sin
+   festejo, y la vitrina los marca «Nuevo». Esperar a la partida dejaba ver «10 de 10» con candado a quien ya
+   jugaba.
 
 ## Referencias
 

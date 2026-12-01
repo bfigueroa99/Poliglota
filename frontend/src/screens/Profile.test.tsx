@@ -51,6 +51,18 @@ describe('los datos del perfil', () => {
     expect(savedProgress().xp).toBe(900);
   });
 
+  it('lo que trae el archivo y ya cumple un logro se anota solo', async () => {
+    seedProgress({ xp: 10 });
+    const user = userEvent.setup();
+    renderApp('#perfil');
+    // Un progreso exportado antes de que existiera «Mil XP»: tiene la XP, no el logro.
+    const file = new File([JSON.stringify({ ...emptyProgress(), xp: 1500, onboarded: true })], 'progreso.json', { type: 'application/json' });
+    await user.upload(document.querySelector<HTMLInputElement>('input[type=file]')!, file);
+    await user.click(await screen.findByRole('button', { name: 'Sí, reemplazar' }));
+    expect(savedProgress().xp).toBe(1500);
+    expect(savedProgress().achievements).toHaveProperty('xp-1000');
+  });
+
   it('un archivo que no es un progreso se rechaza sin preguntar', async () => {
     seedProgress({ xp: 10 });
     const user = userEvent.setup();

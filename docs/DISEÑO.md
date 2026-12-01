@@ -147,7 +147,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Lo que se abre con retos y lo que se compra*: cada mascota y los temas Misión espacial y Cristal se abren con
     un logro, para que cada reto empuje a probar una parte de la app (`core/cosmetics.ts`: `Unlock` por defecto, por
     logro o por tienda). Holograma se compra con monedas. Lo que ya se ganó se abre solo, porque todo sale del
-    progreso.
+    progreso: los logros que el progreso ya cumple se anotan sin festejo al abrir la app, al importar y al fusionar con
+    otro dispositivo (`catchUpAchievements`), y la vitrina los marca «Nuevo». Los que se cuentan («7 de 10») se
+    cumplen cuando su avance llega al objetivo: el umbral está en un solo lugar (`counted`, en `core/game.ts`).
   - *Medallas por pista* (`core/medals.ts`): bronce, plata, oro y épica, calculadas con lo que el progreso ya guarda
     por nivel (estrellas, `legendary`, `skipped`) y con los jefes del contenido. No se guardan: quien ya jugó las
     recibe sola, y si el contenido cambia, la medalla cambia con él. Una partida que pasa de un grado a otro más alto

@@ -9,8 +9,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COINS_PER_QUEST } from '../../core/coins';
 import { THEMES, type ThemeId } from '../../core/cosmetics';
-import { loadBundledTrack } from '../../content';
-import { dayOf, emptyProgress, type Progress } from '../../core/game';
+import { BUNDLED_TRACKS, loadBundledTrack } from '../../content';
+import { dayOf, emptyProgress, levelKey, type Progress } from '../../core/game';
 import { exerciseKey } from '../../core/review';
 import type { InputExercise, Track } from '../../core/types';
 import { axeViolations, renderApp, renderWithGame, savedProgress, seedProgress } from '../../test/utils';
@@ -148,6 +148,37 @@ describe('temas y mascotas', () => {
     first.unmount();
     renderWithGame(<Profile />);
     expect(screen.getByText('Nuevo')).toBeInTheDocument();
+  });
+});
+
+describe('quien ya jugaba', () => {
+  /** Los primeros `n` niveles de una pista del contenido, jugados con 3 estrellas. */
+  const played = (trackId: string, n: number): Progress['levels'] =>
+    Object.fromEntries(
+      BUNDLED_TRACKS.find((t) => t.id === trackId)!
+        .worlds.flatMap((w) => w.levels)
+        .slice(0, n)
+        .map((l) => [levelKey(trackId, l.id), { stars: 3, completions: 1, firstAt: DAY, lastAt: DAY }]),
+    );
+
+  it('encuentra abierto, con «Nuevo», lo que su progreso ya ganó: nunca «N de N» con candado', () => {
+    // De antes de esta versión: diez niveles de Vim, cinco de Mecanografía, tres puzzles de Tuberías y diez niveles con
+    // 3 estrellas, sin los logros que eso abre anotados (antes se anotaban recién en la partida siguiente).
+    seedProgress({
+      levels: { ...played('vim', 10), ...played('mecanografia', 5) },
+      puzzles: Object.fromEntries(['uno', 'dos', 'tres'].map((id) => [`tuberias/${id}`, { stars: 1, at: DAY }])),
+      ...perfect(10),
+    });
+    renderWithGame(<Profile />);
+    for (const name of ['Michi', 'Tilde', 'Termi', 'Cristal']) {
+      expect(tile(name)).toBeEnabled();
+      expect(tile(name)).toHaveAccessibleDescription(/Nuevo/);
+    }
+    // Lo que sigue cerrado dice cuánto falta: nunca que ya llegó.
+    const locked = screen.getAllByRole('button').filter((b) => b.closest('.look-tile') && b.hasAttribute('disabled'));
+    expect(locked.map((b) => b.textContent)).toEqual(['Holograma', 'Patito', 'Bichi']);
+    for (const b of locked) expect(b).not.toHaveAccessibleDescription(/\b(\d+) de \1\b/);
+    expect(savedProgress().achievements).toMatchObject({ michi: expect.any(String), tilde: expect.any(String), termi: expect.any(String), perfeccionista: expect.any(String) });
   });
 });
 

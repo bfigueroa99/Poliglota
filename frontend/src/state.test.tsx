@@ -108,6 +108,28 @@ describe('sincronizar con el servidor', () => {
   });
 });
 
+describe('lo que el progreso ya ganó', () => {
+  it('lo que trae la fusión con el servidor y ya cumple un logro se anota solo, y se sube', async () => {
+    // En este navegador, nada; en la cuenta, 1500 XP de un dispositivo con una versión de antes del logro «Mil XP».
+    seedProgress();
+    const stored = { ...emptyProgress(), onboarded: true, xp: 1500 };
+    const uploads: Progress[] = [];
+    network.routes = {
+      'GET auth/me/': () => ({ status: 200, json: { user: { username: 'ana' } } }),
+      'GET csrf/': () => ({ status: 204 }),
+      'GET tracks/?summary=1': () => ({ status: 200, json: { tracks: [] } }),
+      'GET progress/': () => ({ status: 200, json: { progress: stored, updated_at: '2026-11-29T12:00:00Z' } }),
+      'PUT progress/': (body) => {
+        uploads.push((body as { progress: Progress }).progress);
+        return { status: 200, json: { progress: (body as { progress: Progress }).progress, updated_at: '2026-11-30T12:00:00Z' } };
+      },
+    };
+    renderApp('#perfil');
+    await waitFor(() => expect(uploads.at(-1)?.achievements).toHaveProperty('xp-1000'), { timeout: 3000 });
+    expect(savedProgress().achievements).toHaveProperty('xp-1000');
+  });
+});
+
 describe('lo que el servidor no guardó', () => {
   const realLayers = { ...skinLayers };
   afterEach(() => {

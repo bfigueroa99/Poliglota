@@ -8,7 +8,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, type User } from './api';
 import { currentLook, type ThemeId } from './core/cosmetics';
-import { adoptSaved, mergeProgress, type Progress } from './core/game';
+import { adoptSaved, catchUpAchievements, mergeProgress, type Progress } from './core/game';
 import { loadProgress, progressFromStorageEvent, saveProgress } from './core/storage';
 import type { Track, TrackSummary } from './core/types';
 import { BUNDLED_TRACKS, loadBundledTrack } from './content';
@@ -69,8 +69,19 @@ interface GameState {
 const GameContext = createContext<GameState | null>(null);
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const [progress, setProgress] = useState<Progress>(loadProgress);
+  // Lo que el progreso ya ganó se anota solo, sin festejo, con cada cambio que no sale de una partida: al abrir la app,
+  // al importar, al fusionar con el servidor o con otra pestaña, y al llegar el contenido del servidor (ver
+  // catchUpAchievements). Va en el mismo cambio, así ninguna pantalla alcanza a dibujar «10 de 10» con candado.
+  const [progress, setCaughtUp] = useState<Progress>(() => catchUpAchievements(loadProgress(), BUNDLED_TRACKS, new Date()));
   const [tracks, setTracks] = useState<TrackSummary[]>(BUNDLED_TRACKS);
+  const tracksNow = useRef(tracks);
+  const setProgress = useCallback((next: Progress | ((prev: Progress) => Progress)) => {
+    setCaughtUp((prev) => catchUpAchievements(typeof next === 'function' ? next(prev) : next, tracksNow.current, new Date()));
+  }, []);
+  useEffect(() => {
+    tracksNow.current = tracks;
+    setCaughtUp((p) => catchUpAchievements(p, tracks, new Date()));
+  }, [tracks]);
   const [online, setOnline] = useState(false);
   const [checking, setChecking] = useState(true);
   const [user, setUser] = useState<User | null>(null);
