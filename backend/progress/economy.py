@@ -115,29 +115,48 @@ def new_purchases(new: dict, stored: dict | None) -> list[str]:
     return [item for item in new.get("purchases", {}) if item not in old]
 
 
+def keep_stored_purchases(new: dict, stored: dict | None) -> dict:
+    """`new` con el registro guardado (fecha y precio) de cada compra que ya estaba guardada.
+
+    Lo guardado manda: si el cliente pudiera reescribir el precio de una compra vieja (por ejemplo, a 0), lo gastado
+    bajaría y esas monedas servirían para comprar otra cosa. No se rechaza un registro distinto, porque un cliente
+    honesto también puede mandarlo: al fusionar dos dispositivos, `mergePurchases` (frontend/src/core/game.ts) se queda
+    con el más temprano. Una compra guardada que `new` no trae no se agrega: el resto del progreso va como viene.
+    """
+    old = (stored or {}).get("purchases") or {}
+    purchases = new.get("purchases")
+    if not purchases or not old:
+        return new
+    return {**new, "purchases": {item: old.get(item, record) for item, record in purchases.items()}}
+
+
 def validate_purchases(new: dict, stored: dict | None, index: dict[str, Worlds]) -> list[str]:
     """Los problemas de las compras nuevas (las que no estaban en `stored`). Lista vacía si valen.
 
     Una compra nueva tiene que pagar el precio de hoy (`SHOP_ITEMS`), y lo gastado con ella no puede pasar de lo
-    ganado. Las que ya estaban guardadas no se revisan otra vez: si el contenido cambió y lo ganado bajó de lo
-    gastado, lo comprado sigue siendo del jugador (el navegador muestra el saldo en 0) y su progreso se sigue guardando.
+    ganado. Lo ya gastado se cuenta con el precio guardado de cada compra vieja, nunca con el que manda el cliente
+    (ver `keep_stored_purchases`). Las compras viejas no se revisan otra vez: si el contenido cambió y lo ganado bajó
+    de lo gastado, lo comprado sigue siendo del jugador (el navegador muestra el saldo en 0) y su progreso se sigue
+    guardando.
     """
     fresh = new_purchases(new, stored)
     if not fresh:
         return []
+    old = (stored or {}).get("purchases") or {}
     errors = []
     for item in fresh:
         price = SHOP_ITEMS[item]
         if new["purchases"][item]["price"] != price:
             errors.append(f"«purchases.{item}.price» tiene que ser {format_int(price)}, lo que cuesta hoy.")
-    spent = coins_spent(new)
+    # Lo ya gastado, con el precio guardado; lo nuevo, a lo que cuesta hoy (otro precio ya tiene su error arriba).
+    spent = sum(old[item]["price"] for item in new["purchases"] if item in old)
+    cost = sum(SHOP_ITEMS[item] for item in fresh)
     earned = coins_earned(new, index)
-    if spent > earned:
-        cost = sum(new["purchases"][item]["price"] for item in fresh)
-        # El saldo que había antes de estas compras: lo ganado menos lo que ya estaba gastado, nunca negativo.
-        balance = max(0, earned - (spent - cost))
+    if spent + cost > earned:
         names = ", ".join(f"«{item}»" for item in fresh)
         verb = "cuesta" if len(fresh) == 1 else "cuestan"
+        # El saldo de antes de estas compras: lo ganado menos lo ya gastado, nunca negativo.
+        balance = max(0, earned - spent)
         errors.append(
             f"No te alcanzan las monedas para {names}: {verb} {format_int(cost)} y tienes {format_int(balance)}."
         )

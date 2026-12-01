@@ -3,6 +3,7 @@ de las compras nuevas en el PUT y la medalla destacada que sale en el ranking.""
 
 import json
 from pathlib import Path
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -10,7 +11,7 @@ from django.test import TestCase
 
 from content.models import Level
 from content.tests.helpers import import_fixtures, make_level
-from progress.economy import GRADES, coins_earned, content_index, medal_grade
+from progress.economy import GRADES, coins_earned, content_index, medal_grade, validate_purchases
 from progress.models import Progress
 
 from .helpers import ApiClient, sample_progress
@@ -203,11 +204,71 @@ class Compras(ApiTestCase):
 
     def test_una_compra_ya_guardada_no_lee_el_contenido(self):
         self.put(levels=LEVELS_FOR_150, monthly=MONTHLY_FOR_150, purchases=HOLOGRAMA)
-        # sesión, usuario, las compras guardadas, SAVEPOINT, bloquear la fila, UPDATE y RELEASE: ni la versión del
+        # sesión, usuario, SAVEPOINT, bloquear la fila (con sus compras), UPDATE y RELEASE: ni la versión del
         # contenido ni sus niveles, porque no hay compra nueva que revisar.
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(6):
             response = self.put(levels=LEVELS_FOR_150, monthly=MONTHLY_FOR_150, purchases=HOLOGRAMA)
         self.assertEqual(response.status_code, 200)
+
+
+@mock.patch.dict("progress.validation.SHOP_ITEMS", {"otro": 40})
+class PrecioGuardado(ApiTestCase):
+    """El precio (y la fecha) de una compra ya guardada no se reescribe: si no, se podría lavar lo gastado en dos
+    pasos (bajar a 0 el precio guardado y después comprar otra cosa con esas monedas). `otro` es un segundo artículo
+    de mentira: hoy la tienda tiene uno solo."""
+
+    LATER = "2026-12-05T10:00:00.000Z"
+
+    def setUp(self):
+        super().setUp()
+        # 155 monedas: alcanza para Holograma y sobran 5, que no alcanzan para `otro` (40).
+        self.base = {"levels": LEVELS_FOR_150, "monthly": {"2026-12": {"quests": 4}}}
+        self.assertEqual(self.put(purchases=HOLOGRAMA, **self.base).status_code, 200)
+
+    def stored_purchases(self):
+        return Progress.objects.get(user=self.user).data["purchases"]
+
+    def test_gana_el_registro_guardado(self):
+        rewritten = {"holograma": {"at": self.LATER, "price": 0}}
+        response = self.put(purchases=rewritten, **self.base)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.stored_purchases(), HOLOGRAMA)
+        self.assertEqual(response.json()["progress"]["purchases"], HOLOGRAMA)
+
+    def test_el_lavado_en_dos_pasos_no_compra(self):
+        self.put(purchases={"holograma": {"at": NOW, "price": 0}}, **self.base)
+        for holograma_price in (0, 150):  # con el precio reescrito y sin reescribir: lo mismo
+            with self.subTest(holograma_price=holograma_price):
+                purchases = {"holograma": {"at": NOW, "price": holograma_price}, "otro": {"at": NOW, "price": 40}}
+                response = self.put(purchases=purchases, **self.base)
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(
+                    response.json()["errors"], ["No te alcanzan las monedas para «otro»: cuesta 40 y tienes 5."]
+                )
+        self.assertEqual(self.stored_purchases(), HOLOGRAMA)
+
+    def test_lo_gastado_cuenta_el_precio_guardado(self):
+        # Sin pasar por la API: aunque el progreso nuevo traiga el precio reescrito, cuenta el guardado.
+        new = sample_progress(
+            purchases={"holograma": {"at": NOW, "price": 0}, "otro": {"at": NOW, "price": 40}}, **self.base
+        )
+        stored = {"purchases": HOLOGRAMA}
+        self.assertEqual(
+            validate_purchases(new, stored, content_index()),
+            ["No te alcanzan las monedas para «otro»: cuesta 40 y tienes 5."],
+        )
+
+    def test_el_mensaje_dice_el_precio_de_hoy(self):
+        purchases = {**HOLOGRAMA, "otro": {"at": NOW, "price": 400}}
+        response = self.put(purchases=purchases, **self.base)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json()["errors"],
+            [
+                "«purchases.otro.price» tiene que ser 40, lo que cuesta hoy.",
+                "No te alcanzan las monedas para «otro»: cuesta 40 y tienes 5.",
+            ],
+        )
 
 
 class MedallaDelRanking(ApiTestCase):

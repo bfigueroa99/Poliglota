@@ -6,10 +6,9 @@ from django.http import JsonResponse
 
 from config.api import InvalidJSON, allow, count_attempt, read_json, too_many
 
-from .economy import content_index, new_purchases, validate_purchases
 from .leaderboard import PERIODS, leaderboard
 from .models import Progress
-from .store import save_progress
+from .store import PurchaseError, save_progress
 from .validation import validate_progress
 
 MAX_BODY_BYTES = 512 * 1024
@@ -65,29 +64,15 @@ def progress(request):
         return JsonResponse({"errors": ["El cuerpo no es JSON válido."]}, status=400)
     if not isinstance(body, dict) or "progress" not in body:
         return JsonResponse({"errors": ["El cuerpo tiene que ser un objeto JSON con «progress»."]}, status=400)
-    errors = validate_progress(body["progress"]) or _purchase_errors(request.user, body["progress"])
+    errors = validate_progress(body["progress"])
     if errors:
         return JsonResponse({"errors": errors}, status=400)
-    row = save_progress(request.user, body["progress"])
+    try:
+        # Las compras nuevas (saldo y precio de hoy) se revisan al guardar, con la fila bloqueada (progress/store.py).
+        row = save_progress(request.user, body["progress"])
+    except PurchaseError as error:
+        return JsonResponse({"errors": error.errors}, status=400)
     return JsonResponse(_payload(row))
-
-
-def _purchase_errors(user, data: dict) -> list[str]:
-    """Las compras nuevas (las que no estaban guardadas) tienen que pagar su precio de hoy con monedas que alcancen.
-
-    Lo gastado se revisa contra lo ganado según el contenido, así que el contenido solo se lee si hay una compra
-    nueva: después de comprar, cada guardado trae la compra, y no hay por qué volver a calcular nada.
-    """
-    if not data.get("purchases"):
-        return []
-    # Solo las compras de lo guardado: el JSON entero puede pesar hasta 512 KB y aquí no hace falta. Se leen sin el
-    # candado de save_progress: si otro dispositivo guarda entremedio la misma compra, esta se revisa como nueva, que
-    # es lo más estricto; y una compra que ya estaba guardada se revisó (o se pagó en el navegador) cuando llegó.
-    stored = Progress.objects.filter(user=user).values_list("data__purchases", flat=True).first()
-    stored_data = {"purchases": stored} if stored else None
-    if not new_purchases(data, stored_data):
-        return []
-    return validate_purchases(data, stored_data, content_index())
 
 
 @allow("GET")

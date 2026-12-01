@@ -4,9 +4,10 @@ from datetime import timedelta
 
 from django.db import IntegrityError, transaction
 from django.db.models import Sum
+from django.db.models.fields.json import KeyTransform
 from django.utils import timezone
 
-from .economy import content_index, featured_medal
+from .economy import content_index, featured_medal, keep_stored_purchases, new_purchases, validate_purchases
 from .models import Progress, XpEvent
 
 # Topes de XP ganada. El progreso lo arma el navegador, así que sin topes cualquiera podría subir su XP a mano y
@@ -22,6 +23,14 @@ MAX_FIRST_XP = 20_000
 HOUR = timedelta(hours=1)
 
 
+class PurchaseError(Exception):
+    """Una compra nueva que no se puede guardar (sin saldo, o sin pagar el precio de hoy). `errors`, para el jugador."""
+
+    def __init__(self, errors: list[str]):
+        super().__init__(errors)
+        self.errors = errors
+
+
 def save_progress(user, data: dict) -> Progress:
     """Guarda el progreso (ya validado). El cliente es quien junta lo de sus dispositivos.
 
@@ -34,20 +43,32 @@ def save_progress(user, data: dict) -> Progress:
     También guarda la medalla que el jugador destaca (`look.medal`) con el grado que su progreso respalda según el
     contenido, para el ranking. Si no la respalda, la columna queda vacía: no se rechaza, porque el contenido puede
     cambiar y bajarla sin que el jugador haya hecho nada.
+
+    Las compras se revisan aquí, con la fila bloqueada: de cada compra ya guardada queda el registro guardado (su
+    fecha y su precio, `keep_stored_purchases`), y una compra nueva tiene que pagar el precio de hoy con monedas que
+    alcancen; si no, lanza `PurchaseError` y no se guarda nada. Con el candado, lo que se revisa y lo que se escribe
+    salen de la misma lectura: un guardado simultáneo no puede quitar una compra entre las dos y colar un precio
+    reescrito como si fuera de una compra vieja.
     """
     now = timezone.now()
     # Antes de bloquear la fila: leer el contenido no necesita el candado. Sin medalla destacada, ni se lee.
     medal = featured_medal(data, content_index()) if (data.get("look") or {}).get("medal") else ""
+    buying = bool(data.get("purchases"))
     with transaction.atomic():
-        row = _locked_row(user)
+        row = _locked_row(user, buying)
         if row is None:
+            _check_purchases(data, None)
             created = _create_first(user, data, medal, now)
             if created is not None:
                 return created
             # Otro dispositivo guardó el primer progreso de la cuenta entre nuestra lectura y nuestra escritura (no
             # había fila que bloquear). Su fila ya está confirmada: se bloquea y se sigue como un guardado más, así
             # que su subida no se anota dos veces y este dispositivo no recibe un error.
-            row = _locked_row(user)
+            row = _locked_row(user, buying)
+        if buying:
+            stored = {"purchases": row.stored_purchases} if row.stored_purchases else None
+            data = keep_stored_purchases(data, stored)
+            _check_purchases(data, stored)
         wanted = data["xp"] - row.xp
         gain = _allowed_gain(user, wanted, now) if wanted > 0 else wanted
         row.data = {**data, "xp": row.xp + gain}
@@ -61,9 +82,21 @@ def save_progress(user, data: dict) -> Progress:
     return row
 
 
-def _locked_row(user) -> Progress | None:
-    # Sin el JSON guardado: se reemplaza entero, y leerlo sería traer y decodificar hasta 512 KB para nada.
-    return Progress.objects.select_for_update().defer("data").filter(user=user).first()
+def _locked_row(user, with_purchases: bool) -> Progress | None:
+    # Sin el JSON guardado: se reemplaza entero, y leerlo sería traer y decodificar hasta 512 KB para nada. De él solo
+    # las compras (en `stored_purchases`, sacadas en la base), y solo si el progreso nuevo trae compras.
+    rows = Progress.objects.select_for_update().defer("data").filter(user=user)
+    if with_purchases:
+        rows = rows.annotate(stored_purchases=KeyTransform("purchases", "data"))
+    return rows.first()
+
+
+def _check_purchases(data: dict, stored: dict | None) -> None:
+    """Lanza `PurchaseError` si una compra nueva no vale. Sin compras nuevas, ni se lee el contenido."""
+    if new_purchases(data, stored):
+        errors = validate_purchases(data, stored, content_index())
+        if errors:
+            raise PurchaseError(errors)
 
 
 def _create_first(user, data: dict, medal: str, now) -> Progress | None:
