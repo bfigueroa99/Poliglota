@@ -221,9 +221,10 @@ const RUTAS: { nombre: string; abrir: (page: Page) => Promise<void> }[] = [
 
 /**
  * Lo que se revisa en cada pantalla: axe sin faltas, el contraste de lo que axe no decidió medido aparte y nada que se
- * desborde a lo ancho. Devuelve cuánto dejó axe sin decidir y lo más bajo que se midió, para el informe.
+ * desborde a lo ancho. Devuelve cuánto dejó axe sin decidir, lo más bajo que se midió y lo que la medida dejó fuera a
+ * propósito (las bandas de un borde que no tocan el texto), para el informe.
  */
-async function revisar(page: Page, pantalla: string): Promise<{ sinDecidir: number; masBajo: MedidaDeContraste['masBajo'] }> {
+async function revisar(page: Page, pantalla: string): Promise<{ sinDecidir: number; masBajo: MedidaDeContraste['masBajo']; aceptados: string[] }> {
   // Con las letras del tema ya puestas: con las de reserva, el ancho sería otro.
   await page.evaluate(() => document.fonts.ready);
   const { faltas, contrasteSinDecidir } = await revisarConAxe(page);
@@ -233,7 +234,7 @@ async function revisar(page: Page, pantalla: string): Promise<{ sinDecidir: numb
   expect(medida.bajos, `${pantalla}: contraste de lo que axe no decidió`).toEqual([]);
   expect(medida.sinMedir, `${pantalla}: lo que no se pudo medir`).toEqual([]);
   await sinScrollHorizontal(page, pantalla);
-  return { sinDecidir: contrasteSinDecidir.length, masBajo: medida.masBajo };
+  return { sinDecidir: contrasteSinDecidir.length, masBajo: medida.masBajo, aceptados: medida.aceptados };
 }
 
 for (const { id: theme } of THEMES) {
@@ -241,17 +242,21 @@ for (const { id: theme } of THEMES) {
     test(`${theme} en ${modo}: axe sin faltas y sin scroll horizontal en ${ANCHO} px`, async ({ page }) => {
       await sembrarTema(page, theme, modo);
       const sinDecidir: string[] = [];
+      const aceptados: string[] = [];
       let masBajo: MedidaDeContraste['masBajo'] = null;
       for (const ruta of RUTAS) {
         await ruta.abrir(page);
         await esperarTema(page, theme, modo);
         const medida = await revisar(page, `${theme}/${modo} ${ruta.nombre}`);
         sinDecidir.push(`${ruta.nombre} ${medida.sinDecidir}`);
+        aceptados.push(...medida.aceptados.map((a) => `${ruta.nombre}: ${a}`));
         if (medida.masBajo && medida.masBajo.ratio < (masBajo?.ratio ?? Infinity)) masBajo = medida.masBajo;
       }
-      // Para el informe de Playwright: cuánto dejó axe sin decidir en cada pantalla, y lo más bajo que se midió aparte.
+      // Para el informe de Playwright: cuánto dejó axe sin decidir en cada pantalla, lo más bajo que se midió aparte y
+      // lo que la medida dejó fuera a propósito.
       test.info().annotations.push({ type: 'contraste sin decidir por axe', description: sinDecidir.join(', ') });
       test.info().annotations.push({ type: 'el más bajo medido aparte', description: masBajo?.linea ?? 'nada' });
+      test.info().annotations.push({ type: 'fuera de la medida, a propósito', description: aceptados.join('; ') || 'nada' });
     });
   }
 }

@@ -12,12 +12,17 @@
 // - la opacidad de cada elemento, que mezcla todo lo suyo con lo de abajo.
 //
 // Lo que no cuenta como fondo, a propósito: los trazos de 2 px o menos (la cuadrícula, las estrellas), las piezas chicas
-// sin repetir de una esquina (el corte de los botones de Holograma), las bandas sin repetir de un borde que caben en el
-// relleno de ese lado (las sombras de desplazamiento de los bloques de código: el texto, sin desplazar, empieza
-// después) y los seudoelementos que van encima del contenido (las esquinas de los paneles de Holograma): son dibujos
-// alrededor del texto, no lo que tiene detrás. El mínimo es el
-// de WCAG 1.4.3: 4.5:1, o 3:1 si el texto es grande (24 px, o 18,66 px en negrita). Un ícono (un emoji o un símbolo,
-// lo que axe llama `nonBmp`) es un dibujo de un control: 3:1 (1.4.11).
+// sin repetir de una esquina (el corte de los botones de Holograma) y los seudoelementos que van encima del contenido
+// (las esquinas de los paneles de Holograma): son dibujos alrededor del texto, no lo que tiene detrás.
+//
+// Una banda sin repetir de un borde (de todo el alto o todo el ancho, como las sombras de desplazamiento de un bloque
+// de código) se mide solo si toca lo que se ve del texto: su rectángulo, según su posición y si se desplaza con el
+// contenido o no, contra los rectángulos del texto recortados por lo que lo contiene. La que no lo toca no se cuenta,
+// pero queda anotada en `aceptados`: lo que esta medida deja fuera se dice, no se calla. Si no se puede saber dónde
+// cae (una posición que no es en px ni en %), se mide.
+//
+// El mínimo es el de WCAG 1.4.3: 4.5:1, o 3:1 si el texto es grande (24 px, o 18,66 px en negrita). Un ícono (un emoji
+// o un símbolo, lo que axe llama `nonBmp`) es un dibujo de un control: 3:1 (1.4.11).
 
 import type { Page } from '@playwright/test';
 import type { SinDecidir } from './diseno';
@@ -31,6 +36,11 @@ export interface MedidaDeContraste {
   sinMedir: string[];
   /** El contraste más bajo de los medidos (o `null` si no se midió nada). */
   masBajo: { ratio: number; linea: string } | null;
+  /**
+   * Las bandas de un borde que no se contaron como fondo porque no tocan el texto, con cuántos textos dejaron de
+   * tocar: `pre.code-block: la banda de 12 px de la derecha no toca 9 textos`.
+   */
+  aceptados: string[];
 }
 
 /** Mide el contraste de los elementos que axe dejó sin decidir. */
@@ -68,12 +78,74 @@ export async function medirContraste(page: Page, nodos: SinDecidir[]): Promise<M
       return [...partes, actual.trim()];
     };
 
+    type Caja = { left: number; top: number; right: number; bottom: number };
+    const cortar = (a: Caja, b: Caja): Caja => ({
+      left: Math.max(a.left, b.left),
+      top: Math.max(a.top, b.top),
+      right: Math.min(a.right, b.right),
+      bottom: Math.min(a.bottom, b.bottom),
+    });
+    const vacia = (c: Caja) => c.right - c.left <= 0 || c.bottom - c.top <= 0;
+
+    /**
+     * Dónde puede verse el texto de un elemento: sus rectángulos, recortados por cada caja que lo contiene y recorta (un
+     * bloque que se desplaza, uno con `overflow: hidden`). Si quedó todo afuera (desplazado fuera de la vista dentro de
+     * su caja), la ventana de esas cajas: ahí es donde aparece al desplazarlo.
+     */
+    const loQueSeVe = (el: Element): Caja[] => {
+      let cajas: Caja[] = [...el.getClientRects()].map((r) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }));
+      let ventana: Caja = { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity };
+      for (let a: Element | null = el; a && a !== document.documentElement; a = a.parentElement) {
+        const s = getComputedStyle(a);
+        if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+        const r = a.getBoundingClientRect();
+        const recorte = { left: r.left + a.clientLeft, top: r.top + a.clientTop, right: r.left + a.clientLeft + a.clientWidth, bottom: r.top + a.clientTop + a.clientHeight };
+        ventana = cortar(ventana, recorte);
+        cajas = cajas.map((c) => cortar(c, recorte)).filter((c) => !vacia(c));
+      }
+      if (cajas.length > 0) return cajas;
+      return vacia(ventana) || !Number.isFinite(ventana.left + ventana.right + ventana.top + ventana.bottom) ? [] : [ventana];
+    };
+
+    /** Dónde pinta un elemento la capa `i` de su fondo si es una banda de un borde, o `null` si no se puede saber. */
+    const cajaDeBanda = (el: Element, estilo: CSSStyleDeclaration, i: number, grosor: number, vertical: boolean): Caja | null => {
+      const de = (lista: string) => {
+        const partes = separar(lista);
+        return partes[i % partes.length] ?? '';
+      };
+      const r = el.getBoundingClientRect();
+      const px = (v: string) => parseFloat(v) || 0;
+      const borde = { left: px(estilo.borderLeftWidth), top: px(estilo.borderTopWidth), right: px(estilo.borderRightWidth), bottom: px(estilo.borderBottomWidth) };
+      const relleno = { left: px(estilo.paddingLeft), top: px(estilo.paddingTop), right: px(estilo.paddingRight), bottom: px(estilo.paddingBottom) };
+      const origen = de(estilo.backgroundOrigin);
+      let area: Caja = { left: r.left + borde.left, top: r.top + borde.top, right: r.right - borde.right, bottom: r.bottom - borde.bottom };
+      if (origen === 'border-box') area = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+      if (origen === 'content-box') area = { left: area.left + relleno.left, top: area.top + relleno.top, right: area.right - relleno.right, bottom: area.bottom - relleno.bottom };
+      const sujecion = de(estilo.backgroundAttachment);
+      if (sujecion === 'fixed') area = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+      // `local`: viaja con el contenido; su área es todo lo que se desplaza.
+      if (sujecion === 'local') {
+        area = { left: area.left - el.scrollLeft, top: area.top - el.scrollTop, right: area.left - el.scrollLeft + Math.max(el.scrollWidth, area.right - area.left), bottom: area.top - el.scrollTop + Math.max(el.scrollHeight, area.bottom - area.top) };
+      }
+      const pos = de(vertical ? estilo.backgroundPositionX : estilo.backgroundPositionY);
+      const [desde, hasta] = vertical ? [area.left, area.right] : [area.top, area.bottom];
+      let inicio: number;
+      if (/^-?[\d.]+%$/.test(pos)) inicio = desde + ((hasta - desde - grosor) * parseFloat(pos)) / 100;
+      else if (/^-?[\d.]+px$/.test(pos)) inicio = desde + parseFloat(pos);
+      else return null;
+      return vertical ? { left: inicio, top: area.top, right: inicio + grosor, bottom: area.bottom } : { left: area.left, top: inicio, right: area.right, bottom: inicio + grosor };
+    };
+
+    /** Lo que se deja fuera a propósito, para el informe: banda → cuántos textos no tocó. */
+    const aceptadas = new Map<string, number>();
+
     /**
      * Las capas de fondo de un estilo, de abajo hacia arriba. Cada capa es la lista de colores que puede tener detrás un
      * punto del texto: el color de fondo es uno solo; un degradé, cualquiera de sus colores (y nada, si es una pieza
-     * que no se repite).
+     * que no se repite). Con el elemento y lo que se ve del texto (no en los seudoelementos), una banda de un borde
+     * que no toca el texto no cuenta.
      */
-    const capasDe = (estilo: CSSStyleDeclaration): Rgba[][] => {
+    const capasDe = (estilo: CSSStyleDeclaration, dueno?: { el: Element; texto: Caja[] }): Rgba[][] => {
       const capas: Rgba[][] = [];
       const fondo = leerColor(estilo.backgroundColor);
       if (fondo.a > 0) capas.push([fondo]);
@@ -102,12 +174,20 @@ export async function medirContraste(page: Page, nodos: SinDecidir[]): Promise<M
         const sinRepetir = (repeticiones[i % repeticiones.length] ?? '') === 'no-repeat';
         const enPx = /^([\d.]+)px ([\d.]+)px$/.exec(tamano);
         if (enPx && sinRepetir && +enPx[1] * +enPx[2] <= 16 * 16) continue; // la pieza de una esquina
-        // Una banda de un borde, de todo el alto (o todo el ancho), que cabe en el relleno: no llega al texto.
+        // Una banda de un borde, de todo el alto (o todo el ancho): si no toca lo que se ve del texto, no está detrás.
         const vertical = /^([\d.]+)px 100%$/.exec(tamano);
         const horizontal = /^100% ([\d.]+)px$/.exec(tamano);
-        const px = (v: string) => parseFloat(v) || 0;
-        if (sinRepetir && vertical && +vertical[1] <= Math.min(px(estilo.paddingLeft), px(estilo.paddingRight))) continue;
-        if (sinRepetir && horizontal && +horizontal[1] <= Math.min(px(estilo.paddingTop), px(estilo.paddingBottom))) continue;
+        if (sinRepetir && (vertical || horizontal) && dueno && dueno.texto.length > 0) {
+          const grosor = +(vertical ?? horizontal)![1];
+          const banda = cajaDeBanda(dueno.el, estilo, i, grosor, !!vertical);
+          if (banda && dueno.texto.every((t) => vacia(cortar(t, banda)))) {
+            const lado = vertical ? (banda.left - dueno.el.getBoundingClientRect().left < grosor ? 'de la izquierda' : 'de la derecha') : 'de un borde';
+            const nombre = `${dueno.el.tagName.toLowerCase()}${[...dueno.el.classList].slice(0, 2).map((c) => `.${c}`).join('')}`;
+            const clave = `${nombre}: la banda de ${grosor} px ${lado}`;
+            aceptadas.set(clave, (aceptadas.get(clave) ?? 0) + 1);
+            continue;
+          }
+        }
         // Sus colores (los transparentes también son paradas); si es una pieza que no se repite, puede no estar.
         const colores = paradas.map((p) => leerColor(p[1]));
         if (colores.length === 0) throw new NoSeMide(`un degradé sin colores: ${imagen.slice(0, 80)}`);
@@ -136,9 +216,9 @@ export async function medirContraste(page: Page, nodos: SinDecidir[]): Promise<M
     const hex = (c: Rgba) => `#${[c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 
     /** Un elemento de la cadena: su opacidad y sus capas (las suyas y las de sus seudoelementos de abajo). */
-    const nivelDe = (el: Element) => {
+    const nivelDe = (el: Element, texto: Caja[]) => {
       const estilo = getComputedStyle(el);
-      const capas = capasDe(estilo);
+      const capas = capasDe(estilo, { el, texto });
       const caja = el.getBoundingClientRect();
       for (const seudo of ['::before', '::after']) {
         const s = getComputedStyle(el, seudo);
@@ -169,7 +249,8 @@ export async function medirContraste(page: Page, nodos: SinDecidir[]): Promise<M
       const tinta = leerColor(estilo.webkitTextFillColor || estilo.color);
       const cadena: Element[] = [];
       for (let e: Element | null = el; e; e = e.parentElement) cadena.unshift(e);
-      const niveles = cadena.map(nivelDe);
+      const texto = loQueSeVe(el);
+      const niveles = cadena.map((e) => nivelDe(e, texto));
       const combinaciones = niveles.flatMap((n) => n.capas).reduce((total, capa) => total * capa.length, 1);
       if (combinaciones > 20_000) throw new NoSeMide(`${combinaciones} combinaciones de fondo`);
       let peor = { ratio: Infinity, tinta: TRANSPARENTE, fondo: TRANSPARENTE };
@@ -194,7 +275,7 @@ export async function medirContraste(page: Page, nodos: SinDecidir[]): Promise<M
       return { ...peor, minimo: icono || grande ? 3 : 4.5 };
     };
 
-    const resultado: MedidaDeContraste = { medidos: 0, bajos: [], sinMedir: [], masBajo: null };
+    const resultado: MedidaDeContraste = { medidos: 0, bajos: [], sinMedir: [], masBajo: null, aceptados: [] };
     for (const { target: selector, motivo } of nodos) {
       const el = document.querySelector(selector);
       if (!el) {
@@ -212,6 +293,7 @@ export async function medirContraste(page: Page, nodos: SinDecidir[]): Promise<M
         resultado.sinMedir.push(`${selector}: ${e.message}`);
       }
     }
+    resultado.aceptados = [...aceptadas].map(([banda, n]) => `${banda} no toca ${n} ${n === 1 ? 'texto' : 'textos'}`);
     return resultado;
   }, nodos);
 }

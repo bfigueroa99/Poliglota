@@ -1341,7 +1341,8 @@ a.path-link:hover {
   }
 
   .lesson .code-block {
-    padding: 12px;
+    --code-inset: 12px;
+    padding-block: 12px;
     font-size: var(--text-sm);
   }
 }
@@ -1415,23 +1416,46 @@ a.path-link:hover {
 
 /* ── Código ─────────────────────────────────────────────────────────────────── */
 
-/* Un bloque de código es una consola: fondo de pantalla y borde fino. */
+/* Un bloque de código es una consola: fondo de pantalla y borde fino. El <pre> es el marco y su <code> es lo que se
+   desplaza si una línea no cabe (ui/Code.tsx).
+   Sombras de desplazamiento: si una línea no cabe, aparece una sombra en el borde por donde sigue (data-more, que pone
+   ui/Code.tsx según por dónde hay más). Van en el relleno de los lados del marco, afuera de lo que se desplaza: ningún
+   texto pasa por debajo, así que no le bajan el contraste. Antes iban dentro del bloque que se desplazaba, y el código
+   que seguía de largo quedaba bajo la sombra (con 2:1 en Papel claro). */
 .code-block {
+  /* Cuánto separa el texto del borde, y el ancho de la sombra dentro de ese relleno. */
+  --code-inset: 16px;
+  --code-shade-w: 12px;
+  --shade-before: transparent;
+  --shade-after: transparent;
+  /* En una grilla o una fila flexible, el marco no se estira al largo de la línea más larga: se desplaza el <code>. */
+  min-width: 0;
   margin: 0.8rem 0;
-  padding: 14px 16px;
+  padding: 14px var(--code-shade-w);
   border-radius: var(--radius-md);
-  /* Sombras de desplazamiento: si una línea no cabe, aparece una sombra en el borde por donde sigue. Las dos capas
-     del color del fondo viajan con el contenido (local) y tapan la sombra cuando ya se llegó a ese borde. */
   background:
-    linear-gradient(to right, var(--code-bg) 40%, transparent) left / 28px 100% no-repeat local,
-    linear-gradient(to left, var(--code-bg) 40%, transparent) right / 28px 100% no-repeat local,
-    radial-gradient(farthest-side at 0 50%, var(--scroll-shade), transparent) left / 12px 100% no-repeat scroll,
-    radial-gradient(farthest-side at 100% 50%, var(--scroll-shade), transparent) right / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 0 50%, var(--shade-before), transparent) left / var(--code-shade-w) 100% no-repeat,
+    radial-gradient(farthest-side at 100% 50%, var(--shade-after), transparent) right / var(--code-shade-w) 100% no-repeat,
     var(--code-bg);
   border: 1px solid var(--border);
   font: var(--text-code)/1.6 var(--mono);
-  overflow-x: auto;
   tab-size: 4;
+}
+
+.code-block[data-more='despues'],
+.code-block[data-more='ambos'] {
+  --shade-after: var(--scroll-shade);
+}
+
+.code-block[data-more='antes'],
+.code-block[data-more='ambos'] {
+  --shade-before: var(--scroll-shade);
+}
+
+.code-block > code {
+  display: block;
+  padding-inline: calc(var(--code-inset) - var(--code-shade-w));
+  overflow-x: auto;
 }
 
 .tok-kw {

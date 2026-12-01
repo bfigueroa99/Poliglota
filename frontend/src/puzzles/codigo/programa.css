@@ -360,8 +360,9 @@
   margin: 0;
 }
 
-.prg-starter .code-block {
-  max-height: 260px;
+/* El <code> es el que se desplaza (ui/Code.tsx): 232 px más el relleno del marco son los 260 de alto. */
+.prg-starter .code-block > code {
+  max-height: 232px;
   overflow: auto;
 }
 
