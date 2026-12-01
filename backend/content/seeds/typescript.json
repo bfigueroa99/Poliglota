@@ -16,6 +16,43 @@
           "id": "anotaciones-e-inferencia",
           "title": "Anotaciones e inferencia",
           "lesson": "### Tipos que se escriben (y los que no)\n\nTypeScript revisa tu código *antes* de que corra. Puedes anotar un tipo con `: tipo`, pero casi siempre lo **infiere** solo:\n\n```typescript\nlet count = 0;                // inferido: number\nconst city: string = 'Lima';  // anotado (aquí sobra)\n\nfunction area(width: number, height: number): number {\n  return width * height;\n}\n\nconst scores: number[] = [7, 9];\nconst pair: [string, number] = ['Ada', 36];  // tupla\nconst user: { name: string; age?: number } = { name: 'Ada' };\n\ncount = 'diez';  // error: string no es asignable a number\n```\n\nAnota los **parámetros** de las funciones, que TypeScript no puede adivinar, y deja que infiera el resto. Una **tupla** es un array de largo fijo con un tipo por posición. En un tipo de objeto, `?` marca una propiedad opcional.\n\nLos tipos desaparecen al compilar: no existen mientras el programa corre. Sirven para atrapar errores mientras escribes.\n\n> Con `strict`, un parámetro sin anotar es un error (*implicitly has an 'any' type*), no un `any` silencioso. La excepción son los callbacks: en `nums.map((n) => n * 2)`, TypeScript deduce `n` del contexto.",
+          "demo": {
+            "kind": "code",
+            "code": "let count = 0;\nconst city: string = 'Lima';\n\nfunction area(width: number, height: number): number {\n  return width * height;\n}\n\nconst pair: [string, number] = ['Ada', 36];\nconst user: { name: string; age?: number } = { name: 'Ada' };\n\ncount = 'diez';",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "let count = 0",
+                "say": "Sin anotación, TypeScript **infiere** el tipo por el valor: `count` es `number`."
+              },
+              {
+                "line": 2,
+                "hi": ": string",
+                "say": "`: string` anota el tipo a mano. Aquí sobra: lo habría inferido igual."
+              },
+              {
+                "line": 4,
+                "hi": "(width: number, height: number): number",
+                "say": "Los parámetros sí se anotan: TypeScript no puede adivinar qué le van a pasar."
+              },
+              {
+                "line": 8,
+                "hi": "[string, number]",
+                "say": "Una tupla: un array de largo fijo, con un tipo por posición."
+              },
+              {
+                "line": 9,
+                "hi": "age?: number",
+                "say": "En un tipo de objeto, `?` marca una propiedad opcional: `user` puede no traer `age`."
+              },
+              {
+                "line": 11,
+                "hi": "count = 'diez'",
+                "err": "error TS2322: Type 'string' is not assignable to type 'number'.",
+                "say": "El compilador revisa antes de correr: `count` es `number` y no acepta un texto."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -123,6 +160,38 @@
           "id": "uniones-y-literales",
           "title": "Uniones y literales",
           "lesson": "### Un valor, varias posibilidades\n\nUna **unión** `A | B` acepta cualquiera de los dos tipos. Un **tipo literal** es un valor exacto usado como tipo: `'asc'` solo acepta el string `'asc'`. Juntos describen opciones cerradas:\n\n```typescript\ntype Direction = 'asc' | 'desc';\ntype Id = number | string;\n\nfunction sortBy(field: string, dir: Direction) {\n  // ...\n}\nsortBy('name', 'desc');  // bien\nsortBy('name', 'up');    // error: 'up' no es asignable a Direction\n\nlet mode = 'dark';       // tipo: string (puede cambiar)\nconst theme = 'dark';    // tipo: 'dark' (nunca cambia)\n```\n\nCon una unión solo puedes usar lo que tienen **todos** sus miembros: si `id` es `number | string`, `id.toUpperCase()` es un error, porque un `number` no tiene ese método. Primero hay que averiguar cuál es; eso lo verás en el mundo 2.\n\nFíjate en la inferencia: con `let`, el literal se ensancha al tipo general; con `const`, se conserva. `as const` hace lo mismo con objetos y arrays: todo queda literal y de solo lectura.\n\n> Prefiere una unión de literales a un `string` suelto: el editor te autocompleta las opciones y atrapa los errores de tipeo.",
+          "demo": {
+            "kind": "code",
+            "code": "type Direction = 'asc' | 'desc';\ntype Id = number | string;\n\nfunction sortBy(field: string, dir: Direction) {\n  // ...\n}\nsortBy('name', 'desc');\nsortBy('name', 'up');\n\nlet mode = 'dark';\nconst theme = 'dark';",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "'asc' | 'desc'",
+                "say": "Una unión de tipos literales: `Direction` acepta solo esos dos strings exactos."
+              },
+              {
+                "line": 7,
+                "hi": "'desc'",
+                "say": "`'desc'` es una de las opciones: compila."
+              },
+              {
+                "line": 8,
+                "hi": "'up'",
+                "err": "error TS2345: Argument of type '\"up\"' is not assignable to parameter of type 'Direction'.",
+                "say": "`'up'` no está entre las opciones: el compilador lo atrapa antes de que el programa corra."
+              },
+              {
+                "line": 10,
+                "hi": "let mode = 'dark'",
+                "say": "Con `let`, el literal se ensancha: `mode` es `string`, porque puede cambiar."
+              },
+              {
+                "line": 11,
+                "hi": "const theme = 'dark'",
+                "say": "Con `const`, se conserva: el tipo de `theme` es `'dark'`, porque nunca cambia."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -229,6 +298,39 @@
           "id": "jefe-tipos-basicos",
           "title": "Jefe: Tipos básicos",
           "lesson": "### Repaso: los tipos básicos\n\n- Anota los parámetros; deja que TypeScript infiera variables y retornos.\n- `T[]` es un array de `T`; `[A, B]` es una tupla de largo fijo.\n- `prop?: T` es opcional, y su tipo es `T | undefined`.\n- `A | B` acepta cualquiera de los dos, pero solo deja usar lo que ambos comparten.\n- `const` y `as const` conservan los literales; `let` los ensancha.\n\n```typescript\ntype Role = 'admin' | 'editor';\ntype Member = { name: string; role: Role; tags?: string[] };\n\nconst team: Member[] = [\n  { name: 'Ada', role: 'admin' },\n  { name: 'Alan', role: 'editor', tags: ['docs'] },\n];\n```\n\n> Un objeto literal asignado a un tipo se revisa con lupa: una propiedad que el tipo no declara es un error (*excess property check*), porque casi siempre es un error de tipeo.",
+          "demo": {
+            "kind": "code",
+            "code": "type Role = 'admin' | 'editor';\ntype Member = { name: string; role: Role; tags?: string[] };\n\nconst team: Member[] = [\n  { name: 'Ada', role: 'admin' },\n  { name: 'Alan', role: 'editor', tags: ['docs'] },\n];\nteam.push({ name: 'Grace', role: 'owner' });\nteam.push({ name: 'Linus', role: 'admin', age: 30 });",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "'admin' | 'editor'",
+                "say": "Una unión de literales: un rol solo puede ser uno de esos dos."
+              },
+              {
+                "line": 2,
+                "hi": "tags?: string[]",
+                "say": "`string[]` es un array de strings, y el `?` lo vuelve opcional: su tipo es `string[] | undefined`."
+              },
+              {
+                "line": 4,
+                "hi": "Member[]",
+                "say": "`team` es un array de `Member`: cada objeto se revisa contra ese tipo. Ada no trae `tags`, y está bien."
+              },
+              {
+                "line": 8,
+                "hi": "role: 'owner'",
+                "err": "error TS2322: Type '\"owner\"' is not assignable to type 'Role'.",
+                "say": "`'owner'` no es un `Role`: el compilador lo marca."
+              },
+              {
+                "line": 9,
+                "hi": "age: 30",
+                "err": "error TS2353: Object literal may only specify known properties, and 'age' does not exist in type 'Member'.",
+                "say": "Una propiedad que el tipo no declara también es un error: casi siempre es un error de tipeo."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -371,6 +473,48 @@
           "id": "interfaces-y-genericos",
           "title": "interface, type y genéricos",
           "lesson": "### Formas con nombre y formas con hueco\n\n`interface` y `type` sirven para nombrar la forma de un objeto, y en eso son casi intercambiables:\n\n```typescript\ninterface User {\n  id: number;\n  name: string;\n}\ninterface Admin extends User {\n  permissions: string[];\n}\ntype Point = { x: number; y: number };\ntype Id = number | string;  // esto, solo con type\n```\n\n`type` puede nombrar cualquier tipo (uniones, tuplas, primitivos); `interface` solo objetos, pero se puede **extender** y **reabrir**: dos declaraciones con el mismo nombre se fusionan.\n\nUn **genérico** es un tipo con un hueco que se llena al usarlo. Así una función sirve para cualquier tipo sin perder información:\n\n```typescript\nfunction first<T>(items: T[]): T | undefined {\n  return items[0];\n}\nconst n = first([3, 1]);      // number | undefined\nconst s = first(['a', 'b']);  // string | undefined\n```\n\n> Si una función recibe `any[]` y devuelve `any`, pierdes el tipo en el camino. Con `<T>`, lo que entra es lo que sale.",
+          "demo": {
+            "kind": "code",
+            "code": "interface User {\n  id: number;\n  name: string;\n}\ninterface Admin extends User {\n  permissions: string[];\n}\ntype Id = number | string;\n\nfunction first<T>(items: T[]): T | undefined {\n  return items[0];\n}\nconst n = first([3, 1]);\nconst s = first(['a', 'b']);",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "interface User",
+                "say": "`interface` nombra la forma de un objeto: un `User` tiene `id` y `name`."
+              },
+              {
+                "line": 5,
+                "hi": "extends User",
+                "say": "`Admin` extiende a `User`: tiene todo lo suyo más `permissions`."
+              },
+              {
+                "line": 8,
+                "hi": "number | string",
+                "say": "Una unión solo se puede nombrar con `type`; `interface` es solo para objetos."
+              },
+              {
+                "line": 10,
+                "hi": "<T>(items: T[]): T | undefined",
+                "say": "`<T>` es un hueco en el tipo, que se llena al usar la función: lo que entra es lo que sale."
+              },
+              {
+                "line": 13,
+                "hi": "first([3, 1])",
+                "vars": {
+                  "n": "3"
+                },
+                "say": "Con `[3, 1]`, `T` es `number`: el tipo de `n` es `number | undefined`, y al correr vale 3."
+              },
+              {
+                "line": 14,
+                "hi": "first(['a', 'b'])",
+                "vars": {
+                  "s": "'a'"
+                },
+                "say": "Con strings, `T` es `string`: la misma función, sin perder el tipo en el camino."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -481,6 +625,45 @@
           "id": "narrowing",
           "title": "Narrowing",
           "lesson": "### Averiguar qué tienes en la mano\n\nCon una unión, TypeScript solo te deja usar lo común. Para usar lo específico, **estrechas** el tipo (*narrowing*) con una comprobación que el compilador entiende:\n\n```typescript\nfunction format(value: number | string): string {\n  if (typeof value === 'number') {\n    return value.toFixed(2);  // aquí value es number\n  }\n  return value.trim();        // aquí solo puede ser string\n}\n\ntype Shape =\n  | { kind: 'circle'; radius: number }\n  | { kind: 'square'; side: number };\n\nfunction area(s: Shape): number {\n  switch (s.kind) {\n    case 'circle':\n      return Math.PI * s.radius ** 2;\n    case 'square':\n      return s.side ** 2;\n  }\n}\n```\n\n`typeof` sirve para los primitivos; `'prop' in obj` distingue objetos por una propiedad, e `instanceof`, por su clase. Una **unión discriminada** tiene un campo literal común (aquí, `kind`) que identifica cada variante: al revisarlo, TypeScript sabe cuál es.\n\n> Después de un `return` dentro de un `if`, el resto de la función ya sabe que ese caso quedó descartado.",
+          "demo": {
+            "kind": "code",
+            "code": "function format(value: number | string): string {\n  if (typeof value === 'number') {\n    return value.toFixed(2);\n  }\n  return value.trim();\n}\n\nconsole.log(format(3.14159));\nconsole.log(format('  hola  '));",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "number | string",
+                "say": "Con una unión, TypeScript solo te deja usar lo que tienen los dos tipos en común."
+              },
+              {
+                "line": 2,
+                "hi": "typeof value === 'number'",
+                "vars": {
+                  "value": "3.14159"
+                },
+                "say": "`format(3.14159)`: `typeof` es una comprobación que el compilador entiende, y estrecha el tipo."
+              },
+              {
+                "line": 3,
+                "hi": "value.toFixed(2)",
+                "out": "3.14",
+                "say": "Dentro del `if`, `value` es `number`: puede usar `toFixed`, que solo tienen los números."
+              },
+              {
+                "line": 2,
+                "hi": "typeof value === 'number'",
+                "vars": {
+                  "value": "'  hola  '"
+                },
+                "say": "Con un string, `typeof value === 'number'` es falso y el `if` no entra."
+              },
+              {
+                "line": 5,
+                "hi": "value.trim()",
+                "out": "hola",
+                "say": "Después del `return` del `if`, TypeScript sabe que aquí solo queda `string`: `trim` es válido."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -615,6 +798,52 @@
           "id": "jefe-modelando",
           "title": "Jefe: Modelando",
           "lesson": "### Repaso: modelar con tipos\n\n- `interface` para objetos que se extienden; `type` para todo lo demás (uniones, tuplas, alias).\n- `A & B` (intersección) exige las dos formas a la vez: es el `extends` de los `type`.\n- Un genérico `<T>` conecta lo que entra con lo que sale, y `extends` le pone condiciones.\n- `typeof`, `in`, `instanceof` y los discriminantes estrechan uniones.\n\n```typescript\ntype Action =\n  | { type: 'add'; amount: number }\n  | { type: 'reset' };\n\nfunction reduce(total: number, action: Action): number {\n  switch (action.type) {\n    case 'add':\n      return total + action.amount;\n    case 'reset':\n      return 0;\n  }\n}\n```\n\n> En una unión discriminada, el `switch` sobre el campo literal es la herramienta natural: en cada `case`, TypeScript sabe qué variante tienes.",
+          "demo": {
+            "kind": "code",
+            "code": "type Action =\n  | { type: 'add'; amount: number }\n  | { type: 'reset' };\n\nfunction reduce(total: number, action: Action): number {\n  switch (action.type) {\n    case 'add':\n      return total + action.amount;\n    case 'reset':\n      return 0;\n  }\n}\n\nconst a = reduce(10, { type: 'add', amount: 5 });\nconst b = reduce(a, { type: 'reset' });",
+            "steps": [
+              {
+                "line": 2,
+                "hi": "type: 'add'",
+                "say": "Una unión discriminada: las dos variantes comparten un campo literal, `type`, que dice cuál es cuál."
+              },
+              {
+                "line": 6,
+                "hi": "action.type",
+                "vars": {
+                  "total": "10"
+                },
+                "say": "Con `{ type: 'add', amount: 5 }`, el `switch` revisa el discriminante."
+              },
+              {
+                "line": 8,
+                "hi": "action.amount",
+                "say": "En el `case 'add'`, TypeScript sabe qué variante tiene: `action.amount` existe."
+              },
+              {
+                "line": 14,
+                "vars": {
+                  "a": "15"
+                },
+                "say": "`reduce` devuelve 15."
+              },
+              {
+                "line": 10,
+                "hi": "return 0",
+                "vars": {
+                  "total": "15"
+                },
+                "say": "Con `{ type: 'reset' }` entra al otro `case`. Ahí, `action.amount` sería un error: esa variante no lo tiene."
+              },
+              {
+                "line": 15,
+                "vars": {
+                  "b": "0"
+                },
+                "say": "Cada `case` maneja una forma, y el compilador revisa que use solo lo que esa forma trae."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -772,6 +1001,146 @@
           "id": "utility-types",
           "title": "Utility types, keyof y typeof",
           "lesson": "### Tipos hechos de otros tipos\n\nTypeScript trae **utility types** que transforman un tipo en otro, para que no repitas campos:\n\n```typescript\ninterface User {\n  id: number;\n  name: string;\n  email: string;\n}\ntype UserPatch = Partial<User>;                // todo opcional\ntype UserCard = Pick<User, 'name' | 'email'>;  // solo esas\ntype NewUser = Omit<User, 'id'>;              // todo menos id\ntype UsersById = Record<number, User>;        // number → User\n\ntype UserKey = keyof User;                    // 'id' | 'name' | 'email'\n\nconst defaults = { theme: 'dark', size: 14 };\ntype Prefs = typeof defaults;  // { theme: string; size: number }\n```\n\n`keyof T` es la unión de las claves de `T`. En una posición de tipo, `typeof valor` toma el tipo de un valor que ya existe: así el valor es la fuente de verdad y el tipo lo sigue.\n\nJuntos permiten funciones seguras para cualquier clave:\n\n```typescript\nfunction get<T, K extends keyof T>(obj: T, key: K): T[K] {\n  return obj[key];\n}\n```\n\n> `T[K]` es un *tipo indexado*: el tipo de la propiedad `K` de `T`.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "src",
+                "label": "interface User",
+                "x": 0,
+                "y": 0,
+                "w": 2
+              },
+              {
+                "id": "f_id",
+                "label": "id: number",
+                "x": 0,
+                "y": 1,
+                "shape": "cell",
+                "w": 1.33
+              },
+              {
+                "id": "f_name",
+                "label": "name: string",
+                "x": 1.33,
+                "y": 1,
+                "shape": "cell",
+                "w": 1.34
+              },
+              {
+                "id": "f_email",
+                "label": "email: string",
+                "x": 2.67,
+                "y": 1,
+                "shape": "cell",
+                "w": 1.33
+              },
+              {
+                "id": "how",
+                "label": "Partial<User>",
+                "x": 0,
+                "y": 2.4,
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "res",
+                "label": "",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "f_id",
+                  "f_name",
+                  "f_email"
+                ],
+                "say": "`User` tiene tres campos. Los utility types arman tipos nuevos a partir de él, sin repetirlos."
+              },
+              {
+                "set": {
+                  "res": "{ id?: number; name?: string; email?: string }",
+                  "f_id": "id?: number",
+                  "f_name": "name?: string",
+                  "f_email": "email?: string"
+                },
+                "show": [
+                  "how",
+                  "res"
+                ],
+                "on": [
+                  "f_id",
+                  "f_name",
+                  "f_email"
+                ],
+                "say": "`Partial` vuelve opcional cada campo: sirve para un cambio parcial."
+              },
+              {
+                "set": {
+                  "how": "Pick<User, 'name' | 'email'>",
+                  "res": "{ name: string; email: string }",
+                  "f_id": "id: number",
+                  "f_name": "name: string",
+                  "f_email": "email: string"
+                },
+                "good": [
+                  "f_name",
+                  "f_email"
+                ],
+                "dim": [
+                  "f_id"
+                ],
+                "say": "`Pick` se queda solo con las claves que nombras."
+              },
+              {
+                "set": {
+                  "how": "Omit<User, 'id'>"
+                },
+                "good": [
+                  "f_name",
+                  "f_email"
+                ],
+                "bad": [
+                  "f_id"
+                ],
+                "say": "`Omit` hace lo contrario: todo menos la clave que nombras. Aquí da lo mismo que el `Pick`."
+              },
+              {
+                "set": {
+                  "how": "keyof User",
+                  "res": "'id' | 'name' | 'email'"
+                },
+                "on": [
+                  "f_id",
+                  "f_name",
+                  "f_email"
+                ],
+                "say": "`keyof User` es la unión de sus claves."
+              },
+              {
+                "set": {
+                  "how": "typeof defaults",
+                  "res": "{ theme: string; size: number }",
+                  "src": "const defaults",
+                  "f_id": "theme: 'dark'",
+                  "f_name": "size: 14"
+                },
+                "hide": [
+                  "f_email"
+                ],
+                "on": [
+                  "f_id",
+                  "f_name"
+                ],
+                "say": "Y en una posición de tipo, `typeof` toma el tipo de un valor que ya existe: el valor manda y el tipo lo sigue."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -880,6 +1249,39 @@
           "id": "null-unknown-never",
           "title": "null, unknown y never",
           "lesson": "### Los tipos de los bordes\n\nCon `strictNullChecks` (que viene con `strict`), `null` y `undefined` no caben en cualquier tipo: si algo puede faltar, el tipo lo dice y tienes que comprobarlo.\n\n```typescript\nconst user = users.find((u) => u.id === 7);  // User | undefined\nconsole.log(user.name);   // error: user is possibly undefined\nconsole.log(user?.name);  // bien: string | undefined\n```\n\n`any` apaga el compilador: todo vale, y los errores llegan cuando el programa ya está corriendo. `unknown` es su versión segura: acepta cualquier valor, pero no te deja usarlo hasta que lo estreches.\n\n```typescript\nconst data: unknown = JSON.parse(text);\ndata.items;  // error: data is of type unknown\nif (typeof data === 'object' && data !== null && 'items' in data) {\n  console.log(data.items);  // bien\n}\n```\n\n`never` es el tipo sin valores: el de una función que siempre lanza, o el de lo que queda cuando descartaste todos los casos de una unión.\n\n> El `!` al final (`user!.name`) le dice al compilador \"confía en mí\". Úsalo solo cuando de verdad lo sabes: si te equivocas, el error vuelve en tiempo de ejecución.",
+          "demo": {
+            "kind": "code",
+            "code": "type User = { id: number; name: string };\nconst users: User[] = [{ id: 1, name: 'Ada' }];\n\nconst user = users.find((u) => u.id === 7);\nconsole.log(user.name);\nconsole.log(user?.name);\n\nconst data: unknown = JSON.parse('{\"items\": [1, 2]}');\ndata.items;\nif (typeof data === 'object' && data !== null\n    && 'items' in data) {\n  console.log(data.items);\n}",
+            "steps": [
+              {
+                "line": 4,
+                "hi": "users.find((u) => u.id === 7)",
+                "say": "`find` puede no encontrar nada: el tipo de `user` es `User | undefined`."
+              },
+              {
+                "line": 5,
+                "hi": "user.name",
+                "err": "error TS18048: 'user' is possibly 'undefined'.",
+                "say": "Con `strictNullChecks`, el compilador no te deja usarlo sin comprobar que está."
+              },
+              {
+                "line": 6,
+                "hi": "user?.name",
+                "say": "`?.` comprueba por ti: si `user` falta, da `undefined` en vez de fallar. El tipo es `string | undefined`."
+              },
+              {
+                "line": 9,
+                "hi": "data.items",
+                "err": "error TS18046: 'data' is of type 'unknown'.",
+                "say": "`unknown` acepta cualquier valor, pero no te deja usarlo hasta que lo estreches."
+              },
+              {
+                "line": 12,
+                "hi": "data.items",
+                "say": "Después de `typeof`, `!== null` e `in`, el compilador ya sabe que `data` tiene `items`: aquí sí compila."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "bug",
@@ -1021,6 +1423,38 @@
           "id": "jefe-avanzado",
           "title": "Jefe: Avanzado",
           "lesson": "### Repaso: tipos avanzados\n\n- `Partial`, `Pick`, `Omit` y `Record` derivan tipos nuevos sin repetir campos.\n- `keyof T` da las claves; `typeof valor`, el tipo de un valor; `T[K]`, el de una propiedad.\n- Con `strictNullChecks`, lo que puede faltar se comprueba antes de usarse (`?.`, `??`, un `if`).\n- `unknown` obliga a estrechar; `any` deja pasar todo.\n- `never` marca lo imposible y sirve para comprobar que un `switch` cubre todos los casos.\n\n```typescript\nconst ROUTES = { home: '/', profile: '/me' } as const;\ntype Route = keyof typeof ROUTES;  // 'home' | 'profile'\n\nfunction go(route: Route): string {\n  return ROUTES[route];\n}\n```\n\n> Si un tipo se puede derivar de otro, derívalo: dos definiciones escritas a mano terminan desincronizadas.",
+          "demo": {
+            "kind": "code",
+            "code": "const ROUTES = { home: '/', profile: '/me' } as const;\ntype Route = keyof typeof ROUTES;\n\nfunction go(route: Route): string {\n  return ROUTES[route];\n}\n\ngo('profile');\ngo('settings');",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "as const",
+                "say": "`as const` deja todo literal y de solo lectura: `ROUTES.home` es `'/'`, no un `string` cualquiera."
+              },
+              {
+                "line": 2,
+                "hi": "typeof ROUTES",
+                "say": "En una posición de tipo, `typeof` toma el tipo del valor que ya existe…"
+              },
+              {
+                "line": 2,
+                "hi": "keyof typeof ROUTES",
+                "say": "…y `keyof` saca sus claves: `Route` es `'home' | 'profile'`. Si agregas una ruta, el tipo la sigue solo."
+              },
+              {
+                "line": 8,
+                "hi": "'profile'",
+                "say": "`'profile'` es una de las claves: compila."
+              },
+              {
+                "line": 9,
+                "hi": "'settings'",
+                "err": "error TS2345: Argument of type '\"settings\"' is not assignable to parameter of type '\"home\" | \"profile\"'.",
+                "say": "Una ruta que no existe no compila: el tipo salió del valor, sin escribirlo dos veces."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

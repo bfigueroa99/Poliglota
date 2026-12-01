@@ -16,6 +16,20 @@
           "id": "modos",
           "title": "Una tecla, dos modos",
           "lesson": "### Las teclas cambian de oficio\n\nEn Vim depende del **modo**: [[w]] salta en modo normal y escribe una w en modo insertar.\n\n> Ante la duda, pulsa [[Esc]].",
+          "demo": {
+            "kind": "vim",
+            "start": "una eb",
+            "steps": [
+              {
+                "keys": "w",
+                "say": "En modo normal, [[w]] salta a la palabra siguiente."
+              },
+              {
+                "keys": "iw<Esc>",
+                "say": "[[i]] entra a insertar, la [[w]] se escribe y [[Esc]] vuelve."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -147,6 +161,60 @@
           "id": "al-final",
           "title": "Al final de la línea",
           "lesson": "### A y I\n\n[[A]] escribe al final de la línea y [[I]] al comienzo, sin moverte antes. 😀",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "a",
+                "label": "Inicio",
+                "x": 0,
+                "y": 0,
+                "shape": "round"
+              },
+              {
+                "id": "b",
+                "label": "Fin",
+                "x": 2,
+                "y": 0,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "a",
+                "to": "b",
+                "id": "ab",
+                "label": "$",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "a"
+                ],
+                "say": "El cursor está al principio."
+              },
+              {
+                "set": {
+                  "a": "0",
+                  "b": "Fin de línea"
+                },
+                "show": [
+                  "b",
+                  "ab"
+                ],
+                "send": [
+                  {
+                    "from": "a",
+                    "to": "b",
+                    "label": "$"
+                  }
+                ],
+                "say": "[[$]] lo lleva al final."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",

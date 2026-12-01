@@ -16,6 +16,50 @@
           "id": "printf-y-tipos",
           "title": "printf y tipos",
           "lesson": "### El esqueleto\n\n```c\n#include <stdio.h>\n\nint main(void) {\n    int edad = 30;\n    double altura = 1.75;\n    char inicial = 'A';\n    printf(\"%c tiene %d años y mide %.2f m\\n\", inicial, edad, altura);\n    return 0;\n}\n```\n\nImprime `A tiene 30 años y mide 1.75 m`. `main` devuelve un `int`: `0` le dice al sistema que todo salió bien.\n\n### printf y sus especificadores\n\n`printf` no sabe qué tipos le pasas: confía en el formato. Cada `%` tiene que coincidir con su argumento:\n\n- `%d` para `int` y `%ld` para `long`.\n- `%f` para `double`; `%.2f` lo muestra con dos decimales.\n- `%c` para un `char` y `%s` para un string.\n- `%%` para escribir un `%`.\n\nEl salto de línea no es automático: lo pones tú con `\\n`.\n\n### Tipos\n\nDividir dos enteros da un entero, sin decimales: `7 / 2` vale `3`. Si uno de los dos es `double`, la división es real: `7 / 2.0` vale `3.5`.\n\n> Compila con `gcc -Wall -Wextra programa.c`: los avisos detectan, entre otras cosas, especificadores que no coinciden con su argumento.",
+          "demo": {
+            "kind": "code",
+            "code": "#include <stdio.h>\n\nint main(void) {\n    int edad = 30;\n    double altura = 1.75;\n    char inicial = 'A';\n    printf(\"%c tiene %d años y mide %.2f m\\n\",\n           inicial, edad, altura);\n    printf(\"%d %.1f\\n\", 7 / 2, 7 / 2.0);\n    return 0;\n}",
+            "steps": [
+              {
+                "line": 4,
+                "vars": {
+                  "edad": "30"
+                },
+                "say": "Cada variable lleva su tipo: `int` guarda un entero."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "altura": "1.75"
+                },
+                "say": "`double` guarda un número con decimales."
+              },
+              {
+                "line": 6,
+                "vars": {
+                  "inicial": "'A'"
+                },
+                "say": "`char` guarda un carácter, entre comillas simples."
+              },
+              {
+                "line": 7,
+                "hi": "%c tiene %d años y mide %.2f m",
+                "out": "A tiene 30 años y mide 1.75 m",
+                "say": "`printf` confía en el formato: `%c` toma `inicial`, `%d` toma `edad` y `%.2f`, `altura` con dos decimales. El `\\n` termina la línea."
+              },
+              {
+                "line": 9,
+                "hi": "7 / 2, 7 / 2.0",
+                "out": "3 3.5",
+                "say": "Entre enteros, `7 / 2` descarta los decimales y da 3. Con un `double`, `7 / 2.0` da 3.5."
+              },
+              {
+                "line": 10,
+                "hi": "return 0",
+                "say": "`return 0` le dice al sistema que todo salió bien."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -120,6 +164,49 @@
           "id": "decidir-y-repetir",
           "title": "Decidir y repetir",
           "lesson": "### Verdadero y falso son números\n\nEn C, una condición es un número: `0` es falso y cualquier otro valor es verdadero. Las comparaciones (`==`, `<`, `!=`…) dan `1` o `0`, y se combinan con `&&`, `||` y `!`.\n\n```c\nif (n % 2 == 0) {\n    printf(\"par\\n\");\n} else {\n    printf(\"impar\\n\");\n}\n```\n\n### Tres bucles\n\n```c\nfor (int i = 0; i < 3; i++) { printf(\"%d \", i); }  // 0 1 2\nwhile (n > 1) { n = n / 2; }   // se repite mientras se cumpla\ndo { n++; } while (n < 5);     // corre al menos una vez\n```\n\n### switch\n\n`switch` compara un entero contra constantes. Cada `case` necesita su `break`: sin él, la ejecución **sigue** en el `case` de abajo.\n\n```c\nswitch (opcion) {\n    case 1: printf(\"abrir\\n\"); break;\n    case 2: printf(\"guardar\\n\"); break;\n    default: printf(\"opción inválida\\n\");\n}\n```\n\n> Un clásico: `if (x = 5)` asigna 5 y siempre es verdadero. Querías `==`. `gcc -Wall` te avisa.",
+          "demo": {
+            "kind": "code",
+            "code": "int n = 4;\nif (n % 2 == 0) {\n    printf(\"par\\n\");\n} else {\n    printf(\"impar\\n\");\n}\nfor (int i = 0; i < 3; i++) {\n    printf(\"%d \", i);\n}\nprintf(\"\\n\");\nint opcion = 1;\nswitch (opcion) {\n    case 1: printf(\"abrir\\n\");\n    case 2: printf(\"guardar\\n\"); break;\n    default: printf(\"opción inválida\\n\");\n}",
+            "steps": [
+              {
+                "line": 2,
+                "hi": "n % 2 == 0",
+                "vars": {
+                  "n": "4"
+                },
+                "say": "En C, una condición es un número: `4 % 2 == 0` da `1`, y todo lo que no es `0` es verdadero."
+              },
+              {
+                "line": 3,
+                "out": "par",
+                "say": "Así que corre la primera rama."
+              },
+              {
+                "line": 8,
+                "vars": {
+                  "i": "2"
+                },
+                "out": "0 1 2 ",
+                "say": "El `for` repite mientras `i < 3`: imprime 0, 1 y 2. Con `i = 3`, la condición da `0` y el bucle termina."
+              },
+              {
+                "line": 13,
+                "hi": "case 1:",
+                "vars": {
+                  "i": null,
+                  "opcion": "1"
+                },
+                "out": "abrir",
+                "say": "`switch` compara `opcion` con cada constante y salta al `case 1`."
+              },
+              {
+                "line": 14,
+                "hi": "break",
+                "out": "guardar",
+                "say": "Ese `case` no tiene `break`: la ejecución **sigue** en el de abajo e imprime `guardar`. Recién ese `break` sale del `switch`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -241,6 +328,45 @@
           "id": "jefe-fundamentos",
           "title": "Jefe: Fundamentos",
           "lesson": "### Repaso del mundo\n\n- Todo programa empieza en `int main(void)`, y `return 0` indica que terminó bien.\n- `printf` confía en el formato: `%d` para `int`, `%ld` para `long`, `%f` para `double`, `%c` para `char`, `%s` para strings, `%%` para un `%`.\n- Entre enteros, `/` descarta los decimales y `%` da el resto.\n- `0` es falso y todo lo demás es verdadero. `&&` y `||` dejan de evaluar en cuanto saben el resultado.\n- En un `switch`, cada `case` necesita su `break`.\n\n```c\nfor (int i = 1; i <= 3; i++) {\n    if (i % 2 == 0) {\n        printf(\"%d es par\\n\", i);\n    } else {\n        printf(\"%d es impar\\n\", i);\n    }\n}\n```\n\n> Muchas trampas de C están en un carácter: un `=` que debía ser `==`, o un `;` donde no va.",
+          "demo": {
+            "kind": "code",
+            "code": "for (int i = 1; i <= 3; i++) {\n    if (i % 2 == 0) {\n        printf(\"%d es par\\n\", i);\n    } else {\n        printf(\"%d es impar\\n\", i);\n    }\n}\nprintf(\"%d %d%%\\n\", 7 / 2, 7 % 2);\nint x = 0;\nif (x != 0 && 10 / x > 1) {\n    printf(\"nunca\\n\");\n}",
+            "steps": [
+              {
+                "line": 5,
+                "vars": {
+                  "i": "1"
+                },
+                "out": "1 es impar",
+                "say": "Con `i = 1`, `i % 2 == 0` da `0`, que es falso: corre el `else`."
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "i": "3"
+                },
+                "out": "2 es par\n3 es impar",
+                "say": "Las vueltas siguen mientras `i <= 3`: 2 es par y 3 es impar."
+              },
+              {
+                "line": 8,
+                "hi": "7 / 2, 7 % 2",
+                "vars": {
+                  "i": null
+                },
+                "out": "3 1%",
+                "say": "Entre enteros, `7 / 2` da 3 y `7 % 2`, el resto, da 1. `%%` escribe un `%`."
+              },
+              {
+                "line": 10,
+                "hi": "x != 0 &&",
+                "vars": {
+                  "x": "0"
+                },
+                "say": "`x != 0` es falso, así que `&&` ya sabe el resultado y no evalúa `10 / x`: no hay división por cero, y no se imprime nada."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -392,6 +518,215 @@
           "id": "arreglos-y-strings",
           "title": "Arreglos y strings",
           "lesson": "### Arreglos\n\nUn arreglo es una fila de elementos del mismo tipo, uno pegado al otro en memoria. Su tamaño se fija al declararlo y los índices van de `0` a `n - 1`:\n\n```c\nint notas[4] = {7, 9, 5, 8};\nint n = sizeof notas / sizeof notas[0];   // 4 elementos\n```\n\nC no revisa los límites: `notas[4]` compila sin quejarse y lee memoria que no es tuya.\n\n### Strings\n\nUn string en C es un arreglo de `char` que termina en el carácter nulo `'\\0'`. Ese terminador es la única forma de saber dónde acaba el texto:\n\n```c\nchar nombre[] = \"Ana\";             // 4 bytes: 'A' 'n' 'a' '\\0'\nprintf(\"%zu\\n\", strlen(nombre));   // 3: no cuenta el '\\0'\n```\n\nPor eso un texto de `n` letras necesita `n + 1` lugares. Las funciones de `<string.h>` (`strlen`, `strcpy`, `strcmp`…) avanzan hasta encontrar el `'\\0'`.\n\n> Los strings no se comparan con `==`: eso compara direcciones de memoria. Usa `strcmp(a, b) == 0`.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "tnotas",
+                "label": "notas",
+                "x": 0,
+                "y": 0,
+                "shape": "tag"
+              },
+              {
+                "id": "i0",
+                "label": "0",
+                "x": 0,
+                "y": 0.55,
+                "shape": "tag",
+                "w": 0.75
+              },
+              {
+                "id": "i1",
+                "label": "1",
+                "x": 0.75,
+                "y": 0.55,
+                "shape": "tag",
+                "w": 0.75
+              },
+              {
+                "id": "i2",
+                "label": "2",
+                "x": 1.5,
+                "y": 0.55,
+                "shape": "tag",
+                "w": 0.75
+              },
+              {
+                "id": "i3",
+                "label": "3",
+                "x": 2.25,
+                "y": 0.55,
+                "shape": "tag",
+                "w": 0.75
+              },
+              {
+                "id": "i4",
+                "label": "4",
+                "x": 3.0,
+                "y": 0.55,
+                "shape": "tag",
+                "w": 0.75,
+                "hidden": true
+              },
+              {
+                "id": "a0",
+                "label": "7",
+                "x": 0,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.75
+              },
+              {
+                "id": "a1",
+                "label": "9",
+                "x": 0.75,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.75
+              },
+              {
+                "id": "a2",
+                "label": "5",
+                "x": 1.5,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.75
+              },
+              {
+                "id": "a3",
+                "label": "8",
+                "x": 2.25,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.75
+              },
+              {
+                "id": "a4",
+                "label": "?",
+                "x": 3.0,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.75,
+                "hidden": true
+              },
+              {
+                "id": "tnombre",
+                "label": "nombre",
+                "x": 0,
+                "y": 2.6,
+                "shape": "tag",
+                "hidden": true
+              },
+              {
+                "id": "s0",
+                "label": "'A'",
+                "x": 0,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 0.75,
+                "hidden": true
+              },
+              {
+                "id": "s1",
+                "label": "'n'",
+                "x": 0.75,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 0.75,
+                "hidden": true
+              },
+              {
+                "id": "s2",
+                "label": "'a'",
+                "x": 1.5,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 0.75,
+                "hidden": true
+              },
+              {
+                "id": "s3",
+                "label": "'\\0'",
+                "x": 2.25,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 0.75,
+                "hidden": true
+              },
+              {
+                "id": "len",
+                "label": "strlen(nombre) → 3, pero ocupa 4 bytes",
+                "x": 0,
+                "y": 4.5,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "a0",
+                  "a1",
+                  "a2",
+                  "a3"
+                ],
+                "say": "`int notas[4] = {7, 9, 5, 8}`: cuatro `int` pegados en memoria. Los índices van de 0 a 3."
+              },
+              {
+                "on": [
+                  "i2",
+                  "a2"
+                ],
+                "say": "`notas[2]` es el tercero: 5. El tamaño quedó fijo al declararlo."
+              },
+              {
+                "show": [
+                  "i4",
+                  "a4"
+                ],
+                "bad": [
+                  "i4",
+                  "a4"
+                ],
+                "say": "`notas[4]` compila sin quejarse, pero lee memoria que no es del arreglo: C no revisa los límites."
+              },
+              {
+                "show": [
+                  "tnombre",
+                  "s0",
+                  "s1",
+                  "s2",
+                  "s3"
+                ],
+                "on": [
+                  "s3"
+                ],
+                "dim": [
+                  "a4",
+                  "i4"
+                ],
+                "say": "`char nombre[] = \"Ana\"` ocupa 4 bytes: las 3 letras y el `'\\0'` que marca dónde termina el texto."
+              },
+              {
+                "show": [
+                  "len"
+                ],
+                "on": [
+                  "s0",
+                  "s1",
+                  "s2",
+                  "len"
+                ],
+                "dim": [
+                  "a4",
+                  "i4"
+                ],
+                "say": "`strlen` avanza hasta el `'\\0'` y cuenta 3: no cuenta el terminador. Por eso un texto de `n` letras necesita `n + 1` lugares."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -507,6 +842,199 @@
           "id": "punteros-y-malloc",
           "title": "Punteros y memoria dinámica",
           "lesson": "### Direcciones\n\nCada variable vive en una dirección de memoria. `&x` es la dirección de `x`, y un **puntero** es una variable que guarda una dirección. Con `*` sigues la dirección hasta el valor:\n\n```c\nint x = 10;\nint *p = &x;   // p apunta a x\n*p = 20;       // cambia x a través de p\n```\n\nAsí una función puede modificar variables de quien la llama: recibe su dirección (`void duplicar(int *n) { *n *= 2; }`) y se llama con `duplicar(&x)`.\n\n### Memoria a pedido\n\nUn arreglo local tiene tamaño fijo y desaparece al salir de la función. Si el tamaño solo se conoce al ejecutar, lo pides con `malloc` y lo devuelves con `free`:\n\n```c\nint *v = malloc(n * sizeof *v);\nif (v == NULL) return 1;   // malloc puede fallar\nv[0] = 42;\nfree(v);\n```\n\nCada `malloc` necesita exactamente un `free`. Si pierdes el puntero sin liberar la memoria, queda ocupada hasta que el programa termina: eso es una **fuga**.\n\n> Después de `free(v)`, `v` sigue guardando la dirección vieja. Asignarle `v = NULL` evita usarla por error.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "tx",
+                "label": "x",
+                "x": 0,
+                "y": 0,
+                "shape": "tag"
+              },
+              {
+                "id": "x",
+                "label": "10",
+                "x": 0,
+                "y": 0.6,
+                "shape": "cell"
+              },
+              {
+                "id": "tp",
+                "label": "p",
+                "x": 2.4,
+                "y": 0,
+                "shape": "tag",
+                "hidden": true
+              },
+              {
+                "id": "p",
+                "label": "&x",
+                "x": 2.4,
+                "y": 0.6,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "tv",
+                "label": "v",
+                "x": 0,
+                "y": 2.2,
+                "shape": "tag",
+                "hidden": true
+              },
+              {
+                "id": "v",
+                "label": "",
+                "x": 0,
+                "y": 2.8,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "th",
+                "label": "heap",
+                "x": 1.6,
+                "y": 2.2,
+                "shape": "tag",
+                "w": 2.4,
+                "hidden": true
+              },
+              {
+                "id": "h0",
+                "label": "?",
+                "x": 1.6,
+                "y": 2.8,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "h1",
+                "label": "?",
+                "x": 2.4,
+                "y": 2.8,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "h2",
+                "label": "?",
+                "x": 3.2,
+                "y": 2.8,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "p",
+                "to": "x",
+                "id": "ep",
+                "hidden": true
+              },
+              {
+                "from": "v",
+                "to": "h0",
+                "id": "ev",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "tp",
+                  "p",
+                  "ep"
+                ],
+                "on": [
+                  "p",
+                  "ep"
+                ],
+                "say": "`int *p = &x`: `p` guarda la dirección de `x`, que vale 10. Se dice que `p` apunta a `x`."
+              },
+              {
+                "set": {
+                  "x": "20"
+                },
+                "on": [
+                  "ep",
+                  "x"
+                ],
+                "send": [
+                  {
+                    "from": "p",
+                    "to": "x",
+                    "label": "*p = 20"
+                  }
+                ],
+                "say": "`*p = 20` sigue la dirección hasta `x` y la cambia, sin nombrarla."
+              },
+              {
+                "show": [
+                  "tv",
+                  "v",
+                  "th",
+                  "h0",
+                  "h1",
+                  "h2",
+                  "ev"
+                ],
+                "on": [
+                  "v",
+                  "ev",
+                  "h0",
+                  "h1",
+                  "h2"
+                ],
+                "say": "Si el tamaño se sabe recién al ejecutar, se pide con `malloc`: aquí, 3 `int`. `v` guarda la dirección del bloque (o `NULL`, si no hubo memoria)."
+              },
+              {
+                "set": {
+                  "h0": "42"
+                },
+                "on": [
+                  "h0"
+                ],
+                "say": "`v[0] = 42` escribe en el primer lugar del bloque."
+              },
+              {
+                "set": {
+                  "h0": "",
+                  "h1": "",
+                  "h2": ""
+                },
+                "bad": [
+                  "v",
+                  "ev"
+                ],
+                "dim": [
+                  "h0",
+                  "h1",
+                  "h2",
+                  "th"
+                ],
+                "say": "`free(v)` devuelve el bloque. `v` sigue guardando la dirección vieja: usarla ahora sería un error."
+              },
+              {
+                "set": {
+                  "v": "NULL"
+                },
+                "hide": [
+                  "th",
+                  "h0",
+                  "h1",
+                  "h2"
+                ],
+                "good": [
+                  "v"
+                ],
+                "say": "`v = NULL` deja claro que ya no apunta a nada. Cada `malloc` tiene exactamente un `free`: si se pierde el puntero antes, hay una fuga."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -614,6 +1142,192 @@
           "id": "jefe-memoria",
           "title": "Jefe: Memoria",
           "lesson": "### Repaso del mundo\n\n- Un arreglo tiene tamaño fijo y C no revisa sus límites.\n- Un string es un arreglo de `char` terminado en `'\\0'`: un texto de `n` letras ocupa `n + 1` bytes.\n- `&x` da la dirección de `x`; si `p` apunta a `x`, `*p` es `x`.\n- Un arreglo pasado a una función llega como un puntero a su primer elemento.\n- Cada `malloc` tiene su `free`, y después del `free` el puntero no se usa más.\n\n```c\nchar *duplicar(const char *s) {\n    char *r = malloc(strlen(s) + 1);\n    if (r == NULL) return NULL;\n    strcpy(r, s);\n    return r;   // quien llama se encarga del free\n}\n```\n\n> Cuando una función devuelve memoria de `malloc`, documenta quién la libera. Es la fuente de fugas más común.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "s",
+                "label": "s",
+                "x": 0,
+                "y": 0.6,
+                "w": 0.8
+              },
+              {
+                "id": "src0",
+                "label": "'A'",
+                "x": 1.2,
+                "y": 0.6,
+                "shape": "cell",
+                "w": 0.7
+              },
+              {
+                "id": "src1",
+                "label": "'n'",
+                "x": 1.9,
+                "y": 0.6,
+                "shape": "cell",
+                "w": 0.7
+              },
+              {
+                "id": "src2",
+                "label": "'a'",
+                "x": 2.6,
+                "y": 0.6,
+                "shape": "cell",
+                "w": 0.7
+              },
+              {
+                "id": "src3",
+                "label": "'\\0'",
+                "x": 3.3,
+                "y": 0.6,
+                "shape": "cell",
+                "w": 0.7
+              },
+              {
+                "id": "r",
+                "label": "r",
+                "x": 0,
+                "y": 2.2,
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "d0",
+                "label": "?",
+                "x": 1.2,
+                "y": 2.2,
+                "shape": "cell",
+                "w": 0.7,
+                "hidden": true
+              },
+              {
+                "id": "d1",
+                "label": "?",
+                "x": 1.9,
+                "y": 2.2,
+                "shape": "cell",
+                "w": 0.7,
+                "hidden": true
+              },
+              {
+                "id": "d2",
+                "label": "?",
+                "x": 2.6,
+                "y": 2.2,
+                "shape": "cell",
+                "w": 0.7,
+                "hidden": true
+              },
+              {
+                "id": "d3",
+                "label": "?",
+                "x": 3.3,
+                "y": 2.2,
+                "shape": "cell",
+                "w": 0.7,
+                "hidden": true
+              },
+              {
+                "id": "size",
+                "label": "malloc(strlen(s) + 1): 3 + 1 = 4 bytes",
+                "x": 0,
+                "y": 3.6,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "s",
+                "to": "src0",
+                "id": "es"
+              },
+              {
+                "from": "r",
+                "to": "d0",
+                "id": "er",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "s",
+                  "es",
+                  "src0"
+                ],
+                "say": "`duplicar(\"Ana\")`: un arreglo llega a la función como un puntero a su primer elemento. `s` apunta a la `'A'`."
+              },
+              {
+                "show": [
+                  "r",
+                  "er",
+                  "d0",
+                  "d1",
+                  "d2",
+                  "d3",
+                  "size"
+                ],
+                "on": [
+                  "r",
+                  "er",
+                  "size"
+                ],
+                "say": "`strlen(s)` cuenta 3 letras, pero `malloc` pide una más: el `'\\0'` también ocupa un byte. `r` apunta al bloque nuevo."
+              },
+              {
+                "set": {
+                  "d0": "'A'",
+                  "d1": "'n'",
+                  "d2": "'a'",
+                  "d3": "'\\0'"
+                },
+                "on": [
+                  "d0",
+                  "d1",
+                  "d2",
+                  "d3"
+                ],
+                "dim": [
+                  "size"
+                ],
+                "say": "Si `r` fuera `NULL`, la función devolvería `NULL`. No lo es: `strcpy(r, s)` copia hasta el `'\\0'`, incluido."
+              },
+              {
+                "set": {
+                  "r": "copia"
+                },
+                "hide": [
+                  "size"
+                ],
+                "on": [
+                  "r",
+                  "er"
+                ],
+                "dim": [
+                  "s",
+                  "es"
+                ],
+                "say": "`return r` entrega la dirección: el bloque sigue reservado después de volver. Quien llama lo guarda en `copia` y se encarga de él."
+              },
+              {
+                "hide": [
+                  "d0",
+                  "d1",
+                  "d2",
+                  "d3"
+                ],
+                "dim": [
+                  "r",
+                  "s",
+                  "es"
+                ],
+                "say": "`free(copia)` lo devuelve: cada `malloc`, su `free`. Después, ese puntero no se usa más."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -759,6 +1473,52 @@
           "id": "structs-y-headers",
           "title": "Structs, typedef y headers",
           "lesson": "### Structs y typedef\n\nUn `struct` agrupa datos relacionados. Con `typedef` le das un nombre corto:\n\n```c\ntypedef struct {\n    char nombre[32];\n    int edad;\n} Persona;\n\nPersona p = {\"Ana\", 30};\nPersona *q = &p;\nq->edad++;   // lo mismo que (*q).edad++\n```\n\nSe accede a un campo con `.` desde la variable y con `->` desde un puntero.\n\n### El preprocesador\n\nAntes de compilar, el preprocesador reescribe el texto siguiendo las líneas que empiezan con `#`:\n\n- `#include <stdio.h>` pega ahí el contenido del header. Con `<>` lo busca en las carpetas del sistema; con comillas, primero junto a tu archivo.\n- `#define MAX 100` reemplaza `MAX` por `100` en el resto del archivo. Es reemplazo de texto, no una variable.\n\nUn **header** (`.h`) declara los tipos y funciones que otro archivo `.c` define. Para que incluirlo dos veces no repita nada, se protege con una **guarda**:\n\n```c\n#ifndef PERSONA_H\n#define PERSONA_H\ntypedef struct { char nombre[32]; int edad; } Persona;\nvoid cumplir_anios(Persona *p);\n#endif\n```\n\n> Como `#define` reemplaza texto, encierra entre paréntesis los parámetros de una macro: `#define DOBLE(x) ((x) * 2)`.",
+          "demo": {
+            "kind": "code",
+            "code": "#include <stdio.h>\n#define DOBLE(x) ((x) * 2)\n\ntypedef struct {\n    char nombre[32];\n    int edad;\n} Persona;\n\nint main(void) {\n    Persona p = {\"Ana\", 30};\n    Persona *q = &p;\n    q->edad++;\n    printf(\"%s %d\\n\", p.nombre, p.edad);\n    printf(\"%d\\n\", DOBLE(p.edad + 1));\n    return 0;\n}",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "#include <stdio.h>",
+                "say": "Antes de compilar, el preprocesador reescribe el texto: `#include` pega aquí el header y `#define` anota la macro `DOBLE`."
+              },
+              {
+                "line": 10,
+                "vars": {
+                  "p.edad": "30",
+                  "p.nombre": "\"Ana\""
+                },
+                "say": "`typedef` le dio al `struct` el nombre corto `Persona`. `p` agrupa sus dos campos."
+              },
+              {
+                "line": 11,
+                "vars": {
+                  "q": "&p"
+                },
+                "say": "`q` guarda la dirección de `p`."
+              },
+              {
+                "line": 12,
+                "hi": "q->edad++",
+                "vars": {
+                  "p.edad": "31"
+                },
+                "say": "`q->edad++` sigue el puntero hasta el campo: es lo mismo que `(*q).edad++`."
+              },
+              {
+                "line": 13,
+                "hi": "p.nombre, p.edad",
+                "out": "Ana 31",
+                "say": "Desde la variable, el campo se lee con `.`."
+              },
+              {
+                "line": 14,
+                "hi": "DOBLE(p.edad + 1)",
+                "out": "64",
+                "say": "`DOBLE(p.edad + 1)` se reemplaza por `((p.edad + 1) * 2)`: 64. Sin esos paréntesis quedaría `p.edad + 1 * 2`, que da 33."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -870,6 +1630,56 @@
           "id": "comportamiento-indefinido",
           "title": "Comportamiento indefinido",
           "lesson": "### Cuando C no promete nada\n\nEl estándar de C deja algunas situaciones **indefinidas**: si tu programa cae en una, no hay ninguna garantía. Puede funcionar bien, imprimir basura, caerse o portarse distinto con otras opciones de compilación. Lo peor es que a menudo *parece* funcionar.\n\nLas tres más comunes:\n\n- **Salirse de un arreglo**: en un `int v[5]`, `v[5]` lee o escribe memoria ajena.\n- **Punteros colgantes**: usar memoria después de `free`, o devolver la dirección de una variable local, que deja de existir al salir de la función.\n- **Variables sin inicializar**: una variable local sin valor inicial contiene lo que haya quedado en esa memoria.\n\n```c\nint *crear(void) {\n    int n = 42;\n    return &n;   // n muere al volver: el puntero queda colgando\n}\n\nint contar(void) {\n    int total;   // sin inicializar\n    total += 1;  // indefinido: ¿1 más qué?\n    return total;\n}\n```\n\n> Mientras desarrollas, compila con `-fsanitize=address,undefined`: el programa se detiene y te muestra la línea exacta donde entró en terreno indefinido.",
+          "demo": {
+            "kind": "code",
+            "code": "#include <stdio.h>\n\nint main(void) {\n    int v[5] = {1, 2, 3, 4, 5};\n    int suma = 0;\n    for (int i = 0; i <= 5; i++) {\n        suma += v[i];\n    }\n    printf(\"%d\\n\", suma);\n    return 0;\n}",
+            "steps": [
+              {
+                "line": 4,
+                "vars": {
+                  "v": "{1, 2, 3, 4, 5}",
+                  "suma": "0"
+                },
+                "say": "`v` tiene 5 lugares: los índices válidos van de 0 a 4."
+              },
+              {
+                "line": 7,
+                "vars": {
+                  "i": "4",
+                  "suma": "15"
+                },
+                "say": "Las cinco primeras vueltas suman bien: `suma` llega a 15."
+              },
+              {
+                "line": 6,
+                "hi": "i <= 5",
+                "vars": {
+                  "i": "5"
+                },
+                "say": "Pero la condición es `i <= 5`: hay una sexta vuelta, con `i = 5`."
+              },
+              {
+                "line": 7,
+                "hi": "v[i]",
+                "say": "`v[5]` está fuera del arreglo: es comportamiento indefinido. C no avisa y suma lo que haya en esa memoria."
+              },
+              {
+                "line": 9,
+                "vars": {
+                  "i": null,
+                  "suma": "32780"
+                },
+                "out": "32780",
+                "say": "Parece funcionar, pero imprime basura: aquí salió 32780; en la ejecución siguiente, 32779."
+              },
+              {
+                "line": 7,
+                "hi": "v[i]",
+                "err": "suma.c:7:18: runtime error: index 5 out of bounds for type 'int [5]'\nERROR: AddressSanitizer: stack-buffer-overflow",
+                "say": "Compilado con `-fsanitize=address,undefined`, en cambio, el programa avisa en la línea exacta y se detiene."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -985,6 +1795,48 @@
           "id": "jefe-mas-alla",
           "title": "Jefe: Más allá",
           "lesson": "### Repaso del mundo\n\n- `typedef struct { … } Nombre;` define un tipo; `.` accede a un campo desde la variable y `->` desde un puntero.\n- El preprocesador trabaja con texto: `#include` pega archivos, `#define` reemplaza palabras, y las guardas `#ifndef`/`#define`/`#endif` evitan incluir dos veces lo mismo.\n- El comportamiento indefinido no avisa: índices fuera de rango, punteros colgantes y variables sin inicializar pueden «funcionar» en tus pruebas y fallar más tarde.\n\n```c\ntypedef struct {\n    double saldo;\n} Cuenta;\n\nvoid depositar(Cuenta *c, double monto) {\n    c->saldo += monto;\n}\n```\n\n> Un puntero válido apunta a algo que existe y te pertenece. Si no estás seguro, asígnale `NULL` y pregunta antes de usarlo.",
+          "demo": {
+            "kind": "code",
+            "code": "#include <stdio.h>\n#define BONO 10\n\ntypedef struct {\n    double saldo;\n} Cuenta;\n\nvoid depositar(Cuenta *c, double monto) {\n    c->saldo += monto;\n}\n\nint main(void) {\n    Cuenta cuenta = {100.0};\n    depositar(&cuenta, BONO);\n    printf(\"%.2f\\n\", cuenta.saldo);\n    return 0;\n}",
+            "steps": [
+              {
+                "line": 2,
+                "hi": "#define BONO 10",
+                "say": "`#define BONO 10` no es una variable: antes de compilar, el preprocesador cambia cada `BONO` por el texto `10`."
+              },
+              {
+                "line": 13,
+                "vars": {
+                  "cuenta.saldo": "100.0"
+                },
+                "say": "`typedef struct { … } Cuenta;` definió un tipo. `cuenta` empieza con 100."
+              },
+              {
+                "line": 14,
+                "hi": "&cuenta",
+                "say": "`depositar` recibe la dirección de `cuenta` (y `BONO` ya es `10`): así puede cambiar la variable de quien llama."
+              },
+              {
+                "line": 9,
+                "hi": "c->saldo += monto",
+                "vars": {
+                  "c": "&cuenta",
+                  "monto": "10.0",
+                  "cuenta.saldo": "110.0"
+                },
+                "say": "Desde un puntero, el campo se alcanza con `->`: `c->saldo` es el saldo de `cuenta`, que pasa a 110."
+              },
+              {
+                "line": 15,
+                "vars": {
+                  "c": null,
+                  "monto": null
+                },
+                "out": "110.00",
+                "say": "De vuelta en `main`, `c` y `monto` ya no existen, pero el cambio quedó. Un puntero válido apunta a algo que existe y te pertenece."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

@@ -16,6 +16,44 @@
           "id": "hola-mundo",
           "title": "Hola, mundo",
           "lesson": "Todo programa de Rust empieza en la función `main`. Para escribir en la consola se usa `println!`: el `!` indica que es una **macro**, no una función. Recibe un texto con huecos y los valores que van en ellos.\n\n```rust\nfn main() {\n    let language = \"Rust\";\n    let year = 2015;\n    println!(\"Hola, {}!\", language);      // Hola, Rust!\n    println!(\"{language} nació en {year}\"); // Rust nació en 2015\n    println!(\"{:?}\", language);           // \"Rust\"\n    println!(\"{a} y {b}\", a = 1, b = 2);  // 1 y 2\n}\n```\n\n- `{}` muestra el valor para una persona (formato *Display*).\n- `{:?}` lo muestra para depurar (formato *Debug*): un texto sale entre comillas, tal como se escribe en el código.\n- `{language}` usa directamente la variable con ese nombre.\n- `a = 1` dentro de la llamada es un argumento con nombre, que se usa con `{a}`.\n\nCada `{}` sin nombre toma el siguiente argumento, en orden. Si sobran o faltan argumentos, el programa **no compila**: Rust revisa el formato al compilar, no al ejecutar.\n\n> `print!` hace lo mismo que `println!`, pero sin el salto de línea final.",
+          "demo": {
+            "kind": "code",
+            "code": "fn main() {\n    let language = \"Rust\";\n    let year = 2015;\n    println!(\"Hola, {}!\", language);\n    println!(\"{language} nació en {year}\");\n    println!(\"{:?}\", language);\n}",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "language": "\"Rust\""
+                },
+                "say": "Todo programa empieza en `main`. La primera línea guarda el texto `\"Rust\"` en `language`."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "year": "2015"
+                },
+                "say": "`year` guarda un número: 2015."
+              },
+              {
+                "line": 4,
+                "hi": "{}",
+                "out": "Hola, Rust!",
+                "say": "`println!` es una macro (lleva `!`). El `{}` se llena con el siguiente argumento, `language`, y se muestra sin comillas."
+              },
+              {
+                "line": 5,
+                "hi": "{language}",
+                "out": "Rust nació en 2015",
+                "say": "`{language}` y `{year}` usan directamente las variables con esos nombres."
+              },
+              {
+                "line": 6,
+                "hi": "{:?}",
+                "out": "\"Rust\"",
+                "say": "`{:?}` es el formato Debug: el texto sale entre comillas, tal como se escribe en el código."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -114,6 +152,47 @@
           "id": "variables",
           "title": "Variables y tipos",
           "lesson": "`let` crea una variable, y en Rust las variables son **inmutables** por defecto: una vez que tienen un valor, no cambia. Si quieres poder cambiarla, lo declaras con `mut`.\n\n```rust\nlet x = 5;              // i32, el entero por defecto\nlet mut lives: u8 = 3;  // mut: puede cambiar\nlives -= 1;\nlet x = x * 2;          // sombreado: una x nueva, que vale 10\nlet price: f64 = 9.99;\nlet done = true;        // bool\nlet letter = 'R';       // char, entre comillas simples\n```\n\nEl **sombreado** (*shadowing*) declara otra variable con el mismo nombre, que tapa a la anterior. A diferencia de `mut`, la nueva puede tener **otro tipo**.\n\nLos tipos escalares más usados:\n\n- Enteros: `i32` (con signo) y `u8` (sin signo, de 0 a 255), entre otros tamaños.\n- `f64`: número con decimales.\n- `bool`: `true` o `false`.\n- `char`: un carácter Unicode, como `'ñ'`.\n\nLos enteros tienen tamaño fijo. Si una operación se pasa del máximo hay **desbordamiento** (*overflow*): en modo depuración el programa entra en pánico, y si el compilador lo ve venir, ni siquiera compila.\n\nEntre enteros, `/` descarta los decimales (`7 / 2` vale `3`) y `%` da el resto (`7 % 2` vale `1`). Y Rust nunca mezcla tipos numéricos por su cuenta: `i32` por `f64` no compila. Para convertir se usa `as`: `7 as f64 / 2.0` vale `3.5`.\n\n> Rust deduce el tipo casi siempre. Lo escribes (`: u8`) cuando quieres uno distinto del que deduciría.",
+          "demo": {
+            "kind": "code",
+            "code": "let x = 5;\nlet mut lives: u8 = 3;\nlives -= 1;\nlet x = x * 2;\nprintln!(\"{x} {lives}\");",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "x": "5"
+                },
+                "say": "`let` crea `x` con el valor 5. Sin `mut`, ese valor ya no cambia."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "lives": "3"
+                },
+                "say": "Con `mut`, `lives` sí puede cambiar. `: u8` pide un entero de 0 a 255."
+              },
+              {
+                "line": 3,
+                "hi": "lives -= 1",
+                "vars": {
+                  "lives": "2"
+                },
+                "say": "`lives -= 1` la cambia en el lugar: ahora vale 2."
+              },
+              {
+                "line": 4,
+                "hi": "x * 2",
+                "vars": {
+                  "x": "10"
+                },
+                "say": "Sombreado: otro `let x` crea una `x` nueva, que vale `x * 2` y tapa a la anterior."
+              },
+              {
+                "line": 5,
+                "out": "10 2",
+                "say": "Se imprimen la `x` nueva y la `lives` que cambió."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "bug",
@@ -245,6 +324,46 @@
           "id": "funciones",
           "title": "Funciones",
           "lesson": "Las funciones se declaran con `fn`. Cada parámetro lleva su tipo y, si la función devuelve algo, el tipo va después de `->`.\n\n```rust\nfn area(width: u32, height: u32) -> u32 {\n    width * height\n}\n\nfn main() {\n    let a = area(3, 4);\n    println!(\"{a}\"); // 12\n}\n```\n\n¿Y el `return`? En Rust casi todo es una **expresión**, algo que produce un valor. Un bloque `{ … }` vale lo que vale su última expresión, y el cuerpo de una función es un bloque: por eso `width * height`, **sin punto y coma**, es lo que la función devuelve.\n\nEl punto y coma convierte una expresión en una **sentencia**, que no produce valor (o, más exacto, produce `()`, el tipo vacío). Si escribes `width * height;`, la función ya no devuelve un `u32` y no compila.\n\n- `return x;` existe y se usa para salir antes de tiempo.\n- Al final de la función, lo idiomático es dejar la expresión sola.\n\n> Los tipos de los parámetros son obligatorios: Rust deduce los tipos dentro de una función, pero nunca en su firma.",
+          "demo": {
+            "kind": "code",
+            "code": "fn area(width: u32, height: u32) -> u32 {\n    width * height\n}\n\nfn main() {\n    let a = area(3, 4);\n    println!(\"{a}\");\n}",
+            "steps": [
+              {
+                "line": 6,
+                "hi": "area(3, 4)",
+                "say": "`main` llama a `area` con 3 y 4."
+              },
+              {
+                "line": 1,
+                "hi": "-> u32",
+                "vars": {
+                  "width": "3",
+                  "height": "4"
+                },
+                "say": "Cada parámetro llega con su tipo: `width` vale 3 y `height`, 4. `-> u32` dice qué devuelve la función."
+              },
+              {
+                "line": 2,
+                "hi": "width * height",
+                "say": "`width * height` va **sin punto y coma**: es la última expresión del bloque, y su valor, 12, es lo que la función devuelve."
+              },
+              {
+                "line": 6,
+                "hi": "let a",
+                "vars": {
+                  "a": "12",
+                  "width": null,
+                  "height": null
+                },
+                "say": "De vuelta en `main`, `a` recibe el 12. Los parámetros ya no existen."
+              },
+              {
+                "line": 7,
+                "out": "12",
+                "say": "Se imprime 12. Con `width * height;` la función no devolvería un `u32` y no compilaría."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "bug",
@@ -349,6 +468,52 @@
           "id": "jefe-primeros-pasos",
           "title": "Jefe: primeros pasos",
           "lesson": "### Repaso\n\nAntes de seguir, junta todo lo del mundo:\n\n- `println!` con `{}`, `{:?}`, `{nombre}` y argumentos con nombre. El formato se revisa al compilar.\n- `let` es inmutable; `let mut`, mutable. El sombreado crea una variable nueva, incluso de otro tipo.\n- Tipos escalares: `i32`, `u8`, `f64`, `bool`, `char`. Rust **no** convierte entre tipos numéricos por su cuenta: para mezclarlos hay que pedirlo con `as`.\n- Las funciones devuelven su última expresión, sin `;`.\n\n```rust\nfn average(a: i32, b: i32) -> f64 {\n    (a + b) as f64 / 2.0\n}\n```\n\n> Ojo con la división entre enteros: `7 / 2` vale `3`, no `3.5`. Se descarta la parte decimal.",
+          "demo": {
+            "kind": "code",
+            "code": "fn average(a: i32, b: i32) -> f64 {\n    (a + b) as f64 / 2.0\n}\n\nfn main() {\n    let mut lives = 3;\n    lives -= 1;\n    let lives = lives * 10;\n    println!(\"{}\", 7 / 2);\n    println!(\"{}\", average(lives, 5));\n}",
+            "steps": [
+              {
+                "line": 7,
+                "hi": "lives -= 1",
+                "vars": {
+                  "lives": "2"
+                },
+                "say": "`let mut` crea una variable que puede cambiar: `lives` baja de 3 a 2."
+              },
+              {
+                "line": 8,
+                "hi": "lives * 10",
+                "vars": {
+                  "lives": "20"
+                },
+                "say": "Sombreado: otro `let lives` crea una variable nueva, que vale `lives * 10` y tapa a la anterior."
+              },
+              {
+                "line": 9,
+                "hi": "7 / 2",
+                "out": "3",
+                "say": "Entre enteros, `/` descarta los decimales: `7 / 2` vale 3."
+              },
+              {
+                "line": 2,
+                "hi": "as f64",
+                "vars": {
+                  "a": "20",
+                  "b": "5"
+                },
+                "say": "Rust no mezcla `i32` con `f64` por su cuenta: `as f64` convierte la suma, 25, antes de dividir por `2.0`."
+              },
+              {
+                "line": 10,
+                "vars": {
+                  "a": null,
+                  "b": null
+                },
+                "out": "12.5",
+                "say": "`average` devuelve su última expresión, sin `;`: se imprime 12.5."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -496,6 +661,46 @@
           "id": "if-expresion",
           "title": "if es una expresión",
           "lesson": "`if` decide qué camino seguir. La condición va sin paréntesis y tiene que ser un `bool`: Rust no trata un número como verdadero o falso.\n\n```rust\nlet temperature = 28;\nif temperature > 30 {\n    println!(\"Calor\");\n} else if temperature > 20 {\n    println!(\"Agradable\");\n} else {\n    println!(\"Frío\");\n}\n```\n\nComo casi todo en Rust, `if` es una **expresión**: produce un valor, así que puedes usarlo a la derecha de un `let`.\n\n```rust\nlet season = if temperature > 25 { \"verano\" } else { \"invierno\" };\n```\n\nEso reemplaza al operador ternario `?:` de otros lenguajes, que Rust no tiene. Para que funcione, **las dos ramas tienen que dar el mismo tipo**: el compilador necesita saber el tipo de `season` antes de ejecutar nada. Y si usas el valor, hace falta el `else`: sin él, ¿qué valdría `season` cuando la condición es falsa?\n\n> Fíjate en el `;`: va al final del `let`, después de la última llave, no dentro de las ramas.",
+          "demo": {
+            "kind": "code",
+            "code": "let temperature = 28;\nif temperature > 30 {\n    println!(\"Calor\");\n} else if temperature > 20 {\n    println!(\"Agradable\");\n} else {\n    println!(\"Frío\");\n}\nlet season = if temperature > 25 {\n    \"verano\"\n} else {\n    \"invierno\"\n};\nprintln!(\"{season}\");",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "temperature": "28"
+                },
+                "say": "`temperature` vale 28."
+              },
+              {
+                "line": 2,
+                "hi": "temperature > 30",
+                "say": "`28 > 30` es `false`: esa rama se salta. La condición va sin paréntesis y tiene que ser un `bool`."
+              },
+              {
+                "line": 5,
+                "out": "Agradable",
+                "say": "`28 > 20` es `true`: corre esta rama e imprime `Agradable`. El `else` de abajo ya no se mira."
+              },
+              {
+                "line": 9,
+                "hi": "temperature > 25",
+                "say": "`if` también es una expresión: `28 > 25` es `true`, así que vale lo que da su primera rama."
+              },
+              {
+                "line": 10,
+                "vars": {
+                  "season": "\"verano\""
+                },
+                "say": "`season` recibe `\"verano\"`. Las dos ramas dan un `&str`: tienen que ser del mismo tipo."
+              },
+              {
+                "line": 14,
+                "out": "verano",
+                "say": "Se imprime `verano`. El `;` va al final del `let`, después de la última llave."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -588,6 +793,58 @@
           "id": "bucles",
           "title": "Bucles",
           "lesson": "Rust tiene tres bucles:\n\n- `loop` repite para siempre, hasta que un `break` lo corta.\n- `while` repite mientras una condición sea verdadera.\n- `for` recorre una secuencia, como un rango.\n\n```rust\nfor i in 0..3 {\n    println!(\"{i}\"); // 0, 1, 2\n}\nfor i in (1..=3).rev() {\n    println!(\"{i}\"); // 3, 2, 1\n}\n\nlet mut tries = 0;\nlet result = loop {\n    tries += 1;\n    if tries == 4 {\n        break tries * 10;\n    }\n};\nprintln!(\"{result}\"); // 40\n```\n\nEl rango `0..3` **no incluye** el final; `0..=3` sí. `.rev()` lo recorre al revés.\n\n`loop` también es una expresión: `break valor` sale del bucle y entrega ese valor. Es la forma natural de \"reintentar hasta que salga bien\" y quedarse con el resultado. `continue` salta directo a la vuelta siguiente.\n\n> Si vas a recorrer números o elementos, prefiere `for`: no hay contador que olvidar incrementar ni índice que se pase del final.",
+          "demo": {
+            "kind": "code",
+            "code": "for i in 0..3 {\n    println!(\"{i}\");\n}\n\nlet mut tries = 0;\nlet result = loop {\n    tries += 1;\n    if tries == 4 {\n        break tries * 10;\n    }\n};\nprintln!(\"{result}\");",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "i": "0"
+                },
+                "out": "0",
+                "say": "`for` recorre el rango `0..3`. En la primera vuelta, `i` vale 0."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "i": "2"
+                },
+                "out": "1\n2",
+                "say": "Siguen el 1 y el 2. El rango no incluye el final: el 3 no sale."
+              },
+              {
+                "line": 7,
+                "hi": "tries += 1",
+                "vars": {
+                  "i": null,
+                  "tries": "1"
+                },
+                "say": "`loop` repite sin condición. Cada vuelta suma 1 a `tries`."
+              },
+              {
+                "line": 9,
+                "hi": "break tries * 10",
+                "vars": {
+                  "tries": "4"
+                },
+                "say": "En la cuarta vuelta, `tries == 4`: `break` corta el bucle y entrega `tries * 10`."
+              },
+              {
+                "line": 6,
+                "hi": "let result",
+                "vars": {
+                  "result": "40"
+                },
+                "say": "`loop` es una expresión: vale lo que entregó `break`, y `result` recibe 40."
+              },
+              {
+                "line": 12,
+                "out": "40",
+                "say": "Se imprime 40."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -716,6 +973,48 @@
           "id": "match-numeros",
           "title": "match",
           "lesson": "`match` compara un valor con una lista de **patrones**, de arriba abajo, y ejecuta el brazo del primero que encaja. Como `if`, es una expresión.\n\n```rust\nlet die = 4;\nlet text = match die {\n    1 => \"uno\",\n    2 | 3 => \"dos o tres\",\n    4..=6 => \"de cuatro a seis\",\n    _ => \"eso no es un dado\",\n};\n```\n\n- `2 | 3` encaja con cualquiera de los dos.\n- `4..=6` es un rango inclusivo.\n- `_` encaja con todo: es el \"en cualquier otro caso\".\n\nLa regla importante: un `match` tiene que ser **exhaustivo**. Un `i32` puede valer cualquier cosa entre −2147483648 y 2147483647; si algún valor queda sin brazo, el programa no compila (E0004). Por eso, con números, casi siempre hay un `_` al final.\n\nEl orden importa: si pones `_` primero, los brazos de abajo nunca se alcanzan (y el compilador te avisa).\n\n> Si un brazo necesita varias líneas, usa un bloque: `7 => { … }`.",
+          "demo": {
+            "kind": "code",
+            "code": "let die = 4;\nlet text = match die {\n    1 => \"uno\",\n    2 | 3 => \"dos o tres\",\n    4..=6 => \"de cuatro a seis\",\n    _ => \"eso no es un dado\",\n};\nprintln!(\"{text}\");",
+            "steps": [
+              {
+                "line": 2,
+                "hi": "match die",
+                "vars": {
+                  "die": "4"
+                },
+                "say": "`die` vale 4. `match` va a probar los patrones de arriba abajo."
+              },
+              {
+                "line": 3,
+                "hi": "1 =>",
+                "say": "`1` no encaja con 4."
+              },
+              {
+                "line": 4,
+                "hi": "2 | 3",
+                "say": "`2 | 3` encaja con el 2 o con el 3: tampoco."
+              },
+              {
+                "line": 5,
+                "hi": "4..=6",
+                "vars": {
+                  "text": "\"de cuatro a seis\""
+                },
+                "say": "`4..=6` es un rango inclusivo y el 4 está dentro: gana este brazo, y `match` vale su texto."
+              },
+              {
+                "line": 6,
+                "hi": "_",
+                "say": "Ya ganó un brazo: `_` no se prueba. Igual hace falta, porque el `match` tiene que cubrir todo `i32`; sin él, error E0004."
+              },
+              {
+                "line": 8,
+                "out": "de cuatro a seis",
+                "say": "Se imprime el texto del brazo que encajó."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -806,6 +1105,57 @@
           "id": "jefe-control-de-flujo",
           "title": "Jefe: control de flujo",
           "lesson": "### Repaso\n\n- `if` es una expresión: sus ramas tienen que dar el mismo tipo, y si usas su valor, necesita `else`.\n- `loop` repite hasta un `break`, que puede entregar un valor. `while` repite mientras se cumpla una condición. `for` recorre rangos: `0..n` excluye el final y `0..=n` lo incluye.\n- `continue` salta a la vuelta siguiente; `break` sale del bucle.\n- `match` prueba patrones en orden (`3`, `1 | 2`, `4..=9`, `_`) y tiene que cubrir todos los valores posibles.\n\n```rust\nfor n in 1..=15 {\n    let label = match n % 15 {\n        0 => \"FizzBuzz\",\n        5 | 10 => \"Buzz\",\n        3 | 6 | 9 | 12 => \"Fizz\",\n        _ => continue,\n    };\n    println!(\"{n}: {label}\");\n}\n```\n\n> `continue` y `break` también son expresiones: su tipo es \"nunca\" (`!`), y por eso encajan en cualquier brazo.",
+          "demo": {
+            "kind": "code",
+            "code": "for n in 1..=15 {\n    let label = match n % 15 {\n        0 => \"FizzBuzz\",\n        5 | 10 => \"Buzz\",\n        3 | 6 | 9 | 12 => \"Fizz\",\n        _ => continue,\n    };\n    println!(\"{n}: {label}\");\n}",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "1..=15",
+                "vars": {
+                  "n": "1"
+                },
+                "say": "`1..=15` incluye el final: `n` va del 1 al 15."
+              },
+              {
+                "line": 6,
+                "hi": "continue",
+                "say": "`1 % 15` es 1: no encaja con ningún número, así que gana `_`, y `continue` salta a la vuelta siguiente sin imprimir."
+              },
+              {
+                "line": 5,
+                "hi": "3 | 6 | 9 | 12",
+                "vars": {
+                  "n": "3",
+                  "label": "\"Fizz\""
+                },
+                "say": "Con `n = 3`, encaja `3 | 6 | 9 | 12`. `match` es una expresión: `label` recibe `\"Fizz\"`."
+              },
+              {
+                "line": 8,
+                "out": "3: Fizz",
+                "say": "Se imprime `3: Fizz`."
+              },
+              {
+                "line": 8,
+                "vars": {
+                  "n": "5",
+                  "label": "\"Buzz\""
+                },
+                "out": "5: Buzz",
+                "say": "Con 5 encaja `5 | 10` y se imprime `5: Buzz`."
+              },
+              {
+                "line": 8,
+                "vars": {
+                  "n": "15",
+                  "label": "\"FizzBuzz\""
+                },
+                "out": "6: Fizz\n9: Fizz\n10: Buzz\n12: Fizz\n15: FizzBuzz",
+                "say": "Las vueltas siguen igual hasta `15 % 15`, que es 0: `15: FizzBuzz`."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -952,6 +1302,159 @@
           "id": "mover-y-clonar",
           "title": "Mover y clonar",
           "lesson": "Cada valor en Rust tiene **un dueño**: la variable que lo guarda. Cuando el dueño sale de su bloque, el valor se libera. No hay recolector de basura: el compilador sabe, al compilar, cuándo liberar cada cosa.\n\n```rust\nlet a = String::from(\"hola\");\nlet b = a;            // el String se MUEVE a b\n// println!(\"{a}\");   // error E0382: a ya no es dueña de nada\nlet c = b.clone();    // copia completa: ahora hay dos String\nprintln!(\"{b} {c}\");\n```\n\n¿Por qué `let b = a` no copia? Un `String` guarda su texto en el *heap*, y la variable solo tiene un puntero a ese texto. Si `a` y `b` apuntaran al mismo texto y las dos lo liberaran al final, se liberaría dos veces. Rust lo evita así: la asignación **traspasa** la propiedad y `a` queda inválida. Lo mismo pasa al pasar un `String` a una función.\n\nSi de verdad quieres dos copias, las pides con `.clone()`. Es explícito a propósito: copiar un texto largo cuesta.\n\nLos tipos simples, que caben enteros en la pila (`i32`, `f64`, `bool`, `char`…), son `Copy`: asignarlos copia los bits, y la variable original sigue valiendo.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "tp",
+                "label": "pila",
+                "x": 0,
+                "y": 0,
+                "shape": "tag"
+              },
+              {
+                "id": "th",
+                "label": "heap",
+                "x": 2.5,
+                "y": 0,
+                "shape": "tag",
+                "w": 1.5
+              },
+              {
+                "id": "a",
+                "label": "a",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "id": "b",
+                "label": "b",
+                "x": 0,
+                "y": 2,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "label": "c",
+                "x": 0,
+                "y": 3.2,
+                "hidden": true
+              },
+              {
+                "id": "h1",
+                "label": "\"hola\"",
+                "x": 2.5,
+                "y": 1.5,
+                "shape": "cell",
+                "w": 1.5
+              },
+              {
+                "id": "h2",
+                "label": "\"hola\"",
+                "x": 2.5,
+                "y": 3.2,
+                "shape": "cell",
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "err",
+                "label": "println!(\"{a}\") → error E0382: a se movió",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "a",
+                "to": "h1",
+                "id": "ea"
+              },
+              {
+                "from": "b",
+                "to": "h1",
+                "id": "eb",
+                "hidden": true
+              },
+              {
+                "from": "c",
+                "to": "h2",
+                "id": "ec",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "a",
+                  "ea",
+                  "h1"
+                ],
+                "say": "`let a = String::from(\"hola\")`: el texto vive en el heap y `a`, en la pila, guarda un puntero a él. `a` es su dueña."
+              },
+              {
+                "set": {
+                  "a": "a (movida)"
+                },
+                "show": [
+                  "b",
+                  "eb"
+                ],
+                "hide": [
+                  "ea"
+                ],
+                "on": [
+                  "b",
+                  "eb"
+                ],
+                "dim": [
+                  "a"
+                ],
+                "say": "`let b = a` no copia el texto: lo **mueve**. Ahora `b` es la dueña y `a` queda inválida."
+              },
+              {
+                "show": [
+                  "err"
+                ],
+                "bad": [
+                  "a",
+                  "err"
+                ],
+                "say": "Usar `a` después no compila: error E0382. Si las dos fueran dueñas, el mismo texto se liberaría dos veces."
+              },
+              {
+                "show": [
+                  "c",
+                  "h2",
+                  "ec"
+                ],
+                "hide": [
+                  "err"
+                ],
+                "good": [
+                  "c",
+                  "ec",
+                  "h2"
+                ],
+                "say": "`let c = b.clone()` copia el texto entero: hay dos `String` en el heap, cada uno con su dueña."
+              },
+              {
+                "hide": [
+                  "h1",
+                  "h2"
+                ],
+                "dim": [
+                  "a",
+                  "b",
+                  "c"
+                ],
+                "say": "Al terminar el bloque, `b` y `c` salen de alcance y cada una libera su propio texto, una sola vez."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "bug",
@@ -1062,6 +1565,158 @@
           "id": "prestamos",
           "title": "Préstamos",
           "lesson": "Mover un valor a cada función sería incómodo: tendrías que devolverlo siempre. Para eso están los **préstamos**: una referencia `&` deja usar un valor sin quedarse con él.\n\n```rust\nfn length(s: &String) -> usize {\n    s.len()\n}\n\nfn add_world(s: &mut String) {\n    s.push_str(\" mundo\");\n}\n\nfn main() {\n    let mut text = String::from(\"hola\");\n    add_world(&mut text);\n    println!(\"{} {}\", text, length(&text)); // hola mundo 10\n}\n```\n\n`&text` presta para leer; `&mut text` presta para modificar, y exige que `text` sea `mut`. Para cambiar un número a través de una referencia se usa `*`: `*n += 1`.\n\nLa regla de oro del *borrow checker*: en cada momento, un valor puede tener\n\n- **muchas** referencias compartidas `&`, **o**\n- **una sola** referencia mutable `&mut`.\n\nNunca las dos cosas a la vez. Así es imposible que alguien lea un valor mientras otro lo cambia por debajo, que es lo que en otros lenguajes produce *data races* o iteradores invalidados.\n\nUn préstamo dura hasta el **último uso** de la referencia, no hasta el final del bloque. Por eso, a veces, basta con reordenar dos líneas para que compile.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "text",
+                "label": "text",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "id": "heap",
+                "label": "\"hola\"",
+                "x": 1.6,
+                "y": 1,
+                "shape": "cell",
+                "w": 2.4
+              },
+              {
+                "id": "m",
+                "label": "&mut text",
+                "x": 0,
+                "y": 2.6,
+                "w": 1.3,
+                "hidden": true
+              },
+              {
+                "id": "r1",
+                "label": "&text",
+                "x": 1.5,
+                "y": 2.6,
+                "w": 1.1,
+                "hidden": true
+              },
+              {
+                "id": "r2",
+                "label": "&text",
+                "x": 2.8,
+                "y": 2.6,
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "out",
+                "label": "hola mundo 10",
+                "x": 0,
+                "y": 4,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "text",
+                "to": "heap"
+              },
+              {
+                "from": "m",
+                "to": "text",
+                "id": "em",
+                "hidden": true
+              },
+              {
+                "from": "r1",
+                "to": "text",
+                "id": "e1",
+                "hidden": true
+              },
+              {
+                "from": "r2",
+                "to": "text",
+                "id": "e2",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "text",
+                  "heap"
+                ],
+                "say": "`text` es dueña de un `String` y es `mut`, así que se puede modificar."
+              },
+              {
+                "show": [
+                  "m",
+                  "em"
+                ],
+                "on": [
+                  "m",
+                  "em"
+                ],
+                "say": "`add_world(&mut text)` lo presta para modificar. Mientras dure, es la **única** referencia a `text`."
+              },
+              {
+                "set": {
+                  "heap": "\"hola mundo\""
+                },
+                "on": [
+                  "heap",
+                  "em"
+                ],
+                "send": [
+                  {
+                    "from": "m",
+                    "to": "text",
+                    "label": "\" mundo\""
+                  }
+                ],
+                "say": "`s.push_str(\" mundo\")` cambia el texto a través del préstamo, sin quedarse con él."
+              },
+              {
+                "show": [
+                  "r1",
+                  "r2",
+                  "e1",
+                  "e2"
+                ],
+                "hide": [
+                  "m",
+                  "em"
+                ],
+                "good": [
+                  "r1",
+                  "r2",
+                  "e1",
+                  "e2"
+                ],
+                "say": "Al volver, ese préstamo terminó. Ahora `println!` lee `text` y `length(&text)` lo presta otra vez: muchas `&` pueden convivir."
+              },
+              {
+                "show": [
+                  "out"
+                ],
+                "on": [
+                  "out"
+                ],
+                "say": "Se imprime `hola mundo 10`: el texto cambiado y su largo en bytes."
+              },
+              {
+                "show": [
+                  "m",
+                  "em"
+                ],
+                "bad": [
+                  "m",
+                  "em"
+                ],
+                "say": "Un `&mut text` mientras viven esos `&` no compilaría (E0502): muchas `&` **o** una sola `&mut`, nunca las dos a la vez."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "bug",
@@ -1157,6 +1812,252 @@
           "id": "string-y-slices",
           "title": "String, &str y slices",
           "lesson": "Rust tiene dos tipos principales para texto:\n\n- `String`: texto **propio**, en el heap, que puede crecer (`push_str`, `push`).\n- `&str`: una **vista prestada** de un texto que es de otro. Los literales como `\"hola\"` son `&str`.\n\nUn **slice** es una referencia a una parte de algo: `&s[0..4]` presta los bytes del 0 al 3 de `s`, sin copiarlos.\n\n```rust\nfn main() {\n    let phrase = String::from(\"hola mundo\");\n    let hello: &str = &phrase[0..4];\n    let world = &phrase[5..];\n    println!(\"{world}, {hello}\"); // mundo, hola\n\n    let numbers = [10, 20, 30, 40];\n    let middle = &numbers[1..3];\n    println!(\"{middle:?}\"); // [20, 30]\n}\n```\n\nUn parámetro `&str` acepta las dos cosas: un literal y un `&String`, que se convierte solo. Por eso es lo idiomático en funciones que solo leen texto.\n\nUn slice es un préstamo: mientras exista, el texto original no se puede modificar.\n\n> Los índices de un slice de texto son **bytes**, no letras. `\"ñandú\"` ocupa 7 bytes, porque `ñ` y `ú` ocupan dos cada una. Cortar por la mitad de una letra hace que el programa entre en pánico.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "tphrase",
+                "label": "phrase",
+                "x": 0,
+                "y": 0,
+                "shape": "tag"
+              },
+              {
+                "id": "c0",
+                "label": "h",
+                "x": 0.0,
+                "y": 0.7,
+                "shape": "cell",
+                "w": 0.4
+              },
+              {
+                "id": "c1",
+                "label": "o",
+                "x": 0.4,
+                "y": 0.7,
+                "shape": "cell",
+                "w": 0.4
+              },
+              {
+                "id": "c2",
+                "label": "l",
+                "x": 0.8,
+                "y": 0.7,
+                "shape": "cell",
+                "w": 0.4
+              },
+              {
+                "id": "c3",
+                "label": "a",
+                "x": 1.2,
+                "y": 0.7,
+                "shape": "cell",
+                "w": 0.4
+              },
+              {
+                "id": "c4",
+                "label": "␣",
+                "x": 1.6,
+                "y": 0.7,
+                "shape": "cell",
+                "w": 0.4
+              },
+              {
+                "id": "c5",
+                "label": "m",
+                "x": 2.0,
+                "y": 0.7,
+                "shape": "cell",
+                "w": 0.4
+              },
+              {
+                "id": "c6",
+                "label": "u",
+                "x": 2.4,
+                "y": 0.7,
+                "shape": "cell",
+                "w": 0.4
+              },
+              {
+                "id": "c7",
+                "label": "n",
+                "x": 2.8,
+                "y": 0.7,
+                "shape": "cell",
+                "w": 0.4
+              },
+              {
+                "id": "c8",
+                "label": "d",
+                "x": 3.2,
+                "y": 0.7,
+                "shape": "cell",
+                "w": 0.4
+              },
+              {
+                "id": "c9",
+                "label": "o",
+                "x": 3.6,
+                "y": 0.7,
+                "shape": "cell",
+                "w": 0.4
+              },
+              {
+                "id": "hello",
+                "label": "hello: \"hola\"",
+                "x": 0,
+                "y": 1.9,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "world",
+                "label": "world: \"mundo\"",
+                "x": 2,
+                "y": 1.9,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "tnums",
+                "label": "numbers",
+                "x": 0,
+                "y": 3.1,
+                "shape": "tag"
+              },
+              {
+                "id": "n0",
+                "label": "10",
+                "x": 0.4,
+                "y": 3.7,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "n1",
+                "label": "20",
+                "x": 1.2,
+                "y": 3.7,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "n2",
+                "label": "30",
+                "x": 2.0,
+                "y": 3.7,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "n3",
+                "label": "40",
+                "x": 2.8,
+                "y": 3.7,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "middle",
+                "label": "middle: [20, 30]",
+                "x": 1.2,
+                "y": 4.9,
+                "w": 1.6,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "hello",
+                "to": "c0",
+                "id": "eh",
+                "dashed": true,
+                "hidden": true
+              },
+              {
+                "from": "world",
+                "to": "c5",
+                "id": "ew",
+                "dashed": true,
+                "hidden": true
+              },
+              {
+                "from": "middle",
+                "to": "n1",
+                "id": "em",
+                "dashed": true,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "c0",
+                  "c1",
+                  "c2",
+                  "c3",
+                  "c4",
+                  "c5",
+                  "c6",
+                  "c7",
+                  "c8",
+                  "c9"
+                ],
+                "say": "`phrase` es un `String`: es dueño de sus 10 bytes, guardados en el heap."
+              },
+              {
+                "show": [
+                  "hello",
+                  "eh"
+                ],
+                "on": [
+                  "hello",
+                  "eh",
+                  "c0",
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "say": "`&phrase[0..4]` presta los bytes del 0 al 3, sin copiarlos: `hello` es un `&str` que mira `hola`."
+              },
+              {
+                "show": [
+                  "world",
+                  "ew"
+                ],
+                "on": [
+                  "world",
+                  "ew",
+                  "c5",
+                  "c6",
+                  "c7",
+                  "c8",
+                  "c9"
+                ],
+                "say": "`&phrase[5..]` va del 5 hasta el final: `world` mira `mundo`. El texto sigue siendo uno solo."
+              },
+              {
+                "good": [
+                  "hello",
+                  "world"
+                ],
+                "say": "`println!(\"{world}, {hello}\")` imprime `mundo, hola`. Mientras esos préstamos existan, `phrase` no se puede modificar."
+              },
+              {
+                "show": [
+                  "middle",
+                  "em"
+                ],
+                "on": [
+                  "middle",
+                  "em",
+                  "n1",
+                  "n2"
+                ],
+                "say": "Con un arreglo es igual: `&numbers[1..3]` presta `[20, 30]`, del índice 1 hasta antes del 3."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1257,6 +2158,60 @@
           "id": "jefe-propiedad",
           "title": "Jefe: propiedad",
           "lesson": "### Repaso\n\n- Cada valor tiene un dueño. Asignar o pasar a una función un tipo como `String` lo **mueve**: el dueño anterior queda inválido (E0382).\n- `.clone()` hace una copia completa. Los tipos `Copy` (`i32`, `bool`, `char`…) se copian solos.\n- `&` presta para leer y `&mut`, para modificar. Muchos `&` **o** un solo `&mut`, nunca a la vez.\n- Un préstamo dura hasta el último uso de la referencia.\n- `String` es texto propio; `&str`, una vista prestada. Los slices (`&s[1..3]`) también son préstamos.\n\n```rust\nfn shout(s: &str) -> String {\n    let mut loud = s.to_uppercase();\n    loud.push('!');\n    loud\n}\n```\n\n> Cuando dudes entre `String` y `&str` en un parámetro, pregúntate si la función necesita **quedarse** con el texto. Si solo lo lee, `&str`.",
+          "demo": {
+            "kind": "code",
+            "code": "fn shout(s: &str) -> String {\n    let mut loud = s.to_uppercase();\n    loud.push('!');\n    loud\n}\n\nfn main() {\n    let name = String::from(\"ana\");\n    let a = shout(&name);\n    let b = a;\n    let c = b.clone();\n    println!(\"{name} {b} {c}\");\n}",
+            "steps": [
+              {
+                "line": 9,
+                "hi": "shout(&name)",
+                "vars": {
+                  "name": "\"ana\""
+                },
+                "say": "`&name` presta el texto. `shout` pide un `&str` porque solo lo lee: `name` sigue siendo la dueña."
+              },
+              {
+                "line": 3,
+                "hi": "loud.push('!')",
+                "vars": {
+                  "s": "\"ana\"",
+                  "loud": "\"ANA!\""
+                },
+                "say": "Adentro, `loud` es un `String` propio: `to_uppercase` lo crea y, como es `mut`, `push` le agrega el `!`."
+              },
+              {
+                "line": 9,
+                "hi": "let a",
+                "vars": {
+                  "a": "\"ANA!\"",
+                  "s": null,
+                  "loud": null
+                },
+                "say": "`loud` se devuelve sin `;`: no se libera, su propiedad pasa a `a`."
+              },
+              {
+                "line": 10,
+                "vars": {
+                  "a": null,
+                  "b": "\"ANA!\""
+                },
+                "say": "`let b = a` **mueve** el `String`: `a` queda inválida, y usarla daría el error E0382."
+              },
+              {
+                "line": 11,
+                "hi": "b.clone()",
+                "vars": {
+                  "c": "\"ANA!\""
+                },
+                "say": "`.clone()` hace una copia completa: `b` y `c` son dueñas de textos distintos."
+              },
+              {
+                "line": 12,
+                "out": "ana ANA! ANA!",
+                "say": "`name` todavía vale, porque solo se prestó. Se imprime `ana ANA! ANA!`."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1417,6 +2372,48 @@
           "id": "structs",
           "title": "Structs y métodos",
           "lesson": "Un `struct` agrupa datos con nombre. Con un bloque `impl` le agregas funciones:\n\n```rust\nstruct Rectangle {\n    width: u32,\n    height: u32,\n}\n\nimpl Rectangle {\n    fn new(width: u32, height: u32) -> Self {\n        Self { width, height }\n    }\n\n    fn area(&self) -> u32 {\n        self.width * self.height\n    }\n\n    fn scale(&mut self, factor: u32) {\n        self.width *= factor;\n        self.height *= factor;\n    }\n}\n\nfn main() {\n    let mut r = Rectangle::new(2, 3);\n    r.scale(2);\n    println!(\"{}\", r.area()); // 24\n}\n```\n\n- Un **método** recibe `self` como primer parámetro: `&self` para leer, `&mut self` para modificar. Se llama con punto: `r.area()`. Con `self` a secas, el método se queda con la instancia: después de llamarlo, la variable ya no vale, como al pasar un `String` a una función.\n- Una **función asociada** no recibe `self` y se llama con `::`, como `Rectangle::new`. `new` es una convención, no una palabra reservada.\n- `Self` es otro nombre del tipo que estás implementando.\n- `Self { width, height }` es la forma corta de `Self { width: width, height: height }`.\n\n> Las reglas de préstamo valen igual: para llamar a `r.scale(2)`, `r` tiene que ser `mut`.",
+          "demo": {
+            "kind": "code",
+            "code": "struct Rectangle { width: u32, height: u32 }\nimpl Rectangle {\n    fn new(width: u32, height: u32) -> Self {\n        Self { width, height }\n    }\n    fn area(&self) -> u32 {\n        self.width * self.height\n    }\n    fn scale(&mut self, factor: u32) {\n        self.width *= factor;\n        self.height *= factor;\n    }\n}\nfn main() {\n    let mut r = Rectangle::new(2, 3);\n    r.scale(2);\n    println!(\"{}\", r.area());\n}",
+            "steps": [
+              {
+                "line": 15,
+                "hi": "Rectangle::new(2, 3)",
+                "vars": {
+                  "r.width": "2",
+                  "r.height": "3"
+                },
+                "say": "`Rectangle::new` es una función asociada: no recibe `self` y se llama con `::`. `Self { width, height }` arma un rectángulo de 2 × 3."
+              },
+              {
+                "line": 16,
+                "hi": "r.scale(2)",
+                "say": "Un método se llama con punto. `scale` recibe `&mut self`, por eso `r` tiene que ser `mut`."
+              },
+              {
+                "line": 10,
+                "hi": "self.width *= factor",
+                "vars": {
+                  "r.width": "4"
+                },
+                "say": "Con `&mut self`, el método cambia el rectángulo original: `width` pasa a 4."
+              },
+              {
+                "line": 11,
+                "hi": "self.height *= factor",
+                "vars": {
+                  "r.height": "6"
+                },
+                "say": "Y `height` pasa a 6."
+              },
+              {
+                "line": 17,
+                "hi": "r.area()",
+                "out": "24",
+                "say": "`area` recibe `&self`: solo lee los campos. 4 × 6 da 24."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1526,6 +2523,46 @@
           "id": "enums",
           "title": "Enums y match",
           "lesson": "Un `enum` es un tipo que puede ser **una de varias variantes**. A diferencia de otros lenguajes, cada variante puede llevar sus propios datos:\n\n```rust\nenum Shape {\n    Circle(f64),\n    Rect { width: f64, height: f64 },\n    Point,\n}\n\nfn area(s: &Shape) -> f64 {\n    match s {\n        Shape::Circle(r) => 3.14 * r * r,\n        Shape::Rect { width, height } => width * height,\n        Shape::Point => 0.0,\n    }\n}\n```\n\n`match` es la forma natural de usar un enum: cada brazo describe una variante y **desarma** sus datos en variables (`r`, `width`, `height`). Las variantes se nombran con el enum delante: `Shape::Point`.\n\nAquí la exhaustividad brilla. Si mañana agregas `Shape::Triangle`, cada `match` que no la contemple deja de compilar, y el compilador te lleva de la mano a todos los lugares que tienes que actualizar. Por eso, con enums propios, conviene evitar el comodín `_`: te quitaría ese aviso.\n\n> Un enum ocupa lo que su variante más grande, más un poco para saber cuál es. Una `Shape` es un solo valor, sea la variante que sea.",
+          "demo": {
+            "kind": "code",
+            "code": "enum Shape {\n    Circle(f64),\n    Rect { width: f64, height: f64 },\n    Point,\n}\n\nfn area(s: &Shape) -> f64 {\n    match s {\n        Shape::Circle(r) => 3.14 * r * r,\n        Shape::Rect { width, height } => width * height,\n        Shape::Point => 0.0,\n    }\n}\n\nfn main() {\n    let s = Shape::Circle(2.0);\n    println!(\"{}\", area(&s));\n}",
+            "steps": [
+              {
+                "line": 16,
+                "hi": "Shape::Circle(2.0)",
+                "vars": {
+                  "s": "Circle(2.0)"
+                },
+                "say": "`s` es una `Shape` de la variante `Circle`, que lleva su dato: el radio, 2.0."
+              },
+              {
+                "line": 8,
+                "hi": "match s",
+                "say": "`area` recibe `&s`, y el `match` mira qué variante es."
+              },
+              {
+                "line": 9,
+                "hi": "Shape::Circle(r)",
+                "vars": {
+                  "r": "2.0"
+                },
+                "say": "Encaja `Shape::Circle(r)`: el patrón **desarma** la variante y deja el radio en `r`."
+              },
+              {
+                "line": 9,
+                "hi": "3.14 * r * r",
+                "say": "El brazo vale `3.14 * r * r`, y eso es lo que devuelve el `match`."
+              },
+              {
+                "line": 17,
+                "vars": {
+                  "r": null
+                },
+                "out": "12.56",
+                "say": "Se imprime 12.56. Si agregas una variante, este `match` deja de compilar hasta que la atiendas: es exhaustivo."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1622,6 +2659,56 @@
           "id": "option",
           "title": "Option e if let",
           "lesson": "Rust no tiene `null`. Cuando un valor puede faltar, se usa el enum `Option<T>` de la biblioteca estándar:\n\n```rust\nenum Option<T> {\n    Some(T),\n    None,\n}\n```\n\n`Some` y `None` se usan sin prefijo porque vienen importados. Un `Option<i32>` **no es** un `i32`: no puedes sumarlo ni usarlo como número hasta comprobar qué variante es. Así el compilador te obliga a pensar en el caso vacío, justo el que se olvida con `null`.\n\n```rust\nfn divide(a: i32, b: i32) -> Option<i32> {\n    if b == 0 { None } else { Some(a / b) }\n}\n\nfn main() {\n    match divide(10, 2) {\n        Some(n) => println!(\"resultado: {n}\"),\n        None => println!(\"no se puede dividir por cero\"),\n    }\n    if let Some(n) = divide(7, 0) {\n        println!(\"{n}\"); // no se ejecuta\n    }\n}\n```\n\n`if let` es un `match` de un solo brazo: ejecuta el bloque solo si el patrón encaja, y admite un `else`. Úsalo cuando solo te interesa un caso.\n\n> `opt.unwrap_or(0)` devuelve el valor de dentro o, si es `None`, el que le pasas.",
+          "demo": {
+            "kind": "code",
+            "code": "fn divide(a: i32, b: i32) -> Option<i32> {\n    if b == 0 { None } else { Some(a / b) }\n}\n\nfn main() {\n    match divide(10, 2) {\n        Some(n) => println!(\"resultado: {n}\"),\n        None => println!(\"no se puede dividir por cero\"),\n    }\n    if let Some(n) = divide(7, 0) {\n        println!(\"{n}\");\n    }\n}",
+            "steps": [
+              {
+                "line": 6,
+                "hi": "divide(10, 2)",
+                "say": "`main` pide `divide(10, 2)`. La función devuelve un `Option<i32>`: puede haber resultado o no."
+              },
+              {
+                "line": 2,
+                "hi": "Some(a / b)",
+                "vars": {
+                  "a": "10",
+                  "b": "2"
+                },
+                "say": "`b` no es 0: devuelve `Some(5)`, el resultado envuelto."
+              },
+              {
+                "line": 7,
+                "hi": "Some(n)",
+                "vars": {
+                  "a": null,
+                  "b": null,
+                  "n": "5"
+                },
+                "out": "resultado: 5",
+                "say": "El `match` desarma `Some(n)`: `n` vale 5. Un `Option<i32>` no es un `i32`: hay que abrirlo así para usarlo."
+              },
+              {
+                "line": 2,
+                "hi": "None",
+                "vars": {
+                  "a": "7",
+                  "b": "0",
+                  "n": null
+                },
+                "say": "En `divide(7, 0)`, `b == 0`: devuelve `None`. No hay resultado."
+              },
+              {
+                "line": 10,
+                "hi": "if let Some(n)",
+                "vars": {
+                  "a": null,
+                  "b": null
+                },
+                "say": "`if let` es un `match` de un solo brazo. `None` no encaja con `Some(n)`: el bloque no se ejecuta."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1725,6 +2812,169 @@
           "id": "jefe-structs-y-enums",
           "title": "Jefe: structs y enums",
           "lesson": "### Repaso\n\n- `struct` agrupa campos con nombre. Al crearlo hay que dar todos.\n- En un `impl`: `&self` lee, `&mut self` modifica, y `self` (sin `&`) **consume** la instancia. Sin `self`, es una función asociada: `Tipo::new()`.\n- `enum`: una de varias variantes, cada una con sus datos. `match` las desarma y no deja olvidar ninguna.\n- `Option<T>` es `Some(valor)` o `None`, y no se usa como si fuera el valor. `if let` atiende un solo caso.\n\n```rust\nimpl Ticket {\n    fn redeem(self) -> String { // consume el ticket\n        self.code\n    }\n}\n```\n\n> Elegir entre `&self`, `&mut self` y `self` es decidir qué le pasa a la instancia después de la llamada: sigue igual, cambia o deja de existir.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "t",
+                "label": "t: Ticket { code: \"A1\" }",
+                "x": 0.5,
+                "y": 0.2,
+                "w": 3
+              },
+              {
+                "id": "k1",
+                "label": "&self",
+                "x": 0,
+                "y": 1.7,
+                "w": 1.3,
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "label": "&mut self",
+                "x": 1.35,
+                "y": 1.7,
+                "w": 1.3,
+                "hidden": true
+              },
+              {
+                "id": "k3",
+                "label": "self",
+                "x": 2.7,
+                "y": 1.7,
+                "w": 1.3,
+                "hidden": true
+              },
+              {
+                "id": "code",
+                "label": "code: \"A2\"",
+                "x": 2.5,
+                "y": 3,
+                "shape": "cell",
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "some",
+                "label": "Some(t)",
+                "x": 0.5,
+                "y": 4.4,
+                "shape": "round",
+                "hidden": true
+              },
+              {
+                "id": "none",
+                "label": "None",
+                "x": 2.5,
+                "y": 4.4,
+                "shape": "round",
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "k1",
+                "to": "t",
+                "id": "e1",
+                "dashed": true,
+                "hidden": true
+              },
+              {
+                "from": "k2",
+                "to": "t",
+                "id": "e2",
+                "dashed": true,
+                "hidden": true
+              },
+              {
+                "from": "k3",
+                "to": "code",
+                "id": "e3",
+                "hidden": true
+              },
+              {
+                "from": "some",
+                "to": "none",
+                "id": "eo",
+                "label": "o",
+                "dir": "none",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "t"
+                ],
+                "say": "Un `struct` agrupa campos con nombre, y para crear `t` hay que darlos todos: aquí, `code`."
+              },
+              {
+                "show": [
+                  "k1",
+                  "e1"
+                ],
+                "on": [
+                  "k1",
+                  "e1"
+                ],
+                "good": [
+                  "t"
+                ],
+                "say": "Un método con `&self` solo lee: después de la llamada, `t` sigue igual."
+              },
+              {
+                "set": {
+                  "t": "t: Ticket { code: \"A2\" }"
+                },
+                "show": [
+                  "k2",
+                  "e2"
+                ],
+                "on": [
+                  "k2",
+                  "e2",
+                  "t"
+                ],
+                "dim": [
+                  "k1"
+                ],
+                "say": "Con `&mut self` puede cambiarlo: `t` tiene que ser `mut`, y sigue existiendo."
+              },
+              {
+                "show": [
+                  "k3",
+                  "code",
+                  "e3"
+                ],
+                "hide": [
+                  "t",
+                  "k1",
+                  "k2"
+                ],
+                "on": [
+                  "k3",
+                  "e3"
+                ],
+                "good": [
+                  "code"
+                ],
+                "say": "Con `self`, el método se queda con la instancia: `t.redeem()` consume el ticket y devuelve su `code`. Después, `t` ya no existe."
+              },
+              {
+                "show": [
+                  "some",
+                  "none",
+                  "eo"
+                ],
+                "on": [
+                  "some",
+                  "none"
+                ],
+                "say": "Un `enum` es una de varias variantes: un `Option<Ticket>` es `Some(t)` o `None`, y `match` o `if let` miran cuál antes de usarlo."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1890,6 +3140,48 @@
           "id": "panic-y-result",
           "title": "panic! y Result",
           "lesson": "Rust separa dos clases de errores:\n\n- **Irrecuperables**: un bug, algo que nunca debería pasar. `panic!(\"mensaje\")` detiene el programa. Leer fuera de rango o dividir un entero por cero también provocan un pánico.\n- **Recuperables**: algo que puede salir mal y es normal, como un archivo que no existe o un texto que no es un número. Para eso está `Result<T, E>`.\n\n```rust\nenum Result<T, E> {\n    Ok(T),\n    Err(E),\n}\n```\n\n`Ok` lleva el valor bueno; `Err`, la descripción del error. Como con `Option`, no puedes usar el valor sin mirar antes qué variante es:\n\n```rust\nfn main() {\n    match \"42\".parse::<i32>() {\n        Ok(n) => println!(\"doble: {}\", n * 2),\n        Err(e) => println!(\"no es un número: {e}\"),\n    }\n}\n```\n\n(El `::<i32>` le dice a `parse` a qué tipo convertir.)\n\nPara prototipos hay atajos: `.unwrap()` devuelve el valor de `Ok` o entra en pánico si es `Err`, y `.expect(\"mensaje\")` hace lo mismo con un mensaje tuyo. `Option` también los tiene: con `None`, entran en pánico. Son cómodos, pero cada uno es un pánico esperando su momento.\n\n> Si vas a usar uno, prefiere `expect`: cuando falle, el mensaje dirá *qué* esperabas.",
+          "demo": {
+            "kind": "code",
+            "code": "fn main() {\n    for text in [\"42\", \"hola\"] {\n        match text.parse::<i32>() {\n            Ok(n) => println!(\"doble: {}\", n * 2),\n            Err(e) => println!(\"no es un número: {e}\"),\n        }\n    }\n    let n: i32 = \"x\".parse().expect(\"un número\");\n    println!(\"{n}\");\n}",
+            "steps": [
+              {
+                "line": 3,
+                "hi": "text.parse::<i32>()",
+                "vars": {
+                  "text": "\"42\""
+                },
+                "say": "`parse::<i32>()` intenta convertir el texto y devuelve un `Result`: `Ok` con el número o `Err` con el error."
+              },
+              {
+                "line": 4,
+                "hi": "Ok(n)",
+                "vars": {
+                  "n": "42"
+                },
+                "out": "doble: 84",
+                "say": "`\"42\"` sí es un número: llega `Ok(42)` y el brazo `Ok(n)` lo desarma."
+              },
+              {
+                "line": 5,
+                "hi": "Err(e)",
+                "vars": {
+                  "n": null,
+                  "text": "\"hola\""
+                },
+                "out": "no es un número: invalid digit found in string",
+                "say": "`\"hola\"` no lo es: llega un `Err` y su brazo lo atiende. El programa sigue, porque el error es **recuperable**."
+              },
+              {
+                "line": 8,
+                "hi": "expect(\"un número\")",
+                "vars": {
+                  "text": null
+                },
+                "err": "thread 'main' panicked at src/main.rs:8:30:\nun número: ParseIntError { kind: InvalidDigit }",
+                "say": "`expect` saca el valor de `Ok` o entra en pánico con tu mensaje. Con `\"x\"`, el programa se detiene aquí: el `println!` de abajo nunca corre."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1991,6 +3283,68 @@
           "id": "operador-interrogacion",
           "title": "El operador ?",
           "lesson": "Cuando una función llama a varias cosas que pueden fallar, escribir un `match` para cada una cansa. El operador `?` lo resume: si el `Result` es `Ok`, saca el valor y sigue; si es `Err`, **devuelve ese error** de la función en ese mismo momento.\n\n```rust\nuse std::num::ParseIntError;\n\nfn sum(a: &str, b: &str) -> Result<i32, ParseIntError> {\n    let x: i32 = a.parse()?;\n    let y: i32 = b.parse()?;\n    Ok(x + y)\n}\n```\n\nPor eso `?` solo se puede usar dentro de una función que devuelve `Result` (o `Option`): tiene que haber adónde devolver el error. Y el error tiene que poder convertirse al tipo de error de la función.\n\n`main` también puede devolver un `Result`. Si devuelve `Err`, el programa muestra el error y termina con un código de fallo:\n\n```rust\nfn main() -> Result<(), ParseIntError> {\n    let total = sum(\"4\", \"5\")?;\n    println!(\"{total}\");\n    Ok(())\n}\n```\n\n`Ok(())` quiere decir \"terminó bien y no hay nada que devolver\": `()` es el valor vacío.\n\n> `?` también sirve con `Option`: en una función que devuelve `Option`, un `None` sale de la función al instante. Muchos métodos devuelven `Option`: `s.chars().next()` da el primer carácter (`None` si el texto está vacío) y `c.to_digit(10)` da `Some(7)` para `'7'` y `None` para `'x'`.",
+          "demo": {
+            "kind": "code",
+            "code": "use std::num::ParseIntError;\n\nfn sum(a: &str, b: &str) -> Result<i32, ParseIntError> {\n    let x: i32 = a.parse()?;\n    let y: i32 = b.parse()?;\n    Ok(x + y)\n}\n\nfn main() -> Result<(), ParseIntError> {\n    let total = sum(\"4\", \"5\")?;\n    println!(\"{total}\");\n    let bad = sum(\"4\", \"cinco\")?;\n    println!(\"{bad}\");\n    Ok(())\n}",
+            "steps": [
+              {
+                "line": 4,
+                "hi": "a.parse()?",
+                "vars": {
+                  "a": "\"4\"",
+                  "b": "\"5\"",
+                  "x": "4"
+                },
+                "say": "`main` llama a `sum(\"4\", \"5\")`. `a.parse()` da `Ok(4)` y el `?` saca el 4."
+              },
+              {
+                "line": 5,
+                "hi": "b.parse()?",
+                "vars": {
+                  "y": "5"
+                },
+                "say": "Lo mismo con `b`: `y` vale 5."
+              },
+              {
+                "line": 6,
+                "hi": "Ok(x + y)",
+                "say": "Todo salió bien: `sum` devuelve `Ok(9)`."
+              },
+              {
+                "line": 11,
+                "vars": {
+                  "a": null,
+                  "b": null,
+                  "x": null,
+                  "y": null,
+                  "total": "9"
+                },
+                "out": "9",
+                "say": "En `main`, otro `?` saca el 9 del `Ok`, y se imprime."
+              },
+              {
+                "line": 5,
+                "hi": "b.parse()?",
+                "vars": {
+                  "a": "\"4\"",
+                  "b": "\"cinco\"",
+                  "x": "4"
+                },
+                "say": "Ahora `sum(\"4\", \"cinco\")`: `\"cinco\"` no es un número, y el `?` devuelve el `Err` en el acto. `Ok(x + y)` no llega a correr."
+              },
+              {
+                "line": 12,
+                "hi": "?",
+                "vars": {
+                  "a": null,
+                  "b": null,
+                  "x": null
+                },
+                "err": "Error: ParseIntError { kind: InvalidDigit }",
+                "say": "En `main`, el `?` también devuelve ese `Err`: el programa muestra el error y termina con un código de fallo. `println!(\"{bad}\")` no corre."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -2099,6 +3453,165 @@
           "id": "errores-propios",
           "title": "Tus propios errores",
           "lesson": "Un `String` como error sirve para empezar, pero quien llama a tu función no puede distinguir *qué* falló sin leer el texto. Lo idiomático es un enum con una variante por cada cosa que puede salir mal:\n\n```rust\n#[derive(Debug)]\nenum WithdrawError {\n    InsufficientFunds { missing: u32 },\n    AccountLocked,\n}\n\nfn withdraw(balance: u32, amount: u32, locked: bool) -> Result<u32, WithdrawError> {\n    if locked {\n        return Err(WithdrawError::AccountLocked);\n    }\n    if amount > balance {\n        return Err(WithdrawError::InsufficientFunds { missing: amount - balance });\n    }\n    Ok(balance - amount)\n}\n```\n\nQuien llama decide qué hacer con cada caso usando `match`, y el compilador le avisa si olvida alguno.\n\n`#[derive(Debug)]` le da al enum un formato `{:?}` automático (lo verás a fondo en el último mundo). Hace falta, por ejemplo, para que `unwrap` pueda mostrar el error o para devolverlo desde `main`.\n\nPara convertir un error ajeno en uno tuyo está `.map_err(…)`: transforma el `Err` y deja pasar el `Ok`.\n\n```rust\nlet n: u32 = text.parse().map_err(|_| MyError::NotANumber)?;\n```\n\n`|_| …` es una función anónima (una *closure*) que ignora el error original. Las verás en el mundo de colecciones.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "call",
+                "label": "withdraw(100, 30, false)",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "fn",
+                "label": "withdraw",
+                "x": 0,
+                "y": 2,
+                "w": 1.2
+              },
+              {
+                "id": "ok",
+                "label": "Ok(70)",
+                "x": 1.4,
+                "y": 1,
+                "w": 2.6
+              },
+              {
+                "id": "ins",
+                "label": "Err(InsufficientFunds\n{ missing: 30 })",
+                "x": 1.4,
+                "y": 2,
+                "w": 2.6
+              },
+              {
+                "id": "lock",
+                "label": "Err(AccountLocked)",
+                "x": 1.4,
+                "y": 3,
+                "w": 2.6
+              },
+              {
+                "id": "pe",
+                "label": "Err(ParseIntError)",
+                "x": 0,
+                "y": 4.5,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "me",
+                "label": "Err(MyError::\nNotANumber)",
+                "x": 2.2,
+                "y": 4.5,
+                "w": 1.8,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "fn",
+                "to": "ok",
+                "id": "eok"
+              },
+              {
+                "from": "fn",
+                "to": "ins",
+                "id": "eins"
+              },
+              {
+                "from": "fn",
+                "to": "lock",
+                "id": "elock"
+              },
+              {
+                "from": "pe",
+                "to": "me",
+                "id": "emap",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "call",
+                  "fn",
+                  "eok",
+                  "ok"
+                ],
+                "dim": [
+                  "ins",
+                  "lock"
+                ],
+                "say": "Con saldo 100, sacar 30 sale bien: `withdraw` devuelve `Ok(70)`, el saldo que queda."
+              },
+              {
+                "set": {
+                  "call": "withdraw(100, 130, false)"
+                },
+                "on": [
+                  "call",
+                  "fn",
+                  "eins",
+                  "ins"
+                ],
+                "dim": [
+                  "ok",
+                  "lock"
+                ],
+                "say": "Si faltan 30, devuelve un `Err` con la variante `InsufficientFunds`: dice **qué** falló y lleva el dato, `missing: 30`."
+              },
+              {
+                "set": {
+                  "call": "withdraw(100, 30, true)"
+                },
+                "on": [
+                  "call",
+                  "fn",
+                  "elock",
+                  "lock"
+                ],
+                "dim": [
+                  "ok",
+                  "ins"
+                ],
+                "say": "Con la cuenta bloqueada sale antes, con `return`, y la variante es otra: `AccountLocked`."
+              },
+              {
+                "good": [
+                  "ok",
+                  "ins",
+                  "lock"
+                ],
+                "say": "Quien llama hace un `match` con un brazo por variante, y el compilador avisa si olvida alguno. `#[derive(Debug)]` permite mostrarlos con `{:?}`."
+              },
+              {
+                "set": {
+                  "call": "text.parse().map_err(|_| MyError::NotANumber)?"
+                },
+                "show": [
+                  "pe",
+                  "me",
+                  "emap"
+                ],
+                "on": [
+                  "call",
+                  "emap"
+                ],
+                "good": [
+                  "me"
+                ],
+                "dim": [
+                  "fn",
+                  "ok",
+                  "ins",
+                  "lock"
+                ],
+                "say": "Un error ajeno se traduce con `map_err`: cambia el `Err` de `parse` por una variante tuya, `NotANumber`, y deja pasar el `Ok`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -2198,6 +3711,46 @@
           "id": "jefe-errores",
           "title": "Jefe: errores",
           "lesson": "### Repaso\n\n- `panic!` es para bugs: lo que no debería pasar nunca. `Result<T, E>` es para lo que puede salir mal.\n- `unwrap` y `expect` sacan el valor o entran en pánico. `unwrap_or(x)` da un valor de reserva.\n- `?` saca el valor de `Ok` (o de `Some`) y, si no, devuelve el error a quien llamó. Solo se usa en funciones que devuelven `Result` u `Option`.\n- `main` puede devolver `Result<(), E>` y terminar con `Ok(())`.\n- Un enum de error con `#[derive(Debug)]` y `map_err` para traducir errores ajenos.\n\n```rust\nfn parse_age(s: &str) -> Result<u8, String> {\n    let n: u8 = s.parse().map_err(|_| format!(\"'{s}' no es una edad\"))?;\n    Ok(n)\n}\n```\n\n> Una regla práctica: en una biblioteca, devuelve `Result` y deja decidir a quien llama. `unwrap` queda para pruebas y para lo que sabes que no puede fallar.",
+          "demo": {
+            "kind": "code",
+            "code": "fn parse_age(s: &str) -> Result<u8, String> {\n    let n: u8 = s\n        .parse()\n        .map_err(|_| format!(\"'{s}' no es una edad\"))?;\n    Ok(n)\n}\n\nfn main() {\n    println!(\"{:?}\", parse_age(\"30\"));\n    println!(\"{:?}\", parse_age(\"300\"));\n    println!(\"{}\", parse_age(\"x\").unwrap_or(0));\n    parse_age(\"abc\").expect(\"edad válida\");\n}",
+            "steps": [
+              {
+                "line": 9,
+                "hi": "parse_age(\"30\")",
+                "out": "Ok(30)",
+                "say": "`\"30\"` cabe en un `u8`: `parse` da `Ok`, el `?` deja pasar el 30 y la función termina en `Ok(n)`."
+              },
+              {
+                "line": 4,
+                "hi": "map_err",
+                "vars": {
+                  "s": "\"300\""
+                },
+                "say": "`\"300\"` no cabe en un `u8`, que llega a 255: `parse` falla, y `map_err` cambia ese error ajeno por un `String` propio."
+              },
+              {
+                "line": 10,
+                "vars": {
+                  "s": null
+                },
+                "out": "Err(\"'300' no es una edad\")",
+                "say": "El `?` devuelve ese `Err` a quien llamó, y `{:?}` lo muestra."
+              },
+              {
+                "line": 11,
+                "hi": "unwrap_or(0)",
+                "out": "0",
+                "say": "`unwrap_or(0)` da un valor de reserva: con `\"x\"` hay error, así que sale 0."
+              },
+              {
+                "line": 12,
+                "hi": "expect(\"edad válida\")",
+                "err": "thread 'main' panicked at src/main.rs:12:22:\nedad válida: \"'abc' no es una edad\"",
+                "say": "`expect` saca el valor o entra en pánico con tu mensaje: con `\"abc\"`, el programa se detiene. Queda para lo que no debería fallar."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -2351,6 +3904,55 @@
           "id": "vec",
           "title": "Vec",
           "lesson": "`Vec<T>` es una lista que crece: guarda valores de un mismo tipo, uno detrás de otro.\n\n```rust\nlet mut scores: Vec<i32> = Vec::new();\nscores.push(10);\nscores.push(25);\nlet more = vec![1, 2, 3]; // la macro vec! lo crea con valores\n\nprintln!(\"{}\", scores[1]);            // 25\nprintln!(\"{:?}\", scores.get(5));      // None\nprintln!(\"{} {:?}\", more.len(), more); // 3 [1, 2, 3]\n\nfor s in &scores {\n    println!(\"{s}\");\n}\n```\n\nHay dos formas de leer un elemento:\n\n- `v[i]` devuelve el elemento, y **entra en pánico** si `i` está fuera de rango.\n- `v.get(i)` devuelve un `Option<&T>`: `Some(&valor)` o `None`. No falla nunca: te obliga a pensar en el caso vacío.\n\nUsa `[i]` cuando sabes que el índice existe, y `get` cuando viene de fuera (de una persona, de un cálculo).\n\nRecorre con `for x in &v` para **prestar** el vector. Con `for x in v`, sin `&`, el bucle se queda con él y después ya no puedes usarlo.\n\n> Los índices son de tipo `usize`, no `i32`: un índice nunca es negativo.",
+          "demo": {
+            "kind": "code",
+            "code": "fn main() {\n    let mut scores: Vec<i32> = Vec::new();\n    scores.push(10);\n    scores.push(25);\n    println!(\"{}\", scores[1]);\n    println!(\"{:?}\", scores.get(5));\n    for s in &scores {\n        println!(\"{s}\");\n    }\n    println!(\"{}\", scores[5]);\n}",
+            "steps": [
+              {
+                "line": 2,
+                "vars": {
+                  "scores": "[]"
+                },
+                "say": "`Vec::new()` crea un vector vacío. Es `mut` porque va a crecer."
+              },
+              {
+                "line": 4,
+                "vars": {
+                  "scores": "[10, 25]"
+                },
+                "say": "Cada `push` agrega al final: primero el 10, después el 25."
+              },
+              {
+                "line": 5,
+                "hi": "scores[1]",
+                "out": "25",
+                "say": "`scores[1]` lee el segundo: los índices empiezan en 0."
+              },
+              {
+                "line": 6,
+                "hi": "scores.get(5)",
+                "out": "None",
+                "say": "`get(5)` no falla: devuelve un `Option`, y como no hay índice 5, da `None`."
+              },
+              {
+                "line": 8,
+                "vars": {
+                  "s": "25"
+                },
+                "out": "10\n25",
+                "say": "`for s in &scores` presta el vector: lo recorre sin quedarse con él."
+              },
+              {
+                "line": 10,
+                "hi": "scores[5]",
+                "vars": {
+                  "s": null
+                },
+                "err": "thread 'main' panicked at src/main.rs:10:26:\nindex out of bounds: the len is 2 but the index is 5",
+                "say": "`scores[5]` sí entra en pánico: el índice está fuera de rango."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -2458,6 +4060,127 @@
           "id": "hashmap",
           "title": "HashMap",
           "lesson": "`HashMap<K, V>` guarda pares clave → valor. Hay que importarlo desde la biblioteca estándar:\n\n```rust\nuse std::collections::HashMap;\n\nfn main() {\n    let mut stock = HashMap::new();\n    stock.insert(\"manzana\", 3);\n    stock.insert(\"pera\", 5);\n    stock.insert(\"manzana\", 7); // reemplaza el 3\n\n    match stock.get(\"pera\") {\n        Some(n) => println!(\"peras: {n}\"),\n        None => println!(\"no hay peras\"),\n    }\n\n    let mut counts = HashMap::new();\n    for word in \"uno dos uno\".split_whitespace() {\n        *counts.entry(word).or_insert(0) += 1;\n    }\n    println!(\"{:?}\", counts.get(\"uno\")); // Some(2)\n}\n```\n\n- `insert` agrega una clave o **reemplaza** su valor.\n- `get` devuelve un `Option<&V>`, porque la clave puede no estar.\n- `entry(clave).or_insert(inicial)` devuelve una referencia mutable al valor, y lo crea si no existía. Con `*` modificas ese valor: es la forma idiomática de contar.\n\nUn `HashMap` **no guarda orden**: si lo recorres o lo imprimes entero, el orden puede cambiar de una ejecución a otra.\n\n> Si la clave es un `String`, al insertarla el mapa se queda con ella: se mueve.",
+          "demo": {
+            "kind": "table",
+            "code": "let mut stock = HashMap::new();\nstock.insert(\"manzana\", 3);\nstock.insert(\"pera\", 5);\nstock.insert(\"manzana\", 7);\nstock.get(\"pera\");\nstock.get(\"kiwi\");\n\nlet mut counts = HashMap::new();\nfor word in \"uno dos uno\".split_whitespace() {\n    *counts\n        .entry(word)\n        .or_insert(0) += 1;\n}",
+            "table": {
+              "name": "stock",
+              "columns": [
+                "clave",
+                "valor"
+              ],
+              "rows": []
+            },
+            "steps": [
+              {
+                "line": 2,
+                "table": {
+                  "name": "stock",
+                  "columns": [
+                    "clave",
+                    "valor"
+                  ],
+                  "rows": [
+                    [
+                      "\"manzana\"",
+                      "3"
+                    ]
+                  ]
+                },
+                "rows": [
+                  0
+                ],
+                "say": "`insert` agrega la clave `\"manzana\"` con el valor 3."
+              },
+              {
+                "line": 3,
+                "table": {
+                  "name": "stock",
+                  "columns": [
+                    "clave",
+                    "valor"
+                  ],
+                  "rows": [
+                    [
+                      "\"manzana\"",
+                      "3"
+                    ],
+                    [
+                      "\"pera\"",
+                      "5"
+                    ]
+                  ]
+                },
+                "rows": [
+                  1
+                ],
+                "say": "`\"pera\"` es otra clave: otro par."
+              },
+              {
+                "line": 4,
+                "table": {
+                  "name": "stock",
+                  "columns": [
+                    "clave",
+                    "valor"
+                  ],
+                  "rows": [
+                    [
+                      "\"manzana\"",
+                      "7"
+                    ],
+                    [
+                      "\"pera\"",
+                      "5"
+                    ]
+                  ]
+                },
+                "rows": [
+                  0
+                ],
+                "cols": [
+                  1
+                ],
+                "say": "Con una clave que ya está, `insert` **reemplaza** el valor: el 3 pasa a 7."
+              },
+              {
+                "line": 5,
+                "rows": [
+                  1
+                ],
+                "say": "`get(\"pera\")` devuelve un `Option`, porque la clave podría no estar: aquí, `Some(5)`."
+              },
+              {
+                "line": 6,
+                "rows": [],
+                "say": "`get(\"kiwi\")` da `None`: la clave no está, y nada falla."
+              },
+              {
+                "line": 12,
+                "table": {
+                  "name": "counts",
+                  "columns": [
+                    "clave",
+                    "valor"
+                  ],
+                  "rows": [
+                    [
+                      "\"uno\"",
+                      "2"
+                    ],
+                    [
+                      "\"dos\"",
+                      "1"
+                    ]
+                  ]
+                },
+                "rows": [
+                  0
+                ],
+                "say": "`entry(word).or_insert(0)` crea la clave en 0 si falta, y `*… += 1` le suma: `\"uno\"` llega a 2. Un `HashMap` no guarda orden."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -2562,6 +4285,165 @@
           "id": "iteradores",
           "title": "Iteradores y closures",
           "lesson": "Un **iterador** produce valores de a uno. `v.iter()` recorre un vector prestándolo, y sobre él puedes encadenar adaptadores:\n\n```rust\nlet nums = vec![1, 2, 3, 4, 5, 6];\nlet total: i32 = nums\n    .iter()\n    .filter(|n| *n % 2 == 0) // 2, 4, 6\n    .map(|n| n * 10)         // 20, 40, 60\n    .sum();                  // 120\n\nlet factor = 3;\nlet scaled: Vec<i32> = nums.iter().map(|n| n * factor).collect();\n```\n\n- `map` transforma cada elemento; `filter` deja pasar los que cumplen la condición.\n- `sum`, `count` (cuántos elementos llegan) y `collect` **consumen** el iterador y producen el resultado. `collect` necesita saber qué construir: por eso la anotación `Vec<i32>`.\n- Los adaptadores son **perezosos**: un `map` solo no hace nada hasta que algo consume el iterador.\n- `iter()` presta los elementos; `into_iter()` consume el vector y entrega los elementos mismos.\n\nLo que va entre barras, `|n| n * factor`, es una **closure**: una función anónima. A diferencia de una `fn`, puede usar las variables de alrededor, como `factor`: las **captura**. Por defecto las captura prestadas, de la forma más ligera que le baste; con `move |n| …` se queda con ellas.\n\n> `filter` recibe una referencia a cada elemento, por eso aparece el `*` en `*n % 2`.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n1",
+                "label": "1",
+                "x": 0.2,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "n2",
+                "label": "2",
+                "x": 0.8,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "n3",
+                "label": "3",
+                "x": 1.4,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "n4",
+                "label": "4",
+                "x": 2.0,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "n5",
+                "label": "5",
+                "x": 2.6,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "n6",
+                "label": "6",
+                "x": 3.2,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "flt",
+                "label": ".filter(|n| *n % 2 == 0)",
+                "x": 0,
+                "y": 1.2,
+                "w": 4
+              },
+              {
+                "id": "mp",
+                "label": ".map(|n| n * 10)",
+                "x": 0,
+                "y": 2.4,
+                "w": 4
+              },
+              {
+                "id": "sum",
+                "label": ".sum(): 0",
+                "x": 1,
+                "y": 4.8,
+                "w": 2
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "sum"
+                ],
+                "dim": [
+                  "flt",
+                  "mp"
+                ],
+                "say": "`nums.iter()` con `filter` y `map` todavía no hizo nada: los adaptadores son perezosos. Recién `sum` empieza a pedir valores."
+              },
+              {
+                "on": [
+                  "flt"
+                ],
+                "bad": [
+                  "n1"
+                ],
+                "say": "`sum` pide el primero: el 1 no cumple `*n % 2 == 0` y `filter` lo descarta."
+              },
+              {
+                "set": {
+                  "n2": "20",
+                  "sum": ".sum(): 20"
+                },
+                "move": {
+                  "n2": [
+                    0.8,
+                    3.6
+                  ]
+                },
+                "hide": [
+                  "n1"
+                ],
+                "on": [
+                  "n2",
+                  "flt",
+                  "mp",
+                  "sum"
+                ],
+                "say": "El 2 pasa el `filter`, `map` lo vuelve 20 y `sum` lo acumula. Cada valor recorre la cadena entera antes de que salga el siguiente."
+              },
+              {
+                "set": {
+                  "n4": "40",
+                  "sum": ".sum(): 60"
+                },
+                "move": {
+                  "n4": [
+                    2.0,
+                    3.6
+                  ]
+                },
+                "on": [
+                  "n4",
+                  "sum"
+                ],
+                "bad": [
+                  "n3"
+                ],
+                "say": "Con el 3 y el 4, lo mismo: el 3 no pasa y el 4 llega como 40. Van 60."
+              },
+              {
+                "set": {
+                  "n6": "60",
+                  "sum": ".sum(): 120"
+                },
+                "move": {
+                  "n6": [
+                    3.2,
+                    3.6
+                  ]
+                },
+                "hide": [
+                  "n3"
+                ],
+                "good": [
+                  "sum"
+                ],
+                "bad": [
+                  "n5"
+                ],
+                "say": "El 5 no pasa y el 6 llega como 60: `sum` da 120, y el iterador queda consumido."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -2667,6 +4549,53 @@
           "id": "jefe-colecciones",
           "title": "Jefe: colecciones",
           "lesson": "### Repaso\n\n- `Vec`: `push` agrega; `v[i]` entra en pánico fuera de rango y `v.get(i)` devuelve un `Option`. Los índices son `usize`.\n- `for x in &v` presta; `for x in v` consume.\n- `HashMap`: `insert` agrega o reemplaza, `get` devuelve `Option`, y `entry(k).or_insert(v)` crea si falta. No guarda orden.\n- Iteradores: `iter`, `map`, `filter` y, para terminar, `sum`, `count` o `collect`. Sin un consumidor, no pasa nada.\n- Las closures capturan su entorno, prestado o, con `move`, en propiedad.\n\n```rust\nlet evens: Vec<i32> = (1..=10).filter(|n| n % 2 == 0).collect();\n```\n\n> Los rangos también son iteradores: `(1..=10).sum::<i32>()` vale 55.",
+          "demo": {
+            "kind": "code",
+            "code": "fn main() {\n    let mut v = vec![10, 20];\n    v.push(30);\n    println!(\"{:?}\", v.get(5));\n    for x in &v {\n        println!(\"{x}\");\n    }\n    let evens: Vec<i32> = (1..=10)\n        .filter(|n| n % 2 == 0)\n        .collect();\n    println!(\"{evens:?}\");\n    println!(\"{}\", (1..=10).sum::<i32>());\n}",
+            "steps": [
+              {
+                "line": 3,
+                "vars": {
+                  "v": "[10, 20, 30]"
+                },
+                "say": "`vec!` crea el vector y `push` agrega al final."
+              },
+              {
+                "line": 4,
+                "hi": "v.get(5)",
+                "out": "None",
+                "say": "`v.get(5)` no entra en pánico: devuelve un `Option`, y fuera de rango es `None`."
+              },
+              {
+                "line": 6,
+                "vars": {
+                  "x": "30"
+                },
+                "out": "10\n20\n30",
+                "say": "`for x in &v` presta el vector: lo recorre, y `v` sigue sirviendo después."
+              },
+              {
+                "line": 10,
+                "hi": ".collect()",
+                "vars": {
+                  "x": null,
+                  "evens": "[2, 4, 6, 8, 10]"
+                },
+                "say": "Un rango también es un iterador: `filter` deja los pares y `collect` arma el `Vec`. Sin un consumidor como `collect`, no pasaría nada."
+              },
+              {
+                "line": 11,
+                "out": "[2, 4, 6, 8, 10]",
+                "say": "Se imprime el `Vec` con `{:?}`."
+              },
+              {
+                "line": 12,
+                "hi": "(1..=10).sum::<i32>()",
+                "out": "55",
+                "say": "`sum` consume el rango: 1 + 2 + … + 10 da 55."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -2804,6 +4733,37 @@
           "id": "traits",
           "title": "Traits",
           "lesson": "Un **trait** describe un comportamiento que varios tipos pueden compartir: una lista de métodos que el tipo promete tener.\n\n```rust\ntrait Describe {\n    fn name(&self) -> String;\n\n    fn describe(&self) -> String { // método por defecto\n        format!(\"Soy {}\", self.name())\n    }\n}\n\nstruct Dog;\n\nimpl Describe for Dog {\n    fn name(&self) -> String {\n        String::from(\"un perro\")\n    }\n}\n// Dog.describe() devuelve \"Soy un perro\"\n```\n\n`impl Describe for Dog` cumple la promesa: tiene que implementar **todos** los métodos que en el trait no tienen cuerpo. Los que sí lo tienen son **por defecto**: el tipo los recibe tal cual, o los reemplaza escribiendo los suyos.\n\nMuchos traits de la biblioteca estándar no hace falta escribirlos a mano: el compilador los genera con `derive`.\n\n```rust\n#[derive(Debug, Clone, PartialEq)]\nstruct Point {\n    x: i32,\n    y: i32,\n}\n```\n\n- `Debug` permite imprimir con `{:?}`.\n- `Clone` agrega `.clone()`.\n- `PartialEq` permite comparar con `==` y `!=`, campo por campo.\n\n> `derive` solo funciona si todos los campos implementan ese trait: un struct con un campo sin `Clone` no puede derivar `Clone`.",
+          "demo": {
+            "kind": "code",
+            "code": "trait Describe {\n    fn name(&self) -> String;\n    fn describe(&self) -> String {\n        format!(\"Soy {}\", self.name())\n    }\n}\n\nstruct Dog;\n\nimpl Describe for Dog {\n    fn name(&self) -> String {\n        String::from(\"un perro\")\n    }\n}\n\nfn main() {\n    println!(\"{}\", Dog.describe());\n}",
+            "steps": [
+              {
+                "line": 17,
+                "hi": "Dog.describe()",
+                "say": "`Dog` no escribió `describe`: lo recibe del trait, que lo trae con cuerpo. Es un método **por defecto**."
+              },
+              {
+                "line": 4,
+                "hi": "self.name()",
+                "say": "El método por defecto corre y pide `self.name()`."
+              },
+              {
+                "line": 12,
+                "hi": "String::from(\"un perro\")",
+                "say": "`name` no tiene cuerpo en el trait, así que `impl Describe for Dog` tuvo que escribirlo: devuelve `\"un perro\"`."
+              },
+              {
+                "line": 4,
+                "hi": "format!",
+                "say": "Con lo que devolvió `name`, `format!` arma el texto `\"Soy un perro\"`."
+              },
+              {
+                "line": 17,
+                "out": "Soy un perro",
+                "say": "Se imprime `Soy un perro`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -2914,6 +4874,52 @@
           "id": "genericos",
           "title": "Genéricos",
           "lesson": "Un **genérico** es un tipo comodín: escribes la función una vez y sirve para muchos tipos. Pero el compilador no te deja hacer nada con un `T` cualquiera; tienes que decir qué sabe hacer, con un **límite de trait** (*trait bound*):\n\n```rust\nuse std::fmt::Display;\n\nfn largest<T: PartialOrd + Copy>(items: &[T]) -> T {\n    let mut max = items[0];\n    for &item in items {\n        if item > max {\n            max = item;\n        }\n    }\n    max\n}\n\nfn show<T: Display>(label: &str, value: T) {\n    println!(\"{label}: {value}\");\n}\n\nfn main() {\n    println!(\"{}\", largest(&[3, 9, 2]));       // 9\n    println!(\"{}\", largest(&['a', 'z', 'q'])); // z\n    show(\"total\", 42);                         // total: 42\n}\n```\n\n- `T: PartialOrd` permite comparar con `>`, y `+ Copy` permite copiar los elementos fuera del slice.\n- Si los límites crecen, se pueden mover a una cláusula `where`, después de la firma.\n\nPara argumentos hay una forma corta: `fn show(value: impl Display)` significa \"cualquier tipo que implemente `Display`\". Es lo mismo que el genérico, sin ponerle nombre a `T`.\n\n> Los genéricos no cuestan nada al ejecutar: el compilador genera una versión de la función para cada tipo con que la usas (*monomorfización*).",
+          "demo": {
+            "kind": "code",
+            "code": "fn largest<T: PartialOrd + Copy>(items: &[T]) -> T {\n    let mut max = items[0];\n    for &item in items {\n        if item > max {\n            max = item;\n        }\n    }\n    max\n}\n\nfn main() {\n    println!(\"{}\", largest(&[3, 9, 2]));\n    println!(\"{}\", largest(&['a', 'z', 'q']));\n}",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "T: PartialOrd + Copy",
+                "vars": {
+                  "items": "[3, 9, 2]"
+                },
+                "say": "Con `&[3, 9, 2]`, `T` es `i32`. El límite `T: PartialOrd + Copy` dice qué sabe hacer `T`: comparar y copiarse."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "max": "3"
+                },
+                "say": "`max` empieza con el primero. Gracias a `Copy`, se puede copiar fuera del slice."
+              },
+              {
+                "line": 5,
+                "hi": "max = item",
+                "vars": {
+                  "max": "9",
+                  "item": "9"
+                },
+                "say": "`PartialOrd` permite `>`: 9 > 3, así que `max` pasa a 9."
+              },
+              {
+                "line": 12,
+                "vars": {
+                  "max": null,
+                  "item": null,
+                  "items": null
+                },
+                "out": "9",
+                "say": "El 2 no supera al 9: `largest` devuelve 9."
+              },
+              {
+                "line": 13,
+                "hi": "['a', 'z', 'q']",
+                "out": "z",
+                "say": "La misma función sirve con `char`: el compilador genera otra versión, con `T = char`, y da `z`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "bug",
@@ -3015,6 +5021,32 @@
           "id": "lifetimes",
           "title": "Lifetimes",
           "lesson": "Cada referencia tiene un **tiempo de vida** (*lifetime*): el tramo del programa durante el cual es válida. Casi siempre el compilador lo deduce solo, pero a veces necesita ayuda:\n\n```rust\nfn longest<'a>(a: &'a str, b: &'a str) -> &'a str {\n    if a.len() >= b.len() { a } else { b }\n}\n```\n\nSin `'a`, la firma no dice si la referencia que devuelves viene de `a` o de `b`, y el compilador no puede comprobar que quien la llama use bien el resultado (E0106, *missing lifetime specifier*). `'a` es un parámetro genérico, como `T`, pero de duración. Se lee así: \"el resultado vale mientras valgan **los dos** argumentos\".\n\nLas anotaciones **no cambian** cuánto vive nada; solo describen relaciones para que el compilador las verifique:\n\n```rust\nlet a = String::from(\"larguísimo\");\nlet result;\n{\n    let b = String::from(\"corto\");\n    result = longest(&a, &b);\n} // b se libera aquí\nprintln!(\"{result}\"); // error E0597: b no vive lo suficiente\n```\n\nPuede que `result` apunte a `b`, que ya no existe: Rust lo rechaza antes de ejecutar.\n\n> Si una función recibe **una sola** referencia y devuelve otra, no hace falta anotar nada: el compilador asume que salen de la misma. Es la *elisión* de lifetimes.",
+          "demo": {
+            "kind": "code",
+            "code": "fn longest<'a>(a: &'a str, b: &'a str) -> &'a str {\n    if a.len() >= b.len() { a } else { b }\n}\n\nfn main() {\n    let a = String::from(\"larguísimo\");\n    let result;\n    {\n        let b = String::from(\"corto\");\n        result = longest(&a, &b);\n    }\n    println!(\"{result}\");\n}",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "<'a>",
+                "say": "`'a` relaciona las referencias: el resultado vale mientras valgan **los dos** argumentos."
+              },
+              {
+                "line": 10,
+                "hi": "longest(&a, &b)",
+                "say": "El compilador revisa la llamada: según la firma, `result` puede quedar apuntando a `a` o a `b`."
+              },
+              {
+                "line": 11,
+                "say": "Aquí termina el bloque y `b` se libera."
+              },
+              {
+                "line": 12,
+                "hi": "{result}",
+                "err": "error[E0597]: `b` does not live long enough\n`b` dropped here while still borrowed",
+                "say": "`result` se usa después y podría apuntar a `b`, que ya no existe (esta vez ganaría `a`, pero no importa). No compila: nada se ejecuta."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "bug",
@@ -3126,6 +5158,47 @@
           "id": "jefe-traits-y-genericos",
           "title": "Jefe: traits y genéricos",
           "lesson": "### Repaso\n\n- Un `trait` es una lista de métodos que un tipo promete tener. `impl Trait for Tipo` los implementa; los métodos con cuerpo en el trait son por defecto.\n- `#[derive(Debug, Clone, PartialEq)]` genera `{:?}`, `.clone()` y `==`.\n- Un genérico `T` solo puede hacer lo que digan sus límites: `T: PartialOrd + Copy`, o una cláusula `where`.\n- `impl Trait` en un argumento es un genérico sin nombre.\n- Los lifetimes (`'a`) relacionan referencias para que ninguna apunte a algo que ya no existe.\n\n```rust\nfn print_all<T: std::fmt::Debug>(items: &[T]) {\n    for item in items {\n        println!(\"{item:?}\");\n    }\n}\n```\n\n> Si el compilador se queja de un lifetime, muchas veces la respuesta más simple es devolver un valor propio (`String`) en vez de una referencia.",
+          "demo": {
+            "kind": "code",
+            "code": "#[derive(Debug, Clone, PartialEq)]\nstruct Point {\n    x: i32,\n    y: i32,\n}\n\nfn print_all<T: std::fmt::Debug>(items: &[T]) {\n    for item in items {\n        println!(\"{item:?}\");\n    }\n}\n\nfn main() {\n    let p = Point { x: 1, y: 2 };\n    let q = p.clone();\n    println!(\"{}\", p == q);\n    print_all(&[p, q]);\n}",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "Debug, Clone, PartialEq",
+                "say": "El `#[derive(...)]` le genera a `Point` tres traits sin escribirlos a mano: `Debug`, `Clone` y `PartialEq`."
+              },
+              {
+                "line": 15,
+                "hi": "p.clone()",
+                "vars": {
+                  "p": "Point { x: 1, y: 2 }",
+                  "q": "Point { x: 1, y: 2 }"
+                },
+                "say": "`Clone` agrega `.clone()`: `q` es una copia completa de `p`."
+              },
+              {
+                "line": 16,
+                "hi": "p == q",
+                "out": "true",
+                "say": "`PartialEq` permite `==`, campo por campo: los dos son iguales."
+              },
+              {
+                "line": 17,
+                "hi": "print_all(&[p, q])",
+                "say": "`print_all` es genérica: acepta un slice de cualquier `T` que cumpla el límite `T: Debug`."
+              },
+              {
+                "line": 9,
+                "hi": "{item:?}",
+                "vars": {
+                  "p": null,
+                  "q": null
+                },
+                "out": "Point { x: 1, y: 2 }\nPoint { x: 1, y: 2 }",
+                "say": "Y `Debug` es lo que permite `{item:?}`: sin el derive, esa llamada no compilaría."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

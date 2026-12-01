@@ -50,7 +50,7 @@ const SUPPORTED_CTRL = new Set(['C-r', 'C-a', 'C-x', 'C-w', 'C-u', 'C-c']);
 
 const charName = (ch: string | undefined) => (ch === undefined ? 'fin de línea' : ch === ' ' ? 'espacio' : `«${ch}»`);
 
-const MODE_LABEL: Record<Mode, string> = {
+export const MODE_LABEL: Record<Mode, string> = {
   normal: 'NORMAL',
   insert: 'INSERTAR',
   visual: 'VISUAL',
@@ -301,7 +301,7 @@ interface VimLineProps {
  * línea, en vez de un elemento por carácter), y la línea solo se vuelve a dibujar si algo suyo cambió: con
  * textos largos, cada tecla cuesta mucho menos.
  */
-const VimLine = memo(function VimLine({ line, num, current, cursorCol, insert, selFrom, selTo, goalCol, marks }: VimLineProps) {
+export const VimLine = memo(function VimLine({ line, num, current, cursorCol, insert, selFrom, selTo, goalCol, marks }: VimLineProps) {
   const chars = [...line];
   const cells = Math.max(chars.length, 1) + (insert && current ? 1 : 0);
   const runs: { cls: string; text: string }[] = [];

@@ -20,7 +20,10 @@ ciencias de la computación (18 pistas, 296 niveles y 2015 ejercicios).
 
 ## Cómo se juega
 
-- **Lección**: una idea por nivel, explicada en pocas líneas y con un ejemplo.
+- **Lección**: una idea por nivel, explicada en pocas líneas y con un ejemplo, y arriba una **animación** que la
+  muestra en movimiento: el editor Vim tecleando, el teclado marcando el dedo, el código corriendo línea a línea con
+  sus variables, una terminal, una consulta filtrando su tabla, o piezas y mensajes que viajan (una red, un árbol, un
+  autómata). Se reproduce sola, se pausa y se recorre paso a paso.
 - **Ejercicios**: elegir la respuesta, completar el código, predecir la salida, ordenar líneas, encontrar la línea
   con el error, **retos en un editor Vim de verdad** dentro de la app (con el par de teclas, como en el golf) y
   **mecanografía** con un teclado en pantalla que muestra qué dedo usar.

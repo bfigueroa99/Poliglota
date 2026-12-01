@@ -16,6 +16,23 @@
           "id": "postura",
           "title": "Postura y posición base",
           "lesson": "### Antes de la primera tecla\n\nSiéntate con la espalda apoyada, los pies en el suelo y los codos doblados en ángulo recto, a la altura del teclado. Las muñecas van rectas y en el aire: no se apoyan en el borde de la mesa.\n\nBusca con los dedos las teclas [[F]] y [[J]]: tienen un pequeño **relieve**. Ahí van los índices, el izquierdo en la F y el derecho en la J. Los pulgares descansan sobre la barra espaciadora. Esa es la **posición base**: después de cada tecla, el dedo vuelve a ella.\n\n- No mires las manos: mira el texto. El teclado de la pantalla te muestra la tecla que sigue, pintada del color del dedo que la pulsa.\n- Primero la precisión, después la velocidad. La velocidad llega sola.\n\nEl teclado de la pantalla es el Español (Latinoamérica). Si el tuyo es de España o de EE. UU., las letras están en el mismo lugar (el de EE. UU. no tiene ñ), pero la tilde y varios signos viven en otras teclas.\n\n> Practica diez minutos al día: rinde más que una hora seguida el fin de semana.",
+          "demo": {
+            "kind": "typing",
+            "steps": [
+              {
+                "text": "fff jjj",
+                "say": "Los índices van en [[F]] y [[J]], las teclas con relieve. Cada tecla tiene el color del dedo que la pulsa."
+              },
+              {
+                "text": "asdf ñlkj",
+                "say": "Los otros dedos esperan en la fila del medio: A S D F a la izquierda, J K L Ñ a la derecha."
+              },
+              {
+                "text": "fa jñ",
+                "say": "El dedo pulsa y vuelve a su lugar. Los pulgares quedan sobre el espacio."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -102,6 +119,27 @@
           "id": "fila-base",
           "title": "La fila base completa",
           "lesson": "### Cuatro dedos por mano\n\nCon los índices en la F y la J, los demás dedos caen solos en su lugar:\n\n- Mano izquierda: meñique en [[A]], anular en [[S]], medio en [[D]] e índice en [[F]].\n- Mano derecha: índice en [[J]], medio en [[K]], anular en [[L]] y meñique en [[Ñ]].\n\nEsa es la **fila base**, la del medio. Desde ella cada dedo sale a buscar sus teclas de arriba y de abajo, y vuelve. Fíjate en los colores del teclado de la pantalla: cada color es un dedo, y cada dedo tiene su columna.\n\nLos meñiques y los anulares son los dedos más débiles, y al principio se equivocan más. Es normal. No subas la velocidad para compensar: baja el ritmo hasta que cada tecla salga limpia.\n\n> Tres teclas lentas y seguras valen más que una rápida y equivocada. Ve despacio y sin errores: la velocidad viene después.",
+          "demo": {
+            "kind": "typing",
+            "steps": [
+              {
+                "text": "asdf",
+                "say": "La mano izquierda sobre la fila base: meñique en [[A]], anular en [[S]], medio en [[D]] e índice en [[F]]."
+              },
+              {
+                "text": "jklñ",
+                "say": "La derecha, de índice a meñique: [[J]], [[K]], [[L]] y [[Ñ]]. Cada color del teclado es un dedo, y cada dedo tiene su columna."
+              },
+              {
+                "text": "lñl ñlñ sas asa",
+                "say": "Anulares y meñiques son los dedos más débiles: baja el ritmo hasta que cada tecla salga limpia."
+              },
+              {
+                "text": "sal las ala da la sala",
+                "say": "Con esas ocho teclas ya salen palabras: `sal`, `las`, `sala`. Después de cada tecla, el dedo vuelve a su lugar."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "typing",
@@ -172,6 +210,27 @@
           "id": "primeras-palabras",
           "title": "G, H y primeras palabras",
           "lesson": "### Los índices se estiran\n\nEntre la F y la J quedan dos teclas sin dueño fijo: [[G]] y [[H]]. Las pulsan los índices estirándose hacia el centro: la G el izquierdo y la H el derecho. Después de pulsarlas, el índice vuelve a su relieve.\n\nCon las diez teclas de la fila base ya se escriben palabras de verdad:\n\n- `las alas`, `la falda`, `la salsa`\n- `las hadas`, `la daga`, `la lasaña`\n\nAl escribir palabras, piensa en la palabra entera y no letra por letra. Las palabras cortas que se repiten mucho (`la`, `las`, `da`) terminan saliendo como un solo gesto, sin que tengas que pensar en cada tecla.\n\n> Si te equivocas, no te detengas a lamentarlo: pulsa la tecla correcta y sigue. El ritmo importa más que un error aislado.",
+          "demo": {
+            "kind": "typing",
+            "steps": [
+              {
+                "text": "fgf",
+                "say": "El índice izquierdo se estira hacia el centro, pulsa la [[G]] y vuelve a su relieve, en la F."
+              },
+              {
+                "text": "jhj",
+                "say": "El derecho hace lo mismo con la [[H]] y vuelve a la J."
+              },
+              {
+                "text": "las alas la falda",
+                "say": "Con las diez teclas de la fila base ya se escriben palabras de verdad."
+              },
+              {
+                "text": "da la salsa a las hadas",
+                "say": "Piensa en la palabra entera, no letra por letra: `la` y `las` terminan saliendo como un solo gesto."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "typing",
@@ -239,6 +298,27 @@
           "id": "jefe-fila-base",
           "title": "Jefe: la fila base",
           "lesson": "### Repaso de la fila base\n\nEste jefe mezcla todo lo del mundo: la posición base, los ocho dedos sobre su tecla, la G y la H, y palabras completas. Los textos son más largos que antes, así que el reto es mantener la postura de principio a fin.\n\n- Antes de empezar, toca los relieves de la F y la J.\n- Mira el texto, no las manos.\n- Si un dedo se pierde, vuelve a la posición base y sigue.\n\nLa meta de velocidad es modesta a propósito. Lo que se pide es **precisión**: nueve de cada diez teclas bien a la primera.\n\n> Respira y suelta los hombros. La tensión en los hombros baja hasta los dedos y los vuelve torpes.",
+          "demo": {
+            "kind": "typing",
+            "steps": [
+              {
+                "text": "fff jjj",
+                "say": "Los índices sobre los relieves de la [[F]] y la [[J]]: la posición base, adonde vuelve cada dedo."
+              },
+              {
+                "text": "asdf jklñ",
+                "say": "Los ocho dedos, cada uno en su tecla de la fila del medio."
+              },
+              {
+                "text": "fgf jhj",
+                "say": "Los índices se estiran a la [[G]] y a la [[H]], y vuelven."
+              },
+              {
+                "text": "da la lasaña salada a las hadas",
+                "say": "Palabras enteras, con la vista en el texto. Lo que se pide es precisión: nueve de cada diez teclas bien a la primera."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -337,6 +417,31 @@
           "id": "e-i-r-u",
           "title": "E, I, R y U",
           "lesson": "### Subir y volver\n\nLa fila de arriba se alcanza estirando cada dedo un poco hacia adelante, sin mover la mano. Empezamos por cuatro de las teclas que más se usan en español:\n\n- [[E]]: medio izquierdo, que sube desde la D.\n- [[R]]: índice izquierdo, desde la F.\n- [[U]]: índice derecho, desde la J.\n- [[I]]: medio derecho, desde la K.\n\nEl dedo sube, pulsa y **vuelve a la fila base**. Si se queda arriba, la tecla siguiente sale corrida. Con la E, la I y la U ya tienes cuatro vocales; la O llega en el próximo nivel.\n\nCon estas teclas aparecen palabras como `seda`, `rueda`, `fresa` o `jefe`.\n\n> Si un dedo duda, vuelve a la fila base y toca los relieves. Es mejor una pausa corta que una tecla equivocada.",
+          "demo": {
+            "kind": "typing",
+            "steps": [
+              {
+                "text": "ded",
+                "say": "El medio izquierdo sube de la D a la [[E]], pulsa y vuelve a la fila base. La mano no se mueve."
+              },
+              {
+                "text": "frf",
+                "say": "El índice izquierdo sube de la F a la [[R]]."
+              },
+              {
+                "text": "juj",
+                "say": "El índice derecho sube de la J a la [[U]]."
+              },
+              {
+                "text": "kik",
+                "say": "El medio derecho sube de la K a la [[I]]."
+              },
+              {
+                "text": "seda rueda fresa jefe",
+                "say": "Con esas cuatro teclas salen `seda`, `rueda`, `fresa` o `jefe`. Si un dedo se queda arriba, la tecla siguiente sale corrida."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "typing",
@@ -396,6 +501,31 @@
           "id": "t-y-o-p-q-w",
           "title": "T, Y, O, P, Q y W",
           "lesson": "### El resto de la fila superior\n\nLos índices se estiran en diagonal hacia el centro, como hacían con la G y la H:\n\n- [[T]]: índice izquierdo. [[Y]]: índice derecho.\n\nLas teclas de los costados son de los dedos de afuera:\n\n- [[W]]: anular izquierdo, sobre la S. [[O]]: anular derecho, sobre la L.\n- [[Q]]: meñique izquierdo, sobre la A. [[P]]: meñique derecho, sobre la Ñ.\n\nCon la O ya tienes las cinco vocales. La Q casi siempre va seguida de U (`que`, `queso`, `parque`), y la W aparece en palabras prestadas como `wifi` o `kiwi`.\n\n> Los meñiques se cansan antes que los demás dedos. Si sientes la mano tensa, para un momento, sacúdela y vuelve. Cinco minutos bien hechos valen más que veinte apretados.",
+          "demo": {
+            "kind": "typing",
+            "steps": [
+              {
+                "text": "ftf jyj",
+                "say": "Los índices se estiran en diagonal hacia el centro: la [[T]] el izquierdo y la [[Y]] el derecho."
+              },
+              {
+                "text": "sws lol",
+                "say": "Los anulares suben: la [[W]] desde la S y la [[O]] desde la L."
+              },
+              {
+                "text": "aqa ñpñ",
+                "say": "Los meñiques suben: la [[Q]] desde la A y la [[P]] desde la Ñ."
+              },
+              {
+                "text": "yo quiero queso y sopa de papa",
+                "say": "Con la O ya están las cinco vocales. La Q casi siempre va seguida de U: `quiero`, `queso`."
+              },
+              {
+                "text": "hoy quiero kiwi y papaya",
+                "say": "La W aparece en palabras prestadas, como `kiwi`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "typing",
@@ -455,6 +585,27 @@
           "id": "frases-fila-superior",
           "title": "Frases con dos filas",
           "lesson": "### Palabras enteras\n\nYa tienes dos filas completas: la base y la de arriba. Con ellas se escribe buena parte del español, aunque todavía sin la n, la m ni la c, que llegan en el próximo mundo.\n\nAhora el reto cambia: no se trata de encontrar cada tecla sino de **encadenarlas**. Las sílabas que se repiten mucho (`que`, `de`, `la`, `es`, `ar`) empiezan a salir como un solo movimiento. Para que pase, tipea a un ritmo parejo, sin acelerones en las palabras fáciles ni frenazos en las difíciles.\n\n- Mira una o dos letras más adelante de la que estás tipeando.\n- Si una palabra te cuesta, no aceleres después para recuperar el tiempo.\n\n> Un ritmo parejo, como el tictac de un reloj, es lo que separa a quien tipea rápido de quien tipea a tirones.",
+          "demo": {
+            "kind": "typing",
+            "steps": [
+              {
+                "text": "que de la es",
+                "say": "Las sílabas que más se repiten, como `que`, `de`, `la` o `es`, empiezan a salir como un solo movimiento."
+              },
+              {
+                "text": "salgo a pasear al perro",
+                "say": "Ritmo parejo, como el tictac de un reloj: sin acelerones en las palabras fáciles."
+              },
+              {
+                "text": "pela las papas y pide otra sopa",
+                "say": "Ni frenazos en las difíciles: mira una o dos letras más adelante de la que estás tipeando."
+              },
+              {
+                "text": "sigue la ruta hasta el lago",
+                "say": "Con dos filas ya se escribe buena parte del español, todavía sin la n, la m ni la c."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "typing",
@@ -522,6 +673,27 @@
           "id": "jefe-fila-superior",
           "title": "Jefe: dos filas",
           "lesson": "### Repaso de la fila superior\n\nEste jefe junta las dos filas que ya dominas: teclas sueltas para calentar y frases cada vez más largas para terminar.\n\nRevisa estas tres cosas antes de cada ejercicio:\n\n- Los índices sobre los relieves de la F y la J.\n- La vista en el texto, no en las manos.\n- Los hombros sueltos y las muñecas en el aire.\n\nEn las frases largas, el cansancio aparece hacia el final, y con él los errores. Si notas que fallas más, **baja el ritmo** en lugar de forzar: la precisión mínima pesa tanto como la velocidad.\n\n> Cuando termines, compara tu precisión con la del primer mundo. Si subió, vas por buen camino aunque la velocidad todavía no se note.",
+          "demo": {
+            "kind": "typing",
+            "steps": [
+              {
+                "text": "ded kik frf juj",
+                "say": "Cada dedo sube a la fila de arriba y vuelve a su tecla base."
+              },
+              {
+                "text": "ftf jyj lol sws aqa ñpñ",
+                "say": "Los índices en diagonal, y los anulares y los meñiques hacia arriba: la fila superior completa."
+              },
+              {
+                "text": "que de la el es del los",
+                "say": "Las palabras más frecuentes del español, encadenadas, salen como un solo gesto."
+              },
+              {
+                "text": "la fiesta es hoy a las seis de la tarde",
+                "say": "En una frase larga, el cansancio llega hacia el final. Si fallas más, baja el ritmo en lugar de forzar."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -620,6 +792,31 @@
           "id": "fila-inferior",
           "title": "La fila inferior",
           "lesson": "### Bajar y volver\n\nLa fila de abajo se alcanza doblando un poco los dedos hacia la palma, otra vez sin mover la mano:\n\n- [[C]]: medio izquierdo, bajo la D.\n- [[V]] y [[B]]: índice izquierdo. La B queda en diagonal, hacia el centro.\n- [[N]] y [[M]]: índice derecho. La N queda en diagonal, hacia el centro.\n- [[Z]]: meñique izquierdo. [[X]]: anular izquierdo.\n\nCon la N y la M se abre medio idioma: `mano`, `cama`, `nube`, `verano`, `comida`. Ojo con la B y la N: están juntas, pero cada una es de una mano distinta. Pulsar la B con el índice derecho es un error muy común.\n\n> Al bajar, el dedo se encoge; no es la mano la que baja. Si sientes que toda la mano se desliza hacia ti, vuelve a apoyar los índices en los relieves.",
+          "demo": {
+            "kind": "typing",
+            "steps": [
+              {
+                "text": "dcd",
+                "say": "El medio izquierdo se encoge de la D a la [[C]]: baja el dedo, no la mano."
+              },
+              {
+                "text": "fvf fbf",
+                "say": "El índice izquierdo baja a la [[V]] y, en diagonal hacia el centro, a la [[B]]."
+              },
+              {
+                "text": "jmj jnj",
+                "say": "El índice derecho baja a la [[M]] y, en diagonal, a la [[N]]. La B y la N están juntas, pero son de manos distintas."
+              },
+              {
+                "text": "aza sxs",
+                "say": "En el extremo izquierdo, el meñique baja a la [[Z]] y el anular a la [[X]]."
+              },
+              {
+                "text": "mano cama nube boca mesa",
+                "say": "Con la N y la M se abre medio idioma: `mano`, `cama`, `nube`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "typing",
@@ -692,6 +889,31 @@
           "id": "coma-punto-guion",
           "title": "Coma, punto y guion",
           "lesson": "### Los signos de la fila inferior\n\nA la derecha de la M siguen tres signos, cada uno de un dedo:\n\n- [[,]] (coma): medio derecho, bajo la K.\n- [[.]] (punto): anular derecho, bajo la L.\n- [[-]] (guion): meñique derecho, bajo la Ñ.\n\nDespués de la coma y del punto va un espacio, como en un texto escrito a mano. El guion, en cambio, va pegado a las palabras que une: `la frontera chileno-argentina`, `el vuelo Lima-Bogotá`.\n\nLos signos frenan al principio porque cortan el ritmo de las palabras. Trátalos como una letra más: el dedo baja, pulsa y vuelve, sin una pausa extra.\n\n> Fuera de este juego, una coma puede cambiar el sentido de una frase. Tipear bien los signos es parte de escribir bien, no un detalle.",
+          "demo": {
+            "kind": "typing",
+            "steps": [
+              {
+                "text": "k,k",
+                "say": "El medio derecho baja de la K a la coma, [[,]], y vuelve."
+              },
+              {
+                "text": "l.l",
+                "say": "El anular derecho baja de la L al punto, [[.]]."
+              },
+              {
+                "text": "ñ-ñ",
+                "say": "El meñique derecho baja de la Ñ al guion, [[-]]."
+              },
+              {
+                "text": "pan, queso, aceitunas y vino.",
+                "say": "Después de la coma y del punto va un espacio, como en un texto escrito a mano."
+              },
+              {
+                "text": "la frontera chileno-argentina",
+                "say": "El guion, en cambio, va pegado a las palabras que une."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "typing",
@@ -759,6 +981,27 @@
           "id": "mayusculas",
           "title": "Mayúsculas con Shift",
           "lesson": "### La mano contraria\n\nPara una mayúscula se mantiene pulsado [[Shift]] y se pulsa la letra. La regla de oro: **Shift con la mano contraria** a la de la letra.\n\n- `A`, `S`, `T`, `B` son de la mano izquierda: Shift derecho, con el meñique derecho.\n- `J`, `L`, `M`, `P` son de la mano derecha: Shift izquierdo, con el meñique izquierdo.\n\nAsí una mano sostiene Shift y la otra queda libre para pulsar la letra sin retorcerse. El teclado de la pantalla te enciende el Shift que corresponde.\n\nEl orden importa: primero baja Shift, después la letra, y suelta Shift enseguida. Si lo sueltas tarde, la letra siguiente también sale en mayúscula.\n\nLa tecla Mayús (Bloq Mayús) no sirve para una sola letra: es para escribir varias palabras seguidas en mayúsculas.\n\n> Las mayúsculas cuestan más que las minúsculas. Cuenta con eso y baja apenas el ritmo en la letra que la lleva.",
+          "demo": {
+            "kind": "typing",
+            "steps": [
+              {
+                "text": "Ana",
+                "say": "La A es de la mano izquierda: el teclado enciende el Shift derecho, que pulsa el meñique derecho."
+              },
+              {
+                "text": "Luis",
+                "say": "La L es de la derecha: Shift izquierdo. Una mano sostiene Shift y la otra pulsa la letra sin retorcerse."
+              },
+              {
+                "text": "Lima, Quito, Caracas y Santiago.",
+                "say": "`L` lleva el Shift izquierdo; `Q`, `C` y `S`, el derecho. Primero Shift, después la letra, y Shift se suelta enseguida."
+              },
+              {
+                "text": "Hoy es lunes. Mañana empieza el curso.",
+                "say": "Después del punto, la oración nueva empieza con mayúscula."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -835,6 +1078,27 @@
           "id": "jefe-fila-inferior",
           "title": "Jefe: todo el alfabeto",
           "lesson": "### Todas las letras\n\nCon la fila inferior y Shift ya tienes el alfabeto completo, las mayúsculas, la coma, el punto y el guion. Faltan los números, las tildes y los signos de pregunta, que llegan en el próximo mundo; por eso estos textos no llevan tildes.\n\nEl jefe mezcla todo: teclas sueltas para calentar, nombres propios, frases con comas y un párrafo corto para terminar. En los textos largos:\n\n- Mantén el mismo ritmo de la primera palabra a la última.\n- En cada mayúscula, Shift con la mano contraria.\n- Después de la coma y del punto, un espacio.\n\n> Si la precisión baja del 93 %, no es falta de talento: es velocidad de más. Baja un cambio y vuelve a intentarlo.",
+          "demo": {
+            "kind": "typing",
+            "steps": [
+              {
+                "text": "fvf jmj dcd jnj",
+                "say": "La fila de abajo: cada dedo se encoge desde su tecla base y vuelve."
+              },
+              {
+                "text": "zorro, ballena, cebra y caballo.",
+                "say": "La coma y el punto, cada uno de su dedo y seguidos de un espacio."
+              },
+              {
+                "text": "El vuelo Lima-Quito sale temprano.",
+                "say": "El guion va pegado a las palabras que une."
+              },
+              {
+                "text": "Carmen y Diego viven en Montevideo.",
+                "say": "En cada mayúscula, Shift con la mano contraria: `C` y `D` con el derecho, `M` con el izquierdo."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -940,6 +1204,31 @@
           "id": "numeros",
           "title": "La fila de los números",
           "lesson": "### La fila más lejana\n\nLos números están en la fila de arriba de todo, y cada dedo sigue su columna, ahora estirándose el doble:\n\n- [[1]] meñique izquierdo, [[2]] anular, [[3]] medio, [[4]] y [[5]] índice izquierdo.\n- [[6]] y [[7]] índice derecho, [[8]] medio, [[9]] anular, [[0]] meñique derecho.\n\nEs la fila más difícil de tipear sin mirar, porque los dedos se alejan mucho de su relieve. El truco es pensar en el camino desde la fila base: el 3 está dos pisos arriba de la D, y el 8, dos pisos arriba de la K.\n\nCon las cifras, ve dígito por dígito y sin apuro: un número equivocado no se nota a simple vista, y en una fecha, un teléfono o un precio es el peor error posible.\n\n> Si tu teclado tiene teclado numérico a la derecha, sirve para cifras largas. Pero aprende esta fila: es la que está en todos los teclados, incluidos los de los portátiles.",
+          "demo": {
+            "kind": "typing",
+            "steps": [
+              {
+                "text": "a1a s2s d3d",
+                "say": "Los números quedan dos pisos arriba de la fila base: el [[1]] es del meñique izquierdo, el [[2]] del anular y el [[3]] del medio."
+              },
+              {
+                "text": "f4f f5f",
+                "say": "El índice izquierdo se estira al [[4]] y al [[5]], y vuelve a la F."
+              },
+              {
+                "text": "j6j j7j",
+                "say": "El índice derecho, al [[6]] y al [[7]]."
+              },
+              {
+                "text": "k8k l9l ñ0ñ",
+                "say": "El medio derecho va al [[8]], el anular al [[9]] y el meñique al [[0]]: cada dedo sigue su columna."
+              },
+              {
+                "text": "El 25 de mayo de 2026 fue lunes.",
+                "say": "Con las cifras, dígito por dígito y sin apuro: en una fecha, un error no se nota a simple vista."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "typing",
@@ -1012,6 +1301,31 @@
           "id": "tildes",
           "title": "Tildes, ü y ñ",
           "lesson": "### La tecla muerta\n\nEn el teclado latinoamericano la tilde tiene su propia tecla, [[´]], a la derecha de la P. Es una **tecla muerta**: al pulsarla no aparece nada; la tilde espera a la vocal siguiente y se monta sobre ella.\n\n- `á`: primero [[´]], después [[a]].\n- `É`: primero [[´]], después Shift + [[e]].\n- `ü`: Shift + [[´]] (que da la diéresis) y después [[u]]. Se usa en `pingüino` o `vergüenza`.\n\nLa tecla de la tilde es del meñique derecho, como la P y la Ñ. La secuencia tiene dos tiempos, tilde y vocal, sin pausa entre medio, como si fuera una sola letra. La ñ, en cambio, tiene su propia tecla en la fila base: no necesita nada más.\n\n> Las palabras con tilde más frecuentes (`está`, `más`, `qué`, `también`) vale la pena repetirlas hasta que salgan sin pensar.",
+          "demo": {
+            "kind": "typing",
+            "steps": [
+              {
+                "text": "á",
+                "say": "La tilde es una **tecla muerta**: [[´]] no escribe nada y espera a la vocal. Con la [[A]] después, sale `á`."
+              },
+              {
+                "text": "más café está",
+                "say": "Tilde y vocal son dos tiempos sin pausa entre medio, como si fueran una sola letra."
+              },
+              {
+                "text": "pingüino",
+                "say": "Para la `ü`: Shift con [[´]] da la diéresis, y después va la [[U]]."
+              },
+              {
+                "text": "Ángel y Óscar",
+                "say": "Mayúscula con tilde: primero la tilde, después Shift con la vocal."
+              },
+              {
+                "text": "el niño pequeño",
+                "say": "La ñ, en cambio, tiene su propia tecla en la fila base: no necesita nada más."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "typing",
@@ -1085,6 +1399,31 @@
           "id": "signos",
           "title": "Preguntas, exclamaciones y otros signos",
           "lesson": "### Signos de apertura y cierre\n\nEl español abre las preguntas y las exclamaciones, no solo las cierra. En el teclado latinoamericano:\n\n- [[¿]]: tecla propia, a la derecha del apóstrofo ('). Con Shift da [[¡]].\n- [[?]]: Shift + la tecla del apóstrofo, a la derecha del 0.\n- [[!]]: Shift + [[1]].\n\n¿, ¡ y ? son del meñique derecho, con Shift en el meñique izquierdo cuando hace falta. Para !, el meñique izquierdo pulsa el 1 y el Shift va con el meñique derecho.\n\nOtros signos de todos los días:\n\n- `;` es Shift + coma, y `:` es Shift + punto.\n- Las comillas `\"` son Shift + [[2]]; los paréntesis, Shift + [[8]] y Shift + [[9]].\n\n> Piensa la frase entera antes de empezar: si es una pregunta, el ¿ va primero. Olvidarlo es el error más común al escribir en español con apuro.",
+          "demo": {
+            "kind": "typing",
+            "steps": [
+              {
+                "text": "¿qué?",
+                "say": "El español abre las preguntas: [[¿]] tiene tecla propia, y [[?]] es Shift con la tecla del apóstrofo."
+              },
+              {
+                "text": "¡sí!",
+                "say": "[[¡]] es Shift con [[¿]], y [[!]] es Shift con [[1]]."
+              },
+              {
+                "text": "Trae tres cosas: pan, queso y uvas.",
+                "say": "Los dos puntos son Shift con el punto; el punto y coma, Shift con la coma."
+              },
+              {
+                "text": "Me dijo: \"vuelvo en cinco minutos\".",
+                "say": "Las comillas son Shift con [[2]]."
+              },
+              {
+                "text": "(el río más caudaloso del mundo)",
+                "say": "Los paréntesis, Shift con [[8]] y Shift con [[9]]."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "typing",
@@ -1157,6 +1496,27 @@
           "id": "jefe-numeros-tildes",
           "title": "Jefe: el español completo",
           "lesson": "### Todo el español\n\nYa escribes cualquier texto en español: letras, mayúsculas, tildes, ñ, ü, números y signos. Este jefe lo pone a prueba con frases completas y un párrafo para terminar.\n\nLo difícil de un texto real no es ninguna tecla en particular sino los **cambios**: de minúscula a mayúscula, de letra a número, de palabra a signo. Cada cambio es una oportunidad de error, así que:\n\n- Anticipa: mira un poco más adelante para ver venir la tilde o el número.\n- No frenes del todo en lo difícil; baja apenas el ritmo y vuelve a subirlo.\n- Si te equivocas, pulsa la tecla correcta y sigue. Detenerte a pensar en el error cuesta más que el error.\n\n> Con estos textos ya puedes medirte de verdad. Anota tus PPM de hoy y compáralos después de dos semanas de práctica diaria.",
+          "demo": {
+            "kind": "typing",
+            "steps": [
+              {
+                "text": "ñandú, pingüino, acción",
+                "say": "La ñ con su propia tecla; la tilde y la diéresis, con la tecla muerta antes de la vocal."
+              },
+              {
+                "text": "El 12 de octubre, a las 19:30, empieza la función.",
+                "say": "Lo difícil son los **cambios**: de letra a número, de número a signo. Mira un poco más adelante para verlos venir."
+              },
+              {
+                "text": "¿Cuántos años tiene tu abuela? ¡Cumple 90 en junio!",
+                "say": "Si es una pregunta o una exclamación, el signo de apertura va primero."
+              },
+              {
+                "text": "La entrada cuesta $3.500 y el estacionamiento, $1.200.",
+                "say": "El `$` es Shift con [[4]]. Si te equivocas, pulsa la tecla correcta y sigue: detenerte cuesta más que el error."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1267,6 +1627,27 @@
           "id": "simbolos",
           "title": "Llaves, corchetes y compañía",
           "lesson": "### Los signos del código\n\nEl código usa signos que en un texto casi no aparecen. Así se escriben en el teclado latinoamericano:\n\n- `( )`: Shift + [[8]] y Shift + [[9]].\n- `{ }`: teclas propias, a la derecha de la Ñ, del meñique derecho.\n- `[ ]`: Shift + [[{]] y Shift + [[}]].\n- `=`: Shift + [[0]]. El `+` tiene tecla propia y el `*` es Shift + [[+]].\n- `;` y `:`: Shift + coma y Shift + punto.\n- `'`: tecla propia, junto al 0. `\"`: Shift + [[2]].\n- `<`: tecla propia, junto a la Z. `>`: Shift + [[<]].\n- `-`: tecla propia. `_`: Shift + [[-]].\n\nCasi todos caen en el meñique derecho, que en programación trabaja el doble. Por eso conviene practicarlos aparte, despacio, hasta que dejes de buscarlos.\n\n> En el código, un carácter equivocado no es una errata: es un error de sintaxis. Aquí la meta de velocidad es baja a propósito.",
+          "demo": {
+            "kind": "typing",
+            "steps": [
+              {
+                "text": "( ) { } [ ]",
+                "say": "Paréntesis: Shift con [[8]] y [[9]]. Las llaves tienen tecla propia, junto a la Ñ, y los corchetes son Shift con ellas."
+              },
+              {
+                "text": "a = 1; b = \"dos\"; c = 'tres';",
+                "say": "`=` es Shift con [[0]] y `;`, Shift con la coma. La comilla doble es Shift con [[2]]; la simple tiene tecla propia."
+              },
+              {
+                "text": "x < 10 && y > 0; user_name",
+                "say": "`<` tiene tecla propia, junto a la Z, y `>` es Shift con ella. El guion bajo es Shift con el guion."
+              },
+              {
+                "text": "(a + b) * c / 2",
+                "say": "El `+` tiene tecla propia y el `*` es Shift con ella. Casi todo cae en el meñique derecho, que en el código trabaja el doble."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "typing",
@@ -1343,6 +1724,27 @@
           "id": "lineas-de-codigo",
           "title": "Líneas de código",
           "lesson": "### Código de verdad\n\nTipear código no es como tipear prosa: hay más signos, mayúsculas en medio de las palabras (`getElementById`) y espacios que importan. Unas pautas:\n\n- La **sangría** se tipea con espacios: en estos ejercicios, cuatro espacios con el pulgar. Cuéntalos mientras los pulsas.\n- Los pares se cierran en la cabeza: si abres `(`, `[` o `{`, ya sabes que viene su cierre.\n- Lee la línea entera antes de empezar: entender qué hace ayuda a no saltarse un signo.\n\nLos saltos de línea se tipean con [[Enter]], que es del meñique derecho.\n\n```python\ndef double(x):\n    return x * 2\n```\n\n> En un editor de verdad, la sangría y los cierres suelen ponerse solos. Aquí se tipea todo a propósito: así entrenas los dedos para cuando el editor no ayude.",
+          "demo": {
+            "kind": "typing",
+            "steps": [
+              {
+                "text": "print(\"Hola, mundo\")",
+                "say": "Los pares se cierran en la cabeza: si abres `(` o `\"`, ya sabes que viene su cierre."
+              },
+              {
+                "text": "const total = price * quantity;",
+                "say": "Lee la línea entera antes de empezar: entender qué hace ayuda a no saltarse un signo."
+              },
+              {
+                "text": "def double(x):\n    return x * 2",
+                "say": "El salto de línea es [[Enter]], del meñique derecho, y la sangría son cuatro espacios con el pulgar: cuéntalos."
+              },
+              {
+                "text": "getElementById",
+                "say": "Las mayúsculas en medio de una palabra también llevan su Shift, con la mano contraria."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "typing",
@@ -1411,6 +1813,27 @@
           "id": "terminal-y-vim",
           "title": "Terminal y Vim",
           "lesson": "### Comandos cortos, signos raros\n\nEn la terminal y en Vim los textos son cortos pero densos: guiones, barras, puntos y comillas en casi cada línea.\n\n- La barra `/` es Shift + [[7]]; la barra invertida `\\` es AltGr + la tecla del apóstrofo.\n- El guion de las opciones (`ls -la`) tiene tecla propia, junto al punto; dos guiones (`--help`) son la misma tecla dos veces.\n- La barra vertical `|` (la tubería) tiene tecla propia, a la izquierda del 1.\n- `$` es Shift + [[4]] y `%`, Shift + [[5]].\n\nEn Vim, `:w` guarda, `:q` sale, `dd` borra una línea y `:%s/viejo/nuevo/g` reemplaza en todo el archivo. Son comandos que se repiten cien veces al día: tipearlos sin mirar es tiempo ganado.\n\n> Un comando mal tipeado en la terminal puede borrar lo que no querías. Precisión primero, siempre, y aquí más que nunca.",
+          "demo": {
+            "kind": "typing",
+            "steps": [
+              {
+                "text": "cd proyectos/web && ls -la",
+                "say": "La barra `/` es Shift con [[7]], y el guion de las opciones tiene tecla propia, junto al punto."
+              },
+              {
+                "text": "grep -rn \"TODO\" src | wc -l",
+                "say": "La tubería `|` tiene tecla propia, a la izquierda del [[1]]."
+              },
+              {
+                "text": ":w :q dd",
+                "say": "En Vim, `:w` guarda, `:q` sale y `dd` borra una línea: comandos que se repiten cien veces al día."
+              },
+              {
+                "text": ":%s/viejo/nuevo/g",
+                "say": "`:%s/viejo/nuevo/g` reemplaza en todo el archivo. El `%` es Shift con [[5]]: precisión primero, aquí más que nunca."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "typing",
@@ -1483,6 +1906,35 @@
           "id": "jefe-programadores",
           "title": "Jefe: el teclado del programador",
           "lesson": "### El repaso final\n\nEste último jefe junta todo el curso en el terreno del programador: signos sueltos, líneas de varios lenguajes, comandos de terminal y de Vim, y un bloque de código de varias líneas para cerrar.\n\nEl código premia la **precisión** más que la velocidad: un solo carácter equivocado rompe el programa. Fíjate en los pares de signos, en los espacios alrededor del `=` y en la sangría.\n\nCuando termines, no dejes la práctica: diez minutos al día con textos que te importen (tu propio código, tus correos, tus notas) mantienen y suben la velocidad. Y en el editor, deja que los dedos hagan su trabajo sin mirar.\n\n> Repite este jefe dentro de un mes y compara: la diferencia te va a sorprender.",
+          "demo": {
+            "kind": "typing",
+            "steps": [
+              {
+                "text": "{ } [ ] ( ) < > = ;",
+                "say": "Los signos del código, casi todos del meñique derecho: llaves con tecla propia, corchetes y paréntesis con Shift."
+              },
+              {
+                "text": "names = [n.upper() for n in names if n]",
+                "say": "Una línea de Python: cada par que se abre ya tiene su cierre en la cabeza."
+              },
+              {
+                "text": "if (user && user.age >= 18) { allow(user); }",
+                "say": "Un solo carácter equivocado rompe el programa: fíjate en los pares y en los espacios alrededor del `>=`."
+              },
+              {
+                "text": "def average(values):\n    total = sum(values)",
+                "say": "[[Enter]] y cuatro espacios de sangría, contados con el pulgar."
+              },
+              {
+                "text": "mkdir -p src/utils && touch src/utils/date.ts",
+                "say": "En la terminal, barras y guiones en casi cada línea."
+              },
+              {
+                "text": "ciw dw 3j gg G :set number",
+                "say": "Y en Vim, comandos cortos que los dedos terminan haciendo sin mirar."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

@@ -16,6 +16,50 @@
           "id": "variables-y-tipos",
           "title": "let, const y tipos",
           "lesson": "### Tres formas de declarar\n\nHoy se usa `const` para todo lo que no se reasigna y `let` para lo que sí. `var` es la forma antigua: su alcance es la función entera (no el bloque) y la variable existe desde antes de su declaración, con valor `undefined`.\n\n```javascript\nconst name = 'Ada';\nlet visits = 1;\nvisits += 1;\n\nconst langs = ['js'];\nlangs.push('ts');   // vale: const no congela el array\n// langs = [];      // TypeError: no se puede reasignar\n\nconsole.log(typeof name, typeof visits);  // string number\nconsole.log(typeof null, typeof []);      // object object\n```\n\nLos tipos primitivos son `string`, `number`, `boolean`, `undefined`, `null`, `bigint` y `symbol`; todo lo demás es un objeto. Hay un solo tipo de número: `7 / 2` es `3.5`, y `0.1 + 0.2` no da exactamente `0.3`.\n\n> `typeof null` es `\"object\"` por un error histórico que ya no se puede corregir. Para saber si algo es `null`, compáralo: `x === null`.",
+          "demo": {
+            "kind": "code",
+            "code": "const name = 'Ada';\nlet visits = 1;\nvisits += 1;\nconst langs = ['js'];\nlangs.push('ts');\nconsole.log(typeof name, typeof visits);\nconsole.log(typeof null, typeof []);\nlangs = [];",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "name": "'Ada'"
+                },
+                "say": "`const` es para lo que no se reasigna: `name` queda con `'Ada'`."
+              },
+              {
+                "line": 3,
+                "hi": "visits += 1",
+                "vars": {
+                  "visits": "2"
+                },
+                "say": "`let` sí se reasigna: `visits` empieza en 1 y `+= 1` la deja en 2."
+              },
+              {
+                "line": 5,
+                "hi": "langs.push('ts')",
+                "vars": {
+                  "langs": "[ 'js', 'ts' ]"
+                },
+                "say": "`const` no congela el array: `push` lo modifica igual."
+              },
+              {
+                "line": 6,
+                "out": "string number",
+                "say": "`typeof` dice el tipo de cada valor: hay un solo tipo de número, `number`."
+              },
+              {
+                "line": 7,
+                "out": "object object",
+                "say": "`typeof null` da `\"object\"` por un error histórico, y un array también es un objeto."
+              },
+              {
+                "line": 8,
+                "err": "TypeError: Assignment to constant variable.",
+                "say": "Lo que `const` impide es reasignar: esta línea lanza un error."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -122,6 +166,41 @@
           "id": "coercion-y-control",
           "title": "Coerción y control de flujo",
           "lesson": "### Cuando JavaScript convierte por su cuenta\n\n`==` compara *después* de convertir los tipos; `===` compara sin convertir. Por eso se usa siempre `===` (y `!==`).\n\n```javascript\nconsole.log(1 == '1', 1 === '1');  // true false\nconsole.log('5' + 2, '5' - 2);     // 52 3\n\nconst qty = 0;\nif (qty) {\n  console.log('hay stock');\n} else {\n  console.log('agotado');           // se imprime esto\n}\n```\n\n`+` con un string concatena; `-`, `*` y `/` convierten a número. En un `if`, todo valor es *truthy* o *falsy*. Los falsy son pocos: `false`, `0`, `''`, `null`, `undefined` y `NaN` (más los raros `-0` y `0n`). Todo lo demás es truthy, incluso `'0'`, `[]` y `{}`.\n\nPara repetir tienes `for`, `while` y `for...of`, que recorre los valores de un array. `switch` compara sus casos con `===`.\n\n> `??` da un valor por defecto solo si lo de la izquierda es `null` o `undefined`; `||` también lo hace con `0` y `''`.",
+          "demo": {
+            "kind": "code",
+            "code": "console.log(1 == '1', 1 === '1');\nconsole.log('5' + 2, '5' - 2);\n\nconst qty = 0;\nif (qty) {\n  console.log('hay stock');\n} else {\n  console.log('agotado');\n}",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "1 == '1', 1 === '1'",
+                "out": "true false",
+                "say": "`==` convierte `'1'` en número antes de comparar; `===` compara sin convertir, y un número no es un string."
+              },
+              {
+                "line": 2,
+                "hi": "'5' + 2, '5' - 2",
+                "out": "52 3",
+                "say": "`+` con un string concatena: `'52'`. `-` convierte a número: 3."
+              },
+              {
+                "line": 4,
+                "vars": {
+                  "qty": "0"
+                },
+                "say": "`qty` vale 0."
+              },
+              {
+                "line": 5,
+                "hi": "(qty)",
+                "say": "En un `if`, el 0 es *falsy*: cuenta como falso, igual que `''`, `null` o `undefined`."
+              },
+              {
+                "line": 8,
+                "out": "agotado",
+                "say": "Por eso corre el `else`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -254,6 +333,48 @@
           "id": "jefe-fundamentos",
           "title": "Jefe: Fundamentos",
           "lesson": "### Repaso: las reglas del juego\n\n- `const` por defecto, `let` si vas a reasignar y `var` nunca.\n- `const` impide reasignar, no modificar: un array `const` acepta `push`.\n- Usa `===`: `==` convierte tipos con reglas difíciles de recordar.\n- `+` con un string concatena; los otros operadores aritméticos convierten a número.\n- Falsy: `false`, `0`, `''`, `null`, `undefined` y `NaN`. Todo lo demás es truthy.\n\n```javascript\nconst stock = 3;\nlet label;\nif (stock === 0) {\n  label = 'agotado';\n} else if (stock < 5) {\n  label = 'quedan pocos';\n} else {\n  label = 'disponible';\n}\nconsole.log(label);  // quedan pocos\n```\n\n> Cuando dudes de qué hace una coerción, no la adivines: convierte tú, con `Number(x)` o `String(x)`.",
+          "demo": {
+            "kind": "code",
+            "code": "const stock = 3;\nlet label;\nif (stock === 0) {\n  label = 'agotado';\n} else if (stock < 5) {\n  label = 'quedan pocos';\n} else {\n  label = 'disponible';\n}\nconsole.log(label);",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "stock": "3"
+                },
+                "say": "`const` por defecto: `stock` no se va a reasignar."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "label": "undefined"
+                },
+                "say": "`let`, porque `label` sí cambiará. Sin valor, vale `undefined`."
+              },
+              {
+                "line": 3,
+                "hi": "stock === 0",
+                "say": "`===` compara sin convertir: 3 no es 0, así que ese bloque se salta."
+              },
+              {
+                "line": 5,
+                "hi": "stock < 5",
+                "say": "3 es menor que 5: entra aquí."
+              },
+              {
+                "line": 6,
+                "vars": {
+                  "label": "'quedan pocos'"
+                },
+                "say": "`label` se reasigna, y el `else` final ya no se revisa."
+              },
+              {
+                "line": 10,
+                "out": "quedan pocos",
+                "say": "Solo corrió una rama de la cadena."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -407,6 +528,53 @@
           "id": "funciones-y-closures",
           "title": "Funciones, flechas y closures",
           "lesson": "### Funciones que recuerdan\n\nEn JavaScript las funciones son valores: se guardan en variables, se pasan como argumento y se devuelven. Hay dos formas comunes de escribirlas:\n\n```javascript\nfunction add(a, b) {\n  return a + b;\n}\nconst double = (n) => n * 2;  // flecha: sin llaves, devuelve la expresión\n\nfunction makeCounter() {\n  let count = 0;\n  return () => {\n    count += 1;\n    return count;\n  };\n}\nconst next = makeCounter();\nnext();\nconsole.log(next());          // 2\n```\n\nUna **closure** es una función que recuerda las variables del lugar donde se creó, aunque ese lugar ya haya terminado. `count` sigue vivo dentro de `next`, y nadie más puede tocarlo.\n\nUna flecha con llaves necesita `return`: `(n) => { n * 2 }` devuelve `undefined`. Para devolver un objeto literal, envuélvelo en paréntesis: `() => ({ ok: true })`.\n\n> Cada llamada a `makeCounter()` crea un `count` nuevo: dos contadores no se pisan.",
+          "demo": {
+            "kind": "code",
+            "code": "function makeCounter() {\n  let count = 0;\n  return () => {\n    count += 1;\n    return count;\n  };\n}\nconst next = makeCounter();\nnext();\nconsole.log(next());",
+            "steps": [
+              {
+                "line": 2,
+                "hi": "let count = 0",
+                "vars": {
+                  "count": "0"
+                },
+                "say": "`makeCounter()` corre y crea su propia variable `count`, en 0."
+              },
+              {
+                "line": 3,
+                "hi": "() => {",
+                "say": "Devuelve una flecha, sin ejecutarla. Después, `makeCounter` termina."
+              },
+              {
+                "line": 8,
+                "vars": {
+                  "next": "[Function (anonymous)]"
+                },
+                "say": "Pero la flecha, ahora en `next`, recuerda `count`: es una **closure**."
+              },
+              {
+                "line": 4,
+                "hi": "count += 1",
+                "vars": {
+                  "count": "1"
+                },
+                "say": "`next()` suma 1 al `count` que recordó."
+              },
+              {
+                "line": 4,
+                "hi": "count += 1",
+                "vars": {
+                  "count": "2"
+                },
+                "say": "La segunda llamada sigue desde ahí: `count` no volvió a 0."
+              },
+              {
+                "line": 10,
+                "out": "2",
+                "say": "Nadie más puede tocar `count`: solo `next`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -537,6 +705,56 @@
           "id": "objetos-y-arrays",
           "title": "Objetos, arrays y map/filter/reduce",
           "lesson": "### Datos con forma\n\nLos objetos agrupan valores con nombre; los arrays, en orden. La **desestructuración** los abre en variables y el **spread** (`...`) los copia o los combina.\n\n```javascript\nconst user = { name: 'Ada', role: 'admin', age: 36 };\nconst { name, ...rest } = user;       // rest = { role, age }\nconst older = { ...user, age: 37 };   // copia con un cambio\nconst [first, second] = [10, 20, 30];  // 10 y 20\n\nconst total = [100, 250, 40]\n  .filter((p) => p > 50)               // [100, 250]\n  .map((p) => p * 2)                   // [200, 500]\n  .reduce((sum, p) => sum + p, 0);     // 700\n```\n\n`map` transforma cada elemento, `filter` se queda con los que cumplen una condición y `reduce` los combina en un solo valor, empezando por el valor inicial (aquí, `0`). Ninguno modifica el array original: devuelven uno nuevo.\n\nEn `{ ...a, ...b }`, si una clave se repite, gana la que viene después.\n\n> El spread copia solo el primer nivel. Si el objeto tiene otro objeto o un array adentro, la copia y el original lo comparten.",
+          "demo": {
+            "kind": "code",
+            "code": "const user = { name: 'Ada', role: 'admin', age: 36 };\nconst { name, ...rest } = user;\nconst older = { ...user, age: 37 };\nconst [first, second] = [10, 20, 30];\n\nconst total = [100, 250, 40]\n  .filter((p) => p > 50)\n  .map((p) => p * 2)\n  .reduce((sum, p) => sum + p, 0);",
+            "steps": [
+              {
+                "line": 2,
+                "hi": "{ name, ...rest }",
+                "vars": {
+                  "name": "'Ada'",
+                  "rest": "{ role: 'admin', age: 36 }"
+                },
+                "say": "La desestructuración abre el objeto: `name` sale con su valor, y `...rest` junta lo demás."
+              },
+              {
+                "line": 3,
+                "hi": "{ ...user, age: 37 }",
+                "vars": {
+                  "older": "{ name: 'Ada', role: 'admin', age: 37 }"
+                },
+                "say": "El spread copia `user`, y como `age` viene después, gana el 37. `user` no cambia."
+              },
+              {
+                "line": 4,
+                "hi": "[first, second]",
+                "vars": {
+                  "first": "10",
+                  "second": "20"
+                },
+                "say": "Con un array, la desestructuración va por posición: el 30 sobra."
+              },
+              {
+                "line": 7,
+                "hi": "p > 50",
+                "say": "`filter` se queda con los que cumplen la condición: `[ 100, 250 ]`."
+              },
+              {
+                "line": 8,
+                "hi": "p * 2",
+                "say": "`map` transforma cada uno: `[ 200, 500 ]`. Cada paso devuelve un array nuevo."
+              },
+              {
+                "line": 9,
+                "hi": "sum + p, 0",
+                "vars": {
+                  "total": "700"
+                },
+                "say": "`reduce` los combina en un solo valor, empezando por el inicial: 0 + 200 + 500."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -640,6 +858,54 @@
           "id": "jefe-funciones",
           "title": "Jefe: Funciones y objetos",
           "lesson": "### Repaso: funciones y datos\n\n- Una flecha sin llaves devuelve su expresión; con llaves necesita `return`.\n- Una closure recuerda las variables del lugar donde nació.\n- `const { a, ...rest } = obj` saca `a` y junta lo demás en `rest`.\n- En `{ ...a, ...b }`, si una clave se repite, gana la de `b`.\n- `map`, `filter` y `reduce` devuelven valores nuevos y no tocan el array original.\n\n```javascript\nconst byRole = (users) =>\n  users.reduce((acc, { name, role }) => {\n    acc[role] = [...(acc[role] ?? []), name];\n    return acc;\n  }, {});\n\nconst groups = byRole([\n  { name: 'Ada', role: 'admin' },\n  { name: 'Alan', role: 'dev' },\n  { name: 'Grace', role: 'admin' },\n]);\nconsole.log(groups.admin.length);  // 2\n```\n\n> `reduce` sin valor inicial usa el primer elemento como acumulador, y falla con un array vacío. Pásale siempre el inicial.",
+          "demo": {
+            "kind": "code",
+            "code": "const byRole = (users) =>\n  users.reduce((acc, { name, role }) => {\n    acc[role] = [...(acc[role] ?? []), name];\n    return acc;\n  }, {});\n\nconst groups = byRole([\n  { name: 'Ada', role: 'admin' },\n  { name: 'Alan', role: 'dev' },\n  { name: 'Grace', role: 'admin' },\n]);\nconsole.log(groups.admin.length);",
+            "steps": [
+              {
+                "line": 5,
+                "hi": "{}",
+                "vars": {
+                  "acc": "{}"
+                },
+                "say": "`byRole` es una flecha sin llaves: devuelve su expresión. `reduce` empieza con el valor inicial, `{}`."
+              },
+              {
+                "line": 3,
+                "hi": "[...(acc[role] ?? []), name]",
+                "vars": {
+                  "acc": "{ admin: [ 'Ada' ] }",
+                  "name": "'Ada'",
+                  "role": "'admin'"
+                },
+                "say": "La desestructuración saca `name` y `role`. `acc.admin` no existe: `??` usa `[]`, y el spread arma un array nuevo con Ada."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "acc": "{ admin: [ 'Ada' ], dev: [ 'Alan' ] }",
+                  "name": "'Alan'",
+                  "role": "'dev'"
+                },
+                "say": "Alan abre otro grupo: `dev`."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "acc": "{ admin: [ 'Ada', 'Grace' ], dev: [ 'Alan' ] }",
+                  "name": "'Grace'",
+                  "role": "'admin'"
+                },
+                "say": "Grace cae en `admin`, que ya existe: el spread copia lo que había y le suma Grace."
+              },
+              {
+                "line": 12,
+                "hi": "groups.admin.length",
+                "out": "2",
+                "say": "`reduce` devuelve el acumulador final: `groups.admin` tiene 2 nombres."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -786,6 +1052,37 @@
           "id": "promesas-y-async",
           "title": "Promesas y el bucle de eventos",
           "lesson": "### Lo que pasa después\n\nJavaScript corre en un solo hilo. Cuando algo tarda (una petición de red, un temporizador), no se queda esperando: lo agenda para después. Una **promesa** representa ese valor futuro, y `async`/`await` permite escribirlo como si fuera secuencial.\n\n```javascript\nconst wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));\n\nasync function main() {\n  console.log('A');\n  await wait(100);\n  console.log('C');\n}\nmain();\nconsole.log('B');  // A, B, C\n```\n\nEl orden lo decide el **bucle de eventos**: primero termina todo el código síncrono; después corren las **microtareas** (los `.then` y lo que sigue a un `await`); y recién entonces las **tareas**, como `setTimeout`, aunque su espera sea 0.\n\n```javascript\nsetTimeout(() => console.log('timeout'), 0);\nPromise.resolve().then(() => console.log('then'));\nconsole.log('sync');  // sync, then, timeout\n```\n\n> Una función `async` siempre devuelve una promesa. Si te olvidas el `await`, tienes la promesa, no el valor.",
+          "demo": {
+            "kind": "code",
+            "code": "const wait = (ms) =>\n  new Promise((resolve) => setTimeout(resolve, ms));\n\nasync function main() {\n  console.log('A');\n  await wait(100);\n  console.log('C');\n}\nmain();\nconsole.log('B');",
+            "steps": [
+              {
+                "line": 9,
+                "hi": "main()",
+                "say": "`main()` empieza a correr de forma síncrona, como cualquier función."
+              },
+              {
+                "line": 5,
+                "out": "A",
+                "say": "Hasta su primer `await`, todo pasa en el momento."
+              },
+              {
+                "line": 6,
+                "hi": "await wait(100)",
+                "say": "`await` espera la promesa sin bloquear el hilo: `main` se pausa y el control vuelve a quien la llamó."
+              },
+              {
+                "line": 10,
+                "out": "B",
+                "say": "El código síncrono sigue mientras tanto."
+              },
+              {
+                "line": 7,
+                "out": "C",
+                "say": "A los 100 ms la promesa se cumple, y `main` sigue desde el `await`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -896,6 +1193,43 @@
           "id": "clases-modulos-y-errores",
           "title": "Clases, this, módulos y errores",
           "lesson": "### Organizar el código\n\nUna **clase** es una plantilla para crear objetos con `new`. Dentro de un método, `this` es el objeto sobre el que se llamó... siempre que lo llames *con el punto*.\n\n```javascript\nclass Timer {\n  constructor(label) {\n    this.label = label;\n  }\n  report() {\n    return `${this.label} listo`;\n  }\n}\nconst t = new Timer('descarga');\nt.report();          // \"descarga listo\"\nconst fn = t.report;\nfn();                // TypeError: this es undefined\n```\n\nAl sacar el método del objeto se pierde `this`. Las flechas no tienen `this` propio: usan el del lugar donde se escribieron, por eso sirven como callbacks dentro de un método.\n\nLos errores se lanzan con `throw` y se atrapan con `try`/`catch`; una clase que extiende `Error` permite distinguirlos. Los **módulos** comparten código con `export` e `import`:\n\n```javascript\n// money.js\nexport class PaymentError extends Error {}\nexport default function charge(amount) {\n  if (amount <= 0) throw new PaymentError('monto inválido');\n}\n// app.js\nimport charge, { PaymentError } from './money.js';\n```\n\n> Lanza siempre objetos `Error` (o subclases), no strings: traen el *stack* para depurar.",
+          "demo": {
+            "kind": "code",
+            "code": "class Timer {\n  constructor(label) {\n    this.label = label;\n  }\n  report() {\n    return `${this.label} listo`;\n  }\n}\nconst t = new Timer('descarga');\nconsole.log(t.report());\nconst fn = t.report;\nfn();",
+            "steps": [
+              {
+                "line": 9,
+                "hi": "new Timer('descarga')",
+                "vars": {
+                  "t": "Timer { label: 'descarga' }"
+                },
+                "say": "`new` crea un objeto y corre el `constructor`: ahí, `this` es el objeto nuevo."
+              },
+              {
+                "line": 6,
+                "hi": "this.label",
+                "say": "Llamado con el punto, `t.report()`, el `this` del método es `t`."
+              },
+              {
+                "line": 10,
+                "out": "descarga listo",
+                "say": "Así arma el texto con la etiqueta de `t`."
+              },
+              {
+                "line": 11,
+                "vars": {
+                  "fn": "[Function: report]"
+                },
+                "say": "`fn` guarda el método solo, sin el objeto."
+              },
+              {
+                "line": 12,
+                "hi": "fn()",
+                "err": "TypeError: Cannot read properties of undefined (reading 'label')",
+                "say": "Llamado sin el punto, `this` es `undefined`: el método perdió su objeto y leer `this.label` falla."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1016,6 +1350,43 @@
           "id": "jefe-asincronia",
           "title": "Jefe: Asincronía y más",
           "lesson": "### Repaso: asincronía, clases y errores\n\n- Orden: código síncrono → microtareas (`then`, lo que sigue a un `await`) → tareas (`setTimeout`).\n- Una función `async` corre de forma síncrona hasta su primer `await` y siempre devuelve una promesa.\n- Un `await` dentro de un `try` convierte un rechazo en una excepción que `catch` atrapa.\n- `this` depende de cómo llamas al método; las flechas usan el `this` de afuera.\n- `export default` se importa sin llaves; los exports con nombre, con llaves.\n\n```javascript\nconst [user, posts] = await Promise.all([getUser(id), getPosts(id)]);\n```\n\n`Promise.all` espera varias promesas a la vez y falla en cuanto una falla. `Promise.allSettled` espera todas y te dice cuáles salieron bien.\n\n> Dos `await` seguidos esperan uno después del otro. Si las operaciones no dependen entre sí, lánzalas juntas con `Promise.all`.",
+          "demo": {
+            "kind": "code",
+            "code": "setTimeout(() => console.log('tarea'), 0);\n\nasync function main() {\n  console.log('main empieza');\n  await null;\n  console.log('main sigue');\n}\nmain();\nconsole.log('fin del síncrono');",
+            "steps": [
+              {
+                "line": 1,
+                "hi": "setTimeout",
+                "say": "`setTimeout` agenda una **tarea**: aunque pida 0 ms, espera a que termine todo lo demás."
+              },
+              {
+                "line": 4,
+                "out": "main empieza",
+                "say": "`main` es `async`, pero corre de forma síncrona hasta su primer `await`."
+              },
+              {
+                "line": 5,
+                "hi": "await null",
+                "say": "`await` pausa `main`: lo que sigue queda como **microtarea** y el control vuelve afuera."
+              },
+              {
+                "line": 9,
+                "out": "fin del síncrono",
+                "say": "Primero termina todo el código síncrono."
+              },
+              {
+                "line": 6,
+                "out": "main sigue",
+                "say": "Después corren las microtareas: `main` sigue desde el `await`."
+              },
+              {
+                "line": 1,
+                "hi": "console.log('tarea')",
+                "out": "tarea",
+                "say": "Y recién al final, las tareas como `setTimeout`."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

@@ -16,6 +16,51 @@
           "id": "proposiciones",
           "title": "Proposiciones y conectivos",
           "lesson": "Una **proposición** es una afirmación que es verdadera o falsa, sin término medio: «el pedido llegó», «17 es primo». Una pregunta o una orden no lo son: no tienen valor de verdad.\n\nLos **conectivos** arman proposiciones nuevas a partir de otras:\n\n- `¬p` (no p): invierte el valor.\n- `p ∧ q` (p y q): verdadera solo si las dos lo son.\n- `p ∨ q` (p o q): verdadera si al menos una lo es. Es el «o» **inclusivo**: si las dos son verdaderas, también vale.\n- `p → q` (si p, entonces q): solo es falsa cuando p es verdadera y q es falsa.\n- `p ↔ q` (p si y solo si q): verdadera cuando p y q valen lo mismo.\n\nEn Python ya los usas: `not`, `and` y `or`.\n\n```python\nllueve = True\ntengo_paraguas = False\nme_mojo = llueve and not tengo_paraguas   # True\n```\n\n> Python aplica `not` antes que `and`, y `and` antes que `or`; las comparaciones (`>`, `==`) van antes que los tres. Ante la duda, pon paréntesis: se leen mejor.",
+          "demo": {
+            "kind": "code",
+            "code": "llueve = True\ntengo_paraguas = False\nme_mojo = llueve and not tengo_paraguas\nprint(llueve and tengo_paraguas)\nprint(llueve or tengo_paraguas)",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "llueve": "True"
+                },
+                "say": "`llueve` guarda una proposición, «llueve»: vale `True` o `False`, sin término medio."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "tengo_paraguas": "False"
+                },
+                "say": "«Tengo paraguas» es falsa: `False`."
+              },
+              {
+                "line": 3,
+                "hi": "not tengo_paraguas",
+                "say": "`not` se aplica antes que `and` e invierte el valor: `not tengo_paraguas` da `True`."
+              },
+              {
+                "line": 3,
+                "hi": "llueve and not tengo_paraguas",
+                "vars": {
+                  "me_mojo": "True"
+                },
+                "say": "`and` da `True` solo si las dos partes lo son: `True and True`. Te mojas."
+              },
+              {
+                "line": 4,
+                "hi": "llueve and tengo_paraguas",
+                "out": "False",
+                "say": "Sin el `not`, es `True and False`: basta una parte falsa para que `and` dé `False`."
+              },
+              {
+                "line": 5,
+                "hi": "llueve or tengo_paraguas",
+                "out": "True",
+                "say": "`or` es inclusivo: basta una verdadera. `True or False` da `True`."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -114,6 +159,186 @@
           "id": "tablas-de-verdad",
           "title": "Tablas de verdad y equivalencias",
           "lesson": "Una **tabla de verdad** prueba todas las combinaciones de valores. Con 2 variables hay 4 filas, y cada variable nueva duplica las filas.\n\n```text\np  q | p → q | ¬p ∨ q\nV  V |   V   |   V\nV  F |   F   |   F\nF  V |   V   |   V\nF  F |   V   |   V\n```\n\nLas dos últimas columnas coinciden en todas las filas: `p → q` y `¬p ∨ q` son **equivalentes** (se escribe `≡`) y puedes cambiar una por otra. Si una columna da V en todas las filas, es una **tautología**.\n\n### Equivalencias que vas a usar\n\n- **De Morgan**: `¬(p ∧ q) ≡ ¬p ∨ ¬q` y `¬(p ∨ q) ≡ ¬p ∧ ¬q`. Al negar, el «y» pasa a «o» y al revés.\n- **Doble negación**: `¬¬p ≡ p`.\n- **Contrarrecíproco**: `p → q ≡ ¬q → ¬p`. «Si llueve, el piso se moja» equivale a «si el piso no se moja, no llueve».\n\nEn código, De Morgan te deja reescribir una condición negada:\n\n```python\nnot (tiene_cuenta and pago_ok)\n# es lo mismo que\nnot tiene_cuenta or not pago_ok\n```\n\n> Al negar una condición compuesta, niega cada parte **y** cambia `and` por `or` (o al revés).",
+          "demo": {
+            "kind": "table",
+            "table": {
+              "columns": [
+                "p",
+                "q",
+                "p → q",
+                "¬p ∨ q"
+              ],
+              "rows": [
+                [
+                  "V",
+                  "V",
+                  "",
+                  ""
+                ],
+                [
+                  "V",
+                  "F",
+                  "",
+                  ""
+                ],
+                [
+                  "F",
+                  "V",
+                  "",
+                  ""
+                ],
+                [
+                  "F",
+                  "F",
+                  "",
+                  ""
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "cols": [
+                  0,
+                  1
+                ],
+                "say": "Con 2 variables hay 4 combinaciones de valores. La tabla las prueba todas, una por fila."
+              },
+              {
+                "table": {
+                  "columns": [
+                    "p",
+                    "q",
+                    "p → q",
+                    "¬p ∨ q"
+                  ],
+                  "rows": [
+                    [
+                      "V",
+                      "V",
+                      "V",
+                      ""
+                    ],
+                    [
+                      "V",
+                      "F",
+                      "F",
+                      ""
+                    ],
+                    [
+                      "F",
+                      "V",
+                      "V",
+                      ""
+                    ],
+                    [
+                      "F",
+                      "F",
+                      "V",
+                      ""
+                    ]
+                  ]
+                },
+                "rows": [
+                  1
+                ],
+                "cols": [
+                  2
+                ],
+                "say": "`p → q` solo es falsa en la fila V F: p se cumple y q no."
+              },
+              {
+                "table": {
+                  "columns": [
+                    "p",
+                    "q",
+                    "p → q",
+                    "¬p ∨ q"
+                  ],
+                  "rows": [
+                    [
+                      "V",
+                      "V",
+                      "V",
+                      "V"
+                    ],
+                    [
+                      "V",
+                      "F",
+                      "F",
+                      "F"
+                    ],
+                    [
+                      "F",
+                      "V",
+                      "V",
+                      "V"
+                    ],
+                    [
+                      "F",
+                      "F",
+                      "V",
+                      "V"
+                    ]
+                  ]
+                },
+                "rows": [
+                  1
+                ],
+                "cols": [
+                  3
+                ],
+                "say": "`¬p ∨ q` también falla solo ahí: con p verdadera, ¬p es F, y q también es F."
+              },
+              {
+                "cols": [
+                  2,
+                  3
+                ],
+                "say": "Las dos columnas coinciden en las 4 filas: son **equivalentes**, `p → q ≡ ¬p ∨ q`. Puedes cambiar una por la otra."
+              },
+              {
+                "table": {
+                  "columns": [
+                    "p",
+                    "q",
+                    "¬(p ∧ q)",
+                    "¬p ∨ ¬q"
+                  ],
+                  "rows": [
+                    [
+                      "V",
+                      "V",
+                      "F",
+                      "F"
+                    ],
+                    [
+                      "V",
+                      "F",
+                      "V",
+                      "V"
+                    ],
+                    [
+                      "F",
+                      "V",
+                      "V",
+                      "V"
+                    ],
+                    [
+                      "F",
+                      "F",
+                      "V",
+                      "V"
+                    ]
+                  ]
+                },
+                "cols": [
+                  2,
+                  3
+                ],
+                "say": "**De Morgan** se comprueba igual: `¬(p ∧ q)` y `¬p ∨ ¬q` coinciden en cada fila. Al negar, el ∧ pasa a ∨."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -219,6 +444,121 @@
           "id": "cuantificadores",
           "title": "Implicación y cuantificadores",
           "lesson": "### Implicación\n\nEn `p → q`, p es **suficiente** para q, y q es **necesaria** para p. «Si es múltiplo de 4, es par»: ser múltiplo de 4 basta para ser par, y ser par es un requisito para ser múltiplo de 4. El **recíproco**, `q → p`, es otra afirmación: 6 es par y no es múltiplo de 4.\n\nSi p es falsa, `p → q` es verdadera sin importar q: la regla no se rompe si su condición no ocurre.\n\n### Cuantificadores\n\n- `∀x P(x)`: para todo x se cumple P. En Python, `all(...)`.\n- `∃x P(x)`: existe al menos un x que cumple P. En Python, `any(...)`.\n\n```python\nstock = [3, 0, 12]\nall(s > 0 for s in stock)    # ∀: False (hay un 0)\nany(s == 0 for s in stock)   # ∃: True\n```\n\nPara negarlos, la negación entra y el cuantificador cambia:\n\n- `¬∀x P(x) ≡ ∃x ¬P(x)`: «no todos aprobaron» es «alguno no aprobó».\n- `¬∃x P(x) ≡ ∀x ¬P(x)`: «nadie faltó» es «todos asistieron».\n\n> Para refutar un «para todo» basta un **contraejemplo**: un solo caso que no cumple.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "q",
+                "label": "all(s > 0 for s in stock)",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "st",
+                "label": "stock",
+                "x": 0,
+                "y": 1,
+                "shape": "tag",
+                "w": 0.8
+              },
+              {
+                "id": "c0",
+                "label": "3",
+                "x": 0.8,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "c1",
+                "label": "0",
+                "x": 1.6,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "c2",
+                "label": "12",
+                "x": 2.4,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "res",
+                "label": "False",
+                "x": 1,
+                "y": 2.1,
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "q"
+                ],
+                "good": [
+                  "c0"
+                ],
+                "say": "`all` pregunta **∀**: ¿todos los de `stock` son positivos? Revisa en orden: 3 > 0, sí."
+              },
+              {
+                "show": [
+                  "res"
+                ],
+                "bad": [
+                  "c1",
+                  "res"
+                ],
+                "say": "0 > 0 es falso: un **contraejemplo**. Con uno basta, y `all` da `False` sin mirar el 12."
+              },
+              {
+                "set": {
+                  "q": "any(s == 0 for s in stock)"
+                },
+                "hide": [
+                  "res"
+                ],
+                "on": [
+                  "q"
+                ],
+                "dim": [
+                  "c0"
+                ],
+                "say": "`any` pregunta **∃**: ¿alguno es 0? Empieza otra vez por el 3: no lo es."
+              },
+              {
+                "set": {
+                  "res": "True"
+                },
+                "show": [
+                  "res"
+                ],
+                "good": [
+                  "c1",
+                  "res"
+                ],
+                "say": "El 0 sí cumple. A `any` le basta uno: da `True`."
+              },
+              {
+                "set": {
+                  "q": "¬∀s (s > 0) ≡ ∃s ¬(s > 0)"
+                },
+                "hide": [
+                  "res"
+                ],
+                "on": [
+                  "q",
+                  "c1"
+                ],
+                "say": "Por eso negar un ∀ da un ∃: «no todos son positivos» es «alguno no lo es». Ese alguno es el 0."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -309,6 +649,153 @@
           "id": "jefe-logica",
           "title": "Jefe: lógica",
           "lesson": "### Repaso\n\n- Los conectivos `¬ ∧ ∨` son `not`, `and` y `or` en código, y `and` se aplica antes que `or`.\n- `p → q` solo falla cuando p es verdadera y q falsa. Equivale a `¬p ∨ q` y a su contrarrecíproco `¬q → ¬p`; el recíproco `q → p` es otra cosa.\n- **De Morgan**: al negar, cada parte se niega y `∧` pasa a `∨` (y al revés).\n- `∀` es `all` y `∃` es `any`; al negarlos, se intercambian. Un contraejemplo basta para tumbar un «para todo».\n\n> Antes de negar la condición de un `if`, escríbela en lógica: es más difícil equivocarse.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "k0",
+                "label": "not, and, or",
+                "x": 0,
+                "y": 0,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n0",
+                "label": "True or True and False → True",
+                "x": 1.5,
+                "y": 0,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k1",
+                "label": "p → q",
+                "x": 0,
+                "y": 1,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n1",
+                "label": "Falla solo con p V y q F; ≡ ¬p ∨ q",
+                "x": 1.5,
+                "y": 1,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "label": "De Morgan",
+                "x": 0,
+                "y": 2,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "not (a and b) ≡ not a or not b",
+                "x": 1.5,
+                "y": 2,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k3",
+                "label": "∀ y ∃",
+                "x": 0,
+                "y": 3,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "label": "all y any; al negarlos, se intercambian",
+                "x": 1.5,
+                "y": 3,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k4",
+                "label": "Contraejemplo",
+                "x": 0,
+                "y": 4,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "label": "En [3, 0, 12], el 0 tumba el «todos > 0»",
+                "x": 1.5,
+                "y": 4,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "k0",
+                  "n0"
+                ],
+                "on": [
+                  "k0",
+                  "n0"
+                ],
+                "say": "Precedencia: Python aplica `not`, después `and` y al final `or`. Por eso `True or True and False` da `True`."
+              },
+              {
+                "show": [
+                  "k1",
+                  "n1"
+                ],
+                "on": [
+                  "k1",
+                  "n1"
+                ],
+                "say": "`p → q` solo falla cuando p es verdadera y q falsa. Equivale a `¬p ∨ q` y a su contrarrecíproco, `¬q → ¬p`."
+              },
+              {
+                "show": [
+                  "k2",
+                  "n2"
+                ],
+                "on": [
+                  "k2",
+                  "n2"
+                ],
+                "say": "**De Morgan**: al negar, cada parte se niega y `and` pasa a `or` (y al revés)."
+              },
+              {
+                "show": [
+                  "k3",
+                  "n3"
+                ],
+                "on": [
+                  "k3",
+                  "n3"
+                ],
+                "say": "`∀` es `all` y `∃` es `any`. Al negar uno, la negación entra y el cuantificador cambia: ¬∀ es ∃¬."
+              },
+              {
+                "show": [
+                  "k4",
+                  "n4"
+                ],
+                "on": [
+                  "k4",
+                  "n4"
+                ],
+                "say": "Para tumbar un «para todo» basta un caso que no cumple: en `[3, 0, 12]`, el 0."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -452,6 +939,157 @@
           "id": "conjuntos",
           "title": "Conjuntos y operaciones",
           "lesson": "Un **conjunto** es una colección sin orden y sin repetidos: `{1, 2, 2, 3}` es el mismo conjunto que `{3, 2, 1}`. `x ∈ A` dice que x pertenece a A, y `|A|` es cuántos elementos tiene.\n\nCada operación es un conectivo lógico aplicado a la pertenencia:\n\n- **Unión**, `A ∪ B`: x ∈ A **o** x ∈ B. En Python, `a | b`; en SQL, `UNION`.\n- **Intersección**, `A ∩ B`: x ∈ A **y** x ∈ B. En Python, `a & b`; en SQL, `INTERSECT`.\n- **Diferencia**, `A − B`: x ∈ A y **no** x ∈ B. En Python, `a - b`; en SQL, `EXCEPT`.\n\n```python\npython = {'ana', 'beto', 'carla'}\nsql = {'beto', 'carla', 'dani'}\npython | sql   # {'ana', 'beto', 'carla', 'dani'}\npython & sql   # {'beto', 'carla'}\npython - sql   # {'ana'}\n# (al mostrar un set, el orden puede variar)\n```\n\nPara contar una unión sin contar dos veces a los que están en ambos: `|A ∪ B| = |A| + |B| − |A ∩ B|`. Aquí, 3 + 3 − 2 = 4.\n\n> Como son conectivos, las leyes de la lógica siguen valiendo. De Morgan: no estar en `A ∪ B` es no estar en A **y** no estar en B.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "tp",
+                "label": "python",
+                "x": 0,
+                "y": 0,
+                "shape": "tag",
+                "w": 0.8
+              },
+              {
+                "id": "pa",
+                "label": "ana",
+                "x": 0.8,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "pb",
+                "label": "beto",
+                "x": 1.6,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "pc",
+                "label": "carla",
+                "x": 2.4,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "ts",
+                "label": "sql",
+                "x": 0,
+                "y": 1,
+                "shape": "tag",
+                "w": 0.8
+              },
+              {
+                "id": "sb",
+                "label": "beto",
+                "x": 1.6,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "sc",
+                "label": "carla",
+                "x": 2.4,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "sd",
+                "label": "dani",
+                "x": 3.2,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "res",
+                "label": "python | sql = {ana, beto, carla, dani}",
+                "x": 0,
+                "y": 2.3,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "pb",
+                  "pc",
+                  "sb",
+                  "sc"
+                ],
+                "say": "Dos conjuntos, sin orden ni repetidos. beto y carla están en los dos: quedan en las mismas columnas."
+              },
+              {
+                "show": [
+                  "res"
+                ],
+                "on": [
+                  "pa",
+                  "sd",
+                  "pb",
+                  "pc",
+                  "sb",
+                  "sc",
+                  "res"
+                ],
+                "say": "**Unión**, `python | sql`: está en uno **o** en el otro. beto y carla entran una sola vez: 4 nombres."
+              },
+              {
+                "set": {
+                  "res": "python & sql = {beto, carla}"
+                },
+                "good": [
+                  "pb",
+                  "pc",
+                  "sb",
+                  "sc",
+                  "res"
+                ],
+                "dim": [
+                  "pa",
+                  "sd"
+                ],
+                "say": "**Intersección**, `python & sql`: está en uno **y** en el otro."
+              },
+              {
+                "set": {
+                  "res": "python - sql = {ana}"
+                },
+                "good": [
+                  "pa",
+                  "res"
+                ],
+                "dim": [
+                  "pb",
+                  "pc",
+                  "sb",
+                  "sc",
+                  "sd"
+                ],
+                "say": "**Diferencia**, `python - sql`: está en python y **no** en sql. Solo queda ana."
+              },
+              {
+                "set": {
+                  "res": "|A ∪ B| = 3 + 3 − 2 = 4"
+                },
+                "on": [
+                  "pb",
+                  "pc",
+                  "sb",
+                  "sc",
+                  "res"
+                ],
+                "say": "Para contar la unión, suma los dos y resta los que están en ambos, que contaste dos veces: 3 + 3 − 2 = 4."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -561,6 +1199,161 @@
           "id": "funciones",
           "title": "Relaciones y funciones",
           "lesson": "Una **relación** entre A y B es un conjunto de pares (a, b), como «el alumno a toma el curso b». Una **función** `f: A → B` es una relación en la que cada elemento de A tiene **exactamente una** imagen en B. Un `dict` de Python es una función: cada clave tiene un solo valor.\n\nSegún cómo llega a B, una función es:\n\n- **Inyectiva**: entradas distintas dan salidas distintas; nunca dos elementos comparten imagen.\n- **Sobreyectiva**: todo elemento de B es imagen de alguno de A.\n- **Biyectiva**: las dos cosas. Empareja uno a uno, y por eso tiene inversa.\n\n```text\nf(x) = 2x, de los enteros a los enteros\ninyectiva:    sí, si 2a = 2b, entonces a = b\nsobreyectiva: no, ningún entero da 7\n```\n\n### Relaciones de equivalencia\n\nUna relación `~` sobre un conjunto es **de equivalencia** si es:\n\n- **reflexiva**: a ~ a;\n- **simétrica**: si a ~ b, entonces b ~ a;\n- **transitiva**: si a ~ b y b ~ c, entonces a ~ c.\n\n«Vive en la misma ciudad que» lo es, y parte a las personas en grupos que no se tocan: las **clases de equivalencia**, una por ciudad.\n\n> Entre conjuntos finitos, solo hay una biyección de A en B si |A| = |B|.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "hA",
+                "label": "A",
+                "x": 0,
+                "y": 0,
+                "shape": "tag"
+              },
+              {
+                "id": "fx",
+                "label": "f(x) = 2x",
+                "x": 1,
+                "y": 0,
+                "shape": "note",
+                "w": 2
+              },
+              {
+                "id": "hB",
+                "label": "B",
+                "x": 3,
+                "y": 0,
+                "shape": "tag"
+              },
+              {
+                "id": "a1",
+                "label": "1",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "id": "a2",
+                "label": "2",
+                "x": 0,
+                "y": 2
+              },
+              {
+                "id": "a3",
+                "label": "3",
+                "x": 0,
+                "y": 3
+              },
+              {
+                "id": "b2",
+                "label": "2",
+                "x": 3,
+                "y": 1
+              },
+              {
+                "id": "b4",
+                "label": "4",
+                "x": 3,
+                "y": 2
+              },
+              {
+                "id": "b6",
+                "label": "6",
+                "x": 3,
+                "y": 3
+              },
+              {
+                "id": "b7",
+                "label": "7",
+                "x": 3,
+                "y": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "a1",
+                "to": "b2",
+                "id": "f1",
+                "hidden": true
+              },
+              {
+                "from": "a2",
+                "to": "b4",
+                "id": "f2",
+                "hidden": true
+              },
+              {
+                "from": "a3",
+                "to": "b6",
+                "id": "f3",
+                "hidden": true
+              },
+              {
+                "from": "a1",
+                "to": "b7",
+                "id": "fz",
+                "dashed": true,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "f1",
+                  "f2",
+                  "f3"
+                ],
+                "on": [
+                  "f1",
+                  "f2",
+                  "f3"
+                ],
+                "say": "f(x) = 2x: a cada x de A le toca **una** imagen en B. Eso la hace función."
+              },
+              {
+                "show": [
+                  "fz"
+                ],
+                "bad": [
+                  "fz",
+                  "a1"
+                ],
+                "say": "Si al 1 le salieran dos flechas, al 2 y al 7, ya no sería función: cada x tiene **una sola** imagen."
+              },
+              {
+                "hide": [
+                  "fz"
+                ],
+                "good": [
+                  "b2",
+                  "b4",
+                  "b6"
+                ],
+                "say": "**Inyectiva**: entradas distintas van a salidas distintas. Ninguna imagen de B se comparte."
+              },
+              {
+                "bad": [
+                  "b7"
+                ],
+                "say": "No es **sobreyectiva**: al 7 no llega ninguna flecha. Ningún entero da 7 al doblarlo."
+              },
+              {
+                "hide": [
+                  "b7"
+                ],
+                "good": [
+                  "a1",
+                  "a2",
+                  "a3",
+                  "b2",
+                  "b4",
+                  "b6",
+                  "f1",
+                  "f2",
+                  "f3"
+                ],
+                "say": "Sin el 7, f lleva {1, 2, 3} a {2, 4, 6} uno a uno: es **biyectiva**, y por eso tiene inversa."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -657,6 +1450,137 @@
           "id": "demostraciones",
           "title": "Demostraciones e inducción",
           "lesson": "Probar con ejemplos no demuestra un «para todo». Una **demostración** parte de lo que sabes y llega a lo que quieres con pasos que no se pueden discutir.\n\n- **Directa**: supones p y llegas a q. «La suma de dos pares es par»: si a = 2m y b = 2n, entonces a + b = 2(m + n), que es par.\n- **Por contradicción**: supones lo contrario de lo que quieres y llegas a algo imposible. «Hay infinitos primos»: si fueran finitos, multiplícalos todos y suma 1. Ningún primo de la lista divide a ese número, pero algún primo lo divide: absurdo.\n- **Por inducción**: para probar P(n) para todo n ≥ 1, pruebas el **caso base** P(1) y el **paso**: si vale P(k), vale P(k + 1). Como una fila de fichas de dominó.\n\n```text\nP(n): 1 + 2 + … + n = n(n + 1) / 2\nBase: n = 1  ->  1 = 1 · 2 / 2\nPaso: 1 + … + k + (k + 1) = k(k + 1) / 2 + (k + 1)\n                          = (k + 1)(k + 2) / 2\n```\n\nLa inducción es pariente de la recursión: el caso base corta la cadena y el paso se apoya en el caso anterior.\n\n> Para refutar un «para todo», en cambio, basta un contraejemplo.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "p1",
+                "label": "P(1)",
+                "x": 0,
+                "y": 0,
+                "shape": "round"
+              },
+              {
+                "id": "p2",
+                "label": "P(2)",
+                "x": 1,
+                "y": 0,
+                "shape": "round"
+              },
+              {
+                "id": "p3",
+                "label": "P(3)",
+                "x": 2,
+                "y": 0,
+                "shape": "round"
+              },
+              {
+                "id": "p4",
+                "label": "P(4)",
+                "x": 3,
+                "y": 0,
+                "shape": "round"
+              },
+              {
+                "id": "eq",
+                "label": "1 + 2 + … + n = n(n + 1) / 2",
+                "x": 0,
+                "y": 1.2,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "p1",
+                "to": "p2",
+                "id": "e12",
+                "hidden": true
+              },
+              {
+                "from": "p2",
+                "to": "p3",
+                "id": "e23",
+                "hidden": true
+              },
+              {
+                "from": "p3",
+                "to": "p4",
+                "id": "e34",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "eq": "Base: 1 = 1 · 2 / 2"
+                },
+                "good": [
+                  "p1"
+                ],
+                "say": "**Caso base**: P(1) dice que 1 = 1 · 2 / 2. Se cumple."
+              },
+              {
+                "set": {
+                  "eq": "k(k + 1)/2 + (k + 1) = (k + 1)(k + 2)/2"
+                },
+                "show": [
+                  "e12",
+                  "e23",
+                  "e34"
+                ],
+                "on": [
+                  "e12",
+                  "e23",
+                  "e34"
+                ],
+                "say": "**Paso**: si vale P(k), sumar k + 1 a los dos lados da P(k + 1). Cada ficha empuja a la siguiente."
+              },
+              {
+                "set": {
+                  "eq": "1 + 2 = 3 = 2 · 3 / 2"
+                },
+                "on": [
+                  "e12"
+                ],
+                "good": [
+                  "p1",
+                  "p2"
+                ],
+                "say": "P(1) empuja a P(2): 1 + 2 = 3, y 2 · 3 / 2 = 3."
+              },
+              {
+                "set": {
+                  "eq": "1 + 2 + 3 = 6 = 3 · 4 / 2"
+                },
+                "on": [
+                  "e23"
+                ],
+                "good": [
+                  "p1",
+                  "p2",
+                  "p3"
+                ],
+                "say": "P(2) empuja a P(3): 3 + 3 = 6, y 3 · 4 / 2 = 6."
+              },
+              {
+                "set": {
+                  "eq": "1 + 2 + … + n = n(n + 1) / 2"
+                },
+                "good": [
+                  "p1",
+                  "p2",
+                  "p3",
+                  "p4",
+                  "eq",
+                  "e12",
+                  "e23",
+                  "e34"
+                ],
+                "say": "Base y paso hacen caer toda la fila, como fichas de dominó: P(n) vale para todo n ≥ 1, sin probar cada caso."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -756,6 +1680,153 @@
           "id": "jefe-conjuntos",
           "title": "Jefe: conjuntos y funciones",
           "lesson": "### Repaso\n\n- Unión, intersección y diferencia son «o», «y» e «y no» sobre la pertenencia: `|`, `&` y `-` en Python; `UNION`, `INTERSECT` y `EXCEPT` en SQL. Y `|A ∪ B| = |A| + |B| − |A ∩ B|`.\n- Una función da **una** imagen por entrada. Inyectiva: no repite imágenes. Sobreyectiva: las alcanza todas. Biyectiva: las dos cosas.\n- Una relación de equivalencia es reflexiva, simétrica y transitiva, y parte el conjunto en clases.\n- Se demuestra de forma directa, por contradicción o por inducción (base y paso). Los ejemplos no demuestran; un contraejemplo sí refuta.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "k0",
+                "label": "∪, ∩ y −",
+                "x": 0,
+                "y": 0,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n0",
+                "label": "python & sql = {beto, carla}",
+                "x": 1.5,
+                "y": 0,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k1",
+                "label": "Contar ∪",
+                "x": 0,
+                "y": 1,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n1",
+                "label": "|A ∪ B| = 3 + 3 − 2 = 4",
+                "x": 1.5,
+                "y": 1,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "label": "Funciones",
+                "x": 0,
+                "y": 2,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "2x es inyectiva; al 7 no llega nada",
+                "x": 1.5,
+                "y": 2,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k3",
+                "label": "Equivalencia",
+                "x": 0,
+                "y": 3,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "label": "«Misma ciudad»: una clase por ciudad",
+                "x": 1.5,
+                "y": 3,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k4",
+                "label": "Demostrar",
+                "x": 0,
+                "y": 4,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "label": "Inducción: base y paso, como el dominó",
+                "x": 1.5,
+                "y": 4,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "k0",
+                  "n0"
+                ],
+                "on": [
+                  "k0",
+                  "n0"
+                ],
+                "say": "Unión, intersección y diferencia son «o», «y» e «y no» sobre la pertenencia: `|`, `&` y `-` en Python."
+              },
+              {
+                "show": [
+                  "k1",
+                  "n1"
+                ],
+                "on": [
+                  "k1",
+                  "n1"
+                ],
+                "say": "Para contar una unión, resta lo que está en ambos: `|A ∪ B| = |A| + |B| − |A ∩ B|`."
+              },
+              {
+                "show": [
+                  "k2",
+                  "n2"
+                ],
+                "on": [
+                  "k2",
+                  "n2"
+                ],
+                "say": "Una función da **una** imagen por entrada. Inyectiva: no repite imágenes; sobreyectiva: las alcanza todas; biyectiva: las dos."
+              },
+              {
+                "show": [
+                  "k3",
+                  "n3"
+                ],
+                "on": [
+                  "k3",
+                  "n3"
+                ],
+                "say": "Una relación reflexiva, simétrica y transitiva es de **equivalencia**: parte el conjunto en clases que no se tocan."
+              },
+              {
+                "show": [
+                  "k4",
+                  "n4"
+                ],
+                "on": [
+                  "k4",
+                  "n4"
+                ],
+                "say": "Se demuestra de forma directa, por contradicción o por inducción. Los ejemplos no demuestran; un contraejemplo sí refuta."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -892,6 +1963,145 @@
           "id": "permutaciones",
           "title": "Multiplicación y permutaciones",
           "lesson": "### Principio de la multiplicación\n\nSi una elección se hace en pasos, y el primero tiene a opciones y el segundo b (sea cual sea la primera), hay a · b formas en total. Un menú con 3 entradas, 4 fondos y 2 postres da 3 · 4 · 2 = 24 menús distintos. Un PIN de 4 dígitos, que pueden repetirse, da 10 · 10 · 10 · 10 = 10.000.\n\n### Permutaciones\n\nOrdenar n cosas distintas: hay n opciones para el primer lugar, n − 1 para el segundo, y así hasta 1. Eso es **n factorial**: `n! = n · (n − 1) · … · 1`. Cinco libros en un estante: 5! = 120 órdenes.\n\nSi solo eliges y ordenas k de las n, te detienes después de k factores: un podio de 3 entre 8 corredores son 8 · 7 · 6 = 336. En general, `n! / (n − k)!`.\n\n```python\nfrom itertools import permutations\nfrom math import factorial, perm\nlen(list(permutations('ABC')))  # 6: ABC, ACB, BAC, BCA, CAB, CBA\nfactorial(5)                    # 120\nperm(8, 3)                      # 336\n```\n\n> La pregunta clave: ¿se puede repetir? Si se puede, cada paso tiene las mismas opciones. Si no, cada paso tiene una menos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "h0",
+                "label": "oro",
+                "x": 0,
+                "y": 0,
+                "shape": "tag"
+              },
+              {
+                "id": "h1",
+                "label": "plata",
+                "x": 1,
+                "y": 0,
+                "shape": "tag"
+              },
+              {
+                "id": "h2",
+                "label": "bronce",
+                "x": 2,
+                "y": 0,
+                "shape": "tag"
+              },
+              {
+                "id": "h3",
+                "label": "4.º",
+                "x": 3,
+                "y": 0,
+                "shape": "tag",
+                "hidden": true
+              },
+              {
+                "id": "s0",
+                "label": "",
+                "x": 0,
+                "y": 0.6,
+                "shape": "cell"
+              },
+              {
+                "id": "s1",
+                "label": "",
+                "x": 1,
+                "y": 0.6,
+                "shape": "cell"
+              },
+              {
+                "id": "s2",
+                "label": "",
+                "x": 2,
+                "y": 0.6,
+                "shape": "cell"
+              },
+              {
+                "id": "s3",
+                "label": "10",
+                "x": 3,
+                "y": 0.6,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "res",
+                "label": "8 · 7 · 6 = 336 podios",
+                "x": 0,
+                "y": 1.8,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "s0": "8"
+                },
+                "on": [
+                  "h0",
+                  "s0"
+                ],
+                "say": "Un podio de 3 entre 8 corredores. Para el oro, cualquiera de los 8: 8 opciones."
+              },
+              {
+                "set": {
+                  "s1": "7"
+                },
+                "on": [
+                  "h1",
+                  "s1"
+                ],
+                "say": "Para la plata quedan 7: quien ganó el oro no puede repetir."
+              },
+              {
+                "set": {
+                  "s2": "6"
+                },
+                "on": [
+                  "h2",
+                  "s2"
+                ],
+                "say": "Para el bronce quedan 6."
+              },
+              {
+                "show": [
+                  "res"
+                ],
+                "good": [
+                  "res",
+                  "s0",
+                  "s1",
+                  "s2"
+                ],
+                "say": "Los pasos se multiplican: 8 · 7 · 6 = 336 podios distintos. En Python, `perm(8, 3)`."
+              },
+              {
+                "set": {
+                  "h0": "1.º",
+                  "h1": "2.º",
+                  "h2": "3.º",
+                  "s0": "10",
+                  "s1": "10",
+                  "s2": "10",
+                  "res": "10 · 10 · 10 · 10 = 10.000 PIN"
+                },
+                "show": [
+                  "h3",
+                  "s3"
+                ],
+                "on": [
+                  "s0",
+                  "s1",
+                  "s2",
+                  "s3",
+                  "res"
+                ],
+                "say": "Un PIN de 4 dígitos sí puede repetir: cada paso tiene las mismas 10 opciones. Son 10 · 10 · 10 · 10 = 10.000."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -992,6 +2202,240 @@
           "id": "combinaciones",
           "title": "Combinaciones y palomar",
           "lesson": "### Combinaciones\n\nCuando el orden **no importa**, cada grupo aparece k! veces entre las permutaciones (una por cada forma de ordenarlo). Por eso se divide:\n\n```text\nC(n, k) = n! / (k! · (n − k)!)\nC(8, 3) = (8 · 7 · 6) / (3 · 2 · 1) = 336 / 6 = 56\n```\n\nUn podio de 3 entre 8 corredores tiene 336 posibilidades; un comité de 3 entre 8 personas, solo 56. C(n, k) es también cuántos subconjuntos de k elementos tiene un conjunto de n.\n\n```python\nfrom itertools import combinations\nfrom math import comb\ncomb(8, 3)                              # 56\nlist(combinations(['a', 'b', 'c'], 2))  # [('a', 'b'), ('a', 'c'), ('b', 'c')]\n```\n\n### El principio del palomar\n\nSi metes n + 1 palomas en n casillas, alguna casilla queda con al menos dos. Suena obvio, pero demuestra cosas: en un grupo de 367 personas, dos cumplen años el mismo día, sin mirar ninguna fecha. Y una función hash, que lleva infinitos textos a una cantidad finita de valores, **tiene** que tener colisiones.\n\n> Para elegir la fórmula, pregúntate: si cambio el orden, ¿es otro caso? Si es otro, permutación; si es el mismo, combinación.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "o1",
+                "label": "abc",
+                "x": 0.5,
+                "y": 0,
+                "shape": "cell"
+              },
+              {
+                "id": "o2",
+                "label": "acb",
+                "x": 1.5,
+                "y": 0,
+                "shape": "cell"
+              },
+              {
+                "id": "o3",
+                "label": "bac",
+                "x": 2.5,
+                "y": 0,
+                "shape": "cell"
+              },
+              {
+                "id": "o4",
+                "label": "bca",
+                "x": 0.5,
+                "y": 1,
+                "shape": "cell"
+              },
+              {
+                "id": "o5",
+                "label": "cab",
+                "x": 1.5,
+                "y": 1,
+                "shape": "cell"
+              },
+              {
+                "id": "o6",
+                "label": "cba",
+                "x": 2.5,
+                "y": 1,
+                "shape": "cell"
+              },
+              {
+                "id": "nt",
+                "label": "C(8, 3) = 336 / 3! = 56",
+                "x": 0,
+                "y": 2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "c1",
+                "label": "",
+                "x": 0.5,
+                "y": 4.2,
+                "hidden": true
+              },
+              {
+                "id": "c2",
+                "label": "",
+                "x": 1.5,
+                "y": 4.2,
+                "hidden": true
+              },
+              {
+                "id": "c3",
+                "label": "",
+                "x": 2.5,
+                "y": 4.2,
+                "hidden": true
+              },
+              {
+                "id": "p1",
+                "label": "1",
+                "x": 0.9,
+                "y": 3.1,
+                "shape": "tag",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p2",
+                "label": "2",
+                "x": 1.5,
+                "y": 3.1,
+                "shape": "tag",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p3",
+                "label": "3",
+                "x": 2.1,
+                "y": 3.1,
+                "shape": "tag",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p4",
+                "label": "4",
+                "x": 2.6999999999999997,
+                "y": 3.1,
+                "shape": "tag",
+                "w": 0.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "o1",
+                  "o2",
+                  "o3",
+                  "o4",
+                  "o5",
+                  "o6"
+                ],
+                "say": "Con a, b y c hay 3! = 6 órdenes. En un podio, cada orden es un caso distinto."
+              },
+              {
+                "set": {
+                  "o1": "{a,b,c}",
+                  "o2": "{a,b,c}",
+                  "o3": "{a,b,c}",
+                  "o4": "{a,b,c}",
+                  "o5": "{a,b,c}",
+                  "o6": "{a,b,c}"
+                },
+                "move": {
+                  "o1": [
+                    1.5,
+                    0.5
+                  ],
+                  "o2": [
+                    1.5,
+                    0.5
+                  ],
+                  "o3": [
+                    1.5,
+                    0.5
+                  ],
+                  "o4": [
+                    1.5,
+                    0.5
+                  ],
+                  "o5": [
+                    1.5,
+                    0.5
+                  ],
+                  "o6": [
+                    1.5,
+                    0.5
+                  ]
+                },
+                "good": [
+                  "o1",
+                  "o2",
+                  "o3",
+                  "o4",
+                  "o5",
+                  "o6"
+                ],
+                "say": "En un comité el orden no importa: los 6 órdenes son el mismo grupo, {a, b, c}."
+              },
+              {
+                "show": [
+                  "nt"
+                ],
+                "good": [
+                  "nt"
+                ],
+                "say": "Por eso se divide por k!: los 336 podios de 3 entre 8 dan 336 / 6 = 56 comités. Es `comb(8, 3)`."
+              },
+              {
+                "show": [
+                  "p1",
+                  "p2",
+                  "p3",
+                  "p4",
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "on": [
+                  "p1",
+                  "p2",
+                  "p3",
+                  "p4"
+                ],
+                "say": "**Palomar**: 4 palomas y solo 3 casillas."
+              },
+              {
+                "move": {
+                  "p1": [
+                    0.5,
+                    4.2
+                  ],
+                  "p2": [
+                    1.7,
+                    4.2
+                  ],
+                  "p3": [
+                    2.7,
+                    4.2
+                  ]
+                },
+                "on": [
+                  "p1",
+                  "p2",
+                  "p3"
+                ],
+                "say": "Las tres primeras entran cada una a su casilla."
+              },
+              {
+                "move": {
+                  "p4": [
+                    0.9,
+                    4.2
+                  ]
+                },
+                "bad": [
+                  "c1",
+                  "p1",
+                  "p4"
+                ],
+                "say": "A la cuarta ya no le queda una casilla vacía: alguna termina con dos, se repartan como se repartan."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1087,6 +2531,141 @@
           "id": "probabilidad",
           "title": "Probabilidad y Bayes",
           "lesson": "Si todos los casos son igual de probables, la **probabilidad** de un evento es casos favorables / casos posibles. Sacar un 6 con un dado: 1/6.\n\n- **Condicional**: `P(A | B)` es la probabilidad de A sabiendo que pasó B. Se cuenta solo dentro de B: `P(A | B) = P(A ∩ B) / P(B)`.\n- **Independencia**: A y B son independientes si saber uno no cambia la probabilidad del otro. Entonces `P(A ∩ B) = P(A) · P(B)`. Dos lanzamientos de una moneda lo son.\n- **Esperanza**: el promedio a la larga, con cada resultado pesado por su probabilidad. Un dado: 1 · 1/6 + 2 · 1/6 + … + 6 · 1/6 = 3,5.\n\n### Bayes: el test médico\n\nUna enfermedad la tiene 1 de cada 100 personas. Un test da positivo en el 99 % de los enfermos y, por error, en el 1 % de los sanos. Das positivo: ¿qué tan probable es que estés enfermo? Piensa en 10.000 personas:\n\n```text\n10.000 personas\n├─ 100 enfermas  -> 99 dan positivo\n└─ 9.900 sanas   -> 99 dan positivo (el 1 %)\nPositivos: 198. Enfermos entre ellos: 99 -> 50 %\n```\n\nSolo el 50 %: los sanos son tantos que su 1 % pesa lo mismo que los enfermos. Eso es el **teorema de Bayes**: `P(E | +) = P(+ | E) · P(E) / P(+)`.\n\n> Ante un problema de Bayes, imagina una población concreta y cuenta: es más difícil equivocarse que con la fórmula.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "pob",
+                "label": "10.000 personas",
+                "x": 1,
+                "y": 0,
+                "w": 2
+              },
+              {
+                "id": "enf",
+                "label": "100 enfermas",
+                "x": 0,
+                "y": 1.5,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "san",
+                "label": "9.900 sanas",
+                "x": 2.4,
+                "y": 1.5,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "pe",
+                "label": "99 positivos",
+                "x": 0,
+                "y": 3,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "ps",
+                "label": "99 positivos",
+                "x": 2.4,
+                "y": 3,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "res",
+                "label": "198 positivos; 99 enfermos: 50 %",
+                "x": 0,
+                "y": 4.3,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "pob",
+                "to": "enf",
+                "id": "e1",
+                "label": "1 %",
+                "hidden": true
+              },
+              {
+                "from": "pob",
+                "to": "san",
+                "id": "e2",
+                "label": "99 %",
+                "hidden": true
+              },
+              {
+                "from": "enf",
+                "to": "pe",
+                "id": "e3",
+                "label": "99 % da +",
+                "hidden": true
+              },
+              {
+                "from": "san",
+                "to": "ps",
+                "id": "e4",
+                "label": "1 % da +",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "pob"
+                ],
+                "say": "Un test médico, con Bayes. En vez de la fórmula, imagina 10.000 personas concretas y cuenta."
+              },
+              {
+                "show": [
+                  "enf",
+                  "san",
+                  "e1",
+                  "e2"
+                ],
+                "on": [
+                  "enf",
+                  "san"
+                ],
+                "say": "La enfermedad la tiene 1 de cada 100: son 100 enfermas y 9.900 sanas."
+              },
+              {
+                "show": [
+                  "pe",
+                  "e3"
+                ],
+                "on": [
+                  "pe"
+                ],
+                "say": "El test da positivo en el 99 % de los enfermos: 99 positivos."
+              },
+              {
+                "show": [
+                  "ps",
+                  "e4"
+                ],
+                "bad": [
+                  "ps"
+                ],
+                "say": "Y, por error, en el 1 % de los sanos. El 1 % de 9.900 son otros 99 positivos."
+              },
+              {
+                "show": [
+                  "res"
+                ],
+                "on": [
+                  "pe",
+                  "ps",
+                  "res"
+                ],
+                "say": "Hay 198 positivos y solo 99 están enfermos: si das positivo, la probabilidad de estar enfermo es 50 %, no 99 %."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1196,6 +2775,153 @@
           "id": "jefe-conteo",
           "title": "Jefe: conteo y probabilidad",
           "lesson": "### Repaso\n\n- **Multiplicación**: los pasos se multiplican. Con repetición, n · n · …; sin repetición y con orden, n · (n − 1) · …\n- **Combinaciones**: si el orden no importa, `C(n, k) = n! / (k! · (n − k)!)`.\n- **Palomar**: más palomas que casillas obliga a repetir.\n- **Probabilidad**: favorables / posibles. La condicional cuenta dentro de lo que ya sabes; los eventos independientes se multiplican; la esperanza es el promedio pesado.\n- **Bayes**: imagina una población y cuenta los positivos verdaderos y los falsos.\n\n> Antes de calcular, decide: ¿importa el orden? ¿Se puede repetir?",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "k0",
+                "label": "Multiplicar",
+                "x": 0,
+                "y": 0,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n0",
+                "label": "3 entradas · 4 fondos · 2 postres = 24",
+                "x": 1.5,
+                "y": 0,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k1",
+                "label": "Permutar",
+                "x": 0,
+                "y": 1,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n1",
+                "label": "Podio de 3 entre 8: 8 · 7 · 6 = 336",
+                "x": 1.5,
+                "y": 1,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "label": "Combinar",
+                "x": 0,
+                "y": 2,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "Comité de 3 entre 8: 336 / 3! = 56",
+                "x": 1.5,
+                "y": 2,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k3",
+                "label": "Palomar",
+                "x": 0,
+                "y": 3,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "label": "367 personas: dos cumplen el mismo día",
+                "x": 1.5,
+                "y": 3,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k4",
+                "label": "Bayes",
+                "x": 0,
+                "y": 4,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "label": "198 positivos, 99 enfermos: 50 %",
+                "x": 1.5,
+                "y": 4,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "k0",
+                  "n0"
+                ],
+                "on": [
+                  "k0",
+                  "n0"
+                ],
+                "say": "**Multiplicación**: si eliges por pasos, las opciones de cada paso se multiplican. Un menú de 3, 4 y 2 da 24."
+              },
+              {
+                "show": [
+                  "k1",
+                  "n1"
+                ],
+                "on": [
+                  "k1",
+                  "n1"
+                ],
+                "say": "Con orden y sin repetir, cada paso tiene una opción menos: un podio de 3 entre 8 son 336."
+              },
+              {
+                "show": [
+                  "k2",
+                  "n2"
+                ],
+                "on": [
+                  "k2",
+                  "n2"
+                ],
+                "say": "Si el orden no importa, cada grupo se contó k! veces y se divide: un comité de 3 entre 8 son 56."
+              },
+              {
+                "show": [
+                  "k3",
+                  "n3"
+                ],
+                "on": [
+                  "k3",
+                  "n3"
+                ],
+                "say": "**Palomar**: más palomas que casillas obliga a repetir. Con 367 personas, dos cumplen años el mismo día."
+              },
+              {
+                "show": [
+                  "k4",
+                  "n4"
+                ],
+                "on": [
+                  "k4",
+                  "n4"
+                ],
+                "say": "**Bayes**: imagina una población y cuenta. Con el test de la lección, un positivo es enfermo la mitad de las veces."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1344,6 +3070,232 @@
           "id": "bases-y-modulo",
           "title": "Bases y aritmética modular",
           "lesson": "### Bases\n\nEn base 10, cada posición vale 10 veces la de su derecha. En base 2 (binario), cada posición vale el doble: `1101₂ = 8 + 4 + 0 + 1 = 13`. En base 16 (hexadecimal) hay 16 dígitos, del 0 al 9 y de la a a la f (a = 10, …, f = 15), y cada uno equivale a 4 bits justos: `0xff = 15 · 16 + 15 = 255`, un byte lleno.\n\n```python\nbin(13)          # '0b1101'\nint('1101', 2)   # 13\nhex(255)         # '0xff'\n```\n\n### Aritmética modular\n\n`a mod n` es el resto de dividir a por n, y en código se escribe `%`. Es la aritmética del reloj: si son las 10 y pasan 5 horas, son las 3, porque `(10 + 5) % 12 == 3`. Dos números son **congruentes** módulo n si dejan el mismo resto: 15 ≡ 3 (mod 12).\n\nLo usas más de lo que crees:\n\n- un índice que da la vuelta: `i = (i + 1) % len(lista)`;\n- la cubeta de una tabla hash: `hash(clave) % cantidad_de_cubetas`;\n- saber si un número es par: `n % 2 == 0`.\n\n> Con números negativos, ojo: no todos los lenguajes le dan el mismo signo al resto.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "w0",
+                "label": "8",
+                "x": 0.0,
+                "y": 0,
+                "shape": "tag",
+                "w": 0.8
+              },
+              {
+                "id": "w1",
+                "label": "4",
+                "x": 0.8,
+                "y": 0,
+                "shape": "tag",
+                "w": 0.8
+              },
+              {
+                "id": "w2",
+                "label": "2",
+                "x": 1.6,
+                "y": 0,
+                "shape": "tag",
+                "w": 0.8
+              },
+              {
+                "id": "w3",
+                "label": "1",
+                "x": 2.4000000000000004,
+                "y": 0,
+                "shape": "tag",
+                "w": 0.8
+              },
+              {
+                "id": "b0",
+                "label": "1",
+                "x": 0.0,
+                "y": 0.55,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "b1",
+                "label": "1",
+                "x": 0.8,
+                "y": 0.55,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "b2",
+                "label": "0",
+                "x": 1.6,
+                "y": 0.55,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "b3",
+                "label": "1",
+                "x": 2.4000000000000004,
+                "y": 0.55,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "res",
+                "label": "= 13",
+                "x": 3.2,
+                "y": 0.55,
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "h11",
+                "label": "11",
+                "x": 0,
+                "y": 1.8,
+                "shape": "round"
+              },
+              {
+                "id": "h12",
+                "label": "12",
+                "x": 1,
+                "y": 1.8,
+                "shape": "round"
+              },
+              {
+                "id": "h1",
+                "label": "1",
+                "x": 2,
+                "y": 1.8,
+                "shape": "round"
+              },
+              {
+                "id": "h2",
+                "label": "2",
+                "x": 3,
+                "y": 1.8,
+                "shape": "round"
+              },
+              {
+                "id": "h3",
+                "label": "3",
+                "x": 3,
+                "y": 2.8,
+                "shape": "round"
+              },
+              {
+                "id": "h4",
+                "label": "4",
+                "x": 3,
+                "y": 3.8,
+                "shape": "round"
+              },
+              {
+                "id": "h5",
+                "label": "5",
+                "x": 3,
+                "y": 4.8,
+                "shape": "round"
+              },
+              {
+                "id": "h6",
+                "label": "6",
+                "x": 2,
+                "y": 4.8,
+                "shape": "round"
+              },
+              {
+                "id": "h7",
+                "label": "7",
+                "x": 1,
+                "y": 4.8,
+                "shape": "round"
+              },
+              {
+                "id": "h8",
+                "label": "8",
+                "x": 0,
+                "y": 4.8,
+                "shape": "round"
+              },
+              {
+                "id": "h9",
+                "label": "9",
+                "x": 0,
+                "y": 3.8,
+                "shape": "round"
+              },
+              {
+                "id": "h10",
+                "label": "10",
+                "x": 0,
+                "y": 2.8,
+                "shape": "round"
+              },
+              {
+                "id": "mod",
+                "label": "(10 + 5) % 12 = 3",
+                "x": 1,
+                "y": 3.3,
+                "shape": "note",
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "w0",
+                  "w1",
+                  "w2",
+                  "w3"
+                ],
+                "say": "En binario cada posición vale el doble que la de su derecha: 1, 2, 4 y 8."
+              },
+              {
+                "show": [
+                  "res"
+                ],
+                "on": [
+                  "w0",
+                  "w1",
+                  "w3",
+                  "b0",
+                  "b1",
+                  "b3"
+                ],
+                "good": [
+                  "res"
+                ],
+                "say": "`1101` tiene un 1 en las posiciones que valen 8, 4 y 1: 8 + 4 + 0 + 1 = 13."
+              },
+              {
+                "on": [
+                  "h10"
+                ],
+                "say": "El módulo es la aritmética del reloj. Son las 10."
+              },
+              {
+                "on": [
+                  "h11",
+                  "h12",
+                  "h1",
+                  "h2"
+                ],
+                "good": [
+                  "h3"
+                ],
+                "say": "Pasan 5 horas: 11, 12, 1, 2 y 3. Al pasar por el 12, el reloj da la vuelta."
+              },
+              {
+                "show": [
+                  "mod"
+                ],
+                "good": [
+                  "mod",
+                  "h3"
+                ],
+                "say": "`(10 + 5) % 12` es 3: el resto de dividir 15 por 12. Por eso 15 ≡ 3 (mod 12)."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1435,6 +3387,58 @@
           "id": "mcd-y-primos",
           "title": "Divisibilidad, MCD y primos",
           "lesson": "a **divide** a b si b = a · k para algún entero k: 6 divide a 42. Un **primo** tiene exactamente dos divisores, 1 y él mismo: 2, 3, 5, 7, 11… (el 1 no es primo). Todo entero mayor que 1 se escribe como producto de primos de una sola forma: 84 = 2 · 2 · 3 · 7.\n\n### MCD y Euclides\n\nEl **máximo común divisor**, `mcd(a, b)`, es el mayor número que divide a ambos. El **algoritmo de Euclides** lo calcula sin factorizar: `mcd(a, b) = mcd(b, a % b)`, hasta que el resto da 0.\n\n```text\nmcd(84, 36):  84 = 2 · 36 + 12\n              36 = 3 · 12 + 0   -> mcd = 12\n```\n\n```python\nfrom math import gcd\ngcd(84, 36)   # 12\n```\n\nSi `mcd(a, b) = 1`, a y b son **coprimos**. Y el mínimo común múltiplo sale del mcd: `mcm(a, b) = a · b / mcd(a, b)`.\n\n### Por qué importan en criptografía\n\nMultiplicar dos primos enormes es rápido. Recuperarlos a partir del producto, con los métodos clásicos conocidos y números de cientos de cifras, no es factible. El cifrado RSA se apoya en esa asimetría.\n\n> Para saber si n es primo, basta probar divisores hasta √n: si n = a · b, uno de los dos es menor o igual que √n.",
+          "demo": {
+            "kind": "code",
+            "code": "a, b = 84, 36\nwhile b != 0:\n    a, b = b, a % b\nprint(a)",
+            "steps": [
+              {
+                "line": 1,
+                "vars": {
+                  "a": "84",
+                  "b": "36"
+                },
+                "say": "Euclides calcula `mcd(84, 36)` sin factorizar: `mcd(a, b) = mcd(b, a % b)`."
+              },
+              {
+                "line": 2,
+                "hi": "b != 0",
+                "say": "`b` vale 36, no 0: el ciclo sigue."
+              },
+              {
+                "line": 3,
+                "hi": "a % b",
+                "vars": {
+                  "a": "36",
+                  "b": "12"
+                },
+                "say": "84 = 2 · 36 + 12. El par pasa a ser (36, 12): `mcd(84, 36) = mcd(36, 12)`."
+              },
+              {
+                "line": 2,
+                "hi": "b != 0",
+                "say": "`b` vale 12: sigue."
+              },
+              {
+                "line": 3,
+                "hi": "a % b",
+                "vars": {
+                  "a": "12",
+                  "b": "0"
+                },
+                "say": "36 = 3 · 12 + 0: el resto da 0. El par queda (12, 0)."
+              },
+              {
+                "line": 2,
+                "hi": "b != 0",
+                "say": "Ahora `b` es 0 y el ciclo termina."
+              },
+              {
+                "line": 4,
+                "out": "12",
+                "say": "El último resto distinto de 0 es el mcd: `mcd(84, 36) = 12`. `gcd(84, 36)` da lo mismo."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1534,6 +3538,163 @@
           "id": "vectores-y-matrices",
           "title": "Vectores y matrices",
           "lesson": "Un **vector** es una lista de números: un punto en la pantalla (3, 4), un color RGB (255, 128, 0) o los gustos de un usuario en un modelo de ML. Se suman componente a componente.\n\nEl **producto punto** multiplica componente a componente y suma: `(3, 4) · (2, 1) = 3 · 2 + 4 · 1 = 10`. Si da 0, los vectores son **perpendiculares**. El largo de un vector es `|v| = √(v · v)`: para (3, 4), √25 = 5. En ML, el producto punto mide qué tan parecidos son dos vectores, como dos textos convertidos en números.\n\n```python\nu = [3, 4]\nv = [2, 1]\nsum(a * b for a, b in zip(u, v))   # 10\n```\n\n### Matrices\n\nUna **matriz** m × n tiene m filas y n columnas. En el producto `A · B`, la celda (i, j) es el producto punto de la **fila i** de A con la **columna j** de B. Solo se puede si A tiene tantas columnas como filas tiene B, y el resultado tiene las filas de A y las columnas de B. El orden importa: en general, `A · B ≠ B · A`.\n\nEn gráfica, una matriz rota, escala o refleja todos los puntos de una figura; en ML, una capa de una red neuronal calcula `W · x + b`.\n\n> Con NumPy, el producto de matrices se escribe `A @ B`; `A * B` multiplica celda por celda, que es otra cosa.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "tu",
+                "label": "u",
+                "x": 0,
+                "y": 0,
+                "shape": "tag"
+              },
+              {
+                "id": "u0",
+                "label": "3",
+                "x": 1,
+                "y": 0,
+                "shape": "cell"
+              },
+              {
+                "id": "u1",
+                "label": "4",
+                "x": 2,
+                "y": 0,
+                "shape": "cell"
+              },
+              {
+                "id": "tv",
+                "label": "v",
+                "x": 0,
+                "y": 1,
+                "shape": "tag"
+              },
+              {
+                "id": "v0",
+                "label": "2",
+                "x": 1,
+                "y": 1,
+                "shape": "cell"
+              },
+              {
+                "id": "v1",
+                "label": "1",
+                "x": 2,
+                "y": 1,
+                "shape": "cell"
+              },
+              {
+                "id": "p0",
+                "label": "3 · 2 = 6",
+                "x": 1,
+                "y": 2,
+                "hidden": true
+              },
+              {
+                "id": "p1",
+                "label": "4 · 1 = 4",
+                "x": 2,
+                "y": 2,
+                "hidden": true
+              },
+              {
+                "id": "tot",
+                "label": "(3, 4) · (2, 1) = 6 + 4 = 10",
+                "x": 0,
+                "y": 3,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "p0"
+                ],
+                "on": [
+                  "u0",
+                  "v0",
+                  "p0"
+                ],
+                "say": "El producto punto multiplica componente a componente: 3 · 2 = 6."
+              },
+              {
+                "show": [
+                  "p1"
+                ],
+                "on": [
+                  "u1",
+                  "v1",
+                  "p1"
+                ],
+                "say": "Después, 4 · 1 = 4."
+              },
+              {
+                "show": [
+                  "tot"
+                ],
+                "good": [
+                  "tot"
+                ],
+                "say": "Y suma todo: (3, 4) · (2, 1) = 10. Si diera 0, los vectores serían perpendiculares."
+              },
+              {
+                "set": {
+                  "tot": "fila (1 × 2) · columna (2 × 1) = [10]"
+                },
+                "move": {
+                  "tu": [
+                    0.5,
+                    0.6
+                  ],
+                  "tv": [
+                    3,
+                    2.35
+                  ],
+                  "u0": [
+                    0,
+                    1.2
+                  ],
+                  "u1": [
+                    1,
+                    1.2
+                  ],
+                  "v0": [
+                    3,
+                    0.7
+                  ],
+                  "v1": [
+                    3,
+                    1.7
+                  ]
+                },
+                "hide": [
+                  "p0",
+                  "p1"
+                ],
+                "on": [
+                  "u0",
+                  "u1",
+                  "v0",
+                  "v1"
+                ],
+                "say": "En un producto de matrices, cada celda es una **fila** de la primera por una **columna** de la segunda: la misma cuenta."
+              },
+              {
+                "on": [
+                  "u0",
+                  "u1",
+                  "v0",
+                  "v1"
+                ],
+                "good": [
+                  "tot"
+                ],
+                "say": "Por eso A necesita tantas columnas como filas tiene B, y el resultado tiene las filas de A y las columnas de B: aquí, 1 × 1."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1633,6 +3794,153 @@
           "id": "jefe-numeros",
           "title": "Jefe: números y matrices",
           "lesson": "### Repaso\n\n- **Bases**: en binario cada posición vale el doble; en hexadecimal, cada dígito son 4 bits.\n- **Módulo**: `a % n` es el resto, y da la vuelta como un reloj. `%` se aplica antes que `+`.\n- **Euclides**: `mcd(a, b) = mcd(b, a % b)` hasta que el resto da 0. Coprimos: mcd = 1. Y `mcm = a · b / mcd`.\n- **Primos**: basta probar divisores hasta √n. Multiplicar primos es fácil; factorizar el producto, no.\n- **Matrices**: fila por columna; (m × n) · (n × p) da m × p, y el orden importa.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "k0",
+                "label": "Bases",
+                "x": 0,
+                "y": 0,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n0",
+                "label": "1101₂ = 13 y 0xff = 255",
+                "x": 1.5,
+                "y": 0,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k1",
+                "label": "Módulo",
+                "x": 0,
+                "y": 1,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n1",
+                "label": "(10 + 5) % 12 = 3",
+                "x": 1.5,
+                "y": 1,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "label": "Euclides",
+                "x": 0,
+                "y": 2,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "mcd(84, 36) = mcd(36, 12) = 12",
+                "x": 1.5,
+                "y": 2,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k3",
+                "label": "Primos",
+                "x": 0,
+                "y": 3,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "label": "84 = 2 · 2 · 3 · 7",
+                "x": 1.5,
+                "y": 3,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k4",
+                "label": "Matrices",
+                "x": 0,
+                "y": 4,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "label": "(m × n) · (n × p) da m × p",
+                "x": 1.5,
+                "y": 4,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "k0",
+                  "n0"
+                ],
+                "on": [
+                  "k0",
+                  "n0"
+                ],
+                "say": "En binario cada posición vale el doble; en hexadecimal, cada dígito son 4 bits: `0xff` es un byte lleno, 255."
+              },
+              {
+                "show": [
+                  "k1",
+                  "n1"
+                ],
+                "on": [
+                  "k1",
+                  "n1"
+                ],
+                "say": "`a % n` es el resto, y da la vuelta como un reloj. Ojo: `%` se aplica antes que `+`."
+              },
+              {
+                "show": [
+                  "k2",
+                  "n2"
+                ],
+                "on": [
+                  "k2",
+                  "n2"
+                ],
+                "say": "**Euclides**: `mcd(a, b) = mcd(b, a % b)` hasta que el resto da 0. Si el mcd es 1, son coprimos."
+              },
+              {
+                "show": [
+                  "k3",
+                  "n3"
+                ],
+                "on": [
+                  "k3",
+                  "n3"
+                ],
+                "say": "Todo entero mayor que 1 es un producto de primos de una sola forma. Para ver si n es primo, basta probar hasta √n."
+              },
+              {
+                "show": [
+                  "k4",
+                  "n4"
+                ],
+                "on": [
+                  "k4",
+                  "n4"
+                ],
+                "say": "Matrices: fila por columna. Una de m × n por una de n × p da una de m × p, y el orden importa."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

@@ -5,6 +5,7 @@ import { isCompleted, isUnlocked } from '../core/game';
 import { hrefFor, useFullTrack, useGame, useTrack } from '../state';
 import { TrackBadge } from '../ui/common';
 import { Inline, Markdown } from '../ui/Markdown';
+import { LessonDemo } from '../ui/demo/LessonDemo';
 import { Mascot } from '../ui/Mascot';
 
 export function Guide({ trackId, worldIndex }: { trackId: string; worldIndex: number }) {
@@ -55,6 +56,7 @@ export function Guide({ trackId, worldIndex }: { trackId: string; worldIndex: nu
               {done && <span className="pill done">Terminado</span>}
             </h2>
             <article className="card lesson">
+              {l.demo && <LessonDemo demo={l.demo} syntax={track.syntax} />}
               <Markdown source={l.lesson} syntax={track.syntax} />
             </article>
             {open && (

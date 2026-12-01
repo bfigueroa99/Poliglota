@@ -16,6 +16,173 @@
           "id": "afd",
           "title": "Autómatas finitos deterministas",
           "lesson": "Un **alfabeto** es un conjunto finito de símbolos, como `{a, b}` o `{0, 1}`. Una **cadena** es una secuencia finita de esos símbolos: `abba`, `0110`, o la cadena vacía, que se escribe ε. Un **lenguaje** es un conjunto de cadenas, y puede ser infinito: «las cadenas que terminan en `ab`».\n\nUn **autómata finito determinista** (AFD) decide si una cadena pertenece a un lenguaje. Tiene estados, uno inicial, algunos de aceptación y una tabla: para cada estado y cada símbolo, exactamente un estado siguiente. Lee la cadena de izquierda a derecha, una vez, sin más memoria que el estado en que está.\n\nEste acepta las cadenas sobre `{a, b}` que terminan en `ab`:\n\n```text\n         a    b\n->  q0   q1   q0\n    q1   q1   q2\n *  q2   q1   q0\n\n->  estado inicial      *  estado de aceptación\n```\n\nTraza de `bab`:\n\n```text\nq0 --b--> q0 --a--> q1 --b--> q2     termina en q2: acepta\n```\n\nAl acabar la cadena, si el estado es de aceptación, la acepta; si no, la rechaza. Cuenta dónde **termina**, no por dónde pasó.\n\n> Cada estado resume lo único que el autómata necesita recordar: q1 es «lo último fue una a» y q2, «lo último fue ab».",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "q0",
+                "label": "q0",
+                "x": 0.6,
+                "y": 1.8,
+                "shape": "round"
+              },
+              {
+                "id": "q1",
+                "label": "q1",
+                "x": 3,
+                "y": 0.8,
+                "shape": "round"
+              },
+              {
+                "id": "q2",
+                "label": "q2*",
+                "x": 3,
+                "y": 2.8,
+                "shape": "round"
+              },
+              {
+                "id": "ini",
+                "label": "inicio",
+                "x": 0,
+                "y": 2.9,
+                "shape": "tag",
+                "w": 0.8
+              },
+              {
+                "id": "hd",
+                "label": "↓",
+                "x": 0.8,
+                "y": 3.7,
+                "shape": "tag",
+                "w": 0.8
+              },
+              {
+                "id": "t0",
+                "label": "b",
+                "x": 0.8,
+                "y": 4.2,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "t1",
+                "label": "a",
+                "x": 1.6,
+                "y": 4.2,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "t2",
+                "label": "b",
+                "x": 2.4,
+                "y": 4.2,
+                "shape": "cell",
+                "w": 0.8
+              }
+            ],
+            "edges": [
+              {
+                "from": "ini",
+                "to": "q0",
+                "id": "ei"
+              },
+              {
+                "from": "q0",
+                "to": "q0",
+                "id": "e00",
+                "label": "b"
+              },
+              {
+                "from": "q0",
+                "to": "q1",
+                "id": "e01",
+                "label": "a"
+              },
+              {
+                "from": "q1",
+                "to": "q1",
+                "id": "e11",
+                "label": "a"
+              },
+              {
+                "from": "q1",
+                "to": "q2",
+                "id": "e12",
+                "label": "b"
+              },
+              {
+                "from": "q2",
+                "to": "q1",
+                "id": "e21",
+                "label": "a"
+              },
+              {
+                "from": "q2",
+                "to": "q0",
+                "id": "e20",
+                "label": "b"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "q0",
+                  "ini",
+                  "ei"
+                ],
+                "say": "Un AFD lee `bab` de izquierda a derecha, una sola vez. Empieza en q0, el estado inicial; q2 es el de aceptación (`*`)."
+              },
+              {
+                "on": [
+                  "e00",
+                  "q0",
+                  "t0"
+                ],
+                "say": "Lee `b`: desde q0, la `b` lleva a q0. Se queda donde estaba."
+              },
+              {
+                "move": {
+                  "hd": [
+                    1.6,
+                    3.7
+                  ]
+                },
+                "on": [
+                  "e01",
+                  "q1",
+                  "t1"
+                ],
+                "say": "Lee `a`: q0 --a--> q1. Estar en q1 significa «lo último fue una a»."
+              },
+              {
+                "move": {
+                  "hd": [
+                    2.4,
+                    3.7
+                  ]
+                },
+                "on": [
+                  "e12",
+                  "q2",
+                  "t2"
+                ],
+                "say": "Lee `b`: q1 --b--> q2, que significa «lo último fue ab»."
+              },
+              {
+                "hide": [
+                  "hd"
+                ],
+                "good": [
+                  "q2",
+                  "t0",
+                  "t1",
+                  "t2"
+                ],
+                "say": "Se acabó la cadena y terminó en q2, de aceptación: acepta `bab`. Cuenta dónde **termina**, no por dónde pasó."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -117,6 +284,171 @@
           "id": "afn",
           "title": "No determinismo",
           "lesson": "Un **autómata finito no determinista** (AFN) relaja la regla de la tabla: desde un estado, con un símbolo, puede haber **varios** estados siguientes, o ninguno. Acepta una cadena si **algún** camino termina en un estado de aceptación. (También puede tener transiciones ε, que cambian de estado sin leer nada.)\n\nEste AFN reconoce, otra vez, las cadenas que terminan en `ab`. Es más fácil de pensar: se queda en p0 leyendo lo que sea y, en algún momento, «apuesta» a que empieza el `ab` final.\n\n```text\n          a           b\n->  p0   {p0, p1}    {p0}\n    p1   {}          {p2}\n *  p2   {}          {}\n```\n\nPara simularlo sin adivinar, sigue **todos los caminos a la vez**: lleva el conjunto de estados en que podrías estar. Con `aab`:\n\n```text\n{p0} --a--> {p0, p1} --a--> {p0, p1} --b--> {p0, p2}    contiene p2: acepta\n```\n\nEsa es la **construcción de subconjuntos**: cada conjunto que aparece se vuelve un estado de un AFD equivalente. Por eso los AFN no reconocen más lenguajes que los AFD: son otra forma de escribir lo mismo, a veces mucho más corta. El precio es que el AFD puede necesitar muchos más estados.\n\n> Un AFN no adivina de verdad: la simulación con conjuntos es determinista, y es lo que hacen algunos motores de expresiones regulares, como el de Go.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "p0",
+                "label": "p0",
+                "x": 0,
+                "y": 1,
+                "shape": "round"
+              },
+              {
+                "id": "p1",
+                "label": "p1",
+                "x": 1.5,
+                "y": 1,
+                "shape": "round"
+              },
+              {
+                "id": "p2",
+                "label": "p2*",
+                "x": 3,
+                "y": 1,
+                "shape": "round"
+              },
+              {
+                "id": "hd",
+                "label": "↓",
+                "x": 0.8,
+                "y": 2.05,
+                "shape": "tag",
+                "w": 0.8
+              },
+              {
+                "id": "t0",
+                "label": "a",
+                "x": 0.8,
+                "y": 2.55,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "t1",
+                "label": "a",
+                "x": 1.6,
+                "y": 2.55,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "t2",
+                "label": "b",
+                "x": 2.4,
+                "y": 2.55,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "set",
+                "label": "{p0}",
+                "x": 0,
+                "y": 3.6,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "p0",
+                "to": "p0",
+                "id": "l0",
+                "label": "a, b"
+              },
+              {
+                "from": "p0",
+                "to": "p1",
+                "id": "e01",
+                "label": "a"
+              },
+              {
+                "from": "p1",
+                "to": "p2",
+                "id": "e12",
+                "label": "b"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "p0",
+                  "set"
+                ],
+                "say": "El AFN empieza en {p0}. Para no adivinar, sigue **todos** los caminos a la vez: lleva el conjunto de estados posibles."
+              },
+              {
+                "set": {
+                  "set": "{p0, p1}"
+                },
+                "on": [
+                  "p0",
+                  "p1",
+                  "l0",
+                  "e01",
+                  "t0",
+                  "set"
+                ],
+                "say": "Lee `a`: desde p0 puede quedarse en p0 o pasar a p1. Ahora está en {p0, p1}."
+              },
+              {
+                "move": {
+                  "hd": [
+                    1.6,
+                    2.05
+                  ]
+                },
+                "on": [
+                  "p0",
+                  "p1",
+                  "l0",
+                  "e01",
+                  "t1",
+                  "set"
+                ],
+                "say": "Otra `a`: p0 vuelve a dar p0 y p1, y p1 no tiene salida con `a`: ese camino muere. Sigue en {p0, p1}."
+              },
+              {
+                "set": {
+                  "set": "{p0, p2}"
+                },
+                "move": {
+                  "hd": [
+                    2.4,
+                    2.05
+                  ]
+                },
+                "on": [
+                  "p0",
+                  "p2",
+                  "l0",
+                  "e12",
+                  "t2",
+                  "set"
+                ],
+                "say": "Lee `b`: p0 se queda en p0 y p1 pasa a p2. El conjunto es {p0, p2}."
+              },
+              {
+                "hide": [
+                  "hd"
+                ],
+                "good": [
+                  "p2",
+                  "set"
+                ],
+                "say": "Se acabó, y el conjunto tiene a p2, de aceptación: **algún** camino acepta, así que `aab` se acepta."
+              },
+              {
+                "set": {
+                  "set": "{p0} → {p0, p1} → {p0, p1} → {p0, p2}"
+                },
+                "on": [
+                  "set"
+                ],
+                "say": "Cada conjunto que aparece, como {p0, p1}, es un estado de un AFD equivalente: es la **construcción de subconjuntos**."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -219,6 +551,208 @@
           "id": "expresiones-regulares",
           "title": "Expresiones regulares y sus límites",
           "lesson": "Una **expresión regular** formal describe un lenguaje con tres operaciones:\n\n- **Unión**: `a|b` es «a o b».\n- **Concatenación**: `ab` es «a y luego b».\n- **Estrella**: `a*` es «cero o más a»: ε, a, aa, aaa…\n\nCon paréntesis se combinan: `(a|b)*ab` son las cadenas que terminan en `ab`, el lenguaje de los niveles anteriores. No es casualidad: el **teorema de Kleene** dice que las expresiones regulares y los autómatas finitos describen exactamente los mismos lenguajes, los **regulares**.\n\n### Lo que no pueden\n\nEl lenguaje aⁿbⁿ (ε, ab, aabb, aaabbb…) no es regular. Para comparar las b con las a hay que contar sin límite, y un autómata con k estados solo distingue k situaciones. Si lee muchas más a que estados tiene, repite alguno: hay un ciclo, y el autómata no puede notar si lo recorrió una vez de más o de menos. Ese argumento, formalizado, es el **lema de bombeo**.\n\n### Las regex de tu lenguaje de programación\n\nLas de Python, JavaScript o PCRE traen extras, como las **referencias hacia atrás**: `\\1` repite lo que capturó el primer grupo. Así, `(a*)b\\1` reconoce aⁿbaⁿ (b, aba, aabaa…), que no es regular. Ese poder tiene un costo: con referencias hacia atrás, el motor puede tardar un tiempo exponencial. Go y RE2 las dejan fuera para garantizar tiempo lineal.\n\n> En la práctica, «regex» no es lo mismo que «expresión regular» de la teoría.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "r1",
+                "label": "(a|b)*",
+                "x": 0,
+                "y": 0,
+                "w": 2
+              },
+              {
+                "id": "r2",
+                "label": "a",
+                "x": 2,
+                "y": 0
+              },
+              {
+                "id": "r3",
+                "label": "b",
+                "x": 3,
+                "y": 0
+              },
+              {
+                "id": "s0",
+                "label": "b",
+                "x": 0,
+                "y": 0.9,
+                "shape": "cell"
+              },
+              {
+                "id": "s1",
+                "label": "a",
+                "x": 1,
+                "y": 0.9,
+                "shape": "cell"
+              },
+              {
+                "id": "s2",
+                "label": "a",
+                "x": 2,
+                "y": 0.9,
+                "shape": "cell"
+              },
+              {
+                "id": "s3",
+                "label": "b",
+                "x": 3,
+                "y": 0.9,
+                "shape": "cell"
+              },
+              {
+                "id": "k0",
+                "label": "q0",
+                "x": 0,
+                "y": 2.3,
+                "shape": "round",
+                "hidden": true
+              },
+              {
+                "id": "k1",
+                "label": "q1",
+                "x": 1.5,
+                "y": 2.3,
+                "shape": "round",
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "label": "q2",
+                "x": 3,
+                "y": 2.3,
+                "shape": "round",
+                "hidden": true
+              },
+              {
+                "id": "nt",
+                "label": "a y aaa terminan en el mismo estado",
+                "x": 0,
+                "y": 3.5,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "k0",
+                "to": "k1",
+                "id": "ka",
+                "label": "a",
+                "hidden": true
+              },
+              {
+                "from": "k1",
+                "to": "k2",
+                "id": "kb",
+                "label": "a",
+                "hidden": true
+              },
+              {
+                "from": "k2",
+                "to": "k1",
+                "id": "kc",
+                "label": "a",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "r1",
+                  "s0"
+                ],
+                "say": "`a|b` es la **unión**: una a **o** una b. La `b` del principio calza."
+              },
+              {
+                "on": [
+                  "r1",
+                  "s1"
+                ],
+                "say": "La **estrella** de `(a|b)*` repite eso cero o más veces: también calza la `a` que sigue."
+              },
+              {
+                "on": [
+                  "r2",
+                  "r3",
+                  "s2",
+                  "s3"
+                ],
+                "good": [
+                  "s0",
+                  "s1",
+                  "s2",
+                  "s3"
+                ],
+                "say": "Después, **concatenación**: una `a` y luego una `b`. `baab` termina en `ab`: está en el lenguaje."
+              },
+              {
+                "show": [
+                  "k0",
+                  "k1",
+                  "k2",
+                  "ka",
+                  "kb",
+                  "kc"
+                ],
+                "on": [
+                  "k0"
+                ],
+                "dim": [
+                  "r1",
+                  "r2",
+                  "r3",
+                  "s0",
+                  "s1",
+                  "s2",
+                  "s3"
+                ],
+                "say": "¿Y aⁿbⁿ? Supón un AFD de 3 estados que lo reconoce, y dale muchas a seguidas."
+              },
+              {
+                "on": [
+                  "ka",
+                  "kb",
+                  "kc",
+                  "k2"
+                ],
+                "bad": [
+                  "k1"
+                ],
+                "dim": [
+                  "r1",
+                  "r2",
+                  "r3",
+                  "s0",
+                  "s1",
+                  "s2",
+                  "s3"
+                ],
+                "say": "Con 3 letras a pasa por 4 estados, y solo hay 3: alguno se repite, aquí q1. Entre las dos visitas hay un **ciclo**."
+              },
+              {
+                "show": [
+                  "nt"
+                ],
+                "bad": [
+                  "nt",
+                  "k1"
+                ],
+                "dim": [
+                  "r1",
+                  "r2",
+                  "r3",
+                  "s0",
+                  "s1",
+                  "s2",
+                  "s3"
+                ],
+                "say": "Así `a` y `aaa` llegan al mismo estado, y con `bbb` terminan igual: aceptaría `abbb` o rechazaría `aaabbb`. aⁿbⁿ no es regular."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -309,6 +843,153 @@
           "id": "jefe-automatas",
           "title": "Jefe: Autómatas finitos",
           "lesson": "### Repaso del mundo\n\n- Un **AFD** lee la cadena una vez, de izquierda a derecha, con exactamente un estado siguiente en cada paso. Acepta si **termina** en un estado de aceptación.\n- Un **AFN** puede tener varios caminos y acepta si **alguno** termina en aceptación. Se simula llevando el conjunto de estados posibles: la construcción de subconjuntos.\n- AFD, AFN y expresiones regulares describen los mismos lenguajes: los **regulares**.\n- Un autómata finito no cuenta sin límite: aⁿbⁿ no es regular. Las regex con referencias hacia atrás van más allá.\n\n> Al trazar, anota el estado y lo que falta leer en cada paso: así no te saltas un símbolo.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "k0",
+                "label": "AFD",
+                "x": 0,
+                "y": 0,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n0",
+                "label": "Un estado siguiente; mira dónde termina",
+                "x": 1.5,
+                "y": 0,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k1",
+                "label": "AFN",
+                "x": 0,
+                "y": 1,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n1",
+                "label": "{p0} → {p0, p1} → {p0, p2}: acepta",
+                "x": 1.5,
+                "y": 1,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "label": "Regulares",
+                "x": 0,
+                "y": 2,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "AFD = AFN = expresiones regulares",
+                "x": 1.5,
+                "y": 2,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k3",
+                "label": "Límite",
+                "x": 0,
+                "y": 3,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "label": "aⁿbⁿ no es regular: no cuenta sin límite",
+                "x": 1.5,
+                "y": 3,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k4",
+                "label": "Regex",
+                "x": 0,
+                "y": 4,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "label": "(a*)b\\1 reconoce aⁿbaⁿ",
+                "x": 1.5,
+                "y": 4,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "k0",
+                  "n0"
+                ],
+                "on": [
+                  "k0",
+                  "n0"
+                ],
+                "say": "Un **AFD** lee la cadena una vez, con exactamente un estado siguiente por símbolo. Acepta si **termina** en un estado de aceptación."
+              },
+              {
+                "show": [
+                  "k1",
+                  "n1"
+                ],
+                "on": [
+                  "k1",
+                  "n1"
+                ],
+                "say": "Un **AFN** puede tener varios caminos y acepta si **alguno** termina bien. Se simula llevando el conjunto de estados."
+              },
+              {
+                "show": [
+                  "k2",
+                  "n2"
+                ],
+                "on": [
+                  "k2",
+                  "n2"
+                ],
+                "say": "AFD, AFN y expresiones regulares describen los mismos lenguajes, los **regulares**: `(a|b)*ab` es «termina en ab»."
+              },
+              {
+                "show": [
+                  "k3",
+                  "n3"
+                ],
+                "on": [
+                  "k3",
+                  "n3"
+                ],
+                "say": "Un autómata finito no cuenta sin límite: con más a que estados repite uno, y aⁿbⁿ queda fuera."
+              },
+              {
+                "show": [
+                  "k4",
+                  "n4"
+                ],
+                "on": [
+                  "k4",
+                  "n4"
+                ],
+                "say": "Las regex de los lenguajes de programación van más allá: con referencias hacia atrás, `(a*)b\\1` reconoce aⁿbaⁿ."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -456,6 +1137,162 @@
           "id": "gramaticas-libres",
           "title": "Gramáticas libres de contexto",
           "lesson": "Una **gramática libre de contexto** genera las cadenas de un lenguaje con reglas de reemplazo, llamadas **producciones**. Tiene:\n\n- **No terminales**: variables, en mayúscula (`S`, `E`).\n- **Terminales**: los símbolos que quedan en las cadenas (`a`, `b`, `(`).\n- Un **símbolo inicial**, casi siempre `S`.\n- Producciones como `S → aSb`: donde haya una `S`, puedes poner `aSb`.\n\nEsta gramática genera aⁿbⁿ, el lenguaje que ningún autómata finito reconoce:\n\n```text\nS → aSb\nS → ε\n```\n\nSe suele abreviar `S → aSb | ε`: la barra separa alternativas. Una **derivación** aplica producciones, una por paso, hasta que no quedan no terminales:\n\n```text\nS ⇒ aSb ⇒ aaSbb ⇒ aabb\n```\n\nCada `S` del medio queda encerrada entre una a y la b que la cierra: esa anidación es lo que un autómata finito no puede seguir.\n\nSe llama **libre de contexto** porque a la izquierda de cada producción hay un solo no terminal, que se reemplaza igual esté donde esté, sin mirar lo que lo rodea. La sintaxis de casi todos los lenguajes de programación se describe así, en la notación BNF.\n\n> Si hay varios no terminales, puedes elegir cuál reemplazar. La derivación **por la izquierda** siempre reemplaza el primero.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "rules",
+                "label": "S → aSb | ε",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "S",
+                "label": "S",
+                "x": 1.6,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "a1",
+                "label": "a",
+                "x": 0.8,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "b1",
+                "label": "b",
+                "x": 2.4,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "a2",
+                "label": "a",
+                "x": 0.8,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "b2",
+                "label": "b",
+                "x": 2.4,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "der",
+                "label": "S",
+                "x": 0,
+                "y": 2.3,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "S",
+                  "rules"
+                ],
+                "say": "Empieza en el símbolo inicial, `S`. La producción `S → aSb` dice con qué se puede reemplazar."
+              },
+              {
+                "set": {
+                  "der": "S ⇒ aSb"
+                },
+                "show": [
+                  "a1",
+                  "b1"
+                ],
+                "on": [
+                  "a1",
+                  "S",
+                  "b1",
+                  "der"
+                ],
+                "say": "Aplica `S → aSb`: donde hay una S, pone `aSb`. La S queda entre una a y una b."
+              },
+              {
+                "set": {
+                  "der": "S ⇒ aSb ⇒ aaSbb"
+                },
+                "move": {
+                  "a1": [
+                    0,
+                    1.1
+                  ],
+                  "b1": [
+                    3.2,
+                    1.1
+                  ]
+                },
+                "show": [
+                  "a2",
+                  "b2"
+                ],
+                "on": [
+                  "a2",
+                  "S",
+                  "b2",
+                  "der"
+                ],
+                "say": "Otra vez `S → aSb`. La a nueva y la b que la cierra quedan **anidadas** dentro del par anterior."
+              },
+              {
+                "set": {
+                  "der": "S ⇒ aSb ⇒ aaSbb ⇒ aabb"
+                },
+                "move": {
+                  "a1": [
+                    0.4,
+                    1.1
+                  ],
+                  "a2": [
+                    1.2,
+                    1.1
+                  ],
+                  "b1": [
+                    2.8,
+                    1.1
+                  ],
+                  "b2": [
+                    2.0,
+                    1.1
+                  ]
+                },
+                "hide": [
+                  "S"
+                ],
+                "good": [
+                  "a1",
+                  "a2",
+                  "b2",
+                  "b1",
+                  "der"
+                ],
+                "say": "`S → ε` borra la S. Ya no quedan no terminales: la derivación generó `aabb`."
+              },
+              {
+                "on": [
+                  "rules"
+                ],
+                "say": "Es **libre de contexto**: la S se reemplaza igual esté donde esté, sin mirar lo que la rodea."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -552,6 +1389,296 @@
           "id": "arboles-y-ambiguedad",
           "title": "Árboles y ambigüedad",
           "lesson": "Un **árbol de derivación** muestra la estructura de una derivación: la raíz es el símbolo inicial, cada nodo interno es un no terminal cuyos hijos son lo que puso su producción, y las hojas, leídas de izquierda a derecha, forman la cadena.\n\nUna gramática es **ambigua** si alguna cadena tiene **dos árboles** distintos. Esta, para expresiones, lo es:\n\n```text\nE → E + E | E * E | n\n```\n\n`1 + 2 * 3` tiene dos árboles:\n\n```text\n    E                 E\n   /|\\               /|\\\n  1 + E             E * 3\n     /|\\           /|\\\n    2 * 3         1 + 2\n\n1 + (2 * 3) = 7  (1 + 2) * 3 = 9\n```\n\n(Para abreviar, cada número va como hoja directa de E.) El compilador calcula siguiendo el árbol: con una gramática ambigua, la misma línea podría significar dos cosas. Se arregla con un no terminal por nivel de precedencia:\n\n```text\nE → E + T | T\nT → T * F | F\nF → n | ( E )\n```\n\nAhora un `*` siempre queda más abajo que un `+`, así que se calcula primero.\n\n> Otra ambigüedad clásica es el **else colgante**: en `if a then if b then x else y`, ¿de qué `if` es el `else`? C y Java lo resuelven con una regla: del `if` más cercano que no tiene el suyo.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "root",
+                "label": "E",
+                "x": 0.75,
+                "y": 0,
+                "shape": "round",
+                "w": 0.75
+              },
+              {
+                "id": "E2",
+                "label": "E",
+                "x": 2.25,
+                "y": 1,
+                "shape": "round",
+                "w": 0.75
+              },
+              {
+                "id": "n1",
+                "label": "1",
+                "x": 0,
+                "y": 1,
+                "shape": "box",
+                "w": 0.75
+              },
+              {
+                "id": "plus",
+                "label": "+",
+                "x": 0.75,
+                "y": 1,
+                "shape": "box",
+                "w": 0.75
+              },
+              {
+                "id": "n2",
+                "label": "2",
+                "x": 1.5,
+                "y": 2,
+                "shape": "box",
+                "w": 0.75
+              },
+              {
+                "id": "times",
+                "label": "*",
+                "x": 2.25,
+                "y": 2,
+                "shape": "box",
+                "w": 0.75
+              },
+              {
+                "id": "n3",
+                "label": "3",
+                "x": 3.0,
+                "y": 2,
+                "shape": "box",
+                "w": 0.75
+              },
+              {
+                "id": "val",
+                "label": "1 + (2 * 3) = 7",
+                "x": 0,
+                "y": 3.1,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "root",
+                "to": "E2",
+                "dir": "none"
+              },
+              {
+                "from": "E2",
+                "to": "n2",
+                "dir": "none"
+              },
+              {
+                "from": "root",
+                "to": "n1",
+                "id": "a1",
+                "dir": "none"
+              },
+              {
+                "from": "root",
+                "to": "plus",
+                "id": "a2",
+                "dir": "none"
+              },
+              {
+                "from": "E2",
+                "to": "times",
+                "id": "a3",
+                "dir": "none"
+              },
+              {
+                "from": "E2",
+                "to": "n3",
+                "id": "a4",
+                "dir": "none"
+              },
+              {
+                "from": "root",
+                "to": "times",
+                "id": "b1",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "root",
+                "to": "n3",
+                "id": "b2",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "E2",
+                "to": "n1",
+                "id": "b3",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "E2",
+                "to": "plus",
+                "id": "b4",
+                "dir": "none",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "root",
+                  "E2",
+                  "n1",
+                  "plus",
+                  "n2",
+                  "times",
+                  "n3"
+                ],
+                "say": "`1 + 2 * 3` con `E → E + E | E * E | n`. Este árbol pone el `+` arriba, en la raíz, y el `*` más abajo."
+              },
+              {
+                "show": [
+                  "val"
+                ],
+                "on": [
+                  "E2",
+                  "n2",
+                  "times",
+                  "n3",
+                  "val"
+                ],
+                "say": "Se calcula desde abajo: primero `2 * 3 = 6`, después `1 + 6`. Da 7."
+              },
+              {
+                "move": {
+                  "E2": [
+                    0.75,
+                    1
+                  ],
+                  "n1": [
+                    0,
+                    2
+                  ],
+                  "n2": [
+                    1.5,
+                    2
+                  ],
+                  "n3": [
+                    3.0,
+                    1
+                  ],
+                  "plus": [
+                    0.75,
+                    2
+                  ],
+                  "root": [
+                    2.25,
+                    0
+                  ],
+                  "times": [
+                    2.25,
+                    1
+                  ]
+                },
+                "show": [
+                  "b1",
+                  "b2",
+                  "b3",
+                  "b4"
+                ],
+                "hide": [
+                  "val",
+                  "a1",
+                  "a2",
+                  "a3",
+                  "a4"
+                ],
+                "on": [
+                  "root",
+                  "E2",
+                  "n1",
+                  "plus",
+                  "n2",
+                  "times",
+                  "n3"
+                ],
+                "say": "La misma cadena tiene **otro** árbol: el `*` en la raíz y el `+` abajo. Por eso la gramática es **ambigua**."
+              },
+              {
+                "set": {
+                  "val": "(1 + 2) * 3 = 9"
+                },
+                "show": [
+                  "val"
+                ],
+                "on": [
+                  "E2",
+                  "n1",
+                  "plus",
+                  "n2",
+                  "val"
+                ],
+                "say": "Ahora primero `1 + 2 = 3`, después `3 * 3`: da 9. La misma línea, dos significados."
+              },
+              {
+                "set": {
+                  "val": "E → E + T | T,  T → T * F | F: da 7"
+                },
+                "move": {
+                  "E2": [
+                    2.25,
+                    1
+                  ],
+                  "n1": [
+                    0,
+                    1
+                  ],
+                  "n2": [
+                    1.5,
+                    2
+                  ],
+                  "n3": [
+                    3.0,
+                    2
+                  ],
+                  "plus": [
+                    0.75,
+                    1
+                  ],
+                  "root": [
+                    0.75,
+                    0
+                  ],
+                  "times": [
+                    2.25,
+                    2
+                  ]
+                },
+                "show": [
+                  "a1",
+                  "a2",
+                  "a3",
+                  "a4"
+                ],
+                "hide": [
+                  "b1",
+                  "b2",
+                  "b3",
+                  "b4"
+                ],
+                "good": [
+                  "root",
+                  "E2",
+                  "n1",
+                  "plus",
+                  "n2",
+                  "times",
+                  "n3",
+                  "val"
+                ],
+                "say": "Se arregla con un no terminal por nivel: `E → E + T | T` y `T → T * F | F`. El `*` queda siempre abajo: solo vale el árbol del 7."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -648,6 +1775,200 @@
           "id": "pila-y-chomsky",
           "title": "Autómatas de pila y la jerarquía de Chomsky",
           "lesson": "Un **autómata de pila** es un autómata finito con una **pila**: en cada paso mira el tope, puede sacar ese símbolo y apilar otros. La pila no tiene límite, y eso le da la memoria que le faltaba al autómata finito.\n\nPara aⁿbⁿ: por cada a apila una X, y por cada b saca una. Acepta si la cadena se acaba justo con la pila vacía (y rechaza si llega una a después de una b).\n\n```text\nlee:     a     a     b     b\npila:    X     XX    X     vacía   → acepta\n```\n\nLos autómatas de pila (no deterministas) reconocen exactamente los lenguajes libres de contexto. Pero tienen un límite: aⁿbⁿcⁿ ya no es libre de contexto. La intuición: al comparar las b con las a, la pila se vacía, y no queda con qué contar las c.\n\n### La jerarquía de Chomsky\n\n```text\nTipo 0   recursivamente enumerables   máquina de Turing\nTipo 1   sensibles al contexto        autómata linealmente acotado\nTipo 2   libres de contexto           autómata de pila\nTipo 3   regulares                    autómata finito\n```\n\nCada clase contiene a la de abajo y es estrictamente más grande: `a*b*` es regular; aⁿbⁿ es libre de contexto pero no regular; aⁿbⁿcⁿ es sensible al contexto pero no libre de contexto.\n\n> Un compilador usa dos niveles: expresiones regulares para separar las palabras (el analizador léxico) y una gramática libre de contexto para la estructura (el analizador sintáctico).",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "hd",
+                "label": "↓",
+                "x": 0.4,
+                "y": 0,
+                "shape": "tag",
+                "w": 0.8
+              },
+              {
+                "id": "t0",
+                "label": "a",
+                "x": 0.4,
+                "y": 0.55,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "t1",
+                "label": "a",
+                "x": 1.2000000000000002,
+                "y": 0.55,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "t2",
+                "label": "b",
+                "x": 2.0,
+                "y": 0.55,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "t3",
+                "label": "b",
+                "x": 2.8000000000000003,
+                "y": 0.55,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "x1",
+                "label": "X",
+                "x": 1.5,
+                "y": 2.6,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "x2",
+                "label": "X",
+                "x": 1.5,
+                "y": 1.9,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "lbl",
+                "label": "pila",
+                "x": 1.5,
+                "y": 3.35,
+                "shape": "tag"
+              },
+              {
+                "id": "h0",
+                "label": "Tipo 0: recursivamente enumerables (Turing)",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "h1",
+                "label": "Tipo 1: sensibles al contexto",
+                "x": 0.25,
+                "y": 1.1,
+                "shape": "note",
+                "w": 3.5,
+                "hidden": true
+              },
+              {
+                "id": "h2",
+                "label": "Tipo 2: libres de contexto (pila)",
+                "x": 0.5,
+                "y": 2.2,
+                "shape": "note",
+                "w": 3,
+                "hidden": true
+              },
+              {
+                "id": "h3",
+                "label": "Tipo 3: regulares (autómata finito)",
+                "x": 0.75,
+                "y": 3.3,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "x1"
+                ],
+                "on": [
+                  "t0",
+                  "x1"
+                ],
+                "say": "Un autómata de pila para aⁿbⁿ lee `aabb`. Lee `a`: apila una X."
+              },
+              {
+                "move": {
+                  "hd": [
+                    1.2,
+                    0
+                  ]
+                },
+                "show": [
+                  "x2"
+                ],
+                "on": [
+                  "t1",
+                  "x2"
+                ],
+                "say": "Otra `a`: otra X. La pila cuenta las a, y no tiene límite."
+              },
+              {
+                "move": {
+                  "hd": [
+                    2.0,
+                    0
+                  ]
+                },
+                "hide": [
+                  "x2"
+                ],
+                "on": [
+                  "t2"
+                ],
+                "say": "Lee `b`: saca una X."
+              },
+              {
+                "move": {
+                  "hd": [
+                    2.8,
+                    0
+                  ]
+                },
+                "hide": [
+                  "x1"
+                ],
+                "good": [
+                  "t0",
+                  "t1",
+                  "t2",
+                  "t3"
+                ],
+                "say": "Otra `b`: saca la última. La cadena se acabó justo con la pila vacía: acepta `aabb`."
+              },
+              {
+                "show": [
+                  "h3",
+                  "h2"
+                ],
+                "hide": [
+                  "hd",
+                  "lbl",
+                  "t0",
+                  "t1",
+                  "t2",
+                  "t3"
+                ],
+                "on": [
+                  "h2"
+                ],
+                "say": "Así reconoce los lenguajes **libres de contexto**, que contienen a los regulares: aⁿbⁿ está en uno y no en el otro."
+              },
+              {
+                "show": [
+                  "h1",
+                  "h0"
+                ],
+                "on": [
+                  "h1",
+                  "h0"
+                ],
+                "say": "Más arriba, los sensibles al contexto, donde está aⁿbⁿcⁿ, y los recursivamente enumerables, los de la máquina de Turing."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -745,6 +2066,181 @@
           "id": "jefe-gramaticas",
           "title": "Jefe: Gramáticas",
           "lesson": "### Repaso del mundo\n\n- Una **gramática libre de contexto** tiene producciones con un solo no terminal a la izquierda; una derivación las aplica una por paso.\n- El **árbol de derivación** muestra la estructura. La gramática es **ambigua** si una cadena tiene dos árboles; la precedencia se arregla con un no terminal por nivel.\n- En C y Java, el `else` colgante es del `if` más cercano que no tiene el suyo.\n- Un **autómata de pila** reconoce los lenguajes libres de contexto; aⁿbⁿcⁿ queda fuera.\n- Chomsky: regulares ⊂ libres de contexto ⊂ sensibles al contexto ⊂ recursivamente enumerables.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "k0",
+                "label": "Gramática",
+                "x": 0,
+                "y": 0,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n0",
+                "label": "S ⇒ aSb ⇒ aaSbb ⇒ aabb",
+                "x": 1.5,
+                "y": 0,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k1",
+                "label": "Árbol",
+                "x": 0,
+                "y": 1,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n1",
+                "label": "Las hojas, en orden, son la cadena",
+                "x": 1.5,
+                "y": 1,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "label": "Ambigua",
+                "x": 0,
+                "y": 2,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "1 + 2 * 3: dos árboles, 7 o 9",
+                "x": 1.5,
+                "y": 2,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k3",
+                "label": "Else colgante",
+                "x": 0,
+                "y": 3,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "label": "El else va con el if más cercano sin else",
+                "x": 1.5,
+                "y": 3,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k4",
+                "label": "Pila",
+                "x": 0,
+                "y": 4,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "label": "Cuenta las a de aⁿbⁿ; aⁿbⁿcⁿ no le alcanza",
+                "x": 1.5,
+                "y": 4,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k5",
+                "label": "Chomsky",
+                "x": 0,
+                "y": 5,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n5",
+                "label": "Regulares ⊂ libres ⊂ sensibles ⊂ r. e.",
+                "x": 1.5,
+                "y": 5,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "k0",
+                  "n0"
+                ],
+                "on": [
+                  "k0",
+                  "n0"
+                ],
+                "say": "Una **gramática libre de contexto** reemplaza un no terminal por paso: con `S → aSb | ε` genera aⁿbⁿ."
+              },
+              {
+                "show": [
+                  "k1",
+                  "n1"
+                ],
+                "on": [
+                  "k1",
+                  "n1"
+                ],
+                "say": "El **árbol de derivación** muestra la estructura, y el compilador calcula siguiendo el árbol."
+              },
+              {
+                "show": [
+                  "k2",
+                  "n2"
+                ],
+                "on": [
+                  "k2",
+                  "n2"
+                ],
+                "say": "Una gramática es **ambigua** si una cadena tiene dos árboles. Se arregla con un no terminal por nivel de precedencia."
+              },
+              {
+                "show": [
+                  "k3",
+                  "n3"
+                ],
+                "on": [
+                  "k3",
+                  "n3"
+                ],
+                "say": "En C y Java, el `else` colgante es del `if` más cercano que no tiene el suyo."
+              },
+              {
+                "show": [
+                  "k4",
+                  "n4"
+                ],
+                "on": [
+                  "k4",
+                  "n4"
+                ],
+                "say": "Un **autómata de pila** reconoce los libres de contexto: cuenta las a de aⁿbⁿ, pero con aⁿbⁿcⁿ ya no le alcanza."
+              },
+              {
+                "show": [
+                  "k5",
+                  "n5"
+                ],
+                "on": [
+                  "k5",
+                  "n5"
+                ],
+                "say": "**Chomsky**: regulares ⊂ libres de contexto ⊂ sensibles al contexto ⊂ recursivamente enumerables."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -889,6 +2385,180 @@
           "id": "maquinas-de-turing",
           "title": "Máquinas de Turing",
           "lesson": "Una **máquina de Turing** es un autómata finito con una **cinta** sin fin, en la que puede leer, escribir y moverse en ambas direcciones. Parece muy simple, pero puede simular cualquier computador real.\n\n- La cinta empieza con la entrada; el resto de las celdas tiene blancos (`_`).\n- Un **cabezal** apunta a una celda.\n- Cada regla dice: en este estado, si leo este símbolo, escribo uno, me muevo a la izquierda (I) o a la derecha (D) y paso a otro estado.\n- Se detiene cuando no hay regla para su estado y el símbolo que lee.\n\nEsta máquina suma 1 a un número binario:\n\n```text\nestado  lee  escribe  mueve  pasa a\nir      0    0        D      ir\nir      1    1        D      ir\nir      _    _        I      sumar\nsumar   1    0        I      sumar\nsumar   0    1        I      fin\nsumar   _    1        I      fin\n```\n\nPrimero corre a la derecha hasta el blanco. Después vuelve cambiando los 1 por 0 (es el acarreo de la suma) hasta encontrar un 0 o un blanco, que cambia por 1. Con `1011` (el 11), empezando en el primer símbolo; los corchetes marcan el cabezal:\n\n```text\nir     [1]011\nir     1[0]11\nir     10[1]1\nir     101[1]\nir     1011[_]\nsumar  101[1]\nsumar  10[1]0\nsumar  1[0]00\nfin    [1]100       queda 1100: el 12\n```\n\n> A diferencia del autómata de pila, la máquina de Turing puede volver sobre lo que leyó y escribir donde quiera.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "hd",
+                "label": "↓",
+                "x": 0,
+                "y": 0,
+                "shape": "tag",
+                "w": 0.8
+              },
+              {
+                "id": "c0",
+                "label": "1",
+                "x": 0,
+                "y": 0.55,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "c1",
+                "label": "0",
+                "x": 0.8,
+                "y": 0.55,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "c2",
+                "label": "1",
+                "x": 1.6,
+                "y": 0.55,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "c3",
+                "label": "1",
+                "x": 2.4,
+                "y": 0.55,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "c4",
+                "label": "_",
+                "x": 3.2,
+                "y": 0.55,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "st",
+                "label": "estado: ir",
+                "x": 0,
+                "y": 1.6,
+                "w": 1.6
+              },
+              {
+                "id": "rl",
+                "label": "ir: lee 0 o 1, lo deja y va a la D",
+                "x": 1.6,
+                "y": 1.6,
+                "shape": "note",
+                "w": 2.4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "hd",
+                  "c0",
+                  "st"
+                ],
+                "say": "La cinta tiene `1011`, el 11 en binario, y blancos (`_`) alrededor. El cabezal está en el primer símbolo, en el estado `ir`."
+              },
+              {
+                "move": {
+                  "hd": [
+                    3.2,
+                    0
+                  ]
+                },
+                "on": [
+                  "hd",
+                  "c4",
+                  "rl"
+                ],
+                "say": "En `ir`, cada 0 o 1 se deja igual y el cabezal va a la derecha (D), hasta llegar al blanco."
+              },
+              {
+                "set": {
+                  "rl": "ir: lee _, lo deja, va a la I y pasa a sumar",
+                  "st": "estado: sumar"
+                },
+                "move": {
+                  "hd": [
+                    2.4,
+                    0
+                  ]
+                },
+                "on": [
+                  "st",
+                  "rl"
+                ],
+                "say": "Con el blanco, la regla dice: deja `_`, muévete a la izquierda (I) y pasa a `sumar`."
+              },
+              {
+                "set": {
+                  "c3": "0",
+                  "rl": "sumar: lee 1, escribe 0 y va a la I"
+                },
+                "move": {
+                  "hd": [
+                    1.6,
+                    0
+                  ]
+                },
+                "on": [
+                  "c3",
+                  "rl"
+                ],
+                "say": "`sumar` lee un 1: escribe 0 y sigue a la izquierda. Es el acarreo de la suma."
+              },
+              {
+                "set": {
+                  "c2": "0"
+                },
+                "move": {
+                  "hd": [
+                    0.8,
+                    0
+                  ]
+                },
+                "on": [
+                  "c2",
+                  "rl"
+                ],
+                "say": "Otro 1: otro 0, y el acarreo sigue."
+              },
+              {
+                "set": {
+                  "c1": "1",
+                  "rl": "sumar: lee 0, escribe 1, va a la I, pasa a fin",
+                  "st": "estado: fin"
+                },
+                "move": {
+                  "hd": [
+                    0,
+                    0
+                  ]
+                },
+                "on": [
+                  "c1",
+                  "st",
+                  "rl"
+                ],
+                "say": "Lee un 0: lo cambia por 1, se mueve a la izquierda y pasa a `fin`."
+              },
+              {
+                "set": {
+                  "rl": "fin: no hay reglas, se detiene"
+                },
+                "good": [
+                  "c0",
+                  "c1",
+                  "c2",
+                  "c3",
+                  "st"
+                ],
+                "say": "En `fin` no hay reglas: la máquina se detiene. La cinta dice `1100`, el 12: sumó 1."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -986,6 +2656,221 @@
           "id": "church-turing",
           "title": "Church-Turing y la máquina universal",
           "lesson": "En 1936, Alonzo Church y Alan Turing propusieron, cada uno por su lado, una definición precisa de «algoritmo»: el cálculo lambda y la máquina de Turing. Pronto se demostró que calculan exactamente las mismas funciones. Desde entonces, todos los modelos razonables que se han propuesto (máquinas de registros, funciones recursivas, lenguajes de programación con memoria sin límite) resultaron equivalentes.\n\nLa **tesis de Church-Turing** afirma: todo lo que se puede calcular con un procedimiento mecánico, paso a paso, lo calcula una máquina de Turing. Es una **tesis**, no un teorema: «procedimiento mecánico» es una idea intuitiva, no una definición matemática, así que no se puede demostrar. Lo que la sostiene es que nadie ha encontrado un contraejemplo.\n\nUn sistema es **Turing completo** si puede simular cualquier máquina de Turing (con memoria suficiente). Python, C y JavaScript lo son, y también cosas que nadie diseñó para programar, como el Juego de la vida de Conway.\n\n### La máquina universal\n\nTuring describió una máquina **U** que recibe en su cinta la descripción de otra máquina M y una entrada w, y hace lo mismo que haría M con w:\n\n```text\ncinta de U al empezar:   <descripción de M> # <w>\nresultado:               el mismo que el de M con w\n```\n\nU es un intérprete: un programa que ejecuta programas. Es la idea detrás de los computadores con programa almacenado: el hardware es fijo y los programas son datos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "tm",
+                "label": "máquina de Turing",
+                "x": 1.25,
+                "y": 0,
+                "w": 1.5
+              },
+              {
+                "id": "lam",
+                "label": "cálculo lambda",
+                "x": 0,
+                "y": 1.2,
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "reg",
+                "label": "máquinas de registros",
+                "x": 1.4,
+                "y": 1.2,
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "py",
+                "label": "Python, C, JavaScript",
+                "x": 2.8,
+                "y": 1.2,
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "th",
+                "label": "Lo mecánico lo calcula una máquina de Turing",
+                "x": 0,
+                "y": 2.3,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "cM",
+                "label": "<M>",
+                "x": 0,
+                "y": 3.5,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "cs",
+                "label": "#",
+                "x": 0.8,
+                "y": 3.5,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "cw",
+                "label": "<w>",
+                "x": 1.6,
+                "y": 3.5,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "U",
+                "label": "U",
+                "x": 2.8,
+                "y": 3.5,
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "res",
+                "label": "U termina igual que M con w",
+                "x": 0,
+                "y": 4.6,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "lam",
+                "to": "tm",
+                "id": "x1",
+                "dir": "both",
+                "hidden": true
+              },
+              {
+                "from": "reg",
+                "to": "tm",
+                "id": "x2",
+                "dir": "both",
+                "hidden": true
+              },
+              {
+                "from": "py",
+                "to": "tm",
+                "id": "x3",
+                "dir": "both",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "lam",
+                  "x1"
+                ],
+                "on": [
+                  "lam",
+                  "tm",
+                  "x1"
+                ],
+                "say": "En 1936, Church propuso el cálculo lambda y Turing, su máquina. Pronto se demostró que calculan las mismas funciones."
+              },
+              {
+                "show": [
+                  "reg",
+                  "py",
+                  "x2",
+                  "x3"
+                ],
+                "on": [
+                  "reg",
+                  "py",
+                  "x2",
+                  "x3"
+                ],
+                "say": "Los modelos razonables que vinieron después resultaron equivalentes: máquinas de registros, lenguajes con memoria sin límite…"
+              },
+              {
+                "show": [
+                  "th"
+                ],
+                "on": [
+                  "th",
+                  "tm"
+                ],
+                "say": "**Tesis de Church-Turing**: lo que se calcula con un procedimiento mecánico lo calcula una máquina de Turing. Es una tesis, no un teorema."
+              },
+              {
+                "show": [
+                  "cM",
+                  "cs",
+                  "cw",
+                  "U"
+                ],
+                "on": [
+                  "cM",
+                  "cs",
+                  "cw",
+                  "U"
+                ],
+                "dim": [
+                  "lam",
+                  "reg",
+                  "py",
+                  "tm",
+                  "th"
+                ],
+                "say": "La **máquina universal U** recibe en su cinta la descripción de otra máquina M, un `#` y la entrada w."
+              },
+              {
+                "on": [
+                  "U"
+                ],
+                "dim": [
+                  "lam",
+                  "reg",
+                  "py",
+                  "tm",
+                  "th"
+                ],
+                "send": [
+                  {
+                    "from": "cM",
+                    "to": "U",
+                    "label": "M"
+                  },
+                  {
+                    "from": "cw",
+                    "to": "U",
+                    "label": "w"
+                  }
+                ],
+                "say": "U lee la descripción de M y la sigue, paso a paso, sobre w."
+              },
+              {
+                "show": [
+                  "res"
+                ],
+                "good": [
+                  "U",
+                  "res"
+                ],
+                "dim": [
+                  "lam",
+                  "reg",
+                  "py",
+                  "tm",
+                  "th"
+                ],
+                "say": "Y termina igual que M con w: U es un **intérprete**. El programa también es un dato, como en los computadores de hoy."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1086,6 +2971,51 @@
           "id": "detencion-y-rice",
           "title": "El problema de la detención",
           "lesson": "¿Puede un programa decir si otro termina? Supón que existe `termina(p, x)`, que siempre responde, en tiempo finito y sin equivocarse, si el programa `p` con la entrada `x` termina. Con ella escribes:\n\n```python\ndef paradoja(p):\n    if termina(p, p):\n        while True:   # si dice que termina, no termina\n            pass\n    else:\n        return        # si dice que no termina, termina\n```\n\n¿Qué hace `paradoja(paradoja)`? Si `termina` dice que termina, entra al bucle y no termina; si dice que no, termina. Cualquier respuesta es falsa, así que `termina` no puede existir. El **problema de la detención** es **indecidible**: ningún algoritmo lo resuelve para todos los programas. Turing lo demostró en 1936.\n\nFíjate en lo que no dice: de muchos programas concretos sí se sabe si terminan. Lo imposible es un método que acierte con **todos**. Por eso un linter detecta un `while True:` sin `break`, pero ninguno detecta todos los bucles infinitos: o se calla en algunos o avisa de más.\n\n### El teorema de Rice\n\nEl **teorema de Rice** generaliza esto: toda propiedad no trivial de lo que **hace** un programa es indecidible. Si alguna vez imprime algo, si siempre devuelve un número par, si hace lo mismo que otro programa. En cambio, las propiedades de cómo está **escrito** («¿tiene más de 100 líneas?») sí se deciden.\n\n> Saber si un programa termina en menos de un millón de pasos sí es decidible: lo ejecutas un millón de pasos y miras.",
+          "demo": {
+            "kind": "code",
+            "syntax": "python",
+            "code": "def paradoja(p):\n    if termina(p, p):\n        while True:  # no termina\n            pass\n    else:\n        return       # termina\n\nparadoja(paradoja)",
+            "steps": [
+              {
+                "line": 8,
+                "hi": "paradoja(paradoja)",
+                "vars": {
+                  "p": "paradoja"
+                },
+                "say": "Supón que existe `termina(p, x)`, que siempre responde bien. ¿Qué hace `paradoja` con su propio código?"
+              },
+              {
+                "line": 2,
+                "hi": "termina(p, p)",
+                "vars": {
+                  "termina(p, p)": "True"
+                },
+                "say": "Si `termina` responde `True`, o sea, «termina»…"
+              },
+              {
+                "line": 3,
+                "hi": "while True:",
+                "say": "…entra al `while True` y no termina nunca. La respuesta era falsa."
+              },
+              {
+                "line": 2,
+                "hi": "termina(p, p)",
+                "vars": {
+                  "termina(p, p)": "False"
+                },
+                "say": "Si responde `False`, o sea, «no termina»…"
+              },
+              {
+                "line": 6,
+                "hi": "return",
+                "say": "…toma el `else` y termina de inmediato. También era falsa."
+              },
+              {
+                "err": "contradicción: termina no puede existir",
+                "say": "Las dos respuestas fallan, así que `termina` no puede existir: el problema de la detención es **indecidible**."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1178,6 +3108,153 @@
           "id": "jefe-computabilidad",
           "title": "Jefe: Computabilidad",
           "lesson": "### Repaso del mundo\n\n- Una **máquina de Turing** tiene estados, una cinta sin fin y un cabezal que lee, escribe y se mueve. Cada regla: estado y símbolo leído → símbolo escrito, movimiento y estado nuevo.\n- **Tesis de Church-Turing**: lo que se calcula con un procedimiento mecánico lo calcula una máquina de Turing. Es una tesis, no un teorema.\n- La **máquina universal** es un intérprete: recibe una máquina y su entrada, y la simula.\n- La **detención** es indecidible, y por el teorema de Rice también lo es toda propiedad no trivial de lo que hace un programa. Sí se puede revisar cómo está escrito o ejecutar con un límite de pasos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "k0",
+                "label": "Turing",
+                "x": 0,
+                "y": 0,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n0",
+                "label": "Suma 1 a 1011 y deja 1100",
+                "x": 1.5,
+                "y": 0,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k1",
+                "label": "Church-Turing",
+                "x": 0,
+                "y": 1,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n1",
+                "label": "Lo mecánico lo calcula una máquina de Turing",
+                "x": 1.5,
+                "y": 1,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "label": "Universal",
+                "x": 0,
+                "y": 2,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "<M> # <w>: un intérprete",
+                "x": 1.5,
+                "y": 2,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k3",
+                "label": "Detención",
+                "x": 0,
+                "y": 3,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "label": "paradoja(paradoja) contradice a termina",
+                "x": 1.5,
+                "y": 3,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k4",
+                "label": "Rice",
+                "x": 0,
+                "y": 4,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "label": "Lo que hace: indecidible; cómo está escrito: no",
+                "x": 1.5,
+                "y": 4,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "k0",
+                  "n0"
+                ],
+                "on": [
+                  "k0",
+                  "n0"
+                ],
+                "say": "Una **máquina de Turing**: estados, una cinta sin fin y un cabezal que lee, escribe y se mueve. Con `1011` deja `1100`."
+              },
+              {
+                "show": [
+                  "k1",
+                  "n1"
+                ],
+                "on": [
+                  "k1",
+                  "n1"
+                ],
+                "say": "**Church-Turing**: lo que se calcula con un procedimiento mecánico lo calcula una máquina de Turing. Es una tesis, no un teorema."
+              },
+              {
+                "show": [
+                  "k2",
+                  "n2"
+                ],
+                "on": [
+                  "k2",
+                  "n2"
+                ],
+                "say": "La **máquina universal** recibe una máquina y su entrada, y la simula: es un intérprete."
+              },
+              {
+                "show": [
+                  "k3",
+                  "n3"
+                ],
+                "on": [
+                  "k3",
+                  "n3"
+                ],
+                "say": "La **detención** es indecidible: con `termina`, `paradoja(paradoja)` contradice cualquier respuesta."
+              },
+              {
+                "show": [
+                  "k4",
+                  "n4"
+                ],
+                "on": [
+                  "k4",
+                  "n4"
+                ],
+                "say": "**Rice**: toda propiedad no trivial de lo que hace un programa es indecidible. Cómo está escrito, o correrlo con un límite, sí se revisa."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1320,6 +3397,198 @@
           "id": "p-y-np",
           "title": "P y NP",
           "lesson": "Que un problema se pueda resolver no basta: también importa cuánto tarda. Un algoritmo es **polinomial** si sus pasos crecen como una potencia del tamaño de la entrada (n, n², n³), y **exponencial** si crecen como 2ⁿ:\n\n```text\nn     n³          2ⁿ\n10    1 000       1 024\n30    27 000      1 073 741 824\n60    216 000     1 152 921 504 606 846 976\n```\n\nA mil millones de pasos por segundo, 2⁶⁰ pasos toman más de 36 años.\n\n- **P** es la clase de los problemas de respuesta sí o no que se **resuelven** en tiempo polinomial: buscar una ruta en un mapa, saber si un número es primo.\n- **NP** es la clase de los que se **verifican** en tiempo polinomial: si alguien te da una solución candidata, un **certificado**, compruebas rápido que es correcta.\n\nEl sudoku (generalizado a tableros de n² × n²) es el ejemplo de siempre: revisar uno lleno es fácil, por filas, columnas y cajas; llenarlo puede exigir probar muchísimo. Lo mismo con **SAT**: dada una fórmula como `(a o b) y (no a o c)`, ¿hay valores de verdad para las variables que la hagan verdadera? Con un candidato en la mano se revisa en un momento; encontrarlo puede exigir probar las 2ⁿ combinaciones.\n\nTodo problema de P está en NP: si puedes resolverlo rápido, puedes verificar resolviéndolo.\n\n> NP no significa «no polinomial», sino «polinomial no determinista»: una máquina que adivina el certificado y después lo verifica.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "f",
+                "label": "(a o b) y (no a o c)",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "z0",
+                "label": "VVV",
+                "x": 0.0,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "z1",
+                "label": "VVF",
+                "x": 0.5,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "z2",
+                "label": "VFV",
+                "x": 1.0,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "z3",
+                "label": "VFF",
+                "x": 1.5,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "z4",
+                "label": "FVV",
+                "x": 2.0,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "z5",
+                "label": "FVF",
+                "x": 2.5,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "z6",
+                "label": "FFV",
+                "x": 3.0,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "z7",
+                "label": "FFF",
+                "x": 3.5,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "c1",
+                "label": "(V o F) = V",
+                "x": 0,
+                "y": 2.2,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "c2",
+                "label": "(no V o V) = V",
+                "x": 2,
+                "y": 2.2,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "g",
+                "label": "2⁶⁰ ≈ 1,15 · 10¹⁸ combinaciones",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "f"
+                ],
+                "say": "**SAT**: ¿hay valores de verdad para a, b y c que hagan verdadera esta fórmula?"
+              },
+              {
+                "show": [
+                  "z0",
+                  "z1",
+                  "z2",
+                  "z3",
+                  "z4",
+                  "z5",
+                  "z6",
+                  "z7"
+                ],
+                "on": [
+                  "z0",
+                  "z1",
+                  "z2",
+                  "z3",
+                  "z4",
+                  "z5",
+                  "z6",
+                  "z7"
+                ],
+                "say": "Resolver por fuerza bruta es probar combinaciones de a, b y c: con 3 variables son 2³ = 8; con n, 2ⁿ."
+              },
+              {
+                "show": [
+                  "c1"
+                ],
+                "on": [
+                  "z2"
+                ],
+                "good": [
+                  "c1"
+                ],
+                "dim": [
+                  "z0",
+                  "z1",
+                  "z3",
+                  "z4",
+                  "z5",
+                  "z6",
+                  "z7"
+                ],
+                "say": "Verificar es otra cosa. Con un candidato, a = V, b = F y c = V, revisas la primera cláusula: `(V o F)` es V."
+              },
+              {
+                "show": [
+                  "c2"
+                ],
+                "good": [
+                  "c1",
+                  "c2",
+                  "z2",
+                  "f"
+                ],
+                "dim": [
+                  "z0",
+                  "z1",
+                  "z3",
+                  "z4",
+                  "z5",
+                  "z6",
+                  "z7"
+                ],
+                "say": "Y la segunda: `(no V o V)` es V. Se cumplen las dos, y bastó una pasada: SAT está en **NP**."
+              },
+              {
+                "show": [
+                  "g"
+                ],
+                "on": [
+                  "g"
+                ],
+                "say": "Probar todo crece como 2ⁿ: con 60 variables hay más de 10¹⁸ combinaciones, más de 36 años a mil millones por segundo."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1422,6 +3691,204 @@
           "id": "reducciones",
           "title": "Reducciones y NP-completitud",
           "lesson": "Una **reducción** de A a B transforma, en tiempo polinomial, cada caso de A en un caso de B con la misma respuesta. Se escribe A ≤ B: «A no es más difícil que B». Si B se resuelve rápido, A también: transformas y le preguntas a B.\n\n**Ciclo hamiltoniano**: ¿hay un recorrido que pasa una vez por cada ciudad de un mapa, usando solo las carreteras que existen, y vuelve al inicio? **Viajante**: con distancias entre todos los pares de ciudades, ¿hay un recorrido así de largo total ≤ k? La reducción:\n\n```text\npar unido por carretera     ->  distancia 1\npar sin carretera           ->  distancia 2\nk = número de ciudades\n```\n\nUn recorrido por n ciudades tiene n tramos, así que mide n justo cuando todos son carreteras reales. Así, el viajante es al menos tan difícil como el ciclo hamiltoniano.\n\n### NP-completo\n\nUn problema es **NP-difícil** si todo problema de NP se reduce a él, y **NP-completo** si además está en NP. En 1971, Stephen Cook demostró que SAT es NP-completo (Leonid Levin, por su lado, también). Desde ahí, para probar que X es NP-completo basta reducir **a X** uno que ya se sabe NP-completo. Así cayeron miles: 3-SAT, el viajante, colorear un mapa con 3 colores, la mochila, el sudoku generalizado.\n\n> Cuidado con la dirección: reducir X a SAT solo dice que X no es más difícil que SAT. Para mostrar que X es difícil, el problema conocido va a la izquierda.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "A",
+                "label": "A",
+                "x": 0,
+                "y": 0,
+                "shape": "round"
+              },
+              {
+                "id": "B",
+                "label": "B",
+                "x": 3,
+                "y": 0,
+                "shape": "round"
+              },
+              {
+                "id": "C",
+                "label": "C",
+                "x": 2.2,
+                "y": 2.5,
+                "shape": "round"
+              },
+              {
+                "id": "Dc",
+                "label": "D",
+                "x": 0.8,
+                "y": 2.5,
+                "shape": "round"
+              },
+              {
+                "id": "k",
+                "label": "viajante: ¿recorrido de largo ≤ k = 4?",
+                "x": 0,
+                "y": 3.6,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "A",
+                "to": "B",
+                "id": "rAB",
+                "dir": "none"
+              },
+              {
+                "from": "B",
+                "to": "C",
+                "id": "rBC",
+                "dir": "none"
+              },
+              {
+                "from": "C",
+                "to": "Dc",
+                "id": "rCDc",
+                "dir": "none"
+              },
+              {
+                "from": "Dc",
+                "to": "A",
+                "id": "rDcA",
+                "dir": "none"
+              },
+              {
+                "from": "B",
+                "to": "Dc",
+                "id": "rBDc",
+                "dir": "none"
+              },
+              {
+                "from": "A",
+                "to": "B",
+                "id": "dAB",
+                "label": "1",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "B",
+                "to": "C",
+                "id": "dBC",
+                "label": "1",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "C",
+                "to": "Dc",
+                "id": "dCDc",
+                "label": "1",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "Dc",
+                "to": "A",
+                "id": "dDcA",
+                "label": "1",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "B",
+                "to": "Dc",
+                "id": "dBDc",
+                "label": "1",
+                "dir": "none",
+                "hidden": true
+              },
+              {
+                "from": "A",
+                "to": "C",
+                "id": "dAC",
+                "label": "2",
+                "dir": "none",
+                "dashed": true,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "rAB",
+                  "rBC",
+                  "rCDc",
+                  "rDcA",
+                  "rBDc"
+                ],
+                "say": "**Ciclo hamiltoniano**: ¿hay un recorrido que pase una vez por cada ciudad, solo por carreteras, y vuelva al inicio?"
+              },
+              {
+                "show": [
+                  "dAB",
+                  "dBC",
+                  "dCDc",
+                  "dDcA",
+                  "dBDc"
+                ],
+                "hide": [
+                  "rAB",
+                  "rBC",
+                  "rCDc",
+                  "rDcA",
+                  "rBDc"
+                ],
+                "on": [
+                  "dAB",
+                  "dBC",
+                  "dCDc",
+                  "dDcA",
+                  "dBDc"
+                ],
+                "say": "La reducción al **viajante**: cada par unido por una carretera recibe distancia 1…"
+              },
+              {
+                "show": [
+                  "dAC"
+                ],
+                "on": [
+                  "dAC"
+                ],
+                "say": "…y cada par sin carretera, distancia 2. Ahora todos los pares tienen una distancia."
+              },
+              {
+                "show": [
+                  "k"
+                ],
+                "on": [
+                  "k"
+                ],
+                "say": "Al viajante se le pregunta si hay un recorrido de largo ≤ k, con k = 4: el número de ciudades."
+              },
+              {
+                "on": [
+                  "dAB",
+                  "dBC",
+                  "dCDc",
+                  "dDcA"
+                ],
+                "good": [
+                  "A",
+                  "B",
+                  "C",
+                  "Dc"
+                ],
+                "say": "Un recorrido por 4 ciudades tiene 4 tramos: mide 4 justo cuando todos valen 1, o sea, son carreteras. La respuesta es la misma."
+              },
+              {
+                "good": [
+                  "k"
+                ],
+                "say": "Si el viajante se resolviera rápido, el ciclo hamiltoniano también: transformas y le preguntas. El viajante es al menos igual de difícil."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1518,6 +3985,162 @@
           "id": "problemas-dificiles",
           "title": "Qué hacer ante un problema difícil",
           "lesson": "Que tu problema sea NP-completo no significa rendirse: significa que no esperes un algoritmo exacto, rápido y para todos los casos. Hay que renunciar a algo:\n\n- **Casos pequeños**: probar todo es viable si n es chico. Con 20 elementos hay 2²⁰, un poco más de un millón de subconjuntos: un computador los revisa en una fracción de segundo.\n- **Casos especiales**: tu caso puede ser más fácil que el general. 2-SAT (cláusulas de dos variables) está en P, y colorear un mapa con 2 colores también.\n- **Aproximación**: una solución quizás peor que la óptima, pero con garantía. Para vigilar con cámaras todos los pasillos de un centro comercial, repite «elige un pasillo sin vigilar y pon una cámara en cada uno de sus dos extremos»: nunca usa más del doble de cámaras que la mejor solución.\n- **Heurísticas**: buenas soluciones sin garantía, como «ve siempre al cliente más cercano» en una ruta de reparto. Los solucionadores de SAT combinan búsqueda exacta con buenas heurísticas: resuelven casos industriales con millones de variables, aunque en el peor caso sigan siendo exponenciales.\n\n### P vs NP\n\n¿Es P = NP? Nadie lo sabe, y el Instituto Clay ofrece un millón de dólares por resolverlo. La mayoría cree que P ≠ NP. Si resultara P = NP con un algoritmo práctico, buena parte de la criptografía actual dejaría de ser segura.\n\n> Antes de buscar el algoritmo perfecto, averigua si tu problema es NP-completo.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "A",
+                "label": "A",
+                "x": 0,
+                "y": 0.3,
+                "shape": "round"
+              },
+              {
+                "id": "B",
+                "label": "B",
+                "x": 1,
+                "y": 1.3,
+                "shape": "round"
+              },
+              {
+                "id": "C",
+                "label": "C",
+                "x": 2,
+                "y": 0.3,
+                "shape": "round"
+              },
+              {
+                "id": "Dv",
+                "label": "D",
+                "x": 3,
+                "y": 1.3,
+                "shape": "round"
+              },
+              {
+                "id": "Ev",
+                "label": "E",
+                "x": 3,
+                "y": 2.6,
+                "shape": "round"
+              },
+              {
+                "id": "cam",
+                "label": "cámaras: 0",
+                "x": 0,
+                "y": 3.7,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "A",
+                "to": "B",
+                "id": "AB",
+                "dir": "none"
+              },
+              {
+                "from": "B",
+                "to": "C",
+                "id": "BC",
+                "dir": "none"
+              },
+              {
+                "from": "C",
+                "to": "Dv",
+                "id": "CD",
+                "dir": "none"
+              },
+              {
+                "from": "Dv",
+                "to": "Ev",
+                "id": "DE",
+                "dir": "none"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "AB",
+                  "BC",
+                  "CD",
+                  "DE"
+                ],
+                "say": "Hay que vigilar los 4 pasillos con cámaras en las esquinas. Hallar el mínimo es NP-difícil, pero hay una **aproximación** con garantía."
+              },
+              {
+                "set": {
+                  "cam": "cámaras: 2 (A y B)"
+                },
+                "on": [
+                  "AB"
+                ],
+                "good": [
+                  "A",
+                  "B"
+                ],
+                "say": "Elige un pasillo sin vigilar, A-B, y pon una cámara en **cada** extremo."
+              },
+              {
+                "good": [
+                  "A",
+                  "B",
+                  "AB",
+                  "BC"
+                ],
+                "say": "Esas cámaras vigilan todo pasillo que llega a A o a B: A-B y B-C."
+              },
+              {
+                "set": {
+                  "cam": "cámaras: 4 (A, B, C y D)"
+                },
+                "on": [
+                  "CD"
+                ],
+                "good": [
+                  "A",
+                  "B",
+                  "C",
+                  "Dv",
+                  "AB",
+                  "BC"
+                ],
+                "say": "Queda C-D sin vigilar: cámaras en C y en D."
+              },
+              {
+                "good": [
+                  "A",
+                  "B",
+                  "C",
+                  "Dv",
+                  "AB",
+                  "BC",
+                  "CD",
+                  "DE"
+                ],
+                "say": "D también vigila D-E: los 4 pasillos quedan vigilados, con 4 cámaras."
+              },
+              {
+                "set": {
+                  "cam": "la mejor: 2 cámaras (B y D)"
+                },
+                "good": [
+                  "B",
+                  "Dv",
+                  "AB",
+                  "BC",
+                  "CD",
+                  "DE",
+                  "cam"
+                ],
+                "dim": [
+                  "A",
+                  "C"
+                ],
+                "say": "La mejor solución usa 2, en B y en D. El método nunca pasa del doble de la mejor: aquí usó justo 4."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1608,6 +4231,153 @@
           "id": "jefe-complejidad",
           "title": "Jefe: Complejidad",
           "lesson": "### Repaso del mundo\n\n- **P**: se resuelve en tiempo polinomial. **NP**: una solución propuesta se verifica en tiempo polinomial. P ⊆ NP.\n- Una **reducción** A ≤ B transforma casos de A en casos de B con la misma respuesta: A no es más difícil que B.\n- **NP-completo**: está en NP y todo NP se reduce a él. Para probarlo, reduce **a** tu problema uno que ya se sabe NP-completo.\n- Ante un problema difícil: casos pequeños, casos especiales, aproximación con garantía o heurísticas.\n- P vs NP sigue sin resolverse.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "k0",
+                "label": "P y NP",
+                "x": 0,
+                "y": 0,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n0",
+                "label": "Resolver rápido o verificar rápido",
+                "x": 1.5,
+                "y": 0,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k1",
+                "label": "Reducción",
+                "x": 0,
+                "y": 1,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n1",
+                "label": "A ≤ B: A no es más difícil que B",
+                "x": 1.5,
+                "y": 1,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "label": "NP-completo",
+                "x": 0,
+                "y": 2,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "Está en NP y todo NP se reduce a él",
+                "x": 1.5,
+                "y": 2,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k3",
+                "label": "Estrategias",
+                "x": 0,
+                "y": 3,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "label": "Casos chicos, especiales, aproximar, heurística",
+                "x": 1.5,
+                "y": 3,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k4",
+                "label": "P vs NP",
+                "x": 0,
+                "y": 4,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "label": "Sin resolver; la mayoría cree que P ≠ NP",
+                "x": 1.5,
+                "y": 4,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "k0",
+                  "n0"
+                ],
+                "on": [
+                  "k0",
+                  "n0"
+                ],
+                "say": "**P**: se resuelve en tiempo polinomial. **NP**: una solución propuesta se verifica en tiempo polinomial. P ⊆ NP."
+              },
+              {
+                "show": [
+                  "k1",
+                  "n1"
+                ],
+                "on": [
+                  "k1",
+                  "n1"
+                ],
+                "say": "Una **reducción** A ≤ B transforma casos de A en casos de B con la misma respuesta: si B es fácil, A también."
+              },
+              {
+                "show": [
+                  "k2",
+                  "n2"
+                ],
+                "on": [
+                  "k2",
+                  "n2"
+                ],
+                "say": "**NP-completo**: está en NP y todo NP se reduce a él. Para probarlo, reduce **a** tu problema uno ya conocido, como 3-SAT."
+              },
+              {
+                "show": [
+                  "k3",
+                  "n3"
+                ],
+                "on": [
+                  "k3",
+                  "n3"
+                ],
+                "say": "Ante un problema difícil: casos pequeños, casos especiales, una aproximación con garantía o una heurística."
+              },
+              {
+                "show": [
+                  "k4",
+                  "n4"
+                ],
+                "on": [
+                  "k4",
+                  "n4"
+                ],
+                "say": "¿P = NP? Nadie lo sabe. La mayoría cree que no, y buena parte de la criptografía depende de que sea así."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1754,6 +4524,227 @@
           "id": "qubits",
           "title": "Qubits, superposición y medición",
           "lesson": "Un bit vale 0 o 1. Un **qubit** tiene un estado que combina los dos:\n\n```text\nα|0⟩ + β|1⟩        con  |α|² + |β|² = 1\n```\n\nα y β son **amplitudes**: números que pueden ser negativos (e incluso complejos). Mientras nadie lo mide, el qubit está en **superposición**. Al **medirlo** sale 0 con probabilidad |α|² o 1 con probabilidad |β|², y el estado **colapsa**: queda en el valor que salió, y medir otra vez da lo mismo.\n\nPor ejemplo, con α = 0,6 y β = 0,8, sale 0 el 36 % de las veces y 1 el 64 %.\n\nCon n qubits, el estado tiene una amplitud para cada una de las 2ⁿ combinaciones: 3 qubits llevan 8 amplitudes (para 000, 001… 111), y 50 qubits, más de mil billones. Por eso simular un computador cuántico en uno clásico se vuelve inviable muy rápido.\n\nPero hay una trampa: al medir n qubits obtienes solo n bits, una sola combinación, al azar. Un computador cuántico **no** es «uno que prueba todas las respuestas en paralelo y te entrega la buena». La gracia está en preparar las amplitudes para que las respuestas malas se **cancelen** entre sí y la buena salga con alta probabilidad.\n\n> Las amplitudes no son probabilidades: pueden ser negativas y restarse. Esa resta, la **interferencia**, es lo que aprovechan los algoritmos cuánticos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "q",
+                "label": "0,6|0⟩ + 0,8|1⟩",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 2.6
+              },
+              {
+                "id": "m",
+                "label": "medir",
+                "x": 2.8,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "p0",
+                "label": "0: 36 %",
+                "x": 0,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 1.44,
+                "hidden": true
+              },
+              {
+                "id": "p1",
+                "label": "1: 64 %",
+                "x": 1.44,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 2.56,
+                "hidden": true
+              },
+              {
+                "id": "pc",
+                "label": "1: 100 %",
+                "x": 0,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "z0",
+                "label": "000",
+                "x": 0.0,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "z1",
+                "label": "001",
+                "x": 0.5,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "z2",
+                "label": "010",
+                "x": 1.0,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "z3",
+                "label": "011",
+                "x": 1.5,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "z4",
+                "label": "100",
+                "x": 2.0,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "z5",
+                "label": "101",
+                "x": 2.5,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "z6",
+                "label": "110",
+                "x": 3.0,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "z7",
+                "label": "111",
+                "x": 3.5,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "q"
+                ],
+                "say": "Un qubit combina |0⟩ y |1⟩ con **amplitudes**, aquí 0,6 y 0,8. Mientras nadie lo mide, está en **superposición**."
+              },
+              {
+                "show": [
+                  "p0",
+                  "p1"
+                ],
+                "on": [
+                  "p0",
+                  "p1"
+                ],
+                "say": "Al medir, cada resultado sale con su amplitud al cuadrado: 0,6² = 36 % para el 0 y 0,8² = 64 % para el 1."
+              },
+              {
+                "set": {
+                  "m": "salió 1",
+                  "q": "|1⟩"
+                },
+                "show": [
+                  "pc"
+                ],
+                "hide": [
+                  "p0",
+                  "p1"
+                ],
+                "on": [
+                  "m",
+                  "pc"
+                ],
+                "send": [
+                  {
+                    "from": "q",
+                    "to": "m"
+                  }
+                ],
+                "say": "Lo mides y sale, por ejemplo, 1. El estado **colapsa**: ahora es |1⟩."
+              },
+              {
+                "on": [
+                  "m",
+                  "pc"
+                ],
+                "send": [
+                  {
+                    "from": "q",
+                    "to": "m"
+                  }
+                ],
+                "say": "Medir otra vez da 1, seguro: ya no hay superposición."
+              },
+              {
+                "show": [
+                  "z0",
+                  "z1",
+                  "z2",
+                  "z3",
+                  "z4",
+                  "z5",
+                  "z6",
+                  "z7"
+                ],
+                "on": [
+                  "z0",
+                  "z1",
+                  "z2",
+                  "z3",
+                  "z4",
+                  "z5",
+                  "z6",
+                  "z7"
+                ],
+                "dim": [
+                  "q",
+                  "m",
+                  "pc"
+                ],
+                "say": "Con 3 qubits, el estado lleva una amplitud por combinación: 8, de 000 a 111. Con 50 qubits, más de mil billones."
+              },
+              {
+                "good": [
+                  "z5"
+                ],
+                "dim": [
+                  "q",
+                  "m",
+                  "pc",
+                  "z0",
+                  "z1",
+                  "z2",
+                  "z3",
+                  "z4",
+                  "z6",
+                  "z7"
+                ],
+                "say": "Pero al medir los 3 sale **una** combinación al azar: 3 bits. Los algoritmos buscan que las respuestas malas se cancelen."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1856,6 +4847,203 @@
           "id": "compuertas-y-entrelazamiento",
           "title": "Compuertas y entrelazamiento",
           "lesson": "Las **compuertas cuánticas** transforman el estado, y todas son reversibles: no borran información.\n\n- **X** es el NOT: cambia |0⟩ por |1⟩ y |1⟩ por |0⟩.\n- **H** (Hadamard) crea una superposición pareja:\n\n```text\nH|0⟩ = (|0⟩ + |1⟩)/√2        H|1⟩ = (|0⟩ − |1⟩)/√2\n```\n\nAplicar H dos veces devuelve el estado original: en H(H|0⟩), las dos contribuciones a |1⟩ llegan con signos opuestos y se **cancelan**. Es la interferencia en acción.\n\n- **CNOT** actúa sobre dos qubits, un **control** y un **objetivo**: si el control es 1, invierte el objetivo; si es 0, no hace nada. Con el control a la izquierda, |10⟩ pasa a |11⟩ y |11⟩ a |10⟩.\n\n### Entrelazamiento\n\nParte de |00⟩, aplica H al primer qubit y después CNOT:\n\n```text\n|00⟩  --H-->  (|00⟩ + |10⟩)/√2  --CNOT-->  (|00⟩ + |11⟩)/√2\n```\n\nEs un **estado de Bell**. Al medir sale 00 o 11, cada uno con 50 %: nunca 01 ni 10. Los dos qubits están **entrelazados**: no se puede describir cada uno por separado, y medir uno te dice qué dará el otro, aunque esté lejos.\n\n> El entrelazamiento no permite enviar mensajes más rápido que la luz: cada lado, por sí solo, ve 0 o 1 al azar. La correlación aparece recién al comparar los resultados.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "t0",
+                "label": "q0",
+                "x": 0,
+                "y": 0.4,
+                "shape": "tag",
+                "w": 0.7
+              },
+              {
+                "id": "t1",
+                "label": "q1",
+                "x": 0,
+                "y": 1.9,
+                "shape": "tag",
+                "w": 0.7
+              },
+              {
+                "id": "H",
+                "label": "H",
+                "x": 0.9,
+                "y": 0.4,
+                "w": 0.6
+              },
+              {
+                "id": "ctl",
+                "label": "●",
+                "x": 1.9,
+                "y": 0.4,
+                "shape": "round",
+                "w": 0.8
+              },
+              {
+                "id": "tgt",
+                "label": "⊕",
+                "x": 1.9,
+                "y": 1.9,
+                "shape": "round",
+                "w": 0.8
+              },
+              {
+                "id": "m0",
+                "label": "mide",
+                "x": 3.2,
+                "y": 0.4,
+                "w": 0.8
+              },
+              {
+                "id": "m1",
+                "label": "mide",
+                "x": 3.2,
+                "y": 1.9,
+                "w": 0.8
+              },
+              {
+                "id": "st",
+                "label": "|00⟩",
+                "x": 0,
+                "y": 3.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "o00",
+                "label": "00",
+                "x": 0,
+                "y": 4.1,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "o01",
+                "label": "01",
+                "x": 1,
+                "y": 4.1,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "o10",
+                "label": "10",
+                "x": 2,
+                "y": 4.1,
+                "shape": "cell",
+                "hidden": true
+              },
+              {
+                "id": "o11",
+                "label": "11",
+                "x": 3,
+                "y": 4.1,
+                "shape": "cell",
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "t0",
+                "to": "H",
+                "dir": "none"
+              },
+              {
+                "from": "H",
+                "to": "ctl",
+                "dir": "none"
+              },
+              {
+                "from": "ctl",
+                "to": "m0",
+                "dir": "none"
+              },
+              {
+                "from": "t1",
+                "to": "tgt",
+                "dir": "none"
+              },
+              {
+                "from": "tgt",
+                "to": "m1",
+                "dir": "none"
+              },
+              {
+                "from": "ctl",
+                "to": "tgt",
+                "id": "cn",
+                "dir": "none"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "t0",
+                  "t1",
+                  "st"
+                ],
+                "say": "Dos qubits empiezan en |00⟩."
+              },
+              {
+                "set": {
+                  "st": "(|00⟩ + |10⟩)/√2"
+                },
+                "on": [
+                  "H",
+                  "st"
+                ],
+                "say": "**H** pone al primero en superposición pareja: (|00⟩ + |10⟩)/√2."
+              },
+              {
+                "set": {
+                  "st": "(|00⟩ + |11⟩)/√2"
+                },
+                "on": [
+                  "ctl",
+                  "tgt",
+                  "cn",
+                  "st"
+                ],
+                "say": "**CNOT** invierte el segundo cuando el primero es 1: |10⟩ pasa a |11⟩. Queda un **estado de Bell**."
+              },
+              {
+                "show": [
+                  "o00",
+                  "o01",
+                  "o10",
+                  "o11"
+                ],
+                "on": [
+                  "m0",
+                  "m1"
+                ],
+                "good": [
+                  "o00",
+                  "o11"
+                ],
+                "dim": [
+                  "o01",
+                  "o10"
+                ],
+                "say": "Al medir sale 00 o 11, con 50 % cada uno; nunca 01 ni 10. Los dos qubits están **entrelazados**."
+              },
+              {
+                "good": [
+                  "o00",
+                  "o11",
+                  "m0",
+                  "m1"
+                ],
+                "dim": [
+                  "o01",
+                  "o10"
+                ],
+                "say": "Medir uno dice qué dará el otro, aunque esté lejos. Pero cada lado, solo, ve 0 o 1 al azar: no sirve para mandar mensajes."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1954,6 +5142,153 @@
           "id": "algoritmos-cuanticos",
           "title": "Lo que puede y lo que no",
           "lesson": "Los algoritmos cuánticos no aceleran todo: aprovechan la interferencia en problemas con cierta estructura.\n\n- **Grover** busca en una lista sin orden. Un algoritmo clásico revisa en promedio la mitad de los N elementos; Grover usa del orden de √N consultas (unas (π/4)·√N). Con N = 1 000 000: unas 500 000 revisiones contra unas 800. Es una aceleración **cuadrática**, y se demostró que para esta búsqueda no se puede bajar de √N.\n- **Shor** factoriza enteros en tiempo polinomial; los mejores algoritmos clásicos conocidos no lo son. La seguridad de RSA depende de que factorizar sea difícil, así que un computador cuántico grande y con corrección de errores rompería RSA (y también la criptografía de curvas elípticas). Por eso ya hay estándares de **criptografía poscuántica** (NIST publicó los primeros en 2024): lo que se cifra hoy se puede guardar y descifrar cuando esa máquina exista.\n\n### Lo que no puede\n\n- **No resuelve los NP-completos en tiempo polinomial**, que se sepa. Se cree que factorizar no es NP-completo, y para la fuerza bruta Grover solo saca la raíz: 2ⁿ pasos pasan a unos `2^(n/2)`, que sigue siendo exponencial.\n- **No calcula lo incomputable**: un computador clásico puede simular uno cuántico (con un costo exponencial), así que calculan las mismas funciones. La detención sigue siendo indecidible.\n\n> Cuántico significa más rápido para algunos problemas, no más poderoso en lo que se puede calcular.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "k0",
+                "label": "Clásica",
+                "x": 0,
+                "y": 0,
+                "w": 1.4,
+                "hidden": true
+              },
+              {
+                "id": "n0",
+                "label": "N = 1 000 000: unas 500 000 revisiones",
+                "x": 1.4,
+                "y": 0,
+                "shape": "note",
+                "w": 2.6,
+                "hidden": true
+              },
+              {
+                "id": "k1",
+                "label": "Grover",
+                "x": 0,
+                "y": 1,
+                "w": 1.4,
+                "hidden": true
+              },
+              {
+                "id": "n1",
+                "label": "Unas (π/4)·√N consultas: unas 800",
+                "x": 1.4,
+                "y": 1,
+                "shape": "note",
+                "w": 2.6,
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "label": "Shor",
+                "x": 0,
+                "y": 2,
+                "w": 1.4,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "Factoriza en tiempo polinomial: RSA cae",
+                "x": 1.4,
+                "y": 2,
+                "shape": "note",
+                "w": 2.6,
+                "hidden": true
+              },
+              {
+                "id": "k3",
+                "label": "NP-completos",
+                "x": 0,
+                "y": 3,
+                "w": 1.4,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "label": "2ⁿ pasa a 2^(n/2): sigue exponencial",
+                "x": 1.4,
+                "y": 3,
+                "shape": "note",
+                "w": 2.6,
+                "hidden": true
+              },
+              {
+                "id": "k4",
+                "label": "Incomputable",
+                "x": 0,
+                "y": 4,
+                "w": 1.4,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "label": "La detención sigue siendo indecidible",
+                "x": 1.4,
+                "y": 4,
+                "shape": "note",
+                "w": 2.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "k0",
+                  "n0"
+                ],
+                "on": [
+                  "k0",
+                  "n0"
+                ],
+                "say": "Buscar en una lista sin orden de N = 1 000 000 elementos: un algoritmo clásico revisa, en promedio, la mitad."
+              },
+              {
+                "show": [
+                  "k1",
+                  "n1"
+                ],
+                "good": [
+                  "k1",
+                  "n1"
+                ],
+                "say": "**Grover** usa del orden de √N consultas, unas (π/4)·√N: unas 800. Es una aceleración **cuadrática**."
+              },
+              {
+                "show": [
+                  "k2",
+                  "n2"
+                ],
+                "good": [
+                  "k2",
+                  "n2"
+                ],
+                "say": "**Shor** factoriza en tiempo polinomial: un computador cuántico grande rompería RSA. Por eso ya hay criptografía poscuántica."
+              },
+              {
+                "show": [
+                  "k3",
+                  "n3"
+                ],
+                "bad": [
+                  "k3",
+                  "n3"
+                ],
+                "say": "Lo que no: para un NP-completo por fuerza bruta, Grover solo saca la raíz. 2ⁿ pasa a 2^(n/2), que sigue siendo exponencial."
+              },
+              {
+                "show": [
+                  "k4",
+                  "n4"
+                ],
+                "bad": [
+                  "k4",
+                  "n4"
+                ],
+                "say": "Y no calcula lo incomputable: un computador clásico puede simularlo, así que la detención sigue siendo indecidible."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -2045,6 +5380,153 @@
           "id": "jefe-cuantica",
           "title": "Jefe: Computación cuántica",
           "lesson": "### Repaso del mundo\n\n- Un qubit α|0⟩ + β|1⟩ da 0 con probabilidad |α|² y 1 con |β|², y al medirlo colapsa. n qubits tienen 2ⁿ amplitudes, pero medir da solo n bits.\n- **H** crea superposición, y dos veces seguidas se deshace por interferencia. **CNOT** invierte el objetivo si el control es 1. H y luego CNOT entrelazan.\n- **Grover**: búsqueda sin orden en unas √N consultas. **Shor**: factoriza en tiempo polinomial, y rompería RSA.\n- No resuelve NP-completos en tiempo polinomial (que se sepa) ni calcula lo incomputable.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "k0",
+                "label": "Qubit",
+                "x": 0,
+                "y": 0,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n0",
+                "label": "0,6|0⟩ + 0,8|1⟩: 36 % y 64 %",
+                "x": 1.5,
+                "y": 0,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k1",
+                "label": "n qubits",
+                "x": 0,
+                "y": 1,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n1",
+                "label": "2ⁿ amplitudes, pero medir da n bits",
+                "x": 1.5,
+                "y": 1,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k2",
+                "label": "H y CNOT",
+                "x": 0,
+                "y": 2,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "|00⟩ → (|00⟩ + |11⟩)/√2",
+                "x": 1.5,
+                "y": 2,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k3",
+                "label": "Grover y Shor",
+                "x": 0,
+                "y": 3,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "label": "√N consultas; factorizar en tiempo polinomial",
+                "x": 1.5,
+                "y": 3,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "k4",
+                "label": "Límites",
+                "x": 0,
+                "y": 4,
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "label": "Ni NP-completos rápido ni lo incomputable",
+                "x": 1.5,
+                "y": 4,
+                "shape": "note",
+                "w": 2.5,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "k0",
+                  "n0"
+                ],
+                "on": [
+                  "k0",
+                  "n0"
+                ],
+                "say": "Un qubit α|0⟩ + β|1⟩ da 0 con probabilidad |α|² y 1 con |β|², y al medirlo colapsa."
+              },
+              {
+                "show": [
+                  "k1",
+                  "n1"
+                ],
+                "on": [
+                  "k1",
+                  "n1"
+                ],
+                "say": "n qubits llevan 2ⁿ amplitudes, pero medirlos da solo n bits: una combinación al azar."
+              },
+              {
+                "show": [
+                  "k2",
+                  "n2"
+                ],
+                "on": [
+                  "k2",
+                  "n2"
+                ],
+                "say": "**H** crea superposición; **CNOT** invierte el objetivo si el control es 1. H y luego CNOT entrelazan."
+              },
+              {
+                "show": [
+                  "k3",
+                  "n3"
+                ],
+                "on": [
+                  "k3",
+                  "n3"
+                ],
+                "say": "**Grover** busca sin orden en unas √N consultas. **Shor** factoriza en tiempo polinomial y rompería RSA."
+              },
+              {
+                "show": [
+                  "k4",
+                  "n4"
+                ],
+                "on": [
+                  "k4",
+                  "n4"
+                ],
+                "say": "No resuelve NP-completos en tiempo polinomial, que se sepa, ni calcula lo incomputable."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

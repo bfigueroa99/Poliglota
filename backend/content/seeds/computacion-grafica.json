@@ -16,6 +16,137 @@
           "id": "pixeles-y-color",
           "title": "Píxeles y color",
           "lesson": "### Una cuadrícula de colores\n\nUna imagen en pantalla es una cuadrícula de **píxeles**, y cada píxel guarda un color. Lo más común es guardarlo como tres números: cuánta luz **roja**, **verde** y **azul** mezcla (RGB). Cada número es un **canal** de 8 bits, así que va de 0 a 255.\n\n```text\n(255, 0, 0)       rojo\n(0, 0, 0)         negro: sin luz\n(255, 255, 255)   blanco: los tres al máximo\n(255, 0, 255)     magenta: rojo + azul\n```\n\nSe mezcla luz, no pintura: sumar luz siempre aclara.\n\n### En hexadecimal\n\nEn CSS y en los editores, el color se escribe `#rrggbb`: dos dígitos hexadecimales por canal. `ff` es 255 y `80` es 128, así que `#ff8000` es (255, 128, 0), un naranja.\n\n### Transparencia\n\nUn cuarto canal, **alfa**, dice cuán opaco es el píxel: 0 es transparente y el máximo (255, o 1 si se escribe como fracción) es opaco. Para pintar algo semitransparente sobre lo que ya hay, se **mezcla** canal por canal:\n\n```js\n// a: el alfa de lo nuevo, entre 0 y 1\nconst mezcla = (nuevo, fondo, a) => a * nuevo + (1 - a) * fondo;\n```\n\n> Con alfa 1 queda solo lo nuevo; con alfa 0, solo el fondo.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "r",
+                "label": "R: 255",
+                "x": 0,
+                "y": 0,
+                "shape": "cell",
+                "w": 1.2
+              },
+              {
+                "id": "g",
+                "label": "G: 0",
+                "x": 1.4,
+                "y": 0,
+                "shape": "cell",
+                "w": 1.2
+              },
+              {
+                "id": "b",
+                "label": "B: 0",
+                "x": 2.8,
+                "y": 0,
+                "shape": "cell",
+                "w": 1.2
+              },
+              {
+                "id": "hr",
+                "label": "ff",
+                "x": 0,
+                "y": 0.8,
+                "shape": "cell",
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "hg",
+                "label": "80",
+                "x": 1.4,
+                "y": 0.8,
+                "shape": "cell",
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "hb",
+                "label": "00",
+                "x": 2.8,
+                "y": 0.8,
+                "shape": "cell",
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "res",
+                "label": "rojo",
+                "x": 1,
+                "y": 1.9,
+                "w": 2
+              },
+              {
+                "id": "alfa",
+                "label": "0.5 × 200 + (1 − 0.5) × 100 = 150",
+                "x": 0,
+                "y": 3.1,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "r",
+                  "res"
+                ],
+                "say": "Cada píxel guarda cuánta luz roja, verde y azul mezcla: tres canales de 8 bits, de 0 a 255. (255, 0, 0) es rojo."
+              },
+              {
+                "set": {
+                  "b": "B: 255",
+                  "res": "magenta"
+                },
+                "on": [
+                  "b",
+                  "res"
+                ],
+                "say": "Se mezcla luz, no pintura: al rojo se le suma azul, (255, 0, 255), y da magenta."
+              },
+              {
+                "set": {
+                  "g": "G: 255",
+                  "res": "blanco"
+                },
+                "on": [
+                  "g",
+                  "res"
+                ],
+                "say": "Los tres al máximo, (255, 255, 255), dan blanco: sumar luz siempre aclara."
+              },
+              {
+                "set": {
+                  "b": "B: 0",
+                  "g": "G: 128",
+                  "res": "#ff8000: naranja"
+                },
+                "show": [
+                  "hr",
+                  "hg",
+                  "hb"
+                ],
+                "on": [
+                  "hr",
+                  "hg",
+                  "hb",
+                  "res"
+                ],
+                "say": "En hex van dos dígitos por canal: `ff` es 255 y `80` es 128. `#ff8000` es (255, 128, 0), un naranja."
+              },
+              {
+                "show": [
+                  "alfa"
+                ],
+                "on": [
+                  "alfa"
+                ],
+                "say": "El **alfa** mezcla lo nuevo con el fondo, canal por canal: con alfa 0.5, un rojo de 200 sobre uno de 100 queda en 150."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -110,6 +241,207 @@
           "id": "peso-de-una-imagen",
           "title": "Cuánto pesa una imagen",
           "lesson": "### Sin comprimir\n\nUna imagen sin comprimir pesa **ancho × alto × bytes por píxel**. La **profundidad de color** dice cuántos bits usa cada píxel: 8 en escala de grises, 24 en RGB y 32 en RGBA (8 por canal).\n\n```text\nFoto de 1920 × 1080 en RGB:\n1920 × 1080 × 3 = 6 220 800 bytes ≈ 6,2 MB\n```\n\n(Aquí 1 MB es un millón de bytes.) Así guarda los píxeles un canvas: `getImageData` devuelve un arreglo con 4 bytes seguidos por píxel (R, G, B y A), fila por fila, empezando arriba a la izquierda.\n\n### Con compresión\n\nEn disco casi nunca se guardan así. Hay dos familias:\n\n- **Sin pérdida** (PNG): al abrirla recuperas cada píxel exacto. Aprovecha lo que se repite, así que rinde mucho en capturas de pantalla, logos y dibujos de colores planos. Guarda transparencia.\n- **Con pérdida** (JPEG): descarta detalles que el ojo casi no nota. En una foto pesa bastante menos que un PNG, pero en bordes nítidos, como los del texto, deja manchas y halos. No guarda transparencia.\n\n> Cada vez que editas y vuelves a guardar un JPEG se pierde un poco más. Edita sobre el original y exporta al final.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "foto",
+                "label": "Foto de 1920 × 1080, en RGB",
+                "x": 0.5,
+                "y": 0,
+                "w": 3
+              },
+              {
+                "id": "n1",
+                "label": "1920 × 1080 = 2 073 600 píxeles",
+                "x": 0,
+                "y": 1,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "× 3 bytes = 6 220 800 bytes ≈ 6,2 MB",
+                "x": 0,
+                "y": 2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "c0",
+                "label": "R",
+                "x": 0.0,
+                "y": 3.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "c1",
+                "label": "G",
+                "x": 0.5,
+                "y": 3.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "c2",
+                "label": "B",
+                "x": 1.0,
+                "y": 3.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "c3",
+                "label": "A",
+                "x": 1.5,
+                "y": 3.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "c4",
+                "label": "R",
+                "x": 2.0,
+                "y": 3.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "c5",
+                "label": "G",
+                "x": 2.5,
+                "y": 3.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "c6",
+                "label": "B",
+                "x": 3.0,
+                "y": 3.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "c7",
+                "label": "A",
+                "x": 3.5,
+                "y": 3.1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "px0",
+                "label": "píxel (0, 0): índices 0 a 3",
+                "x": 0,
+                "y": 4.05,
+                "shape": "note",
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "px1",
+                "label": "píxel (1, 0): índices 4 a 7",
+                "x": 2,
+                "y": 4.05,
+                "shape": "note",
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "png",
+                "label": "PNG: sin pérdida",
+                "x": 0,
+                "y": 5,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "jpg",
+                "label": "JPEG: con pérdida",
+                "x": 2,
+                "y": 5,
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "n1"
+                ],
+                "say": "Una foto de 1920 × 1080 es una cuadrícula de 2 073 600 píxeles."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "n2"
+                ],
+                "say": "En RGB, cada píxel usa 3 bytes, uno por canal: 6 220 800 bytes, unos 6,2 MB sin comprimir."
+              },
+              {
+                "show": [
+                  "c0",
+                  "c1",
+                  "c2",
+                  "c3",
+                  "c4",
+                  "c5",
+                  "c6",
+                  "c7",
+                  "px0"
+                ],
+                "on": [
+                  "c0",
+                  "c1",
+                  "c2",
+                  "c3",
+                  "px0"
+                ],
+                "say": "Un canvas guarda 4 bytes seguidos por píxel, R, G, B y A, fila por fila desde arriba a la izquierda."
+              },
+              {
+                "show": [
+                  "px1"
+                ],
+                "on": [
+                  "c4",
+                  "c5",
+                  "c6",
+                  "c7",
+                  "px1"
+                ],
+                "say": "El píxel de al lado empieza en el índice 4. Por eso `getImageData` da 4 números por cada píxel."
+              },
+              {
+                "show": [
+                  "png",
+                  "jpg"
+                ],
+                "on": [
+                  "png",
+                  "jpg"
+                ],
+                "say": "En disco casi nunca se guarda así: PNG comprime sin pérdida, y JPEG descarta detalles y pesa mucho menos en una foto."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -220,6 +552,254 @@
           "id": "raster-y-vectorial",
           "title": "Raster, vectorial y antialiasing",
           "lesson": "Hay dos maneras de guardar un dibujo:\n\n- **Raster** (mapa de bits): una cuadrícula de píxeles, como PNG o JPEG. Es lo natural para una foto.\n- **Vectorial**: instrucciones de dibujo, como «círculo de centro (50, 50) y radio 40, relleno rojo». SVG es el formato vectorial de la web, y las fuentes tipográficas también son vectoriales.\n\nSi agrandas un raster no aparece detalle nuevo: los píxeles se notan como cuadrados o, si se suavizan, todo se ve borroso. Un vectorial se vuelve a dibujar a la nueva escala y queda nítido: por eso es lo ideal para logos e íconos.\n\nPero la pantalla solo muestra píxeles, así que todo dibujo vectorial termina **rasterizado**. El canvas hace lo mismo: describes una forma y, al rellenarla, la convierte en píxeles.\n\n```js\nctx.beginPath();\nctx.arc(50, 50, 40, 0, 2 * Math.PI); // describe un círculo\nctx.fill();                          // lo rasteriza\n```\n\n### Antialiasing\n\nAl rasterizar un borde inclinado, si cada píxel solo puede quedar dentro o fuera, la línea sale en escalera: es el *aliasing*, los «dientes de sierra». El **antialiasing** pinta los píxeles del borde con un color intermedio, según qué fracción del píxel cubre la figura.\n\n```text\nsin antialiasing    con antialiasing\n. . . . # #         . . . + # #\n. . # # . .         . + # # + .\n# # . . . .         # # + . . .\n```",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "vec",
+                "label": "círculo: centro (50, 50), radio 40",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "p00",
+                "label": "",
+                "x": 0.2,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p01",
+                "label": "",
+                "x": 0.8,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p02",
+                "label": "",
+                "x": 1.4,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p03",
+                "label": "",
+                "x": 1.9999999999999998,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p04",
+                "label": "#",
+                "x": 2.6,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p05",
+                "label": "#",
+                "x": 3.2,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p10",
+                "label": "",
+                "x": 0.2,
+                "y": 1.9,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p11",
+                "label": "",
+                "x": 0.8,
+                "y": 1.9,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p12",
+                "label": "#",
+                "x": 1.4,
+                "y": 1.9,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p13",
+                "label": "#",
+                "x": 1.9999999999999998,
+                "y": 1.9,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p14",
+                "label": "",
+                "x": 2.6,
+                "y": 1.9,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p15",
+                "label": "",
+                "x": 3.2,
+                "y": 1.9,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p20",
+                "label": "#",
+                "x": 0.2,
+                "y": 2.5999999999999996,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p21",
+                "label": "#",
+                "x": 0.8,
+                "y": 2.5999999999999996,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p22",
+                "label": "",
+                "x": 1.4,
+                "y": 2.5999999999999996,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p23",
+                "label": "",
+                "x": 1.9999999999999998,
+                "y": 2.5999999999999996,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p24",
+                "label": "",
+                "x": 2.6,
+                "y": 2.5999999999999996,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "p25",
+                "label": "",
+                "x": 3.2,
+                "y": 2.5999999999999996,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "vec"
+                ],
+                "say": "Un dibujo **vectorial** son instrucciones, como «círculo de centro (50, 50) y radio 40»: se dibuja nítido a cualquier tamaño."
+              },
+              {
+                "show": [
+                  "p00",
+                  "p01",
+                  "p02",
+                  "p03",
+                  "p04",
+                  "p05",
+                  "p10",
+                  "p11",
+                  "p12",
+                  "p13",
+                  "p14",
+                  "p15",
+                  "p20",
+                  "p21",
+                  "p22",
+                  "p23",
+                  "p24",
+                  "p25"
+                ],
+                "on": [
+                  "p04",
+                  "p05",
+                  "p12",
+                  "p13",
+                  "p20",
+                  "p21"
+                ],
+                "say": "Pero la pantalla solo muestra píxeles: al rellenarla, la forma se **rasteriza**. Este es un trozo de su borde inclinado."
+              },
+              {
+                "bad": [
+                  "p04",
+                  "p05",
+                  "p12",
+                  "p13",
+                  "p20",
+                  "p21"
+                ],
+                "say": "Si cada píxel solo puede quedar dentro o fuera, el borde sale en escalera: es el *aliasing*, los dientes de sierra."
+              },
+              {
+                "set": {
+                  "p03": "+",
+                  "p11": "+",
+                  "p14": "+",
+                  "p22": "+"
+                },
+                "on": [
+                  "p04",
+                  "p05",
+                  "p12",
+                  "p13",
+                  "p20",
+                  "p21"
+                ],
+                "good": [
+                  "p03",
+                  "p11",
+                  "p14",
+                  "p22"
+                ],
+                "say": "El **antialiasing** pinta los píxeles del borde con un color intermedio, según qué fracción de cada uno cubre la figura."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -320,6 +900,121 @@
           "id": "jefe-imagenes",
           "title": "Jefe: imágenes",
           "lesson": "### Repaso\n\n- Un píxel RGB son tres canales de 8 bits (0 a 255), que en hex se escriben `#rrggbb`. El **alfa** mezcla lo nuevo con el fondo: `a * nuevo + (1 - a) * fondo`.\n- Sin comprimir, una imagen pesa **ancho × alto × bytes por píxel**. En un canvas, 4 bytes por píxel (RGBA), fila por fila.\n- **PNG** comprime sin pérdida y guarda transparencia; **JPEG** pierde detalle, pesa menos en fotos y no tiene alfa.\n- Un **raster** tiene resolución fija; un **vectorial** se rasteriza nítido a cualquier tamaño, y el **antialiasing** suaviza los bordes.\n\n> En cada cálculo, separa bits de bytes: 8 bits por canal es 1 byte por canal.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "rgb",
+                "label": "Píxel y color",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "alfa",
+                "label": "Alfa",
+                "x": 1.35,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "peso",
+                "label": "Peso",
+                "x": 2.7,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "fmt",
+                "label": "PNG o JPEG",
+                "x": 0,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "vec",
+                "label": "Raster o vector",
+                "x": 1.35,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "aa",
+                "label": "Antialiasing",
+                "x": 2.7,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "nota",
+                "label": "",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "nota": "(255, 128, 0) = #ff8000, un naranja"
+                },
+                "show": [
+                  "nota"
+                ],
+                "on": [
+                  "rgb"
+                ],
+                "say": "Un píxel RGB son tres canales de 8 bits, de 0 a 255, que en hex se escriben `#rrggbb`."
+              },
+              {
+                "set": {
+                  "nota": "alfa 1: solo lo nuevo · alfa 0: solo el fondo"
+                },
+                "on": [
+                  "alfa"
+                ],
+                "say": "El **alfa** mezcla lo nuevo con el fondo, canal por canal: `a * nuevo + (1 - a) * fondo`."
+              },
+              {
+                "set": {
+                  "nota": "1920 × 1080 × 3 ≈ 6,2 MB"
+                },
+                "on": [
+                  "peso"
+                ],
+                "say": "Sin comprimir, una imagen pesa ancho × alto × bytes por píxel. En un canvas, 4 bytes por píxel, fila por fila."
+              },
+              {
+                "set": {
+                  "nota": "logo o captura: PNG · foto: JPEG"
+                },
+                "on": [
+                  "fmt"
+                ],
+                "say": "**PNG** comprime sin pérdida y guarda transparencia; **JPEG** pierde detalle, pesa menos en fotos y no tiene alfa."
+              },
+              {
+                "set": {
+                  "nota": "logo en SVG: ícono de 32 px o letrero de 3 m"
+                },
+                "on": [
+                  "vec"
+                ],
+                "say": "Un **raster** tiene resolución fija; un **vectorial** se vuelve a dibujar nítido a cualquier tamaño."
+              },
+              {
+                "set": {
+                  "nota": "borde en escalera → borde suave"
+                },
+                "on": [
+                  "aa"
+                ],
+                "say": "Al rasterizar, el **antialiasing** pinta los bordes con colores intermedios, según cuánto los cubre la figura."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -476,6 +1171,131 @@
           "id": "vectores",
           "title": "Vectores",
           "lesson": "Un **vector** es una flecha: tiene dirección y largo. En gráfica sirve para casi todo: posiciones, velocidades, la dirección de una luz o hacia dónde mira una superficie. En 2D es `(x, y)`; en 3D, `(x, y, z)`.\n\n- **Suma**: componente a componente. Posición + desplazamiento = posición nueva.\n- **Largo**: Pitágoras, `Math.hypot(x, y, z)`. El de (3, 4) es 5.\n- **Normalizar**: dividir cada componente por el largo, para que mida 1. Se usa cuando solo importa la dirección.\n- **Producto punto**: `a.x * b.x + a.y * b.y + a.z * b.z`. Si los dos miden 1, da el coseno del ángulo entre ellos: 1 si apuntan igual, 0 si son perpendiculares y negativo si apuntan a lados opuestos. Con él se calcula cuánta luz recibe una superficie.\n- **Producto cruz** (solo en 3D): da un vector perpendicular a los dos. Con dos lados de un triángulo, da su **normal**, la flecha que dice hacia dónde mira.\n\n```js\nconst dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;\nconst cross = (a, b) => ({\n  x: a.y * b.z - a.z * b.y,\n  y: a.z * b.x - a.x * b.z,\n  z: a.x * b.y - a.y * b.x,\n});\n```\n\n> El orden del producto cruz importa: `cross(b, a)` apunta al lado contrario de `cross(a, b)`.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "c",
+                "label": "",
+                "x": 1.7,
+                "y": 2.5,
+                "shape": "tag",
+                "w": 0.6
+              },
+              {
+                "id": "n",
+                "label": "N",
+                "x": 1.5,
+                "y": 0.625,
+                "shape": "round"
+              },
+              {
+                "id": "l",
+                "label": "L",
+                "x": 2.56,
+                "y": 1.17,
+                "shape": "round",
+                "hidden": true
+              },
+              {
+                "id": "dot",
+                "label": "",
+                "x": 0,
+                "y": 5,
+                "shape": "note",
+                "w": 1.45,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "c",
+                "to": "n",
+                "id": "en"
+              },
+              {
+                "from": "c",
+                "to": "l",
+                "id": "el",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n",
+                  "en"
+                ],
+                "say": "Un **vector** es una flecha, con dirección y largo. N, la **normal**, dice hacia dónde mira una superficie; está normalizada: mide 1."
+              },
+              {
+                "set": {
+                  "dot": "dot(N, L) ≈ 0.71"
+                },
+                "show": [
+                  "l",
+                  "el",
+                  "dot"
+                ],
+                "on": [
+                  "l",
+                  "el",
+                  "dot"
+                ],
+                "say": "L apunta hacia la luz, y también mide 1. Así, el producto punto da el coseno del ángulo entre las dos: con 45°, unos 0.71."
+              },
+              {
+                "set": {
+                  "dot": "dot(N, L) = 0"
+                },
+                "move": {
+                  "l": [
+                    3,
+                    2.5
+                  ]
+                },
+                "on": [
+                  "l",
+                  "el",
+                  "dot"
+                ],
+                "say": "Si L queda perpendicular a N, el producto punto da 0: la luz le llega rasante."
+              },
+              {
+                "set": {
+                  "dot": "dot(N, L) = −1"
+                },
+                "move": {
+                  "l": [
+                    1.5,
+                    4.375
+                  ]
+                },
+                "bad": [
+                  "l",
+                  "el",
+                  "dot"
+                ],
+                "say": "Si apunta al lado opuesto, da negativo, −1: la superficie está de espaldas a la luz."
+              },
+              {
+                "set": {
+                  "n": "N y L",
+                  "dot": "dot(N, L) = 1"
+                },
+                "hide": [
+                  "l",
+                  "el"
+                ],
+                "good": [
+                  "n",
+                  "en",
+                  "dot"
+                ],
+                "say": "Y si apuntan igual, da 1: la luz le llega de frente. Con ese número se calcula cuánta luz recibe la superficie."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -577,6 +1397,115 @@
           "id": "transformaciones-2d",
           "title": "Mover, girar y escalar",
           "lesson": "Mover, girar y cambiar el tamaño de un objeto son **transformaciones**: la misma cuenta aplicada a cada uno de sus puntos.\n\n- **Traslación** por (tx, ty): `(x + tx, y + ty)`.\n- **Escala** por (sx, sy): `(x * sx, y * sy)`.\n- **Rotación** en un ángulo θ alrededor del origen: `(x cos θ − y sin θ, x sin θ + y cos θ)`. Con y hacia arriba, un θ positivo gira en sentido antihorario; en el canvas, donde y crece hacia abajo, se ve horario. `Math.cos` y `Math.sin` usan radianes.\n\n### Coordenadas homogéneas\n\nEscalar y girar son multiplicaciones por una matriz de 2 × 2, pero trasladar es una suma. El truco: escribir el punto como `(x, y, 1)` y usar matrices de 3 × 3. Así las tres son multiplicaciones, y varias se **combinan** en una sola matriz.\n\n```text\n| 1  0  tx |   | x |   | x + tx |\n| 0  1  ty | × | y | = | y + ty |\n| 0  0  1  |   | 1 |   |   1    |\n```\n\n### El orden importa\n\nGirar y después trasladar no da lo mismo que trasladar y después girar, porque la rotación siempre es alrededor del origen. Para girar un objeto sobre su centro: llévalo al origen, gíralo y devuélvelo.\n\n> En el canvas, `ctx.translate`, `ctx.rotate` y `ctx.scale` se acumulan, y la última que escribes es la primera que se aplica a lo que dibujas.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "o",
+                "label": "O",
+                "x": 0.2,
+                "y": 4.5,
+                "shape": "tag",
+                "w": 0.6
+              },
+              {
+                "id": "a",
+                "label": "(1, 0)",
+                "x": 1.1,
+                "y": 4.5,
+                "shape": "cell",
+                "w": 0.8
+              },
+              {
+                "id": "b",
+                "label": "(1, 0)",
+                "x": 1.1,
+                "y": 4.5,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "a"
+                ],
+                "say": "Un punto P = (1, 0). Una transformación es una cuenta que se aplica a cada punto de un objeto."
+              },
+              {
+                "set": {
+                  "a": "(0, 1)"
+                },
+                "move": {
+                  "a": [
+                    0.1,
+                    3.25
+                  ]
+                },
+                "on": [
+                  "a",
+                  "o"
+                ],
+                "say": "Girar 90° alrededor del origen O: con cos 90° = 0 y sin 90° = 1, la fórmula da (0, 1)."
+              },
+              {
+                "set": {
+                  "a": "(2, 1)"
+                },
+                "move": {
+                  "a": [
+                    2.1,
+                    3.25
+                  ]
+                },
+                "on": [
+                  "a"
+                ],
+                "say": "Después, trasladar por (2, 0) le suma 2 a la x: queda en (2, 1)."
+              },
+              {
+                "set": {
+                  "b": "(3, 0)"
+                },
+                "move": {
+                  "b": [
+                    3.1,
+                    4.5
+                  ]
+                },
+                "show": [
+                  "b"
+                ],
+                "on": [
+                  "b"
+                ],
+                "dim": [
+                  "a"
+                ],
+                "say": "Ahora al revés, desde el mismo P = (1, 0): primero trasladar por (2, 0)…"
+              },
+              {
+                "set": {
+                  "b": "(0, 3)"
+                },
+                "move": {
+                  "b": [
+                    0.1,
+                    0.75
+                  ]
+                },
+                "on": [
+                  "b",
+                  "o"
+                ],
+                "good": [
+                  "a"
+                ],
+                "say": "…y después girar 90° alrededor del origen: queda en (0, 3), no en (2, 1). El orden importa, porque el giro es siempre alrededor de O."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -677,6 +1606,151 @@
           "id": "camara-y-proyeccion",
           "title": "Del modelo a la pantalla",
           "lesson": "Un modelo 3D llega con sus vértices en sus propias coordenadas. Antes de verse, pasa por varios **espacios**, cada uno con su matriz:\n\n```text\nmodelo --(modelo)--> mundo --(vista)--> vista --(proyección)--> pantalla\n```\n\n- **Espacio del modelo**: las coordenadas respecto del centro del objeto, tal como lo hizo el artista.\n- **Espacio del mundo**: dónde está en la escena. La **matriz de modelo** lo traslada, lo gira y lo escala.\n- **Espacio de vista**: todo visto desde la cámara, que queda en el origen mirando por un eje fijo. La **matriz de vista** es la inversa de la transformación de la cámara: si la cámara avanza, el mundo retrocede.\n\n### Proyección\n\nPasa de 3D a 2D.\n\n- **Perspectiva**: lo lejano se ve más chico. En su forma más simple, se divide por la profundidad: `x' = d * x / z`, con `z` la distancia hacia adelante y `d` la distancia de la cámara a la pantalla.\n- **Ortográfica**: la profundidad se descarta y el tamaño no cambia con la distancia. Sirve para planos técnicos, juegos isométricos y la interfaz.\n\n> En la práctica, las tres matrices se multiplican en una sola, la *model-view-projection* (MVP), que se aplica a cada vértice.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "m",
+                "label": "Modelo",
+                "x": 0,
+                "y": 0.0,
+                "w": 1.5
+              },
+              {
+                "id": "w",
+                "label": "Mundo",
+                "x": 0,
+                "y": 1.2,
+                "w": 1.5
+              },
+              {
+                "id": "v",
+                "label": "Vista",
+                "x": 0,
+                "y": 2.4,
+                "w": 1.5
+              },
+              {
+                "id": "p",
+                "label": "Proyección",
+                "x": 0,
+                "y": 3.5999999999999996,
+                "w": 1.5
+              },
+              {
+                "id": "cm",
+                "label": "(1, 1, 0)",
+                "x": 1.9,
+                "y": 0,
+                "shape": "cell",
+                "w": 2.1
+              },
+              {
+                "id": "cw",
+                "label": "(4, 1, 10)",
+                "x": 1.9,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 2.1,
+                "hidden": true
+              },
+              {
+                "id": "cv",
+                "label": "(2, 1, 10)",
+                "x": 1.9,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 2.1,
+                "hidden": true
+              },
+              {
+                "id": "cp",
+                "label": "(0.2, 0.1)",
+                "x": 1.9,
+                "y": 3.6,
+                "shape": "cell",
+                "w": 2.1,
+                "hidden": true
+              },
+              {
+                "id": "orto",
+                "label": "Ortográfica: descarta z y deja (2, 1)",
+                "x": 0,
+                "y": 4.8,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "m",
+                "to": "w",
+                "id": "e1"
+              },
+              {
+                "from": "w",
+                "to": "v",
+                "id": "e2"
+              },
+              {
+                "from": "v",
+                "to": "p",
+                "id": "e3"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "m",
+                  "cm"
+                ],
+                "say": "Un vértice de una silla, en el espacio del **modelo**: (1, 1, 0), medido desde el centro de la silla."
+              },
+              {
+                "show": [
+                  "cw"
+                ],
+                "on": [
+                  "w",
+                  "cw",
+                  "e1"
+                ],
+                "say": "La **matriz de modelo** la ubica en la escena: trasladar por (3, 0, 10) deja el vértice en (4, 1, 10)."
+              },
+              {
+                "show": [
+                  "cv"
+                ],
+                "on": [
+                  "v",
+                  "cv",
+                  "e2"
+                ],
+                "say": "La cámara está en (2, 0, 0). La **matriz de vista** hace lo inverso: mueve el mundo (−2, 0, 0), y el vértice queda en (2, 1, 10)."
+              },
+              {
+                "show": [
+                  "cp"
+                ],
+                "on": [
+                  "p",
+                  "cp",
+                  "e3"
+                ],
+                "say": "**Perspectiva** con d = 1: se divide por la profundidad. x' = 1 × 2 / 10 = 0.2 e y' = 1 × 1 / 10 = 0.1."
+              },
+              {
+                "show": [
+                  "orto"
+                ],
+                "on": [
+                  "orto"
+                ],
+                "say": "Una proyección **ortográfica** descartaría z: el tamaño no cambiaría con la distancia."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "order",
@@ -782,6 +1856,121 @@
           "id": "jefe-transformaciones",
           "title": "Jefe: transformaciones",
           "lesson": "### Repaso\n\n- **Vectores**: el largo con `Math.hypot`; normalizar es dividir por el largo; `dot` sirve para ángulos y luz (su signo dice delante o detrás), y `cross`, para normales (el orden importa).\n- **Transformaciones**: trasladar, escalar y girar, en matrices de 3 × 3 con coordenadas homogéneas. El orden importa, y `Math.cos` usa radianes.\n- **Cámara**: modelo → mundo → vista → proyección. La perspectiva divide por la profundidad; la ortográfica, no.\n\n> En el canvas, la última transformación que escribes es la primera que se aplica a lo que dibujas.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "largo",
+                "label": "Largo",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "dot",
+                "label": "Producto punto",
+                "x": 1.35,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "cross",
+                "label": "Producto cruz",
+                "x": 2.7,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "hom",
+                "label": "Homogéneas",
+                "x": 0,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "orden",
+                "label": "El orden",
+                "x": 1.35,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "cam",
+                "label": "Cámara",
+                "x": 2.7,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "nota",
+                "label": "",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "nota": "Math.hypot(3, 4) = 5"
+                },
+                "show": [
+                  "nota"
+                ],
+                "on": [
+                  "largo"
+                ],
+                "say": "El largo de un vector sale con `Math.hypot`; normalizar es dividir por el largo, para que mida 1."
+              },
+              {
+                "set": {
+                  "nota": "dot > 0 delante · = 0 al costado · < 0 detrás"
+                },
+                "on": [
+                  "dot"
+                ],
+                "say": "El producto punto de dos vectores de largo 1 es el coseno del ángulo: su signo dice delante, al costado o detrás."
+              },
+              {
+                "set": {
+                  "nota": "cross(b, a) apunta al revés que cross(a, b)"
+                },
+                "on": [
+                  "cross"
+                ],
+                "say": "El producto cruz da un vector perpendicular a los dos, como la normal de un triángulo. El orden importa."
+              },
+              {
+                "set": {
+                  "nota": "(x, y, 1) × matrices de 3 × 3"
+                },
+                "on": [
+                  "hom"
+                ],
+                "say": "Con el punto como (x, y, 1) y matrices de 3 × 3, trasladar, girar y escalar son multiplicaciones, y se combinan en una."
+              },
+              {
+                "set": {
+                  "nota": "(1, 0): girar y trasladar ≠ trasladar y girar"
+                },
+                "on": [
+                  "orden"
+                ],
+                "say": "Girar y después trasladar no da lo mismo que trasladar y después girar. Y `Math.cos` usa radianes."
+              },
+              {
+                "set": {
+                  "nota": "modelo → mundo → vista → proyección"
+                },
+                "on": [
+                  "cam"
+                ],
+                "say": "Modelo, mundo, vista y proyección. La perspectiva divide por la profundidad; la ortográfica, no."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -930,6 +2119,131 @@
           "id": "triangulos-y-profundidad",
           "title": "Triángulos y profundidad",
           "lesson": "Una GPU dibuja casi todo con **triángulos**: tres puntos siempre están en un mismo plano, y con muchos triángulos se aproxima cualquier superficie. Ya proyectados, hay que decidir qué píxeles cubre cada uno: eso es **rasterizar**.\n\nUna forma clásica es probar los píxeles de la caja que encierra al triángulo con una **función de borde**, un producto cruz en 2D. Su signo dice de qué lado del borde `a → b` queda el punto `p`. Si el centro de un píxel queda del lado de adentro de los tres bordes, el píxel es del triángulo.\n\n```js\nconst edge = (a, b, p) =>\n  (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);\n```\n\n### ¿Quién tapa a quién?\n\nSi dos triángulos caen en el mismo píxel, se tiene que ver el más cercano.\n\n- **Algoritmo del pintor**: ordenar los triángulos del más lejano al más cercano y dibujarlos en ese orden, pintando encima.\n- **Z-buffer**: guardar, para cada píxel, la profundidad de lo que ya está pintado. Algo nuevo solo se pinta si está más cerca; si no, se descarta. Funciona en cualquier orden.\n\n> El z-buffer gasta memoria: un valor de profundidad por píxel, normalmente de 24 o 32 bits.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "f1",
+                "label": "rojo, z = 0.7",
+                "x": 0,
+                "y": 0.4,
+                "w": 1.6
+              },
+              {
+                "id": "f2",
+                "label": "verde, z = 0.4",
+                "x": 0,
+                "y": 1.6,
+                "w": 1.6
+              },
+              {
+                "id": "f3",
+                "label": "azul, z = 0.6",
+                "x": 0,
+                "y": 2.8,
+                "w": 1.6
+              },
+              {
+                "id": "pix",
+                "label": "píxel: fondo",
+                "x": 2.4,
+                "y": 1,
+                "shape": "cell",
+                "w": 1.6
+              },
+              {
+                "id": "zb",
+                "label": "z-buffer: 1",
+                "x": 2.4,
+                "y": 2.2,
+                "shape": "cell",
+                "w": 1.6
+              },
+              {
+                "id": "pintor",
+                "label": "Pintor: de lejos a cerca, rojo, azul, verde",
+                "x": 0,
+                "y": 4.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "pix",
+                  "zb"
+                ],
+                "say": "Tres triángulos caen en el mismo píxel, y menos z es más cerca. El **z-buffer** de ese píxel empieza en 1: lo más lejos."
+              },
+              {
+                "set": {
+                  "zb": "z-buffer: 0.7",
+                  "pix": "píxel: rojo"
+                },
+                "good": [
+                  "pix",
+                  "zb"
+                ],
+                "send": [
+                  {
+                    "from": "f1",
+                    "to": "pix",
+                    "label": "0.7"
+                  }
+                ],
+                "say": "Llega el rojo, a z = 0.7: está más cerca que 1. Se pinta, y el z-buffer anota 0.7."
+              },
+              {
+                "set": {
+                  "zb": "z-buffer: 0.4",
+                  "pix": "píxel: verde"
+                },
+                "good": [
+                  "pix",
+                  "zb"
+                ],
+                "send": [
+                  {
+                    "from": "f2",
+                    "to": "pix",
+                    "label": "0.4"
+                  }
+                ],
+                "say": "Llega el verde, a z = 0.4: más cerca que 0.7. Lo tapa, y se anota 0.4."
+              },
+              {
+                "on": [
+                  "zb"
+                ],
+                "bad": [
+                  "f3"
+                ],
+                "send": [
+                  {
+                    "from": "f3",
+                    "to": "pix",
+                    "label": "0.6"
+                  }
+                ],
+                "say": "Llega el azul, a z = 0.6: más lejos que 0.4. Se descarta, aunque llegó último."
+              },
+              {
+                "show": [
+                  "pintor"
+                ],
+                "on": [
+                  "pintor"
+                ],
+                "good": [
+                  "f2",
+                  "pix"
+                ],
+                "say": "Queda el más cercano, sin ordenar nada. El algoritmo del **pintor**, en cambio, tendría que dibujarlos de lejos a cerca."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1038,6 +2352,195 @@
           "id": "gpu-y-shaders",
           "title": "La GPU y sus shaders",
           "lesson": "Una CPU tiene pocos núcleos muy capaces. Una **GPU** tiene miles de núcleos más simples que aplican la misma operación a muchos datos a la vez. Dibujar es justo eso: la misma cuenta para millones de vértices y píxeles, cada uno independiente de los demás.\n\n### El pipeline\n\n```text\nvértices -> shader de vértices -> triángulos -> rasterización\n         -> shader de fragmentos -> profundidad y mezcla -> imagen\n```\n\n- El **shader de vértices** corre una vez por vértice. Lo multiplica por la matriz MVP y pasa sus datos (color, normal, coordenadas de textura) a las etapas siguientes.\n- La **rasterización** convierte cada triángulo en **fragmentos**, candidatos a píxel. Los datos de los vértices les llegan **interpolados**: mezclados según lo cerca que está el fragmento de cada vértice.\n- El **shader de fragmentos** corre una vez por fragmento y decide su color.\n\nLos shaders son programas cortos, en un lenguaje propio (GLSL en WebGL, WGSL en WebGPU). Cada ejecución trabaja con su vértice o su fragmento sin esperar a los demás: por eso miles corren en paralelo. Desde JavaScript solo se prepara todo y se pide el dibujo:\n\n```js\ngl.useProgram(program);\ngl.drawArrays(gl.TRIANGLES, 0, 3); // 3 vértices: un triángulo\n```\n\n> Un fragmento puede no llegar a la imagen: la prueba de profundidad lo descarta si algo más cercano ya ocupa ese píxel.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "d",
+                "label": "gl.drawArrays",
+                "x": 0,
+                "y": 0,
+                "w": 1.8
+              },
+              {
+                "id": "vs",
+                "label": "Shader de vértices",
+                "x": 0,
+                "y": 1,
+                "w": 1.8
+              },
+              {
+                "id": "ra",
+                "label": "Rasterización",
+                "x": 0,
+                "y": 2,
+                "w": 1.8
+              },
+              {
+                "id": "fs",
+                "label": "Shader de fragmentos",
+                "x": 0,
+                "y": 3,
+                "w": 1.8
+              },
+              {
+                "id": "pr",
+                "label": "Profundidad y mezcla",
+                "x": 0,
+                "y": 4,
+                "w": 1.8
+              },
+              {
+                "id": "im",
+                "label": "Imagen",
+                "x": 0,
+                "y": 5,
+                "w": 1.8
+              },
+              {
+                "id": "c1",
+                "label": "corre 3 veces, en paralelo",
+                "x": 2.2,
+                "y": 1,
+                "shape": "note",
+                "w": 1.8,
+                "hidden": true
+              },
+              {
+                "id": "c2",
+                "label": "1 triángulo → fragmentos",
+                "x": 2.2,
+                "y": 2,
+                "shape": "note",
+                "w": 1.8,
+                "hidden": true
+              },
+              {
+                "id": "c3",
+                "label": "corre 1 vez por fragmento",
+                "x": 2.2,
+                "y": 3,
+                "shape": "note",
+                "w": 1.8,
+                "hidden": true
+              },
+              {
+                "id": "c4",
+                "label": "descarta lo que está tapado",
+                "x": 2.2,
+                "y": 4,
+                "shape": "note",
+                "w": 1.8,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "d",
+                "to": "vs"
+              },
+              {
+                "from": "vs",
+                "to": "ra"
+              },
+              {
+                "from": "ra",
+                "to": "fs"
+              },
+              {
+                "from": "fs",
+                "to": "pr"
+              },
+              {
+                "from": "pr",
+                "to": "im"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "d"
+                ],
+                "send": [
+                  {
+                    "from": "d",
+                    "to": "vs",
+                    "label": "3 vértices"
+                  }
+                ],
+                "say": "Desde JavaScript solo se prepara todo y se pide el dibujo: `gl.drawArrays` con 3 vértices, un triángulo."
+              },
+              {
+                "show": [
+                  "c1"
+                ],
+                "on": [
+                  "vs",
+                  "c1"
+                ],
+                "send": [
+                  {
+                    "from": "vs",
+                    "to": "ra",
+                    "label": "triángulo"
+                  }
+                ],
+                "say": "El **shader de vértices** corre una vez por vértice, sin esperar a los demás: aplica la matriz MVP a cada uno."
+              },
+              {
+                "show": [
+                  "c2"
+                ],
+                "on": [
+                  "ra",
+                  "c2"
+                ],
+                "send": [
+                  {
+                    "from": "ra",
+                    "to": "fs",
+                    "label": "fragmentos"
+                  }
+                ],
+                "say": "La **rasterización** convierte el triángulo en **fragmentos**, candidatos a píxel. Los datos de los vértices les llegan interpolados."
+              },
+              {
+                "show": [
+                  "c3"
+                ],
+                "on": [
+                  "fs",
+                  "c3"
+                ],
+                "send": [
+                  {
+                    "from": "fs",
+                    "to": "pr"
+                  }
+                ],
+                "say": "El **shader de fragmentos** corre una vez por fragmento, miles a la vez, y decide su color."
+              },
+              {
+                "show": [
+                  "c4"
+                ],
+                "on": [
+                  "pr",
+                  "c4"
+                ],
+                "good": [
+                  "im"
+                ],
+                "send": [
+                  {
+                    "from": "pr",
+                    "to": "im"
+                  }
+                ],
+                "say": "La prueba de profundidad descarta lo que algo más cercano ya tapa; el resto llega a la imagen."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "order",
@@ -1135,6 +2638,120 @@
           "id": "luz-y-texturas",
           "title": "Luz y texturas",
           "lesson": "### La luz\n\nEl modelo clásico de Phong suma tres términos en cada punto:\n\n- **Ambiente**: una luz pareja y débil, para que lo que está en sombra no quede negro del todo.\n- **Difusa** (de Lambert): una superficie mate recibe más luz cuanto más de frente le llega. Con la normal `N` y la dirección hacia la luz `L`, las dos de largo 1, vale `Math.max(0, dot(N, L))`.\n- **Especular**: el brillo de lo pulido. Aparece donde la luz rebota hacia quien mira, y un exponente alto lo hace chico y nítido.\n\n```js\nconst diffuse = Math.max(0, dot(N, L));\nconst color = base * (ambient + diffuse) + specColor * specular;\n```\n\n### Las texturas\n\nUna **textura** es una imagen pegada sobre una superficie. Cada vértice lleva coordenadas **UV** entre 0 y 1: `(0, 0)` es una esquina de la imagen y `(1, 1)`, la opuesta. El shader de fragmentos recibe la UV interpolada y lee el color de la textura en ese punto.\n\nA lo lejos, un objeto ocupa pocos píxeles, y su textura se ve con ruido y parpadea. Los **mipmaps** son copias de la textura reducidas a la mitad, una y otra vez, hasta 1 × 1: la GPU usa la de tamaño más parecido al que se ve. Cuestan un tercio más de memoria.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "nl",
+                "label": "N = (0, 0, 1) · L = (0, 0.6, 0.8)",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "amb",
+                "label": "ambiente: 0.1",
+                "x": 0,
+                "y": 1.2,
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "dif",
+                "label": "difusa",
+                "x": 1.4,
+                "y": 1.2,
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "esp",
+                "label": "especular",
+                "x": 2.8,
+                "y": 1.2,
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "res",
+                "label": "200 × (0.1 + 0.8) = 180",
+                "x": 0.5,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 3,
+                "hidden": true
+              },
+              {
+                "id": "tex",
+                "label": "Textura: UV de (0, 0) a (1, 1) en cada vértice",
+                "x": 0,
+                "y": 3.8,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "nl"
+                ],
+                "say": "Un punto de una superficie mate: su normal N y la dirección hacia la luz L, las dos de largo 1."
+              },
+              {
+                "show": [
+                  "amb"
+                ],
+                "on": [
+                  "amb"
+                ],
+                "say": "**Ambiente**: una luz pareja y débil, 0.1, para que la sombra no quede negra del todo."
+              },
+              {
+                "set": {
+                  "dif": "difusa: 0.8"
+                },
+                "show": [
+                  "dif"
+                ],
+                "on": [
+                  "dif",
+                  "nl"
+                ],
+                "say": "**Difusa**: `Math.max(0, dot(N, L))`. El punto da 0 × 0 + 0 × 0.6 + 1 × 0.8 = 0.8: le llega casi de frente."
+              },
+              {
+                "show": [
+                  "res"
+                ],
+                "on": [
+                  "res",
+                  "amb",
+                  "dif"
+                ],
+                "say": "Con un color base de 200, y sin especular, el punto queda en 200 × (0.1 + 0.8) = 180."
+              },
+              {
+                "show": [
+                  "esp"
+                ],
+                "on": [
+                  "esp"
+                ],
+                "say": "El **especular** es el brillo de lo pulido: aparece donde la luz rebota hacia quien mira. Un exponente alto lo hace chico y nítido."
+              },
+              {
+                "show": [
+                  "tex"
+                ],
+                "on": [
+                  "tex"
+                ],
+                "say": "Con una **textura**, el color base sale de una imagen: cada vértice lleva su UV, y el fragmento lee el color en la suya."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1242,6 +2859,105 @@
           "id": "jefe-dibujar",
           "title": "Jefe: dibujar",
           "lesson": "### Repaso\n\n- **Rasterizar**: decidir qué píxeles cubre cada triángulo, por ejemplo con funciones de borde.\n- **Profundidad**: el pintor ordena de lejos a cerca; el **z-buffer** compara en cada píxel y funciona en cualquier orden.\n- **Pipeline**: shader de vértices (uno por vértice) → triángulos → fragmentos con datos interpolados → shader de fragmentos (uno por fragmento) → profundidad y mezcla.\n- **Luz**: ambiente + difusa `max(0, dot(N, L))` + especular, que depende de quien mira.\n- **Texturas**: UV de 0 a 1; los mipmaps evitan el ruido a lo lejos a cambio de un tercio más de memoria.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "ras",
+                "label": "Rasterizar",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "prof",
+                "label": "Profundidad",
+                "x": 1.35,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "pipe",
+                "label": "Pipeline",
+                "x": 2.7,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "luz",
+                "label": "Luz",
+                "x": 0.6,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "tex",
+                "label": "Texturas",
+                "x": 2.1,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "nota",
+                "label": "",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "nota": "edge(a, b, p): de qué lado del borde queda p"
+                },
+                "show": [
+                  "nota"
+                ],
+                "on": [
+                  "ras"
+                ],
+                "say": "**Rasterizar** es decidir qué píxeles cubre cada triángulo, por ejemplo con funciones de borde."
+              },
+              {
+                "set": {
+                  "nota": "z-buffer: se pinta solo lo más cercano"
+                },
+                "on": [
+                  "prof"
+                ],
+                "say": "El pintor ordena de lejos a cerca; el **z-buffer** compara en cada píxel y funciona en cualquier orden."
+              },
+              {
+                "set": {
+                  "nota": "vértices → triángulos → fragmentos → imagen"
+                },
+                "on": [
+                  "pipe"
+                ],
+                "say": "El shader de vértices corre una vez por vértice; el de fragmentos, una vez por fragmento, con los datos interpolados."
+              },
+              {
+                "set": {
+                  "nota": "ambiente + max(0, dot(N, L)) + especular"
+                },
+                "on": [
+                  "luz"
+                ],
+                "say": "La luz suma ambiente, difusa y especular; la especular depende de quien mira."
+              },
+              {
+                "set": {
+                  "nota": "UV (0, 0) a (1, 1) · mipmaps a lo lejos"
+                },
+                "on": [
+                  "tex"
+                ],
+                "say": "Una textura se lee con UV de 0 a 1, y los mipmaps evitan el ruido a lo lejos."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1392,6 +3108,130 @@
           "id": "interpolacion",
           "title": "Interpolar y animar",
           "lesson": "### Lerp\n\nPara mover algo de A a B con suavidad se usa la **interpolación lineal**. Con `t` entre 0 y 1, `lerp(a, b, t)` da `a` cuando `t = 0`, `b` cuando `t = 1` y, entre medio, los valores en línea recta.\n\n```js\nconst lerp = (a, b, t) => a + (b - a) * t;\nlerp(100, 300, 0.25); // 150\n```\n\nSirve para posiciones, tamaños, ángulos y colores (canal por canal).\n\n### Easing\n\nSi `t` avanza a ritmo constante, el movimiento se ve mecánico: arranca y se detiene de golpe. Una **función de easing** deforma `t` antes de interpolar:\n\n- `easeIn(t) = t * t`: arranca lento y acelera.\n- `easeOut(t) = 1 - (1 - t) * (1 - t)`: arranca rápido y frena.\n- `smoothstep(t) = t * t * (3 - 2 * t)`: lento al principio y al final.\n\nTodas valen 0 en `t = 0` y 1 en `t = 1`: no cambian dónde empieza ni dónde termina el movimiento, solo cómo se recorre.\n\n### Fotogramas clave\n\nUn animador no dibuja cada cuadro: fija **fotogramas clave** (a los 0 s la puerta está cerrada; a los 2 s, abierta) y el programa interpola entre ellos.\n\n> Para saber `t`, divide el tiempo transcurrido por la duración: a los 0,5 s de una animación de 2 s, `t = 0.25`.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "lin",
+                "label": "100",
+                "x": 0,
+                "y": 0.6
+              },
+              {
+                "id": "ease",
+                "label": "131",
+                "x": 0.469,
+                "y": 1.8,
+                "hidden": true
+              },
+              {
+                "id": "a",
+                "label": "x = 100",
+                "x": 0,
+                "y": 3,
+                "shape": "cell"
+              },
+              {
+                "id": "b",
+                "label": "x = 300",
+                "x": 3,
+                "y": 3,
+                "shape": "cell"
+              },
+              {
+                "id": "nota",
+                "label": "lerp(100, 300, 0) = 100",
+                "x": 0,
+                "y": 4.2,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "lin",
+                  "a",
+                  "nota"
+                ],
+                "say": "`lerp(a, b, t)` da `a` con t = 0 y `b` con t = 1. El botón parte en x = 100."
+              },
+              {
+                "set": {
+                  "lin": "150",
+                  "nota": "0,5 s de 2 s: t = 0.25 → 150"
+                },
+                "move": {
+                  "lin": [
+                    0.75,
+                    0.6
+                  ]
+                },
+                "on": [
+                  "lin",
+                  "nota"
+                ],
+                "say": "A los 0,5 s de una animación de 2 s, t = 0.25: `lerp(100, 300, 0.25)` = 100 + 200 × 0.25 = 150."
+              },
+              {
+                "set": {
+                  "lin": "200",
+                  "nota": "1 s de 2 s: t = 0.5 → 200"
+                },
+                "move": {
+                  "lin": [
+                    1.5,
+                    0.6
+                  ]
+                },
+                "on": [
+                  "lin",
+                  "nota"
+                ],
+                "say": "A 1 s, t = 0.5: la mitad del camino, 200."
+              },
+              {
+                "set": {
+                  "lin": "300",
+                  "nota": "2 s de 2 s: t = 1 → 300"
+                },
+                "move": {
+                  "lin": [
+                    3.0,
+                    0.6
+                  ]
+                },
+                "on": [
+                  "lin",
+                  "b"
+                ],
+                "say": "A los 2 s, t = 1: llega a 300. Con t parejo, el movimiento arranca y se detiene de golpe."
+              },
+              {
+                "set": {
+                  "lin": "150",
+                  "nota": "t = 0.25: lineal 150 · smoothstep 131"
+                },
+                "move": {
+                  "lin": [
+                    0.75,
+                    0.6
+                  ]
+                },
+                "show": [
+                  "ease"
+                ],
+                "on": [
+                  "ease",
+                  "nota"
+                ],
+                "dim": [
+                  "lin"
+                ],
+                "say": "Con **easing**, `smoothstep` deforma t antes de interpolar: en t = 0.25 da 0.156, y el botón va recién en 131. Arranca lento."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1485,6 +3325,155 @@
           "id": "bucle-de-juego",
           "title": "El bucle de un juego",
           "lesson": "Un juego repite un ciclo muchas veces por segundo: **entrada**, **actualizar** y **dibujar**. Lee teclas, ratón o mando; mueve todo según las reglas, y pinta el estado nuevo.\n\n```js\nlet last = performance.now();\nfunction frame(now) {\n  const dt = (now - last) / 1000; // segundos desde el cuadro anterior\n  last = now;\n  handleInput();\n  update(dt);\n  draw();\n  requestAnimationFrame(frame);\n}\nrequestAnimationFrame(frame);\n```\n\n`requestAnimationFrame` le pide al navegador que llame a `frame` antes del próximo refresco de la pantalla, y le pasa la hora en milisegundos.\n\n### Delta time\n\nSi en cada cuadro haces `x += 5`, la velocidad depende de la pantalla: a 60 Hz son 300 px por segundo, y a 144 Hz, 720. La solución es pensar la velocidad por segundo y multiplicarla por `dt`, el tiempo que pasó desde el cuadro anterior: `x += 300 * dt` avanza 300 px por segundo en cualquier pantalla.\n\n### El presupuesto\n\nA 60 FPS, cada cuadro tiene 1000 / 60 ≈ 16,7 ms para todo: entrada, actualizar y dibujar. Si tarda más, el juego baja de FPS.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "raf",
+                "label": "requestAnimationFrame",
+                "x": 1,
+                "y": 0,
+                "w": 2
+              },
+              {
+                "id": "inp",
+                "label": "Entrada",
+                "x": 0,
+                "y": 1.4,
+                "w": 1.2
+              },
+              {
+                "id": "upd",
+                "label": "Actualizar",
+                "x": 1.4,
+                "y": 1.4,
+                "w": 1.2
+              },
+              {
+                "id": "drw",
+                "label": "Dibujar",
+                "x": 2.8,
+                "y": 1.4,
+                "w": 1.2
+              },
+              {
+                "id": "dt",
+                "label": "60 Hz: dt = 1 / 60 ≈ 0.0167 s",
+                "x": 0,
+                "y": 2.7,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "pres",
+                "label": "60 FPS: 1000 / 60 ≈ 16,7 ms por cuadro",
+                "x": 0,
+                "y": 4,
+                "shape": "cell",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "raf",
+                "to": "inp"
+              },
+              {
+                "from": "inp",
+                "to": "upd"
+              },
+              {
+                "from": "upd",
+                "to": "drw"
+              },
+              {
+                "from": "drw",
+                "to": "raf",
+                "dashed": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "dt"
+                ],
+                "on": [
+                  "raf",
+                  "dt"
+                ],
+                "send": [
+                  {
+                    "from": "raf",
+                    "to": "inp",
+                    "label": "now"
+                  }
+                ],
+                "say": "`requestAnimationFrame` llama a `frame` antes del próximo refresco de la pantalla, con la hora. `dt` es lo que pasó desde el cuadro anterior."
+              },
+              {
+                "on": [
+                  "inp"
+                ],
+                "say": "**Entrada**: lee las teclas, el ratón o el mando."
+              },
+              {
+                "set": {
+                  "dt": "60 Hz: 300 × 0.0167 ≈ 5 px por cuadro"
+                },
+                "on": [
+                  "upd",
+                  "dt"
+                ],
+                "send": [
+                  {
+                    "from": "inp",
+                    "to": "upd"
+                  }
+                ],
+                "say": "**Actualizar**: mueve todo según las reglas. Con `x += 300 * dt`, a 60 Hz avanza 300 × 0.0167, unos 5 px."
+              },
+              {
+                "on": [
+                  "drw"
+                ],
+                "send": [
+                  {
+                    "from": "upd",
+                    "to": "drw"
+                  },
+                  {
+                    "from": "drw",
+                    "to": "raf",
+                    "label": "otra vez"
+                  }
+                ],
+                "say": "**Dibujar**: pinta el estado nuevo, y pide el cuadro siguiente."
+              },
+              {
+                "set": {
+                  "dt": "144 Hz: 300 × 0.0069 ≈ 2 px por cuadro"
+                },
+                "good": [
+                  "dt"
+                ],
+                "say": "A 144 Hz, `dt` es más chico y avanza menos por cuadro: igual son 300 px por segundo. Con `x += 5`, serían 720."
+              },
+              {
+                "show": [
+                  "pres"
+                ],
+                "on": [
+                  "pres",
+                  "inp",
+                  "upd",
+                  "drw"
+                ],
+                "say": "A 60 FPS, cada cuadro tiene unos 16,7 ms para todo: entrada, actualizar y dibujar. Si tarda más, bajan los FPS."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1577,6 +3566,95 @@
           "id": "fisica-y-choques",
           "title": "Física y choques",
           "lesson": "### Velocidad y gravedad\n\nCada objeto lleva su **posición** y su **velocidad**. En cada actualización, la gravedad cambia la velocidad, y la velocidad cambia la posición:\n\n```js\nconst GRAVITY = 980; // px/s², hacia abajo: en el canvas, y crece hacia abajo\nball.vy += GRAVITY * dt;\nball.x += ball.vx * dt;\nball.y += ball.vy * dt;\n```\n\nEs una variante del método de Euler: simple, y suficiente para la mayoría de los juegos.\n\n### Choques\n\nComparar las figuras exactas es caro, así que se usan formas simples. Una **AABB** (caja alineada con los ejes) es un rectángulo sin girar, con `x`, `y`, `w` y `h`. Dos cajas chocan si se solapan en x **y** en y:\n\n```js\nconst hit = (a, b) =>\n  a.x < b.x + b.w && b.x < a.x + a.w &&\n  a.y < b.y + b.h && b.y < a.y + a.h;\n```\n\nDos **círculos** chocan si la distancia entre sus centros es menor que la suma de los radios. Para no calcular la raíz, se comparan los cuadrados: `dx * dx + dy * dy < (r1 + r2) ** 2`.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "suelo",
+                "label": "suelo",
+                "x": 0,
+                "y": 5,
+                "w": 4
+              },
+              {
+                "id": "ball",
+                "label": "vy = 0",
+                "x": 1.4,
+                "y": 0,
+                "w": 1.2
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "ball"
+                ],
+                "say": "La pelota parte quieta, con `vy = 0`. En cada actualización, la gravedad cambia la velocidad y la velocidad, la posición."
+              },
+              {
+                "set": {
+                  "ball": "vy = 196"
+                },
+                "move": {
+                  "ball": [
+                    1.4,
+                    0.76
+                  ]
+                },
+                "on": [
+                  "ball"
+                ],
+                "say": "Con `dt = 0.2`: `vy += GRAVITY * dt` la lleva a 196, y `y += vy * dt` la baja 39,2 px."
+              },
+              {
+                "set": {
+                  "ball": "vy = 392"
+                },
+                "move": {
+                  "ball": [
+                    1.4,
+                    2.27
+                  ]
+                },
+                "on": [
+                  "ball"
+                ],
+                "say": "En la siguiente, vy = 392 y baja 78,4 px: cae cada vez más rápido."
+              },
+              {
+                "set": {
+                  "ball": "vy = 588"
+                },
+                "move": {
+                  "ball": [
+                    1.4,
+                    4.55
+                  ]
+                },
+                "bad": [
+                  "ball",
+                  "suelo"
+                ],
+                "say": "Con vy = 588, su caja ya se solapa con la del suelo en x **y** en y: es un choque."
+              },
+              {
+                "set": {
+                  "ball": "vy = 0"
+                },
+                "move": {
+                  "ball": [
+                    1.4,
+                    4.3
+                  ]
+                },
+                "good": [
+                  "ball",
+                  "suelo"
+                ],
+                "say": "El juego corrige la posición: la deja sobre el suelo y anula su velocidad."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1676,6 +3754,121 @@
           "id": "jefe-movimiento",
           "title": "Jefe: movimiento",
           "lesson": "### Repaso\n\n- `lerp(a, b, t) = a + (b - a) * t`, con `t` de 0 a 1. El **easing** deforma `t` (`easeIn`, `easeOut`, `smoothstep`), y los **fotogramas clave** fijan los valores entre los que se interpola.\n- El bucle: entrada, actualizar y dibujar. Las velocidades van por segundo y se multiplican por `dt`, en segundos. A 60 FPS, cada cuadro tiene 16,7 ms.\n- Física: la gravedad cambia la velocidad, y la velocidad, la posición. Las cajas AABB chocan si se solapan en x **y** en y; los círculos, si la distancia al cuadrado es menor que la suma de los radios al cuadrado.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "lerp",
+                "label": "Lerp",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "ease",
+                "label": "Easing",
+                "x": 1.35,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "clave",
+                "label": "Fotogramas clave",
+                "x": 2.7,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "bucle",
+                "label": "El bucle",
+                "x": 0,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "dt",
+                "label": "Delta time",
+                "x": 1.35,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "fis",
+                "label": "Física",
+                "x": 2.7,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "nota",
+                "label": "",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "nota": "lerp(100, 300, 0.25) = 150"
+                },
+                "show": [
+                  "nota"
+                ],
+                "on": [
+                  "lerp"
+                ],
+                "say": "`lerp(a, b, t)` es `a + (b - a) * t`, con t de 0 a 1: en línea recta de `a` a `b`."
+              },
+              {
+                "set": {
+                  "nota": "smoothstep(0.25) ≈ 0.156: arranca lento"
+                },
+                "on": [
+                  "ease"
+                ],
+                "say": "El **easing** deforma t sin cambiar dónde empieza ni dónde termina: `easeIn` acelera, `easeOut` frena, `smoothstep` hace las dos."
+              },
+              {
+                "set": {
+                  "nota": "a los 0 s, cerrada · a los 2 s, abierta"
+                },
+                "on": [
+                  "clave"
+                ],
+                "say": "Los **fotogramas clave** fijan los valores en algunos momentos, y el programa interpola entre ellos."
+              },
+              {
+                "set": {
+                  "nota": "entrada → actualizar → dibujar"
+                },
+                "on": [
+                  "bucle"
+                ],
+                "say": "Cada cuadro: entrada, actualizar y dibujar. A 60 FPS, todo tiene que caber en unos 16,7 ms."
+              },
+              {
+                "set": {
+                  "nota": "x += 300 * dt: 300 px por segundo"
+                },
+                "on": [
+                  "dt"
+                ],
+                "say": "Las velocidades van por segundo y se multiplican por `dt`, en segundos: así el juego va igual en cualquier pantalla."
+              },
+              {
+                "set": {
+                  "nota": "vy += GRAVITY * dt; y += vy * dt"
+                },
+                "on": [
+                  "fis"
+                ],
+                "say": "La gravedad cambia la velocidad, y la velocidad, la posición. Dos cajas chocan si se solapan en x **y** en y."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

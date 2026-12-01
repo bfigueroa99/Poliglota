@@ -8,7 +8,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 
-from . import exercise_rules
+from . import demo_rules, exercise_rules
 
 KEBAB_CASE = RegexValidator(
     r"^[a-z0-9]+(-[a-z0-9]+)*\Z",
@@ -101,6 +101,18 @@ class Level(models.Model):
     lesson = models.TextField(
         "lección", help_text="Se lee antes de los ejercicios. Mini-markdown, como en docs/CONTENIDO.md."
     )
+    demo = models.JSONField(
+        "animación",
+        null=True,
+        blank=True,
+        default=None,
+        help_text=(
+            "La lección en movimiento, en JSON: un tipo de escena (vim, typing, code, terminal, table o board) y de 2 a "
+            "10 pasos, cada uno con su frase («say»). La forma está en docs/CONTENIDO.md, «La animación». Aquí se "
+            "revisa la forma; lo que nombra cada paso y las teclas de Vim los revisa la puerta (npm run verificar), "
+            "después de exportar el contenido."
+        ),
+    )
     boss = models.BooleanField("jefe", default=False, help_text="El repaso que cierra el mundo: da un logro.")
     order = models.PositiveIntegerField("orden", default=0, help_text=ORDER_HELP)
 
@@ -113,8 +125,18 @@ class Level(models.Model):
         return f"{self.world.track.name} › {self.title}"
 
     def clean(self):
+        errors = {}
         if self.lesson and len(self.lesson.strip()) < MIN_LESSON_LENGTH:
-            raise ValidationError({"lesson": f"La lección es demasiado corta (al menos {MIN_LESSON_LENGTH} caracteres)."})
+            errors["lesson"] = f"La lección es demasiado corta (al menos {MIN_LESSON_LENGTH} caracteres)."
+        if self.demo is not None:
+            demo, problems = demo_rules.check(self.demo)
+            if problems:
+                errors["demo"] = problems
+            else:
+                # Se guarda en el orden de la API, como los datos de un ejercicio: exportar da siempre lo mismo.
+                self.demo = demo
+        if errors:
+            raise ValidationError(errors)
 
     def validate_unique(self, exclude=None):
         """Los ids de nivel no se repiten dentro de la pista, aunque estén en mundos distintos.

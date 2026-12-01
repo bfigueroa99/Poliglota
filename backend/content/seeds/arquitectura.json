@@ -16,6 +16,327 @@
           "id": "binario-y-hex",
           "title": "Binario y hexadecimal",
           "lesson": "### Todo son bits\n\nUn **bit** vale 0 o 1. Con *n* bits hay 2ⁿ combinaciones: 8 bits, un **byte**, dan 2⁸ = 256 valores, de 0 a 255.\n\nEn binario, cada posición vale el doble que la de su derecha:\n\n```text\n  1   0   1   1   0   1\n 32  16   8   4   2   1   →  32 + 8 + 4 + 1 = 45\n```\n\nPara pasar de decimal a binario, divide por 2 una y otra vez y anota los restos: el primero es el bit de la derecha.\n\n### Hexadecimal\n\nEl binario es largo de leer, así que se agrupa de a 4 bits: cada grupo es un dígito **hexadecimal**, de `0` a `9` y de `A` (10) a `F` (15). Un byte son justo dos dígitos hex.\n\n```text\n1011 0100  →  B 4  →  0xB4 = 11 · 16 + 4 = 180\n```\n\nEn C, el prefijo `0x` marca un número hexadecimal y `0b`, uno binario (estándar desde C23; antes, una extensión de GCC y Clang). El color de esta pista, `#b45309`, son tres bytes en hex: rojo `b4`, verde `53` y azul `09`.\n\n> Apréndete las potencias de 2 hasta 2¹⁰ = 1024: aparecen en todas partes.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "t0",
+                "label": "32",
+                "x": 0.0,
+                "y": 0,
+                "shape": "tag",
+                "w": 0.64,
+                "hidden": true
+              },
+              {
+                "id": "t1",
+                "label": "16",
+                "x": 0.66,
+                "y": 0,
+                "shape": "tag",
+                "w": 0.64,
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "label": "8",
+                "x": 1.32,
+                "y": 0,
+                "shape": "tag",
+                "w": 0.64,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "label": "4",
+                "x": 1.98,
+                "y": 0,
+                "shape": "tag",
+                "w": 0.64,
+                "hidden": true
+              },
+              {
+                "id": "t4",
+                "label": "2",
+                "x": 2.64,
+                "y": 0,
+                "shape": "tag",
+                "w": 0.64,
+                "hidden": true
+              },
+              {
+                "id": "t5",
+                "label": "1",
+                "x": 3.3,
+                "y": 0,
+                "shape": "tag",
+                "w": 0.64,
+                "hidden": true
+              },
+              {
+                "id": "a0",
+                "label": "1",
+                "x": 0.0,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.64
+              },
+              {
+                "id": "a1",
+                "label": "0",
+                "x": 0.66,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.64
+              },
+              {
+                "id": "a2",
+                "label": "1",
+                "x": 1.32,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.64
+              },
+              {
+                "id": "a3",
+                "label": "1",
+                "x": 1.98,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.64
+              },
+              {
+                "id": "a4",
+                "label": "0",
+                "x": 2.64,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.64
+              },
+              {
+                "id": "a5",
+                "label": "1",
+                "x": 3.3,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.64
+              },
+              {
+                "id": "suma",
+                "label": "32 + 8 + 4 + 1 = 45",
+                "x": 0,
+                "y": 2,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "c0",
+                "label": "1",
+                "x": 0.0,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "c1",
+                "label": "0",
+                "x": 0.5,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "c2",
+                "label": "1",
+                "x": 1.0,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "c3",
+                "label": "1",
+                "x": 1.5,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "c4",
+                "label": "0",
+                "x": 2.0,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "c5",
+                "label": "1",
+                "x": 2.5,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "c6",
+                "label": "0",
+                "x": 3.0,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "c7",
+                "label": "0",
+                "x": 3.5,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "hB",
+                "label": "B",
+                "x": 0.5,
+                "y": 2,
+                "w": 1,
+                "hidden": true
+              },
+              {
+                "id": "h4",
+                "label": "4",
+                "x": 2.5,
+                "y": 2,
+                "w": 1,
+                "hidden": true
+              },
+              {
+                "id": "hex",
+                "label": "0xB4 = 11 · 16 + 4 = 180",
+                "x": 0,
+                "y": 3,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "t0",
+                  "t1",
+                  "t2",
+                  "t3",
+                  "t4",
+                  "t5"
+                ],
+                "on": [
+                  "t0",
+                  "t1",
+                  "t2",
+                  "t3",
+                  "t4",
+                  "t5"
+                ],
+                "say": "En binario, cada posición vale el doble que la de su derecha: 1, 2, 4, 8, 16 y 32."
+              },
+              {
+                "show": [
+                  "suma"
+                ],
+                "on": [
+                  "a0",
+                  "a2",
+                  "a3",
+                  "a5",
+                  "t0",
+                  "t2",
+                  "t3",
+                  "t5"
+                ],
+                "dim": [
+                  "a1",
+                  "a4",
+                  "t1",
+                  "t4"
+                ],
+                "say": "`101101` suma solo las posiciones que tienen un 1: 32 + 8 + 4 + 1 = 45."
+              },
+              {
+                "show": [
+                  "c0",
+                  "c1",
+                  "c2",
+                  "c3",
+                  "c4",
+                  "c5",
+                  "c6",
+                  "c7"
+                ],
+                "hide": [
+                  "t0",
+                  "t1",
+                  "t2",
+                  "t3",
+                  "t4",
+                  "t5",
+                  "a0",
+                  "a1",
+                  "a2",
+                  "a3",
+                  "a4",
+                  "a5",
+                  "suma"
+                ],
+                "say": "Un **byte** son 8 bits, como `1011 0100`: largo de leer. Por eso se agrupa de a 4."
+              },
+              {
+                "show": [
+                  "hB"
+                ],
+                "on": [
+                  "c0",
+                  "c1",
+                  "c2",
+                  "c3",
+                  "hB"
+                ],
+                "say": "`1011` vale 8 + 2 + 1 = 11, y 11 en hexadecimal es la `B`."
+              },
+              {
+                "show": [
+                  "h4"
+                ],
+                "on": [
+                  "c4",
+                  "c5",
+                  "c6",
+                  "c7",
+                  "h4"
+                ],
+                "say": "`0100` vale 4: el dígito `4`. Cada grupo de 4 bits es un dígito hex."
+              },
+              {
+                "show": [
+                  "hex"
+                ],
+                "good": [
+                  "hex",
+                  "hB",
+                  "h4"
+                ],
+                "say": "Un byte son justo dos dígitos hex: `0xB4` = 11 · 16 + 4 = 180."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -118,6 +439,210 @@
           "id": "enteros-con-signo",
           "title": "Enteros con signo",
           "lesson": "### Complemento a dos\n\nCon 8 bits hay 256 combinaciones: sin signo, de 0 a 255. Para tener negativos, casi todos los computadores usan **complemento a dos**: el bit de la izquierda pesa **-128** en vez de +128.\n\n```text\n1111 1011  →  -128 + 64 + 32 + 16 + 8 + 2 + 1 = -5\n```\n\nPara cambiarle el signo a un número, invierte todos sus bits y suma 1: `5` es `0000 0101`; invertido, `1111 1010`; más 1, `1111 1011`. Con *n* bits, el rango va de -2ⁿ⁻¹ a 2ⁿ⁻¹ - 1: con 8 bits, de -128 a 127. Hay un negativo más que positivos, porque el 0 ocupa uno de los lugares sin el bit de signo.\n\nLa gracia: el mismo circuito suma con signo y sin signo. Solo cambia cómo se leen los bits.\n\n### Desborde\n\nSi el resultado no cabe, el bit que sobra se pierde y el valor da la vuelta: en 8 bits sin signo, 255 + 1 da 0.\n\nEn C, los tipos `unsigned` dan la vuelta siempre: la cuenta es módulo 2ⁿ. Desbordar un `int` con signo, en cambio, es **comportamiento indefinido**: el compilador puede suponer que nunca pasa, así que no cuentes con que dé la vuelta.\n\n> Al comparar un `int` con un `unsigned`, el `int` se convierte a `unsigned`, y un negativo pasa a ser un número enorme.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "c0",
+                "label": "0",
+                "x": 0.47,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.44
+              },
+              {
+                "id": "c1",
+                "label": "0",
+                "x": 0.91,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.44
+              },
+              {
+                "id": "c2",
+                "label": "0",
+                "x": 1.35,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.44
+              },
+              {
+                "id": "c3",
+                "label": "0",
+                "x": 1.79,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.44
+              },
+              {
+                "id": "c4",
+                "label": "0",
+                "x": 2.23,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.44
+              },
+              {
+                "id": "c5",
+                "label": "1",
+                "x": 2.67,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.44
+              },
+              {
+                "id": "c6",
+                "label": "0",
+                "x": 3.11,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.44
+              },
+              {
+                "id": "c7",
+                "label": "1",
+                "x": 3.55,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.44
+              },
+              {
+                "id": "peso",
+                "label": "-128",
+                "x": 0.2,
+                "y": 0,
+                "shape": "tag",
+                "w": 1,
+                "hidden": true
+              },
+              {
+                "id": "lleva",
+                "label": "1",
+                "x": 0,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.44,
+                "hidden": true
+              },
+              {
+                "id": "n",
+                "label": "0000 0101 = 5",
+                "x": 0,
+                "y": 2.3,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "c0",
+                  "c1",
+                  "c2",
+                  "c3",
+                  "c4",
+                  "c5",
+                  "c6",
+                  "c7"
+                ],
+                "say": "Con 8 bits, el 5 es `0000 0101`. Para escribir -5 se le cambia el signo, en dos pasos."
+              },
+              {
+                "set": {
+                  "n": "invertido: 1111 1010",
+                  "c0": "1",
+                  "c1": "1",
+                  "c2": "1",
+                  "c3": "1",
+                  "c4": "1",
+                  "c5": "0",
+                  "c6": "1",
+                  "c7": "0"
+                },
+                "on": [
+                  "c0",
+                  "c1",
+                  "c2",
+                  "c3",
+                  "c4",
+                  "c5",
+                  "c6",
+                  "c7"
+                ],
+                "say": "Primero se invierten todos los bits: cada 0 pasa a 1 y cada 1, a 0."
+              },
+              {
+                "set": {
+                  "n": "más 1: 1111 1011",
+                  "c7": "1"
+                },
+                "on": [
+                  "c7"
+                ],
+                "say": "Después se suma 1: `1111 1010` + 1 = `1111 1011`. Ese byte es -5 en **complemento a dos**."
+              },
+              {
+                "set": {
+                  "n": "-128 + 64 + 32 + 16 + 8 + 2 + 1 = -5"
+                },
+                "show": [
+                  "peso"
+                ],
+                "on": [
+                  "c0",
+                  "peso"
+                ],
+                "say": "Al leerlo, el bit de la izquierda pesa **-128**: -128 + 64 + 32 + 16 + 8 + 2 + 1 = -5."
+              },
+              {
+                "set": {
+                  "n": "sin signo: 1111 1111 = 255",
+                  "c0": "1",
+                  "c1": "1",
+                  "c2": "1",
+                  "c3": "1",
+                  "c4": "1",
+                  "c5": "1",
+                  "c6": "1",
+                  "c7": "1"
+                },
+                "hide": [
+                  "peso"
+                ],
+                "on": [
+                  "c0",
+                  "c1",
+                  "c2",
+                  "c3",
+                  "c4",
+                  "c5",
+                  "c6",
+                  "c7"
+                ],
+                "say": "Sin signo, los mismos 8 bits van de 0 a 255: `1111 1111` es 255."
+              },
+              {
+                "set": {
+                  "n": "255 + 1 = 0",
+                  "c0": "0",
+                  "c1": "0",
+                  "c2": "0",
+                  "c3": "0",
+                  "c4": "0",
+                  "c5": "0",
+                  "c6": "0",
+                  "c7": "0"
+                },
+                "show": [
+                  "lleva"
+                ],
+                "bad": [
+                  "lleva"
+                ],
+                "say": "Al sumarle 1, el resultado necesita 9 bits. El que sobra se pierde y el valor da la vuelta: 0."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -213,6 +738,168 @@
           "id": "flotantes-y-texto",
           "title": "Flotantes y texto",
           "lesson": "Los dos formatos de este nivel reparten los bits en **campos**, cada uno con su papel.\n\n### Punto flotante (IEEE 754)\n\nUn `float` de 32 bits guarda un número como en la notación científica, pero en base 2: 1 bit de **signo**, 8 de **exponente** y 23 de **mantisa**. Al exponente se le suma 127 (el **sesgo**), y el `1.` del principio no se guarda, porque siempre está.\n\n```text\n-6.5 = -110.1 en binario = -1.101 × 2²\nsigno 1 | exponente 2 + 127 = 1000 0001 | mantisa 101000…0\n```\n\nUn `double` usa 64 bits: 1, 11 y 52. Así como 1/3 no tiene fin en decimal, 0.1 no lo tiene en binario, y se guarda redondeado. Por eso, con `double`, `0.1 + 0.2 == 0.3` es falso.\n\n### Texto\n\n**ASCII** le da a cada carácter un número de 7 bits: `'A'` es 65 y `'a'` es 97. **Unicode** numera más de cien mil caracteres de todos los idiomas, y **UTF-8** los guarda con 1 a 4 bytes: lo que era ASCII ocupa 1 byte, igual que antes; la `ñ`, 2, y un emoji, 4. Los primeros bits de cada byte dicen cómo leerlo:\n\n```text\nñ = U+00F1 = 00011 110001  →  110 00011  10 110001  →  C3 B1\n```\n\n> En C, `strlen` cuenta bytes, no caracteres: con el código en UTF-8, `strlen(\"año\")` da 4.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n",
+                "label": "-6.5 = -110.1 = -1.101 × 2²",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "sg",
+                "label": "signo",
+                "x": 0,
+                "y": 1.2,
+                "w": 0.9
+              },
+              {
+                "id": "ex",
+                "label": "exponente",
+                "x": 0.9,
+                "y": 1.2,
+                "w": 1.45
+              },
+              {
+                "id": "ma",
+                "label": "mantisa",
+                "x": 2.35,
+                "y": 1.2,
+                "w": 1.65
+              },
+              {
+                "id": "A",
+                "label": "A",
+                "x": 0,
+                "y": 2.5,
+                "hidden": true
+              },
+              {
+                "id": "a41",
+                "label": "41",
+                "x": 1.5,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "ny",
+                "label": "ñ",
+                "x": 0,
+                "y": 3.7,
+                "hidden": true
+              },
+              {
+                "id": "c3",
+                "label": "C3",
+                "x": 1.5,
+                "y": 3.7,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "b1",
+                "label": "B1",
+                "x": 2.1,
+                "y": 3.7,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "A",
+                "to": "a41",
+                "id": "eA",
+                "hidden": true
+              },
+              {
+                "from": "ny",
+                "to": "c3",
+                "id": "eN",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n"
+                ],
+                "say": "-6.5 en binario es `-110.1`; normalizado, `-1.101 × 2²`: notación científica, pero en base 2."
+              },
+              {
+                "set": {
+                  "sg": "signo\n1"
+                },
+                "on": [
+                  "sg"
+                ],
+                "say": "El **signo** ocupa 1 bit: 1, porque el número es negativo."
+              },
+              {
+                "set": {
+                  "ex": "exponente\n1000 0001"
+                },
+                "on": [
+                  "ex"
+                ],
+                "say": "El **exponente** 2 se guarda con el sesgo: 2 + 127 = 129, que en 8 bits es `1000 0001`."
+              },
+              {
+                "set": {
+                  "ma": "mantisa\n1010 0000…"
+                },
+                "on": [
+                  "ma"
+                ],
+                "say": "La **mantisa** guarda lo que va después del `1.`: `101` y ceros. El 1 no se guarda, porque siempre está."
+              },
+              {
+                "show": [
+                  "A",
+                  "a41",
+                  "eA"
+                ],
+                "on": [
+                  "A",
+                  "a41"
+                ],
+                "dim": [
+                  "sg",
+                  "ex",
+                  "ma",
+                  "n"
+                ],
+                "say": "En texto, `'A'` es el 65 de ASCII, `0x41`. En UTF-8 ocupa 1 byte, igual que en ASCII."
+              },
+              {
+                "show": [
+                  "ny",
+                  "c3",
+                  "b1",
+                  "eN"
+                ],
+                "on": [
+                  "ny",
+                  "c3",
+                  "b1"
+                ],
+                "dim": [
+                  "sg",
+                  "ex",
+                  "ma",
+                  "n"
+                ],
+                "say": "La `ñ`, U+00F1, ocupa 2 bytes: `C3 B1`. Los primeros bits de cada byte dicen cómo leerlo."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -311,6 +998,279 @@
           "id": "jefe-datos",
           "title": "Jefe: Representar datos",
           "lesson": "### Repaso del mundo\n\n- Con *n* bits hay 2ⁿ valores. Un dígito hex son 4 bits; un byte, dos dígitos hex.\n- Complemento a dos: el bit de la izquierda pesa en negativo. Para cambiar el signo, invierte y suma 1. Con 8 bits, de -128 a 127.\n- En C, los `unsigned` dan la vuelta; desbordar un `int` con signo es comportamiento indefinido.\n- `float`: signo, exponente con sesgo 127 y mantisa con un 1 implícito. 0.1 no es exacto en binario.\n- UTF-8 usa de 1 a 4 bytes por carácter, y `strlen` cuenta bytes.\n\n> Antes de responder, escribe los bits: casi todo sale de mirarlos con calma.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "b0",
+                "label": "1",
+                "x": 0.0,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "b1",
+                "label": "1",
+                "x": 0.5,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "b2",
+                "label": "1",
+                "x": 1.0,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "b3",
+                "label": "1",
+                "x": 1.5,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "b4",
+                "label": "1",
+                "x": 2.0,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "b5",
+                "label": "0",
+                "x": 2.5,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "b6",
+                "label": "1",
+                "x": 3.0,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "b7",
+                "label": "1",
+                "x": 3.5,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "hx",
+                "label": "hex\n0xFB",
+                "x": 0,
+                "y": 1.1,
+                "w": 1.33,
+                "hidden": true
+              },
+              {
+                "id": "us",
+                "label": "sin signo\n251",
+                "x": 1.33,
+                "y": 1.1,
+                "w": 1.34,
+                "hidden": true
+              },
+              {
+                "id": "sg",
+                "label": "con signo\n-5",
+                "x": 2.67,
+                "y": 1.1,
+                "w": 1.33,
+                "hidden": true
+              },
+              {
+                "id": "fl",
+                "label": "0.1 + 0.2 == 0.3  →  falso",
+                "x": 0,
+                "y": 2.3,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "la",
+                "label": "a",
+                "x": 0,
+                "y": 3.4,
+                "hidden": true
+              },
+              {
+                "id": "ln",
+                "label": "ñ",
+                "x": 1.5,
+                "y": 3.4,
+                "hidden": true
+              },
+              {
+                "id": "lo",
+                "label": "o",
+                "x": 3,
+                "y": 3.4,
+                "hidden": true
+              },
+              {
+                "id": "y61",
+                "label": "61",
+                "x": 0,
+                "y": 4.5,
+                "shape": "cell",
+                "w": 1,
+                "hidden": true
+              },
+              {
+                "id": "yc3",
+                "label": "C3",
+                "x": 1,
+                "y": 4.5,
+                "shape": "cell",
+                "w": 1,
+                "hidden": true
+              },
+              {
+                "id": "yb1",
+                "label": "B1",
+                "x": 2,
+                "y": 4.5,
+                "shape": "cell",
+                "w": 1,
+                "hidden": true
+              },
+              {
+                "id": "y6f",
+                "label": "6F",
+                "x": 3,
+                "y": 4.5,
+                "shape": "cell",
+                "w": 1,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "la",
+                "to": "y61",
+                "id": "e1",
+                "hidden": true
+              },
+              {
+                "from": "ln",
+                "to": "yc3",
+                "id": "e2",
+                "hidden": true
+              },
+              {
+                "from": "ln",
+                "to": "yb1",
+                "id": "e3",
+                "hidden": true
+              },
+              {
+                "from": "lo",
+                "to": "y6f",
+                "id": "e4",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "hx"
+                ],
+                "on": [
+                  "hx",
+                  "b0",
+                  "b1",
+                  "b2",
+                  "b3",
+                  "b4",
+                  "b5",
+                  "b6",
+                  "b7"
+                ],
+                "say": "8 bits dan 2⁸ = 256 valores. De a 4 bits, cada grupo es un dígito hex: `1111 1011` es `0xFB`."
+              },
+              {
+                "show": [
+                  "us"
+                ],
+                "on": [
+                  "us"
+                ],
+                "say": "Leído sin signo, ese byte vale 128 + 64 + 32 + 16 + 8 + 2 + 1 = 251."
+              },
+              {
+                "show": [
+                  "sg"
+                ],
+                "on": [
+                  "sg",
+                  "b0"
+                ],
+                "say": "En complemento a dos, el bit de la izquierda pesa -128: el mismo byte vale -5."
+              },
+              {
+                "set": {
+                  "b0": "0",
+                  "b1": "0",
+                  "b2": "0",
+                  "b3": "0",
+                  "b4": "0",
+                  "b5": "0",
+                  "b6": "0",
+                  "b7": "0",
+                  "hx": "hex\n0x00",
+                  "sg": "con signo\n0",
+                  "us": "sin signo\n251 + 5 = 0"
+                },
+                "on": [
+                  "us"
+                ],
+                "say": "En un `unsigned char`, 251 + 5 da 0: la cuenta da la vuelta. Desbordar un `int` con signo, en cambio, es indefinido."
+              },
+              {
+                "show": [
+                  "fl"
+                ],
+                "bad": [
+                  "fl"
+                ],
+                "say": "Un `double` guarda 0.1 redondeado, como 1/3 en decimal: por eso `0.1 + 0.2 == 0.3` da falso."
+              },
+              {
+                "show": [
+                  "la",
+                  "ln",
+                  "lo",
+                  "y61",
+                  "yc3",
+                  "yb1",
+                  "y6f",
+                  "e1",
+                  "e2",
+                  "e3",
+                  "e4"
+                ],
+                "on": [
+                  "y61",
+                  "yc3",
+                  "yb1",
+                  "y6f"
+                ],
+                "say": "En UTF-8, la `a` y la `o` ocupan 1 byte y la `ñ`, 2: `strlen(\"año\")` da 4, porque cuenta bytes."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -456,6 +1416,179 @@
           "id": "compuertas",
           "title": "Compuertas y álgebra booleana",
           "lesson": "### Compuertas\n\nUna **compuerta** recibe bits y entrega un bit. Su **tabla de verdad** dice qué sale con cada combinación de entradas:\n\n```text\nA B | AND  OR  XOR  NAND\n0 0 |  0    0   0     1\n0 1 |  0    1   1     1\n1 0 |  0    1   1     1\n1 1 |  1    1   0     0\n```\n\n- **AND** da 1 si las dos entradas son 1; **OR**, si alguna lo es.\n- **NOT** invierte un bit.\n- **XOR** da 1 si las entradas son distintas.\n- **NAND** es un AND invertido, y es **universal**: con NAND sola se arma cualquier circuito. Por ejemplo, `A NAND A` es `NOT A`.\n\n### Álgebra booleana\n\nUn circuito se puede escribir como una fórmula y simplificar con reglas, como en el álgebra del colegio. Una alarma que suena si la puerta está abierta (P) y el sistema armado (R) es `S = P AND R`. Las reglas más usadas son las de **De Morgan**: negar un AND da un OR de negaciones, y al revés.\n\n```text\nNOT (A AND B) = (NOT A) OR (NOT B)\nNOT (A OR B)  = (NOT A) AND (NOT B)\n```\n\nEn C, los operadores `&`, `|`, `^` y `~` aplican AND, OR, XOR y NOT a cada bit de un número.\n\n> Con *n* entradas, la tabla de verdad tiene 2ⁿ filas. Con pocas entradas, es la prueba definitiva.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "in",
+                "label": "A = 1, B = 0",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "gAND",
+                "label": "AND",
+                "x": 0,
+                "y": 1.2,
+                "shape": "round"
+              },
+              {
+                "id": "gOR",
+                "label": "OR",
+                "x": 1,
+                "y": 1.2,
+                "shape": "round"
+              },
+              {
+                "id": "gXOR",
+                "label": "XOR",
+                "x": 2,
+                "y": 1.2,
+                "shape": "round"
+              },
+              {
+                "id": "gNAND",
+                "label": "NAND",
+                "x": 3,
+                "y": 1.2,
+                "shape": "round"
+              },
+              {
+                "id": "oAND",
+                "label": "0",
+                "x": 0.25,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "oOR",
+                "label": "1",
+                "x": 1.25,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "oXOR",
+                "label": "1",
+                "x": 2.25,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "oNAND",
+                "label": "1",
+                "x": 3.25,
+                "y": 2.5,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "dm",
+                "label": "NOT (A AND B) = (NOT A) OR (NOT B)",
+                "x": 0,
+                "y": 3.7,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "gAND",
+                "to": "oAND"
+              },
+              {
+                "from": "gOR",
+                "to": "oOR"
+              },
+              {
+                "from": "gXOR",
+                "to": "oXOR"
+              },
+              {
+                "from": "gNAND",
+                "to": "oNAND"
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "oAND"
+                ],
+                "on": [
+                  "gAND",
+                  "oAND"
+                ],
+                "say": "Con A = 1 y B = 0, **AND** da 0: necesita que las dos entradas sean 1."
+              },
+              {
+                "show": [
+                  "oOR"
+                ],
+                "on": [
+                  "gOR",
+                  "oOR"
+                ],
+                "say": "**OR** da 1: le basta con que una de las dos lo sea."
+              },
+              {
+                "show": [
+                  "oXOR"
+                ],
+                "on": [
+                  "gXOR",
+                  "oXOR"
+                ],
+                "say": "**XOR** da 1, porque las entradas son distintas."
+              },
+              {
+                "show": [
+                  "oNAND"
+                ],
+                "on": [
+                  "gNAND",
+                  "oNAND"
+                ],
+                "say": "**NAND** es un AND invertido: donde AND da 0, NAND da 1."
+              },
+              {
+                "set": {
+                  "in": "A = 1, B = 1",
+                  "oOR": "1",
+                  "oAND": "1",
+                  "oXOR": "0",
+                  "oNAND": "0"
+                },
+                "on": [
+                  "in",
+                  "oAND",
+                  "oOR",
+                  "oXOR",
+                  "oNAND"
+                ],
+                "say": "Con B = 1 cambia la fila de la tabla de verdad: AND y OR dan 1; XOR y NAND, 0."
+              },
+              {
+                "show": [
+                  "dm"
+                ],
+                "good": [
+                  "dm",
+                  "oNAND"
+                ],
+                "say": "De Morgan: `NOT (A AND B)` es `(NOT A) OR (NOT B)`. Con A = B = 1, los dos lados dan 0, igual que NAND."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -555,6 +1688,259 @@
           "id": "circuitos-combinacionales",
           "title": "Circuitos que calculan",
           "lesson": "Un circuito **combinacional** no tiene memoria: su salida depende solo de las entradas de este momento.\n\n### Sumar\n\nSumar dos bits da un bit de **suma** y otro de **acarreo**: 1 + 1 = 10 en binario. El circuito que lo hace es el **medio sumador**:\n\n```text\nS = A XOR B\nC = A AND B\n```\n\nPara sumar números de varios bits, cada columna recibe además el acarreo de la anterior, como cuando sumas a mano. Un **sumador completo** suma tres bits: A, B y el acarreo de entrada `Cin`.\n\n```text\nS    = A XOR B XOR Cin\nCout = (A AND B) OR (Cin AND (A XOR B))\n```\n\nSi encadenas *n* sumadores completos, con el `Cout` de cada uno como `Cin` del siguiente, sumas números de *n* bits. Es el **sumador de acarreo propagado**: simple, pero el último bit tiene que esperar a que el acarreo cruce todos los anteriores.\n\n### Elegir\n\nUn **multiplexor** (*mux*) deja pasar una de sus entradas según una señal de selección. Uno de 2 a 1:\n\n```text\nY = ((NOT sel) AND A) OR (sel AND B)      sel = 0 → A,  sel = 1 → B\n```\n\nCon *n* bits de selección, un mux elige entre 2ⁿ entradas. Es el `if` del hardware: el procesador lo usa, por ejemplo, para decidir qué valor llega a un registro.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "i1",
+                "label": "1 + 1",
+                "x": 1.15,
+                "y": 0,
+                "w": 0.7
+              },
+              {
+                "id": "i0",
+                "label": "1 + 1",
+                "x": 2.75,
+                "y": 0,
+                "w": 0.7
+              },
+              {
+                "id": "fa1",
+                "label": "sumador 1",
+                "x": 1,
+                "y": 1
+              },
+              {
+                "id": "fa0",
+                "label": "sumador 0",
+                "x": 2.6,
+                "y": 1
+              },
+              {
+                "id": "s2",
+                "label": "1",
+                "x": 0.25,
+                "y": 2,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "s1",
+                "label": "1",
+                "x": 1.25,
+                "y": 2,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "s0",
+                "label": "0",
+                "x": 2.85,
+                "y": 2,
+                "shape": "cell",
+                "w": 0.5,
+                "hidden": true
+              },
+              {
+                "id": "res",
+                "label": "= 6",
+                "x": 3.4,
+                "y": 2,
+                "shape": "tag",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "mA",
+                "label": "A",
+                "x": 0,
+                "y": 3.4,
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "mB",
+                "label": "B",
+                "x": 0,
+                "y": 4.6,
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "mux",
+                "label": "mux",
+                "x": 1.5,
+                "y": 4,
+                "hidden": true
+              },
+              {
+                "id": "mY",
+                "label": "Y",
+                "x": 3,
+                "y": 4,
+                "hidden": true
+              },
+              {
+                "id": "sel",
+                "label": "sel = 0",
+                "x": 1.5,
+                "y": 5,
+                "shape": "tag",
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "i1",
+                "to": "fa1"
+              },
+              {
+                "from": "i0",
+                "to": "fa0"
+              },
+              {
+                "from": "fa0",
+                "to": "fa1",
+                "label": "acarreo"
+              },
+              {
+                "from": "fa1",
+                "to": "s2"
+              },
+              {
+                "from": "fa1",
+                "to": "s1"
+              },
+              {
+                "from": "fa0",
+                "to": "s0"
+              },
+              {
+                "from": "mA",
+                "to": "mux",
+                "id": "eA"
+              },
+              {
+                "from": "mB",
+                "to": "mux",
+                "id": "eB"
+              },
+              {
+                "from": "sel",
+                "to": "mux"
+              },
+              {
+                "from": "mux",
+                "to": "mY"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "i0",
+                  "i1",
+                  "fa0",
+                  "fa1"
+                ],
+                "say": "Para sumar `11 + 11` (3 + 3) hay un sumador por columna, como cuando sumas a mano."
+              },
+              {
+                "show": [
+                  "s0"
+                ],
+                "on": [
+                  "fa0",
+                  "s0"
+                ],
+                "send": [
+                  {
+                    "from": "fa0",
+                    "to": "fa1",
+                    "label": "1"
+                  }
+                ],
+                "say": "Bit 0: 1 + 1 = `10`, como en un medio sumador: S = 0, y el acarreo 1 pasa al sumador siguiente."
+              },
+              {
+                "show": [
+                  "s1",
+                  "s2"
+                ],
+                "on": [
+                  "fa1",
+                  "s1",
+                  "s2"
+                ],
+                "say": "Bit 1: 1 + 1 + el acarreo = 3, que es `11`: S = 1, y sale otro acarreo."
+              },
+              {
+                "show": [
+                  "res"
+                ],
+                "good": [
+                  "s2",
+                  "s1",
+                  "s0",
+                  "res"
+                ],
+                "say": "El último acarreo es el tercer bit: `110`, que es 6. El bit 1 tuvo que esperar el acarreo del bit 0."
+              },
+              {
+                "set": {
+                  "mY": "Y = A"
+                },
+                "show": [
+                  "mA",
+                  "mB",
+                  "mux",
+                  "mY",
+                  "sel"
+                ],
+                "on": [
+                  "mA",
+                  "eA",
+                  "mY"
+                ],
+                "dim": [
+                  "i0",
+                  "i1",
+                  "fa0",
+                  "fa1",
+                  "s0",
+                  "s1",
+                  "s2",
+                  "res"
+                ],
+                "say": "Un **multiplexor** elige una entrada según la selección: con `sel = 0`, deja pasar A."
+              },
+              {
+                "set": {
+                  "mY": "Y = B",
+                  "sel": "sel = 1"
+                },
+                "on": [
+                  "mB",
+                  "eB",
+                  "mY",
+                  "sel"
+                ],
+                "dim": [
+                  "i0",
+                  "i1",
+                  "fa0",
+                  "fa1",
+                  "s0",
+                  "s1",
+                  "s2",
+                  "res"
+                ],
+                "say": "Con `sel = 1` deja pasar B. Es el `if` del hardware."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -647,6 +2033,131 @@
           "id": "circuitos-secuenciales",
           "title": "Circuitos que recuerdan",
           "lesson": "Un circuito **secuencial** tiene memoria: su salida depende de las entradas y de lo que guardó antes.\n\n### Del latch al flip-flop\n\nSi la salida de cada una de dos compuertas NOR entra a la otra, el circuito se queda quieto en uno de dos estados: ya recuerda un bit. Es un **latch SR**: `S` (*set*) lo pone en 1, `R` (*reset*) lo pone en 0 y, con los dos en 0, guarda lo que tenía. Los dos en 1 a la vez no se usan.\n\nUn **latch D** copia su entrada `D` mientras está habilitado y la guarda cuando se deshabilita. Un **flip-flop D** es más estricto: copia `D` solo en el **flanco de subida** del reloj, el instante en que pasa de 0 a 1. El resto del tiempo, aunque `D` cambie, su salida `Q` no se mueve.\n\n### Registros y reloj\n\nUn **registro** de 32 bits son 32 flip-flops que comparten el reloj. El **reloj** es una señal que oscila sin parar y marca el ritmo del procesador: en cada flanco de subida, los registros guardan lo que calcularon los circuitos combinacionales.\n\n```text\nreloj  __|‾‾|__|‾‾|__|‾‾|__\n         ↑     ↑     ↑      flancos de subida: aquí se guarda\n```\n\nEl **periodo** es el inverso de la frecuencia: a 2 GHz, un ciclo dura 1 / (2 · 10⁹) s = 0.5 ns. Ese tiempo tiene que alcanzar para que las señales recorran el camino combinacional más lento.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "D",
+                "label": "D = 0",
+                "x": 0,
+                "y": 1,
+                "w": 0.9
+              },
+              {
+                "id": "ff",
+                "label": "flip-flop D",
+                "x": 1.3,
+                "y": 1,
+                "w": 1.4
+              },
+              {
+                "id": "Q",
+                "label": "Q = 0",
+                "x": 3.1,
+                "y": 1,
+                "w": 0.9
+              },
+              {
+                "id": "clk",
+                "label": "reloj 0",
+                "x": 1.3,
+                "y": 2.3,
+                "w": 1.4
+              },
+              {
+                "id": "per",
+                "label": "a 2 GHz, un flanco cada 0.5 ns",
+                "x": 0,
+                "y": 3.5,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "D",
+                "to": "ff",
+                "id": "eD"
+              },
+              {
+                "from": "ff",
+                "to": "Q",
+                "id": "eQ"
+              },
+              {
+                "from": "clk",
+                "to": "ff",
+                "id": "eC"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "Q"
+                ],
+                "say": "Un **flip-flop D** guarda un bit en su salida: ahora `Q = 0`."
+              },
+              {
+                "set": {
+                  "D": "D = 1"
+                },
+                "on": [
+                  "D",
+                  "eD"
+                ],
+                "dim": [
+                  "Q"
+                ],
+                "say": "La entrada `D` pasa a 1. No hay flanco de reloj, así que `Q` no se mueve."
+              },
+              {
+                "set": {
+                  "Q": "Q = 1",
+                  "clk": "reloj ↑"
+                },
+                "on": [
+                  "clk",
+                  "eC",
+                  "Q"
+                ],
+                "send": [
+                  {
+                    "from": "ff",
+                    "to": "Q",
+                    "label": "1"
+                  }
+                ],
+                "say": "En el **flanco de subida**, cuando el reloj pasa de 0 a 1, copia `D`: `Q = 1`."
+              },
+              {
+                "set": {
+                  "D": "D = 0",
+                  "clk": "reloj 1"
+                },
+                "on": [
+                  "D"
+                ],
+                "good": [
+                  "Q"
+                ],
+                "say": "`D` vuelve a 0 antes del flanco siguiente, y `Q` se queda en 1: el flip-flop recuerda."
+              },
+              {
+                "set": {
+                  "clk": "reloj 0"
+                },
+                "show": [
+                  "per"
+                ],
+                "on": [
+                  "per",
+                  "clk"
+                ],
+                "say": "El reloj marca el ritmo: a 2 GHz hay un flanco cada 0.5 ns. Entre dos flancos, los circuitos calculan el valor siguiente."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -734,6 +2245,199 @@
           "id": "jefe-logica",
           "title": "Jefe: Lógica digital",
           "lesson": "### Repaso del mundo\n\n- AND, OR, NOT, XOR y NAND; con NAND sola se arma cualquier circuito.\n- De Morgan: `NOT (A AND B) = (NOT A) OR (NOT B)`, y al revés.\n- Medio sumador: S = A XOR B y C = A AND B. El completo suma también el acarreo de entrada.\n- Un mux con *n* bits de selección elige entre 2ⁿ entradas.\n- Un latch deja pasar mientras está habilitado; un flip-flop copia solo en el flanco de subida.\n- Periodo = 1 / frecuencia.\n\n> Si dudas, arma la tabla de verdad.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "l0",
+                "label": "1 XOR 0",
+                "x": 0,
+                "y": 0,
+                "w": 1.7
+              },
+              {
+                "id": "r0",
+                "label": "1",
+                "x": 2.4,
+                "y": 0,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l1",
+                "label": "NOT (A AND B)",
+                "x": 0,
+                "y": 1,
+                "w": 1.7
+              },
+              {
+                "id": "r1",
+                "label": "(NOT A) OR\n(NOT B)",
+                "x": 2.4,
+                "y": 1,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "label": "medio sumador\n1 + 1",
+                "x": 0,
+                "y": 2,
+                "w": 1.7
+              },
+              {
+                "id": "r2",
+                "label": "S = 0, C = 1",
+                "x": 2.4,
+                "y": 2,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "label": "mux\nsel = 1",
+                "x": 0,
+                "y": 3,
+                "w": 1.7
+              },
+              {
+                "id": "r3",
+                "label": "sale B",
+                "x": 2.4,
+                "y": 3,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "label": "flip-flop D\nflanco ↑",
+                "x": 0,
+                "y": 4,
+                "w": 1.7
+              },
+              {
+                "id": "r4",
+                "label": "Q copia D",
+                "x": 2.4,
+                "y": 4,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l5",
+                "label": "reloj de 2 GHz",
+                "x": 0,
+                "y": 5,
+                "w": 1.7
+              },
+              {
+                "id": "r5",
+                "label": "ciclo de 0.5 ns",
+                "x": 2.4,
+                "y": 5,
+                "w": 1.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "r0"
+                ],
+                "on": [
+                  "l0",
+                  "r0"
+                ],
+                "send": [
+                  {
+                    "from": "l0",
+                    "to": "r0"
+                  }
+                ],
+                "say": "XOR da 1 cuando sus entradas son distintas: `1 XOR 0` es 1."
+              },
+              {
+                "show": [
+                  "r1"
+                ],
+                "on": [
+                  "l1",
+                  "r1"
+                ],
+                "send": [
+                  {
+                    "from": "l1",
+                    "to": "r1"
+                  }
+                ],
+                "say": "De Morgan: negar un AND da un OR de las negaciones."
+              },
+              {
+                "show": [
+                  "r2"
+                ],
+                "on": [
+                  "l2",
+                  "r2"
+                ],
+                "send": [
+                  {
+                    "from": "l2",
+                    "to": "r2"
+                  }
+                ],
+                "say": "El medio sumador hace 1 + 1 = `10`: suma 0 y acarreo 1."
+              },
+              {
+                "show": [
+                  "r3"
+                ],
+                "on": [
+                  "l3",
+                  "r3"
+                ],
+                "send": [
+                  {
+                    "from": "l3",
+                    "to": "r3"
+                  }
+                ],
+                "say": "Un mux deja pasar una de sus entradas según la selección: con `sel = 1`, sale B."
+              },
+              {
+                "show": [
+                  "r4"
+                ],
+                "on": [
+                  "l4",
+                  "r4"
+                ],
+                "send": [
+                  {
+                    "from": "l4",
+                    "to": "r4"
+                  }
+                ],
+                "say": "Un flip-flop copia `D` solo en el flanco de subida; entre flancos, recuerda."
+              },
+              {
+                "show": [
+                  "r5"
+                ],
+                "on": [
+                  "l5",
+                  "r5"
+                ],
+                "send": [
+                  {
+                    "from": "l5",
+                    "to": "r5"
+                  }
+                ],
+                "say": "Periodo = 1 / frecuencia: a 2 GHz, un ciclo dura 0.5 ns."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -882,6 +2586,156 @@
           "id": "ciclo-de-instruccion",
           "title": "Buscar, decodificar, ejecutar",
           "lesson": "### El modelo de von Neumann\n\nCasi todos los computadores siguen la idea de **von Neumann**: una **CPU** que calcula y una **memoria** que guarda, juntos, el programa y los datos. Una instrucción es un número en memoria como cualquier otro; lo que la vuelve instrucción es que la CPU la lea como tal. Un **bus** lleva direcciones y datos entre las dos.\n\nDentro de la CPU:\n\n- El **PC** (*program counter*) guarda la dirección de la próxima instrucción.\n- El **IR** (*instruction register*) guarda la instrucción en curso.\n- La **ALU** hace las cuentas, y la **unidad de control** decide qué se activa en cada paso.\n\n### El ciclo\n\nLa CPU repite tres pasos, miles de millones de veces por segundo:\n\n```text\n1. Buscar:       IR ← memoria[PC]   y   PC ← PC + 4\n2. Decodificar:  ¿qué operación es?, ¿con qué registros?\n3. Ejecutar:     la ALU calcula, se lee o escribe la memoria\n                 y se guarda el resultado\n```\n\nAquí cada instrucción ocupa 4 bytes, así que el PC avanza de 4 en 4. Un **salto** es una instrucción que escribe otra dirección en el PC: así se hacen los `if` y los bucles.\n\n> Programa y datos viajan por el mismo bus, así que compiten por él: es el *cuello de botella de von Neumann*.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "tcpu",
+                "label": "CPU",
+                "x": 0,
+                "y": 0,
+                "shape": "tag",
+                "w": 1.5
+              },
+              {
+                "id": "tmem",
+                "label": "memoria",
+                "x": 2.5,
+                "y": 0,
+                "shape": "tag",
+                "w": 1.5
+              },
+              {
+                "id": "pc",
+                "label": "PC 0x1000",
+                "x": 0,
+                "y": 0.8,
+                "w": 1.5
+              },
+              {
+                "id": "ir",
+                "label": "IR",
+                "x": 0,
+                "y": 1.9,
+                "w": 1.5
+              },
+              {
+                "id": "uc",
+                "label": "control",
+                "x": 0,
+                "y": 3,
+                "w": 0.85
+              },
+              {
+                "id": "alu",
+                "label": "ALU",
+                "x": 0.85,
+                "y": 3,
+                "shape": "round"
+              },
+              {
+                "id": "m0",
+                "label": "0x1000\nsuma",
+                "x": 2.5,
+                "y": 0.8,
+                "shape": "cell",
+                "w": 1.5
+              },
+              {
+                "id": "m1",
+                "label": "0x1004\nsalto a 0x1000",
+                "x": 2.5,
+                "y": 1.9,
+                "shape": "cell",
+                "w": 1.5
+              },
+              {
+                "id": "m2",
+                "label": "0x1008\n…",
+                "x": 2.5,
+                "y": 3,
+                "shape": "cell",
+                "w": 1.5
+              }
+            ],
+            "steps": [
+              {
+                "set": {
+                  "ir": "IR: suma"
+                },
+                "on": [
+                  "pc",
+                  "m0",
+                  "ir"
+                ],
+                "send": [
+                  {
+                    "from": "m0",
+                    "to": "ir",
+                    "label": "suma"
+                  }
+                ],
+                "say": "**Buscar**: el PC dice dónde está la próxima instrucción, que viaja por el bus de la memoria al **IR**."
+              },
+              {
+                "set": {
+                  "pc": "PC 0x1004"
+                },
+                "on": [
+                  "pc"
+                ],
+                "say": "El PC avanza 4, a `0x1004`: cada instrucción ocupa 4 bytes."
+              },
+              {
+                "on": [
+                  "ir",
+                  "uc"
+                ],
+                "say": "**Decodificar**: la unidad de control lee el IR. Es una suma, y dice con qué registros."
+              },
+              {
+                "on": [
+                  "alu"
+                ],
+                "send": [
+                  {
+                    "from": "uc",
+                    "to": "alu"
+                  }
+                ],
+                "say": "**Ejecutar**: la **ALU** hace la suma y el resultado se guarda en un registro."
+              },
+              {
+                "set": {
+                  "ir": "IR: salto",
+                  "pc": "PC 0x1008"
+                },
+                "on": [
+                  "pc",
+                  "m1",
+                  "ir"
+                ],
+                "send": [
+                  {
+                    "from": "m1",
+                    "to": "ir",
+                    "label": "salto"
+                  }
+                ],
+                "say": "Otra vuelta: se busca la instrucción de `0x1004`, que es un salto, y el PC avanza a `0x1008`."
+              },
+              {
+                "set": {
+                  "pc": "PC 0x1000"
+                },
+                "good": [
+                  "pc",
+                  "m0"
+                ],
+                "say": "Al ejecutarse, el salto escribe `0x1000` en el PC: la próxima búsqueda vuelve a la suma. Así se hace un bucle."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -980,6 +2834,44 @@
           "id": "ensamblador",
           "title": "Ensamblador e ISA",
           "lesson": "La **ISA** (*instruction set architecture*) es el contrato entre el software y el procesador: qué registros hay, qué instrucciones existen y cómo se codifican. Dos procesadores distintos con la misma ISA corren los mismos programas.\n\n### Un ensamblador tipo RISC-V\n\nRISC-V tiene 32 registros enteros, de `x0` a `x31`, y `x0` vale siempre 0. Las cuentas se hacen solo entre registros; a la memoria se llega con `lw` (*load word*) y `sw` (*store word*). El destino va primero:\n\n```text\nlw   x5, 0(x10)     # x5 ← memoria[x10 + 0]\naddi x5, x5, 1      # x5 ← x5 + 1\nsw   x5, 0(x10)     # memoria[x10 + 0] ← x5\n```\n\nSi `p` está en `x10`, eso es `(*p)++` en C. Los saltos condicionales comparan dos registros: `beq` salta si son iguales, `bne` si son distintos y `blt` si el primero es menor. `j` salta siempre.\n\n### RISC y CISC\n\n- **RISC** (RISC-V, ARM): instrucciones simples y de largo fijo, 4 bytes en RISC-V básico. Solo las de carga y almacenamiento tocan la memoria.\n- **CISC** (x86): instrucciones de largo variable, de 1 a 15 bytes, que pueden operar directo sobre la memoria, como `add [rbx], eax`.\n\nHoy la frontera es borrosa: los procesadores x86 traducen por dentro sus instrucciones a micro-operaciones parecidas a las de RISC.\n\n> Tu computador probablemente es x86-64 o ARM; el compilador traduce el mismo C a cada ISA.",
+          "demo": {
+            "kind": "code",
+            "syntax": "plain",
+            "code": "lw   x5, 0(x10)\naddi x5, x5, 1\nsw   x5, 0(x10)",
+            "steps": [
+              {
+                "vars": {
+                  "x10": "0x2000",
+                  "memoria[0x2000]": "41"
+                },
+                "say": "`p` está en `x10` y apunta a `0x2000`, donde hay un 41. En RISC-V, las cuentas solo se hacen entre registros."
+              },
+              {
+                "line": 1,
+                "hi": "lw   x5, 0(x10)",
+                "vars": {
+                  "x5": "41"
+                },
+                "say": "`lw` (*load word*) copia en `x5` la palabra que está en `x10 + 0`. El destino va primero."
+              },
+              {
+                "line": 2,
+                "hi": "addi x5, x5, 1",
+                "vars": {
+                  "x5": "42"
+                },
+                "say": "`addi` le suma 1 al registro: `x5` pasa a 42. La memoria todavía tiene 41."
+              },
+              {
+                "line": 3,
+                "hi": "sw   x5, 0(x10)",
+                "vars": {
+                  "memoria[0x2000]": "42"
+                },
+                "say": "`sw` (*store word*) guarda `x5` de vuelta en la memoria. Las tres juntas son `(*p)++` en C."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1076,6 +2968,213 @@
           "id": "segmentacion",
           "title": "Segmentación",
           "lesson": "### La línea de montaje\n\nUn procesador **segmentado** (*pipeline*) divide cada instrucción en etapas y avanza varias a la vez, como una lavandería: mientras una carga se seca, la siguiente se lava. El pipeline clásico de RISC tiene cinco etapas:\n\n```text\nciclo:  1    2    3    4    5    6    7\nadd     IF   ID   EX   MEM  WB\nsub          IF   ID   EX   MEM  WB\nlw                IF   ID   EX   MEM  WB\n```\n\nIF busca, ID decodifica y lee registros, EX calcula, MEM accede a la memoria y WB escribe el resultado. Cada instrucción sigue tardando 5 ciclos (**latencia**), pero, con el pipeline lleno, termina una por ciclo (**rendimiento**).\n\n### Riesgos\n\n- **De datos**: una instrucción necesita un resultado que la anterior todavía no escribe. El **adelantamiento** (*forwarding*) lleva el valor desde la salida de EX hasta la instrucción siguiente. Si no alcanza, como cuando un `lw` va seguido de quien usa lo cargado, hay que **detener** un ciclo: una burbuja.\n- **De control**: tras un salto condicional, la CPU no sabe qué instrucción buscar. **Predice** y sigue; si se equivoca, descarta lo que buscó y pierde varios ciclos.\n- **Estructurales**: dos etapas necesitan el mismo recurso en el mismo ciclo.\n\nLos predictores modernos aciertan la gran mayoría de las veces, porque los saltos se repiten: el de un bucle vuelve atrás casi siempre.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "IF",
+                "label": "IF",
+                "x": 0,
+                "y": 0,
+                "w": 0.8
+              },
+              {
+                "id": "ID",
+                "label": "ID",
+                "x": 0.8,
+                "y": 0,
+                "w": 0.8
+              },
+              {
+                "id": "EX",
+                "label": "EX",
+                "x": 1.6,
+                "y": 0,
+                "w": 0.8
+              },
+              {
+                "id": "MEM",
+                "label": "MEM",
+                "x": 2.4,
+                "y": 0,
+                "w": 0.8
+              },
+              {
+                "id": "WB",
+                "label": "WB",
+                "x": 3.2,
+                "y": 0,
+                "w": 0.8
+              },
+              {
+                "id": "add",
+                "label": "add",
+                "x": 0,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "sub",
+                "label": "sub",
+                "x": 0,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "lw",
+                "label": "lw",
+                "x": 0,
+                "y": 1,
+                "shape": "cell",
+                "w": 0.8,
+                "hidden": true
+              },
+              {
+                "id": "ciclo",
+                "label": "ciclo 1",
+                "x": 0,
+                "y": 2.2,
+                "shape": "tag",
+                "w": 1.2
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "add"
+                ],
+                "on": [
+                  "IF",
+                  "add"
+                ],
+                "say": "Ciclo 1: `add` entra a **IF**, la etapa que busca la instrucción."
+              },
+              {
+                "set": {
+                  "ciclo": "ciclo 2"
+                },
+                "move": {
+                  "add": [
+                    0.8,
+                    1
+                  ]
+                },
+                "show": [
+                  "sub"
+                ],
+                "on": [
+                  "IF",
+                  "ID",
+                  "sub",
+                  "add"
+                ],
+                "say": "Ciclo 2: `add` avanza a ID y `sub` entra a IF. Ya van dos a la vez."
+              },
+              {
+                "set": {
+                  "ciclo": "ciclo 3"
+                },
+                "move": {
+                  "add": [
+                    1.6,
+                    1
+                  ],
+                  "sub": [
+                    0.8,
+                    1
+                  ]
+                },
+                "show": [
+                  "lw"
+                ],
+                "on": [
+                  "lw",
+                  "IF"
+                ],
+                "say": "Ciclo 3: entra `lw`. Cada etapa trabaja en una instrucción distinta, como en una lavandería."
+              },
+              {
+                "set": {
+                  "ciclo": "ciclo 4"
+                },
+                "move": {
+                  "lw": [
+                    0.8,
+                    1
+                  ],
+                  "add": [
+                    2.4,
+                    1
+                  ],
+                  "sub": [
+                    1.6,
+                    1
+                  ]
+                },
+                "on": [
+                  "add",
+                  "sub",
+                  "lw"
+                ],
+                "say": "Ciclo 4: todas avanzan una etapa a la vez, al ritmo del reloj."
+              },
+              {
+                "set": {
+                  "ciclo": "ciclo 5"
+                },
+                "move": {
+                  "lw": [
+                    1.6,
+                    1
+                  ],
+                  "add": [
+                    3.2,
+                    1
+                  ],
+                  "sub": [
+                    2.4,
+                    1
+                  ]
+                },
+                "on": [
+                  "WB",
+                  "add"
+                ],
+                "say": "Ciclo 5: `add` llega a **WB** y escribe su resultado. Tardó 5 ciclos: esa es la **latencia**."
+              },
+              {
+                "set": {
+                  "ciclo": "ciclo 6"
+                },
+                "move": {
+                  "lw": [
+                    2.4,
+                    1
+                  ],
+                  "add": [
+                    3.2,
+                    2.2
+                  ],
+                  "sub": [
+                    3.2,
+                    1
+                  ]
+                },
+                "on": [
+                  "WB",
+                  "sub"
+                ],
+                "good": [
+                  "add"
+                ],
+                "say": "Ciclo 6: termina `sub`, un ciclo después. Con el pipeline lleno, termina una por ciclo: el **rendimiento**."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1167,6 +3266,199 @@
           "id": "jefe-procesador",
           "title": "Jefe: El procesador",
           "lesson": "### Repaso del mundo\n\n- Von Neumann: programa y datos en la misma memoria. El PC apunta a la próxima instrucción y el IR guarda la actual.\n- Buscar (y PC + 4), decodificar, ejecutar. Un salto escribe el PC.\n- RISC-V: el destino va primero, `x0` vale siempre 0 y solo `lw` y `sw` tocan la memoria. x86 es CISC: largo variable y operandos en memoria.\n- Pipeline de 5 etapas: *n* instrucciones tardan 5 + (*n* - 1) ciclos si nada se detiene.\n- Riesgos de datos (adelantamiento, o una burbuja tras un `lw`), de control (predicción) y estructurales.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "l0",
+                "label": "memoria[PC]",
+                "x": 0,
+                "y": 0,
+                "w": 1.7
+              },
+              {
+                "id": "r0",
+                "label": "IR, y PC + 4",
+                "x": 2.4,
+                "y": 0,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l1",
+                "label": "j bucle",
+                "x": 0,
+                "y": 1,
+                "w": 1.7
+              },
+              {
+                "id": "r1",
+                "label": "PC = bucle",
+                "x": 2.4,
+                "y": 1,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "label": "lw x5, 0(x10)",
+                "x": 0,
+                "y": 2,
+                "w": 1.7
+              },
+              {
+                "id": "r2",
+                "label": "x5 ← memoria",
+                "x": 2.4,
+                "y": 2,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "label": "100 instrucciones\n5 etapas",
+                "x": 0,
+                "y": 3,
+                "w": 1.7
+              },
+              {
+                "id": "r3",
+                "label": "104 ciclos",
+                "x": 2.4,
+                "y": 3,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "label": "lw x5, y enseguida\nusar x5",
+                "x": 0,
+                "y": 4,
+                "w": 1.7
+              },
+              {
+                "id": "r4",
+                "label": "1 burbuja",
+                "x": 2.4,
+                "y": 4,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l5",
+                "label": "salto mal predicho",
+                "x": 0,
+                "y": 5,
+                "w": 1.7
+              },
+              {
+                "id": "r5",
+                "label": "se descarta\nlo buscado",
+                "x": 2.4,
+                "y": 5,
+                "w": 1.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "r0"
+                ],
+                "on": [
+                  "l0",
+                  "r0"
+                ],
+                "send": [
+                  {
+                    "from": "l0",
+                    "to": "r0"
+                  }
+                ],
+                "say": "Buscar: la instrucción que está en la dirección del PC pasa al IR y el PC avanza 4. Programa y datos comparten la memoria."
+              },
+              {
+                "show": [
+                  "r1"
+                ],
+                "on": [
+                  "l1",
+                  "r1"
+                ],
+                "send": [
+                  {
+                    "from": "l1",
+                    "to": "r1"
+                  }
+                ],
+                "say": "Un salto no hace cuentas: escribe otra dirección en el PC."
+              },
+              {
+                "show": [
+                  "r2"
+                ],
+                "on": [
+                  "l2",
+                  "r2"
+                ],
+                "send": [
+                  {
+                    "from": "l2",
+                    "to": "r2"
+                  }
+                ],
+                "say": "En RISC-V solo `lw` y `sw` tocan la memoria, y `x0` vale siempre 0. x86, que es CISC, puede operar directo en la memoria."
+              },
+              {
+                "show": [
+                  "r3"
+                ],
+                "on": [
+                  "l3",
+                  "r3"
+                ],
+                "send": [
+                  {
+                    "from": "l3",
+                    "to": "r3"
+                  }
+                ],
+                "say": "Sin detenciones, 100 instrucciones tardan 5 + 99 = 104 ciclos: con el pipeline lleno, termina una por ciclo."
+              },
+              {
+                "show": [
+                  "r4"
+                ],
+                "on": [
+                  "l4",
+                  "r4"
+                ],
+                "send": [
+                  {
+                    "from": "l4",
+                    "to": "r4"
+                  }
+                ],
+                "say": "Si una instrucción usa lo que carga el `lw` de justo antes, el adelantamiento no alcanza: el pipeline espera un ciclo."
+              },
+              {
+                "show": [
+                  "r5"
+                ],
+                "on": [
+                  "l5",
+                  "r5"
+                ],
+                "send": [
+                  {
+                    "from": "l5",
+                    "to": "r5"
+                  }
+                ],
+                "say": "Tras un salto, la CPU predice y sigue. Si se equivoca, descarta lo que buscó: pierde ciclos, no el resultado."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1314,6 +3606,200 @@
           "id": "jerarquia-de-memoria",
           "title": "La jerarquía de memoria",
           "lesson": "Una memoria no puede ser a la vez enorme, rápida y barata. Por eso se arma una **jerarquía**: arriba, poca y muy rápida; abajo, mucha y lenta.\n\n```text\nnivel        latencia     tamaño típico\nregistros    ~0.3 ns      cientos de bytes\ncaché L1     ~1 ns        decenas de KiB\ncaché L2     ~4 ns        cientos de KiB a pocos MiB\ncaché L3     ~10-20 ns    varios MiB a decenas de MiB\nRAM          ~80 ns       gigabytes\nSSD          ~100 µs      cientos de GB a terabytes\ndisco duro   ~5-10 ms     terabytes\n```\n\nLos números cambian de una máquina a otra; lo que importa son los **órdenes de magnitud**. Si leer de L1 tomara un segundo, ir a la RAM tomaría más de un minuto, y a un disco duro, meses.\n\n### Localidad\n\nLa jerarquía funciona porque los programas tienen **localidad**:\n\n- **Temporal**: lo que usaste hace poco lo vuelves a usar pronto, como la variable de un bucle.\n- **Espacial**: si usaste una dirección, pronto usarás sus vecinas, como los elementos de un arreglo.\n\nCada nivel guarda copias de lo más usado del nivel de abajo. Si lo que buscas está arriba, es un **acierto**; si no, es un **fallo**, y hay que traerlo de un nivel más lento.\n\n> Recorrer un arreglo en orden aprovecha la localidad espacial; saltar al azar por la memoria la desperdicia.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "reg",
+                "label": "registros",
+                "x": 0,
+                "y": 0,
+                "w": 2.2
+              },
+              {
+                "id": "treg",
+                "label": "~0.3 ns",
+                "x": 2.4,
+                "y": 0,
+                "shape": "cell",
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l1",
+                "label": "caché L1",
+                "x": 0,
+                "y": 1,
+                "w": 2.2
+              },
+              {
+                "id": "tl1",
+                "label": "~1 ns",
+                "x": 2.4,
+                "y": 1,
+                "shape": "cell",
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "label": "caché L2",
+                "x": 0,
+                "y": 2,
+                "w": 2.2
+              },
+              {
+                "id": "tl2",
+                "label": "~4 ns",
+                "x": 2.4,
+                "y": 2,
+                "shape": "cell",
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "label": "caché L3",
+                "x": 0,
+                "y": 3,
+                "w": 2.2
+              },
+              {
+                "id": "tl3",
+                "label": "~10-20 ns",
+                "x": 2.4,
+                "y": 3,
+                "shape": "cell",
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "ram",
+                "label": "RAM",
+                "x": 0,
+                "y": 4,
+                "w": 2.2
+              },
+              {
+                "id": "tram",
+                "label": "~80 ns",
+                "x": 2.4,
+                "y": 4,
+                "shape": "cell",
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "ssd",
+                "label": "SSD",
+                "x": 0,
+                "y": 5,
+                "w": 2.2
+              },
+              {
+                "id": "tssd",
+                "label": "~100 µs",
+                "x": 2.4,
+                "y": 5,
+                "shape": "cell",
+                "w": 1.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "treg",
+                  "tl1",
+                  "tl2",
+                  "tl3",
+                  "tram",
+                  "tssd"
+                ],
+                "on": [
+                  "treg",
+                  "tl1",
+                  "tl2",
+                  "tl3",
+                  "tram",
+                  "tssd"
+                ],
+                "say": "Arriba, poca memoria y muy rápida; abajo, mucha y lenta. Cada nivel guarda copias de lo más usado del de abajo."
+              },
+              {
+                "bad": [
+                  "l1"
+                ],
+                "send": [
+                  {
+                    "from": "reg",
+                    "to": "l1",
+                    "label": "¿v[0]?"
+                  }
+                ],
+                "say": "El programa lee `v[0]`. Primero mira en L1, y no está: es un **fallo**."
+              },
+              {
+                "on": [
+                  "ram"
+                ],
+                "bad": [
+                  "l2",
+                  "l3"
+                ],
+                "send": [
+                  {
+                    "from": "l1",
+                    "to": "ram",
+                    "label": "¿v[0]?"
+                  }
+                ],
+                "say": "Tampoco está en L2 ni en L3: hay que bajar hasta la RAM, unas 80 veces más lenta que L1."
+              },
+              {
+                "good": [
+                  "ram",
+                  "l1"
+                ],
+                "send": [
+                  {
+                    "from": "ram",
+                    "to": "l1",
+                    "label": "v[0] v[1] …"
+                  }
+                ],
+                "say": "La RAM lo tiene. Sube `v[0]` y, con él, sus vecinos, que quedan copiados en la caché."
+              },
+              {
+                "good": [
+                  "l1",
+                  "tl1"
+                ],
+                "send": [
+                  {
+                    "from": "reg",
+                    "to": "l1",
+                    "label": "¿v[1]?"
+                  }
+                ],
+                "say": "Leer `v[1]` ahora es un **acierto** en L1: estaba al lado de `v[0]`. Es la localidad **espacial**."
+              },
+              {
+                "good": [
+                  "l1",
+                  "tl1"
+                ],
+                "send": [
+                  {
+                    "from": "reg",
+                    "to": "l1",
+                    "label": "¿v[0]?"
+                  }
+                ],
+                "say": "Volver a leer `v[0]` también acierta: lo usaste hace poco. Es la localidad **temporal**."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "order",
@@ -1411,6 +3897,214 @@
           "id": "caches",
           "title": "Cómo funciona una caché",
           "lesson": "Una caché no guarda bytes sueltos: guarda **líneas** de tamaño fijo, típicamente de 64 bytes. Si un acceso falla, trae la línea entera, y por eso leer el byte de al lado suele ser un acierto.\n\n### Mapeo directo\n\nEn una caché de **mapeo directo**, cada línea de memoria tiene un solo lugar posible. La dirección se parte en tres campos:\n\n```text\n| etiqueta | índice | desplazamiento |\n```\n\n- **Desplazamiento**: qué byte de la línea. Con líneas de 64 bytes, 6 bits (2⁶ = 64).\n- **Índice**: en qué entrada de la caché va. Con 256 entradas, 8 bits.\n- **Etiqueta**: el resto de los bits. Se guarda junto a la línea, para saber cuál de todas las que comparten ese índice está ahí.\n\nHay acierto si la entrada del índice es válida y su etiqueta coincide. Dos direcciones con el mismo índice y distinta etiqueta se expulsan una a la otra: un **fallo por conflicto**.\n\n### Filas y columnas\n\nC guarda una matriz por filas: `m[i][j]` y `m[i][j+1]` están juntas en la memoria. Recorrerla en ese orden aprovecha cada línea:\n\n```c\nfor (int i = 0; i < N; i++)\n    for (int j = 0; j < N; j++)\n        suma += m[i][j];  // contiguo: pocos fallos\n```\n\nSi inviertes los bucles, cada acceso salta una fila entera y, con una matriz grande, casi todos fallan: el mismo resultado, a menudo varias veces más lento.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "dir",
+                "label": "lee 0x20",
+                "x": 0,
+                "y": 0,
+                "w": 1.1
+              },
+              {
+                "id": "fe",
+                "label": "etiqueta\n0",
+                "x": 1.1,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.9
+              },
+              {
+                "id": "fi",
+                "label": "índice\n10",
+                "x": 2.0,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.9
+              },
+              {
+                "id": "fd",
+                "label": "despl.\n0000",
+                "x": 2.9,
+                "y": 0,
+                "shape": "cell",
+                "w": 1.1
+              },
+              {
+                "id": "i0",
+                "label": "0",
+                "x": 0.05,
+                "y": 1.3,
+                "shape": "tag",
+                "w": 0.6
+              },
+              {
+                "id": "e0",
+                "label": "",
+                "x": 0.7,
+                "y": 1.3,
+                "shape": "cell",
+                "w": 1.0
+              },
+              {
+                "id": "d0",
+                "label": "vacía",
+                "x": 1.7,
+                "y": 1.3,
+                "shape": "cell",
+                "w": 2.3
+              },
+              {
+                "id": "i1",
+                "label": "1",
+                "x": 0.05,
+                "y": 2.3,
+                "shape": "tag",
+                "w": 0.6
+              },
+              {
+                "id": "e1",
+                "label": "",
+                "x": 0.7,
+                "y": 2.3,
+                "shape": "cell",
+                "w": 1.0
+              },
+              {
+                "id": "d1",
+                "label": "vacía",
+                "x": 1.7,
+                "y": 2.3,
+                "shape": "cell",
+                "w": 2.3
+              },
+              {
+                "id": "i2",
+                "label": "2",
+                "x": 0.05,
+                "y": 3.3,
+                "shape": "tag",
+                "w": 0.6
+              },
+              {
+                "id": "e2",
+                "label": "",
+                "x": 0.7,
+                "y": 3.3,
+                "shape": "cell",
+                "w": 1.0
+              },
+              {
+                "id": "d2",
+                "label": "vacía",
+                "x": 1.7,
+                "y": 3.3,
+                "shape": "cell",
+                "w": 2.3
+              },
+              {
+                "id": "i3",
+                "label": "3",
+                "x": 0.05,
+                "y": 4.3,
+                "shape": "tag",
+                "w": 0.6
+              },
+              {
+                "id": "e3",
+                "label": "",
+                "x": 0.7,
+                "y": 4.3,
+                "shape": "cell",
+                "w": 1.0
+              },
+              {
+                "id": "d3",
+                "label": "vacía",
+                "x": 1.7,
+                "y": 4.3,
+                "shape": "cell",
+                "w": 2.3
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "dir",
+                  "fe",
+                  "fi",
+                  "fd"
+                ],
+                "say": "Leer `0x20`: con líneas de 16 bytes, los 4 bits de la derecha son el desplazamiento; con 4 entradas, 2 son el índice. El resto, la etiqueta."
+              },
+              {
+                "set": {
+                  "d2": "0x20 a 0x2F",
+                  "e2": "0"
+                },
+                "on": [
+                  "fi",
+                  "i2"
+                ],
+                "bad": [
+                  "d2"
+                ],
+                "say": "El índice `10` lleva a la entrada 2, que está vacía: **fallo**. Se trae la línea entera, de `0x20` a `0x2F`, con su etiqueta."
+              },
+              {
+                "set": {
+                  "fd": "despl.\n0100",
+                  "dir": "lee 0x24"
+                },
+                "on": [
+                  "fi",
+                  "i2",
+                  "fe"
+                ],
+                "good": [
+                  "e2",
+                  "d2"
+                ],
+                "say": "Leer `0x24`: mismo índice y misma etiqueta. **Acierto**: ese byte llegó con la línea."
+              },
+              {
+                "set": {
+                  "d2": "0x60 a 0x6F",
+                  "e2": "1",
+                  "fd": "despl.\n0000",
+                  "fe": "etiqueta\n1",
+                  "dir": "lee 0x60"
+                },
+                "on": [
+                  "fe",
+                  "i2"
+                ],
+                "bad": [
+                  "e2",
+                  "d2"
+                ],
+                "say": "Leer `0x60`: también va a la entrada 2, pero con etiqueta 1. **Fallo**: la línea nueva expulsa a la anterior."
+              },
+              {
+                "set": {
+                  "d2": "0x20 a 0x2F",
+                  "e2": "0",
+                  "fe": "etiqueta\n0",
+                  "dir": "lee 0x20"
+                },
+                "on": [
+                  "fe",
+                  "i2"
+                ],
+                "bad": [
+                  "e2",
+                  "d2"
+                ],
+                "say": "Volver a `0x20` falla otra vez: dos líneas con el mismo índice se expulsan una a la otra. Es un **fallo por conflicto**."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1509,6 +4203,266 @@
           "id": "rendimiento",
           "title": "Rendimiento y paralelismo",
           "lesson": "### La ecuación del rendimiento\n\nEl tiempo de CPU de un programa sale de tres factores:\n\n```text\ntiempo = instrucciones × CPI / frecuencia\n```\n\n- **Instrucciones**: cuántas ejecuta. Dependen del algoritmo, del compilador y de la ISA.\n- **CPI**: ciclos por instrucción, en promedio. Sube con los fallos de caché, las burbujas y los errores de predicción.\n- **Frecuencia**: ciclos por segundo.\n\nPor ejemplo, 6 · 10⁹ instrucciones con CPI 1.5 son 9 · 10⁹ ciclos, que a 3 GHz tardan 3 s. Mirar solo los GHz engaña: un procesador con menos GHz, pero mejor CPI, puede ganar.\n\n### Paralelismo\n\nDesde mediados de los 2000 la frecuencia casi no sube, porque el consumo y el calor la frenan. El hardware gana velocidad haciendo varias cosas a la vez:\n\n- **Multinúcleo**: varios procesadores completos en un chip. El programa tiene que repartir su trabajo en hilos.\n- **SIMD**: una instrucción opera sobre varios datos, como sumar 8 pares de `float` de una vez con AVX.\n- **GPU**: miles de núcleos simples que hacen la misma operación sobre datos distintos. Ideal para gráficos y redes neuronales.\n\n> **Ley de Amdahl**: la parte que no se paraleliza pone el límite. Si el 10 % del tiempo es secuencial, ni con infinitos núcleos se baja de ese 10 %: como mucho, el programa va 10 veces más rápido.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "ins",
+                "label": "6 · 10⁹\ninstrucciones",
+                "x": 0,
+                "y": 0,
+                "w": 1.4
+              },
+              {
+                "id": "cpi",
+                "label": "× CPI 1.5",
+                "x": 1.4,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "fr",
+                "label": "÷ 3 GHz",
+                "x": 2.7,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "cyc",
+                "label": "9 · 10⁹ ciclos",
+                "x": 0.6,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 2.0,
+                "hidden": true
+              },
+              {
+                "id": "t",
+                "label": "3 s",
+                "x": 2.9,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.9,
+                "hidden": true
+              },
+              {
+                "id": "s",
+                "label": "S",
+                "x": 0,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p0",
+                "label": "P",
+                "x": 0.4,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p1",
+                "label": "P",
+                "x": 0.8,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p2",
+                "label": "P",
+                "x": 1.2,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p3",
+                "label": "P",
+                "x": 1.6,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p4",
+                "label": "P",
+                "x": 2.0,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p5",
+                "label": "P",
+                "x": 2.4,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p6",
+                "label": "P",
+                "x": 2.8,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p7",
+                "label": "P",
+                "x": 3.2,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "p8",
+                "label": "P",
+                "x": 3.6,
+                "y": 2.6,
+                "shape": "cell",
+                "w": 0.4,
+                "hidden": true
+              },
+              {
+                "id": "nuc",
+                "label": "1 núcleo",
+                "x": 0,
+                "y": 3.7,
+                "shape": "cell",
+                "w": 1.4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "ins"
+                ],
+                "say": "El programa ejecuta 6 · 10⁹ instrucciones. Cuántas, depende del algoritmo, del compilador y de la ISA."
+              },
+              {
+                "show": [
+                  "cyc"
+                ],
+                "on": [
+                  "cpi",
+                  "cyc"
+                ],
+                "say": "Cada una toma en promedio 1.5 ciclos, su **CPI**: en total, 9 · 10⁹ ciclos."
+              },
+              {
+                "show": [
+                  "t"
+                ],
+                "on": [
+                  "fr"
+                ],
+                "good": [
+                  "t"
+                ],
+                "say": "A 3 GHz, el procesador da 3 · 10⁹ ciclos por segundo: los 9 · 10⁹ ciclos tardan 3 s."
+              },
+              {
+                "show": [
+                  "s",
+                  "nuc",
+                  "p0",
+                  "p1",
+                  "p2",
+                  "p3",
+                  "p4",
+                  "p5",
+                  "p6",
+                  "p7",
+                  "p8"
+                ],
+                "on": [
+                  "p0",
+                  "p1",
+                  "p2",
+                  "p3",
+                  "p4",
+                  "p5",
+                  "p6",
+                  "p7",
+                  "p8"
+                ],
+                "bad": [
+                  "s"
+                ],
+                "dim": [
+                  "ins",
+                  "cpi",
+                  "fr",
+                  "cyc",
+                  "t"
+                ],
+                "say": "Ley de Amdahl: de 10 partes del tiempo, 1 es secuencial (S) y 9 se pueden repartir entre núcleos (P)."
+              },
+              {
+                "set": {
+                  "nuc": "3 núcleos"
+                },
+                "hide": [
+                  "p3",
+                  "p4",
+                  "p5",
+                  "p6",
+                  "p7",
+                  "p8"
+                ],
+                "on": [
+                  "p0",
+                  "p1",
+                  "p2"
+                ],
+                "bad": [
+                  "s"
+                ],
+                "dim": [
+                  "ins",
+                  "cpi",
+                  "fr",
+                  "cyc",
+                  "t"
+                ],
+                "say": "Con 3 núcleos, las 9 partes P se hacen de a 3 a la vez: el tiempo baja de 10 partes a 4."
+              },
+              {
+                "set": {
+                  "nuc": "∞ núcleos"
+                },
+                "hide": [
+                  "p0",
+                  "p1",
+                  "p2"
+                ],
+                "bad": [
+                  "s"
+                ],
+                "dim": [
+                  "ins",
+                  "cpi",
+                  "fr",
+                  "cyc",
+                  "t"
+                ],
+                "say": "Con infinitos núcleos, la parte P casi desaparece, pero S queda: como mucho, el programa va 10 veces más rápido."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1598,6 +4552,199 @@
           "id": "jefe-memoria",
           "title": "Jefe: Memoria y rendimiento",
           "lesson": "### Repaso del mundo\n\n- Registros, L1, L2, L3, RAM, SSD y disco: cada nivel es más grande y más lento que el anterior.\n- Localidad temporal (reusar lo mismo) y espacial (usar lo vecino).\n- La caché trabaja con líneas; la dirección se parte en etiqueta, índice y desplazamiento.\n- En C, una matriz se recorre por filas: el último índice, en el bucle de adentro.\n- tiempo = instrucciones × CPI / frecuencia.\n- Multinúcleo, SIMD y GPU; la parte secuencial pone el límite (Amdahl).",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "l0",
+                "label": "lee v[0]:\nfallo en L1",
+                "x": 0,
+                "y": 0,
+                "w": 1.7
+              },
+              {
+                "id": "r0",
+                "label": "baja a la RAM\n~80 ns",
+                "x": 2.4,
+                "y": 0,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l1",
+                "label": "v[0], v[1], v[2]…",
+                "x": 0,
+                "y": 1,
+                "w": 1.7
+              },
+              {
+                "id": "r1",
+                "label": "localidad\nespacial",
+                "x": 2.4,
+                "y": 1,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l2",
+                "label": "dirección",
+                "x": 0,
+                "y": 2,
+                "w": 1.7
+              },
+              {
+                "id": "r2",
+                "label": "etiqueta, índice,\ndesplazamiento",
+                "x": 2.4,
+                "y": 2,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l3",
+                "label": "m[i][j], con j\nadentro",
+                "x": 0,
+                "y": 3,
+                "w": 1.7
+              },
+              {
+                "id": "r3",
+                "label": "pocos fallos",
+                "x": 2.4,
+                "y": 3,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l4",
+                "label": "instrucciones ×\nCPI / frecuencia",
+                "x": 0,
+                "y": 4,
+                "w": 1.7
+              },
+              {
+                "id": "r4",
+                "label": "tiempo de CPU",
+                "x": 2.4,
+                "y": 4,
+                "w": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "l5",
+                "label": "10 % secuencial",
+                "x": 0,
+                "y": 5,
+                "w": 1.7
+              },
+              {
+                "id": "r5",
+                "label": "a lo más\n10 veces",
+                "x": 2.4,
+                "y": 5,
+                "w": 1.6,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "r0"
+                ],
+                "on": [
+                  "l0",
+                  "r0"
+                ],
+                "send": [
+                  {
+                    "from": "l0",
+                    "to": "r0"
+                  }
+                ],
+                "say": "Un fallo baja al nivel siguiente, más grande y más lento: ir a la RAM cuesta unas 80 veces lo que leer de L1."
+              },
+              {
+                "show": [
+                  "r1"
+                ],
+                "on": [
+                  "l1",
+                  "r1"
+                ],
+                "send": [
+                  {
+                    "from": "l1",
+                    "to": "r1"
+                  }
+                ],
+                "say": "Recorrer un arreglo en orden usa lo vecino: localidad espacial. Reusar el contador del bucle es localidad temporal."
+              },
+              {
+                "show": [
+                  "r2"
+                ],
+                "on": [
+                  "l2",
+                  "r2"
+                ],
+                "send": [
+                  {
+                    "from": "l2",
+                    "to": "r2"
+                  }
+                ],
+                "say": "La caché trae líneas enteras, y la dirección se parte en tres campos: etiqueta, índice y desplazamiento."
+              },
+              {
+                "show": [
+                  "r3"
+                ],
+                "on": [
+                  "l3",
+                  "r3"
+                ],
+                "send": [
+                  {
+                    "from": "l3",
+                    "to": "r3"
+                  }
+                ],
+                "say": "C guarda las matrices por filas: con el último índice en el bucle de adentro, la memoria se recorre en orden."
+              },
+              {
+                "show": [
+                  "r4"
+                ],
+                "on": [
+                  "l4",
+                  "r4"
+                ],
+                "send": [
+                  {
+                    "from": "l4",
+                    "to": "r4"
+                  }
+                ],
+                "say": "El tiempo sale de tres factores: instrucciones × CPI / frecuencia. Mirar solo los GHz engaña."
+              },
+              {
+                "show": [
+                  "r5"
+                ],
+                "on": [
+                  "l5",
+                  "r5"
+                ],
+                "send": [
+                  {
+                    "from": "l5",
+                    "to": "r5"
+                  }
+                ],
+                "say": "Amdahl: lo que no se paraleliza pone el límite. Con un 10 % secuencial, ni con infinitos núcleos pasa de 10 veces."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {

@@ -9,7 +9,7 @@ from django.db import models
 from django.db.models import Count
 from django.forms.fields import InvalidJSONInput
 
-from . import exercise_rules
+from . import demo_rules, exercise_rules
 from .models import ContentImport, Exercise, Level, Track, World
 
 MONOSPACE = "font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px;"
@@ -25,6 +25,15 @@ class PrettyJSONField(forms.JSONField):
             known = [key for key in exercise_rules.DISPLAY_ORDER if key in value]
             value = {**{key: value[key] for key in known}, **value}
         return json.dumps(value, ensure_ascii=False, indent=2, cls=self.encoder)
+
+
+class PrettyDemoField(forms.JSONField):
+    """La animación de la lección con sangría y en el orden de la API (como `PrettyJSONField` con los ejercicios)."""
+
+    def prepare_value(self, value):
+        if isinstance(value, InvalidJSONInput):
+            return value
+        return json.dumps(demo_rules.ordered(value), ensure_ascii=False, indent=2, cls=self.encoder)
 
 
 def small_textarea(rows: int, mono: bool = False) -> forms.Textarea:
@@ -136,9 +145,12 @@ class LevelAdmin(admin.ModelAdmin):
     search_fields = ("title", "slug", "lesson")
     list_select_related = ("world__track",)
     ordering = ("world__track__order", "world__order", "order", "id")
-    fields = ("world", "order", "slug", "title", "boss", "lesson")
+    fields = ("world", "order", "slug", "title", "boss", "lesson", "demo")
     inlines = [ExerciseInline]
-    formfield_overrides = {models.TextField: {"widget": small_textarea(18, mono=True)}}
+    formfield_overrides = {
+        models.TextField: {"widget": small_textarea(18, mono=True)},
+        models.JSONField: {"form_class": PrettyDemoField, "widget": small_textarea(16, mono=True)},
+    }
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(exercise_count=Count("exercises"))

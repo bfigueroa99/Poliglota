@@ -16,6 +16,127 @@
           "id": "cid-y-amenazas",
           "title": "Qué proteger y de quién",
           "lesson": "### La tríada CID\n\nLa seguridad de un sistema se mide en tres propiedades, la **tríada CID** (en inglés, *CIA*):\n\n- **Confidencialidad**: solo quien debe puede leer los datos. Falla si se filtran las notas de un colegio.\n- **Integridad**: los datos no cambian sin permiso. Falla si un alumno se sube la nota.\n- **Disponibilidad**: el sistema funciona cuando se necesita. Falla si la plataforma se cae el día de la matrícula.\n\n### El modelo de amenazas\n\nAntes de poner defensas, piensa qué puede salir mal. Un **modelo de amenazas** empieza por tres preguntas:\n\n- **Activos**: ¿qué vale la pena proteger? Las notas, las contraseñas, los datos de las familias.\n- **Atacantes**: ¿quién querría dañarlos y con qué recursos? Un alumno curioso no es una banda organizada.\n- **Superficie de ataque**: ¿por dónde se puede entrar? Cada formulario, API, puerto abierto, dependencia o cuenta.\n\n```text\n     internet      |   red del colegio\n                   |\n[familias] --------+--> [web de notas] --> [base de datos]\n[docentes] --------+-->\n```\n\nCada flecha que cruza la línea es parte de la superficie. Reducirla (apagar lo que no se usa) es una de las defensas más baratas.\n\n> La seguridad perfecta no existe: el modelo te dice dónde gastar el esfuerzo.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "ti",
+                "label": "internet",
+                "x": 0,
+                "y": 0,
+                "shape": "tag"
+              },
+              {
+                "id": "tc",
+                "label": "colegio",
+                "x": 2.5,
+                "y": 0,
+                "shape": "tag"
+              },
+              {
+                "id": "fam",
+                "label": "Familias",
+                "x": 0,
+                "y": 0.8
+              },
+              {
+                "id": "doc",
+                "label": "Docentes",
+                "x": 0,
+                "y": 2.1
+              },
+              {
+                "id": "web",
+                "label": "Web de notas",
+                "x": 1.5,
+                "y": 1.45,
+                "w": 1.2
+              },
+              {
+                "id": "db",
+                "label": "Base de datos",
+                "x": 3,
+                "y": 1.45
+              },
+              {
+                "id": "nt",
+                "label": "Confidencialidad: se filtran las notas",
+                "x": 0,
+                "y": 3.4,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "fam",
+                "to": "web",
+                "id": "e1"
+              },
+              {
+                "from": "doc",
+                "to": "web",
+                "id": "e2"
+              },
+              {
+                "from": "web",
+                "to": "db",
+                "id": "e3"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "e1",
+                  "e2",
+                  "web"
+                ],
+                "say": "Un **modelo de amenazas** mira la **superficie de ataque**: cada flecha que llega desde internet es una puerta posible."
+              },
+              {
+                "on": [
+                  "db"
+                ],
+                "say": "Los **activos**: lo que vale la pena proteger. Aquí, las notas guardadas en la base de datos."
+              },
+              {
+                "show": [
+                  "nt"
+                ],
+                "bad": [
+                  "db",
+                  "nt"
+                ],
+                "say": "**Confidencialidad**: solo quien debe puede leer los datos. Falla si se filtran las notas."
+              },
+              {
+                "set": {
+                  "nt": "Integridad: un alumno se sube la nota"
+                },
+                "bad": [
+                  "db",
+                  "nt"
+                ],
+                "say": "**Integridad**: los datos no cambian sin permiso. Falla si un alumno se sube la nota."
+              },
+              {
+                "set": {
+                  "nt": "Disponibilidad: se cae el día de la matrícula"
+                },
+                "bad": [
+                  "web",
+                  "nt"
+                ],
+                "dim": [
+                  "e1",
+                  "e2",
+                  "e3"
+                ],
+                "say": "**Disponibilidad**: el sistema funciona cuando se necesita. Falla si la web se cae el día de la matrícula."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -107,6 +228,210 @@
           "id": "minimo-privilegio",
           "title": "Mínimo privilegio y capas",
           "lesson": "### Mínimo privilegio\n\nCada persona, programa o servicio recibe **solo los permisos que necesita para su tarea**. Si alguien lo compromete, el daño queda limitado a eso.\n\nUn ejemplo: el servicio que arma los reportes de ventas de una tienda solo lee pedidos. Si se conecta a la base con el usuario administrador y alguien lo vulnera, puede borrar todo. Con un usuario propio, el daño se acota:\n\n```sql\n-- PostgreSQL\nCREATE USER reportes WITH PASSWORD '...';\nGRANT SELECT ON pedidos TO reportes;\n```\n\nLo mismo vale para las personas (el cajero no necesita ver la nómina), los procesos (un contenedor no corre como `root`) y las claves de una API (con el alcance justo y fecha de vencimiento).\n\n### Defensa en profundidad\n\nNinguna defensa es perfecta, así que se ponen **varias capas independientes**: si una falla, la siguiente frena el ataque.\n\n```text\ninternet -> firewall -> login con segundo factor -> permisos por rol -> datos cifrados\n```\n\nQuien adivina una contraseña todavía choca con el segundo factor; quien roba un disco encuentra datos cifrados.\n\n> Por omisión, niega: un permiso que nadie pidió no se concede.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "rep",
+                "label": "Reportes",
+                "x": 0,
+                "y": 0.3
+              },
+              {
+                "id": "cred",
+                "label": "admin: todo",
+                "x": 1.2,
+                "y": 0.3,
+                "w": 1.6
+              },
+              {
+                "id": "db",
+                "label": "Pedidos",
+                "x": 3,
+                "y": 0.3
+              },
+              {
+                "id": "atk",
+                "label": "Atacante",
+                "x": 0,
+                "y": 1.6,
+                "hidden": true
+              },
+              {
+                "id": "fw",
+                "label": "Firewall",
+                "x": 0,
+                "y": 3.2,
+                "hidden": true
+              },
+              {
+                "id": "mfa",
+                "label": "2.º factor",
+                "x": 1,
+                "y": 3.2,
+                "hidden": true
+              },
+              {
+                "id": "rol",
+                "label": "Roles",
+                "x": 2,
+                "y": 3.2,
+                "hidden": true
+              },
+              {
+                "id": "cif",
+                "label": "Cifrado",
+                "x": 3,
+                "y": 3.2,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "rep",
+                "to": "cred",
+                "dir": "none"
+              },
+              {
+                "from": "cred",
+                "to": "db"
+              },
+              {
+                "from": "fw",
+                "to": "mfa",
+                "id": "l1",
+                "hidden": true
+              },
+              {
+                "from": "mfa",
+                "to": "rol",
+                "id": "l2",
+                "hidden": true
+              },
+              {
+                "from": "rol",
+                "to": "cif",
+                "id": "l3",
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "rep",
+                  "cred"
+                ],
+                "send": [
+                  {
+                    "from": "rep",
+                    "to": "db",
+                    "label": "SELECT"
+                  }
+                ],
+                "say": "El servicio de reportes solo lee pedidos, pero se conecta a la base con el usuario **administrador**."
+              },
+              {
+                "show": [
+                  "atk"
+                ],
+                "bad": [
+                  "atk",
+                  "rep",
+                  "db"
+                ],
+                "send": [
+                  {
+                    "from": "rep",
+                    "to": "db",
+                    "label": "DELETE"
+                  }
+                ],
+                "say": "Alguien lo vulnera y lanza un `DELETE`: con el usuario administrador, la base obedece."
+              },
+              {
+                "set": {
+                  "cred": "reportes: SELECT"
+                },
+                "good": [
+                  "cred",
+                  "db"
+                ],
+                "bad": [
+                  "atk"
+                ],
+                "send": [
+                  {
+                    "from": "rep",
+                    "to": "db",
+                    "label": "DELETE"
+                  }
+                ],
+                "say": "Con un usuario propio, que solo tiene `SELECT` sobre pedidos, el mismo ataque choca: permiso denegado. El daño queda acotado."
+              },
+              {
+                "show": [
+                  "fw",
+                  "mfa",
+                  "rol",
+                  "cif",
+                  "l1",
+                  "l2",
+                  "l3"
+                ],
+                "on": [
+                  "fw",
+                  "mfa",
+                  "rol",
+                  "cif"
+                ],
+                "dim": [
+                  "rep",
+                  "cred",
+                  "db",
+                  "atk"
+                ],
+                "say": "**Defensa en profundidad**: entre internet y los datos, varias capas independientes."
+              },
+              {
+                "move": {
+                  "atk": [
+                    0,
+                    4.5
+                  ]
+                },
+                "good": [
+                  "mfa"
+                ],
+                "bad": [
+                  "atk"
+                ],
+                "dim": [
+                  "rep",
+                  "cred",
+                  "db"
+                ],
+                "send": [
+                  {
+                    "from": "atk",
+                    "to": "mfa",
+                    "label": "contraseña robada"
+                  }
+                ],
+                "say": "Quien roba una contraseña pasa el firewall, pero choca con el segundo factor."
+              },
+              {
+                "good": [
+                  "cif"
+                ],
+                "dim": [
+                  "rep",
+                  "cred",
+                  "db"
+                ],
+                "say": "Y quien roba un disco encuentra los datos cifrados. Si una capa falla, la siguiente frena el ataque."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -204,6 +529,142 @@
           "id": "autenticacion",
           "title": "Quién eres y qué puedes hacer",
           "lesson": "### Autenticación y autorización\n\n- **Autenticación**: comprobar *quién eres*.\n- **Autorización**: decidir *qué puedes hacer*, ya sabiendo quién eres.\n\nIniciar sesión en el banco es autenticación; que puedas ver tu cuenta y no la del vecino es autorización. Una no reemplaza a la otra.\n\n### Factores\n\nUn factor es un tipo de prueba: algo que **sabes** (una contraseña), algo que **tienes** (tu teléfono, una llave de seguridad) o algo que **eres** (tu huella). La **autenticación multifactor** (MFA) pide al menos dos factores **de tipos distintos**: con la contraseña robada ya no basta.\n\n### Sesiones y tokens\n\nDespués del login, el servidor no te pide la contraseña en cada clic: te entrega un **identificador de sesión** (en una cookie) o un **token**. Para el servidor, quien lo tenga pasa por ti. Por eso:\n\n```python\nimport secrets\n\nsession_id = secrets.token_urlsafe(32)  # 32 bytes aleatorios e impredecibles\n```\n\n- Se genera con un generador criptográfico (`secrets`), nunca con `random`.\n- Vence, y se invalida al cerrar sesión.\n- Viaja solo por HTTPS, en una cookie con `Secure` y `HttpOnly` (que JavaScript no puede leer).\n\n> Un token robado vale hasta que vence: que venza pronto.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "nav",
+                "label": "Navegador",
+                "x": 0,
+                "y": 0.5,
+                "w": 1.2
+              },
+              {
+                "id": "srv",
+                "label": "Servidor",
+                "x": 2.8,
+                "y": 0.5,
+                "w": 1.2
+              },
+              {
+                "id": "tel",
+                "label": "Teléfono",
+                "x": 0,
+                "y": 2,
+                "w": 1.2,
+                "hidden": true
+              },
+              {
+                "id": "ck",
+                "label": "cookie de sesión",
+                "x": 1.3,
+                "y": 2,
+                "shape": "cell",
+                "w": 1.4,
+                "hidden": true
+              },
+              {
+                "id": "res",
+                "label": "Tu cuenta: sí",
+                "x": 1,
+                "y": 3.3,
+                "shape": "cell",
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "nav"
+                ],
+                "send": [
+                  {
+                    "from": "nav",
+                    "to": "srv",
+                    "label": "usuario y contraseña"
+                  }
+                ],
+                "say": "**Autenticación**: comprobar quién eres. Primer factor, algo que **sabes**: la contraseña."
+              },
+              {
+                "show": [
+                  "tel"
+                ],
+                "on": [
+                  "tel"
+                ],
+                "send": [
+                  {
+                    "from": "nav",
+                    "to": "srv",
+                    "label": "código del teléfono"
+                  }
+                ],
+                "say": "Segundo factor, algo que **tienes**: el código que muestra tu teléfono. Con la contraseña robada ya no basta: eso es **MFA**."
+              },
+              {
+                "show": [
+                  "ck"
+                ],
+                "on": [
+                  "ck"
+                ],
+                "send": [
+                  {
+                    "from": "srv",
+                    "to": "nav",
+                    "label": "cookie de sesión"
+                  }
+                ],
+                "say": "El servidor no te pide la contraseña en cada clic: te entrega un identificador de sesión aleatorio, hecho con `secrets`, en una cookie."
+              },
+              {
+                "show": [
+                  "res"
+                ],
+                "good": [
+                  "res"
+                ],
+                "send": [
+                  {
+                    "from": "nav",
+                    "to": "srv",
+                    "label": "mi cuenta + cookie"
+                  }
+                ],
+                "say": "Con la cookie, el servidor sabe quién eres. **Autorización**: decidir qué puedes hacer. Ver tu cuenta, sí."
+              },
+              {
+                "set": {
+                  "res": "Cuenta del vecino: no"
+                },
+                "bad": [
+                  "res"
+                ],
+                "send": [
+                  {
+                    "from": "nav",
+                    "to": "srv",
+                    "label": "cuenta del vecino + cookie"
+                  }
+                ],
+                "say": "La del vecino, no: ya sabe quién eres, y aun así no puedes. Una no reemplaza a la otra."
+              },
+              {
+                "set": {
+                  "ck": "Secure; HttpOnly"
+                },
+                "on": [
+                  "ck"
+                ],
+                "dim": [
+                  "res"
+                ],
+                "say": "Para el servidor, quien tenga la cookie pasa por ti: viaja solo por HTTPS, con `Secure` y `HttpOnly`, y vence pronto."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -293,6 +754,169 @@
           "id": "jefe-principios",
           "title": "Jefe: principios",
           "lesson": "### Repaso\n\n- **Tríada CID**: confidencialidad (nadie lee lo que no debe), integridad (nadie cambia lo que no debe) y disponibilidad (funciona cuando se necesita).\n- **Modelo de amenazas**: activos, atacantes y superficie de ataque. Primero qué puede salir mal; después, las defensas.\n- **Mínimo privilegio**: solo los permisos de la tarea. **Defensa en profundidad**: varias capas independientes.\n- **Autenticación** (quién eres) antes que **autorización** (qué puedes). MFA: dos factores de tipos distintos.\n- Una sesión o un token valen lo que una contraseña: aleatorios de verdad, con vencimiento y bien guardados.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "t1",
+                "label": "CID",
+                "x": 0,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "n1",
+                "label": "Leer, cambiar, funcionar: tres formas de fallar",
+                "x": 1.2,
+                "y": 0,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "label": "Amenazas",
+                "x": 0,
+                "y": 1,
+                "w": 1.2
+              },
+              {
+                "id": "n2",
+                "label": "Activos, atacantes y superficie de ataque",
+                "x": 1.2,
+                "y": 1,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "label": "Privilegio",
+                "x": 0,
+                "y": 2,
+                "w": 1.2
+              },
+              {
+                "id": "n3",
+                "label": "Solo los permisos de la tarea",
+                "x": 1.2,
+                "y": 2,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t4",
+                "label": "Capas",
+                "x": 0,
+                "y": 3,
+                "w": 1.2
+              },
+              {
+                "id": "n4",
+                "label": "Si una falla, la siguiente frena",
+                "x": 1.2,
+                "y": 3,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t5",
+                "label": "Acceso",
+                "x": 0,
+                "y": 4,
+                "w": 1.2
+              },
+              {
+                "id": "n5",
+                "label": "Primero quién eres; después, qué puedes",
+                "x": 1.2,
+                "y": 4,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t6",
+                "label": "Sesión",
+                "x": 0,
+                "y": 5,
+                "w": 1.2
+              },
+              {
+                "id": "n6",
+                "label": "Aleatoria, con vencimiento, bien guardada",
+                "x": 1.2,
+                "y": 5,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "t1",
+                  "n1"
+                ],
+                "say": "**Tríada CID**: confidencialidad (nadie lee lo que no debe), integridad (nadie lo cambia) y disponibilidad (funciona cuando se necesita)."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "t2",
+                  "n2"
+                ],
+                "say": "**Modelo de amenazas**: qué proteger, de quién y por dónde pueden entrar. Primero qué puede salir mal; después, las defensas."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "t3",
+                  "n3"
+                ],
+                "say": "**Mínimo privilegio**: cada persona, programa o clave, solo con los permisos de su tarea. Si lo comprometen, el daño se acota."
+              },
+              {
+                "show": [
+                  "n4"
+                ],
+                "on": [
+                  "t4",
+                  "n4"
+                ],
+                "say": "**Defensa en profundidad**: varias capas independientes, para que ninguna sea la única."
+              },
+              {
+                "show": [
+                  "n5"
+                ],
+                "on": [
+                  "t5",
+                  "n5"
+                ],
+                "say": "**Autenticación** (quién eres) antes que **autorización** (qué puedes). MFA: dos factores de tipos distintos."
+              },
+              {
+                "show": [
+                  "n6"
+                ],
+                "on": [
+                  "t6",
+                  "n6"
+                ],
+                "say": "Una **sesión** o un token valen lo que una contraseña: aleatorios de verdad, con vencimiento y solo por HTTPS."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -452,6 +1076,273 @@
           "id": "cifrado",
           "title": "Cifrado simétrico y asimétrico",
           "lesson": "### Simétrico: una sola clave\n\nEn el cifrado **simétrico**, la misma clave cifra y descifra. El estándar es **AES**: cifra bloques de 16 bytes, con claves de 128, 192 o 256 bits, y es muy rápido. Se usa para discos, archivos y el tráfico de una conexión.\n\nCómo se recorren los bloques importa. El modo **ECB** cifra cada bloque por separado, así que dos bloques iguales dan el mismo resultado y los patrones del original se notan. Usa **cifrado autenticado**, como **AES-GCM**: además de ocultar los datos, agrega una **etiqueta** que delata cualquier cambio.\n\n```python\nimport os\nfrom cryptography.hazmat.primitives.ciphers.aead import AESGCM\n\nclave = AESGCM.generate_key(bit_length=256)\nnonce = os.urandom(12)  # nunca se repite con la misma clave\ncifrado = AESGCM(clave).encrypt(nonce, b\"pedido 17: pagado\", None)\n```\n\n### Asimétrico: un par de claves\n\nEn el **asimétrico**, cada quien tiene una **clave pública**, que reparte, y una **clave privada**, que no comparte con nadie. Lo que se cifra con la pública solo se descifra con la privada.\n\nEs mucho más lento, así que se combinan: con criptografía asimétrica, las dos partes acuerdan una clave simétrica (un **intercambio de claves**, como Diffie-Hellman) y después todo viaja con AES. Así funciona, a grandes rasgos, HTTPS.\n\n> No inventes tu propio cifrado: usa una biblioteca probada y sus opciones seguras por omisión.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "lt",
+                "label": "texto",
+                "x": 0,
+                "y": 0,
+                "shape": "tag"
+              },
+              {
+                "id": "le",
+                "label": "ECB",
+                "x": 0,
+                "y": 1.1,
+                "shape": "tag"
+              },
+              {
+                "id": "lg",
+                "label": "GCM",
+                "x": 0,
+                "y": 2.2,
+                "shape": "tag"
+              },
+              {
+                "id": "p0",
+                "label": "A",
+                "x": 1.0,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "p1",
+                "label": "B",
+                "x": 1.6,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "p2",
+                "label": "A",
+                "x": 2.2,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "p3",
+                "label": "B",
+                "x": 2.8,
+                "y": 0,
+                "shape": "cell",
+                "w": 0.6
+              },
+              {
+                "id": "x0",
+                "label": "9b78",
+                "x": 1.0,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "x1",
+                "label": "7ed7",
+                "x": 1.6,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "x2",
+                "label": "9b78",
+                "x": 2.2,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "x3",
+                "label": "7ed7",
+                "x": 2.8,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "g0",
+                "label": "7edd",
+                "x": 1.0,
+                "y": 2.2,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "g1",
+                "label": "b72d",
+                "x": 1.6,
+                "y": 2.2,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "g2",
+                "label": "3e3e",
+                "x": 2.2,
+                "y": 2.2,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "g3",
+                "label": "cc69",
+                "x": 2.8,
+                "y": 2.2,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "gt",
+                "label": "09e9",
+                "x": 3.4,
+                "y": 2.2,
+                "shape": "cell",
+                "w": 0.6,
+                "hidden": true
+              },
+              {
+                "id": "ana",
+                "label": "Ana",
+                "x": 0,
+                "y": 3.6,
+                "hidden": true
+              },
+              {
+                "id": "beto",
+                "label": "Beto",
+                "x": 3,
+                "y": 3.6,
+                "hidden": true
+              },
+              {
+                "id": "ka",
+                "label": "clave AES",
+                "x": 0,
+                "y": 4.8,
+                "shape": "cell",
+                "w": 1,
+                "hidden": true
+              },
+              {
+                "id": "kb",
+                "label": "clave AES",
+                "x": 3,
+                "y": 4.8,
+                "shape": "cell",
+                "w": 1,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "x0",
+                  "x1",
+                  "x2",
+                  "x3"
+                ],
+                "on": [
+                  "p0",
+                  "p1",
+                  "p2",
+                  "p3"
+                ],
+                "bad": [
+                  "x0",
+                  "x1",
+                  "x2",
+                  "x3"
+                ],
+                "say": "**Simétrico**: la misma clave cifra y descifra. El modo **ECB** cifra cada bloque por separado: bloques iguales salen iguales, y el patrón se nota."
+              },
+              {
+                "show": [
+                  "g0",
+                  "g1",
+                  "g2",
+                  "g3",
+                  "gt"
+                ],
+                "on": [
+                  "gt"
+                ],
+                "good": [
+                  "g0",
+                  "g1",
+                  "g2",
+                  "g3"
+                ],
+                "dim": [
+                  "x0",
+                  "x1",
+                  "x2",
+                  "x3"
+                ],
+                "say": "Con **AES-GCM**, los mismos bloques salen distintos, y la **etiqueta** del final delata cualquier cambio."
+              },
+              {
+                "show": [
+                  "ana",
+                  "beto"
+                ],
+                "on": [
+                  "ana",
+                  "beto"
+                ],
+                "say": "**Asimétrico**: cada uno tiene una clave pública, que reparte, y una privada, que no comparte. Es mucho más lento."
+              },
+              {
+                "show": [
+                  "ka",
+                  "kb"
+                ],
+                "on": [
+                  "ka",
+                  "kb"
+                ],
+                "send": [
+                  {
+                    "from": "ana",
+                    "to": "beto",
+                    "label": "su parte"
+                  },
+                  {
+                    "from": "beto",
+                    "to": "ana",
+                    "label": "su parte"
+                  }
+                ],
+                "say": "Con él, Ana y Beto acuerdan una clave simétrica sin enviarla nunca: un **intercambio de claves**, como Diffie-Hellman."
+              },
+              {
+                "good": [
+                  "ka",
+                  "kb"
+                ],
+                "send": [
+                  {
+                    "from": "ana",
+                    "to": "beto",
+                    "label": "AES-GCM"
+                  }
+                ],
+                "say": "Después todo viaja cifrado con AES, que es rápido. Así funciona HTTPS, a grandes rasgos."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -558,6 +1449,41 @@
           "id": "hashes-y-contrasenas",
           "title": "Hashes y contraseñas",
           "lesson": "### Qué es un hash\n\nUna función **hash** resume cualquier entrada en un valor de largo fijo. SHA-256 siempre da 256 bits:\n\n```python\nimport hashlib\n\nhashlib.sha256(b\"hola\").hexdigest()  # 'b221d9db...'\n```\n\nA un hash criptográfico se le pide:\n\n- **Determinista**: la misma entrada da siempre el mismo resumen.\n- **De un solo sentido**: a partir del resumen, en la práctica, no se puede obtener la entrada.\n- **Resistente a colisiones**: no se pueden encontrar dos entradas con el mismo resumen.\n- **Efecto avalancha**: un cambio mínimo en la entrada cambia el resumen por completo.\n\nMD5 y SHA-1 ya no resisten colisiones: no los uses para seguridad.\n\n### Guardar contraseñas\n\nLas contraseñas no se guardan tal cual, ni cifradas, ni con un SHA-256 a secas. SHA-256 es **rápido** a propósito, y quien roba la base puede probar miles de millones de contraseñas por segundo con una tarjeta gráfica. Hacen falta dos cosas:\n\n- Una **sal**: un valor aleatorio distinto por usuario, guardado junto al hash. Así dos contraseñas iguales dan hashes distintos y las tablas precalculadas no sirven.\n- Una función **lenta y ajustable**, hecha para esto: **Argon2**, **scrypt** o **bcrypt**.\n\n> La sal no es secreta: su trabajo es que cada hash haya que atacarlo por separado.",
+          "demo": {
+            "kind": "terminal",
+            "prompt": ">>>",
+            "steps": [
+              {
+                "cmd": "from hashlib import sha256, scrypt",
+                "say": "Una función **hash** resume cualquier entrada en un valor de largo fijo: SHA-256 da siempre 256 bits."
+              },
+              {
+                "cmd": "sha256(b\"hola\").hexdigest()[:16]",
+                "out": "'b221d9dbb083a7f3'",
+                "say": "Determinista: `hola` da siempre este resumen. Aquí se ven sus primeros 16 caracteres."
+              },
+              {
+                "cmd": "sha256(b\"Hola\").hexdigest()[:16]",
+                "out": "'e633f4fc79badea1'",
+                "say": "**Efecto avalancha**: una sola mayúscula cambia el resumen por completo."
+              },
+              {
+                "cmd": "sha256(b\"k3P9\" + b\"hola\").hexdigest()[:16]",
+                "out": "'79682049d9c9f5f1'",
+                "say": "Para contraseñas, una **sal**: un valor aleatorio por usuario, guardado junto al hash. Ana usa `hola` con la sal `k3P9`..."
+              },
+              {
+                "cmd": "sha256(b\"Qz71\" + b\"hola\").hexdigest()[:16]",
+                "out": "'8ec8c65a153e745b'",
+                "say": "...y Beto, la misma contraseña con otra sal: otro hash. Cada uno hay que atacarlo por separado."
+              },
+              {
+                "cmd": "scrypt(b\"hola\", salt=b\"k3P9\", n=2**14, r=8, p=1).hex()[:16]",
+                "out": "'a578246984556c40'",
+                "say": "Pero SHA-256 es rápido a propósito. Para contraseñas se usa una función lenta y ajustable: `scrypt`, Argon2 o bcrypt."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -654,6 +1580,119 @@
           "id": "firmas-y-certificados",
           "title": "Firmas y certificados",
           "lesson": "### Firmas digitales\n\nUna **firma digital** se crea con la clave **privada** y se verifica con la **pública**. Si verifica, sabes dos cosas: que el mensaje no cambió (**integridad**) y que lo firmó quien tiene esa clave privada (**autenticidad**). Firmar no oculta nada: el mensaje sigue legible.\n\n```python\n# Ed25519, con la biblioteca cryptography\nfirma = clave_privada.sign(datos)\nclave_publica.verify(firma, datos)  # lanza InvalidSignature si no coincide\n```\n\nAsí se distribuyen las actualizaciones de un sistema: tu equipo trae la clave pública del fabricante y rechaza todo lo que no verifique.\n\n### Certificados y cadena de confianza\n\n¿Cómo sabes que una clave pública es de verdad de `mibanco.example`? Por un **certificado**: un documento que une un nombre con una clave pública y que firma una **autoridad certificadora** (CA).\n\n```text\nCA raíz            (ya instalada en tu sistema o navegador)\n   |  firma a\n   v\nCA intermedia\n   |  firma a\n   v\nmibanco.example    (el certificado que envía el servidor)\n```\n\nEl navegador recorre la cadena: comprueba cada firma con la clave pública del nivel de arriba, las fechas de validez y que el nombre coincida con el sitio, hasta llegar a una raíz en la que ya confía.\n\n> Desactivar la verificación de certificados «para que funcione» deja la conexión cifrada... con quien sea.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "raiz",
+                "label": "CA raíz",
+                "x": 2.5,
+                "y": 0,
+                "w": 1.5
+              },
+              {
+                "id": "inter",
+                "label": "CA intermedia",
+                "x": 2.5,
+                "y": 1.5,
+                "w": 1.5
+              },
+              {
+                "id": "banco",
+                "label": "mibanco.example",
+                "x": 2.5,
+                "y": 3,
+                "w": 1.5
+              },
+              {
+                "id": "nav",
+                "label": "Navegador",
+                "x": 0,
+                "y": 3,
+                "w": 1.2
+              },
+              {
+                "id": "inst",
+                "label": "Ya instalada en tu sistema",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "raiz",
+                "to": "inter",
+                "id": "f1",
+                "label": "firma a"
+              },
+              {
+                "from": "inter",
+                "to": "banco",
+                "id": "f2",
+                "label": "firma a"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "f1",
+                  "f2"
+                ],
+                "say": "Una **firma** se crea con la clave privada y se verifica con la pública. Aquí, cada CA firma el certificado del nivel de abajo."
+              },
+              {
+                "on": [
+                  "banco"
+                ],
+                "send": [
+                  {
+                    "from": "banco",
+                    "to": "nav",
+                    "label": "certificados"
+                  }
+                ],
+                "say": "El servidor envía su **certificado**, que une el nombre `mibanco.example` con una clave pública, junto con el de la intermedia."
+              },
+              {
+                "on": [
+                  "banco",
+                  "inter",
+                  "f2"
+                ],
+                "say": "El navegador verifica la firma del certificado del banco con la clave pública de la CA intermedia..."
+              },
+              {
+                "on": [
+                  "inter",
+                  "raiz",
+                  "f1"
+                ],
+                "say": "...y la firma de la intermedia, con la clave pública de la raíz."
+              },
+              {
+                "show": [
+                  "inst"
+                ],
+                "good": [
+                  "raiz",
+                  "inst"
+                ],
+                "say": "La raíz ya está instalada en tu sistema: la cadena termina en alguien en quien confías. También revisa fechas y nombre."
+              },
+              {
+                "good": [
+                  "banco",
+                  "nav",
+                  "f1",
+                  "f2"
+                ],
+                "say": "Ahora sí: esa clave pública es de `mibanco.example`. Desactivar esta verificación deja la conexión cifrada... con quien sea."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -754,6 +1793,143 @@
           "id": "jefe-criptografia",
           "title": "Jefe: criptografía",
           "lesson": "### Repaso\n\n- **Simétrico** (AES): una clave, rápido. Nunca ECB; usa cifrado autenticado (AES-GCM) con un nonce que no se repite.\n- **Asimétrico**: la pública cifra y verifica; la privada descifra y firma. Sirve para acordar una clave simétrica.\n- **Hash**: un resumen de largo fijo y de un solo sentido. Para contraseñas, una sal por usuario y una función lenta (Argon2, scrypt, bcrypt).\n- **Firma**: integridad y autenticidad, sin ocultar nada. Un **certificado** une un nombre con una clave pública, y la **cadena** termina en una raíz de confianza.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "t1",
+                "label": "Simétrico",
+                "x": 0,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "n1",
+                "label": "AES-GCM con nonce nuevo; nunca ECB",
+                "x": 1.2,
+                "y": 0,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "label": "Asimétrico",
+                "x": 0,
+                "y": 1,
+                "w": 1.2
+              },
+              {
+                "id": "n2",
+                "label": "Cifra la pública; firma la privada",
+                "x": 1.2,
+                "y": 1,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "label": "Hash",
+                "x": 0,
+                "y": 2,
+                "w": 1.2
+              },
+              {
+                "id": "n3",
+                "label": "Contraseñas: sal por usuario y Argon2",
+                "x": 1.2,
+                "y": 2,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t4",
+                "label": "Firma",
+                "x": 0,
+                "y": 3,
+                "w": 1.2
+              },
+              {
+                "id": "n4",
+                "label": "Integridad y autenticidad, sin ocultar nada",
+                "x": 1.2,
+                "y": 3,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t5",
+                "label": "Certificado",
+                "x": 0,
+                "y": 4,
+                "w": 1.2
+              },
+              {
+                "id": "n5",
+                "label": "La cadena termina en una raíz de confianza",
+                "x": 1.2,
+                "y": 4,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "t1",
+                  "n1"
+                ],
+                "say": "**Simétrico**: una clave, rápido. Cifrado autenticado, como AES-GCM, con un nonce que no se repite."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "t2",
+                  "n2"
+                ],
+                "say": "**Asimétrico**: la pública cifra y verifica; la privada descifra y firma. Sirve para acordar una clave simétrica."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "t3",
+                  "n3"
+                ],
+                "say": "**Hash**: un resumen de largo fijo y de un solo sentido. Para contraseñas, una sal por usuario y una función lenta."
+              },
+              {
+                "show": [
+                  "n4"
+                ],
+                "on": [
+                  "t4",
+                  "n4"
+                ],
+                "say": "**Firma**: dice que el mensaje no cambió y quién lo firmó, pero lo deja legible."
+              },
+              {
+                "show": [
+                  "n5"
+                ],
+                "on": [
+                  "t5",
+                  "n5"
+                ],
+                "say": "**Certificado**: une un nombre con una clave pública, y su cadena termina en una raíz que ya está instalada."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -908,6 +2084,39 @@
           "id": "inyeccion",
           "title": "Inyección SQL y de comandos",
           "lesson": "### Datos que se vuelven código\n\nHay **inyección** cuando un dato del usuario termina pegado dentro de algo que otro programa interpreta (una consulta SQL, un comando de la shell) y cambia lo que significa.\n\n```python\n# Vulnerable: el correo se pega dentro del SQL\ncur.execute(f\"SELECT nombre FROM usuarios WHERE email = '{email}'\")\n```\n\nSi alguien escribe `x' OR '1'='1` como correo, la comilla cierra el texto y la condición queda siempre verdadera: la consulta devuelve todos los usuarios.\n\n### Consultas parametrizadas\n\nLa consulta va con huecos, y los datos, aparte. La base de datos nunca interpreta los datos como SQL:\n\n```python\ncur.execute(\"SELECT nombre FROM usuarios WHERE email = ?\", (email,))\n```\n\nEl marcador del hueco depende del conector: `?` en `sqlite3`, `%s` en `psycopg`. Escapar comillas a mano no es una defensa confiable.\n\n### Inyección de comandos\n\nCon la shell pasa lo mismo:\n\n```python\nos.system(\"ping -c 1 \" + host)                         # vulnerable\nsubprocess.run([\"ping\", \"-c\", \"1\", host], check=True)  # sin shell\n```\n\nCon una lista de argumentos no hay shell que interprete `;`, `|` o `&&`: `host` llega como un solo argumento.\n\n> Valida además lo que esperas (un nombre de host, un número): la validación es otra capa, no un reemplazo de los parámetros.",
+          "demo": {
+            "kind": "code",
+            "code": "import sqlite3\ncur = sqlite3.connect(\":memory:\").cursor()\ncur.execute(\"CREATE TABLE usuarios (nombre, email)\")\ncur.executemany(\"INSERT INTO usuarios VALUES (?, ?)\",\n    [(\"Ana\", \"ana@mail.cl\"), (\"Beto\", \"beto@mail.cl\")])\n\nemail = \"x' OR '1'='1\"\nsql = f\"SELECT nombre FROM usuarios WHERE email = '{email}'\"\nprint(sql)\ncur.execute(sql)\nprint(cur.fetchall())\ncur.execute(\"SELECT nombre FROM usuarios WHERE email = ?\",\n            (email,))\nprint(cur.fetchall())",
+            "steps": [
+              {
+                "line": 7,
+                "vars": {
+                  "email": "\"x' OR '1'='1\""
+                },
+                "say": "Alguien escribe esto como correo. Va a terminar pegado dentro de un texto que la base interpreta como SQL."
+              },
+              {
+                "line": 9,
+                "out": "SELECT nombre FROM usuarios WHERE email = 'x' OR '1'='1'",
+                "say": "La comilla cierra el texto antes de tiempo, y lo que sigue se lee como SQL: `OR '1'='1'` es siempre verdadero."
+              },
+              {
+                "line": 11,
+                "out": "[('Ana',), ('Beto',)]",
+                "say": "La consulta devuelve **todos** los usuarios. El dato se volvió código: eso es **inyección**."
+              },
+              {
+                "line": 12,
+                "hi": "email = ?",
+                "say": "Con una **consulta parametrizada**, el SQL lleva un hueco y el dato viaja aparte."
+              },
+              {
+                "line": 14,
+                "out": "[]",
+                "say": "La base nunca interpreta el dato como SQL: busca un correo que se llame así, literal, y no hay ninguno."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "choice",
@@ -1008,6 +2217,181 @@
           "id": "xss-y-csrf",
           "title": "XSS y CSRF",
           "lesson": "### XSS: tu página ejecuta código ajeno\n\nHay **XSS** (*cross-site scripting*) cuando un texto del usuario llega al HTML sin escapar. Si un comentario trae un `<script>` y la página lo inserta tal cual, el navegador de cada visitante lo ejecuta **como si fuera del sitio**: puede leer la página, actuar en nombre del usuario o enviar sus datos afuera.\n\nLa defensa principal es **escapar la salida** según dónde va. En HTML, `<` pasa a `&lt;`:\n\n```python\nimport html\n\nhtml.escape(\"<b>hola</b>\")  # '&lt;b&gt;hola&lt;/b&gt;'\n```\n\nReact y las plantillas de Django o Flask escapan por omisión; el peligro está en saltarse eso: `innerHTML` en JavaScript, el filtro `|safe` en las plantillas, `dangerouslySetInnerHTML` en React. Como capa extra, la cabecera **CSP** (`Content-Security-Policy`) le dice al navegador qué scripts puede ejecutar.\n\n### CSRF: tu navegador actúa por ti\n\nSi nada lo impide, el navegador adjunta tus cookies a las peticiones a un sitio aunque las origine otra página. En un **CSRF**, una página ajena hace que tu navegador envíe, por ejemplo, un formulario de transferencia al banco donde tienes la sesión abierta.\n\nDefensas:\n\n- Un **token anti-CSRF** en cada formulario, que la página ajena no puede conocer.\n- Cookies con `SameSite=Lax` o `Strict`: el navegador no las envía en un `POST` que inicia otro sitio.\n- Nunca cambiar datos con `GET`.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "atk",
+                "label": "Atacante",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "id": "foro",
+                "label": "Foro",
+                "x": 1.5,
+                "y": 0
+              },
+              {
+                "id": "vis",
+                "label": "Visitante",
+                "x": 3,
+                "y": 0
+              },
+              {
+                "id": "com",
+                "label": "<script>…",
+                "x": 1.25,
+                "y": 1.1,
+                "shape": "cell",
+                "w": 1.5,
+                "hidden": true
+              },
+              {
+                "id": "mala",
+                "label": "Otra página",
+                "x": 0,
+                "y": 2.7
+              },
+              {
+                "id": "nav",
+                "label": "Tu navegador",
+                "x": 1.5,
+                "y": 2.7
+              },
+              {
+                "id": "banco",
+                "label": "Banco",
+                "x": 3,
+                "y": 2.7
+              },
+              {
+                "id": "ck",
+                "label": "cookie del banco",
+                "x": 1.25,
+                "y": 3.8,
+                "shape": "cell",
+                "w": 1.5,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "com"
+                ],
+                "on": [
+                  "com"
+                ],
+                "send": [
+                  {
+                    "from": "atk",
+                    "to": "foro",
+                    "label": "<script>…"
+                  }
+                ],
+                "say": "**XSS**: alguien publica un comentario que trae un `<script>`, y el foro lo guarda."
+              },
+              {
+                "bad": [
+                  "vis",
+                  "com"
+                ],
+                "send": [
+                  {
+                    "from": "foro",
+                    "to": "vis",
+                    "label": "<script>…"
+                  }
+                ],
+                "say": "La página lo inserta en el HTML sin escapar: el navegador de cada visitante lo ejecuta **como si fuera del sitio**."
+              },
+              {
+                "set": {
+                  "com": "texto escapado"
+                },
+                "good": [
+                  "vis",
+                  "com"
+                ],
+                "send": [
+                  {
+                    "from": "foro",
+                    "to": "vis",
+                    "label": "texto"
+                  }
+                ],
+                "say": "Escapar la salida lo apaga: `<` pasa a `&lt;`, y el comentario se ve como texto, sin ejecutarse."
+              },
+              {
+                "show": [
+                  "ck"
+                ],
+                "on": [
+                  "ck"
+                ],
+                "dim": [
+                  "atk",
+                  "foro",
+                  "vis",
+                  "com"
+                ],
+                "send": [
+                  {
+                    "from": "mala",
+                    "to": "nav",
+                    "label": "formulario oculto"
+                  }
+                ],
+                "say": "**CSRF**: tienes la sesión del banco abierta y entras a otra página, que esconde un formulario de transferencia."
+              },
+              {
+                "on": [
+                  "ck"
+                ],
+                "bad": [
+                  "banco"
+                ],
+                "dim": [
+                  "atk",
+                  "foro",
+                  "vis",
+                  "com"
+                ],
+                "send": [
+                  {
+                    "from": "nav",
+                    "to": "banco",
+                    "label": "POST /transferir + cookie"
+                  }
+                ],
+                "say": "Tu navegador lo envía al banco y adjunta tu cookie: el banco cree que fuiste tú."
+              },
+              {
+                "set": {
+                  "ck": "cookie SameSite=Lax"
+                },
+                "good": [
+                  "banco",
+                  "ck"
+                ],
+                "dim": [
+                  "atk",
+                  "foro",
+                  "vis",
+                  "com"
+                ],
+                "send": [
+                  {
+                    "from": "nav",
+                    "to": "banco",
+                    "label": "POST sin cookie"
+                  }
+                ],
+                "say": "Con `SameSite=Lax`, el navegador no envía la cookie en un `POST` que inicia otro sitio. Un token anti-CSRF suma otra capa."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "input",
@@ -1098,6 +2482,154 @@
           "id": "acceso-y-ssrf",
           "title": "Control de acceso y SSRF",
           "lesson": "### Control de acceso roto\n\nEncabeza el **OWASP Top 10**, la lista que resume los riesgos más comunes de las aplicaciones web, tanto en la edición 2021 como en la 2025. El caso típico es el **IDOR**: la API recibe un id y devuelve el objeto sin preguntar de quién es.\n\n```python\n@app.get(\"/api/pedidos/<int:pedido_id>\")\ndef ver_pedido(pedido_id):\n    pedido = Pedido.get(pedido_id)  # ¿y si no es tuyo?\n    return pedido.to_json()\n```\n\nCambiar `1041` por `1042` en la URL basta para ver el pedido de otro cliente. La autorización se revisa **en el servidor, en cada petición**, contra el usuario de la sesión. Ocultar un botón o usar ids difíciles de adivinar no la reemplaza.\n\n### SSRF\n\nEn un **SSRF** (*server-side request forgery*), el servidor descarga una URL que eligió el usuario («importar foto desde un enlace») y alguien le da una dirección interna, como un panel en `localhost` o el servicio de metadatos de la nube. Así el servidor llega a donde el atacante no llega desde afuera. En la edición 2025 del Top 10, el SSRF pasó a ser parte del control de acceso roto.\n\nDefensas: aceptar solo dominios de una lista de permitidos, rechazar direcciones privadas o internas **después** de resolver el nombre y no seguir redirecciones a ciegas.\n\n> El Top 10 es un mapa para priorizar, no una lista de verificación completa.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "cli",
+                "label": "Cliente",
+                "x": 0,
+                "y": 1.75
+              },
+              {
+                "id": "srv",
+                "label": "Servidor",
+                "x": 1.5,
+                "y": 1.75
+              },
+              {
+                "id": "p1",
+                "label": "1041: tuyo",
+                "x": 3,
+                "y": 0.3,
+                "shape": "cell"
+              },
+              {
+                "id": "p2",
+                "label": "1042: de otro",
+                "x": 3,
+                "y": 1.3,
+                "shape": "cell"
+              },
+              {
+                "id": "ext",
+                "label": "Sitio externo",
+                "x": 3,
+                "y": 2.6
+              },
+              {
+                "id": "meta",
+                "label": "Metadatos",
+                "x": 3,
+                "y": 3.7
+              },
+              {
+                "id": "int",
+                "label": "interno",
+                "x": 3,
+                "y": 4.6,
+                "shape": "tag"
+              }
+            ],
+            "steps": [
+              {
+                "good": [
+                  "p1"
+                ],
+                "send": [
+                  {
+                    "from": "cli",
+                    "to": "srv",
+                    "label": "GET /pedidos/1041"
+                  }
+                ],
+                "say": "Pides tu pedido, el 1041. El servidor lo busca por su id y te lo devuelve."
+              },
+              {
+                "bad": [
+                  "p2"
+                ],
+                "send": [
+                  {
+                    "from": "cli",
+                    "to": "srv",
+                    "label": "GET /pedidos/1042"
+                  }
+                ],
+                "say": "Cambias 1041 por 1042 en la URL y ves el pedido de otro cliente: nadie preguntó de quién era. Es un **IDOR**."
+              },
+              {
+                "good": [
+                  "srv"
+                ],
+                "dim": [
+                  "p2"
+                ],
+                "send": [
+                  {
+                    "from": "srv",
+                    "to": "cli",
+                    "label": "no es tuyo"
+                  }
+                ],
+                "say": "La autorización se revisa en el servidor, en cada petición, contra el usuario de la sesión. Ocultar un botón no la reemplaza."
+              },
+              {
+                "on": [
+                  "srv"
+                ],
+                "dim": [
+                  "p1",
+                  "p2"
+                ],
+                "send": [
+                  {
+                    "from": "cli",
+                    "to": "srv",
+                    "label": "foto: 169.254.169.254"
+                  }
+                ],
+                "say": "**SSRF**: el servidor descarga una foto desde un enlace que elige el usuario. Alguien le da una dirección interna."
+              },
+              {
+                "bad": [
+                  "meta",
+                  "int"
+                ],
+                "dim": [
+                  "p1",
+                  "p2"
+                ],
+                "send": [
+                  {
+                    "from": "srv",
+                    "to": "meta",
+                    "label": "GET"
+                  }
+                ],
+                "say": "El servidor la pide y llega al servicio de metadatos de la nube, adonde el atacante no llega desde afuera."
+              },
+              {
+                "good": [
+                  "ext"
+                ],
+                "dim": [
+                  "meta",
+                  "int",
+                  "p1",
+                  "p2"
+                ],
+                "send": [
+                  {
+                    "from": "srv",
+                    "to": "ext",
+                    "label": "GET permitido"
+                  }
+                ],
+                "say": "Defensa: solo dominios de una lista de permitidos, y rechazar las direcciones privadas o internas después de resolver el nombre."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "bug",
@@ -1197,6 +2729,143 @@
           "id": "jefe-web",
           "title": "Jefe: la web",
           "lesson": "### Repaso\n\n- **Inyección**: un dato termina dentro de SQL o de la shell. Consultas parametrizadas, listas de argumentos sin shell y listas de permitidos para lo que no es un valor.\n- **XSS**: escapa la salida según dónde va, evita `innerHTML` con datos ajenos y suma CSP.\n- **CSRF**: token anti-CSRF, cookies `SameSite` y nada de cambios con `GET`.\n- **Control de acceso**: en el servidor, en cada petición, contra el usuario de la sesión (IDOR).\n- **SSRF**: el servidor solo pide lo permitido, y nunca direcciones internas.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "t1",
+                "label": "Inyección",
+                "x": 0,
+                "y": 0,
+                "w": 1.2
+              },
+              {
+                "id": "n1",
+                "label": "Consultas con huecos; el dato va aparte",
+                "x": 1.2,
+                "y": 0,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "label": "XSS",
+                "x": 0,
+                "y": 1,
+                "w": 1.2
+              },
+              {
+                "id": "n2",
+                "label": "Escapar la salida según dónde va",
+                "x": 1.2,
+                "y": 1,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "label": "CSRF",
+                "x": 0,
+                "y": 2,
+                "w": 1.2
+              },
+              {
+                "id": "n3",
+                "label": "Token anti-CSRF y SameSite; nada de GET",
+                "x": 1.2,
+                "y": 2,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t4",
+                "label": "Acceso",
+                "x": 0,
+                "y": 3,
+                "w": 1.2
+              },
+              {
+                "id": "n4",
+                "label": "En el servidor, en cada petición",
+                "x": 1.2,
+                "y": 3,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              },
+              {
+                "id": "t5",
+                "label": "SSRF",
+                "x": 0,
+                "y": 4,
+                "w": 1.2
+              },
+              {
+                "id": "n5",
+                "label": "Solo lo permitido, nunca direcciones internas",
+                "x": 1.2,
+                "y": 4,
+                "shape": "note",
+                "w": 2.8,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "t1",
+                  "n1"
+                ],
+                "say": "**Inyección**: un dato termina dentro de SQL o de la shell. Consultas parametrizadas y listas de argumentos, sin shell."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "t2",
+                  "n2"
+                ],
+                "say": "**XSS**: escapa la salida según dónde va, evita `innerHTML` con datos ajenos y suma CSP."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "t3",
+                  "n3"
+                ],
+                "say": "**CSRF**: una página ajena usa tu sesión. Token anti-CSRF, cookies `SameSite` y ningún cambio con `GET`."
+              },
+              {
+                "show": [
+                  "n4"
+                ],
+                "on": [
+                  "t4",
+                  "n4"
+                ],
+                "say": "**Control de acceso**: contra el usuario de la sesión, en el servidor, en cada petición. Si no, hay IDOR."
+              },
+              {
+                "show": [
+                  "n5"
+                ],
+                "on": [
+                  "t5",
+                  "n5"
+                ],
+                "say": "**SSRF**: el servidor solo pide lo que está permitido, y nunca direcciones internas."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
@@ -1348,6 +3017,189 @@
           "id": "memoria",
           "title": "Errores de memoria",
           "lesson": "### Cuando el programa escribe donde no debe\n\nEn C nadie revisa que un índice esté dentro del arreglo. Un **desbordamiento de búfer** escribe más allá del final y pisa lo que haya al lado; en la pila, eso puede incluir la **dirección de retorno** de la función:\n\n```c\nvoid saludar(const char *entrada) {\n    char nombre[8];\n    strcpy(nombre, entrada);  /* sin límite: con 8 letras o más, desborda */\n    printf(\"Hola, %s\\n\", nombre);\n}\n```\n\nUn **use-after-free** usa memoria después de liberarla con `free`, cuando ese espacio ya puede ser de otro objeto. En los dos casos el comportamiento es **indefinido**: puede no pasar nada, puede caerse o, con una entrada preparada, puede terminar ejecutando lo que el atacante quiera.\n\n### Mitigaciones\n\n- **Canarios**: un valor secreto entre las variables locales y la dirección de retorno; si cambió al salir de la función, el programa aborta.\n- **NX** (o DEP): la pila y el montículo no se pueden ejecutar como código.\n- **ASLR**: las direcciones cambian en cada ejecución, así que el atacante no sabe adónde saltar.\n\nDificultan el ataque, pero no corrigen el error. La solución de fondo es un **lenguaje seguro en memoria** (Rust, Go, Java, Python), que revisa los límites y no deja usar memoria liberada.\n\n> Microsoft y Google (en Chrome) informaron que cerca del 70 % de las vulnerabilidades graves que corregían eran errores de memoria.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "src",
+                "label": "char nombre[8];",
+                "x": 0,
+                "y": 0,
+                "shape": "cell",
+                "w": 4
+              },
+              {
+                "id": "b0",
+                "label": "",
+                "x": 0.0,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "b1",
+                "label": "",
+                "x": 0.5,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "b2",
+                "label": "",
+                "x": 1.0,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "b3",
+                "label": "",
+                "x": 1.5,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "b4",
+                "label": "",
+                "x": 2.0,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "b5",
+                "label": "",
+                "x": 2.5,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "b6",
+                "label": "",
+                "x": 3.0,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "b7",
+                "label": "",
+                "x": 3.5,
+                "y": 1.2,
+                "shape": "cell",
+                "w": 0.5
+              },
+              {
+                "id": "can",
+                "label": "canario",
+                "x": 0,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 2
+              },
+              {
+                "id": "ret",
+                "label": "dir. de retorno",
+                "x": 2,
+                "y": 2.4,
+                "shape": "cell",
+                "w": 2
+              },
+              {
+                "id": "nt",
+                "label": "Un lenguaje seguro en memoria revisa el límite",
+                "x": 0,
+                "y": 3.7,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "b0",
+                  "b1",
+                  "b2",
+                  "b3",
+                  "b4",
+                  "b5",
+                  "b6",
+                  "b7"
+                ],
+                "say": "`char nombre[8]` reserva 8 bytes en la pila. Justo después están el **canario** y la **dirección de retorno**."
+              },
+              {
+                "set": {
+                  "b0": "A",
+                  "b1": "n",
+                  "b2": "a",
+                  "b3": "\\0",
+                  "src": "strcpy(nombre, \"Ana\");"
+                },
+                "good": [
+                  "b0",
+                  "b1",
+                  "b2",
+                  "b3"
+                ],
+                "say": "`strcpy` copia `\"Ana\"`: 3 letras y el terminador caben de sobra."
+              },
+              {
+                "set": {
+                  "b0": "G",
+                  "b1": "u",
+                  "b2": "i",
+                  "b3": "l",
+                  "b4": "l",
+                  "b5": "e",
+                  "b6": "r",
+                  "b7": "m",
+                  "can": "canario: ina\\0",
+                  "src": "strcpy(nombre, \"Guillermina\");"
+                },
+                "on": [
+                  "b0",
+                  "b1",
+                  "b2",
+                  "b3",
+                  "b4",
+                  "b5",
+                  "b6",
+                  "b7"
+                ],
+                "bad": [
+                  "can"
+                ],
+                "say": "`strcpy` no mira el largo: `Guillermina` tiene 11 letras, y lo que no cabe pisa lo que hay al lado. Es un **desbordamiento de búfer**."
+              },
+              {
+                "on": [
+                  "ret"
+                ],
+                "bad": [
+                  "can"
+                ],
+                "say": "Antes de retornar, la función compara el canario con el original: cambió, así que el programa aborta en vez de saltar a una dirección pisada."
+              },
+              {
+                "show": [
+                  "nt"
+                ],
+                "good": [
+                  "nt"
+                ],
+                "dim": [
+                  "can",
+                  "ret"
+                ],
+                "say": "Canarios, NX y ASLR dificultan el ataque, pero no corrigen el error. La solución de fondo es un lenguaje seguro en memoria."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "bug",
@@ -1445,6 +3297,36 @@
           "id": "secretos-y-dependencias",
           "title": "Secretos y dependencias",
           "lesson": "### Los secretos no van en el repositorio\n\nUna clave de API, la contraseña de la base o un token nunca se escriben en el código. Un repositorio se clona, se copia y a veces se publica, y git guarda todo el historial: borrar la línea en un commit nuevo no la saca de los anteriores.\n\n```python\nimport os\n\nAPI_KEY = os.environ[\"PAGOS_API_KEY\"]  # la pone el entorno o un gestor de secretos\n```\n\nEn desarrollo se usa un archivo `.env` que no entra al repositorio (va en `.gitignore`); en producción, un gestor de secretos. Si una clave se filtra, se **revoca y se reemplaza** de inmediato: hay programas que recorren los repositorios públicos buscando claves.\n\n### Tu código también es el de otros\n\nCada dependencia es código ajeno que corre con tus permisos: es tu **cadena de suministro**. Riesgos típicos:\n\n- Una versión nueva comprometida que se instala sola.\n- Un paquete con un nombre casi igual al real (*typosquatting*).\n- Una vulnerabilidad conocida en una versión vieja.\n\nDefensas: **fijar versiones exactas** en un archivo de bloqueo (mejor si lleva hashes), revisar las dependencias con herramientas como `pip-audit` o `npm audit` y actualizar a propósito, no por accidente.\n\n```text\nrequests==2.32.3    exacta: siempre la misma\nrequests>=2.0       cualquier versión futura, incluso una comprometida\n```\n\n> Fijar no es congelar: actualiza seguido, pero sabiendo qué entra.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "git log --oneline",
+                "out": "b7e1c02 Quita la clave de config.py\n4a9d3f5 Agrega el cliente de pagos",
+                "say": "La clave de la API se subió en un commit y se borró en el siguiente..."
+              },
+              {
+                "cmd": "git show 4a9d3f5:config.py | grep KEY",
+                "out": "PAGOS_API_KEY = \"clave-pagos-1b9e04d2a7\"",
+                "say": "...pero git guarda todo el historial: en el commit anterior sigue ahí. Hay que revocarla y reemplazarla de inmediato."
+              },
+              {
+                "cmd": "cat .gitignore",
+                "out": ".env",
+                "say": "La clave va en un `.env` que no entra al repositorio, y el código la lee del entorno con `os.environ`."
+              },
+              {
+                "cmd": "cat requirements.txt",
+                "out": "requests==2.32.3\npillow==11.0.0",
+                "say": "Las dependencias, con versiones **exactas**: siempre se instala la misma. Y se revisan con `pip-audit` o `npm audit`."
+              },
+              {
+                "cmd": "cat requirements-viejo.txt",
+                "out": "requests>=2.0",
+                "say": "Con `>=2.0` entra cualquier versión futura, incluso una comprometida. Fijar no es congelar: actualiza a propósito."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "bug",
@@ -1537,6 +3419,150 @@
           "id": "incidentes",
           "title": "Respuesta a incidentes",
           "lesson": "### Cuando algo sale mal\n\nUn **incidente** es cualquier evento que compromete la seguridad: una cuenta tomada, datos filtrados, un servidor cifrado por ransomware. Un esquema clásico de respuesta (hay variantes):\n\n```text\npreparación -> detección -> contención -> erradicación -> recuperación -> lecciones\n```\n\n### Registros\n\nSin **registros** no hay detección ni investigación. Registra los inicios de sesión (los exitosos y los fallidos), los cambios de permisos y los accesos denegados, con la hora en UTC y los relojes sincronizados. Guárdalos fuera del servidor que vigilan, para que un intruso no pueda borrarlos, y **nunca** registres contraseñas, tokens ni datos de tarjetas:\n\n```python\nlog.warning(\"login fallido usuario=%s ip=%s\", usuario, ip)\n```\n\n### Contener antes de investigar\n\n**Contener** es frenar el daño: aislar el equipo de la red, desactivar la cuenta, revocar los tokens. En lo posible, no apagues ni borres nada todavía: la memoria y los discos son evidencia.\n\n### Después\n\nUn **postmortem** sin culpables reconstruye la línea de tiempo, busca la causa de fondo y deja acciones concretas. Y cuando alguien de afuera te reporta una falla, la **divulgación responsable** te da tiempo para corregirla antes de que se publique.\n\n> Publica un archivo `/.well-known/security.txt` que diga a quién escribir.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "prep",
+                "label": "Preparación",
+                "x": 0,
+                "y": 0,
+                "w": 1.33
+              },
+              {
+                "id": "det",
+                "label": "Detección",
+                "x": 1.33,
+                "y": 0,
+                "w": 1.33
+              },
+              {
+                "id": "cont",
+                "label": "Contención",
+                "x": 2.66,
+                "y": 0,
+                "w": 1.34
+              },
+              {
+                "id": "err",
+                "label": "Erradicación",
+                "x": 2.66,
+                "y": 1.3,
+                "w": 1.34
+              },
+              {
+                "id": "rec",
+                "label": "Recuperación",
+                "x": 1.33,
+                "y": 1.3,
+                "w": 1.33
+              },
+              {
+                "id": "lec",
+                "label": "Lecciones",
+                "x": 0,
+                "y": 1.3,
+                "w": 1.33
+              },
+              {
+                "id": "nt",
+                "label": "Registros fuera del servidor, relojes en UTC",
+                "x": 0,
+                "y": 2.8,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "prep",
+                "to": "det"
+              },
+              {
+                "from": "det",
+                "to": "cont"
+              },
+              {
+                "from": "cont",
+                "to": "err"
+              },
+              {
+                "from": "err",
+                "to": "rec"
+              },
+              {
+                "from": "rec",
+                "to": "lec"
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "nt"
+                ],
+                "on": [
+                  "prep",
+                  "nt"
+                ],
+                "say": "**Preparación**: registros de inicios de sesión y cambios de permisos, guardados fuera del servidor que vigilan."
+              },
+              {
+                "set": {
+                  "nt": "Alerta: archivos cifrándose en el servidor"
+                },
+                "on": [
+                  "det"
+                ],
+                "bad": [
+                  "nt"
+                ],
+                "say": "**Detección**: una alerta avisa que los archivos de un servidor se están cifrando. Es ransomware."
+              },
+              {
+                "set": {
+                  "nt": "Aislar el servidor de la red, sin apagarlo"
+                },
+                "on": [
+                  "cont",
+                  "nt"
+                ],
+                "say": "**Contener** antes de investigar: frenar el daño. Sin apagar ni borrar nada: la memoria y los discos son evidencia."
+              },
+              {
+                "set": {
+                  "nt": "Quitar el acceso del intruso y su puerta"
+                },
+                "on": [
+                  "err",
+                  "nt"
+                ],
+                "say": "**Erradicación**: se elimina el acceso del intruso y se corrige la falla que usó."
+              },
+              {
+                "set": {
+                  "nt": "Restaurar desde un respaldo limpio"
+                },
+                "on": [
+                  "rec"
+                ],
+                "good": [
+                  "nt"
+                ],
+                "say": "**Recuperación**: el servicio vuelve desde un respaldo limpio, y se vigila de cerca."
+              },
+              {
+                "set": {
+                  "nt": "Postmortem sin culpables, con acciones"
+                },
+                "on": [
+                  "lec",
+                  "nt"
+                ],
+                "say": "**Lecciones**: un postmortem sin culpables reconstruye la línea de tiempo, busca la causa de fondo y deja acciones concretas."
+              }
+            ]
+          },
           "exercises": [
             {
               "kind": "order",
@@ -1634,6 +3660,143 @@
           "id": "jefe-sistemas",
           "title": "Jefe: sistemas y operación",
           "lesson": "### Repaso\n\n- **Memoria**: los desbordamientos y los use-after-free dan comportamiento indefinido. Canarios, NX y ASLR dificultan el ataque; un lenguaje seguro en memoria evita el error.\n- **Secretos**: fuera del repositorio, desde el entorno o un gestor; si se filtran, se revocan y se reemplazan.\n- **Dependencias**: versiones exactas, archivo de bloqueo, auditoría y nombres revisados.\n- **Incidentes**: registros útiles y sin secretos; contener antes de investigar; postmortem sin culpables; divulgación responsable.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "t1",
+                "label": "Memoria",
+                "x": 0,
+                "y": 0,
+                "w": 1.3
+              },
+              {
+                "id": "n1",
+                "label": "Canarios, NX y ASLR frenan; Rust y Go evitan",
+                "x": 1.3,
+                "y": 0,
+                "shape": "note",
+                "w": 2.7,
+                "hidden": true
+              },
+              {
+                "id": "t2",
+                "label": "Secretos",
+                "x": 0,
+                "y": 1,
+                "w": 1.3
+              },
+              {
+                "id": "n2",
+                "label": "Fuera del repo; si se filtran, se revocan",
+                "x": 1.3,
+                "y": 1,
+                "shape": "note",
+                "w": 2.7,
+                "hidden": true
+              },
+              {
+                "id": "t3",
+                "label": "Dependencias",
+                "x": 0,
+                "y": 2,
+                "w": 1.3
+              },
+              {
+                "id": "n3",
+                "label": "Versiones exactas, bloqueo y auditoría",
+                "x": 1.3,
+                "y": 2,
+                "shape": "note",
+                "w": 2.7,
+                "hidden": true
+              },
+              {
+                "id": "t4",
+                "label": "Registros",
+                "x": 0,
+                "y": 3,
+                "w": 1.3
+              },
+              {
+                "id": "n4",
+                "label": "Útiles, y sin contraseñas ni tokens",
+                "x": 1.3,
+                "y": 3,
+                "shape": "note",
+                "w": 2.7,
+                "hidden": true
+              },
+              {
+                "id": "t5",
+                "label": "Incidentes",
+                "x": 0,
+                "y": 4,
+                "w": 1.3
+              },
+              {
+                "id": "n5",
+                "label": "Contener antes de investigar",
+                "x": 1.3,
+                "y": 4,
+                "shape": "note",
+                "w": 2.7,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "t1",
+                  "n1"
+                ],
+                "say": "**Memoria**: un desbordamiento o un use-after-free dan comportamiento indefinido. Las mitigaciones frenan; un lenguaje seguro evita el error."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "t2",
+                  "n2"
+                ],
+                "say": "**Secretos**: fuera del repositorio, desde el entorno o un gestor. Si se filtran, se revocan y se reemplazan."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "t3",
+                  "n3"
+                ],
+                "say": "**Dependencias**: versiones exactas en un archivo de bloqueo, auditoría y nombres revisados letra por letra."
+              },
+              {
+                "show": [
+                  "n4"
+                ],
+                "on": [
+                  "t4",
+                  "n4"
+                ],
+                "say": "**Registros**: inicios de sesión, cambios de permisos y accesos denegados, en UTC y fuera del servidor. Nunca secretos."
+              },
+              {
+                "show": [
+                  "n5"
+                ],
+                "on": [
+                  "t5",
+                  "n5"
+                ],
+                "say": "**Incidentes**: contener antes de investigar, un postmortem sin culpables y divulgación responsable."
+              }
+            ]
+          },
           "boss": true,
           "exercises": [
             {
