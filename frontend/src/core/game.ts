@@ -21,6 +21,7 @@ import {
   type QuestState,
 } from './quests';
 import { addDays, markLearned, markMissed, mergeReview, scheduleReview, type ReviewItem } from './review';
+import { gradeCount, medalGrades, type MedalGrade } from './medals';
 import type { TrackLike } from './types';
 
 export interface LevelRecord {
@@ -389,6 +390,13 @@ export const ACHIEVEMENTS: Achievement[] = [
     check: (p) => countsOf(p).bugs >= 15,
     goal: (p) => ({ current: Math.min(countsOf(p).bugs, 15), target: 15 }),
   },
+  {
+    id: 'epica',
+    icon: '👑',
+    title: 'Épica',
+    description: 'Gana tu primera medalla épica.',
+    check: (p, t) => Object.values(medalGrades(p, t)).includes('epica'),
+  },
 ];
 
 // ── Aplicar el resultado de una partida ───────────────────────────────────────
@@ -412,6 +420,8 @@ export interface AppliedResult {
   earnedFreeze: boolean;
   dailyGoalReached: boolean;
   newAchievements: Achievement[];
+  /** Las medallas que subieron de grado con esta sesión: el grado más alto de cada pista. */
+  newMedals: { trackId: string; grade: MedalGrade }[];
   /** Las misiones del día que se cumplieron con esta sesión. */
   questsCompleted: Quest[];
   /** Con esta sesión se cumplieron las tres misiones: empieza la XP doble. */
@@ -490,6 +500,10 @@ function finish(
   if (gained > 0 || streakExtended) progress.history = addToHistory(prev.history, today, gained);
   const newAchievements = ACHIEVEMENTS.filter((a) => !(a.id in prev.achievements) && a.check(progress, tracks));
   for (const a of newAchievements) progress.achievements[a.id] = iso;
+  const gradesBefore = medalGrades(prev, tracks);
+  const newMedals = Object.entries(medalGrades(progress, tracks))
+    .filter(([id, grade]) => gradeCount(grade) > gradeCount(gradesBefore[id] ?? null))
+    .map(([trackId, grade]) => ({ trackId, grade }));
   return {
     progress,
     xp,
@@ -504,6 +518,7 @@ function finish(
     earnedFreeze: freezes > (prev.freezes ?? 0) - usedFreezes,
     dailyGoalReached: dailyBefore < prev.dailyGoal && daily.xp >= prev.dailyGoal,
     newAchievements,
+    newMedals,
     questsCompleted: completed,
     boostEarned,
     monthlyBadge,

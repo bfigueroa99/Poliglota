@@ -163,6 +163,7 @@ export const ACHIEVEMENT_ICONS: Record<string, { glyph: GlyphName; kind: MedalKi
   'dia-redondo': { glyph: 'gift', kind: 'reto' },
   insignia: { glyph: 'badge', kind: 'reto' },
   leyenda: { glyph: 'gem', kind: 'reto' },
+  epica: { glyph: 'crown', kind: 'reto' },
   'primer-puzzle': { glyph: 'puzzle', kind: 'reto' },
   'todo-terreno': { glyph: 'compass', kind: 'avance' },
   'mente-maestra': { glyph: 'bulb', kind: 'precision' },
