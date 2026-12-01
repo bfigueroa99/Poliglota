@@ -16,7 +16,7 @@ export type GlyphName =
   | 'prompt' | 'star' | 'stars' | 'flag' | 'flag-down' | 'chat' | 'globe' | 'flame' | 'calendar' | 'calendar-check'
   | 'trophy' | 'medal' | 'badge' | 'crown' | 'map' | 'check' | 'check-double' | 'bolt' | 'rocket' | 'terminal'
   | 'crab' | 'target' | 'gift' | 'gem' | 'lock' | 'book' | 'link' | 'clock' | 'loop' | 'keyboard' | 'sparkle' | 'database'
-  | 'puzzle' | 'compass' | 'bulb' | 'maze' | 'regex' | 'pipe' | 'ghost' | 'sprout';
+  | 'puzzle' | 'compass' | 'bulb' | 'maze' | 'regex' | 'pipe' | 'ghost' | 'sprout' | 'factory';
 
 const P = (d: string) => <path d={d} />;
 
@@ -102,6 +102,8 @@ const GLYPHS: Record<GlyphName, ReactNode> = {
   // Un codo de cañería con sus bridas: las Tuberías de Bash.
   pipe: <>{P('M3.5 6.5h9a6 6 0 0 1 6 6v8')}{P('M3.5 11.5H12a1.5 1.5 0 0 1 1.5 1.5v7.5')}{P('M3.5 5v8M12 20.5h8')}</>,
   // Un fantasma: la Carrera contra el fantasma.
+  // Una fábrica con su chimenea: la Fábrica.
+  factory: <>{P('M3.5 20.5V10l5 3v-3l5 3v-3l5 3V4.5h2v16z')}{P('M2.5 20.5h19')}{P('M7.5 17h2M12 17h2')}</>,
   // Un brote en su bandeja: el Invernadero.
   sprout: <>{P('M12 20.5v-8')}{P('M12 12.5c0-3.5-2.5-6-6.5-6 0 3.5 2.5 6 6.5 6z')}{P('M12 15c0-3 2.2-5.5 6.5-5.5 0 3-2.2 5.5-6.5 5.5z')}{P('M5 20.5h14')}</>,
   ghost: (

@@ -5,7 +5,6 @@ import { expect, type Page } from '@playwright/test';
 import type { LaberintoDef } from '../../src/puzzles/laberinto/logic';
 import type { RegexPuzzle } from '../../src/puzzles/regex/logic';
 import type { GhostPuzzle } from '../../src/puzzles/fantasma/puzzles';
-import type { InvernaderoDef } from '../../src/puzzles/invernadero/puzzles';
 import type { TuberiasPuzzle } from '../../src/puzzles/tuberias/model';
 import { teclear } from './teclado';
 
@@ -84,13 +83,18 @@ export class Puzzles {
    * El Invernadero: el programa en el editor (pegado de una vez, como se pega código), la reproducción al instante y
    * Ejecutar. El programa corre en el worker de verdad.
    */
-  async invernadero(p: InvernaderoDef, lenguaje = 'JavaScript', codigo = p.solution): Promise<void> {
+  async invernadero(p: { solution: string }, lenguaje = 'JavaScript', codigo = p.solution): Promise<void> {
     if (lenguaje !== 'JavaScript') await this.page.getByRole('radio', { name: lenguaje }).check();
     const editor = this.page.getByRole('textbox', { name: `Tu programa · ${lenguaje}` });
     await editor.fill(codigo);
     await this.page.getByRole('combobox', { name: 'Velocidad' }).selectOption({ label: 'Al instante' });
     await editor.focus();
     await this.page.keyboard.press('Control+Enter');
+  }
+
+  /** La Fábrica: el programa que la arma, igual que el del Invernadero; la fábrica corre al instante. */
+  async fabrica(p: { solution: string }, lenguaje = 'JavaScript', codigo = p.solution): Promise<void> {
+    await this.invernadero(p, lenguaje, codigo);
   }
 
   /** El fantasma: el texto entero, a un ritmo rápido de persona (le gana al rival de la primera vez). */

@@ -1,7 +1,8 @@
-// Los cinco tipos de puzzle con su componente, en el orden de la sección (el de ./catalog.ts). Las pantallas de la
+// Los seis tipos de puzzle con su componente, en el orden de la sección (el de ./catalog.ts). Las pantallas de la
 // sección (screens/Puzzles.tsx y screens/PuzzlePlay.tsx) los muestran todos igual, a través del contrato de ./types.ts.
 
 import { PUZZLE_KIND_IDS } from './catalog';
+import { fabrica } from './fabrica';
 import { fantasma } from './fantasma';
 import { invernadero } from './invernadero';
 import { laberinto } from './laberinto';
@@ -9,7 +10,7 @@ import { regex } from './regex';
 import { tuberias } from './tuberias';
 import type { PuzzleDef, PuzzleKind, PuzzleKindId } from './types';
 
-const BY_ID: Record<PuzzleKindId, PuzzleKind> = { laberinto, regex, tuberias, fantasma, invernadero };
+const BY_ID: Record<PuzzleKindId, PuzzleKind> = { laberinto, regex, tuberias, fantasma, invernadero, fabrica };
 
 export const PUZZLE_KINDS: readonly PuzzleKind[] = PUZZLE_KIND_IDS.map((id) => BY_ID[id]);
 

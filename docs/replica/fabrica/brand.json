@@ -1,0 +1,5 @@
+{
+  "avoid": ["Opus Magnum", "Infinifactory", "Zachtronics", "shapez", "Factorio", "Mindustry", "SpaceChem", "inserter", "combinator", "science pack", "iron plate", "copper plate"],
+  "domains": ["factorio.com", "shapez.io"],
+  "colors": []
+}

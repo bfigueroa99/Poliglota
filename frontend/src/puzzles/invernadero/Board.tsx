@@ -106,7 +106,7 @@ export function Board({ bay }: { bay: Bay }) {
     }
   }
   return (
-    <div className="inv-board-wrap">
+    <div className="prg-board-wrap">
       <div className="inv-board" role="img" aria-label={describeBay(bay)} style={{ '--cols': bay.width } as CSSProperties}>
         {cells}
       </div>

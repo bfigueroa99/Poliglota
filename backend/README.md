@@ -69,7 +69,7 @@ Detalles que importan al cliente:
   `onboarded` (booleano), `challengeDay` (el último día en que se terminó el reto del día, `"AAAA-MM-DD"`), las
   misiones y el desafío del mes (`quests`, `monthly`), `boosts` (0 a 30), el historial (`history`, `frozenDays`),
   `puzzles` (los puzzles resueltos: `tipo/id` → `{stars 1..3, at}`, con `tipo` uno de `laberinto`, `regex`,
-  `tuberias`, `fantasma` o `invernadero`, el id en kebab-case y `at` la fecha y hora ISO de la primera vez que se
+  `tuberias`, `fantasma`, `invernadero` o `fabrica`, el id en kebab-case y `at` la fecha y hora ISO de la primera vez que se
   resolvió, como `"2026-11-30T14:05:00.000Z"`; hasta 500) y `skipped` y `legendary` (booleanos) en cada nivel. Cada vez que la XP
   guardada sube, se anota la
   diferencia: con eso se arma el ranking semanal. La XP tiene topes de subida (ver «Límites»): un guardado que los

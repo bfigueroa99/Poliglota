@@ -129,6 +129,7 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
                 "tuberias/paginas-perdidas": {"stars": 2, "at": "2026-11-29T12:10:00Z"},
                 "fantasma/haiku-del-bug": {"stars": 3, "at": "2026-11-29T09:10:00.000-03:00"},
                 "invernadero/ruta-entre-pilares": {"stars": 2, "at": "2026-12-01T01:00:00.000Z"},
+                "fabrica/linea-de-montaje": {"stars": 1, "at": "2026-12-01T02:00:00.000Z"},
             },
         )
         progress["levels"]["vim/modos"]["skipped"] = True
