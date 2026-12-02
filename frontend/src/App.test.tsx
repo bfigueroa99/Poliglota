@@ -6,10 +6,11 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Leaderboard, LeaderboardEntry } from './api';
-import { emptyProgress } from './core/game';
+import { emptyProgress, type Progress } from './core/game';
 import type { MedalGrade } from './core/medals';
 import { BUNDLED_TRACKS } from './content';
 import { groupByArea } from './content/areas';
+import { PATH } from './content/path';
 import { axeViolations, network, renderApp, savedProgress, seedProgress } from './test/utils';
 
 afterEach(() => {
@@ -33,7 +34,8 @@ describe('un jugador nuevo', () => {
 
     // Cada pista se elige en su tarjeta, con su descripción y su tamaño: el nombre del botón empieza por la pista.
     const welcome = screen.getByRole('region', { name: '¿Por dónde empiezas?' });
-    expect(within(welcome).getAllByRole('button')).toHaveLength(BUNDLED_TRACKS.length);
+    // Una por pista, más la del camino recomendado.
+    expect(within(welcome).getAllByRole('button')).toHaveLength(BUNDLED_TRACKS.length + 1);
     // Agrupadas por área, cada sección con sus pistas en el orden de la app.
     for (const group of groupByArea(BUNDLED_TRACKS)) {
       const section = within(welcome).getByRole('region', { name: group.title });
@@ -51,6 +53,100 @@ describe('un jugador nuevo', () => {
     expect(window.location.hash).toBe(`#nivel-vim--${firstLevel.id}`);
     expect(await screen.findByRole('heading', { level: 1, name: firstLevel.title })).toBeInTheDocument();
     expect(savedProgress()).toMatchObject({ onboarded: true, dailyGoal: 50, lastTrack: 'vim' });
+  });
+
+  it('sin saber por dónde empezar, sigue el camino recomendado: parte por su primera pista', async () => {
+    const user = userEvent.setup();
+    renderApp();
+    const welcome = screen.getByRole('region', { name: '¿Por dónde empiezas?' });
+    const first = BUNDLED_TRACKS.find((t) => t.id === PATH[0].tracks[0])!;
+    expect(within(welcome).getByText(new RegExp(`parte por ${first.name}`))).toBeInTheDocument();
+    await user.click(within(welcome).getByRole('button', { name: 'Seguir el camino recomendado' }));
+    expect(within(welcome).getByText(first.name, { selector: 'strong' })).toBeInTheDocument();
+    await user.click(within(welcome).getByRole('button', { name: 'Empezar desde cero' }));
+
+    expect(window.location.hash).toBe(`#nivel-${first.id}--${first.worlds[0].levels[0].id}`);
+    expect(savedProgress()).toMatchObject({ onboarded: true, lastTrack: first.id });
+  });
+});
+
+describe('el camino recomendado del inicio', () => {
+  const at = '2026-12-01T12:00:00.000Z';
+  const played = { stars: 3, completions: 1, firstAt: at, lastAt: at };
+  /** Los niveles de unas pistas, todos terminados. */
+  const finished = (ids: string[]): Progress['levels'] =>
+    Object.fromEntries(
+      BUNDLED_TRACKS.filter((t) => ids.includes(t.id)).flatMap((t) => t.worlds.flatMap((w) => w.levels).map((l) => [`${t.id}/${l.id}`, played])),
+    );
+
+  const name = (id: string) => BUNDLED_TRACKS.find((t) => t.id === id)!.name;
+  const maps = (path: HTMLElement) =>
+    within(path)
+      .queryAllByRole('link')
+      .map((a) => a.getAttribute('href'))
+      .filter((href) => href?.startsWith('#pista-'));
+
+  it('muestra todas las pistas por etapa y lleva a la que sigue', async () => {
+    const user = userEvent.setup();
+    const typing = BUNDLED_TRACKS.find((t) => t.id === 'mecanografia')!;
+    seedProgress({ levels: { ...finished([typing.id]), [`vim/${firstLevel.id}`]: played } });
+    renderApp();
+    const path = await screen.findByRole('region', { name: 'Camino recomendado' });
+
+    // Las etapas en orden. La que va en curso trae sus pistas con un enlace a cada mapa; las demás, solo sus nombres,
+    // para que el inicio no se alargue con 29 fichas.
+    expect(within(path).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(
+      PATH.map((s, i) => `Etapa ${i + 1}: ${s.title}`),
+    );
+    expect(maps(path)).toEqual(PATH[0].tracks.map((id) => `#pista-${id}`));
+    for (const stage of PATH.slice(1)) expect(within(path).getByText(stage.tracks.map(name).join(' · '))).toBeInTheDocument();
+
+    // Abierto, el camino entero: todas las pistas de la app, en su orden, cada una con su enlace.
+    const toggle = within(path).getByRole('button', { name: 'Ver todas las pistas del camino' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(within(path).getByRole('button', { name: 'Ver menos' })).toHaveAttribute('aria-expanded', 'true');
+    expect(maps(path)).toEqual(PATH.flatMap((s) => s.tracks).map((id) => `#pista-${id}`));
+    expect(within(path).getByText(PATH[1].why)).toBeInTheDocument();
+
+    // Mecanografía está terminada; Vim, empezada, es la que sigue: la única marcada como el paso actual.
+    expect(within(path).getByText(`1 de ${BUNDLED_TRACKS.length} pistas`)).toBeInTheDocument();
+    expect(within(path).getByRole('link', { name: `${typing.name} (terminada)` })).toBeInTheDocument();
+    const next = within(path).getByRole('link', { name: /^Vim \d+ %$/ });
+    expect(within(path).getAllByRole('link').filter((a) => a.hasAttribute('aria-current'))).toEqual([next]);
+    expect(next).toHaveAttribute('aria-current', 'step');
+    expect(within(path).getByText(/Te toca/)).toHaveTextContent(`Te toca Vim, en la etapa 1: ${PATH[0].title}.`);
+    expect(within(path).getByRole('link', { name: 'Seguir con Vim' })).toHaveAttribute(
+      'href',
+      `#nivel-vim--${vim.worlds.flatMap((w) => w.levels)[1].id}`,
+    );
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('una etapa terminada lo dice, y la que sigue es la primera pista sin terminar, aunque haya otras empezadas', async () => {
+    seedProgress({ levels: { ...finished(PATH[0].tracks as string[]), [`rust/${BUNDLED_TRACKS.find((t) => t.id === 'rust')!.worlds[0].levels[0].id}`]: played } });
+    renderApp();
+    const path = await screen.findByRole('region', { name: 'Camino recomendado' });
+    expect(within(path).getByRole('heading', { level: 3, name: `Etapa 1: ${PATH[0].title} (completa)` })).toBeInTheDocument();
+    const first = BUNDLED_TRACKS.find((t) => t.id === PATH[1].tracks[0])!;
+    expect(within(path).getByRole('link', { name: first.name })).toHaveAttribute('aria-current', 'step');
+    expect(within(path).getByRole('link', { name: `Seguir con ${first.name}` })).toHaveAttribute(
+      'href',
+      `#nivel-${first.id}--${first.worlds[0].levels[0].id}`,
+    );
+  });
+
+  it('con todo terminado, lo celebra y no propone nada', async () => {
+    const user = userEvent.setup();
+    seedProgress({ levels: finished(BUNDLED_TRACKS.map((t) => t.id)) });
+    renderApp();
+    const path = await screen.findByRole('region', { name: 'Camino recomendado' });
+    expect(within(path).getByText('Hiciste el camino completo.')).toBeInTheDocument();
+    expect(within(path).queryByRole('link', { name: /^Seguir con/ })).not.toBeInTheDocument();
+    expect(within(path).getAllByRole('heading', { level: 3 }).every((h) => h.textContent?.endsWith('(completa)'))).toBe(true);
+    await user.click(within(path).getByRole('button', { name: 'Ver todas las pistas del camino' }));
+    expect(within(path).getByRole('link', { name: `${name('vim')} (terminada)` })).toBeInTheDocument();
+    expect(within(path).getAllByRole('link').filter((a) => a.hasAttribute('aria-current'))).toEqual([]);
   });
 });
 

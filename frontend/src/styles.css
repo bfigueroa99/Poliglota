@@ -4672,6 +4672,7 @@ button.track-card {
   cursor: pointer;
 }
 
+.welcome-path,
 .welcome-tracks,
 .welcome-next {
   animation: rise-in var(--dur-enter) var(--ease-out);
@@ -4748,6 +4749,7 @@ button.track-card {
 .bug-line,
 .tab,
 .track-card,
+.roadmap-track,
 .path-link,
 .icon-btn,
 .link-btn,
@@ -4767,7 +4769,8 @@ button.track-card {
   opacity: 0.8;
 }
 
-.track-card:active {
+.track-card:active,
+.roadmap-track:active {
   border-color: var(--track);
 }
 
@@ -4805,6 +4808,10 @@ a.path-link:active {
 
   .track-card:active {
     transform: scale(0.99);
+  }
+
+  .roadmap-track:active {
+    transform: scale(0.97);
   }
 }
 
@@ -5023,6 +5030,201 @@ a.path-link:active {
 h1[tabindex='-1']:focus,
 h2[tabindex='-1']:focus {
   outline: none;
+}
+
+/* ── Camino recomendado ─────────────────────────────────────────────────────── */
+
+/* El camino del inicio (screens/RoadmapCard.tsx): las etapas en columna, unidas por una línea, cada una con su número
+   en un círculo y sus pistas en fichas. El círculo dice el estado con algo más que color: un ✓ en la etapa completa y
+   el número en las demás; la etapa en curso lo lleva en el acento. */
+.roadmap {
+  margin-top: 20px;
+}
+
+.roadmap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.roadmap-head h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+  text-wrap: balance;
+}
+
+.roadmap-intro {
+  margin: 6px 0 12px;
+  max-width: 72ch;
+  text-wrap: pretty;
+}
+
+.roadmap-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 14px 0 0;
+}
+
+.roadmap-next p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.roadmap-stages {
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+}
+
+.roadmap-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  column-gap: 14px;
+  padding-bottom: 18px;
+}
+
+.roadmap-stage:last-child {
+  padding-bottom: 0;
+}
+
+/* La línea que une un círculo con el de la etapa siguiente; de la etapa completa sale en el tono de lo logrado. */
+.roadmap-stage:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 36px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--border);
+}
+
+.roadmap-stage.is-done::before {
+  background: color-mix(in srgb, var(--good) 55%, var(--border));
+}
+
+.roadmap-step {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font: 600 var(--text-sm) var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.roadmap-stage.is-done .roadmap-step {
+  border-color: color-mix(in srgb, var(--good) 55%, var(--border));
+  background: var(--good-soft);
+  color: var(--good-text);
+}
+
+.roadmap-stage.is-current .roadmap-step {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+/* El título queda a la altura del centro del círculo. */
+.roadmap-body h3 {
+  margin: 5px 0 2px;
+  font-size: var(--text-base);
+  text-wrap: balance;
+}
+
+.roadmap-body > p {
+  margin: 0 0 10px;
+  text-wrap: pretty;
+}
+
+/* Una etapa plegada termina en la línea con los nombres de sus pistas. */
+.roadmap-body > p:last-child {
+  margin-bottom: 0;
+}
+
+.roadmap-toggle {
+  margin-top: 16px;
+}
+
+.roadmap-tracks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Una pista del camino: una ficha con su insignia que lleva al mapa. Mide 40 px de alto (44 con el dedo) y su radio
+   es el de la insignia más el relleno, para que las dos curvas vayan paralelas. Al apuntarla, el borde toma el color
+   de la pista, como en las tarjetas; la que sigue lleva un borde doble en el acento. */
+.roadmap-track {
+  --track: var(--accent);
+  --pad: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: var(--pad) 12px var(--pad) var(--pad);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius-sm) + var(--pad));
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  transition-property: border-color, box-shadow, transform;
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-out);
+}
+
+@media (pointer: coarse) {
+  .roadmap-track {
+    --pad: 7px;
+    min-height: 44px;
+  }
+}
+
+@media (hover: hover) {
+  .roadmap-track:hover {
+    border-color: color-mix(in srgb, var(--track) 70%, var(--border));
+    box-shadow: var(--shadow-sm);
+  }
+}
+
+.roadmap-track[aria-current='step'],
+.roadmap-track[aria-current='step']:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.roadmap-check {
+  color: var(--good-text);
+}
+
+/* En la bienvenida, el atajo al camino: una línea y su botón, antes de las pistas. */
+.welcome-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 18px;
+  padding: 14px 16px;
+}
+
+.welcome-path p {
+  flex: 1 1 280px;
+  margin: 0;
+  text-wrap: pretty;
 }
 
 /* ── Misiones del día, XP doble y desafío del mes ──────────────────────────── */
