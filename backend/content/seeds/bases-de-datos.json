@@ -1522,6 +1522,91 @@
                 "La fila de Bruno, también de Redes, sigue diciendo Rojas",
                 "Preguntar quién dicta Redes devuelve dos respuestas"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "En `libros(isbn, titulo, autor)` se cumple `isbn → titulo`. Si dos filas tienen el mismo `isbn`, ¿pueden tener títulos distintos? Responde sí o no.",
+              "explain": "`isbn → titulo` significa que el isbn determina el título: dos filas con el mismo isbn siempre coinciden en el título. Si aparecieran dos títulos para un mismo isbn, la dependencia no se cumpliría.",
+              "answers": [
+                "no",
+                "No"
+              ],
+              "placeholder": "sí o no"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con estos datos, ¿cuál de las dependencias se cumple?",
+              "explain": "Cada cliente aparece siempre con la misma ciudad (Lía con Quito, Omar y Eva con Lima), así que `cliente → ciudad` se cumple en estos datos. En Lima hay dos clientes, en Quito dos transportistas y Rápido sirve a las dos ciudades: las demás fallan.",
+              "code": "-- envios\n-- envio | cliente | ciudad | transportista\n-- 1      | Lía     | Quito  | Rápido\n-- 2      | Lía     | Quito  | Veloz\n-- 3      | Omar    | Lima   | Rápido\n-- 4      | Eva     | Lima   | Rápido",
+              "options": [
+                "cliente → ciudad",
+                "ciudad → cliente",
+                "transportista → ciudad",
+                "ciudad → transportista"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En Lima hay dos clientes distintos, Omar y Eva: una misma ciudad no determina al cliente.",
+                "2": "Rápido aparece con Quito (envío 1) y con Lima (envío 3): un transportista no determina la ciudad.",
+                "3": "Quito aparece con Rápido y con Veloz: una ciudad no determina el transportista."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En `vuelos(vuelo, fecha, avion, modelo_avion)`, la clave es `(vuelo, fecha)` y `avion → modelo_avion`. No puedes registrar un avión nuevo hasta que se le asigne un vuelo. ¿Qué tipo de anomalía es? Responde con una palabra: inserción, actualización o borrado.",
+              "explain": "Los datos del avión solo caben en una fila de vuelo, y esa fila necesita `vuelo` y `fecha` para completar la clave. Es una anomalía de inserción; la solución es una tabla `aviones(avion, modelo_avion)`.",
+              "answers": [
+                "inserción",
+                "insercion",
+                "de inserción",
+                "de insercion"
+              ],
+              "placeholder": "una palabra"
+            },
+            {
+              "kind": "order",
+              "prompt": "En la tabla única del colegio la clave es `(alumno_id, curso_id)`. Ordena cómo se manifiesta la anomalía de inserción al querer registrar un curso nuevo.",
+              "explain": "Como la clave incluye `alumno_id`, no hay fila posible sin alumno. Quien inserta tiene que inventar un alumno o esperar a la primera inscripción: los datos del curso quedan atrapados. Con una tabla `cursos` aparte, el curso existe por sí solo.",
+              "lines": [
+                "Llega un curso nuevo, Criptografía, sin ningún inscrito",
+                "La clave exige un alumno_id y un curso_id en cada fila",
+                "No se puede insertar la fila sin inventar un alumno",
+                "El curso queda sin registrar hasta que alguien se inscriba"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas frases describen las dependencias funcionales. ¿Cuál es falsa?",
+              "explain": "Una dependencia `A → B` no se invierte sola: `isbn → titulo` es cierta, pero un mismo título puede tener muchos isbn (ediciones distintas). Cada flecha es una regla aparte y hay que revisarla en cada sentido.",
+              "code": [
+                "Si A → B, dos filas con el mismo A tienen el mismo B.",
+                "Si A → B y A → C, entonces A determina tanto B como C.",
+                "Si A → B, entonces también se cumple B → A.",
+                "Una dependencia sale de una regla del negocio, no solo de los datos de hoy."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es la definición de dependencia funcional.",
+                "1": "Si A fija B y fija C, fija ambos a la vez: se escribe `A → B, C`.",
+                "3": "Los datos de hoy pueden refutar una dependencia, pero solo la regla del negocio la sostiene."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En `inscripciones` se cumple `(alumno_id, curso_id) → nota`. Dos filas tienen el mismo `alumno_id` pero distinto `curso_id`. ¿Qué dice la dependencia sobre sus notas?",
+              "explain": "El determinante es la pareja completa: solo dos filas que coinciden en ambos atributos están obligadas a coincidir en la nota. Si el curso cambia, la nota puede ser la misma o no; la dependencia no dice nada.",
+              "options": [
+                "Nada: la dependencia solo obliga cuando coinciden en los dos atributos",
+                "Que tienen la misma nota, porque coinciden en alumno_id",
+                "Que tienen notas distintas, porque cambia el curso",
+                "Que la tabla está mal diseñada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería `alumno_id → nota`, que no es la regla: un alumno tiene notas distintas en cursos distintos.",
+                "2": "Tampoco: dos cursos distintos pueden dar la misma nota. Simplemente no hay obligación.",
+                "3": "Una clave compuesta con una nota que depende de la pareja es un diseño normal y correcto."
+              }
             }
           ]
         },
@@ -1810,6 +1895,90 @@
                 "2": "Todos los atributos son parte de alguna clave candidata, así que la 3FN no tiene de qué quejarse.",
                 "3": "Cada celda tiene un solo valor: la 1FN se cumple."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "`clientes(id, nombre, emails)` guarda en `emails` el texto `ana@x.com; ana@y.org`. ¿Qué forma normal incumple? Escribe 1FN, 2FN, 3FN o BCNF.",
+              "explain": "Una celda con dos correos rompe la 1FN: cada celda debe tener un solo valor. Se arregla con `emails(cliente_id, email)`, una fila por correo.",
+              "answers": [
+                "1FN",
+                "1 FN",
+                "1NF",
+                "primera",
+                "primera forma normal"
+              ],
+              "placeholder": "1FN, 2FN, 3FN o BCNF"
+            },
+            {
+              "kind": "choice",
+              "prompt": "`matriculas(alumno_id, curso_id, nombre_alumno, nota)` tiene clave `(alumno_id, curso_id)`. ¿Qué columna hace que no esté en 2FN?",
+              "explain": "`nombre_alumno` depende solo de `alumno_id`, una parte de la clave, y se repite en cada curso del alumno. `nota` depende de la clave entera, así que está bien donde está.",
+              "options": [
+                "nombre_alumno",
+                "nota",
+                "alumno_id",
+                "curso_id"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`nota` necesita ambos atributos: es la nota de ese alumno en ese curso.",
+                "2": "`alumno_id` es parte de la clave, no un atributo que dependa de ella.",
+                "3": "`curso_id` también es parte de la clave; los atributos que fallan son los que no están en ella."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "`partidos(partido_id, local, estadio, ciudad_estadio)` tiene clave `partido_id` y `estadio → ciudad_estadio`. Para cumplir la 3FN se crea la tabla `estadios(estadio, ___)`. Completa el hueco.",
+              "explain": "`partido_id → estadio → ciudad_estadio` es transitiva. La ciudad se muda a `estadios`, con `estadio` como clave, y `partidos` conserva solo la referencia al estadio.",
+              "code": "estadios(estadio, ___)",
+              "answers": [
+                "ciudad_estadio"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Para llevar a 2FN `lineas(pedido_id, producto_id, cantidad, nombre_producto)`, con clave `(pedido_id, producto_id)`, ordena los pasos.",
+              "explain": "La 2FN se arregla separando lo que depende de una parte de la clave. Primero se identifica la clave, luego qué atributo falla, y entonces se mueve con su determinante. La cantidad se queda: depende de la clave entera.",
+              "lines": [
+                "Identificar la clave compuesta (pedido_id, producto_id)",
+                "Ver que nombre_producto depende solo de producto_id",
+                "Crear productos(producto_id, nombre_producto)",
+                "Dejar en lineas(pedido_id, producto_id, cantidad)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas frases explican las formas normales. ¿Cuál es incorrecta?",
+              "explain": "Una dependencia parcial es la de un atributo sobre una parte de la clave, y una clave de un solo atributo no tiene partes. Por eso la 2FN solo puede fallar con claves compuestas.",
+              "code": [
+                "La 1FN exige un solo valor en cada celda.",
+                "La 2FN puede fallar aunque la clave tenga un solo atributo.",
+                "La 3FN prohíbe que un atributo no clave dependa de otro no clave.",
+                "En BCNF, el determinante de toda dependencia es una superclave."
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Correcto: nada de listas dentro de una celda.",
+                "2": "Correcto: es la dependencia transitiva.",
+                "3": "Correcto: es la regla de la BCNF, sin excepciones."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`pedidos(pedido_id, fecha, cliente_id)` tiene clave `pedido_id`, y solo `pedido_id` determina a los demás atributos. ¿Qué es lo más alto que cumple?",
+              "explain": "Todas las dependencias tienen a `pedido_id` como determinante, y es clave. Cumple la BCNF: no hay dependencias parciales, ni transitivas, ni determinantes que no sean superclave.",
+              "options": [
+                "BCNF",
+                "Solo 2FN",
+                "Solo 1FN",
+                "No cumple ninguna"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cumple también la 3FN y la BCNF: `cliente_id` no determina nada más.",
+                "2": "Cada celda tiene un solo valor y no hay redundancia: llega mucho más arriba.",
+                "3": "Está bien diseñada: cada dato depende de la clave y nada más."
+              }
             }
           ]
         },
@@ -2048,6 +2217,87 @@
                 "Una consulta a la vista devuelve los totales sin los pedidos nuevos",
                 "REFRESH MATERIALIZED VIEW: se vuelve a ejecutar la consulta",
                 "La siguiente consulta a la vista ya incluye los pedidos nuevos"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para crear una vista que guarda las filas de la consulta.",
+              "explain": "`CREATE MATERIALIZED VIEW` ejecuta la consulta y guarda el resultado: se lee rápido, pero queda desfasada hasta el siguiente `REFRESH`. Una vista común, sin esa palabra, no guarda filas.",
+              "code": "CREATE ___ VIEW resumen AS\nSELECT cliente_id, sum(total) AS gastado\nFROM pedidos\nGROUP BY cliente_id;",
+              "answers": [
+                "MATERIALIZED"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "El pedido 7 tiene tres líneas: 3 unidades a 4.50, 2 unidades a 10 y 1 unidad a 6.25. Si guardas `pedidos.total` desnormalizado, ¿qué valor debe tener?",
+              "explain": "3 × 4.50 + 2 × 10 + 1 × 6.25 = 13.50 + 20 + 6.25 = 39.75. Si alguien cambia una línea y no actualiza el total, el valor guardado y la suma real se contradicen.",
+              "answers": [
+                "39.75",
+                "39,75",
+                "39.750"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un tablero de control necesita mostrar las ventas al segundo, sin desfase. ¿Qué te sirve?",
+              "explain": "Una vista común ejecuta la consulta en cada lectura, así que siempre muestra los datos actuales. Una materializada solo está al día en el momento de su último `REFRESH`.",
+              "options": [
+                "Una vista común, que se recalcula en cada lectura",
+                "Una vista materializada refrescada cada noche",
+                "Una tabla de reportes que se llena cada semana",
+                "Una copia del total que nadie mantiene"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Entre refrescos, la vista queda vieja: se vería el estado de ayer, no el de ahora.",
+                "2": "Con una semana de desfase, los datos no sirven para ver el presente.",
+                "3": "Una copia sin mantener se contradice con el original en cuanto cambia algún dato."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un equipo copia datos de varias tablas en una tabla aplanada de reportes y la rellena cada noche. ¿Qué compra y qué paga?",
+              "explain": "Las consultas de análisis leen una sola tabla, sin joins, y a cambio la copia llega con hasta un día de retraso y hay que mantener el proceso que la rellena. Se lee más rápido, pero se escribe y se mantiene más.",
+              "options": [
+                "Lecturas rápidas, a cambio de datos con retraso y un proceso que mantener",
+                "Escrituras más rápidas, a cambio de lecturas más lentas",
+                "Datos siempre al día, a cambio de más espacio",
+                "Menos duplicación, a cambio de más joins"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al revés: la tabla aplanada acelera la lectura; no cambia la velocidad de las escrituras originales.",
+                "2": "Se rellena de noche, así que durante el día queda desfasada.",
+                "3": "Es lo contrario: duplica datos y evita joins."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código agrega el comentario 910 a la publicación 42 y mantiene el contador desnormalizado. ¿Qué línea está mal?",
+              "explain": "Poner el contador en 1 lo sobrescribe: si la publicación ya tenía 5 comentarios, queda en 1 y la copia deja de coincidir con la realidad. Hay que sumar sobre el valor actual: `num_comentarios + 1`.",
+              "code": [
+                "BEGIN;",
+                "INSERT INTO comentarios(id, post_id, texto) VALUES (910, 42, 'Gracias');",
+                "UPDATE posts SET num_comentarios = 1 WHERE id = 42;",
+                "COMMIT;"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Abrir la transacción es lo correcto: inserción y contador deben ir juntos.",
+                "1": "El insert está bien; el fallo es cómo se actualiza el contador."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el camino prudente para decidir desnormalizar una lectura lenta.",
+              "explain": "Se normaliza primero, se mide para saber qué lectura duele de verdad, y solo entonces se añade la copia. Dejar por escrito quién la mantiene y cuándo evita que se desfase sin que nadie se entere.",
+              "lines": [
+                "Diseñar las tablas normalizadas",
+                "Medir y encontrar la lectura que es lenta de verdad",
+                "Añadir la copia, como una columna derivada o una vista materializada",
+                "Dejar escrito quién la mantiene y cuándo"
               ]
             }
           ]

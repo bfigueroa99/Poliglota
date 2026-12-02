@@ -1428,6 +1428,83 @@
                 "hasta",
                 "a lo sumo"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas instrucciones es una restricción que se puede comprobar?",
+              "explain": "Una restricción útil se puede contar o verificar: palabras, viñetas, idioma, formato. Las que dependen del gusto de cada quien dejan al modelo adivinando.",
+              "options": [
+                "Sé breve.",
+                "Máximo 80 palabras.",
+                "Que quede bonito.",
+                "Hazlo como te parezca mejor."
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "\"Breve\" lo entiende cada uno distinto: no se puede comprobar si se cumplió.",
+                "2": "\"Bonito\" es una opinión: no fija ningún límite medible.",
+                "3": "Eso deja todo a criterio del modelo: no es una restricción."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "Las restricciones (largo, formato, idioma, lo que no debe hacer) acotan la respuesta. Sin ellas, el modelo elige por su cuenta y casi siempre te da algo más largo o más genérico de lo que necesitabas.",
+              "code": "Un prompt completo dice qué quieres y también sus ___: largo, formato e idioma.",
+              "answers": [
+                "restricciones",
+                "restricción",
+                "restriccion",
+                "límites",
+                "limites",
+                "límite",
+                "limite"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena esta conversación para ver cómo se mejora un prompt.",
+              "explain": "Cada mensaje corrige una sola cosa de la respuesta anterior: primero el público y el largo, luego lo que se perdió. Así se ve qué cambio produjo qué efecto.",
+              "lines": [
+                "[user] Resume este informe.",
+                "[assistant] (Un resumen de tres páginas, lleno de términos técnicos.)",
+                "[user] Lo leerá el equipo de ventas, que no es técnico: máximo 5 viñetas.",
+                "[assistant] (Cinco viñetas en lenguaje simple, pero sin ninguna cifra.)",
+                "[user] Bien. Ahora conserva las cifras y las fechas."
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de este prompt choca con otra?",
+              "explain": "Tutear y tratar de usted a la vez no se puede: el modelo seguirá una de las dos y no sabrás cuál. Cuando un prompt crece a fuerza de agregar reglas, vale la pena releerlo buscando choques.",
+              "code": [
+                "Escribe un mensaje de bienvenida para los nuevos socios de un gimnasio.",
+                "Tuteando, con un tono cercano y alegre.",
+                "Máximo 60 palabras.",
+                "Trata a cada persona de usted, con un tono muy formal."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Esta línea es coherente con el resto: el choque lo causa otra línea.",
+                "2": "Un límite de largo no contradice nada de lo demás."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Pediste \"Resume este texto para la gerencia\" y salió lleno de jerga técnica. ¿Qué cambio arregla mejor el problema?",
+              "explain": "El fallo es de contexto: el modelo no sabía quién leería el resumen. Decirlo (y qué conoce esa persona) cambia el vocabulario y el nivel de detalle mejor que un adjetivo suelto.",
+              "options": [
+                "Agregar \"sé claro\" al final.",
+                "Subir la temperatura para que escriba distinto.",
+                "Agregar quién lo lee y qué sabe: \"La gerencia es de finanzas y no conoce términos técnicos: evítalos o explícalos\".",
+                "Pedir un resumen más largo."
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "¿\"Claro\" para quién? Sigue sin decir qué sabe el lector, así que el modelo vuelve a adivinar.",
+                "1": "La temperatura cambia el azar, no el público: la respuesta variaría pero seguiría sin saber para quién es.",
+                "3": "Más largo no quita la jerga: el problema es que falta el contexto del lector."
+              }
             }
           ]
         },
@@ -1629,6 +1706,94 @@
                 "[user] ¿La de bajar el exponente y restarle uno?",
                 "[assistant] ¡Esa! Aplícala a x² y dime qué te da."
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "*Zero-shot* significa \"cero ejemplos\": solo la instrucción. Funciona bien en tareas comunes; cuando necesitas un formato o un criterio exacto, pasar a *few-shot* suele dar mejores resultados.",
+              "code": "Un prompt que no incluye ningún ejemplo resuelto se llama ___-shot.",
+              "answers": [
+                "zero",
+                "zero-shot",
+                "zero shot",
+                "cero"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres que un asistente responda siempre en español, sin importar el idioma del usuario. ¿Dónde pones esa regla?",
+              "explain": "Lo que vale para toda la conversación (idioma, tono, límites) va en el system prompt; lo que cambia en cada turno va en el mensaje del usuario.",
+              "options": [
+                "En el system prompt, que acompaña a toda la conversación",
+                "En el primer mensaje del usuario, a ver si la recuerda",
+                "Solo en el último mensaje de la conversación",
+                "En ninguna parte: los modelos responden siempre en español"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Lo que escribe el usuario cambia de un turno a otro y él mismo lo puede contradecir.",
+                "2": "Una regla que vale siempre no puede depender de un solo mensaje: habría que repetirla en cada turno.",
+                "3": "Los modelos suelen responder en el idioma en que les escriben: si quieres uno fijo, hay que decirlo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Sigue el patrón de los ejemplos: ¿qué va en el hueco?",
+              "explain": "El modelo (y tú) deduce la regla de los ejemplos: se responde solo el nombre, sin saludo ni otros datos. Para eso sirven los ejemplos: muestran el formato sin tener que describirlo.",
+              "hint": "Fíjate en qué conservan los dos ejemplos y qué descartan.",
+              "code": "Extrae solo el nombre de la persona.\n\"Hola, soy Marta.\" -> Marta\n\"Me llamo Iván y vivo en Cali.\" -> Iván\n\"Mi nombre es Lucía.\" -> ___",
+              "answers": [
+                "Lucía",
+                "Lucia"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este prompt debería devolver solo una de tres etiquetas. ¿Qué línea muestra un ejemplo que rompe la regla?",
+              "explain": "\"importante\" no es una de las tres etiquetas permitidas. Como los modelos imitan los ejemplos, empezará a inventar etiquetas fuera de la lista. Todos los ejemplos tienen que cumplir las reglas del propio prompt.",
+              "code": [
+                "Etiqueta cada mensaje con una sola palabra: urgente, normal o spam.",
+                "\"Se cayó el servidor de pagos\" -> urgente",
+                "\"¿Almorzamos mañana?\" -> normal",
+                "\"Gana un premio, entra ya\" -> spam",
+                "\"El informe llega el viernes\" -> importante",
+                "\"{mensaje}\" ->"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Esta etiqueta está en la lista permitida.",
+                "2": "Esta etiqueta está en la lista permitida.",
+                "3": "Esta etiqueta está en la lista permitida."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena esta conversación con system prompt.",
+              "explain": "El system prompt abre la conversación y fija reglas que se mantienen: aquí, una sola frase por respuesta. Los turnos siguientes alternan entre usuario y asistente.",
+              "lines": [
+                "[system] Eres el asistente de una biblioteca. Respondes en una sola frase.",
+                "[user] ¿Puedo renovar un libro por internet?",
+                "[assistant] Sí, desde tu cuenta, si nadie más lo ha reservado.",
+                "[user] ¿Y si ya me pasé de la fecha?",
+                "[assistant] Puedes renovarlo igual, pero puede haber una multa por los días de retraso."
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Le pones a un modelo el rol \"Eres contador\" y le preguntas cuánto dinero hay en tu cuenta bancaria, sin pasarle ningún dato. ¿Qué es lo más probable?",
+              "explain": "Un rol cambia el enfoque y el vocabulario, pero no da datos ni herramientas. Si la información no está en el contexto, el modelo debería decir que no la tiene; si no se le dice eso, puede inventar.",
+              "options": [
+                "Que consulte tu banco, porque un contador tiene acceso a las cuentas",
+                "Que diga que no tiene esa información o, peor, que invente una cifra",
+                "Que dé la cifra exacta, porque el rol lo vuelve más preciso",
+                "Que se niegue a responder cualquier pregunta de dinero"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Un rol no da acceso a nada: el modelo solo conoce lo que está en el prompt y lo que aprendió al entrenarse.",
+                "2": "El rol orienta el enfoque, no agrega datos que no tiene.",
+                "3": "Un rol de contador no prohíbe hablar de dinero: el problema es que faltan los datos."
+              }
             }
           ]
         },
@@ -1843,6 +2008,78 @@
                 "Reintento en un bucle infinito hasta que funcione"
               ],
               "answer": 0
+            },
+            {
+              "kind": "input",
+              "prompt": "En este JSON, ¿cómo se llama \"total\"?",
+              "explain": "En un JSON, cada dato tiene un nombre entre comillas (la clave) y un valor. Si el programa busca la clave `total`, el prompt tiene que pedirla con ese nombre exacto.",
+              "code": "{\"total\": 25.5, \"pagado\": true}",
+              "answers": [
+                "clave",
+                "key",
+                "campo",
+                "propiedad"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas respuestas del modelo puede leer `json.loads` de Python sin error?",
+              "explain": "Para que un programa lo lea, el formato tiene que ser exacto. Por eso conviene validar siempre lo que devuelve el modelo: un detalle como una coma de más rompe la lectura.",
+              "options": [
+                "{\"total\": 25.5, \"pagado\": true}",
+                "{'total': 25.5, 'pagado': True}",
+                "{\"total\": 25.5, \"pagado\": true,}",
+                "total=25.5, pagado=true"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "JSON exige comillas dobles y `true` en minúscula: esto es sintaxis de Python, no de JSON.",
+                "2": "JSON no admite una coma sobrante antes de la llave de cierre.",
+                "3": "Eso no es JSON: faltan las llaves y las comillas en las claves."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena este prompt para que el modelo razone antes de responder.",
+              "explain": "Los datos van entre sus etiquetas; luego, la instrucción: razonar primero en su propia etiqueta y dar la respuesta al final. (Son 3 × 12 - 10 = 26 lápices.)",
+              "lines": [
+                "<problema>",
+                "Ana tiene 3 cajas con 12 lápices cada una y regala 10.",
+                "</problema>",
+                "Resuelve el problema paso a paso dentro de <razonamiento>.",
+                "Después escribe solo el número final dentro de <respuesta>."
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El programa espera un número en `edad` y a veces recibe texto. ¿Qué línea del prompt lo provoca?",
+              "explain": "El ejemplo escribe la edad como texto, aunque el formato pide un número. El modelo imita el ejemplo: debería ser `\"edad\": 32`. Los ejemplos tienen que cumplir al pie de la letra el formato que pides.",
+              "code": [
+                "Extrae los datos de la persona y responde solo con JSON.",
+                "Formato: {\"nombre\": texto, \"edad\": número}",
+                "Ejemplo: {\"nombre\": \"Luis\", \"edad\": \"treinta y dos\"}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "El formato pide justo lo que quiere el programa: un número."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Pides razonamiento paso a paso y la respuesta dentro de <respuesta>, pero tu programa intenta convertir todo el texto en número y falla. ¿Qué haces?",
+              "explain": "Poner el razonamiento y la respuesta en etiquetas distintas permite tener lo mejor de los dos: el modelo piensa antes y tu programa lee solo la respuesta final.",
+              "options": [
+                "Quito el razonamiento, aunque en problemas difíciles acierte menos",
+                "Extraigo solo lo que hay dentro de <respuesta> y descarto el razonamiento",
+                "Pido que primero dé la respuesta y razone después",
+                "Convierto todo el texto a número y reintento"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Es una salida a medias: perderías la mejora del razonamiento cuando basta con leer solo la etiqueta correcta.",
+                "2": "Si responde antes de razonar, el razonamiento ya no la ayuda: queda como una justificación posterior.",
+                "3": "Ningún reintento va a convertir en número un texto con explicaciones: hay que leer solo la parte que corresponde."
+              }
             }
           ]
         },

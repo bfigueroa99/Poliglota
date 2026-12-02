@@ -1640,6 +1640,87 @@
               "lineFeedback": {
                 "4": "ε hace falta para los palíndromos de largo par: S ⇒ aSa ⇒ abSba ⇒ abba."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con la gramática `S → 0S1 | 01`, ¿cuántos pasos (⇒) tiene la derivación de `000111`?",
+              "explain": "S ⇒ 0S1 ⇒ 00S11 ⇒ 000111. Dos pasos usan `S → 0S1` y el último usa `S → 01`, que cierra la derivación sin dejar ninguna S.",
+              "hint": "Cuenta cada producción aplicada, también la última.",
+              "answers": [
+                "3",
+                "tres"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas cadenas **no** puede derivar `S → aSb | ε`?",
+              "explain": "Cada paso pone una a a la izquierda y una b a la derecha de la S, así que todas las a van antes que todas las b y hay igual cantidad. `abab` tiene una a después de una b.",
+              "options": [
+                "abab",
+                "aabb",
+                "ab",
+                "ε (la cadena vacía)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`aabb` sale con dos pasos de `S → aSb` y uno de `S → ε`.",
+                "2": "`ab` sale con un paso de `S → aSb` y luego `S → ε`.",
+                "3": "`S → ε` borra la S de inmediato: la cadena vacía sí se deriva."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Esta gramática debería generar aⁿbⁿ con n ≥ 1 (`ab`, `aabb`, `aaabbb`…). Completa la producción final:",
+              "explain": "Con `S → aSb | ab`, la última vuelta de la recursión escribe `ab` en vez de borrar la S, así que nunca se genera la cadena vacía. Con `ε` ahí, n = 0 también valdría.",
+              "hint": "La salida de la recursión tiene que dejar al menos una a y una b.",
+              "code": "S → aSb | ___",
+              "answers": [
+                "ab"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la derivación por la izquierda de `x,x,x` con la gramática `L → x,L | x`.",
+              "explain": "Cada paso reemplaza la única L que queda. Las dos primeras veces se usa `L → x,L`, que alarga la lista; la última, `L → x`, la cierra.",
+              "hint": "La recursión alarga la lista; la alternativa sin L la termina.",
+              "lines": [
+                "L",
+                "⇒ x,L",
+                "⇒ x,x,L",
+                "⇒ x,x,x"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas gramáticas genera las cadenas con cualquier cantidad de a seguidas de cualquier cantidad de b (ε, a, bb, aabbb…)?",
+              "explain": "`A` produce cero o más a y `B` cero o más b, y `S → AB` las pone en ese orden. Es el lenguaje de `a*b*`.",
+              "options": [
+                "S → AB, A → aA | ε, B → bB | ε",
+                "S → aSb | ε",
+                "S → aS | bS | ε",
+                "S → ab | ε"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa produce aⁿbⁿ: obliga a que haya igual cantidad de a y de b.",
+                "2": "Esa deja mezclarlas en cualquier orden: genera `ba`, que no es a* seguida de b*.",
+                "3": "Esa solo genera ε y `ab`: no puede repetir letras."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta gramática debería generar solo paréntesis y corchetes bien anidados (`()`, `[()]`, `()[]`…). ¿Qué producción deja pasar una cadena mal anidada?",
+              "explain": "Con `S → (S]S`, la gramática genera `(]`, que abre un paréntesis y cierra un corchete. Cada símbolo que abre tiene que cerrarse con su pareja: `(S)S` y `[S]S`.",
+              "code": [
+                "S → (S)S",
+                "S → [S]S",
+                "S → (S]S",
+                "S → ε"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "ε hace falta como caso base: sin ella nunca terminaría la derivación."
+              }
             }
           ]
         },
@@ -2026,6 +2107,86 @@
                 "0": "La recursión a la izquierda en E da la asociatividad de la suma. Está bien.",
                 "1": "Poner `*` en un nivel más abajo que `+` es lo que le da más precedencia. Está bien."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con `S → aSb | ε`, el árbol de derivación de `aabb` tiene nodos etiquetados `S`. ¿Cuántos son?",
+              "explain": "La raíz S tiene hijos a, S, b; esa S tiene hijos a, S, b; y la S de más adentro tiene como hijo ε. Son tres nodos S, uno por cada producción aplicada.",
+              "hint": "Hay un nodo no terminal por cada paso de la derivación.",
+              "answers": [
+                "3",
+                "tres"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas gramáticas es ambigua?",
+              "explain": "`aaa` tiene dos árboles con `S → SS | a`: (aa)a y a(aa). Hasta la cadena aaaa tiene cinco. Las otras tres tienen un solo árbol por cadena.",
+              "options": [
+                "S → SS | a",
+                "S → aS | a",
+                "S → aSb | ε",
+                "S → (S)S | ε"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Aquí cada paso pone una a a la izquierda y sigue por la derecha: un solo árbol por cadena.",
+                "2": "Cada cadena aⁿbⁿ se deriva de una sola forma, anidando de afuera hacia adentro.",
+                "3": "Cada paréntesis que abre se empareja con uno solo que cierra: el árbol es único."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con `E → E + T | T`, `T → T * F | F` y `F → n | ( E )`, ¿cuánto vale `2 + 3 * 4 * 2`, si cada n es el número que ves?",
+              "explain": "El árbol agrupa primero los `*`, que están en el nivel T: 3 · 4 · 2 = 24, y después la suma: 2 + 24 = 26. Con la gramática ambigua también podría salir (2 + 3) · 4 · 2 = 40.",
+              "hint": "Lo que queda más abajo en el árbol se calcula antes.",
+              "answers": [
+                "26"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la derivación por la izquierda de `n + n` con `E → E + T | T`, `T → T * F | F`, `F → n | ( E )`.",
+              "explain": "Primero se reemplaza la E de la izquierda: `E → E + T`, luego `E → T`. Después T baja hasta n pasando por F. Solo entonces se toca la T de la derecha, que también baja con `T → F` y `F → n`.",
+              "hint": "Siempre se reemplaza el no terminal que está más a la izquierda.",
+              "lines": [
+                "E",
+                "⇒ E + T",
+                "⇒ T + T",
+                "⇒ F + T",
+                "⇒ n + T",
+                "⇒ n + F",
+                "⇒ n + n"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Quieres que `2 ^ 3 ^ 2` agrupe a la derecha, como 2 ^ (3 ^ 2). Completa la producción:",
+              "explain": "Si la recursión está en el lado derecho (`P → n ^ P`), el árbol crece hacia la derecha y la última potencia queda más abajo, así que se calcula primero. Con la recursión a la izquierda sería (2 ^ 3) ^ 2.",
+              "hint": "En la resta la recursión iba a la izquierda; aquí tiene que ir al lado contrario.",
+              "code": "P → n ^ ___ | n",
+              "answers": [
+                "P",
+                "p"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuándo se ejecuta `z()` en este código C?",
+              "explain": "El primer `else` se une al `if (b)`, el más cercano. El segundo `else` ya no tiene un `if` cercano libre y se une a `if (a)`. Por eso `z()` corre siempre que a es falso, sea cual sea b.",
+              "code": "if (a)\n    if (b)\n        x();\n    else\n        y();\nelse\n    z();",
+              "options": [
+                "Cuando a es falso",
+                "Cuando a es verdadero y b es falso",
+                "Cuando a y b son falsos, y solo entonces",
+                "Nunca: el código no compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es el caso de `y()`: el `else` interno va con `if (b)`.",
+                "2": "b no importa: cuando a es falso, el `if (b)` ni se evalúa.",
+                "3": "Compila: cada `else` tiene un `if` al cual unirse."
+              }
             }
           ]
         },
@@ -2317,6 +2478,94 @@
                 "automata finito"
               ],
               "placeholder": "Una palabra"
+            },
+            {
+              "kind": "input",
+              "prompt": "Un autómata de pila apila una X por cada `(` y saca una por cada `)`; si debe sacar con la pila vacía, rechaza. Lee `(()))`. ¿En qué posición de la cadena (contando desde 1) rechaza?",
+              "explain": "Las pilas quedan: 1, 2, 1, 0 y, al leer el quinto carácter (`)`), no hay X que sacar. La cadena tiene un cierre de más.",
+              "hint": "Anota cuántas X hay en la pila después de cada carácter.",
+              "answers": [
+                "5",
+                "quinta",
+                "la quinta",
+                "quinto",
+                "el quinto",
+                "5.ª",
+                "5ª"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos lenguajes sobre {a, b} es regular?",
+              "explain": "Para saber si termina en b basta recordar la última letra leída: dos estados alcanzan. Los otros tres exigen contar o comparar sin límite, y eso necesita una pila.",
+              "options": [
+                "Las cadenas que terminan en b",
+                "aⁿbⁿ (igual cantidad de a y de b, las a primero)",
+                "Los palíndromos",
+                "Las cadenas con la misma cantidad de a que de b, en cualquier orden"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Hay que recordar cuántas a llegaron, un número sin tope: un autómata finito no alcanza.",
+                "2": "Para comparar el final con el principio hay que recordar la mitad de la cadena, sin límite de largo.",
+                "3": "Hay que llevar la diferencia entre a y b, que puede crecer tanto como la cadena."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En la jerarquía de Chomsky, ¿qué número de tipo (0, 1, 2 o 3) tienen los lenguajes libres de contexto?",
+              "explain": "La numeración va del más general al más restringido: tipo 0 (recursivamente enumerables), 1 (sensibles al contexto), 2 (libres de contexto) y 3 (regulares).",
+              "hint": "El tipo 3 es el más chico.",
+              "answers": [
+                "2",
+                "tipo 2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el camino que sigue el texto `x1 = 42 + y` dentro de un compilador.",
+              "explain": "El léxico trabaja con caracteres y usa expresiones regulares para formar palabras; el sintáctico trabaja con esas palabras y usa una gramática libre de contexto para armar la estructura.",
+              "hint": "Antes de armar la estructura hay que tener las palabras.",
+              "lines": [
+                "Texto fuente: x1 = 42 + y",
+                "Analizador léxico: separa las palabras x1, =, 42, +, y",
+                "Analizador sintáctico: arma el árbol de derivación con esas palabras"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas líneas describen un autómata de pila para aⁿbⁿ. ¿Cuál hace que acepte `aab`?",
+              "explain": "Con `aab` la pila termina con una X: falta una b. Aceptar así sería aceptar cualquier a de más. Hay que aceptar solo si la pila quedó vacía.",
+              "code": [
+                "Con cada a, apila una X",
+                "Con cada b, saca una X; si la pila está vacía, rechaza",
+                "Si llega una a después de una b, rechaza",
+                "Al terminar la cadena, acepta aunque queden X en la pila"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Apilar una X por cada a es lo que cuenta las a. Está bien.",
+                "1": "Sacar con la pila vacía sería una b de más: rechazar es correcto.",
+                "2": "Una a después de una b rompería el orden (`abab`): rechazar es correcto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos lenguajes es libre de contexto pero **no** regular?",
+              "explain": "Un autómata de pila apila dos X por cada a y saca una por cada b. No es regular porque hay que contar sin límite. Las otras opciones son regular (a*b*, cantidad par de a) o ni siquiera libre de contexto (aⁿbⁿcⁿ).",
+              "options": [
+                "aⁿb²ⁿ (el doble de b que de a, las a primero)",
+                "aⁿbⁿcⁿ",
+                "a*b*",
+                "Cadenas con una cantidad par de a"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Tras emparejar las b con las a, la pila queda vacía y no sirve para contar las c: no es libre de contexto.",
+                "2": "Es regular: un autómata finito con dos estados la reconoce, sin pila.",
+                "3": "Es regular: dos estados (par e impar) bastan."
+              }
             }
           ]
         },

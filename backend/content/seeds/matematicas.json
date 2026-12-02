@@ -2410,6 +2410,90 @@
                 "2": "4 es el largo de la palabra; los órdenes posibles son muchos más.",
                 "3": "6 = 3! sería con 3 letras."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una camiseta se vende en 5 colores y 4 tallas, y cada una puede llevar cuello redondo o en V. ¿Cuántas versiones distintas hay?",
+              "explain": "Son tres elecciones independientes: 5 colores · 4 tallas · 2 cuellos = 40. Cuando los pasos no dependen unos de otros, sus opciones se multiplican.",
+              "answers": [
+                "40",
+                "40 versiones"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con los dígitos 1, 2, 3 y 4, sin repetir ninguno, ¿cuántos números de 3 cifras se pueden formar?",
+              "explain": "4 opciones para la primera cifra, 3 para la segunda y 2 para la tercera: 4 · 3 · 2 = 24. Cada cifra que se usa deja una opción menos.",
+              "options": [
+                "24",
+                "64",
+                "12",
+                "9"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "4³ = 64 permitiría repetir cifras (como 111), y el enunciado lo prohíbe.",
+                "2": "4 · 3 = 12 solo cuenta dos cifras: falta elegir la tercera, con 2 opciones.",
+                "3": "4 + 3 + 2 suma las opciones; en pasos sucesivos se multiplican."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime este código?",
+              "explain": "`perm(5, 2)` elige y ordena 2 de 5: 5 · 4 = 20. Se detiene después de 2 factores, no llega hasta 1.",
+              "code": "from math import perm\nprint(perm(5, 2))",
+              "options": [
+                "20",
+                "10",
+                "25",
+                "120"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "10 es `comb(5, 2)`, que no distingue el orden. `perm` sí lo distingue y cuenta (a, b) y (b, a) por separado.",
+                "2": "5 · 5 repetiría el elemento, y `perm` no repite.",
+                "3": "120 = 5! ordena los 5 elementos; `perm(5, 2)` solo ordena 2."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para contar los números de 3 cifras distintas que se forman con los dígitos del 1 al 9.",
+              "explain": "Es el principio de la multiplicación sin repetición: cada cifra usada ya no vuelve a estar disponible, así que las opciones bajan de 9 a 8 y a 7. Da 9 · 8 · 7 = 504, que es `perm(9, 3)`.",
+              "lines": [
+                "Elige la primera cifra: 9 opciones",
+                "Elige la segunda, distinta de la primera: 8 opciones",
+                "Elige la tercera, distinta de las dos anteriores: 7 opciones",
+                "Multiplica: 9 · 8 · 7 = 504"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`claves(letras, largo)` tiene que contar las claves de `largo` letras, donde las letras **sí** pueden repetirse. ¿Qué línea está mal?",
+              "explain": "Con repetición, cada posición tiene las `letras` opciones completas. Restar `i` descuenta letras como si no pudieran repetirse: `claves(26, 3)` da 26 · 25 · 24 = 15.600 en lugar de 26³ = 17.576. Lo correcto es `total *= letras`.",
+              "code": [
+                "def claves(letras, largo):",
+                "    total = 1",
+                "    for i in range(largo):",
+                "        total *= letras - i",
+                "    return total"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Un producto empieza en 1, el neutro de la multiplicación: está bien.",
+                "2": "El ciclo da una vuelta por cada posición de la clave: está bien."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una clave tiene 2 letras distintas entre sí (de 26, sin repetir) seguidas de 3 dígitos distintos entre sí (del 0 al 9, sin repetir). ¿Cuántas claves hay?",
+              "explain": "Las letras: 26 · 25 = 650. Los dígitos: 10 · 9 · 8 = 720. Los dos bloques se eligen uno después del otro, así que se multiplican: 650 · 720 = 468.000.",
+              "hint": "Cada posición tiene una opción menos que la anterior dentro de su grupo, pero el grupo de dígitos empieza de cero.",
+              "answers": [
+                "468000",
+                "468.000",
+                "468,000",
+                "468 000"
+              ]
             }
           ]
         },
@@ -2739,6 +2823,86 @@
                 "2": "33 sería con 32 valores posibles, pero 32 bits dan 2³² valores, más de cuatro mil millones.",
                 "3": "Ninguna función puede evitarlo: con más textos que valores, el palomar obliga a repetir."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una pizzería ofrece 7 ingredientes extra. Si eliges 2 distintos para tu pizza, ¿cuántas combinaciones hay?",
+              "explain": "El orden no importa: jamón con queso es la misma pizza que queso con jamón. C(7, 2) = 7 · 6 / 2 = 21.",
+              "options": [
+                "21",
+                "42",
+                "49",
+                "14"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "7 · 6 = 42 cuenta cada pizza dos veces, una por cada orden. Hay que dividir por 2.",
+                "2": "7 · 7 permitiría elegir el mismo ingrediente dos veces, y hay que elegir 2 distintos.",
+                "3": "7 + 7 no cuenta parejas de ingredientes: cada uno se puede combinar con los otros 6."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una liga tiene 8 equipos y cada uno juega una vez contra todos los demás. ¿Cuántos partidos se juegan en total?",
+              "explain": "Cada partido es un par de equipos sin orden: A contra B es el mismo partido que B contra A. C(8, 2) = 8 · 7 / 2 = 28.",
+              "answers": [
+                "28",
+                "28 partidos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tienes un cajón con calcetines de 4 colores distintos, todos mezclados, y sacas a oscuras. ¿Cuántos tienes que sacar, como mínimo, para estar seguro de tener dos del mismo color?",
+              "explain": "Los 4 colores son las casillas. Con 5 calcetines, alguna casilla recibe dos: n + 1 palomas en n casillas. Con 4 podrían salir uno de cada color.",
+              "options": [
+                "5",
+                "4",
+                "2",
+                "8"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con 4 calcetines, puede que salga uno de cada color. Hace falta uno más que colores.",
+                "2": "Con 2 calcetines pueden ser de colores distintos. La certeza llega cuando hay más calcetines que colores.",
+                "3": "Con 8 también hay pareja segura, pero no es el mínimo: con 5 ya basta."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`combinaciones(n, k)` tiene que dar C(n, k), así que `combinaciones(5, 2)` debería dar 10. ¿Qué línea está mal?",
+              "explain": "El denominador de C(n, k) es `k! · (n − k)!`, un producto, no una suma. Con la suma, `combinaciones(5, 2)` da 120 // (2 + 6) = 15 en lugar de 120 // (2 · 6) = 10.",
+              "code": [
+                "from math import factorial",
+                "def combinaciones(n, k):",
+                "    arriba = factorial(n)",
+                "    abajo = factorial(k) + factorial(n - k)",
+                "    return arriba // abajo"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "El numerador de C(n, k) es n!: está bien."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para calcular C(7, 3) con la fórmula.",
+              "explain": "Los factores de 4! se cancelan arriba y abajo, y así evitas calcular 7! entero. Queda 7 · 6 · 5 / 3! = 210 / 6 = 35, que es `comb(7, 3)`.",
+              "lines": [
+                "C(7, 3) = 7! / (3! · 4!)",
+                "Cancela 4! arriba y abajo: 7 · 6 · 5 / 3!",
+                "Calcula el numerador y el denominador: 210 / 6",
+                "Divide: C(7, 3) = 35"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Se elige un comité de 3 personas entre 4 mujeres y 5 hombres, y debe haber al menos una mujer. ¿Cuántos comités distintos son posibles?",
+              "explain": "Es más corto contar lo contrario. Comités sin restricción: C(9, 3) = 84. Comités sin ninguna mujer (solo hombres): C(5, 3) = 10. Los que tienen al menos una mujer: 84 − 10 = 74.",
+              "hint": "Cuenta todos los comités y resta los que no cumplen.",
+              "answers": [
+                "74",
+                "74 comités"
+              ]
             }
           ]
         },
@@ -2983,6 +3147,79 @@
                 "1/10000",
                 "1/10.000"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una bolsa tiene 3 bolas rojas, 4 azules y 3 verdes. Sacas una al azar. ¿Qué probabilidad hay de que **no** sea azul?",
+              "explain": "Hay 10 bolas y 6 no son azules (3 rojas + 3 verdes): 6/10 = 3/5. También sirve restar a 1 la probabilidad de azul: 1 − 4/10 = 6/10.",
+              "options": [
+                "3/5",
+                "2/5",
+                "3/10",
+                "1/3"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "2/5 es la probabilidad de que **sí** sea azul. Aquí se pide el evento contrario.",
+                "2": "3/10 es la probabilidad de sacar solo roja. «No azul» incluye también las verdes.",
+                "3": "1/3 sería con tres colores igual de frecuentes, pero aquí las bolas no se reparten parejo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Lanzas dos monedas justas. ¿Qué probabilidad hay de que salga al menos una cara? Responde con una fracción, un decimal o un porcentaje.",
+              "explain": "Los resultados son 4 e igual de probables: CC, CS, SC y SS. Tres tienen al menos una cara, así que la probabilidad es 3/4. Otra forma: 1 − P(ninguna cara) = 1 − 1/4.",
+              "answers": [
+                "3/4",
+                "0.75",
+                "0,75",
+                "75%",
+                "75 %"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un juego te paga en monedas el número que sale al tirar un dado, pero solo si sale par; si sale impar, no ganas nada. ¿Cuál es la ganancia esperada por tirada, en monedas?",
+              "explain": "Cada cara tiene probabilidad 1/6. Esperanza: 2 · 1/6 + 4 · 1/6 + 6 · 1/6 + 0 · 3/6 = 12/6 = 2. A la larga, ganas 2 monedas por tirada.",
+              "hint": "Los resultados impares valen 0, pero cuentan como casos posibles.",
+              "answers": [
+                "2",
+                "2 monedas"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un banco marca como sospechosa al 90 % de las operaciones fraudulentas y, por error, al 2 % de las legítimas. El 1 % de las operaciones son fraude. ¿Qué paso del cálculo de P(fraude | marcada) está mal?",
+              "explain": "El 2 % de error se aplica a las operaciones **legítimas**: 2 % de 9.900 = 198. Con los datos correctos hay 90 + 198 = 288 marcadas y P(fraude | marcada) = 90 / 288 ≈ 31 %. Aplicarlo a las 100 fraudulentas subestima los falsos positivos.",
+              "code": [
+                "De 10.000 operaciones, 100 son fraude y 9.900 son legítimas.",
+                "Marca el 90 % de los fraudes: 90 operaciones.",
+                "Marca el 2 % de las legítimas: 2 % de 100 = 2 operaciones.",
+                "En total hay 90 + 2 = 92 marcadas.",
+                "P(fraude | marcada) = 90 / 92 ≈ 98 %."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Correcto: el 1 % de 10.000 son 100.",
+                "1": "Correcto: el 90 % de 100 es 90."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una urna tiene 4 bolas negras y 6 blancas. Sacas dos al azar, una tras otra y **sin devolver** la primera. ¿Qué probabilidad hay de que las dos sean negras?",
+              "explain": "La primera es negra con probabilidad 4/10. Sabiendo eso, quedan 9 bolas y 3 negras: P(segunda negra | primera negra) = 3/9. Juntas: 4/10 · 3/9 = 12/90 = 2/15.",
+              "options": [
+                "2/15",
+                "4/25",
+                "2/5",
+                "1/5"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "4/10 · 4/10 = 4/25 sería devolviendo la primera bola: los sorteos serían independientes. Sin devolver, la segunda depende de la primera.",
+                "2": "2/5 es solo la probabilidad de que la primera sea negra: falta que la segunda también lo sea.",
+                "3": "1/5 no sale de los datos: multiplica la probabilidad de la primera por la condicional de la segunda."
+              }
             }
           ]
         },

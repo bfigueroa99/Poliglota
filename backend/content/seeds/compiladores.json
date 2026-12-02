@@ -1158,6 +1158,89 @@
                 "0": "Las anotaciones están bien: `edad` es un entero. El problema es cómo se usa.",
                 "3": "La llamada respeta las anotaciones: `\"Ana\"` es texto y `20` es entero."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un lenguaje evalúa `\"10\" - 4` y devuelve `6` sin quejarse. ¿Qué indica eso sobre su sistema de tipos?",
+              "explain": "Para restar, convirtió el texto `\"10\"` en el número 10 sin que se lo pidieras: eso es tipado débil. Un lenguaje fuerte, como Python, se negaría con un `TypeError`. Esa conversión no dice nada sobre cuándo revisa los tipos (estático o dinámico): son dos ejes distintos.",
+              "options": [
+                "Es débil: convierte tipos por su cuenta",
+                "Es fuerte: hace la cuenta correctamente",
+                "Es estático: revisó los tipos al compilar",
+                "Es dinámico y, por eso, nunca convierte"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Que el resultado parezca correcto no lo hace fuerte: lo que importa es que mezcló un texto y un número sin que se lo pidieras.",
+                "2": "Esa conversión pasó al calcular, y un lenguaje puede ser estático y aun así convertir en silencio. Un dato no te dice cuándo revisa.",
+                "3": "Ser dinámico (revisar al ejecutar) no impide convertir: JavaScript es dinámico y convierte sin avisar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En C, ¿qué número imprime este programa?",
+              "explain": "C es estático, pero también débil en esto: al guardar un `double` en un `int` convierte en silencio y descarta la parte decimal (trunca, no redondea). Por eso `x` vale 3, no 4.",
+              "code": "#include <stdio.h>\n\nint main(void) {\n    int x = 3.9;\n    printf(\"%d\\n\", x);  // ___\n    return 0;\n}",
+              "answers": [
+                "3"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "input",
+              "prompt": "En Python, ¿qué clase de excepción lanza `\"7\" + 3`?",
+              "explain": "Python es fuerte: no adivina si querías sumar o concatenar, y lanza `TypeError` al ejecutar esa operación (dinámico). Para unirlos tendrías que pedirlo: `\"7\" + str(3)`, o sumarlos con `int(\"7\") + 3`.",
+              "answers": [
+                "TypeError",
+                "TypeError:"
+              ],
+              "placeholder": "el nombre de la excepción"
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué ocurre al ejecutar este programa con `python3`, sin ningún verificador de tipos?",
+              "explain": "La anotación `int` es tipado gradual: Python la guarda como información, pero no la comprueba al ejecutar. Solo un verificador aparte, como `mypy`, habría marcado la asignación del texto `\"hola\"` antes de correr el programa.",
+              "code": "x: int = \"hola\"\nprint(x)",
+              "options": [
+                "Imprime hola",
+                "TypeError: hola no es int",
+                "SyntaxError en la primera línea",
+                "Imprime 0"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Python no revisa las anotaciones al ejecutar: ese `TypeError` no existe, salvo que tú lo lances.",
+                "2": "La sintaxis es válida: `x: int = ...` es una anotación permitida, y el intérprete la acepta.",
+                "3": "No hay conversión alguna: la variable guarda el texto tal cual."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo se llega al error de este programa de Python (`x = 5`, luego `x = \"cinco\"`, luego `print(x + 1)`), que no avisa nada hasta ejecutarlo.",
+              "explain": "En un lenguaje dinámico, los tipos viven en los valores, no en las variables: `x` puede apuntar primero a un entero y luego a un texto. El error aparece recién cuando la operación se ejecuta y el intérprete mira los tipos de sus operandos.",
+              "lines": [
+                "`x = 5`: el nombre `x` apunta a un valor de tipo int",
+                "`x = \"cinco\"`: el mismo nombre pasa a apuntar a un valor de tipo str",
+                "`x + 1`: al ejecutar la suma, el intérprete mira los tipos de los dos valores",
+                "No sabe sumar un str y un int, así que lanza `TypeError`"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`tsc` marca `Type 'string' is not assignable to type 'number'`. ¿Qué línea tiene el error?",
+              "explain": "En la línea 2, `let edad = 30` hace que el compilador infiera `number`. La línea 3 intenta guardar un texto en una variable que ya es `number`, y el chequeo estático la rechaza antes de ejecutar. El arreglo es guardar un número, o declarar un tipo más amplio, como `let edad: number | string`.",
+              "code": [
+                "let nombre: string = \"Ana\";",
+                "let edad = 30;",
+                "edad = \"treinta\";",
+                "console.log(nombre, edad);"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Aquí la anotación coincide con el valor: `\"Ana\"` es un `string`.",
+                "1": "Esta línea no tiene el error: es la que fija el tipo `number` por inferencia. El problema viene después.",
+                "3": "`console.log` acepta cualquier valor: el error está antes, en una asignación."
+              }
             }
           ]
         },
@@ -1299,6 +1382,94 @@
               "lineFeedback": {
                 "1": "`n = 0` crea la variable en `contador`: es justo la que la closure tiene que modificar.",
                 "4": "`n += 1` es lo que se quiere hacer; el problema es a qué `n` apunta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este programa?",
+              "explain": "Para solo leer `x` no hace falta `global`: `f` no tiene una `x` local, la busca hacia afuera y encuentra la del módulo (regla LEGB). Así que devuelve 1 + 1.",
+              "code": "x = 1\n\ndef f():\n    return x + 1\n\nprint(f())  # ___",
+              "answers": [
+                "2"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Cada llamada a `contador()` crea su propio `n` y su propia `siguiente`. Las dos primeras llamadas a `a` suben el `n` de `a` hasta 2, y el `n` de `b` sigue en 0, así que `b()` devuelve 1. Cada closure recuerda sus variables, no las de otra.",
+              "code": "def contador():\n    n = 0\n    def siguiente():\n        nonlocal n\n        n += 1\n        return n\n    return siguiente\n\na = contador()\nb = contador()\na()\na()\nprint(b())",
+              "options": [
+                "1",
+                "3",
+                "2",
+                "0"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería si `a` y `b` compartieran la misma `n`; pero cada `contador()` crea un `n` nuevo.",
+                "2": "`a` avanzó dos veces, pero esos avances son de su `n`: `b` empieza desde el suyo.",
+                "3": "`b()` sí sube `n`: en cuanto se llama, `n += 1` lo deja en 1 y lo devuelve."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En Python, ¿qué clase de excepción da la última línea?",
+              "explain": "Asignar `len = 3` crea una variable global que tapa a la función integrada: LEGB encuentra primero el módulo y nunca llega a los nombres integrados. Entonces `len(\"abc\")` intenta llamar a un entero y lanza `TypeError: 'int' object is not callable`.",
+              "code": "len = 3\nlongitud = len(\"abc\")  # ___",
+              "answers": [
+                "TypeError",
+                "TypeError:"
+              ],
+              "placeholder": "el nombre de la excepción"
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "La closure captura la **variable** `mensaje`, no el valor que tenía al crearse `decir`. Cuando se la llama, `crear` ya terminó y `mensaje` valía \"adiós\", porque se reasignó antes del `return`.",
+              "code": "def crear():\n    mensaje = \"hola\"\n    def decir():\n        return mensaje\n    mensaje = \"adiós\"\n    return decir\n\nprint(crear()())",
+              "options": [
+                "adiós",
+                "hola",
+                "None",
+                "NameError: mensaje no está definido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría si la closure copiara el valor al crearse, pero guarda la variable, y a la variable después se le asignó \"adiós\".",
+                "2": "`decir` devuelve `mensaje`, que existe y tiene valor: no hay motivo para `None`.",
+                "3": "`mensaje` vive en `crear`, y la función `decir` la encuentra ahí (closure) aunque `crear` ya haya terminado."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Una función `contador` crea `n = 0` y devuelve `siguiente`, que usa `nonlocal n`, hace `n += 1` y devuelve `n`. Ordena lo que ocurre al ejecutar `turno = contador()`, `turno()` y `print(turno())`.",
+              "explain": "La closure mantiene vivo el `n` de `contador` aunque `contador` ya terminó. `nonlocal` hace que `n += 1` modifique ese `n` en lugar de crear uno local, y por eso el segundo turno parte del valor que dejó el primero.",
+              "lines": [
+                "`contador()` crea `n = 0` y la función `siguiente`, y la devuelve",
+                "`contador` termina, pero `siguiente` conserva el `n` que la rodeaba",
+                "El primer `turno()` sube `n` a 1 (gracias a `nonlocal`)",
+                "El segundo `turno()` sube `n` a 2 y `print` muestra 2"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`sumar(2)` falla con `UnboundLocalError: cannot access local variable 'total' where it is not associated with a value`. ¿Qué línea tiene el error?",
+              "explain": "Como `total` se asigna dentro de `sumar`, Python la trata como variable local en toda la función, y al evaluar el lado derecho todavía no tiene valor. Si lo que quieres es cambiar la global, declara `global total` antes de esa línea; si no, usa otro nombre para el resultado.",
+              "code": [
+                "total = 0",
+                "",
+                "def sumar(x):",
+                "    total = total + x",
+                "    return total",
+                "",
+                "print(sumar(2))"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Esa `total` global existe y vale 0; el problema es que dentro de `sumar` no se ve.",
+                "4": "`return total` no tiene el error: para llegar ahí ya habría fallado la línea anterior.",
+                "6": "La llamada es correcta: pasa un 2 a `x`."
               }
             }
           ]
@@ -1442,6 +1613,86 @@
                 "1": "Eso pasaría en un lenguaje perezoso como Haskell. Python es estricto: primero calcula los tres argumentos y después entra a `elegir`.",
                 "2": "Para cuando `elegir` decide qué usar, los diez minutos ya pasaron: los argumentos se evalúan antes de entrar.",
                 "3": "Python no deja nada pendiente por su cuenta: la pereza hay que pedirla, con un generador o pasando una función."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este programa de Python?",
+              "explain": "Python pasa por compartición: `agregar` recibe una referencia a la misma lista que `compras`, y `append` modifica ese objeto. Por eso el cambio se ve afuera, sin necesidad de devolver nada.",
+              "code": "def agregar(lista):\n    lista.append(3)\n\nnumeros = [1, 2]\nagregar(numeros)\nprint(numeros)  # ___",
+              "answers": [
+                "[1, 2, 3]",
+                "1, 2, 3"
+              ],
+              "placeholder": "la lista que se imprime"
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este programa? Escribe lo que aparece en pantalla.",
+              "explain": "`and` es perezoso: si el lado izquierdo es `False`, el resultado ya es `False` y no evalúa el derecho. Por eso `ruido()` no se llama y no se imprime \"ruido\"; `print` solo muestra el resultado de la expresión.",
+              "code": "def ruido():\n    print(\"ruido\")\n    return True\n\nprint(False and ruido())  # ___",
+              "answers": [
+                "False"
+              ],
+              "placeholder": "la salida"
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué número imprime este programa?",
+              "explain": "Cada `next` avanza el generador hasta el siguiente `yield` y lo deja en pausa, conservando `n`. El primero da 10, el segundo 7 y el tercero 4: es el valor que imprime `print`.",
+              "code": "def cuenta():\n    n = 10\n    while True:\n        yield n\n        n -= 3\n\ng = cuenta()\nnext(g)\nnext(g)\nprint(next(g))  # ___",
+              "answers": [
+                "4"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime este programa de Python?",
+              "explain": "`d[\"k\"] = 1` modifica el diccionario compartido, y eso sí se ve afuera. Después `d = {}` solo cambia a qué apunta el nombre local `d`; el `d[\"k\"] = 2` modifica ese diccionario nuevo, que se pierde al terminar. Afuera queda `{'k': 1}`.",
+              "code": "def f(d):\n    d[\"k\"] = 1\n    d = {}\n    d[\"k\"] = 2\n\nx = {}\nf(x)\nprint(x)",
+              "options": [
+                "{'k': 1}",
+                "{'k': 2}",
+                "{}",
+                "{'k': 1, 'k': 2}"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El `2` se guarda en el diccionario nuevo, el que creó `d = {}`; el original no se vuelve a tocar.",
+                "2": "El primer `d[\"k\"] = 1` ocurrió antes de reasignar `d`, sobre el objeto compartido: ese cambio sí se ve.",
+                "3": "Un diccionario no puede tener la misma clave dos veces, y además el `2` ni llega al original."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace Python al ejecutar la llamada `f(t(1), t(2))`, donde `t` imprime \"evalúa\" y devuelve su argumento, y `f` imprime \"cuerpo\".",
+              "explain": "Python es estricto: evalúa todos los argumentos, de izquierda a derecha, antes de entrar a la función. Por eso la salida es `evalúa 1`, `evalúa 2` y recién después `cuerpo`.",
+              "lines": [
+                "Evalúa `t(1)` e imprime \"evalúa 1\"",
+                "Evalúa `t(2)` e imprime \"evalúa 2\"",
+                "Llama a `f` con los valores 1 y 2",
+                "Ejecuta el cuerpo de `f` e imprime \"cuerpo\""
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Se esperaba que la línea imprimiera `0 2`, pero imprime `0 0`. ¿Qué línea tiene el error?",
+              "explain": "Cada llamada a `pares()` crea un generador **nuevo**, que parte de cero. Los dos `next` toman el primer valor de dos generadores distintos. Hay que guardar uno solo, `g = pares()`, y pedirle dos veces: `next(g), next(g)`.",
+              "code": [
+                "def pares():",
+                "    n = 0",
+                "    while True:",
+                "        yield n",
+                "        n += 2",
+                "",
+                "print(next(pares()), next(pares()))"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "1": "Empezar en 0 es correcto: el primer valor de la secuencia tiene que ser 0.",
+                "2": "El `while True` es lo normal en un generador infinito: no es un error, porque se pausa en cada `yield`.",
+                "4": "`n += 2` es lo que hace que los valores sean pares: está bien."
               }
             }
           ]

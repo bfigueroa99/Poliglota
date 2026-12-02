@@ -1565,6 +1565,92 @@
                 "2": "Está bien: .64 es múltiplo de 64, así que es el comienzo de un bloque.",
                 "4": "Está bien: se excluyen la dirección de red (.64) y la de broadcast (.127)."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas direcciones puedes asignar a equipos en una red `/27`?",
+              "explain": "Un /27 deja 32 − 27 = 5 bits para el equipo: 2^5 = 32 direcciones. Sin la de red y la de broadcast, quedan 30.",
+              "answers": [
+                "30",
+                "30 equipos",
+                "30 hosts",
+                "30 direcciones"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué máscara corresponde a un `/28`?",
+              "explain": "28 unos son los tres 255 más 4 unos en el último número: 11110000, que es 128 + 64 + 32 + 16 = 240.",
+              "options": [
+                "255.255.255.248",
+                "255.255.255.224",
+                "255.255.255.240",
+                "255.255.255.252"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "248 son cinco unos (11111000): esa es la máscara de un /29.",
+                "1": "224 son tres unos (11100000): esa es la de un /27.",
+                "3": "252 son seis unos (11111100): esa es la de un /30."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este cálculo de la red `10.4.0.0/28` tiene una línea equivocada. ¿Cuál?",
+              "explain": "Las 16 direcciones del bloque incluyen la de red (10.4.0.0) y la de broadcast (10.4.0.15), que no se pueden asignar a un equipo. Quedan 16 − 2 = 14.",
+              "code": [
+                "Bits de equipo: 32 − 28 = 4",
+                "Direcciones en total: 2^4 = 16",
+                "Broadcast: 10.4.0.15",
+                "Equipos que puedes asignar: 16",
+                "Máscara: 255.255.255.240"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Está bien: el prefijo son 28 bits y quedan 4 para el equipo.",
+                "2": "Está bien: es la última dirección del bloque, de la .0 a la .15."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un equipo tiene la IP `192.168.7.141/27`. ¿Cuál es la dirección de broadcast de su red?",
+              "explain": "Con /27 los bloques del último número son de 32: 0, 32, 64, 96, 128, 160… El 141 cae en el que empieza en 128 (la dirección de red) y termina en 159, que es el broadcast: justo antes del bloque siguiente, el de .160.",
+              "hint": "Busca el bloque de 32 donde cae el 141 y mira dónde empieza el siguiente.",
+              "answers": [
+                "192.168.7.159"
+              ],
+              "placeholder": "a.b.c.d"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para hallar la red y el broadcast de `10.8.3.77/26`.",
+              "explain": "El prefijo dice el tamaño del bloque (64) y el último número dice en cuál cae. La dirección de red es el comienzo del bloque y el broadcast, la última dirección antes del siguiente.",
+              "lines": [
+                "Bits de equipo: 32 − 26 = 6, así que cada bloque tiene 64 direcciones",
+                "Los bloques del último número empiezan en 0, 64, 128 y 192",
+                "El 77 cae en el bloque que empieza en 64: la dirección de red es 10.8.3.64",
+                "El bloque siguiente empieza en 128, así que el broadcast es 10.8.3.127",
+                "Los equipos van de 10.8.3.65 a 10.8.3.126"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres dividir `192.168.20.0/24` en 4 subredes del mismo tamaño. ¿Qué prefijo usas y cuál es la segunda subred?",
+              "explain": "Para 4 subredes se toman 2 bits más del equipo: /24 pasa a /26, con bloques de 64. Las subredes son .0, .64, .128 y .192, así que la segunda es 192.168.20.64/26.",
+              "hint": "Cada bit extra del prefijo parte la red en dos.",
+              "options": [
+                "/25, y la segunda es 192.168.20.128/25",
+                "/26, y la segunda es 192.168.20.64/26",
+                "/27, y la segunda es 192.168.20.32/27",
+                "/26, y la segunda es 192.168.20.128/26"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Con /25 solo salen 2 subredes (.0 y .128): sería la segunda, pero no tendrías 4.",
+                "2": "Un /27 parte la red en 8 subredes de 32, no en 4.",
+                "3": "El prefijo está bien, pero .128 es la tercera: la segunda empieza en .64."
+              }
             }
           ]
         },
@@ -1787,6 +1873,92 @@
                 "La red del destino lo lleva hasta el router de la red del servidor",
                 "Ese router ve que el servidor está en una red suya y se lo entrega directo"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con esta tabla, ¿qué pasa con un paquete de tu PC hacia `192.168.1.50`?",
+              "explain": "192.168.1.50 coincide con 192.168.1.0/24 y con la ruta por defecto, pero gana el prefijo más largo, el /24: es de tu red local, así que se entrega directo (averiguando su MAC con ARP) sin molestar al router.",
+              "code": "$ ip route\ndefault via 192.168.1.1 dev wlan0\n192.168.1.0/24 dev wlan0 proto kernel scope link src 192.168.1.37",
+              "options": [
+                "Va a 192.168.1.1, la puerta de enlace",
+                "Se descarta, porque 192.168.1.50 no es un router",
+                "Se entrega directo por wlan0, dentro de la red local",
+                "Se envía a internet por la ruta por defecto"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "La ruta por defecto solo gana si ninguna otra coincide, y aquí hay una más específica.",
+                "1": "Un equipo normal también recibe paquetes: lo de tu red se entrega directo.",
+                "3": "La ruta por defecto coincide, pero el /24 es más largo y por eso gana."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estas rutas, todas con el destino `172.16.5.9`, de la que gana a la que pierde.",
+              "explain": "Entre varias rutas que contienen el destino, gana la de prefijo más largo: /24, después /22, /12 y por último la ruta por defecto, /0, que coincide con todo y solo se usa si no hay otra.",
+              "hint": "Mientras más larga la parte de red, más específica es la ruta.",
+              "lines": [
+                "172.16.5.0/24",
+                "172.16.4.0/22",
+                "172.16.0.0/12",
+                "0.0.0.0/0"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el siguiente salto para un paquete hacia `172.16.5.9`.",
+              "explain": "172.16.5.9 coincide con 172.16.0.0/12 y con 172.16.4.0/22 (que cubre de 172.16.4.0 a 172.16.7.255) y con la ruta por defecto. No coincide con 172.16.8.0/22, que empieza en el 8. Gana el /22 que sí lo contiene.",
+              "code": "Destino          Siguiente salto\n0.0.0.0/0        198.51.100.1\n172.16.0.0/12    10.9.0.1\n172.16.4.0/22    10.9.0.2\n172.16.8.0/22    10.9.0.3\n\nPaquete para 172.16.5.9 -> siguiente salto: ___",
+              "answers": [
+                "10.9.0.2"
+              ],
+              "placeholder": "a.b.c.d"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este razonamiento sobre una tabla de rutas tiene un paso falso. ¿Cuál?",
+              "explain": "El orden en que aparecen las rutas en la tabla no decide nada: gana el prefijo más largo. Aquí es el /16, hacia B. El /8 solo se usaría para destinos que no estén en 10.5.x.x.",
+              "code": [
+                "1. Un router recibe un paquete para 10.5.9.9; su tabla tiene 10.0.0.0/8 hacia A y 10.5.0.0/16 hacia B.",
+                "2. 10.5.9.9 está dentro de 10.0.0.0/8.",
+                "3. 10.5.9.9 también está dentro de 10.5.0.0/16.",
+                "4. Gana la ruta que aparece primero en la tabla, la del /8, y el paquete va hacia A.",
+                "5. Si no existiera la ruta del /16, el paquete iría igual hacia A."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Es cierto: el /8 cubre todo 10.x.x.x.",
+                "4": "Es cierto: sin una ruta más específica, el /8 es la que coincide."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un router tiene solo estas dos rutas, sin ruta por defecto. Le llega un paquete para `8.8.4.4`. ¿Qué hace?",
+              "explain": "Ninguna ruta coincide y no hay ruta por defecto: el router no sabe a quién pasárselo. Descarta el paquete y avisa al origen con un ICMP «destino inalcanzable».",
+              "code": "Destino          Siguiente salto\n10.0.0.0/8       10.255.0.1\n192.168.0.0/16   192.168.255.1",
+              "options": [
+                "Lo descarta y avisa al origen con un ICMP de destino inalcanzable",
+                "Lo envía por la ruta de 10.0.0.0/8, que es la más parecida",
+                "Lo reparte por broadcast a todos sus vecinos",
+                "Lo guarda hasta que aparezca una ruta que sirva"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Parecido no cuenta: una ruta solo sirve si la dirección está dentro de su prefijo.",
+                "2": "Un router no reenvía por broadcast: solo elige un siguiente salto de su tabla.",
+                "3": "Un router no guarda paquetes esperando rutas: lo que no puede enviar, lo descarta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con esta tabla, ¿cuál es el siguiente salto de un paquete hacia `10.20.50.9`?",
+              "explain": "Un /20 deja 4 bits del tercer número: bloques de 16, así que 10.20.32.0/20 cubre de 10.20.32.0 a 10.20.47.255 y no incluye al 50. Un /21 hace bloques de 8: 10.20.48.0/21 cubre de .48 a .55, y ahí está. Entre /21, /16 y /0, gana el /21.",
+              "hint": "Calcula hasta dónde llega cada bloque: un /20 son 16 números del tercer octeto; un /21, 8.",
+              "code": "Destino           Siguiente salto\n0.0.0.0/0         192.0.2.9\n10.20.0.0/16      192.0.2.1\n10.20.32.0/20     192.0.2.2\n10.20.48.0/21     192.0.2.3",
+              "answers": [
+                "192.0.2.3"
+              ],
+              "placeholder": "a.b.c.d"
             }
           ]
         },
@@ -2030,6 +2202,92 @@
               "lineFeedback": {
                 "1": "Es cierto: si apareciera dos veces, no se sabría cuántos ceros reemplaza cada una.",
                 "3": "Es cierto: y si llega a 0, el router descarta el paquete y avisa con un ICMP."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu PC (`192.168.1.37`, puerto 51000) abre una conexión a un servidor de internet a través del router de tu casa. ¿Qué origen ve el servidor?",
+              "explain": "El router cambia el origen por su IP pública y un puerto libre, y lo anota para deshacerlo cuando llegue la respuesta. El servidor nunca ve la IP privada de tu PC.",
+              "options": [
+                "192.168.1.37 y el puerto 51000, tal cual",
+                "La IP pública del router y un puerto elegido por el router",
+                "La IP del servidor DNS de tu proveedor",
+                "La MAC de tu PC"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Una IP privada no se puede enrutar por internet: si saliera así, la respuesta no podría volver.",
+                "2": "El DNS solo traduce nombres; no es el origen de tu conexión.",
+                "3": "Las MAC solo viven dentro de cada red local: el servidor no las ve."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la forma corta de esta dirección IPv6: `fd00:0000:0000:0000:0000:0000:0000:00ff`",
+              "explain": "Los ceros a la izquierda de `00ff` se quitan y queda `ff`; la racha de siete grupos en cero se cambia por `::`. Resultado: fd00::ff.",
+              "hint": "Primero quita ceros a la izquierda y luego cambia la racha larga por `::`.",
+              "answers": [
+                "fd00::ff"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre `ping` es falsa?",
+              "explain": "ICMP no tiene puertos: no es TCP ni UDP, sino un protocolo de control que viaja directo sobre IP. `ping` envía un mensaje de «eco» y espera la respuesta.",
+              "code": [
+                "ping envía mensajes de eco de ICMP.",
+                "El destino responde con un mensaje de eco de respuesta, y así se mide el tiempo de ida y vuelta.",
+                "Si el TTL de un paquete llega a 0 en un router, el router lo descarta y responde con un ICMP de tiempo excedido.",
+                "Los mensajes de ICMP se envían al puerto TCP 80 del destino.",
+                "Cada router por el que pasa el eco le baja 1 al TTL."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Es cierto: así se enteran el origen y `traceroute` de por dónde pasa el paquete.",
+                "4": "Es cierto: el TTL baja en cada salto."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un paquete sale de tu PC con TTL 5. Cada router le baja 1 y, si llega a 0, lo descarta. Contando desde el primero, ¿qué número de router lo descarta y avisa con un ICMP de tiempo excedido?",
+              "explain": "El TTL va así: tras el 1.er router, 4; tras el 2.º, 3; el 3.º, 2; el 4.º, 1; el 5.º lo baja a 0 y lo descarta. Por eso traceroute, con TTL 5, descubre al router del salto 5.",
+              "answers": [
+                "5",
+                "el 5",
+                "quinto",
+                "el quinto",
+                "5º",
+                "router 5"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando un amigo se conecta a tu servidor de juegos, con una redirección del puerto 25565 al `192.168.1.37` configurada en el router.",
+              "explain": "La redirección es una entrada fija en la tabla del router: lo que llega a su IP pública por ese puerto se reenvía a un equipo de adentro. Sin esa entrada, el paquete no coincidiría con ninguna traducción y se descartaría.",
+              "lines": [
+                "Configuras en el router: lo que llegue a su IP pública por el puerto 25565 va a 192.168.1.37:25565",
+                "Tu amigo se conecta a la IP pública de tu router, puerto 25565",
+                "El router cambia el destino por 192.168.1.37:25565",
+                "Tu PC recibe la conexión y responde",
+                "El router cambia el origen de la respuesta por su IP pública y se la envía a tu amigo"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dos personas de ciudades distintas tienen, cada una en su casa, un PC con la IP `192.168.1.37`. ¿Por qué no hay conflicto?",
+              "explain": "Las direcciones privadas no se enrutan por internet: solo existen dentro de cada red local, y cada casa sale a internet con su propia IP pública mediante NAT. Dos redes separadas pueden repetir las mismas.",
+              "options": [
+                "Porque los routers de internet cambian una de las dos IP al detectarlas",
+                "Porque una de las dos casas tiene que usar IPv6",
+                "Porque son privadas: viven solo dentro de cada red y salen con NAT con sus IP públicas, distintas",
+                "Porque la IP privada incluye la MAC del equipo, que es distinta"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Los routers de internet nunca ven esas IP: el NAT de cada casa las cambia antes de salir.",
+                "1": "No hace falta: IPv4 privada funciona igual en cada casa gracias a NAT.",
+                "3": "La IP no incluye la MAC: son identificadores de capas distintas."
               }
             }
           ]

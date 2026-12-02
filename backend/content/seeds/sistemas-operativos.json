@@ -1590,6 +1590,91 @@
                 "la inanicion",
                 "starvation"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Llegan juntos, en este orden: A (6 ms), B (2 ms) y C (4 ms). Con FIFO, ¿cuántos ms espera C antes de empezar?",
+              "explain": "C espera a que terminen A y B: 6 + 2 = 8 ms. Con FIFO cada uno espera la suma de los que llegaron antes, sin importar cuánto dure él.",
+              "answers": [
+                "8",
+                "8 ms",
+                "8ms"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Round robin con quantum de 2 ms. Llegan juntos A (5 ms) y luego B (2 ms). ¿En qué instante, contado desde 0, termina B?",
+              "explain": "A corre de 0 a 2 y vuelve al final de la fila. B corre de 2 a 4 y, como le bastaba un quantum, termina en 4. Con FIFO habría terminado en 7.",
+              "hint": "Cada uno corre a lo más un quantum antes de ceder el turno.",
+              "answers": [
+                "4",
+                "4 ms",
+                "4ms",
+                "t = 4",
+                "t=4"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué SJF (el más corto primero) no se puede aplicar tal cual en un sistema real?",
+              "explain": "Para ordenar por duración hay que conocerla de antemano, y el kernel no sabe cuánto va a tardar un proceso en terminar. Se la estima, por ejemplo, con lo que tardaron sus turnos anteriores, pero es una apuesta.",
+              "options": [
+                "Porque exige saber de antemano cuánto va a durar cada proceso",
+                "Porque con SJF los procesos cortos esperan más que los largos",
+                "Porque SJF solo funciona con un único proceso",
+                "Porque SJF obliga a un quantum de 1 ms"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al revés: SJF es el que más favorece a los cortos, y por eso minimiza la espera promedio.",
+                "2": "Funciona con cualquier cantidad de procesos listos; su límite es otro: hay que saber cuánto dura cada uno.",
+                "3": "El quantum es de round robin. SJF no divide el tiempo en turnos: cada trabajo corre hasta terminar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Llegan juntos cuatro trabajos: A (7 ms), B (1 ms), C (3 ms) y D (5 ms). Con SJF, ¿cuál es la espera promedio en ms?",
+              "explain": "SJF los corre en orden B, C, D, A. Empiezan en 0, 1, 4 y 9, que son sus esperas. Suma: 14, y 14 / 4 = 3,5 ms.",
+              "hint": "Primero ordénalos de menor a mayor duración y suma cuándo empieza cada uno.",
+              "answers": [
+                "3,5",
+                "3.5",
+                "3,5 ms",
+                "3.5 ms",
+                "7/2",
+                "14/4"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Round robin con quantum de 3 ms. Llegan juntos P (7 ms), Q (4 ms) y R (2 ms), en ese orden. Ordena los turnos.",
+              "explain": "P y Q agotan su quantum y vuelven al final de la fila; R termina antes de agotarlo (a los 8 ms). Después P corre de 8 a 11 y Q termina en su turno de 1 ms (de 11 a 12). P queda solo y usa su último ms de 12 a 13.",
+              "lines": [
+                "P corre 3 ms (le quedan 4)",
+                "Q corre 3 ms (le queda 1)",
+                "R corre 2 ms y termina",
+                "P corre 3 ms (le queda 1)",
+                "Q corre 1 ms y termina",
+                "P corre su último 1 ms y termina"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta traza de round robin tiene un error. ¿En qué línea?",
+              "explain": "B dura 3 ms, justo un quantum: al terminar su turno ya no le queda nada, así que termina en 6 y no vuelve a la fila. Solo vuelve el proceso al que todavía le falta trabajo.",
+              "code": [
+                "Quantum de 3 ms. Llegan juntos A (5 ms), B (3 ms) y C (7 ms).",
+                "A corre de 0 a 3 y vuelve al final de la fila con 2 ms pendientes.",
+                "B corre de 3 a 6; le quedan 3 ms y vuelve al final de la fila.",
+                "C corre de 6 a 9 y vuelve a la fila con 4 ms pendientes.",
+                "A corre de 9 a 11 y termina.",
+                "C corre de 11 a 14, después de 14 a 15, y termina."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Es correcto: a A le quedan 5 - 3 = 2 ms.",
+                "4": "Es correcto: a A le faltaban 2 ms, menos que un quantum, y termina en 11."
+              }
             }
           ]
         },
@@ -1865,6 +1950,90 @@
                 "1": "El mutex agrega trabajo (tomarlo y soltarlo) y esperas: da un resultado correcto, no uno más rápido.",
                 "2": "Con el mutex, ningún `++` puede intercalarse con otro: el resultado ya no depende del planificador.",
                 "3": "Cada `lock` tiene su `unlock`, así que el candado siempre vuelve a quedar libre."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama el trozo de código que toca un dato compartido y que solo un hilo a la vez debe ejecutar?",
+              "explain": "Es la **sección crítica**. El mutex es la herramienta que hace cumplir esa regla: quien toma el candado entra y los demás esperan afuera.",
+              "answers": [
+                "sección crítica",
+                "seccion critica",
+                "la sección crítica",
+                "la seccion critica",
+                "región crítica",
+                "region critica"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Declara un mutex global con su valor inicial estático.",
+              "explain": "`PTHREAD_MUTEX_INITIALIZER` deja el mutex listo para usar, sin llamar a ninguna función. Sin inicializarlo, su contenido es basura y `pthread_mutex_lock` tendría un comportamiento impredecible.",
+              "code": "pthread_mutex_t candado = ___;",
+              "answers": [
+                "PTHREAD_MUTEX_INITIALIZER"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un hilo incrementa `visitas` siempre dentro de un mutex. Otro hilo solo lee `visitas` para mostrarla, sin tomar el mutex. ¿Es correcto?",
+              "explain": "Leer mientras otro escribe sin sincronizar también es una carrera: el lector puede ver un valor viejo o, en variables más grandes que una palabra, uno a medias. El estándar de C lo deja como comportamiento indefinido. El lector también tiene que tomar el mismo mutex.",
+              "options": [
+                "No: el lector también debe tomar el mismo mutex",
+                "Sí: leer nunca puede dañar nada",
+                "Sí: basta con que el lector espere un instante antes de leer",
+                "No: lo correcto es que el lector use un mutex distinto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Leer no daña el dato, pero sí puede devolver un valor viejo o inconsistente si otro hilo lo está cambiando a la vez.",
+                "2": "Esperar cambia los tiempos, no el orden garantizado: la carrera sigue ahí y solo se esconde mejor.",
+                "3": "Con mutex distintos no se excluyen entre sí: el lector y el escritor volverían a entrar a la vez."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Tres hilos ejecutan, cada uno, `for (int i = 0; i < 1000; i++) c++;` sobre la misma variable global `c`, que empieza en 0, sin mutex. ¿Cuál es el mayor valor que `c` puede tener al final?",
+              "explain": "Se ejecutan 3 × 1000 = 3000 incrementos y cada uno suma a lo más 1. Si ninguno se pisa, sale 3000; con la carrera, las sumas perdidas dejan un valor menor, que cambia de una ejecución a otra.",
+              "hint": "Cuenta cuántas sumas se ejecutan en total.",
+              "answers": [
+                "3000",
+                "3.000",
+                "3 000"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena esta función, que reparte números de turno sin que dos clientes reciban el mismo.",
+              "explain": "El turno se lee y se incrementa dentro de la sección crítica; si no, dos hilos podrían leer el mismo valor. El resultado se guarda en una variable local (`mio`), así `return` va después del `unlock`: devolver antes dejaría el mutex tomado para siempre.",
+              "lines": [
+                "int tomar_turno(void) {",
+                "    pthread_mutex_lock(&m);",
+                "    int mio = siguiente;",
+                "    siguiente = siguiente + 1;",
+                "    pthread_mutex_unlock(&m);",
+                "    return mio;",
+                "}"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Después de que un cliente intenta retirar más de lo que tiene, todos los retiros siguientes se quedan esperando. ¿Qué línea tiene el error?",
+              "explain": "El `return -1` sale de la función con el mutex todavía tomado: nadie lo suelta, y el siguiente `lock` espera para siempre. Cada camino de salida de la sección crítica tiene que hacer `unlock`. En una prueba, el segundo retiro quedó colgado.",
+              "code": [
+                "int retirar(int monto) {",
+                "    pthread_mutex_lock(&m);",
+                "    if (saldo < monto)",
+                "        return -1;",
+                "    saldo = saldo - monto;",
+                "    pthread_mutex_unlock(&m);",
+                "    return 0;",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Comprobar el saldo dentro del candado es lo correcto; el problema es cómo se sale cuando no alcanza.",
+                "4": "La resta dentro de la sección crítica está bien."
               }
             }
           ]
@@ -2227,6 +2396,80 @@
               "lineFeedback": {
                 "3": "Pedir un lugar al llegar es correcto: si no hay, el auto espera.",
                 "10": "3 es el valor correcto: hay 3 lugares."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Quieres usar un semáforo como candado: que entre un solo hilo a la vez. Completa su valor inicial.",
+              "explain": "Con valor 1 pasa el primer `sem_wait` (baja a 0) y los demás esperan hasta que alguien haga `sem_post`. Con 0, nadie entraría nunca.",
+              "code": "sem_t candado;\nsem_init(&candado, 0, ___);",
+              "answers": [
+                "1"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un semáforo vale 3 y cinco hilos llaman a `sem_wait`, sin que nadie llame a `sem_post`. ¿Cuántos hilos quedan bloqueados?",
+              "explain": "Los tres primeros bajan el contador a 0 y pasan. Los otros dos lo encuentran en 0 y esperan. Con cinco hilos de prueba, pasaron exactamente 3.",
+              "answers": [
+                "2",
+                "2 hilos",
+                "dos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Cada hilo de un programa toma como mucho un mutex a la vez: lo suelta antes de pedir otro. ¿Puede haber un interbloqueo entre mutex?",
+              "explain": "No hay retener y esperar: quien espera un mutex no retiene ningún otro, así que el ciclo de espera no se puede cerrar. Romper una de las cuatro condiciones basta.",
+              "options": [
+                "No: no se cumple retener y esperar",
+                "Sí: siempre que haya dos hilos",
+                "Sí: la exclusión mutua basta para que ocurra",
+                "Solo si los hilos tienen la misma prioridad"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Dos hilos no bastan: hace falta que cada uno retenga un recurso mientras pide otro.",
+                "2": "La exclusión mutua es solo una de las cuatro condiciones; sin las otras tres no hay interbloqueo.",
+                "3": "La prioridad no interviene: el interbloqueo depende de qué retiene y qué pide cada hilo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el uso de un semáforo que reparte 2 licencias de un programa entre varios hilos.",
+              "explain": "Se inicializa una vez, antes de que los hilos lo usen. Cada hilo hace `sem_wait` para tomar una licencia, la usa y la devuelve con `sem_post`. `sem_destroy` va al final, cuando ya nadie lo usa.",
+              "lines": [
+                "sem_init(&licencias, 0, 2);",
+                "sem_wait(&licencias);",
+                "usar_programa();",
+                "sem_post(&licencias);",
+                "sem_destroy(&licencias);"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Los hilos incrementan `contador` protegidos por un semáforo, pero ninguno llega a hacerlo: todos se quedan esperando. ¿Qué línea está mal?",
+              "explain": "El semáforo arranca en 0, así que el primer `sem_wait` ya se bloquea y nadie hace `sem_post` para despertarlo. Como candado tiene que arrancar en 1. En una prueba, `contador` seguía en 0 con el hilo bloqueado.",
+              "code": [
+                "sem_t candado;",
+                "int contador = 0;",
+                "",
+                "void *sumar(void *arg) {",
+                "    sem_wait(&candado);",
+                "    contador++;",
+                "    sem_post(&candado);",
+                "    return NULL;",
+                "}",
+                "",
+                "int main(void) {",
+                "    sem_init(&candado, 0, 0);",
+                "    // ... crea los hilos y los espera",
+                "}"
+              ],
+              "answer": 11,
+              "lineFeedback": {
+                "4": "Tomar el semáforo antes del `++` es lo correcto; lo que falla es con qué valor arrancó.",
+                "6": "Devolver el lugar con `sem_post` después de la sección crítica está bien."
               }
             }
           ]
