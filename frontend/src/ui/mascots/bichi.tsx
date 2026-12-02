@@ -158,6 +158,12 @@ export const BICHI: MascotDef = {
   name: 'Bichi',
   tagline: 'Un bug simpático: sí, un bug, pero de los buenos.',
   Figure: BichiFigure,
+  // La cabeza es la bola negra (las antenas salen por debajo del gorro); el cuello, donde la cabeza toca el caparazón.
+  anchors: () => ({
+    head: { x: 60, y: 23, w: 30 },
+    eyes: { l: [54, 36], r: [66, 36], size: 7 },
+    neck: { x: 60, y: 53, w: 30 },
+  }),
   lines: {
     bienvenida: [
       'Sí, soy Bichi, un bug. De los buenos: te muestro dónde se esconden mis primos.',

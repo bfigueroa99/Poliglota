@@ -13,7 +13,7 @@ from content.models import Level
 from content.tests.helpers import import_fixtures, make_level
 from progress.economy import GRADES, coins_earned, content_index, medal_grade, settle_purchases
 from progress.models import Progress
-from progress.validation import DEFAULT_LOOK, MASCOT_UNLOCK, MASCOTS, SHOP_ITEMS, THEME_UNLOCK, THEMES
+from progress.validation import ACCESSORIES, DEFAULT_LOOK, MASCOT_UNLOCK, MASCOTS, SHOP_ITEMS, THEME_UNLOCK, THEMES
 
 from .helpers import ApiClient, sample_progress
 
@@ -327,6 +327,27 @@ class LoPuestoQueNoSeTiene(ApiTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["progress"]["look"], look)
 
+    def test_un_accesorio_sin_comprar_se_guarda_sin_el(self):
+        response = self.put(look=self.look(accessory="corona", at=NOW))
+        self.assertEqual(response.status_code, 200)
+        expected = self.look(accessory=None, at=NOW)
+        self.assertEqual(response.json()["progress"]["look"], expected)
+        self.assertEqual(Progress.objects.get(user=self.user).data["look"], expected)
+
+    def test_un_accesorio_comprado_queda_puesto(self):
+        # 40 monedas: las 3 misiones (15) y las estrellas de los niveles de LEVELS_FOR_150 alcanzan para los lentes.
+        look = self.look(accessory="lentes")
+        response = self.put(levels=LEVELS_FOR_150, monthly=MONTHLY_FOR_150, purchases={"lentes": {"at": NOW, "price": 40}}, look=look)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["progress"]["look"], look)
+
+    def test_el_accesorio_de_una_compra_que_no_alcanza_tampoco_queda(self):
+        response = self.put(purchases={"corona": {"at": NOW, "price": 120}}, look=self.look(accessory="corona"))
+        self.assertEqual(response.status_code, 200)
+        progress = response.json()["progress"]
+        self.assertNotIn("purchases", progress)
+        self.assertEqual(progress["look"], self.look(accessory=None))
+
     def test_el_tema_de_una_compra_que_no_alcanza_tampoco_queda(self):
         response = self.put(purchases=HOLOGRAMA, look=self.look(theme="holograma"))
         self.assertEqual(response.status_code, 200)
@@ -355,6 +376,13 @@ class CatalogoCompartido(TestCase):
 
     def test_lo_de_entrada(self):
         self.assertEqual(DEFAULT_LOOK, self.catalog["default"])
+
+    def test_los_accesorios_se_abren_con_su_compra(self):
+        expected = self.catalog["accessories"]
+        self.assertEqual(list(ACCESSORIES), [item["id"] for item in expected])
+        self.assertEqual([{"id": a, "unlock": {"by": "shop", "item": a}} for a in ACCESSORIES], expected)
+        for accessory in ACCESSORIES:
+            self.assertIn(accessory, SHOP_ITEMS)
 
 
 def as_unlock(rule) -> dict:

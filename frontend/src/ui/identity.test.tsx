@@ -5,7 +5,7 @@
 import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { MASCOTS, type MascotId } from '../core/cosmetics';
+import { ACCESSORIES, MASCOTS, type MascotId } from '../core/cosmetics';
 import { ACHIEVEMENTS } from '../core/game';
 import { ACHIEVEMENT_ICONS, AchievementIcon, achievementIcon } from './Icons';
 import { Home } from '../screens/Home';
@@ -154,6 +154,31 @@ describe('las mascotas', () => {
 
   it.each(DEFS)('$name cierra cualquier sesión: sesion no nombra el repaso ni la práctica, ni promete lo que vuelve', (m) => {
     expect(m.lines.sesion.filter((l) => NAMES_THE_SESSION.some((re) => re.test(l)))).toEqual([]);
+  });
+
+  it.each(DEFS)('$name lleva cada accesorio en sus cinco caras, dentro del dibujo y con la figura (salta con ella)', (m) => {
+    for (const accessory of ACCESSORIES) {
+      for (const mood of MOODS) {
+        const { container, unmount } = render(<Mascot mascot={m.id} mood={mood} accessory={accessory.id} />);
+        const svg = container.querySelector('svg')!;
+        const art = svg.querySelector(`.mascot-accessory.acc-${accessory.id}`);
+        expect(art, `${m.id}/${mood}/${accessory.id}`).not.toBeNull();
+        expect(art).toHaveClass('mascot-figure');
+        expect(svg).toHaveAttribute('aria-hidden', 'true');
+        // Los puntos de apoyo caen en el lienzo: un accesorio no queda flotando fuera del dibujo.
+        const a = m.anchors(mood);
+        for (const [x, y] of [[a.head.x, a.head.y], a.eyes.l, a.eyes.r, [a.neck.x, a.neck.y]]) {
+          expect(x).toBeGreaterThanOrEqual(0);
+          expect(x).toBeLessThanOrEqual(120);
+          expect(y).toBeGreaterThanOrEqual(0);
+          expect(y).toBeLessThanOrEqual(120);
+        }
+        unmount();
+      }
+    }
+    // Sin accesorio, no hay nada encima.
+    const { container } = render(<Mascot mascot={m.id} />);
+    expect(container.querySelector('.mascot-accessory')).toBeNull();
   });
 
   it('lo que dice es texto de la página', () => {

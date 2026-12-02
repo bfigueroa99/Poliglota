@@ -3549,7 +3549,8 @@ a.path-link:hover {
   grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
 }
 
-.look-mascots {
+.look-mascots,
+.look-accessories {
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
 }
 
@@ -3754,6 +3755,12 @@ a.path-link:hover {
   flex: none;
   width: 112px;
   line-height: 0;
+}
+
+/* Un accesorio: la mascota de quien juega con él puesto, centrada en el mismo ancho que la miniatura de un tema. */
+.shop-art.is-accessory {
+  display: flex;
+  justify-content: center;
 }
 
 /* En el teléfono no cabe al lado de la miniatura con un ancho que se lea: baja, a todo el ancho. */
@@ -6441,6 +6448,65 @@ h2[tabindex='-1']:focus {
 /* Un caracol salta poco. */
 .mascot-rulo {
   --mascot-hop: -5px;
+}
+
+/* Los accesorios (ui/accessories.tsx): su color propio y el contorno de la mascota. Las piezas que no llevan ese
+   contorno (los lentes, las rayas) lo cambian con una regla más específica. */
+.mascot-accessory path,
+.mascot-accessory rect,
+.mascot-accessory circle {
+  stroke: var(--mascot-stroke);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.mascot-accessory .acc-lens {
+  fill: var(--acc-lens);
+  fill-opacity: 0.2;
+  stroke: var(--acc-frame);
+  stroke-width: 2.6;
+}
+
+.mascot-accessory .acc-frame-line {
+  fill: none;
+  stroke: var(--acc-frame);
+  stroke-width: 2.6;
+}
+
+.mascot-accessory .acc-scarf {
+  fill: var(--acc-scarf);
+}
+
+.mascot-accessory .acc-scarf-stripe {
+  fill: none;
+  stroke: var(--acc-scarf-stripe);
+}
+
+.mascot-accessory .acc-fringe {
+  fill: none;
+  stroke-width: 1.8;
+}
+
+.mascot-accessory .acc-hat {
+  fill: var(--acc-hat);
+}
+
+.mascot-accessory .acc-hat-band {
+  fill: var(--acc-hat-band);
+}
+
+.mascot-accessory .acc-pompom {
+  fill: var(--acc-pompom);
+}
+
+.mascot-accessory .acc-crown {
+  fill: var(--acc-gold);
+}
+
+.mascot-accessory .acc-gem {
+  fill: var(--acc-gem);
+  stroke-width: 1.6;
 }
 
 /* Se mueven poco y por poco tiempo (menos de 5 s, WCAG 2.2.2): parpadean dos veces, saltan una vez al celebrar y sus

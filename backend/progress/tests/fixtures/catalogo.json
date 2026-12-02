@@ -1,6 +1,10 @@
 {
   "shop": {
-    "holograma": 150
+    "holograma": 150,
+    "lentes": 40,
+    "bufanda": 50,
+    "gorro": 60,
+    "corona": 120
   },
   "default": {
     "theme": "cristal",
@@ -81,6 +85,36 @@
       "unlock": {
         "by": "achievement",
         "id": "racha-7"
+      }
+    }
+  ],
+  "accessories": [
+    {
+      "id": "lentes",
+      "unlock": {
+        "by": "shop",
+        "item": "lentes"
+      }
+    },
+    {
+      "id": "bufanda",
+      "unlock": {
+        "by": "shop",
+        "item": "bufanda"
+      }
+    },
+    {
+      "id": "gorro",
+      "unlock": {
+        "by": "shop",
+        "item": "gorro"
+      }
+    },
+    {
+      "id": "corona",
+      "unlock": {
+        "by": "shop",
+        "item": "corona"
       }
     }
   ]

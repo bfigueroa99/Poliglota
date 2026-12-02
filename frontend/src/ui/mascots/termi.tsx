@@ -146,6 +146,12 @@ export const TERMI: MascotDef = {
   name: 'Termi',
   tagline: 'Una terminal chica, con la cara en la pantalla.',
   Figure: TermiFigure,
+  // La cabeza es lo alto del monitor; los ojos, los de la pantalla; el cuello, el soporte.
+  anchors: () => ({
+    head: { x: 60, y: 15, w: 78 },
+    eyes: { l: [50, 39], r: [70, 39], size: 8 },
+    neck: { x: 60, y: 85, w: 22 },
+  }),
   lines: {
     bienvenida: [
       'Hola, soy Termi. Espero tu primer comando: elegir una pista.',

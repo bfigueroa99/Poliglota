@@ -23,6 +23,18 @@ export type LineCategory =
   | 'puzzles'
   | 'talleres';
 
+/**
+ * Dónde se apoya un accesorio en el dibujo (en el lienzo de 120 × 120), para una cara: lo alto de la cabeza (el
+ * centro y el ancho donde va un gorro o una corona), los centros de los dos ojos y el radio de un lente, y el cuello
+ * (el centro y el ancho de una bufanda). Cada mascota sabe dónde tiene los suyos: así un accesorio le queda a todas sin
+ * dibujar uno por mascota.
+ */
+export interface MascotAnchors {
+  head: { x: number; y: number; w: number };
+  eyes: { l: [number, number]; r: [number, number]; size: number };
+  neck: { x: number; y: number; w: number };
+}
+
 export interface MascotDef {
   id: MascotId;
   name: string;
@@ -33,6 +45,8 @@ export interface MascotDef {
    * todas: decorativa, su clase `mascot-<id>` y la del estado. `size` es el lado en píxeles con que se va a ver.
    */
   Figure: (p: { mood: MascotMood; size: number }) => ReactElement;
+  /** Dónde se apoyan los accesorios con esa cara (ui/accessories.tsx). */
+  anchors: (mood: MascotMood) => MascotAnchors;
   /**
    * Lo que dice, por momento. Frases cortas: nunca se ríen de quien juega ni lo apuran (ver las no-metas de
    * docs/DISEÑO.md), y ninguna dice algo que no esté también dicho en la pantalla. Español neutro, tuteo y sin

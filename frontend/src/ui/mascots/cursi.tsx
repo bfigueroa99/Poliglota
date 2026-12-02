@@ -158,6 +158,15 @@ export const CURSI: MascotDef = {
   name: 'Cursi',
   tagline: 'El cursor del editor, que se escapó con ojos y patas.',
   Figure: CursiFigure,
+  // La cabeza es lo alto del bloque; el cuello, el medio del cuerpo, bajo la boca. Los ojos se corren al pensar.
+  anchors: (mood) => ({
+    head: { x: 61, y: 25, w: 50 },
+    eyes:
+      mood === 'pensando'
+        ? { l: [54.5, 49.5], r: [72.5, 49.5], size: 8 }
+        : { l: [52, mood === 'sorprendido' ? 51 : 52], r: [70, mood === 'sorprendido' ? 51 : 52], size: mood === 'sorprendido' ? 9 : 8 },
+    neck: { x: 61, y: 79, w: 52 },
+  }),
   lines: {
     bienvenida: [
       'Hola, soy Cursi, el cursor de la casa (sí, el nombre es cursi).',

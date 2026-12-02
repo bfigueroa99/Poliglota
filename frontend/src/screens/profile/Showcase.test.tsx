@@ -182,7 +182,7 @@ describe('quien ya jugaba', () => {
     }
     // Lo que sigue cerrado dice cuánto falta: nunca que ya llegó.
     const locked = screen.getAllByRole('button').filter((b) => b.closest('.look-tile') && b.hasAttribute('disabled'));
-    expect(locked.map((b) => b.textContent)).toEqual(['Holograma', 'Patito', 'Bichi', 'Rulo']);
+    expect(locked.map((b) => b.textContent)).toEqual(['Holograma', 'Patito', 'Bichi', 'Rulo', 'Lentes redondos', 'Bufanda', 'Gorro de lana', 'Corona']);
     for (const b of locked) expect(b).not.toHaveAccessibleDescription(/\b(\d+) de \1\b/);
     expect(savedProgress().achievements).toMatchObject({ michi: expect.any(String), tilde: expect.any(String), termi: expect.any(String), perfeccionista: expect.any(String) });
   });
@@ -281,12 +281,40 @@ describe('la tienda', () => {
   });
 
   it('sin saldo no compra: dice cuánto falta', () => {
-    seedProgress(withCoins(110));
+    seedProgress(withCoins(30));
     renderWithGame(<Profile />);
     const shop = screen.getByRole('group', { name: 'Tienda' });
-    expect(shop).toHaveTextContent('Tienes 110 monedas');
-    expect(within(shop).getByRole('button', { name: /^Te faltan 40 monedas/ })).toBeDisabled();
+    expect(shop).toHaveTextContent('Tienes 30 monedas');
+    expect(within(shop).getByRole('button', { name: /^Te faltan 120 monedas/ })).toBeDisabled();
+    expect(within(shop).getByRole('button', { name: /^Te faltan 10 monedas/ })).toBeDisabled();
     expect(within(shop).queryByRole('button', { name: /Comprar/ })).not.toBeInTheDocument();
+  });
+
+  it('comprar un accesorio se lo pone a la mascota; «Sin accesorio» se lo saca', async () => {
+    seedProgress(withCoins(60));
+    const user = userEvent.setup();
+    renderWithGame(<Profile />);
+    // Sin comprar, la tarjeta dice el precio y no se puede elegir.
+    expect(tile('Lentes redondos')).toBeDisabled();
+    expect(tile('Lentes redondos')).toHaveAccessibleDescription(/Se compra en la tienda: 40 monedas/);
+    expect(tile('Sin accesorio')).toHaveAttribute('aria-pressed', 'true');
+
+    const shop = screen.getByRole('group', { name: 'Tienda' });
+    // En la tienda, el accesorio se ve puesto en la mascota de quien juega (decorativo).
+    expect(shop.querySelector('.shop-art.is-accessory svg.mascot-cursi .acc-lentes')).not.toBeNull();
+    await user.click(within(shop).getByRole('button', { name: /^40 monedas · Comprar/ }));
+    await user.click(within(screen.getByRole('alertdialog', { name: 'Comprar Lentes redondos' })).getByRole('button', { name: 'Comprar' }));
+
+    expect(shop).toHaveTextContent('Tienes 20 monedas');
+    expect(tile('Lentes redondos')).toHaveAttribute('aria-pressed', 'true');
+    expect(tile('Lentes redondos')).toHaveFocus();
+    expect(savedProgress().look?.accessory).toBe('lentes');
+
+    await user.click(tile('Sin accesorio'));
+    expect(tile('Sin accesorio')).toHaveAttribute('aria-pressed', 'true');
+    expect(tile('Lentes redondos')).toHaveAttribute('aria-pressed', 'false');
+    expect(savedProgress().look?.accessory).toBeNull();
+    expect(await axeViolations()).toEqual([]);
   });
 
   it('con una moneda menos que el precio: «Te falta 1 moneda»', () => {

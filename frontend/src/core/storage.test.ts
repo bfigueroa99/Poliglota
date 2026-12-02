@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadDailyShare, loadKeyStats, loadSeen, parseKeyStats, recordKeyStats, saveDailyShare, saveKeyStats, saveSeen } from './storage';
+import { loadDailyShare, loadKeyStats, loadSeen, parseKeyStats, parseProgress, recordKeyStats, saveDailyShare, saveKeyStats, saveSeen } from './storage';
 import { KEY_DECAY, MAX_STORED_KEYS } from './typing';
 
 const a = { hits: 3, misses: 1, ms: 600, timed: 2 };
@@ -112,5 +112,18 @@ describe('lo que ya se vio en la vitrina del perfil', () => {
     vi.stubGlobal('localStorage', { getItem: fail, setItem: fail });
     expect(loadSeen()).toEqual(new Set());
     expect(() => saveSeen(new Set(['theme:cristal']))).not.toThrow();
+  });
+});
+
+describe('el look de un progreso leído', () => {
+  it('un accesorio que no es del catálogo se lee como ninguno, y uno que sí, se conserva', () => {
+    const leer = (accessory: unknown) =>
+      parseProgress(JSON.stringify({ version: 1, xp: 0, look: { theme: 'cristal', mascot: 'cursi', medal: null, accessory } }))?.look?.accessory;
+    expect(leer('sombrero')).toBeNull();
+    expect(leer(7)).toBeNull();
+    expect(leer('gorro')).toBe('gorro');
+    expect(leer(null)).toBeNull();
+    // Un look de antes de los accesorios queda como estaba: sin el campo.
+    expect(parseProgress(JSON.stringify({ version: 1, xp: 0, look: { theme: 'cristal', mascot: 'cursi', medal: null } }))?.look).not.toHaveProperty('accessory');
   });
 });

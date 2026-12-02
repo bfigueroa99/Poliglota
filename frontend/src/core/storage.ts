@@ -2,6 +2,7 @@
 // entonces el juego sigue andando, solo que no recuerda nada al recargar.
 
 import { isPuzzleKindId } from '../puzzles/catalog';
+import { ACCESSORIES } from './cosmetics';
 import { cleanName, type CertificateRecord, type ExamRecord } from './exams';
 import { emptyProgress, type Progress, type PuzzleRecord } from './game';
 import type { WorkshopRecord } from './workshops';
@@ -65,6 +66,10 @@ export function parseProgress(raw: string): Progress | null {
       if (puzzles) progress.puzzles = puzzles;
       else delete progress.puzzles;
     }
+    // Un accesorio que no es del catálogo (de una versión que ya no existe, o escrito a mano) haría que el servidor
+    // rechazara todo el progreso: se lee como ninguno.
+    const look = progress.look;
+    if (look && look.accessory != null && !ACCESSORIES.some((a) => a.id === look.accessory)) progress.look = { ...look, accessory: null };
     // Y con los talleres, los exámenes y los certificados.
     for (const [field, parse] of [
       ['workshops', parseWorkshops],

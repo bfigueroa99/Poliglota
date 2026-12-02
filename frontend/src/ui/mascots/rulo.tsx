@@ -36,6 +36,15 @@ const STALKS: Record<MascotMood, string> = {
   durmiendo: 'M96 46Q94.5 41 93 37.5M105 46Q106.5 41 108 38',
 };
 
+/** Dónde quedan los ojos con cada cara (para los lentes), ya corridos 3 unidades a la izquierda como el dibujo. */
+const RULO_EYES: Record<MascotMood, { l: [number, number]; r: [number, number]; size: number }> = {
+  contento: { l: [86, 22], r: [108, 23], size: 8.5 },
+  celebrando: { l: [85, 15], r: [110, 16], size: 8.5 },
+  pensando: { l: [82, 27], r: [104, 21], size: 8.5 },
+  sorprendido: { l: [82, 19], r: [109, 20], size: 9.5 },
+  durmiendo: { l: [89.5, 34], r: [105.5, 34.5], size: 7.5 },
+};
+
 /** Un ojo en la punta de una antena: el blanco con el contorno del tema y la pupila oscura con su brillo. */
 function Eye({ x, y, px = 0, py = 0, r = 6.5, pupil = 3, shine = true }: { x: number; y: number; px?: number; py?: number; r?: number; pupil?: number; shine?: boolean }) {
   return (
@@ -171,6 +180,13 @@ export const RULO: MascotDef = {
   name: 'Rulo',
   tagline: 'Un caracol con una @ por concha: lento, pero no se salta ni un paso.',
   Figure: RuloFigure,
+  // La «cabeza» de un gorro o una corona es lo alto de la concha (en la cabeza le taparía las antenas); los ojos, la
+  // punta de las antenas, que cambia con cada cara; el cuello, la cabeza que sube del pie. Ya corridos 3 unidades.
+  anchors: (mood) => ({
+    head: { x: 47, y: 36, w: 38 },
+    eyes: RULO_EYES[mood],
+    neck: { x: 94, y: 82, w: 26 },
+  }),
   lines: {
     bienvenida: [
       'Hola, soy Rulo. Llevo mi @ a cuestas: en Vim, con ella repites una macro.',

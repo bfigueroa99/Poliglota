@@ -164,6 +164,12 @@ export const PATITO: MascotDef = {
   name: 'Patito',
   tagline: 'El pato de goma que escucha tu código.',
   Figure: PatitoFigure,
+  // La cabeza es la bola de arriba; el cuello, donde la cabeza se junta con el cuerpo.
+  anchors: (mood) => ({
+    head: { x: 52, y: 24, w: 36 },
+    eyes: mood === 'pensando' ? { l: [46.6, 38.2], r: [60.6, 38.2], size: 7 } : { l: [45, 40], r: [59, 40], size: 7 },
+    neck: { x: 54, y: 64, w: 34 },
+  }),
   lines: {
     bienvenida: [
       'Soy Patito. Explícame tu código; yo escucho. A veces, cuac.',

@@ -148,6 +148,12 @@ export const TILDE: MascotDef = {
   name: 'Tilde',
   tagline: 'La tilde de la ñ (y el ~ de Vim), hecha ola.',
   Figure: TildeFigure,
+  // La cabeza es la primera loma de la ola; el cuello, la bajada entre las dos lomas.
+  anchors: (mood) => ({
+    head: { x: 38, y: 34, w: 26 },
+    eyes: mood === 'pensando' ? { l: [33.4, 45], r: [45.4, 45], size: 6.5 } : { l: [32, 46], r: [44.5, 46], size: 6.5 },
+    neck: { x: 60, y: 62, w: 28 },
+  }),
   lines: {
     bienvenida: [
       'Hola, soy Tilde: la de la ñ y la del ~ de Vim. Doble trabajo, cero vacaciones.',
