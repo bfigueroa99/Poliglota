@@ -30,6 +30,49 @@ Confianza: **alta** = blog o paper de Duolingo; **media** = prensa.
 | D6 | blog oficial, 2022 | https://blog.duolingo.com/new-duolingo-home-screen-design | en el camino, cada círculo es un nivel de una habilidad; la práctica va dentro del camino: «practicar también es avanzar» |
 | D7 | blog oficial | https://blog.duolingo.com/how-to-review-lessons-on-duolingo | práctica personalizada en el camino, con lo que más te cuesta |
 
+## Vigencia (revisado el 2026-12-02)
+
+Benjamin preguntó qué tan al día está lo que se copió. Lo principal salió de fuentes de 2020 a 2023, y Duolingo
+cambió bastante en 2025 y 2026.
+
+| fuente | fecha | ¿sigue vigente? |
+| --- | --- | --- |
+| D1 | 2021 | **en parte.** Los números (5 niveles por habilidad, 5 o 6 lecciones por nivel) son del árbol de coronas, que desapareció el 1 de noviembre de 2022. Lo que se tomó de ahí (varias pasadas por nivel, de reconocer a producir, repaso metido en la lección) sigue siendo la idea del camino, pero ya no hay cifras públicas |
+| D2 | 2020 | **superada.** Describe la v1 de Birdbrain |
+| D3 | marzo de 2023 | **es lo último publicado.** La v2 (una red recurrente que resume la historia de cada persona en 40 números) está en producción; no hay anuncio de otra versión en 2025 ni 2026 |
+| D4 | septiembre de 2021 | **cambió.** Desde 2025 los ejercicios difíciles salen **después de una lección perfecta**, con un personaje (Eddy) que anima (D9) |
+| D5 | sin fecha | **vigente** (es el principio de la zona de desarrollo próximo) |
+| D6 | mayo de 2022 | **vigente como estructura**: cada círculo del camino equivale a un nivel de corona. En 2026 las unidades intermedias se acortaron (D11) |
+| D7 | octubre de 2026 | **vigente**: lo terminado se repasa cuando uno quiere |
+
+Lo nuevo, con su fuente (todas del blog de Duolingo menos D15, que es prensa):
+
+| # | fecha | URL | qué cambió |
+| --- | --- | --- | --- |
+| D8 | 2021-12-02 | https://blog.duolingo.com/review-exercises-help-measure-learner-recall | el ejercicio de repaso dentro de la lección sale de una parte anterior del curso, elegido al azar; acertarlo cuenta como recordar |
+| D9 | 2025-12-10 | https://blog.duolingo.com/product-highlights/ | difíciles tras una lección perfecta; unidades intermedias en trozos más chicos; tocar palabras perdona errores pequeños; tarjetas de recuerdo activo; Duolingo Score en todos los cursos |
+| D10 | 2025-07-03 | https://blog.duolingo.com/duolingo-energy/ | la Energía reemplaza a los corazones: los corazones castigaban cada error y los principiantes tenían el doble de probabilidad de quedarse sin ellos a mitad de lección; cada lección gasta un poco, varias respuestas seguidas bien la devuelven y repasar los errores al final no gasta |
+| D11 | 2026-03-04 | https://blog.duolingo.com/intermediate-mini-units/ | mini-unidades: las unidades largas «se sentían repetitivas y abstractas»; ahora pocas palabras nuevas, usadas al tiro en historias, radio y videollamada |
+| D12 | 2026-02-18 | https://blog.duolingo.com/guide-to-duolingo-practice-hub/ | práctica de errores y de palabras, gratis para todos |
+| D13 | 2026-10-19 | https://blog.duolingo.com/october-2026-update/ | tarjetas al final de la lección: decir la palabra sin opciones; la que se falla vuelve más tarde y al cierre se muestran las que costaron |
+| D14 | 2025-04-10 | https://blog.duolingo.com/duolingo-updates/ | cursos rehechos según el MCER, con más escuchar y hablar en el camino, y el Duolingo Score |
+| D15 | 2026-04-01 | https://www.itechguides.com/duolingo-app-update-with-path-ui-facing-backlash-from-users-but-the-2026-controversy-is-bigger-than-the-redesign/ | al migrar a los cursos nuevos, hubo quejas de palabras nunca vistas; Duolingo anunció «catch-up lessons» y pausó la migración (confianza media) |
+
+Qué significa para Políglota:
+
+- **Sigue al día**: varias pasadas antes de abrir lo siguiente, el repaso dentro de la lección, la dificultad a la
+  medida y el aviso de ejercicio difícil. La habilidad por pista equivale a la v1; la v2 sigue fuera por la misma
+  razón de antes.
+- **Ya coincide sin haberlo copiado**: un error no corta el avance (sin vidas se sigue con lo que falta, con todas
+  las vidas), que es el porqué de la Energía; y lo jugado antes de las rondas no se volvió a cerrar, que es lo que
+  a Duolingo le faltó al migrar (D15).
+- **Lo que quedó atrás**: (1) las rondas 2 y 3 reusan los ejercicios del nivel, que son entre 6 y 10 (unos 7 de
+  media; 226 de los 498 niveles tienen 6). Es justo lo que Duolingo corrigió en 2026 por repetitivo (D11): hace
+  falta un banco más grande por nivel para que cada ronda saque otros. (2) Los difíciles como premio al cerrar una
+  ronda limpia (D9). (3) Una tanda de recuerdo sin opciones al cierre (D13), de menor prioridad.
+- **No aplica**: la Energía como límite diario (no hay vidas globales ni cobro), el Duolingo Score (no hay una escala
+  como el MCER para estas pistas) y las lecciones para ponerse al día (los ids no cambian, así que no hay migración).
+
 ## Lo que hace Duolingo
 
 1. **Un nivel son varias lecciones** (D1, D6). El nodo del camino se llena de a poco (1/4, 2/4…) y el siguiente se

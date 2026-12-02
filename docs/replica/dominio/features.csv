@@ -11,3 +11,8 @@ El nodo muestra cuántas lecciones lleva,camino,should,yes,yes,tres marcas bajo 
 Práctica personalizada en el camino,práctica,could,yes,no,la práctica libre ya elige a la medida; un nodo en el camino queda para después
 Habilidad con una red entrenada con todos (Birdbrain v2),dificultad,could,yes,skip,sin servidor que aprenda de todos: la app funciona sola
 Examen de la unidad (checkpoint),camino,could,yes,no,el jefe de cada mundo ya cierra el mundo; la certificación tiene examen
+Cada pasada trae ejercicios distintos (unidades cortas y no repetitivas),lección,should,yes,partial,las rondas 2 y 3 reusan los 6 a 10 ejercicios del nivel (unos 7 de media); faltan más ejercicios por nivel
+Ejercicios difíciles como premio tras una lección perfecta,dificultad,should,yes,partial,se marcan los difíciles dentro de la ronda; falta la tanda extra al cerrar una ronda limpia
+Un error no corta el avance (Energía en vez de corazones),lección,should,yes,yes,sin vidas se sigue con lo que falta y con todas las vidas; sin vidas globales ni cobro
+Recordar sin opciones al final de la lección (tarjetas),lección,could,yes,partial,la ronda 3 toma los más difíciles (escribir y producir); no hay tanda de recuerdo al cierre
+Repasar los errores cuando uno quiere y gratis,práctica,could,yes,yes,el repaso de Políglota ya junta lo que costó y no cobra nada
