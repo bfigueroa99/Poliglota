@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
 import { buy, coinBalance } from '../../src/core/coins';
-import { currentLook, owns, setLook, THEMES, type ThemeId } from '../../src/core/cosmetics';
+import { currentLook, DEFAULT_LOOK, owns, setLook, THEMES, type ThemeId } from '../../src/core/cosmetics';
 import { ACHIEVEMENTS, emptyProgress, LEGENDARY_BONUS, xpFor, type LevelRecord, type Progress } from '../../src/core/game';
 import { exerciseKey } from '../../src/core/review';
 import type { TrapExercise } from '../../src/core/types';
@@ -49,7 +49,7 @@ const PRIMEROS: Progress['levels'] = {
  * Los jugadores sembrados, por lo que jugaron:
  * - `conMedallas`, el de las pantallas: una medalla de cada grado en el estante (bronce de Python, plata de TypeScript,
  *   oro de C y épica de Bash, que destaca) y las demás pistas en silueta. Le alcanza para Holograma.
- * - `sinSaldo`: Bash entero con 3 estrellas (su oro), sin legendarios. Sus logros abren Misión espacial y Cristal, y no
+ * - `sinSaldo`: Bash entero con 3 estrellas (su oro), sin legendarios. Sus logros abren Misión espacial, y no
  *   le alcanza para Holograma: la tienda dice cuánto le falta.
  */
 export type Jugador = 'conMedallas' | 'sinSaldo';
@@ -228,13 +228,14 @@ export async function esperarTema(page: Page, theme: ThemeId, modo: Modo): Promi
 const ASSETS = fileURLToPath(new URL('../dist/assets/', import.meta.url));
 
 /**
- * Lo que se baja con la capa de cada tema que se abre comprándolo o ganándolo, según el build: su hoja (`<id>-*.css`,
- * o `undefined` si no tiene una propia) y las letras que solo nombran las capas (las que no nombra ninguna otra hoja).
+ * Lo que se baja con la capa de cada tema que no es el de entrada (DEFAULT_LOOK, cuya capa viene en el paquete
+ * principal), según el build: su hoja (`<id>-*.css`, o `undefined` si no tiene una propia) y las letras que solo nombran
+ * las capas (las que no nombra ninguna otra hoja).
  */
 export function archivosDeLasCapas(): { theme: ThemeId; hoja: string | undefined; letras: string[] }[] {
   const hojas = readdirSync(ASSETS).filter((f) => f.endsWith('.css'));
   const letrasDe = (hoja: string) => [...readFileSync(ASSETS + hoja, 'utf8').matchAll(/url\(\.\/([^)]+)\)/g)].map((m) => m[1]);
-  const capas = THEMES.filter((t) => t.unlock.by !== 'default').map(({ id }) => ({ theme: id, hoja: hojas.find((h) => h.startsWith(`${id}-`)) }));
+  const capas = THEMES.filter((t) => t.id !== DEFAULT_LOOK.theme).map(({ id }) => ({ theme: id, hoja: hojas.find((h) => h.startsWith(`${id}-`)) }));
   const deLasCapas = new Set(capas.map((c) => c.hoja));
   const compartidas = new Set(hojas.filter((h) => !deLasCapas.has(h)).flatMap(letrasDe));
   return capas.map((c) => ({ ...c, letras: c.hoja ? letrasDe(c.hoja).filter((l) => !compartidas.has(l)) : [] }));

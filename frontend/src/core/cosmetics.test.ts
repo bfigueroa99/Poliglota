@@ -30,10 +30,10 @@ const withLook = (theme: 'papel' | 'holograma'): Progress => ({ ...emptyProgress
 describe('catálogo', () => {
   it('trae los temas con sus nombres', () => {
     expect(THEMES.map((t) => [t.id, t.name])).toEqual([
+      ['cristal', 'Cristal'],
       ['papel', 'Papel'],
       ['holograma', 'Holograma'],
       ['mision', 'Misión espacial'],
-      ['cristal', 'Cristal'],
     ]);
   });
   it('es el mismo que el del servidor: precios, temas y mascotas con lo que abre cada uno, y lo de entrada', () => {
@@ -59,14 +59,14 @@ describe('catálogo', () => {
 });
 
 describe('look', () => {
-  it('sin look, Papel y Cursi sin medalla', () => expect(currentLook(emptyProgress(), TRACKS)).toEqual(DEFAULT_LOOK));
+  it('sin look, Cristal y Cursi sin medalla', () => expect(currentLook(emptyProgress(), TRACKS)).toEqual(DEFAULT_LOOK));
   it('no se puede poner lo que no se tiene', () => {
     const p = setLook(emptyProgress(), { theme: 'holograma', mascot: 'bichi' }, TRACKS, new Date(NOW));
     expect(p.look).toEqual({ ...DEFAULT_LOOK, at: NOW });
     expect(currentLook(p, TRACKS)).toEqual(DEFAULT_LOOK);
   });
   it('un look guardado que ya no se tiene vuelve a lo de por defecto', () => {
-    expect(currentLook({ ...emptyProgress(), look: { theme: 'cristal', mascot: 'michi', medal: 'vim' } }, TRACKS)).toEqual(DEFAULT_LOOK);
+    expect(currentLook({ ...emptyProgress(), look: { theme: 'mision', mascot: 'michi', medal: 'vim' } }, TRACKS)).toEqual(DEFAULT_LOOK);
   });
   it('comprado, ganado o con medalla, se puede poner', () => {
     const p = setLook(boughtHolograma(withAchievement('michi', bronzeIn('vim'))), { theme: 'holograma', mascot: 'michi', medal: 'vim' }, TRACKS, new Date(NOW));

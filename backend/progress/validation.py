@@ -49,14 +49,14 @@ ISO_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:
 # Lo que se personaliza (src/core/cosmetics.ts y src/core/coins.ts): los mismos ids, precios y reglas de desbloqueo que
 # en el navegador, escritos dos veces; progress/tests/fixtures/catalogo.json, que corren las pruebas de los dos lados,
 # los ata. `None` es lo que se tiene desde el principio; ("achievement", id) pide ese logro; ("shop", item), esa compra.
-THEMES = ("papel", "holograma", "mision", "cristal")
+THEMES = ("cristal", "papel", "holograma", "mision")
 MASCOTS = ("cursi", "termi", "tilde", "patito", "bichi", "michi")
 SHOP_ITEMS = {"holograma": 150}
 THEME_UNLOCK = {
+    "cristal": None,
     "papel": None,
     "holograma": ("shop", "holograma"),
     "mision": ("achievement", "mundo"),
-    "cristal": ("achievement", "perfeccionista"),
 }
 MASCOT_UNLOCK = {
     "cursi": None,
@@ -67,7 +67,7 @@ MASCOT_UNLOCK = {
     "michi": ("achievement", "michi"),
 }
 # Lo de entrada (`DEFAULT_LOOK` en src/core/cosmetics.ts): lo que se pone en lugar de lo que el jugador no tiene.
-DEFAULT_LOOK = {"theme": "papel", "mascot": "cursi"}
+DEFAULT_LOOK = {"theme": "cristal", "mascot": "cursi"}
 MAX_PRICE = 100_000
 
 TOP_LEVEL = ("version", "xp", "levels", "streak", "daily", "dailyGoal", "achievements", "stats", "lastTrack")

@@ -3,10 +3,16 @@
     "holograma": 150
   },
   "default": {
-    "theme": "papel",
+    "theme": "cristal",
     "mascot": "cursi"
   },
   "themes": [
+    {
+      "id": "cristal",
+      "unlock": {
+        "by": "default"
+      }
+    },
     {
       "id": "papel",
       "unlock": {
@@ -25,13 +31,6 @@
       "unlock": {
         "by": "achievement",
         "id": "mundo"
-      }
-    },
-    {
-      "id": "cristal",
-      "unlock": {
-        "by": "achievement",
-        "id": "perfeccionista"
       }
     }
   ],

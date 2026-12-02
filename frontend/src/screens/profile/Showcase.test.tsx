@@ -22,7 +22,7 @@ const DAY = '2026-11-30T12:00:00.000Z';
 const root = document.documentElement;
 const realLayers = { ...skinLayers };
 
-/** Diez niveles con 3 estrellas abren Cristal («Perfeccionista»); con menos, falta. */
+/** Niveles con 3 estrellas: diez cumplen «Perfeccionista», un logro que hoy no abre nada de la vitrina. */
 const perfect = (n: number): Partial<Progress> => ({ stats: { ...emptyProgress().stats, perfectLevels: n } });
 /** Monedas ganadas con misiones del día cumplidas (5 cada una). */
 const withCoins = (n: number): Partial<Progress> => ({ monthly: { '2026-11': { quests: n / COINS_PER_QUEST } } });
@@ -44,19 +44,20 @@ const tile = (name: string) => screen.getByRole('button', { name });
 
 describe('temas y mascotas', () => {
   it('lo que falta dice cómo se abre y cuánto falta', async () => {
-    seedProgress(perfect(4));
+    seedProgress({});
     renderWithGame(<Profile />);
-    expect(screen.getByRole('button', { name: /Cristal/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /Cristal/ })).toHaveAccessibleDescription(/Perfeccionista.*4 de 10/);
+    expect(tile('Misión espacial')).toBeDisabled();
+    expect(tile('Misión espacial')).toHaveAccessibleDescription(/Se abre con «Explorador»/);
     // Dicho con texto, no solo con el candado.
-    expect(screen.getByRole('group', { name: 'Temas' })).toHaveTextContent('Se abre con «Perfeccionista»: 4 de 10');
+    expect(screen.getByRole('group', { name: 'Temas' })).toHaveTextContent('Se abre con «Explorador»');
     expect(tile('Michi')).toBeDisabled();
     expect(tile('Michi')).toHaveAccessibleDescription(/Se abre con «Gato en el teclado»: 0 de 10/);
     // Holograma no se gana: se compra.
     expect(tile('Holograma')).toBeDisabled();
     expect(tile('Holograma')).toHaveAccessibleDescription(/Se compra en la tienda/);
-    // Lo de entrada está abierto y puesto.
-    expect(tile('Papel')).toHaveAttribute('aria-pressed', 'true');
+    // Lo de entrada está abierto y puesto; Papel, el de entrada de antes, abierto.
+    expect(tile('Cristal')).toHaveAttribute('aria-pressed', 'true');
+    expect(tile('Papel')).toBeEnabled();
     expect(tile('Cursi')).toHaveAttribute('aria-pressed', 'true');
     expect(tile('Cursi')).toHaveAccessibleDescription(/En uso/);
   });
@@ -78,41 +79,41 @@ describe('temas y mascotas', () => {
 
   it('elegir un tema lo pone: mientras baja su capa lo dice, y queda marcado', async () => {
     let finish = () => {};
-    skinLayers.cristal = () => new Promise<void>((resolve) => (finish = resolve));
-    seedProgress({ ...perfect(10), achievements: { perfeccionista: DAY } });
+    skinLayers.papel = () => new Promise<void>((resolve) => (finish = resolve));
+    seedProgress({});
     const user = userEvent.setup();
     renderWithGame(<Profile />);
-    await user.click(tile('Cristal'));
-    expect(tile('Cristal')).toHaveAttribute('aria-pressed', 'true');
-    expect(tile('Cristal')).toHaveAccessibleDescription(/Cargando…/);
+    await user.click(tile('Papel'));
+    expect(tile('Papel')).toHaveAttribute('aria-pressed', 'true');
+    expect(tile('Papel')).toHaveAccessibleDescription(/Cargando…/);
     finish();
-    await waitFor(() => expect(root.dataset.skin).toBe('cristal'));
-    expect(tile('Cristal')).toHaveAccessibleDescription(/En uso/);
-    expect(tile('Papel')).toHaveAttribute('aria-pressed', 'false');
-    expect(savedProgress().look?.theme).toBe('cristal');
+    await waitFor(() => expect(root.dataset.skin).toBe('papel'));
+    expect(tile('Papel')).toHaveAccessibleDescription(/En uso/);
+    expect(tile('Cristal')).toHaveAttribute('aria-pressed', 'false');
+    expect(savedProgress().look?.theme).toBe('papel');
   });
 
   it('un tema cuya capa no bajó no se da por puesto: lo dice y queda marcado el que se ve', async () => {
-    skinLayers.cristal = () => Promise.reject(new Error('Unable to preload CSS'));
-    seedProgress({ achievements: { perfeccionista: DAY }, look: { theme: 'cristal', mascot: 'cursi', medal: null } });
+    skinLayers.papel = () => Promise.reject(new Error('Unable to preload CSS'));
+    seedProgress({ look: { theme: 'papel', mascot: 'cursi', medal: null } });
     const user = userEvent.setup();
     renderWithGame(<Profile />);
-    const failed = 'No se pudo bajar Cristal: se ve Papel hasta que recargues la página.';
+    const failed = 'No se pudo bajar Papel: se ve Cristal hasta que recargues la página.';
     expect(await screen.findByText(failed)).toHaveAttribute('role', 'status');
-    expect(root.dataset.skin).toBe('papel');
-    expect(tile('Cristal')).toHaveAttribute('aria-pressed', 'false');
-    expect(tile('Papel')).toHaveAttribute('aria-pressed', 'true');
+    expect(root.dataset.skin).toBe('cristal');
+    expect(tile('Papel')).toHaveAttribute('aria-pressed', 'false');
+    expect(tile('Cristal')).toHaveAttribute('aria-pressed', 'true');
 
     // Volver a elegirlo no lo pone (la capa no se pide de nuevo hasta recargar): lo sigue diciendo.
-    await user.click(tile('Cristal'));
-    expect(screen.getByText(failed)).toBeInTheDocument();
-    expect(tile('Cristal')).toHaveAttribute('aria-pressed', 'false');
-    expect(root.dataset.skin).toBe('papel');
-
-    // Con Papel, lo que se ve es lo puesto: el aviso se va.
     await user.click(tile('Papel'));
+    expect(screen.getByText(failed)).toBeInTheDocument();
+    expect(tile('Papel')).toHaveAttribute('aria-pressed', 'false');
+    expect(root.dataset.skin).toBe('cristal');
+
+    // Con Cristal, lo que se ve es lo puesto: el aviso se va.
+    await user.click(tile('Cristal'));
     await waitFor(() => expect(screen.queryByText(failed)).not.toBeInTheDocument());
-    expect(tile('Papel')).toHaveAttribute('aria-pressed', 'true');
+    expect(tile('Cristal')).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('lo recién abierto lleva «Nuevo» solo la primera vez', () => {
@@ -162,15 +163,17 @@ describe('quien ya jugaba', () => {
     );
 
   it('encuentra abierto, con «Nuevo», lo que su progreso ya ganó: nunca «N de N» con candado', () => {
-    // De antes de esta versión: diez niveles de Vim, cinco de Mecanografía, tres puzzles de Tuberías y diez niveles con
-    // 3 estrellas, sin los logros que eso abre anotados (antes se anotaban recién en la partida siguiente).
+    // De antes de esta versión: diez niveles de Vim, cinco de Mecanografía y tres puzzles de Tuberías, sin los logros que
+    // eso abre anotados (antes se anotaban recién en la partida siguiente). Y diez niveles con 3 estrellas: su logro se
+    // anota aunque hoy no abra nada.
     seedProgress({
       levels: { ...played('vim', 10), ...played('mecanografia', 5) },
       puzzles: Object.fromEntries(['uno', 'dos', 'tres'].map((id) => [`tuberias/${id}`, { stars: 1, at: DAY }])),
       ...perfect(10),
     });
     renderWithGame(<Profile />);
-    for (const name of ['Michi', 'Tilde', 'Termi', 'Cristal']) {
+    // Diez niveles de Vim completan su primer mundo: «Explorador» abre Misión espacial.
+    for (const name of ['Michi', 'Tilde', 'Termi', 'Misión espacial']) {
       expect(tile(name)).toBeEnabled();
       expect(tile(name)).toHaveAccessibleDescription(/Nuevo/);
     }

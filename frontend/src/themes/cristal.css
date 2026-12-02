@@ -1,11 +1,12 @@
 /* Cristal: un futuro limpio y luminoso. Paneles de vidrio esmerilado (translúcidos, con el borde de luz del canto)
    sobre una aurora suave de menta, cielo y durazno; títulos geométricos (Sora), mucho aire, botones de tinta y radios
    amplios. De noche, la misma aurora apagada detrás de un vidrio oscuro. Ningún texto cambia: la navegación se llama
-   igual que en los demás temas.
+   igual que en los demás temas. Es el tema por defecto: lo eligió el dueño entre los cuatro como la identidad de la app.
 
-   Es una capa sobre la base común (styles.css), que tiene la estructura de cada pantalla, y se baja la primera vez que
-   se pone (themes/index.ts): no viene en el paquete principal. Por eso, como Holograma, gana con el prefijo
-   :root[data-skin='cristal'] y no por el orden (papel.css lo explica). Cuando la base cambia en un estado (un error, algo
+   Es una capa sobre la base común (styles.css), que tiene la estructura de cada pantalla. Viene siempre en el paquete
+   principal, justo después de la base (main.tsx), porque es la capa que no puede fallar. Aun así gana con el prefijo
+   :root[data-skin='cristal'] y no por el orden, como Holograma (papel.css explica la otra forma): fue una capa a
+   demanda y sus reglas no dependen de dónde quede la hoja. Cuando la base cambia en un estado (un error, algo
    ya hecho, el celular) una propiedad que aquí se pisa, el estado también se repite aquí, después. Con otro tema
    puesto, nada de esto aplica. */
 

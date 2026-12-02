@@ -6,9 +6,9 @@ import { loadProgress } from './core/storage';
 import { GameProvider } from './state';
 import { applyColorMode, applySkinWithin, FIRST_PAINT_WAIT_MS, loadColorMode, redrawSelectsOnFontLoad } from './themes';
 import './styles.css';
-// La capa del tema por defecto, Papel, va siempre en el paquete principal y justo después de la base: si la del tema
+// La capa del tema por defecto, Cristal, va siempre en el paquete principal y justo después de la base: si la del tema
 // elegido no carga (o tarda), la app sigue con esta y nunca queda sin colores ni letras.
-import './themes/papel.css';
+import './themes/cristal.css';
 
 // El tema y el modo se ponen antes del primer dibujo, para no mostrar otro tema un instante. Las pistas todavía no
 // están (la medalla no importa aquí): el tema sale solo del progreso. Si su capa no llega en el plazo, se dibuja con el
