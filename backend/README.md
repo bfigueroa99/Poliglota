@@ -72,8 +72,10 @@ Detalles que importan al cliente:
   misiones y el desafío del mes (`quests`, `monthly`), `boosts` (0 a 30), el historial (`history`, `frozenDays`),
   `puzzles` (los puzzles resueltos: `tipo/id` → `{stars 1..3, at}`, con `tipo` uno de `laberinto`, `regex`,
   `tuberias`, `fantasma`, `invernadero`, `fabrica`, `banco` o `transmisiones`, el id en kebab-case y `at` la fecha y
-  hora ISO de la primera vez que se resolvió, como `"2026-11-30T14:05:00.000Z"`; hasta 500) y `skipped` y
-  `legendary` (booleanos) en cada nivel. Cada vez que la XP guardada sube, se anota la diferencia: con eso se arma el
+  hora ISO de la primera vez que se resolvió, como `"2026-11-30T14:05:00.000Z"`; hasta 500), `skipped` y
+  `legendary` (booleanos) y `mastery` (el dominio de las rondas, entero de 1 a 3) en cada nivel, y `ability` (la
+  habilidad en cada pista: id de pista en kebab-case → `{rating, answers}`, con `rating` un número entre -4 y 4 y
+  `answers` un entero de 0 a 1.000.000; hasta 200 pistas). Cada vez que la XP guardada sube, se anota la diferencia: con eso se arma el
   ranking semanal. La XP tiene topes de subida (ver «Límites»): un guardado que los pasa responde 200 y se guarda
   **recortado**; la respuesta trae la XP que quedó, y el resto entra en los guardados siguientes. A lo más 20 guardados cada 10 s por jugador (la app sube 800 ms después del
   último cambio, así que jugando no se acerca); el contador es de cada proceso, como los del login.

@@ -21,6 +21,7 @@ import {
   type QuestState,
 } from './quests';
 import { addDays, markLearned, markMissed, mergeReview, scheduleReview, type ReviewItem } from './review';
+import { mergeAbility, updateAbility, type Ability, type AbilityAnswer } from './ability';
 import { gradeCount, medalGrades, type MedalGrade } from './medals';
 import { coinsEarned, type ShopItemId } from './coins';
 import type { Look } from './cosmetics';
@@ -38,6 +39,11 @@ export interface LevelRecord {
   skipped?: boolean;
   /** Se superó en modo legendario: sin lección, sin ayudas, sin errores y dentro del par. */
   legendary?: boolean;
+  /**
+   * El dominio del nivel, de 1 a MASTERY_MAX: cuánto sumaron sus rondas (una ronda, 1; una limpia, 2). Con
+   * MASTERY_TO_UNLOCK se abre el siguiente. Falta en lo jugado antes de que hubiera rondas (ver `masteryOf`).
+   */
+  mastery?: number;
 }
 
 export interface Progress {
@@ -84,6 +90,8 @@ export interface Progress {
   exams?: Record<string, ExamRecord>;
   /** Los certificados reclamados. Clave: el id de la pista. */
   certificates?: Record<string, CertificateRecord>;
+  /** La habilidad en cada pista (core/ability.ts): con ella se eligen los ejercicios a la medida. Clave: el id de la pista. */
+  ability?: Record<string, Ability>;
 }
 
 /** Un puzzle resuelto: sus mejores estrellas y cuándo se resolvió la primera vez (fecha ISO). */
@@ -226,6 +234,8 @@ export interface LevelOutcome {
   seconds?: number;
   /** Ejercicios «Encuentra el error» acertados sin ayuda en la partida. */
   bugs?: number;
+  /** Cada ejercicio con su dificultad y si salió bien al primer intento: corrigen la habilidad (core/ability.ts). */
+  answers?: AbilityAnswer[];
 }
 
 /** 3 estrellas sin errores; cada error o reto sobre el par quita una, hasta un mínimo de 1. */
@@ -254,18 +264,51 @@ export function isCompleted(p: Progress, trackId: string, levelId: string): bool
   return levelKey(trackId, levelId) in p.levels;
 }
 
-/** Un nivel se abre al terminar el anterior de su pista; el primero está siempre abierto. */
+// ── Dominio por rondas ────────────────────────────────────────────────────────
+// Como los niveles de Duolingo, que son varias lecciones (docs/superpowers/specs/2026-12-02-dominio-design.md): un
+// nivel se juega en rondas (Aprender, Practicar, Dominar) y el siguiente se abre al llegar a MASTERY_TO_UNLOCK. Una
+// ronda limpia vale por dos: quien lo hace perfecto avanza con una; quien se equivoca juega otra antes de seguir.
+
+/** Las rondas de un nivel: lo más que llega su dominio. */
+export const MASTERY_MAX = 3;
+/** El dominio que abre el nivel siguiente. */
+export const MASTERY_TO_UNLOCK = 2;
+
+/**
+ * El dominio de un nivel: 0 si no se jugó; MASTERY_TO_UNLOCK si se saltó con la prueba o se jugó antes de que hubiera
+ * rondas (ya tenía abierto el siguiente y no se le vuelve a cerrar); si no, el guardado.
+ */
+export function masteryOf(rec: LevelRecord | undefined): number {
+  if (!rec) return 0;
+  if (rec.skipped || rec.mastery === undefined) return MASTERY_TO_UNLOCK;
+  return Math.min(MASTERY_MAX, Math.max(1, rec.mastery));
+}
+
+/**
+ * Lo que suma una ronda: 2 si fue limpia (sin errores, sin pasarse del par ni quedar bajo la meta, sin pedir ayuda ni
+ * ver la solución: nada fue al repaso) y 1 si no.
+ */
+export function masteryGain(o: Pick<LevelOutcome, 'mistakes' | 'overPar' | 'missed'>): number {
+  return o.mistakes === 0 && o.overPar === 0 && (o.missed?.length ?? 0) === 0 ? 2 : 1;
+}
+
+/** La ronda que toca jugar en un nivel (1, 2 o 3): la que sigue a su dominio; dominado, la última. */
+export function roundFor(p: Progress, trackId: string, levelId: string): 1 | 2 | 3 {
+  return Math.min(MASTERY_MAX, masteryOf(p.levels[levelKey(trackId, levelId)]) + 1) as 1 | 2 | 3;
+}
+
+/** Un nivel se abre cuando el anterior de su pista llega a MASTERY_TO_UNLOCK (o si ya se jugó); el primero, siempre. */
 export function isUnlocked(p: Progress, track: TrackLike, levelId: string): boolean {
   const levels = allLevels(track);
   const i = levels.findIndex((l) => l.id === levelId);
   if (i <= 0) return i === 0;
-  return isCompleted(p, track.id, levels[i - 1].id) || isCompleted(p, track.id, levelId);
+  return masteryOf(p.levels[levelKey(track.id, levels[i - 1].id)]) >= MASTERY_TO_UNLOCK || isCompleted(p, track.id, levelId);
 }
 
-/** El nivel para seguir: el primero sin terminar, o el último si ya está todo. */
+/** El nivel para seguir: el primero que todavía no abre el siguiente (sin jugar, o con una ronda que falta), o el último. */
 export function nextLevel<L extends { id: string }>(p: Progress, track: { id: string; worlds: { levels: L[] }[] }): L {
   const levels = allLevels(track);
-  return levels.find((l) => !isCompleted(p, track.id, l.id)) ?? levels[levels.length - 1];
+  return levels.find((l) => masteryOf(p.levels[levelKey(track.id, l.id)]) < MASTERY_TO_UNLOCK) ?? levels[levels.length - 1];
 }
 
 export function trackStats(p: Progress, track: TrackLike): { done: number; total: number; stars: number; maxStars: number } {
@@ -627,9 +670,14 @@ export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: TrackLike[
   const before = prev.levels[key];
   const stars = starsFor(o);
   const today = dayOf(now);
-  const xp = xpFor(o, stars, before, today);
+  // El dominio: lo jugado de antes (o lo saltado) parte de 2; jugar un nivel saltado empieza de cero.
+  const masteryBefore = before && !before.skipped ? masteryOf(before) : 0;
+  const mastery = Math.min(MASTERY_MAX, masteryBefore + masteryGain(o));
+  const masteryUp = mastery > masteryBefore;
+  // Una ronda que sube el dominio enseña algo nuevo: da la XP de un nivel nuevo, aunque sea el mismo día.
+  const xp = masteryUp ? xpFor(o, stars, undefined) : xpFor(o, stars, before, today);
   const iso = now.toISOString();
-  const improved = !before || before.skipped === true || stars > before.stars;
+  const improved = !before || before.skipped === true || stars > before.stars || masteryUp;
 
   let review = prev.review ?? {};
   for (const k of o.missed ?? []) review = markMissed(review, k, today);
@@ -641,6 +689,7 @@ export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: TrackLike[
     completions: (played ? played.completions : 0) + 1,
     firstAt: played ? played.firstAt : iso,
     lastAt: iso,
+    mastery,
   };
   if (played?.legendary) record.legendary = true;
   const next: Progress = {
@@ -655,7 +704,13 @@ export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: TrackLike[
     lastTrack: o.trackId,
     review,
   };
-  return finish(prev, addCounts(next, { bugs: o.bugs }), xp, improved, tracks, now, { stars, improved }, levelActivity(o, stars, xp));
+  return finish(prev, withAnswers(addCounts(next, { bugs: o.bugs }), o.answers), xp, improved, tracks, now, { stars, improved }, levelActivity(o, stars, xp));
+}
+
+/** Corrige la habilidad con las respuestas de la partida. Sin respuestas, el progreso queda igual (sin crear el campo). */
+function withAnswers(p: Progress, answers: AbilityAnswer[] | undefined): Progress {
+  if (!answers || answers.length === 0) return p;
+  return { ...p, ability: updateAbility(p.ability, answers) };
 }
 
 // ── Modo legendario ───────────────────────────────────────────────────────────
@@ -688,7 +743,8 @@ export function applyLegendary(prev: Progress, o: LevelOutcome, tracks: TrackLik
   for (const k of o.learned ?? []) review = markLearned(review, k, today);
   const next: Progress = {
     ...prev,
-    levels: { ...prev.levels, [key]: { ...before, completions: before.completions + 1, lastAt: now.toISOString(), legendary: true } },
+    // De memoria y sin errores es dominarlo.
+    levels: { ...prev.levels, [key]: { ...before, completions: before.completions + 1, lastAt: now.toISOString(), legendary: true, mastery: MASTERY_MAX } },
     stats: {
       ...prev.stats,
       underPar: prev.stats.underPar + o.underPar,
@@ -697,7 +753,7 @@ export function applyLegendary(prev: Progress, o: LevelOutcome, tracks: TrackLik
     lastTrack: o.trackId,
     review,
   };
-  return { ...finish(prev, addCounts(next, { bugs: o.bugs }), xp, first, tracks, now, { stars: 3, improved: first }, levelActivity(o, 3, xp)), passed: true };
+  return { ...finish(prev, withAnswers(addCounts(next, { bugs: o.bugs }), o.answers), xp, first, tracks, now, { stars: 3, improved: first }, levelActivity(o, 3, xp)), passed: true };
 }
 
 /** XP por ejercicio acertado en un repaso o en una práctica libre. Nunca se reduce: repasar siempre vale. */
@@ -712,7 +768,7 @@ export const SESSION_MIN_FOR_STREAK = 5;
  */
 export function applySession(
   prev: Progress,
-  results: { key: string; correct: boolean; trackId: string }[],
+  results: { key: string; correct: boolean; trackId: string; difficulty?: number }[],
   kind: 'review' | 'practice',
   tracks: TrackLike[],
   now: Date,
@@ -736,9 +792,11 @@ export function applySession(
     },
     { review: kind === 'review' ? right : 0, bugs: extra.bugs },
   );
+  // Los ejercicios con su dificultad (los de las pistas que se cargaron) corrigen la habilidad.
+  const answers = results.flatMap((r) => (r.difficulty === undefined ? [] : [{ trackId: r.trackId, difficulty: r.difficulty, correct: r.correct }]));
   const counts = results.length >= SESSION_MIN_FOR_STREAK || (kind === 'review' && emptiedQueue && results.length > 0);
   const activity = { ...NO_ACTIVITY, combo: extra.combo ?? 0, right, practice: right, seconds: extra.seconds ?? 0 };
-  return finish(prev, next, xp, counts, tracks, now, { stars: 0, improved: false }, activity);
+  return finish(prev, withAnswers(next, answers), xp, counts, tracks, now, { stars: 0, improved: false }, activity);
 }
 
 /** XP por cada parte del reto del día que salió bien: lo de un ejercicio de repaso (ver `applyDaily`). */
@@ -1024,6 +1082,12 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     // Si en un dispositivo se jugó de verdad, ya no está "saltado".
     if (ra.skipped && rb.skipped) merged.skipped = true;
     if (ra.legendary || rb.legendary) merged.legendary = true;
+    // El dominio, el mayor. Uno de antes de las rondas cuenta como lo que vale (masteryOf): ya tenía abierto el
+    // siguiente, y la fusión no lo vuelve a cerrar.
+    if (ra.mastery !== undefined || rb.mastery !== undefined) {
+      const m = Math.max(masteryOf(ra), masteryOf(rb));
+      if (!merged.skipped) merged.mastery = m;
+    }
     levels[key] = merged;
   }
   const achievements: Record<string, string> = { ...b.achievements };
@@ -1083,6 +1147,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.workshops || b.workshops ? { workshops: mergeWorkshops(a.workshops, b.workshops) } : {}),
     ...(a.exams || b.exams ? { exams: mergeExams(a.exams, b.exams) } : {}),
     ...(a.certificates || b.certificates ? { certificates: mergeCertificates(a.certificates, b.certificates) } : {}),
+    ...(a.ability || b.ability ? { ability: mergeAbility(a.ability, b.ability) } : {}),
   };
 }
 

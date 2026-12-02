@@ -1,12 +1,14 @@
-// Un nivel: arma la sesión (lección, ejercicios, vidas) y se la pasa al reproductor. Con `legendary`, la misma
-// partida en modo legendario: sin lección ni ayudas, en otro orden y sin margen de error.
+// Un nivel: arma la ronda que toca (core/rounds.ts: Aprender, Practicar o Dominar, con su repaso a la medida) y se la
+// pasa al reproductor. Con `legendary`, la misma partida en modo legendario: sin lección ni ayudas, en otro orden y sin
+// margen de error.
 
-import { useMemo } from 'react';
-import { allLevels, canGoLegendary, isUnlocked, LEGENDARY_HEARTS } from '../core/game';
-import { exerciseKey } from '../core/review';
+import { useMemo, useRef, useState } from 'react';
+import { abilityIn, isHard } from '../core/ability';
+import { allLevels, canGoLegendary, dayOf, isCompleted, isUnlocked, LEGENDARY_HEARTS, levelKey, masteryOf, roundFor } from '../core/game';
+import { buildRound } from '../core/rounds';
 import { hrefFor, useFullTrack, useGame, useTrack } from '../state';
 import { Mascot } from '../ui/Mascot';
-import { Player, type PlaySpec } from './Player';
+import { Player, type PlaySpec, type SessionItem } from './Player';
 
 function shuffle<T>(list: T[]): T[] {
   const out = [...list];
@@ -24,17 +26,37 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
   const levels = useMemo(() => (track ? allLevels(track) : []), [track]);
   const index = levels.findIndex((l) => l.id === levelId);
   const level = index >= 0 ? levels[index] : undefined;
+  // Cada intento arma su ronda con el progreso de ese momento y la deja fija: al terminarla, el progreso cambia (sube
+  // el dominio) y la partida, con su cierre, no debe moverse. «Seguir con la ronda N» pide un intento nuevo.
+  const [attempt, setAttempt] = useState(0);
+  const latest = useRef(progress);
+  latest.current = progress;
 
   const spec = useMemo<PlaySpec | null>(() => {
     if (!track || !level) return null;
+    const p = latest.current;
     const next = levels[index + 1];
-    const items = level.exercises.map((exercise) => ({
-      exercise,
-      key: exerciseKey(track.id, level.id, exercise),
+    const rec = p.levels[levelKey(track.id, level.id)];
+    const round = legendary ? 1 : roundFor(p, track.id, level.id);
+    const plan = buildRound(track, level.id, round, {
+      levels: p.levels,
+      review: p.review,
+      ability: p.ability,
+      today: dayOf(new Date()),
+      // Otra mezcla cada vez que se juega: las veces jugado y el intento de esta visita.
+      seed: `${track.id}/${level.id}/${rec?.completions ?? 0}/${attempt}`,
+    });
+    const rating = abilityIn(p.ability, track.id).rating;
+    const toItem = (it: (typeof plan.items)[number]): SessionItem => ({
+      exercise: it.exercise,
+      key: it.key,
       trackId: track.id,
-      levelId: level.id,
+      levelId: it.levelId,
       syntax: track.syntax,
-    }));
+      difficulty: it.difficulty,
+      hard: isHard(rating, it.difficulty),
+      ...(it.review ? { from: it.levelTitle } : {}),
+    });
     const common = {
       title: level.title,
       color: track.color,
@@ -43,17 +65,28 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
       level: { trackId: track.id, levelId: level.id, boss: !!level.boss },
     };
     if (legendary) {
-      return { ...common, mode: 'legendary', items: shuffle(items), hearts: LEGENDARY_HEARTS, intro: { trackName: track.name, glyph: track.glyph } };
+      // De memoria: solo los del nivel, sin repaso.
+      const own = plan.items.filter((it) => !it.review).map(toItem);
+      return { ...common, mode: 'legendary', items: shuffle(own), hearts: LEGENDARY_HEARTS, intro: { trackName: track.name, glyph: track.glyph } };
     }
     return {
       ...common,
       mode: 'level',
-      items,
+      items: plan.items.map(toItem),
       hearts: level.boss ? 4 : 3,
       lesson: { markdown: level.lesson, syntax: track.syntax, trackName: track.name, glyph: track.glyph, demo: level.demo },
       nextHref: next ? hrefFor({ name: 'level', trackId: track.id, levelId: next.id }) : undefined,
+      nextLevelId: next?.id,
+      round: {
+        index: round,
+        name: plan.name,
+        reviews: plan.items.filter((it) => it.review).length,
+        masteryBefore: masteryOf(rec),
+        ...(next && !isCompleted(p, track.id, next.id) ? { nextTitle: next.title } : {}),
+      },
+      onNextRound: () => setAttempt((a) => a + 1),
     };
-  }, [track, level, levels, index, legendary]);
+  }, [track, level, levels, index, legendary, attempt]);
 
   if (summary && track === undefined) {
     return (
@@ -74,9 +107,14 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
     );
   }
   if (!isUnlocked(progress, summary, level.id)) {
+    const previous = levels[index - 1];
+    const tried = previous ? isCompleted(progress, trackId, previous.id) : false;
     return (
       <main className="page narrow">
-        <p>Este nivel todavía está bloqueado: termina el anterior para abrirlo.</p>
+        <p>
+          Este nivel todavía está bloqueado:{' '}
+          {tried ? `juega otra ronda de «${previous.title}» para abrirlo (una sin errores vale por dos).` : 'termina el anterior para abrirlo.'}
+        </p>
         <a className="btn" href={hrefFor({ name: 'track', trackId })}>Volver al mapa</a>
       </main>
     );
@@ -93,6 +131,6 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
       </main>
     );
   }
-  // La clave reinicia la partida al cambiar de nivel.
-  return <Player key={`${legendary ? 'leyenda:' : ''}${trackId}/${levelId}`} spec={spec} />;
+  // La clave reinicia la partida al cambiar de nivel o de intento (la ronda siguiente).
+  return <Player key={`${legendary ? 'leyenda:' : ''}${trackId}/${levelId}#${attempt}`} spec={spec} />;
 }

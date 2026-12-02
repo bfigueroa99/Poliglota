@@ -103,6 +103,30 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     pista) y en Práctica. Se juega sin vidas y sin lección; el resultado dice con palabras cómo salió cada parte y
     cuánta XP dio. El texto para compartir queda guardado en el dispositivo para volver a copiarlo ese día: el
     progreso solo guarda el día, para no agrandar el contrato con el servidor por un detalle que no se sincroniza.
+- **Rondas y dominio** (como los niveles de varias lecciones de Duolingo; recon en `docs/replica/dominio/`, diseño en
+  `docs/superpowers/specs/2026-12-02-dominio-design.md`): Benjamin vio que todos avanzaban muy rápido, y era así: un
+  nivel se abría al terminar una vez el anterior, y como el error vuelve al final de la cola, todos terminan, con 1
+  estrella o con 3. Ahora un nivel se juega en rondas (Aprender, Practicar, Dominar) y el siguiente se abre con 2 de
+  dominio.
+  - *Avanzar lo necesario, no más lento a la fuerza*: una ronda limpia vale por dos. Quien lo sabe avanza con una;
+    quien se equivoca juega otra antes de seguir. Se descartó pedir siempre todas las rondas (Duolingo lo hace): con
+    unos 7 ejercicios por nivel, repetir lo que ya salió perfecto aburre, y lo que la prueba de cada mundo permite
+    saltar no tendría sentido obligarlo. Si aun así se avanza rápido, `MASTERY_TO_UNLOCK` sube a 3.
+  - *Nada se vuelve a cerrar*: lo jugado antes de las rondas y lo saltado con la prueba cuentan como 2. Al fusionar
+    dos dispositivos queda el mayor dominio.
+  - *La XP no se infla*: una ronda que sube el dominio da la XP de un nivel nuevo (enseñó algo); repetir lo dominado,
+    la regla de siempre. Estrellas, monedas, medallas y certificación siguen mirando «terminado» y las mejores
+    estrellas.
+  - *Repaso dentro de la ronda*: desde el cuarto nivel, 1, 2 o 3 ejercicios de niveles ya jugados, nunca entre los dos
+    primeros ni los dos últimos (como los «review exercises» de Duolingo), con su clave del repaso de origen: lo que
+    sale mal vuelve al repaso de ese nivel.
+- **Dificultad a la medida** (como la v1 de Birdbrain, `core/ability.ts`): una habilidad por pista que se corrige con
+  cada respuesta al primer intento (Elo: θ ← θ + K·(acierto − p), con K que baja con las respuestas) y una dificultad
+  por ejercicio, estimada con sus rasgos (tipo: reconocer es más fácil que producir; lugar en la pista; jefe). Con las
+  dos, el repaso de las rondas y la práctica libre eligen lo que queda más cerca de un 70 % de acierto, y lo que baja
+  de 45 % se marca «Ejercicio difícil». La habilidad viaja con el progreso (`ability`); el reto del día, el examen y la
+  prueba de saltar no la mueven, porque tienen sus propias reglas. No hay una red que aprenda de todos (la v2): la app
+  funciona sin servidor.
 - **Repasar por adelantado** (como la práctica personalizada de Codecademy): si el repaso de hoy está vacío, se
   ofrecen los 10 ejercicios que vencen antes (`upcomingExercises`), jugados como práctica: un acierto no los sube de
   caja, porque adelantar no debe estirar los intervalos de Leitner; un error los devuelve a la caja 1. Es lo que

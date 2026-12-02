@@ -864,6 +864,67 @@ html:has(.topbar) {
   color: var(--good-text);
 }
 
+/* El dominio de un nivel (las rondas): marcas redondas, llenas las jugadas y huecas las que faltan. */
+.mastery-meter {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.mastery-pip {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--accent) 60%, var(--border));
+  background: transparent;
+}
+
+.mastery-pip.on {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+/* En el mapa, las estrellas y el dominio de un nivel en una línea. */
+.node-marks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+
+/* Lo que el dominio dice al cerrar una ronda, y las etiquetas de un ejercicio difícil o de repaso. */
+.mastery-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  justify-content: center;
+  margin: 8px 0 0;
+  font-size: var(--text-sm);
+}
+
+.exercise-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 6px;
+}
+
+.pill.hard {
+  border-color: color-mix(in srgb, var(--fire) 55%, var(--border));
+  color: var(--text);
+}
+
+.round-rules {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.round-rules li + li {
+  margin-top: 6px;
+}
+
 /* Un aviso: una franja del panel con su tono, borde fino y el ícono que brilla. */
 .banner {
   display: flex;

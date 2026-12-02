@@ -2,6 +2,7 @@
 // entonces el juego sigue andando, solo que no recuerda nada al recargar.
 
 import { isPuzzleKindId } from '../puzzles/catalog';
+import { parseAbility } from './ability';
 import { ACCESSORIES } from './cosmetics';
 import { cleanName, type CertificateRecord, type ExamRecord } from './exams';
 import { emptyProgress, type Progress, type PuzzleRecord } from './game';
@@ -70,6 +71,12 @@ export function parseProgress(raw: string): Progress | null {
     // rechazara todo el progreso: se lee como ninguno.
     const look = progress.look;
     if (look && look.accessory != null && !ACCESSORIES.some((a) => a.id === look.accessory)) progress.look = { ...look, accessory: null };
+    // La habilidad por pista: lo que el servidor rechazaría se descarta pista por pista.
+    if ('ability' in progress) {
+      const ability = parseAbility(progress.ability);
+      if (ability) progress.ability = ability;
+      else delete progress.ability;
+    }
     // Y con los talleres, los exámenes y los certificados.
     for (const [field, parse] of [
       ['workshops', parseWorkshops],

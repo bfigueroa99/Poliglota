@@ -223,6 +223,18 @@ banderas `g` `i`), `:g`/`:v` con `d` o con otro comando, `:normal`, `:sort`, `:d
 espacios. `cc`, `o` y Enter conservan la sangría. Si un reto necesita algo más, primero hay que sumarlo al editor
 con su test.
 
+### Cómo se usan en las rondas
+
+Cada nivel se juega en hasta tres rondas (`frontend/src/core/rounds.ts`), y eso pide tres cosas de los ejercicios:
+
+- **Aprender** los muestra en el orden en que están en la semilla: escríbelos de lo más fácil a lo más difícil, con el
+  de reconocer (`choice`) antes que el de producir (`input`, `vim`). La trampa, al final.
+- **Practicar** los baraja y **Dominar** se queda con los más difíciles (por su tipo: `choice` es el más fácil,
+  después `trap`, `order`, `bug`, `typing`, e `input` y `vim` los más difíciles). Un nivel con todos sus ejercicios
+  de elegir no tiene qué dominar: mezcla tipos.
+- Desde el cuarto nivel, las rondas traen ejercicios de **niveles anteriores** como repaso, igual que el repaso
+  espaciado. Cada ejercicio tiene que entenderse solo, sin la lección de al lado: si nombra algo, que lo diga.
+
 ## Los talleres
 
 Los talleres y labs (`#talleres`) no son semillas: viven en `frontend/src/workshops/content/<lenguaje>.ts`, porque sus

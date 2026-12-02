@@ -1,15 +1,29 @@
-// El mapa de una pista: sus mundos y, en cada uno, la guía y el camino de niveles con su estado y sus estrellas.
-// Un nivel con 3 estrellas abre su modo legendario; uno superado así se ve distinto.
+// El mapa de una pista: sus mundos y, en cada uno, la guía y el camino de niveles con su estado, sus estrellas y su
+// dominio (las rondas jugadas: el siguiente se abre con MASTERY_TO_UNLOCK). Un nivel con 3 estrellas abre su modo
+// legendario; uno superado así se ve distinto.
 
 import { useEffect, type CSSProperties } from 'react';
 import { certificationStatus } from '../core/certification';
-import { allLevels, canGoLegendary, dayOf, isCompleted, isUnlocked, levelKey, nextLevel, PLACEMENT_MAX_MISTAKES, trackStats } from '../core/game';
+import {
+  allLevels,
+  canGoLegendary,
+  dayOf,
+  isCompleted,
+  isUnlocked,
+  levelKey,
+  MASTERY_MAX,
+  MASTERY_TO_UNLOCK,
+  masteryOf,
+  nextLevel,
+  PLACEMENT_MAX_MISTAKES,
+  trackStats,
+} from '../core/game';
 import { Glyph } from '../ui/Icons';
 import { Mascot } from '../ui/Mascot';
 import { Inline } from '../ui/Markdown';
 import { plural } from '../ui/plural';
 import { hrefFor, useGame, useTrack } from '../state';
-import { ProgressBar, Stars, TrackBadge } from '../ui/common';
+import { MasteryMeter, ProgressBar, Stars, TrackBadge } from '../ui/common';
 
 export function TrackMap({ trackId }: { trackId: string }) {
   const { progress } = useGame();
@@ -75,26 +89,36 @@ export function TrackMap({ trackId }: { trackId: string }) {
                 const i = n++;
                 const done = isCompleted(progress, track.id, level.id);
                 const open = isUnlocked(progress, track, level.id);
-                const isCurrent = level.id === current.id && !done;
                 const rec = progress.levels[levelKey(track.id, level.id)];
+                const mastery = masteryOf(rec);
+                // El que sigue: sin jugar, o jugado con una ronda que todavía no abre el siguiente.
+                const isCurrent = level.id === current.id && mastery < MASTERY_TO_UNLOCK;
                 // Un zigzag suave: cada nodo se corre a un lado según su posición en la pista. El trazo del mapa une
                 // cada nodo con el anterior del mismo mundo, así que la fila también sabe dónde quedó ese.
                 const zigzag = (k: number) => Math.round(Math.sin(k * 1.1) * 28);
                 const offset = zigzag(i);
                 const route = { '--zz': `${offset}%`, '--zz-prev': `${zigzag(i - 1)}%` } as CSSProperties;
                 const legend = rec?.legendary === true;
-                const state = done ? (legend ? 'done legendary' : 'done') : isCurrent ? 'current' : open ? 'open' : 'locked';
-                const stateText = done ? (legend ? 'legendario' : 'terminado') : isCurrent ? 'siguiente' : open ? 'abierto' : 'bloqueado';
+                const state = isCurrent ? 'current' : done ? (legend ? 'done legendary' : 'done') : open ? 'open' : 'locked';
+                const stateText = isCurrent ? (done ? 'siguiente: falta una ronda' : 'siguiente') : done ? (legend ? 'legendario' : 'terminado') : open ? 'abierto' : 'bloqueado';
                 const previous = i > 0 ? allLevelsList[i - 1] : undefined;
+                const previousTried = previous ? isCompleted(progress, track.id, previous.id) : false;
                 const body = (
                   <>
                     <span className={`node ${state} ${level.boss ? 'boss' : ''}`} aria-hidden>
                       {/* Los íconos propios (ui/Icons.tsx) en vez de caracteres y emojis, que cada sistema dibuja distinto. */}
-                      {level.boss ? <Glyph name="crown" size={30} /> : legend ? <Glyph name="gem" /> : done ? <Glyph name="check" size={26} /> : open ? i + 1 : <Glyph name="lock" size={22} />}
+                      {level.boss ? <Glyph name="crown" size={30} /> : legend ? <Glyph name="gem" /> : done && !isCurrent ? <Glyph name="check" size={26} /> : open ? i + 1 : <Glyph name="lock" size={22} />}
                     </span>
                     <span className="node-label">
                       <span className="node-title">{level.title}<span className="sr-only"> ({stateText})</span></span>
-                      {rec ? <Stars count={rec.stars} size="sm" /> : <span className="muted small">{level.boss ? `Jefe · ${plural(level.exerciseCount, 'ejercicio')}` : plural(level.exerciseCount, 'ejercicio')}</span>}
+                      {rec ? (
+                        <span className="node-marks">
+                          <Stars count={rec.stars} size="sm" />
+                          <MasteryMeter value={mastery} max={MASTERY_MAX} />
+                        </span>
+                      ) : (
+                        <span className="muted small">{level.boss ? `Jefe · ${plural(level.exerciseCount, 'ejercicio')}` : plural(level.exerciseCount, 'ejercicio')}</span>
+                      )}
                     </span>
                   </>
                 );
@@ -108,7 +132,11 @@ export function TrackMap({ trackId }: { trackId: string }) {
                         {isCurrent && <span className="map-mascot"><Mascot mood="contento" size={46} /></span>}
                       </a>
                     ) : (
-                      <span className="path-link locked" aria-disabled title={previous ? `Termina «${previous.title}» para abrirlo` : undefined}>
+                      <span
+                        className="path-link locked"
+                        aria-disabled
+                        title={previous ? (previousTried ? `Juega otra ronda de «${previous.title}» para abrirlo` : `Termina «${previous.title}» para abrirlo`) : undefined}
+                      >
                         {body}
                       </span>
                     )}

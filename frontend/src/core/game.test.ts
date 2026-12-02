@@ -5,6 +5,7 @@ import {
   ACHIEVEMENTS,
   advanceStreak,
   applyDaily,
+  applyLegendary,
   applyOutcome,
   applyPlacement,
   applySession,
@@ -15,6 +16,10 @@ import {
   emptyProgress,
   isUnlocked,
   levelKey,
+  masteryGain,
+  masteryOf,
+  MASTERY_MAX,
+  MASTERY_TO_UNLOCK,
   mergeProgress,
   nextLevel,
   playerLevel,
@@ -102,6 +107,117 @@ describe('desbloqueos', () => {
   });
 });
 
+describe('el dominio por rondas', () => {
+  const t = (s: string) => day(s);
+  it('una ronda limpia suma 2 y abre el siguiente; una con errores suma 1 y no', () => {
+    expect(masteryGain({ mistakes: 0, overPar: 0 })).toBe(2);
+    expect(masteryGain({ mistakes: 0, overPar: 0, missed: ['t/a/00000000'] })).toBe(1);
+    expect(masteryGain({ mistakes: 1, overPar: 0 })).toBe(1);
+    expect(masteryGain({ mistakes: 0, overPar: 1 })).toBe(1);
+
+    const clean = applyOutcome(emptyProgress(), outcome(), [track], t('2026-11-30')).progress;
+    expect(masteryOf(clean.levels['t/a'])).toBe(MASTERY_TO_UNLOCK);
+    expect(isUnlocked(clean, track, 'b')).toBe(true);
+
+    const rough = applyOutcome(emptyProgress(), outcome({ mistakes: 2 }), [track], t('2026-11-30')).progress;
+    expect(masteryOf(rough.levels['t/a'])).toBe(1);
+    expect(isUnlocked(rough, track, 'b')).toBe(false);
+    // El nivel sigue siendo el que toca: le falta una ronda.
+    expect(nextLevel(rough, track).id).toBe('a');
+  });
+
+  it('la segunda ronda abre el siguiente aunque tenga errores, y el dominio no pasa de 3', () => {
+    let p = applyOutcome(emptyProgress(), outcome({ mistakes: 2 }), [track], t('2026-11-30')).progress;
+    p = applyOutcome(p, outcome({ mistakes: 1 }), [track], t('2026-11-30')).progress;
+    expect(masteryOf(p.levels['t/a'])).toBe(2);
+    expect(isUnlocked(p, track, 'b')).toBe(true);
+    expect(nextLevel(p, track).id).toBe('b');
+    p = applyOutcome(p, outcome(), [track], t('2026-11-30')).progress;
+    p = applyOutcome(p, outcome(), [track], t('2026-12-01')).progress;
+    expect(p.levels['t/a'].mastery).toBe(MASTERY_MAX);
+  });
+
+  it('una ronda que sube el dominio da la XP de un nivel nuevo, aunque sea el mismo día', () => {
+    const first = applyOutcome(emptyProgress(), outcome({ mistakes: 2 }), [track], t('2026-11-30'));
+    const second = applyOutcome(first.progress, outcome({ mistakes: 2 }), [track], t('2026-11-30'));
+    expect(second.xp).toBe(first.xp);
+    expect(second.improved).toBe(true);
+    // Dominado, repetirlo el mismo día ya no da XP.
+    const third = applyOutcome(second.progress, outcome({ mistakes: 2 }), [track], t('2026-11-30'));
+    expect(third.progress.levels['t/a'].mastery).toBe(3);
+    const fourth = applyOutcome(third.progress, outcome({ mistakes: 2 }), [track], t('2026-11-30'));
+    expect(fourth.xp).toBe(0);
+    expect(fourth.improved).toBe(false);
+  });
+
+  it('lo jugado antes de las rondas y lo saltado con la prueba no se vuelve a cerrar', () => {
+    const p: Progress = {
+      ...emptyProgress(),
+      levels: { 't/a': { stars: 1, completions: 1, firstAt: '2026-11-01T00:00:00Z', lastAt: '2026-11-01T00:00:00Z' } },
+    };
+    expect(masteryOf(p.levels['t/a'])).toBe(MASTERY_TO_UNLOCK);
+    expect(isUnlocked(p, track, 'b')).toBe(true);
+    expect(nextLevel(p, track).id).toBe('b');
+    const skipped = applyPlacement(emptyProgress(), track, 0, 0, [], [track], t('2026-11-30')).progress;
+    expect(masteryOf(skipped.levels['t/a'])).toBe(MASTERY_TO_UNLOCK);
+    expect(isUnlocked(skipped, track, 'c')).toBe(true);
+    expect(masteryOf(undefined)).toBe(0);
+  });
+
+  it('jugar una ronda de un nivel viejo sigue desde 2', () => {
+    const p: Progress = {
+      ...emptyProgress(),
+      levels: { 't/a': { stars: 1, completions: 1, firstAt: '2026-11-01T00:00:00Z', lastAt: '2026-11-01T00:00:00Z' } },
+    };
+    const r = applyOutcome(p, outcome({ mistakes: 2 }), [track], t('2026-11-30'));
+    expect(r.progress.levels['t/a'].mastery).toBe(3);
+  });
+
+  it('el legendario superado deja el nivel dominado', () => {
+    let p = applyOutcome(emptyProgress(), outcome(), [track], t('2026-11-30')).progress;
+    expect(p.levels['t/a'].mastery).toBe(2);
+    p = applyLegendary(p, outcome(), [track], t('2026-11-30')).progress;
+    expect(p.levels['t/a'].mastery).toBe(MASTERY_MAX);
+  });
+
+  it('al fusionar dos dispositivos queda el mayor dominio', () => {
+    const a = applyOutcome(emptyProgress(), outcome({ mistakes: 1 }), [track], t('2026-11-28')).progress;
+    const b = applyOutcome(emptyProgress(), outcome(), [track], t('2026-11-29')).progress;
+    expect(mergeProgress(a, b).levels['t/a'].mastery).toBe(2);
+    expect(mergeProgress(b, a).levels['t/a'].mastery).toBe(2);
+    // Uno viejo (sin dominio, cuenta como 2) con uno nuevo de dominio 1: queda el viejo, que ya lo tenía abierto.
+    const old: Progress = {
+      ...emptyProgress(),
+      levels: { 't/a': { stars: 2, completions: 1, firstAt: '2026-11-01T00:00:00Z', lastAt: '2026-11-01T00:00:00Z' } },
+    };
+    expect(masteryOf(mergeProgress(old, a).levels['t/a'])).toBe(2);
+  });
+
+  it('las respuestas de la partida corrigen la habilidad de la pista', () => {
+    const r = applyOutcome(
+      emptyProgress(),
+      outcome({ answers: [{ trackId: 't', difficulty: 0, correct: true }, { trackId: 't', difficulty: 0, correct: true }] }),
+      [track],
+      t('2026-11-30'),
+    );
+    expect(r.progress.ability?.t.answers).toBe(2);
+    expect(r.progress.ability?.t.rating).toBeGreaterThan(0);
+    // Sin respuestas, el progreso no gana el campo.
+    expect(applyOutcome(emptyProgress(), outcome(), [track], t('2026-11-30')).progress).not.toHaveProperty('ability');
+    // La práctica y el repaso también la corrigen, con la dificultad de cada ejercicio.
+    const s = applySession(emptyProgress(), [{ key: 't/a/00000000', correct: false, trackId: 't', difficulty: 0 }], 'practice', [track], t('2026-11-30'));
+    expect(s.progress.ability?.t.rating).toBeLessThan(0);
+  });
+
+  it('la fusión se queda con la habilidad de más respuestas', () => {
+    const a: Progress = { ...emptyProgress(), ability: { t: { rating: 1, answers: 20 } } };
+    const b: Progress = { ...emptyProgress(), ability: { t: { rating: -1, answers: 5 } } };
+    expect(mergeProgress(a, b).ability).toEqual({ t: { rating: 1, answers: 20 } });
+    expect(mergeProgress(emptyProgress(), emptyProgress())).not.toHaveProperty('ability');
+    expect(parseProgress(JSON.stringify({ version: 1, xp: 0, ability: { t: { rating: 50, answers: 1 } } }))).not.toHaveProperty('ability');
+  });
+});
+
 describe('aplicar una partida', () => {
   it('suma XP, guarda estrellas, cuenta la racha y da logros', () => {
     const r = applyOutcome(emptyProgress(), outcome(), [track], day('2026-11-30'));
@@ -128,12 +244,14 @@ describe('aplicar una partida', () => {
   });
 
   it('las estrellas guardadas no bajan al repetir peor', () => {
+    // Dos rondas limpias lo dejan dominado (3): la tercera, peor, ya no sube nada.
     let p = applyOutcome(emptyProgress(), outcome(), [track], day('2026-11-30')).progress;
+    p = applyOutcome(p, outcome(), [track], day('2026-11-30')).progress;
     const r = applyOutcome(p, outcome({ mistakes: 2 }), [track], day('2026-11-30'));
     p = r.progress;
     expect(r.stars).toBe(1);
     expect(r.improved).toBe(false);
-    expect(p.levels['t/a']).toMatchObject({ stars: 3, completions: 2 });
+    expect(p.levels['t/a']).toMatchObject({ stars: 3, completions: 3, mastery: 3 });
     expect(p.stats.perfectLevels).toBe(1);
   });
 
@@ -148,7 +266,9 @@ describe('aplicar una partida', () => {
   });
 
   it('repetir un nivel ya dominado no sostiene la racha', () => {
+    // Dos rondas limpias lo dominan (la segunda sí enseña algo: sube el dominio).
     let p = applyOutcome(emptyProgress(), outcome(), [track], day('2026-11-28')).progress;
+    p = applyOutcome(p, outcome(), [track], day('2026-11-28')).progress;
     const r = applyOutcome(p, outcome(), [track], day('2026-11-29'));
     expect(r.streakExtended).toBe(false);
     p = r.progress;

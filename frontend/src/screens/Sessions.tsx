@@ -3,7 +3,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { dailyChallenge, dailyTrackIds, isDailyDone, type DailyChallenge } from '../core/daily';
-import { allLevels, dayOf, isCompleted } from '../core/game';
+import { abilityIn, isHard } from '../core/ability';
+import { dayOf } from '../core/game';
+import { difficultiesOf, pickPractice } from '../core/rounds';
 import { AHEAD_SIZE, dueExercises, exerciseKey, upcomingExercises, type DueExercise } from '../core/review';
 import { loadDailyShare } from '../core/storage';
 import type { SyntaxId, Track } from '../core/types';
@@ -16,23 +18,6 @@ import { Player, type SessionItem } from './Player';
 export const AHEAD_RULE = 'Si aciertas, el ejercicio vuelve en su fecha de siempre; si fallas, vuelve mañana.';
 
 const SESSION_SIZE = 10;
-
-function shuffle<T>(list: T[]): T[] {
-  const out = [...list];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
-
-function itemsOf(track: Track, levelIds?: Set<string>): SessionItem[] {
-  return track.worlds.flatMap((w) =>
-    w.levels
-      .filter((l) => !levelIds || levelIds.has(l.id))
-      .flatMap((l) => l.exercises.map((exercise) => ({ exercise, key: exerciseKey(track.id, l.id, exercise), trackId: track.id, levelId: l.id, syntax: track.syntax }))),
-  );
-}
 
 function Loading({ text }: { text: string }) {
   return (
@@ -120,10 +105,14 @@ export function ReviewSession() {
   );
 }
 
-/** Un ejercicio del repaso como ejercicio de la sesión, con el resaltado de su pista. */
+/**
+ * Un ejercicio del repaso como ejercicio de la sesión, con el resaltado de su pista y su dificultad (con ella, la
+ * respuesta corrige la habilidad de la pista: core/ability.ts).
+ */
 function toItem(tracks: Track[]): (d: DueExercise) => SessionItem {
   const syntaxOf = new Map<string, SyntaxId>(tracks.map((t) => [t.id, t.syntax]));
-  return (d) => ({ exercise: d.exercise, key: d.key, trackId: d.trackId, levelId: d.levelId, syntax: syntaxOf.get(d.trackId) ?? 'plain' });
+  const difficulty = difficultiesOf(tracks);
+  return (d) => ({ exercise: d.exercise, key: d.key, trackId: d.trackId, levelId: d.levelId, syntax: syntaxOf.get(d.trackId) ?? 'plain', difficulty: difficulty.get(d.key) });
 }
 
 /**
@@ -247,7 +236,10 @@ function DailyDone({ today }: { today: string }) {
   );
 }
 
-/** Práctica libre de una pista: diez ejercicios al azar de los niveles ya terminados, sin vidas. */
+/**
+ * Práctica libre de una pista, sin vidas: diez ejercicios de los niveles ya jugados, elegidos a tu medida (los que
+ * quedan en el borde de lo que sabes, con lo que vence en el repaso primero: core/rounds.ts, pickPractice).
+ */
 export function PracticeSession({ trackId }: { trackId: string }) {
   const { progress } = useGame();
   const summary = useTrack(trackId);
@@ -255,9 +247,22 @@ export function PracticeSession({ trackId }: { trackId: string }) {
   const [round, setRound] = useState(0);
   const items = useMemo(() => {
     if (!track) return null;
-    const done = new Set(allLevels(track).filter((l) => isCompleted(progress, track.id, l.id)).map((l) => l.id));
-    return shuffle(itemsOf(track, done)).slice(0, SESSION_SIZE);
-    // Una ronda nueva re-baraja; cambiar el progreso durante la ronda no.
+    const today = dayOf(new Date());
+    const rating = abilityIn(progress.ability, track.id).rating;
+    // La semilla cambia con cada ronda y con lo respondido: otra ronda trae otra mezcla.
+    const seed = `practica/${track.id}/${today}/${round}/${abilityIn(progress.ability, track.id).answers}`;
+    return pickPractice(track, { levels: progress.levels, ability: progress.ability, review: progress.review, today }, SESSION_SIZE, seed).map(
+      (it): SessionItem => ({
+        exercise: it.exercise,
+        key: it.key,
+        trackId: track.id,
+        levelId: it.levelId,
+        syntax: track.syntax,
+        difficulty: it.difficulty,
+        hard: isHard(rating, it.difficulty),
+      }),
+    );
+    // Una ronda nueva arma otra; cambiar el progreso durante la ronda no.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [track, round]);
 

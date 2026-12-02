@@ -32,6 +32,17 @@ ciencias de la computación (18 pistas, 296 niveles y 2015 ejercicios).
   tiene un hueco. Eliges qué va en el hueco y Termi lo corre: con un error clásico del lenguaje (`.sort()` que
   devuelve `None`, `||` con un `0`, `if (x = 2)`, `= NULL`…) la trampa se activa y la consola muestra qué hizo el
   código de verdad.
+- **Rondas y dominio**: como en Duolingo, un nivel no se pasa de una vez. Se juega en hasta tres rondas:
+  **Aprender** (la lección y sus ejercicios), **Practicar** (los mismos en otro orden) y **Dominar** (los más difíciles
+  del nivel). Cada ronda suma 1 al dominio del nivel, y una **limpia** (sin errores, sin pedir ayuda, dentro del par)
+  suma 2. El nivel siguiente se abre con **2 de dominio**: quien lo hace perfecto avanza con una ronda; quien se
+  equivoca juega otra, con lo que le costó, antes de seguir. El mapa muestra el dominio de cada nivel con tres marcas.
+  Lo jugado antes de que hubiera rondas sigue abierto.
+- **Dificultad a tu medida**: cada pista lleva tu habilidad (un rating tipo Elo, como el primer Birdbrain de
+  Duolingo) que se corrige con cada respuesta, y cada ejercicio una dificultad estimada (por su tipo, su lugar en la
+  pista y si es de un jefe). Desde el cuarto nivel, cada ronda trae ejercicios de **repaso** de niveles ya jugados (1,
+  2 o 3 según la ronda, nunca al principio ni al final), elegidos para que tengas cerca de un 70 % de probabilidad de
+  acertarlos; la práctica libre elige igual. Un ejercicio que te va a costar dice «Ejercicio difícil».
 - **Vidas**: 3 por nivel (4 en los jefes). Un error cuesta una vida y el ejercicio vuelve al final de la cola.
 - **Estrellas**: 3 sin errores; cada error, cada reto de Vim sobre el par o cada texto de mecanografía bajo la meta
   quita una.
@@ -51,7 +62,7 @@ ciencias de la computación (18 pistas, 296 niveles y 2015 ejercicios).
   errores (en Vim, dentro del par). Superarlo lo marca en el mapa y da XP extra la primera vez.
 - **Guía**: cada mundo tiene una guía con todas sus lecciones, para releerlas sin jugar.
 - **Práctica**: el reto del día, el repaso del día (y, si está vacío, repasar por adelantado los 10 que vencen antes:
-  acertar no cambia su fecha y fallar los trae mañana), práctica libre de cada pista (sin vidas), un editor Vim libre
+  acertar no cambia su fecha y fallar los trae mañana), práctica libre de cada pista (sin vidas, a tu medida), un editor Vim libre
   con guía rápida y retos al azar, mecanografía libre (con tus propios textos y con tus teclas débiles: las que más
   errores y lentitud te dan, con palabras para practicarlas) y una zona de código donde JavaScript corre de verdad.
 - **Puzzles** (`#puzzles`): ocho juegos para usar lo aprendido de otra forma, con ocho puzzles cada uno (doce las

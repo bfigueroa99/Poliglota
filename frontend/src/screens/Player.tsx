@@ -7,7 +7,24 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { dailyShareText, gradeDaily, type DailyChallenge, type DailyOutcome } from '../core/daily';
 import { MASCOTS, THEMES } from '../core/cosmetics';
-import { applyDaily, applyExam, applyLegendary, applyOutcome, applyPlacement, applySession, DAILY_XP, PLACEMENT_MAX_MISTAKES, playerLevel, type AppliedResult } from '../core/game';
+import {
+  applyDaily,
+  applyExam,
+  applyLegendary,
+  applyOutcome,
+  applyPlacement,
+  applySession,
+  DAILY_XP,
+  isCompleted,
+  levelKey,
+  MASTERY_MAX,
+  MASTERY_TO_UNLOCK,
+  masteryOf,
+  PLACEMENT_MAX_MISTAKES,
+  playerLevel,
+  type AppliedResult,
+} from '../core/game';
+import { ROUND_NAMES } from '../core/rounds';
 import type { MedalGrade } from '../core/medals';
 import { BOOST_SESSIONS, boostsLeft, monthName, questText, sessionSeconds } from '../core/quests';
 import { recordKeyStats, saveDailyShare } from '../core/storage';
@@ -29,7 +46,7 @@ import {
 } from '../exercises/views';
 import { hrefFor, useGame } from '../state';
 import { CodeBlock } from '../ui/Code';
-import { Bolt, Confetti, Flame, Hearts, ProgressBar, Stars, TrackBadge } from '../ui/common';
+import { Bolt, Confetti, Flame, Hearts, MasteryMeter, ProgressBar, Stars, TrackBadge } from '../ui/common';
 import { LessonDemo } from '../ui/demo/LessonDemo';
 import { AchievementIcon, Glyph, Medal } from '../ui/Icons';
 import { Inline, Markdown } from '../ui/Markdown';
@@ -46,6 +63,24 @@ export interface SessionItem {
   trackId: string;
   levelId: string;
   syntax: SyntaxId;
+  /** La dificultad estimada (core/ability.ts): con ella, la respuesta corrige la habilidad de la pista. */
+  difficulty?: number;
+  /** La probabilidad de acertarlo es baja para quien juega: se avisa, como en Duolingo. */
+  hard?: boolean;
+  /** Es de repaso, de otro nivel de la pista (core/rounds.ts): el título de ese nivel. */
+  from?: string;
+}
+
+/** La ronda de un nivel que se juega (core/rounds.ts): cuál es, cómo se llama y con qué dominio se empezó. */
+export interface RoundInfo {
+  index: 1 | 2 | 3;
+  name: string;
+  /** Ejercicios de repaso que trae, de otros niveles. */
+  reviews: number;
+  /** El dominio del nivel antes de esta ronda. */
+  masteryBefore: number;
+  /** El título del nivel siguiente, para decir si la ronda lo abre. */
+  nextTitle?: string;
 }
 
 export interface PlaySpec {
@@ -69,6 +104,12 @@ export interface PlaySpec {
   nextHref?: string;
   /** Para "Otra ronda" en la práctica: arma una sesión nueva. */
   onAgain?: () => void;
+  /** La ronda del nivel que se juega; sin ella, el nivel se juega como una partida suelta. */
+  round?: RoundInfo;
+  /** Arma la ronda siguiente del nivel (otros ejercicios): el cierre la ofrece en vez de repetir la misma. */
+  onNextRound?: () => void;
+  /** El id del nivel siguiente: para saber, al cerrar, si quedó abierto. */
+  nextLevelId?: string;
   /** El reto del día que se juega: con él se califica cada parte al terminar. */
   daily?: DailyChallenge;
   /** El examen de una certificación: de qué pista y cuántas preguntas tienen que salir bien. */
@@ -279,6 +320,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
     setElapsed(Math.max(0, Math.round((now.getTime() - started) / 1000)));
     const firstTry = [...firstTryOk.current].filter((i) => !costly.current.has(i));
     const keyOf = (i: number) => items[i].key;
+    // Lo que salió limpio a la primera, con la dificultad de cada ejercicio: corrige la habilidad de la pista.
+    const answers = items.flatMap((it, i) => (it.difficulty === undefined ? [] : [{ trackId: it.trackId, difficulty: it.difficulty, correct: firstTry.includes(i) }]));
     // «Encuentra el error» acertado sin ayuda: lo que cuenta el reto de Bichi.
     const bugs = firstTry.filter((i) => items[i].exercise.kind === 'bug').length;
     let r: AppliedResult & { passed?: boolean };
@@ -300,6 +343,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
           firstTry: firstTry.length,
           seconds,
           bugs,
+          answers,
         },
         tracks,
         now,
@@ -328,7 +372,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
       // Los que costaron (un error, pedir ayuda, ver la solución) van al repaso para mañana, como en un nivel.
       r = applyPlacement(progress, spec.placement.track, spec.placement.worldIndex, mistakes, items.map((it) => it.key), tracks, now, [...costly.current].map(keyOf), seconds);
     } else {
-      const results = items.map((it, i) => ({ key: it.key, correct: firstTry.includes(i), trackId: it.trackId }));
+      const results = items.map((it, i) => ({ key: it.key, correct: firstTry.includes(i), trackId: it.trackId, difficulty: it.difficulty }));
       // Repasar por adelantado se cierra como una práctica: acertar no adelanta la caja; fallar la devuelve a la 1.
       const due = spec.mode === 'review';
       r = applySession(progress, results, due ? 'review' : 'practice', tracks, now, due, { combo: maxCombo, seconds, bugs });
@@ -482,6 +526,37 @@ export function Player({ spec }: { spec: PlaySpec }) {
     );
   }
 
+  if (phase === 'lesson' && spec.lesson && spec.round && spec.round.index > 1) {
+    const r = spec.round;
+    const opens = r.masteryBefore < MASTERY_TO_UNLOCK && r.nextTitle;
+    return (
+      <main className="page narrow lesson-page">
+        <div className="crumbs">
+          <a href={spec.backHref}>
+            <TrackBadge track={{ id: spec.level?.trackId, glyph: spec.lesson.glyph, color: spec.color }} size={28} /> {spec.lesson.trackName}
+          </a>
+        </div>
+        <p className="eyebrow">Ronda {r.index} de {MASTERY_MAX} · {r.name}</p>
+        <h1>{spec.title}</h1>
+        <article className="card lesson">
+          <p>{r.index === 2 ? 'Lo mismo de la lección, para que se quede:' : 'Para dominar el nivel:'}</p>
+          <ul className="round-rules">
+            <li>{r.index === 2 ? 'Los ejercicios de este nivel, en otro orden.' : 'Los ejercicios más difíciles de este nivel, de menor a mayor.'}</li>
+            {r.reviews > 0 && <li>{r.reviews === 1 ? 'Uno de repaso' : `${r.reviews} de repaso`} de niveles anteriores, elegidos a tu medida.</li>}
+            <li>La lección queda a un botón, arriba, mientras juegas.</li>
+          </ul>
+          {opens && <p>Al terminar esta ronda se abre «{r.nextTitle}».</p>}
+        </article>
+        <div className="lesson-actions">
+          <span className="muted">{plural(total, 'ejercicio')}{withHearts ? ` · ${plural(maxHearts, 'vida')}` : ''}</span>
+          <button ref={startButton} className="btn primary big" type="button" onClick={() => setPhase('play')}>
+            Empezar la ronda
+          </button>
+        </div>
+      </main>
+    );
+  }
+
   if (phase === 'lesson' && spec.lesson) {
     return (
       <main className="page narrow lesson-page">
@@ -490,7 +565,10 @@ export function Player({ spec }: { spec: PlaySpec }) {
             <TrackBadge track={{ id: spec.level?.trackId, glyph: spec.lesson.glyph, color: spec.color }} size={28} /> {spec.lesson.trackName}
           </a>
         </div>
-        <p className="eyebrow">{spec.level?.boss ? 'Jefe del mundo' : 'Lección'}</p>
+        <p className="eyebrow">
+          {spec.level?.boss ? 'Jefe del mundo' : 'Lección'}
+          {spec.round && <> · Ronda 1 de {MASTERY_MAX}</>}
+        </p>
         <h1>{spec.title}</h1>
         <article className="card lesson">
           {spec.lesson.demo && <LessonDemo demo={spec.lesson.demo} syntax={spec.lesson.syntax} />}
@@ -601,6 +679,11 @@ export function Player({ spec }: { spec: PlaySpec }) {
         )}
         {withHearts && <Hearts left={hearts} max={maxHearts} />}
       </header>
+      {spec.mode === 'level' && spec.round && (
+        <p className="session-tag">
+          Ronda {spec.round.index} de {MASTERY_MAX} · {spec.round.name}
+        </p>
+      )}
       {spec.mode !== 'level' && (
         <p className="session-tag">
           {spec.title}
@@ -637,6 +720,12 @@ export function Player({ spec }: { spec: PlaySpec }) {
           {coach && <span className="exercise-coach"><Mascot mood={coachMood} size={64} /></span>}
           <div className="exercise-ask">
             <p className="eyebrow">{KIND_LABEL[ex.kind]}</p>
+            {(item.hard || item.from) && (
+              <p className="exercise-tags">
+                {item.hard && <span className="pill hard">Ejercicio difícil</span>}
+                {item.from && <span className="pill">Repaso de «{item.from}»</span>}
+              </p>
+            )}
             <h2 className="prompt" id="consigna" tabIndex={-1} ref={promptRef}><Inline text={ex.prompt} /></h2>
           </div>
         </div>
@@ -855,7 +944,19 @@ function Results({ spec, result, stats, onRetry }: {
       ? `Tres estrellas: ${clean}.`
       : `Perdiste ${plural(3 - result.stars, 'estrella')} por ${lost}.`;
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const eyebrow = legendary ? 'Modo legendario' : spec.level?.boss ? '¡Jefe vencido!' : 'Nivel terminado';
+  const round = legendary ? undefined : spec.round;
+  const eyebrow = legendary
+    ? 'Modo legendario'
+    : spec.level?.boss
+      ? '¡Jefe vencido!'
+      : round
+        ? `Ronda ${round.index} de ${MASTERY_MAX} terminada`
+        : 'Nivel terminado';
+  // El dominio después de la ronda y si el nivel siguiente quedó abierto (core/game.ts, isUnlocked).
+  const mastery = spec.level ? masteryOf(result.progress.levels[levelKey(spec.level.trackId, spec.level.levelId)]) : 0;
+  const nextOpen =
+    !round || !spec.level || mastery >= MASTERY_TO_UNLOCK || !spec.nextLevelId || isCompleted(result.progress, spec.level.trackId, spec.nextLevelId);
+  const nextRound = round && spec.onNextRound ? { index: Math.min(MASTERY_MAX, mastery + 1), name: ROUND_NAMES[Math.min(MASTERY_MAX, mastery + 1) - 1] } : null;
   // La mascota celebra lo impecable y anima lo demás; en el legendario fallido, se sorprende con quien juega.
   const great = legendary ? !!result.passed : result.stars === 3;
   const line = useMascotLine(great ? 'celebra' : legendary ? 'legendarioFallido' : 'anima', `${spec.title}|${result.progress.xp}`);
@@ -872,10 +973,25 @@ function Results({ spec, result, stats, onRetry }: {
           <Stars count={result.stars} size="lg" />
         )}
         <p className="stars-why">{why}</p>
+        {round && (
+          <div className="mastery-line">
+            <span>Dominio del nivel</span>
+            <MasteryMeter value={mastery} max={MASTERY_MAX} />
+            {mastery - round.masteryBefore >= 2 && <span className="pill done">Ronda limpia: vale por dos</span>}
+          </div>
+        )}
+        {round && !nextOpen && round.nextTitle && (
+          <p className="muted small">
+            Una ronda más abre «{round.nextTitle}»: lo que te costó vuelve antes de seguir. Una ronda sin errores vale por dos.
+          </p>
+        )}
+        {round && nextOpen && round.masteryBefore < MASTERY_TO_UNLOCK && round.nextTitle && <p className="small">Se abrió «{round.nextTitle}».</p>}
         <XpGain result={result} />
         {/* Repetir un nivel el mismo día no da XP (core/game.ts, xpFor): un cero sin explicación parece un error. */}
         {result.xp === 0 && (!legendary || result.passed) && (
-          <p className="muted small xp-note">Hoy ya lo jugaste: {legendary ? 'vuelve otro día para ganar XP con él.' : 'mejora tus estrellas para volver a ganar XP.'}</p>
+          <p className="muted small xp-note">
+            Hoy ya lo jugaste: {legendary ? 'vuelve otro día para ganar XP con él.' : round ? 'mejora tus estrellas o vuelve otro día para ganar XP con él.' : 'mejora tus estrellas para volver a ganar XP.'}
+          </p>
         )}
         <div className="result-stats">
           <span><strong>{accuracy(stats.solved, stats.mistakes)} %</strong> de precisión</span>
@@ -889,6 +1005,10 @@ function Results({ spec, result, stats, onRetry }: {
         <div className="result-actions">
           {legendary ? (
             <a className="btn primary big" href={spec.backHref}>{spec.backLabel}</a>
+          ) : !nextOpen && nextRound ? (
+            <button className="btn primary big" type="button" onClick={spec.onNextRound}>
+              Seguir con la ronda {nextRound.index}: {nextRound.name}
+            </button>
           ) : spec.nextHref ? (
             <a className="btn primary big" href={spec.nextHref}>Siguiente nivel</a>
           ) : (
@@ -896,7 +1016,13 @@ function Results({ spec, result, stats, onRetry }: {
           )}
           {/* Las dos salidas secundarias en una fila: el botón principal sube y no quedan tres barras iguales. */}
           <div className="result-secondary">
-            <button className="btn ghost" type="button" onClick={onRetry}>{legendary ? 'Otro intento legendario' : 'Repetir'}</button>
+            {nextRound && nextOpen ? (
+              <button className="btn ghost" type="button" onClick={spec.onNextRound}>
+                {mastery < MASTERY_MAX ? `Ronda ${nextRound.index}: ${nextRound.name}` : 'Practicar otra vez'}
+              </button>
+            ) : (
+              !nextRound && <button className="btn ghost" type="button" onClick={onRetry}>{legendary ? 'Otro intento legendario' : 'Repetir'}</button>
+            )}
             {!legendary && <a className="btn ghost" href={spec.backHref}>{spec.backLabel}</a>}
           </div>
         </div>

@@ -65,6 +65,20 @@ export function Stars({ count, max = 3, size = 'md' }: { count: number; max?: nu
   );
 }
 
+/**
+ * El dominio de un nivel: cuántas de sus rondas lleva (core/game.ts, `masteryOf`). Una marca llena por ronda y una hueca
+ * por cada una que falta: la forma lo dice, no solo el color.
+ */
+export function MasteryMeter({ value, max = 3 }: { value: number; max?: number }) {
+  return (
+    <span className="mastery-meter" role="img" aria-label={`Dominio: ${value} de ${max}`}>
+      {Array.from({ length: max }, (_, i) => (
+        <span key={i} aria-hidden="true" className={i < value ? 'mastery-pip on' : 'mastery-pip'} />
+      ))}
+    </span>
+  );
+}
+
 export function Hearts({ left, max }: { left: number; max: number }) {
   return (
     <span className="hearts" role="img" aria-label={`${left} de ${max} vidas`}>
