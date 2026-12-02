@@ -85,10 +85,12 @@ const RUTAS: { nombre: string; abrir: (page: Page) => Promise<void> }[] = [
     abrir: async (page) => {
       await new Inicio(page).abrir();
       await expect(page.getByRole('heading', { level: 1, name: '¡Sigamos!' })).toBeVisible();
-      // Las pistas, por área: herramientas, lenguajes y ciencias de la computación.
+      // Las pistas, por área: herramientas, lenguajes y ciencias de la computación. Exacto: el camino recomendado, más
+      // arriba, tiene una etapa «Etapa 1: Herramientas».
       for (const area of ['Herramientas', 'Lenguajes', 'Ciencias de la computación']) {
-        await expect(page.getByRole('heading', { level: 3, name: area })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 3, name: area, exact: true })).toBeVisible();
       }
+      await expect(page.getByRole('region', { name: 'Camino recomendado' })).toBeVisible();
     },
   },
   {
