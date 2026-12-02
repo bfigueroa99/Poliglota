@@ -1,6 +1,6 @@
-// Cursi, la mascota de por defecto: el cursor de bloque del editor, que se escapó con ojos y patas. El cuerpo es el
-// resaltador amarillo (el mismo color que el cursor del editor en Papel) con el borde apenas torcido, como un garabato
-// en el margen del cuaderno. Es tierna y un poco cursi (de ahí el nombre): celebra en grande y consuela sin sermones.
+// Cursi, la mascota de por defecto hasta que llegó Prisma (sigue abierta para todos): el cursor de bloque del editor,
+// que se escapó con ojos y patas. El cuerpo es el resaltador amarillo (el mismo color que el cursor del editor en
+// Papel) con el borde apenas torcido, como un garabato en el margen del cuaderno. Es tierna y un poco cursi (de ahí el nombre): celebra en grande y consuela sin sermones.
 //
 // Aquí va lo suyo: la forma, sus colores (el amarillo, la cara siempre oscura, las mejillas rosadas) y su voz. El
 // trazo, el brillo y el piso los pone el tema (las variables --mascot-* de cada capa): en Papel, la tinta del cuaderno
@@ -158,11 +158,25 @@ export const CURSI: MascotDef = {
   name: 'Cursi',
   tagline: 'El cursor del editor, que se escapó con ojos y patas.',
   Figure: CursiFigure,
+  // La cabeza es lo alto del bloque; el cuello, el medio del cuerpo, bajo la boca. Los ojos se corren al pensar.
+  anchors: (mood) => ({
+    head: { x: 61, y: 25, w: 50 },
+    eyes:
+      mood === 'pensando'
+        ? { l: [54.5, 49.5], r: [72.5, 49.5], size: 8 }
+        : { l: [52, mood === 'sorprendido' ? 51 : 52], r: [70, mood === 'sorprendido' ? 51 : 52], size: mood === 'sorprendido' ? 9 : 8 },
+    neck: { x: 61, y: 79, w: 52 },
+  }),
   lines: {
     bienvenida: [
       'Hola, soy Cursi, el cursor de la casa (sí, el nombre es cursi).',
       'Soy Cursi. Llevo toda la vida esperando a que escribas algo.',
       'Hola, soy Cursi. Prometo no parpadear cuando te equivoques.',
+    ],
+    saludo: [
+      'Hola de nuevo. Te guardé el lugar donde quedaste.',
+      '¡Llegaste! El cursor ya parpadeaba de impaciencia.',
+      'Qué gusto verte otra vez. ¿Seguimos?',
     ],
     celebra: [
       '¡Lo lograste! Me dan ganas de parpadear de alegría.',

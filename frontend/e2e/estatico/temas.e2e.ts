@@ -285,24 +285,24 @@ for (const { id: theme } of THEMES.filter((t) => t.unlock.by !== 'shop')) {
 }
 
 test('el tema elegido sigue al recargar', async ({ page }) => {
-  // Cristal, ganado con su logro pero todavía sin poner: se elige en la vitrina del perfil, y el modo en «Ajustes».
-  await sembrarTema(page, 'cristal', 'light', { puesto: false });
+  // Papel, abierto para todos pero todavía sin poner: se elige en la vitrina del perfil, y el modo en «Ajustes».
+  await sembrarTema(page, 'papel', 'light', { puesto: false });
   const perfil = new Perfil(page);
   await perfil.abrir();
-  await esperarTema(page, 'papel', 'light');
-  await expect(perfil.tarjeta('Papel')).toHaveAttribute('aria-pressed', 'true');
-  await perfil.tarjeta('Cristal').click();
   await esperarTema(page, 'cristal', 'light');
   await expect(perfil.tarjeta('Cristal')).toHaveAttribute('aria-pressed', 'true');
+  await perfil.tarjeta('Papel').click();
+  await esperarTema(page, 'papel', 'light');
+  await expect(perfil.tarjeta('Papel')).toHaveAttribute('aria-pressed', 'true');
   await perfil.modo.selectOption('Oscuro');
-  await esperarTema(page, 'cristal', 'dark');
+  await esperarTema(page, 'papel', 'dark');
 
   // Al recargar no se siembra nada: la app tiene que encontrar el tema y el modo en lo que quedó guardado.
   await page.reload();
-  await esperarTema(page, 'cristal', 'dark');
-  await expect(perfil.tarjeta('Cristal')).toHaveAttribute('aria-pressed', 'true');
+  await esperarTema(page, 'papel', 'dark');
+  await expect(perfil.tarjeta('Papel')).toHaveAttribute('aria-pressed', 'true');
   await expect(perfil.modo).toHaveValue('dark');
-  expect((await new App(page).progreso())?.look?.theme).toBe('cristal');
+  expect((await new App(page).progreso())?.look?.theme).toBe('papel');
 });
 
 // En un computador: con el teléfono simulado (isMobile) no se reproduce.
@@ -338,7 +338,7 @@ test.describe('en un computador', () => {
   });
 });
 
-test('con Papel puesto no se baja nada de los otros temas: ni sus capas ni sus letras', async ({ page }) => {
+test('con Cristal, el de entrada, no se baja nada de los otros temas: ni sus capas ni sus letras', async ({ page }) => {
   const capas = archivosDeLasCapas();
   // Cada capa tiene su hoja aparte: si entrara al paquete principal, la bajaría todo el que abre la app.
   expect(capas.filter((c) => c.hoja === undefined).map((c) => c.theme), 'temas sin hoja propia en el build').toEqual([]);
@@ -349,21 +349,21 @@ test('con Papel puesto no se baja nada de los otros temas: ni sus capas ni sus l
     const archivo = new URL(pedido.url()).pathname.split('/').pop()!;
     if (ajenos.has(archivo)) pedidos.push(archivo);
   });
-  await sembrarTema(page, 'papel', 'light');
+  await sembrarTema(page, 'cristal', 'light');
   for (const ruta of RUTAS) {
     await ruta.abrir(page);
-    await esperarTema(page, 'papel', 'light');
+    await esperarTema(page, 'cristal', 'light');
     await page.evaluate(() => document.fonts.ready);
   }
   expect(pedidos, 'lo que se bajó de las capas de otros temas').toEqual([]);
-  expect(await capasEnLaPagina(page), 'los temas con reglas en la página').toEqual(['papel']);
+  expect(await capasEnLaPagina(page), 'los temas con reglas en la página').toEqual(['cristal']);
 });
 
 test('si la capa del tema no baja, queda el tema por defecto', async ({ page, vigilancia }) => {
-  // La hoja de Cristal no llega (una red que corta un pedido); su módulo, sí.
-  vigilancia.permitir(/^consola \(error\): Failed to load resource: .*\/assets\/cristal-[^/]*\.css\]$/);
-  await page.route(/\/assets\/cristal-[^/]*\.css$/, (ruta) => ruta.abort());
-  await sembrarTema(page, 'cristal', 'dark');
+  // La hoja de Papel no llega (una red que corta un pedido); su módulo, sí.
+  vigilancia.permitir(/^consola \(error\): Failed to load resource: .*\/assets\/papel-[^/]*\.css\]$/);
+  await page.route(/\/assets\/papel-[^/]*\.css$/, (ruta) => ruta.abort());
+  await sembrarTema(page, 'papel', 'dark');
   // Cada vez que la app pone un tema: lo pide dos veces al abrir (main.tsx y el estado del juego), y la segunda no
   // puede dar por puesta la capa que la primera no pudo bajar. Se anota el valor de antes de cada cambio (varios
   // cambios pueden llegar juntos al observador).
@@ -384,23 +384,23 @@ test('si la capa del tema no baja, queda el tema por defecto', async ({ page, vi
       return [...anteriores.slice(1), document.documentElement.dataset.skin];
     });
   await expect.poll(async () => (await puestos()).length).toBeGreaterThanOrEqual(2);
-  expect(await puestos()).toEqual(['papel', 'papel']);
-  await esperarTema(page, 'papel', 'dark');
+  expect(await puestos()).toEqual(['cristal', 'cristal']);
+  await esperarTema(page, 'cristal', 'dark');
 
-  // La app sigue andando, y la vitrina no da por puesto lo que no se ve: deja marcado Papel y lo dice.
+  // La app sigue andando, y la vitrina no da por puesto lo que no se ve: deja marcado Cristal y lo dice.
   await new App(page).ir('Perfil');
   const perfil = new Perfil(page);
-  const aviso = page.getByRole('status').filter({ hasText: 'No se pudo bajar Cristal: se ve Papel hasta que recargues la página.' });
+  const aviso = page.getByRole('status').filter({ hasText: 'No se pudo bajar Papel: se ve Cristal hasta que recargues la página.' });
   await expect(aviso).toBeVisible();
-  await expect(perfil.tarjeta('Papel')).toHaveAttribute('aria-pressed', 'true');
-  await expect(perfil.tarjeta('Cristal')).toHaveAttribute('aria-pressed', 'false');
-  // Volver a elegirlo no lo pone: la capa no se pide de nuevo hasta recargar. Ni directo, ni pasando por Papel.
-  await perfil.tarjeta('Cristal').click();
+  await expect(perfil.tarjeta('Cristal')).toHaveAttribute('aria-pressed', 'true');
+  await expect(perfil.tarjeta('Papel')).toHaveAttribute('aria-pressed', 'false');
+  // Volver a elegirlo no lo pone: la capa no se pide de nuevo hasta recargar. Ni directo, ni pasando por Cristal.
   await perfil.tarjeta('Papel').click();
-  await expect(aviso).toBeHidden();
   await perfil.tarjeta('Cristal').click();
+  await expect(aviso).toBeHidden();
+  await perfil.tarjeta('Papel').click();
   await expect(aviso).toBeVisible();
-  await expect(perfil.tarjeta('Papel')).toHaveAttribute('aria-pressed', 'true');
-  await esperarTema(page, 'papel', 'dark');
-  expect(new Set(await puestos()), 'lo que se puso en <html> mientras tanto').toEqual(new Set(['papel']));
+  await expect(perfil.tarjeta('Cristal')).toHaveAttribute('aria-pressed', 'true');
+  await esperarTema(page, 'cristal', 'dark');
+  expect(new Set(await puestos()), 'lo que se puso en <html> mientras tanto').toEqual(new Set(['cristal']));
 });

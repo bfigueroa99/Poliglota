@@ -171,11 +171,22 @@ export const MICHI: MascotDef = {
   name: 'Michi',
   tagline: 'Una gata atigrada, sentada en la tecla Esc.',
   Figure: MichiFigure,
+  // La cabeza es lo alto entre las orejas; el cuello, donde la cabeza toca el cuerpo.
+  anchors: (mood) => ({
+    head: { x: 60, y: 30, w: 30 },
+    eyes: mood === 'pensando' ? { l: [53.6, 45.2], r: [69.6, 45.2], size: 7 } : { l: [52, 47], r: [68, 47], size: 7 },
+    neck: { x: 60, y: 67, w: 32 },
+  }),
   lines: {
     bienvenida: [
       'Soy Michi. Me siento en Esc porque es la tecla más importante de Vim. De nada.',
       'Hola, soy Michi. Tú escribes, yo me siento en el teclado. Buen equipo.',
       'Soy Michi. Te enseño Vim a cambio de un rincón al sol.',
+    ],
+    saludo: [
+      'Ah, llegaste. Te guardé el teclado tibio.',
+      'Hola otra vez. Me bajo de Esc un ratito, para que empieces.',
+      'Volviste. Yo nunca me fui: dormía sobre el teclado.',
     ],
     celebra: [
       'Eso es. Se nota que te estuve mirando.',

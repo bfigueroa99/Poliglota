@@ -91,6 +91,8 @@ describe('el examen', () => {
     renderWithGame(<Player spec={spec(2)} />);
     expect(screen.getByText(/2 de 2 para aprobar/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /¿Necesitas ayuda\?/ })).not.toBeInTheDocument();
+    // Un examen es una prueba seria: la mascota no acompaña la consigna.
+    expect(document.querySelector('.exercise-coach')).toBeNull();
     await user.click(screen.getByRole('button', { name: '3' }));
     await user.click(screen.getByRole('button', { name: 'Comprobar' }));
     await user.click(screen.getByRole('button', { name: 'Continuar' }));

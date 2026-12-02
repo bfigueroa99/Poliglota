@@ -1098,7 +1098,7 @@ function newerLook(a: Look | undefined, b: Look | undefined): Look | undefined {
 type Purchase = NonNullable<Progress['purchases']>[ShopItemId];
 const samePurchase = (x: Purchase | undefined, y: Purchase | undefined) => x?.at === y?.at && x?.price === y?.price;
 const sameLook = (x: Look | undefined, y: Look | undefined) =>
-  x?.theme === y?.theme && x?.mascot === y?.mascot && x?.medal === y?.medal && x?.at === y?.at;
+  x?.theme === y?.theme && x?.mascot === y?.mascot && x?.medal === y?.medal && (x?.accessory ?? null) === (y?.accessory ?? null) && x?.at === y?.at;
 
 /**
  * Lo que el servidor guardó (`saved`) de lo que se le subió (`sent`), llevado al progreso de este navegador (`local`,

@@ -171,7 +171,11 @@ describe('las pantallas', () => {
     seedProgress();
     renderApp('#pista-vim');
     expect(await screen.findByRole('heading', { level: 1, name: 'Vim' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: new RegExp(firstLevel.title) })).toHaveAttribute('href', `#nivel-vim--${firstLevel.id}`);
+    const first = screen.getByRole('link', { name: new RegExp(firstLevel.title) });
+    expect(first).toHaveAttribute('href', `#nivel-vim--${firstLevel.id}`);
+    // La mascota espera en el nivel que sigue, junto al «¡Aquí!»: decorativa, y en ningún otro nivel.
+    expect(first.querySelector('.map-mascot svg.mascot')).toHaveAttribute('aria-hidden', 'true');
+    expect(document.querySelectorAll('.map-mascot')).toHaveLength(1);
     expect(screen.queryByRole('link', { name: new RegExp(vim.worlds[0].levels[1].title) })).not.toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
   });

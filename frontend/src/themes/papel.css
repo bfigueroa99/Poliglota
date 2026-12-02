@@ -1,11 +1,12 @@
 /* Papel: un cuaderno de programador. Papel cuadriculado, tinta azul de lápiz pasta para lo que se toca, resaltador
    amarillo para el cursor y lo que se marca como «aquí», un borde a mano (el canto de las teclas, la etiqueta torcida)
-   y la esquina doblada de cada pista, como el ícono de un archivo. Es el tema por defecto: el de 43238ca, sobre el
-   marcado de hoy (con los logos de las pistas).
+   y la esquina doblada de cada pista, como el ícono de un archivo. Fue el tema por defecto (el de 43238ca, sobre el
+   marcado de hoy, con los logos de las pistas) hasta que el dueño eligió Cristal; sigue abierto para todos.
 
    Es una capa sobre la base común (styles.css), que tiene la estructura de cada pantalla. Aquí va solo lo de Papel:
-   sus letras, su paleta en oscuro y en claro, y sus detalles. Viene siempre en el paquete principal, justo después de
-   la base (main.tsx), porque es la capa que no puede fallar.
+   sus letras, su paleta en oscuro y en claro, y sus detalles. Se baja la primera vez que se pone (themes/index.ts),
+   como las demás que no son la de por defecto: el cargador la agrega al final del <head>, así que siempre queda
+   después de la base.
 
    Los detalles van bajo :where(:root[data-skin='papel']): el :where no suma especificidad, así que cada regla pesa lo
    mismo que la de la base que corrige y le gana por venir después. Así los estados de la base (un error, algo ya hecho,

@@ -1,4 +1,4 @@
-// La mascota de Políglota: la que el jugador tiene puesta (Cursi, si no eligió otra). Cada una vive en ui/mascots/ con
+// La mascota de Políglota: la que el jugador tiene puesta (Prisma, si no eligió otra). Cada una vive en ui/mascots/ con
 // su dibujo, sus colores y sus frases; esta es la entrada que usan las pantallas.
 //
 // Cómo usarla (también desde una sección nueva, como Puzzles):
@@ -7,13 +7,15 @@
 //   <MascotSays mood="celebrando" line={line} />            con un globo de diálogo
 //   useMascotLine('celebra', `nivel:${xp}`)                 una frase de su banco, siempre la misma para una semilla
 //   <Mascot mascot="termi" />                               una en particular, no la puesta (la vitrina del perfil)
+//   <Mascot mascot="rulo" accessory="gorro" />              con un accesorio (la puesta lleva el suyo sola)
 //
 // Reglas: es decorativa (aria-hidden), así que lo importante nunca lo dice sola; el texto del globo es texto de la
 // página. Se mueve poco y por poco tiempo, y nada con «reducir movimiento». Habla en español neutro, tuteando y sin
 // adjetivos con género.
 
-import { currentLook, type MascotId } from '../core/cosmetics';
+import { currentLook, type AccessoryId, type MascotId } from '../core/cosmetics';
 import { useGame } from '../state';
+import { AccessoryArt } from './accessories';
 import { MASCOT_DEFS } from './mascots';
 import type { LineCategory, MascotDef, MascotMood } from './mascots/types';
 
@@ -25,6 +27,8 @@ interface MascotProps {
   mood?: MascotMood;
   /** El lado en píxeles; el dibujo es cuadrado. */
   size?: number;
+  /** Un accesorio para la mascota pedida con `mascot`. La puesta lleva el del jugador. */
+  accessory?: AccessoryId | null;
 }
 
 /** La mascota con una cara. Fuera de la vitrina, la puesta. */
@@ -33,14 +37,17 @@ export function Mascot({ mascot, ...props }: MascotProps) {
   return mascot ? <Drawing def={MASCOT_DEFS[mascot]} {...props} /> : <WornMascot {...props} />;
 }
 
-function WornMascot(props: Omit<MascotProps, 'mascot'>) {
-  return <Drawing def={useMascot()} {...props} />;
+function WornMascot(props: Omit<MascotProps, 'mascot' | 'accessory'>) {
+  const { progress, tracks } = useGame();
+  const look = currentLook(progress, tracks);
+  return <Drawing def={MASCOT_DEFS[look.mascot]} accessory={look.accessory} {...props} />;
 }
 
-function Drawing({ def, mood = 'contento', size = 72 }: { def: MascotDef } & Omit<MascotProps, 'mascot'>) {
+function Drawing({ def, mood = 'contento', size = 72, accessory }: { def: MascotDef } & Omit<MascotProps, 'mascot'>) {
   return (
     <svg className={`mascot mascot-${def.id} is-${mood}`} width={size} height={size} viewBox="0 0 120 120" aria-hidden="true" focusable="false">
       <def.Figure mood={mood} size={size} />
+      {accessory && <AccessoryArt id={accessory} anchors={def.anchors(mood)} />}
     </svg>
   );
 }
@@ -55,7 +62,7 @@ export function MascotSays({ line, className, ...props }: MascotProps & { line: 
   );
 }
 
-/** La mascota que el jugador tiene puesta: la de su look, o Cursi si ya no la tiene (ver currentLook). */
+/** La mascota que el jugador tiene puesta: la de su look, o Prisma si ya no la tiene (ver currentLook). */
 export function useMascot(): MascotDef {
   const { progress, tracks } = useGame();
   return MASCOT_DEFS[currentLook(progress, tracks).mascot];

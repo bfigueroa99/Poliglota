@@ -65,7 +65,7 @@ function breakLocalStorage() {
 describe('applySkin', () => {
   it('cada tema que no es el de por defecto tiene su capa a demanda: applySkin la baja y pone data-skin', async () => {
     const others = THEMES.map((t) => t.id).filter((id) => id !== DEFAULT_SKIN);
-    expect(others).toEqual(['holograma', 'mision', 'cristal']);
+    expect(others).toEqual(['papel', 'holograma', 'mision']);
     for (const id of others) {
       expect(skinLayers[id], id).toBeTypeOf('function');
       await applySkin(DEFAULT_SKIN);
@@ -76,25 +76,25 @@ describe('applySkin', () => {
 
   it('una capa que se baja se pone recién cuando terminó de cargar', async () => {
     await applySkin(DEFAULT_SKIN);
-    const finish = slowLayer('cristal');
-    const applied = applySkin('cristal');
+    const finish = slowLayer('papel');
+    const applied = applySkin('papel');
     await Promise.resolve();
     expect(root.dataset.skin).toBe(DEFAULT_SKIN);
     finish();
     await applied;
-    expect(root.dataset.skin).toBe('cristal');
+    expect(root.dataset.skin).toBe('papel');
   });
 
   it('si la capa no carga, queda el tema por defecto y no lanza', async () => {
     failNextImport();
-    await expect(applySkin('cristal')).resolves.toBe(DEFAULT_SKIN);
+    await expect(applySkin('papel')).resolves.toBe(DEFAULT_SKIN);
     expect(root.dataset.skin).toBe(DEFAULT_SKIN);
   });
 
   it('dice qué tema quedó puesto: el pedido si su capa bajó, el de por defecto si no', async () => {
     // La vitrina del perfil no puede mostrar como puesto un tema que no se ve.
-    skinLayers.cristal = () => Promise.resolve();
-    await expect(applySkin('cristal')).resolves.toBe('cristal');
+    skinLayers.papel = () => Promise.resolve();
+    await expect(applySkin('papel')).resolves.toBe('papel');
     await expect(applySkin(DEFAULT_SKIN)).resolves.toBe(DEFAULT_SKIN);
     skinLayers.mision = () => Promise.reject(new Error('Unable to preload CSS'));
     await expect(applySkin('mision')).resolves.toBe(DEFAULT_SKIN);
@@ -104,16 +104,16 @@ describe('applySkin', () => {
     // Como el cargador de Vite: si la hoja de una capa no baja, recuerda el pedido como terminado y la segunda vez
     // resuelve sin haber puesto nada. La app pide el tema dos veces al abrir (main.tsx y el estado del juego).
     let requests = 0;
-    skinLayers.cristal = () => (++requests === 1 ? Promise.reject(new Error('Unable to preload CSS')) : Promise.resolve());
-    await applySkin('cristal');
-    await expect(applySkin('cristal')).resolves.toBe(DEFAULT_SKIN);
+    skinLayers.papel = () => (++requests === 1 ? Promise.reject(new Error('Unable to preload CSS')) : Promise.resolve());
+    await applySkin('papel');
+    await expect(applySkin('papel')).resolves.toBe(DEFAULT_SKIN);
     expect(root.dataset.skin).toBe(DEFAULT_SKIN);
   });
 
   it('un tema sin capa se ve como el de por defecto', async () => {
-    // Hoy los cuatro tienen capa: se simula uno sin ella (afterEach la repone).
-    delete skinLayers.cristal;
-    await applySkin('cristal');
+    // Hoy los tres que no son el de por defecto tienen capa: se simula uno sin ella (afterEach la repone).
+    delete skinLayers.papel;
+    await applySkin('papel');
     expect(root.dataset.skin).toBe(DEFAULT_SKIN);
   });
 
@@ -123,8 +123,8 @@ describe('applySkin', () => {
   });
 
   it('gana el último tema pedido, aunque el anterior tarde más en cargar', async () => {
-    const finish = slowLayer('cristal');
-    const first = applySkin('cristal');
+    const finish = slowLayer('papel');
+    const first = applySkin('papel');
     await applySkin(DEFAULT_SKIN);
     finish();
     await first;
@@ -135,32 +135,32 @@ describe('applySkin', () => {
 describe('applySkinWithin: la capa del tema elegido, con un plazo', () => {
   it('si la capa llega antes del plazo, la espera y la pone', async () => {
     vi.useFakeTimers();
-    const finish = slowLayer('cristal');
-    const ready = applySkinWithin('cristal', 1500);
+    const finish = slowLayer('papel');
+    const ready = applySkinWithin('papel', 1500);
     await vi.advanceTimersByTimeAsync(500);
     finish();
     await ready;
-    expect(root.dataset.skin).toBe('cristal');
+    expect(root.dataset.skin).toBe('papel');
   });
 
   it('si no llega a tiempo, termina con el tema por defecto y pone la capa cuando llega', async () => {
     vi.useFakeTimers();
-    const finish = slowLayer('cristal');
+    const finish = slowLayer('papel');
     let done = false;
-    const ready = applySkinWithin('cristal', 1500).then(() => (done = true));
+    const ready = applySkinWithin('papel', 1500).then(() => (done = true));
     await vi.advanceTimersByTimeAsync(1499);
     expect(done).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
     await ready;
     expect(root.dataset.skin).toBe(DEFAULT_SKIN);
     finish();
-    await vi.waitFor(() => expect(root.dataset.skin).toBe('cristal'));
+    await vi.waitFor(() => expect(root.dataset.skin).toBe('papel'));
   });
 
   it('si mientras tanto se pidió otro tema, la capa que llega tarde no lo pisa', async () => {
     vi.useFakeTimers();
-    const finish = slowLayer('cristal');
-    await Promise.all([applySkinWithin('cristal', 1500), vi.advanceTimersByTimeAsync(1500)]);
+    const finish = slowLayer('papel');
+    await Promise.all([applySkinWithin('papel', 1500), vi.advanceTimersByTimeAsync(1500)]);
     await applySkin(DEFAULT_SKIN);
     finish();
     await vi.advanceTimersByTimeAsync(0);
@@ -180,11 +180,11 @@ async function startMain(): Promise<{ renders: () => number; layers: typeof skin
 }
 
 describe('main.tsx, antes del primer dibujo', () => {
-  it('sin look guardado, la app arranca con Papel', async () => {
+  it('sin look guardado, la app arranca con Cristal', async () => {
     const app = await startMain();
     await import('../main');
     await vi.waitFor(() => expect(app.renders()).toBe(1));
-    expect(root.dataset.skin).toBe('papel');
+    expect(root.dataset.skin).toBe('cristal');
   });
 
   it('no espera sin plazo a una capa: si no llega, dibuja con el tema por defecto', async () => {
