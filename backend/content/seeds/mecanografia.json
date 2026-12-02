@@ -661,6 +661,64 @@
               "text": "el aire de la sierra da sed",
               "targetWpm": 16,
               "minAccuracy": 0.93
+            },
+            {
+              "kind": "typing",
+              "prompt": "Sílabas cortas con las teclas nuevas.",
+              "explain": "En «ri» la R es de la mano izquierda y la I de la derecha: mientras una pulsa, la otra ya se prepara. En «re» las dos son de la izquierda, y ahí el dedo tiene que volver a tiempo.",
+              "text": "re ri ru se si su le li lu",
+              "targetWpm": 13,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué dedo pulsa la I?",
+              "explain": "La I queda sobre la K, en la columna del medio derecho. El índice derecho sube a la U, su vecina de la izquierda.",
+              "options": [
+                "Medio derecho",
+                "Índice derecho",
+                "Anular derecho",
+                "Medio izquierdo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El índice derecho sube a la U, sobre la J; la I queda una columna a la derecha, sobre la K.",
+                "2": "El anular derecho sube a una tecla más a la derecha, sobre la L; la I es la de la K.",
+                "3": "El medio izquierdo sube a la E; la I es de la mano derecha."
+              }
+            },
+            {
+              "kind": "typing",
+              "prompt": "Una frase corta.",
+              "explain": "«Isla» empieza con la I, del medio derecho, y sigue con la S y la L, que están en la fila base. Subir una vez y volver a la base es el movimiento que más vas a repetir.",
+              "text": "el jefe sale de la isla",
+              "targetWpm": 15,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué letra queda justo encima de la J?",
+              "explain": "La J es del índice derecho, y ese dedo sube a la U. Cada dedo sube por su columna: de la J a la U, de la K a la I, de la F a la R.",
+              "answers": [
+                "u",
+                "la u"
+              ]
+            },
+            {
+              "kind": "typing",
+              "prompt": "Con varias teclas nuevas seguidas.",
+              "explain": "«Regalar» pasa casi todo el tiempo en la mano izquierda (R, E, G, A) y cambia a la derecha solo en la L. Cuando una mano carga con varias teclas seguidas, conviene no apurarse.",
+              "text": "leer es regalar alas a la idea",
+              "targetWpm": 16,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "typing",
+              "prompt": "Otra frase con las cuatro teclas nuevas.",
+              "explain": "«Silla» y «ella» repiten la doble L: el anular derecho pulsa dos veces seguidas sin mover el resto de la mano. En «elige», la E y la I son de manos distintas, y alternar es más cómodo que repetir.",
+              "text": "ella elige la silla ideal de la sala",
+              "targetWpm": 17,
+              "minAccuracy": 0.93
             }
           ]
         },
@@ -744,6 +802,64 @@
               "explain": "La W es de las teclas menos usadas en español, y por eso de las que más se buscan con la vista. En \"kiwi\", el anular izquierdo sube desde la S, pulsa y vuelve.",
               "text": "hoy quiero kiwi y papaya",
               "targetWpm": 16,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "typing",
+              "prompt": "Sílabas con las teclas nuevas.",
+              "explain": "Cada sílaba lleva una tecla nueva: la T y la Y con los índices, la O y la W con los anulares, la P y la Q con los meñiques. En «qu», la Q (meñique izquierdo) y la U (índice derecho) trabajan una por mano.",
+              "text": "to ty po pi qu wa wi yo",
+              "targetWpm": 12,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué dedo pulsa la W?",
+              "explain": "La W queda sobre la S, en la columna del anular izquierdo. A su izquierda está la Q, del meñique, y a su derecha la E, del medio.",
+              "options": [
+                "Anular izquierdo",
+                "Medio izquierdo",
+                "Meñique izquierdo",
+                "Anular derecho"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El medio izquierdo sube a la E, sobre la D; la W está una columna más a la izquierda.",
+                "2": "El meñique izquierdo sube a la Q, sobre la A; la W es la de la S.",
+                "3": "El anular derecho sube a la O, sobre la L: la W es de la mano izquierda."
+              }
+            },
+            {
+              "kind": "typing",
+              "prompt": "Palabras cortas con las teclas nuevas.",
+              "explain": "«Ojo» usa solo la mano derecha: anular, índice, anular. Cuando una mano hace todo el trabajo, vigila que el índice vuelva a su relieve antes de la tecla siguiente.",
+              "text": "pato ojo pelo tapa pie",
+              "targetWpm": 14,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "typing",
+              "prompt": "Una frase con la W.",
+              "explain": "La W sube con el anular izquierdo desde la S y vuelve enseguida. En «wifi», la W y la F son de la mano izquierda y las dos I, de la derecha: las manos se turnan.",
+              "text": "el wifi de la sala es tuyo",
+              "targetWpm": 15,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué letra va casi siempre justo después de la Q en español?",
+              "explain": "En español la Q va seguida de U en casi todas las palabras (que, queso, parque). Por eso el meñique izquierdo y el índice derecho aprenden a trabajar como pareja.",
+              "answers": [
+                "u",
+                "la u"
+              ]
+            },
+            {
+              "kind": "typing",
+              "prompt": "Una frase con cuatro P.",
+              "explain": "Cuatro palabras empiezan con P: el meñique derecho sube cuatro veces. Entre una y otra, déjalo volver a la Ñ antes de seguir.",
+              "text": "porque tu hijo quiere pasear por el parque hoy",
+              "targetWpm": 17,
               "minAccuracy": 0.93
             }
           ]
@@ -831,6 +947,55 @@
               "prompt": "La última frase del nivel.",
               "explain": "Veinte palabras por minuto es más o menos la velocidad de alguien que escribe a mano rápido. Si llegaste, ya tipeas como se escribe en un cuaderno, y sin mirar.",
               "text": "sigue la ruta hasta el lago",
+              "targetWpm": 20,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "typing",
+              "prompt": "Una frase de paseo.",
+              "explain": "«Playa» cambia de mano a mitad de palabra: P y L son de la derecha, la A de la izquierda y la Y otra vez de la derecha. Ese vaivén da tiempo a cada dedo para volver a su sitio.",
+              "text": "el pato sale a la playa",
+              "targetWpm": 17,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas palabras se puede escribir con las dos filas que ya conoces?",
+              "explain": "«Tijera» solo usa letras de la fila base y de la de arriba. Las otras llevan teclas de la fila de abajo: la M, la N, la B o la C.",
+              "options": [
+                "tijera",
+                "mesa",
+                "nube",
+                "coche"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "«Mesa» lleva M, que está en la fila de abajo y todavía no la has usado.",
+                "2": "«Nube» lleva N y B, de la fila de abajo.",
+                "3": "«Coche» lleva C, que está en la fila de abajo."
+              }
+            },
+            {
+              "kind": "typing",
+              "prompt": "Una ruta conocida.",
+              "explain": "Una frase así se tipea mejor mirando una o dos letras más adelante que la que tienes bajo el dedo: los dedos ya van de camino cuando llega cada tecla, y el ritmo sale parejo.",
+              "text": "hoy sigo la ruta hasta la feria de la sierra",
+              "targetWpm": 18,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "typing",
+              "prompt": "Un pedido.",
+              "explain": "La Q de «que» y la U que viene detrás son de manos distintas, así que se pulsan casi a la vez. Y la O de «sopa», «ropa» e «hoy» sube siempre con el anular derecho: tres veces en una sola frase.",
+              "text": "pide la sopa y la ropa que quieres usar hoy",
+              "targetWpm": 19,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "typing",
+              "prompt": "Una frase larga.",
+              "explain": "Más de sesenta caracteres con casi todas las teclas de las dos filas. Si la precisión baja hacia el final, no aceleres para compensar: baja un poco el ritmo y recupéralo en la frase siguiente.",
+              "text": "ella quiere ser jefa del equipo de la feria y repartir la sopa",
               "targetWpm": 20,
               "minAccuracy": 0.93
             }
@@ -1049,6 +1214,55 @@
               "text": "cada noche miro la luna",
               "targetWpm": 19,
               "minAccuracy": 0.93
+            },
+            {
+              "kind": "typing",
+              "prompt": "Cada tecla de abajo entre su pareja de la base.",
+              "explain": "Salir, pulsar y volver, pero ahora ida y vuelta: el dedo baja a la tecla de abajo y regresa a la base. Si la mano entera se desliza hacia ti, vuelve a apoyar los índices en los relieves.",
+              "text": "dcd cdc fvf vfv fbf bfb jmj mjm jnj njn",
+              "targetWpm": 12,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué dedo pulsa la M?",
+              "explain": "La M queda bajo la J, en la columna del índice derecho. La N, a su izquierda, es del mismo dedo, pero en diagonal.",
+              "options": [
+                "Índice derecho",
+                "Medio derecho",
+                "Índice izquierdo",
+                "Anular derecho"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El medio derecho baja a una tecla más a la derecha, bajo la K; la M es la de la J.",
+                "2": "El índice izquierdo baja a la V y a la B: la M es de la mano derecha.",
+                "3": "El anular derecho baja bajo la L, dos columnas más a la derecha."
+              }
+            },
+            {
+              "kind": "typing",
+              "prompt": "Palabras de la casa.",
+              "explain": "Cada palabra lleva al menos una tecla de abajo: la V, la C y la B del lado izquierdo, la N y la M del derecho. En «banco» la B y la C son de la misma mano, y el dedo cambia de columna entre una y otra.",
+              "text": "vaso cuna banco mono mesa",
+              "targetWpm": 15,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "typing",
+              "prompt": "Una frase del mercado.",
+              "explain": "Las teclas de abajo se mezclan con las de arriba y las de la base en casi cada palabra. «Zanahorias» arranca con la Z, del meñique izquierdo, y sigue con una N y una H que son de la derecha: un cambio de mano temprano.",
+              "text": "mi vecino vende zanahorias y cebollas en el mercado",
+              "targetWpm": 18,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "typing",
+              "prompt": "Una frase más larga.",
+              "explain": "Casi sesenta caracteres con teclas de abajo de las dos manos. Si el ritmo se cae hacia el final, respira y suelta los hombros antes de la próxima frase.",
+              "text": "nadie mueve la mesa hasta que llegue el barco con las cajas",
+              "targetWpm": 19,
+              "minAccuracy": 0.93
             }
           ]
         },
@@ -1139,6 +1353,55 @@
               "prompt": "Una frase con coma en el medio.",
               "explain": "La coma marca una pausa al leer, pero al tipear no hace falta detenerse: es una tecla más. Si tu ritmo se cortó en la coma, intenta la próxima vez seguir de largo.",
               "text": "el tren sale temprano, a la hora de siempre.",
+              "targetWpm": 19,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "typing",
+              "prompt": "Sílabas separadas por los signos nuevos.",
+              "explain": "La coma y el punto van pegados a la sílaba de antes y, después, un espacio. El guion, en cambio, une sin espacios: «ca-co-cu» se tipea sin levantar el meñique derecho entre guion y letra.",
+              "text": "ma, me, mi. na, ne, ni. ca-co-cu.",
+              "targetWpm": 13,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas listas está bien escrita?",
+              "explain": "La coma va pegada a la palabra anterior y seguida de un espacio, y antes de la «y» final no se pone coma. Así los dedos tampoco se frenan: palabra, coma, espacio, palabra.",
+              "options": [
+                "pan, queso y vino.",
+                "pan , queso y vino.",
+                "pan,queso y vino.",
+                "pan, queso, y vino."
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Hay un espacio de más antes de la coma: la coma va pegada a la palabra anterior.",
+                "2": "Falta el espacio después de la coma: las palabras quedan pegadas.",
+                "3": "Antes de la «y» final de una enumeración no se pone coma."
+              }
+            },
+            {
+              "kind": "typing",
+              "prompt": "Una lista de recados.",
+              "explain": "Dos comas en una sola frase: el medio derecho baja desde la K cada vez. Entre una coma y la palabra que sigue, el pulgar pone el espacio sin que se corte el ritmo.",
+              "text": "ve al mercado, compra pan, sal y miel.",
+              "targetWpm": 17,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "typing",
+              "prompt": "Con un guion entre dos puntos cardinales.",
+              "explain": "El guion de «norte-sur» lo pulsa el meñique derecho, mientras la mano izquierda, que acaba de escribir la E, ya se prepara para la S. Los signos pegados a una palabra no necesitan pausa.",
+              "text": "la ruta norte-sur cruza el valle, el bosque y el lago.",
+              "targetWpm": 18,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "typing",
+              "prompt": "Una frase con tres acciones.",
+              "explain": "Dos comas y un punto: la coma es del medio derecho y el punto, del anular derecho. La «y» final reemplaza a la tercera coma, y el punto cierra la frase sin pausa extra.",
+              "text": "abre la caja, saca el papel, dobla la hoja y guarda el sobre.",
               "targetWpm": 19,
               "minAccuracy": 0.93
             }
@@ -1238,6 +1501,49 @@
                 "shift derecho",
                 "el shift derecho"
               ]
+            },
+            {
+              "kind": "typing",
+              "prompt": "Nombres: fíjate qué Shift se enciende en cada uno.",
+              "explain": "S y D son de la mano izquierda (Shift derecho); N y H, de la derecha (Shift izquierdo). Con cuatro mayúsculas en una frase, alternas el Shift según la letra: el teclado de la pantalla te lo marca.",
+              "text": "Sara, Nora, Diego y Hugo.",
+              "targetWpm": 15,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "typing",
+              "prompt": "Países de América.",
+              "explain": "C y B son de la izquierda: Shift derecho. U es de la derecha: Shift izquierdo. Cada Shift se suelta apenas pulsas la letra: así la letra siguiente sale en minúscula.",
+              "text": "Chile, Bolivia, Cuba y Uruguay.",
+              "targetWpm": 17,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Con qué mano se pulsa el Shift para escribir una D mayúscula? Responde izquierda o derecha.",
+              "explain": "La D es del medio izquierdo, así que el Shift va con la mano contraria: la derecha. Así una mano sostiene Shift y la otra pulsa la letra sin retorcerse.",
+              "answers": [
+                "derecha",
+                "la derecha",
+                "mano derecha",
+                "la mano derecha"
+              ]
+            },
+            {
+              "kind": "typing",
+              "prompt": "Dos países y dos personas.",
+              "explain": "La R y las dos C son de la mano izquierda: Shift derecho. La H es de la derecha: Shift izquierdo. Con cuatro mayúsculas en una frase, la clave es soltar cada Shift apenas pulsas la letra.",
+              "text": "Rosa vive en Cuba, pero Hugo vive en Chile.",
+              "targetWpm": 18,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "typing",
+              "prompt": "Dos oraciones con viaje.",
+              "explain": "Más de sesenta caracteres con seis mayúsculas: I, D, B, L, H y Q. La L abre la segunda oración: después del punto va un espacio y la mayúscula, y no te la puedes olvidar.",
+              "text": "Irene y Diego viajan a Bolivia. Luego visitan a Hugo en Quito.",
+              "targetWpm": 20,
+              "minAccuracy": 0.93
             }
           ]
         },
@@ -1461,6 +1767,57 @@
               "text": "El 25 de mayo de 2026 fue lunes.",
               "targetWpm": 19,
               "minAccuracy": 0.94
+            },
+            {
+              "kind": "typing",
+              "prompt": "Los diez dígitos, de menor a mayor y de vuelta.",
+              "explain": "Subiendo, los dedos van de izquierda a derecha (cada índice se encarga de dos dígitos: 4 y 5, 6 y 7); al bajar, el camino se invierte. Del 5 al 6 cambia la mano, y del 0 al 9, el meñique cede el turno al anular.",
+              "text": "1 2 3 4 5 6 7 8 9 0 9 8 7 6 5 4 3 2 1",
+              "targetWpm": 14,
+              "minAccuracy": 0.94
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué dedo pulsa el 3?",
+              "explain": "El 3 está sobre la E y la D: es del medio izquierdo, dos pisos arriba de la D. El anular se ocupa del 2 y el meñique, del 1.",
+              "options": [
+                "Medio izquierdo",
+                "Anular izquierdo",
+                "Índice izquierdo",
+                "Meñique izquierdo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El anular izquierdo pulsa el 2, sobre la W y la S.",
+                "2": "El índice izquierdo se encarga del 4 y del 5, y no llega hasta el 3.",
+                "3": "El meñique izquierdo pulsa el 1, en el extremo de la fila."
+              }
+            },
+            {
+              "kind": "typing",
+              "prompt": "Dos direcciones.",
+              "explain": "El 3 y el 7 son de manos distintas (medio izquierdo e índice derecho), y el 5 y el 2, de la izquierda. Con las cifras sueltas dentro de una frase, mira el número antes de empezar a pulsarlo.",
+              "text": "Mi casa es la 37 y la tuya, la 52.",
+              "targetWpm": 17,
+              "minAccuracy": 0.94
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué número queda dos pisos arriba de la K?",
+              "explain": "Desde la K, el medio derecho sube a la I y luego al 8. Ese mismo dedo recorre la columna entera: K, I, 8.",
+              "answers": [
+                "8",
+                "ocho",
+                "el 8"
+              ]
+            },
+            {
+              "kind": "typing",
+              "prompt": "Pasos contados.",
+              "explain": "En «120» y «45» los dedos recorren trayectos largos: el meñique izquierdo en el 1, el anular en el 2 y el meñique derecho en el 0. Un dígito mal pulsado cambia la cantidad, así que aquí la precisión pesa más que la velocidad.",
+              "text": "Anoche contamos 120 pasos hasta la plaza y 45 hasta el lago.",
+              "targetWpm": 19,
+              "minAccuracy": 0.94
             }
           ]
         },
@@ -1559,6 +1916,56 @@
               "text": "El niño pequeño soñó con una montaña de caña de azúcar.",
               "targetWpm": 20,
               "minAccuracy": 0.95
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres escribir ü. ¿Qué pulsas?",
+              "explain": "La diéresis comparte tecla con la tilde y sale con Shift. Es una tecla muerta: aparece al pulsar la vocal siguiente, y con la u se forma la ü.",
+              "options": [
+                "Shift + la tecla de la tilde y después u",
+                "La tecla de la tilde y después u",
+                "Shift + u",
+                "AltGr + u"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La tilde sola, sin Shift, sobre la u da la ú, no la ü.",
+                "2": "Shift + u da la U mayúscula, sin ninguna marca.",
+                "3": "AltGr no pone tildes ni diéresis: ambas viven en la tecla a la derecha de la P."
+              }
+            },
+            {
+              "kind": "typing",
+              "prompt": "Palabras que terminan en -ón.",
+              "explain": "Todas llevan la tilde en la última sílaba. La tecla muerta la pulsa el meñique derecho y la O la pulsa el anular derecho: dos dedos de la misma mano, uno detrás del otro, sin pausa.",
+              "text": "canción, camión, avión, limón, jamón",
+              "targetWpm": 14,
+              "minAccuracy": 0.94
+            },
+            {
+              "kind": "input",
+              "prompt": "Para escribir la ó, sin contar Shift, ¿cuántas teclas pulsas en total?",
+              "explain": "La tilde es una tecla muerta: primero se pulsa la tilde y después la o. Son dos pulsaciones para un solo carácter, por eso la velocidad de estos ejercicios es más baja.",
+              "answers": [
+                "2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "typing",
+              "prompt": "Ñ, ü y tilde en la misma frase.",
+              "explain": "La ñ está en la fila base, sin tecla muerta. La ü de «pingüino» y de «cigüeña» lleva Shift + tilde; la tilde de «comerán», sin Shift. Tres recursos distintos del español en una sola frase.",
+              "text": "Mañana, el pingüino y la cigüeña comerán fruta en el parque.",
+              "targetWpm": 18,
+              "minAccuracy": 0.95
+            },
+            {
+              "kind": "typing",
+              "prompt": "Una frase con tildes y un número.",
+              "explain": "Cuatro tildes en la misma frase, siempre con el meñique derecho. «Sofía» lleva primero la mayúscula y después la tilde sobre la í; en «llegó», «avión» y «salió» la tilde cae sobre la ó.",
+              "text": "Sofía llegó a las 8 y media, pero el avión salió a las 9.",
+              "targetWpm": 19,
+              "minAccuracy": 0.95
             }
           ]
         },
@@ -1654,6 +2061,57 @@
               "prompt": "Punto y coma, y una pregunta.",
               "explain": "El punto y coma (Shift + coma) separa dos oraciones muy relacionadas, con una pausa mayor que la coma. Fíjate en la pregunta final: ¿ al empezar, número y ? al cerrar.",
               "text": "Llegué tarde; el tren no pasaba. ¿Me esperas mañana a las 9?",
+              "targetWpm": 21,
+              "minAccuracy": 0.95
+            },
+            {
+              "kind": "typing",
+              "prompt": "Un poco de cada signo.",
+              "explain": "Un poco de cada uno: ¿ y ¡ comparten tecla del meñique derecho, los paréntesis son Shift + 8 y Shift + 9, las comillas son Shift + 2, y los dos puntos y el punto y coma, Shift con el punto y la coma.",
+              "text": "¿a? ¡b! (c) \"d\" e: f; ¿g? ¡h!",
+              "targetWpm": 12,
+              "minAccuracy": 0.94
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas preguntas está bien escrita?",
+              "explain": "En español la pregunta se abre con ¿ y se cierra con ?. Son dos signos, en teclas distintas: la de apertura va sola (o con Shift para el ¡) y la de cierre lleva Shift.",
+              "options": [
+                "¿Dónde vives?",
+                "Dónde vives?",
+                "¿Dónde vives¿",
+                "¡Dónde vives?"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Falta el signo de apertura: en español la pregunta empieza con ¿.",
+                "2": "El de cierre es ?, no ¿: el ¿ solo abre.",
+                "3": "El ¡ abre una exclamación, no una pregunta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué número, con Shift, da el paréntesis de cierre )?",
+              "explain": "El ( es Shift + 8 y el ) es Shift + 9: medio y anular derechos, con Shift izquierdo. Primero abre uno, después cierra el otro.",
+              "answers": [
+                "9",
+                "nueve",
+                "el 9"
+              ]
+            },
+            {
+              "kind": "typing",
+              "prompt": "Un paréntesis, un punto y coma y una pregunta.",
+              "explain": "El paréntesis de cierre va pegado a «Tigre» y el punto y coma, pegado al paréntesis. En «cuántos», la tilde se pulsa justo antes de la a: tecla muerta y vocal, sin pausa.",
+              "text": "Tengo dos gatos (Luna y Tigre); ¿cuántos tienes tú?",
+              "targetWpm": 20,
+              "minAccuracy": 0.95
+            },
+            {
+              "kind": "typing",
+              "prompt": "Anuncio con hora.",
+              "explain": "Las horas escriben los dos puntos pegados a los números: 10:30. La frase mezcla casi todos los signos del mundo: apertura y cierre de exclamación y de pregunta, paréntesis, dos puntos y punto y coma.",
+              "text": "¡Atención! El examen es el 14 de junio (a las 10:30); ¿ya estudiaste?",
               "targetWpm": 21,
               "minAccuracy": 0.95
             }
@@ -1884,6 +2342,57 @@
               "text": "(a + b) * c / 2 - d % 3",
               "targetWpm": 14,
               "minAccuracy": 0.93
+            },
+            {
+              "kind": "typing",
+              "prompt": "Operadores y signos sueltos.",
+              "explain": "El < tiene tecla propia y el > es la misma con Shift; el = es Shift + 0; el + tiene tecla propia y el * es Shift + +. La comilla simple no lleva Shift y la doble sí.",
+              "text": "< > = + * - _ ; : ' \"",
+              "targetWpm": 10,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cómo se escribe el asterisco * en el teclado latinoamericano?",
+              "explain": "El + tiene tecla propia, y el * es esa misma tecla con Shift. Es el signo de la multiplicación en casi todos los lenguajes.",
+              "options": [
+                "Shift + +",
+                "Shift + 8",
+                "Shift + 7",
+                "Tiene su propia tecla"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Shift + 8 da el paréntesis de apertura, (.",
+                "2": "Shift + 7 da la barra /, que es la división.",
+                "3": "Comparte tecla con el +: con Shift sale el *."
+              }
+            },
+            {
+              "kind": "typing",
+              "prompt": "Una cuenta con asignación.",
+              "explain": "Tres operadores y un cierre: el = es Shift + 0, el + tiene tecla propia y el * es Shift + +. El punto y coma final, Shift + coma, termina la instrucción.",
+              "text": "total = a + b * 2;",
+              "targetWpm": 13,
+              "minAccuracy": 0.93
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué número, con Shift, da la comilla doble \"?",
+              "explain": "La comilla doble es Shift + 2: anular izquierdo en el 2 y Shift con la mano derecha. La simple, en cambio, no necesita Shift: tiene tecla propia, junto al 0.",
+              "answers": [
+                "2",
+                "dos",
+                "el 2"
+              ]
+            },
+            {
+              "kind": "typing",
+              "prompt": "Una condición con llaves.",
+              "explain": "Paréntesis para la condición y llaves para el bloque. El >= lleva Shift en sus dos teclas; el <= solo en el =, porque el < tiene tecla propia. El && es dos veces Shift + 6. Cuenta los pares mientras tipeas: cada apertura necesita su cierre.",
+              "text": "if (a >= 1 && b <= 9) { n = n + 1; }",
+              "targetWpm": 13,
+              "minAccuracy": 0.93
             }
           ]
         },
@@ -1972,6 +2481,48 @@
               "explain": "La flecha => se tipea como = y > seguidos: Shift + 0 y Shift + <. Al final de la segunda línea hay dos paréntesis de cierre: uno por cada llamada que abriste.",
               "text": "const double = (x) => x * 2;\nconsole.log(double(21));",
               "targetWpm": 16,
+              "minAccuracy": 0.94
+            },
+            {
+              "kind": "typing",
+              "prompt": "Python: una variable y una suma.",
+              "explain": "Dos líneas, y entre ellas un Enter con el meñique derecho. Ninguna lleva sangría: las dos empiezan en la columna cero. Al correrlas, el programa imprime 31.",
+              "text": "age = 30\nprint(age + 1)",
+              "targetWpm": 15,
+              "minAccuracy": 0.94
+            },
+            {
+              "kind": "input",
+              "prompt": "En Python, ¿qué signo va al final de la línea for i in range(3) para abrir su bloque?",
+              "explain": "El for termina con dos puntos (Shift + punto) y las líneas de su bloque llevan sangría de cuatro espacios. Sin los dos puntos, Python da un error de sintaxis.",
+              "answers": [
+                ":",
+                "dos puntos",
+                "los dos puntos"
+              ]
+            },
+            {
+              "kind": "typing",
+              "prompt": "Go: imprimir una línea.",
+              "explain": "Un punto para llamar a la función, un paréntesis y comillas dobles. La P y la H son de la mano derecha (Shift izquierdo) y la G, de la izquierda (Shift derecho).",
+              "text": "fmt.Println(\"Hola, Go\")",
+              "targetWpm": 14,
+              "minAccuracy": 0.94
+            },
+            {
+              "kind": "typing",
+              "prompt": "JavaScript: un arreglo y su largo.",
+              "explain": "Dos textos entre comillas dentro de corchetes, y después una consulta de su tamaño: names.length vale 2. Los corchetes son Shift con las llaves; el punto y la coma de la lista no llevan Shift.",
+              "text": "const names = [\"Ana\", \"Luis\"];\nconsole.log(names.length);",
+              "targetWpm": 17,
+              "minAccuracy": 0.94
+            },
+            {
+              "kind": "typing",
+              "prompt": "C: un programa mínimo, con sangría.",
+              "explain": "Tres líneas: la del medio lleva cuatro espacios de sangría, pulsados con el pulgar. El 0 significa que el programa terminó bien, y la llave que cierra va sola en su línea, sin sangría.",
+              "text": "int main() {\n    return 0;\n}",
+              "targetWpm": 15,
               "minAccuracy": 0.94
             }
           ]
@@ -2065,6 +2616,55 @@
               "explain": "`%` es todo el archivo, `s` sustituye y `g` reemplaza todas las veces en cada línea. `:g/DEBUG/d` borra cada línea que contiene DEBUG. La barra (Shift + 7) aparece cinco veces: ya debería salir sola.",
               "text": ":%s/viejo/nuevo/g :g/DEBUG/d",
               "targetWpm": 14,
+              "minAccuracy": 0.94
+            },
+            {
+              "kind": "typing",
+              "prompt": "Mostrar la carpeta personal y la actual.",
+              "explain": "El $ es Shift + 4 y va pegado al nombre de la variable: $HOME guarda la ruta de tu carpeta personal. Si echo sale bien, && deja correr pwd, que muestra la carpeta donde estás.",
+              "text": "echo $HOME && pwd",
+              "targetWpm": 15,
+              "minAccuracy": 0.94
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace el comando :q! en Vim?",
+              "explain": "El :q sale del archivo, y el ! lo obliga a salir aunque haya cambios sin guardar: esos cambios se pierden. Para guardar y salir se usa :wq.",
+              "options": [
+                "Sale sin guardar los cambios",
+                "Guarda y sale",
+                "Guarda sin salir",
+                "Deshace el último cambio"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Guardar y salir es :wq. El ! de :q! hace justo lo contrario: sale sin guardar.",
+                "2": "Guardar sin salir es :w. El :q! solo sale.",
+                "3": "Deshacer es la tecla u en modo normal, no un comando con dos puntos."
+              }
+            },
+            {
+              "kind": "typing",
+              "prompt": "Ordenar un archivo y quitar repetidos.",
+              "explain": "Dos tuberías encadenan tres comandos: cat muestra el archivo, sort ordena las líneas y uniq quita las repetidas, que tras ordenar quedan juntas. La | la pulsa el meñique izquierdo, arriba a la izquierda, dos veces.",
+              "text": "cat notas.txt | sort | uniq",
+              "targetWpm": 17,
+              "minAccuracy": 0.94
+            },
+            {
+              "kind": "input",
+              "prompt": "En Vim, en modo normal, ¿qué dos letras seguidas borran la línea donde está el cursor? Escríbelas tal cual.",
+              "explain": "La d espera un movimiento: dw borra una palabra y dd, la línea entera. La línea borrada queda guardada, y con p se pega en otro lugar.",
+              "answers": [
+                "dd"
+              ]
+            },
+            {
+              "kind": "typing",
+              "prompt": "Escribir un saludo en un archivo y mostrarlo.",
+              "explain": "El > manda lo que imprime echo a un archivo en vez de a la pantalla (lo crea, o lo sobrescribe si ya existe) y cat lo muestra. El > es Shift + <, y las comillas, Shift + 2.",
+              "text": "echo \"Hola\" > saludo.txt && cat saludo.txt",
+              "targetWpm": 18,
               "minAccuracy": 0.94
             }
           ]

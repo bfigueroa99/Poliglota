@@ -775,6 +775,67 @@
               ]
             },
             {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Al llamar `bonus(2000)` no se pasa `pct`, así que toma su valor por defecto, 10: `2000 * 10 // 100` es 200.",
+              "hint": "¿Qué valor toma `pct` si no lo pasas?",
+              "code": "def bonus(salary, pct=10):\n    return salary * pct // 100\n\nprint(bonus(2000))",
+              "options": [
+                "200",
+                "20000",
+                "2000",
+                "TypeError"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Falta la división: `2000 * 10` es 20000, pero luego se divide entre 100.",
+                "2": "`pct` no vale 100 ni 1: usa su valor por defecto, 10.",
+                "3": "Es válido: un parámetro con valor por defecto se puede omitir al llamar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "Con `tags=None`, cada llamada que no pasa lista crea una lista nueva adentro (`tags = []`), así que no se comparten: la primera da `['a']` y la segunda `['b']`. Con `tags=[]` en la firma saldría `['a', 'b']` dos veces.",
+              "hint": "¿Se crea una lista nueva en cada llamada?",
+              "code": "def add_tag(tag, tags=None):\n    if tags is None:\n        tags = []\n    tags.append(tag)\n    return tags\n\nprint(add_tag(\"a\"), add_tag(\"b\"))",
+              "answers": [
+                "['a'] ['b']"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`total([5, 10, 20])` debería imprimir 35, pero imprime 5. ¿Qué línea tiene el error?",
+              "explain": "Ese `return` está dentro del `for`: en la primera vuelta la función termina y entrega `result`, que solo tiene el 5. Debe ir fuera del bucle, alineado con el `for`, para devolver la suma al final.",
+              "hint": "Mira la sangría del `return`: ¿cuándo se ejecuta?",
+              "code": [
+                "def total(prices):",
+                "    result = 0",
+                "    for p in prices:",
+                "        result += p",
+                "        return result",
+                "",
+                "print(total([5, 10, 20]))"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Empezar el acumulador en 0 es correcto.",
+                "3": "Sumar cada precio a `result` está bien: el problema es cuándo termina la función."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `# Intro` y, en la línea siguiente, `## Datos`.",
+              "explain": "Primero la definición, y dentro `prefix` antes del `return` que lo usa. La primera llamada usa `level=1` por defecto (`#`); la segunda pasa `level=2` por nombre y da `##`.",
+              "lines": [
+                "def make_label(name, level=1):",
+                "    prefix = \"#\" * level",
+                "    return prefix + \" \" + name",
+                "print(make_label(\"Intro\"))",
+                "print(make_label(\"Datos\", level=2))"
+              ]
+            },
+            {
               "kind": "trap",
               "prompt": "El reactor va a 950 °C y se ajusta con lo que devuelve `enfriar`. ¿Qué línea va en el hueco para bajarlo 600 grados?",
               "explain": "Quien llama recibe lo que la función **devuelve**, y solo `return` devuelve algo. Sin `return`, una función devuelve `None`, aunque haya calculado o impreso el valor correcto.",
@@ -1192,6 +1253,76 @@
                 "initials = [p[0].upper() for p in parts]",
                 "print(\".\".join(initials) + \".\")"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "El índice negativo cuenta desde el final: `-4` es la cuarta letra desde atrás (`t` de «tura»). Sin fin, el slice llega hasta el último carácter: `\"tura\"`.",
+              "hint": "`-1` es la última letra; cuenta hacia atrás.",
+              "code": "s = \"temperatura\"\nprint(s[-4:])",
+              "options": [
+                "tura",
+                "temp",
+                "atur",
+                "ura"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`temp` serían las primeras cuatro letras: `s[:4]`. Con `-4:` se cuenta desde el final.",
+                "2": "El último carácter es la `a`, y entra: `-4:` llega hasta el final, no se detiene antes.",
+                "3": "`ura` son solo 3 letras; `-4` empieza una letra antes, en la `t`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "`[1::3]` empieza en el índice 1 (el valor 2), no tiene fin y avanza de 3 en 3: índices 1, 4 y 7, es decir 2, 5 y 8.",
+              "hint": "Los índices que se toman son 1, 1+3, 1+6…",
+              "code": "print([1, 2, 3, 4, 5, 6, 7, 8][1::3])",
+              "answers": [
+                "[2, 5, 8]",
+                "[2,5,8]"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con el método que quita los espacios y saltos de línea de los extremos.",
+              "explain": "`strip()` devuelve un string nuevo sin espacios ni saltos de línea al principio y al final; el del medio no lo toca. Como los strings no se modifican, hay que guardar el resultado.",
+              "hint": "Se llama como «tira», en inglés.",
+              "code": "email = \"  ana@correo.com \\n\"\nclean = email.___()\nprint(clean)  # ana@correo.com",
+              "answers": [
+                "strip",
+                "strip()"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea lanza un error?",
+              "explain": "`\"python\"` tiene 6 letras, con índices 0 a 5: `word[6]` no existe y lanza `IndexError`. El último es `word[len(word) - 1]`, o más simple, `word[-1]`. En cambio un slice que se pasa del largo (`word[2:99]`) no falla.",
+              "hint": "¿Cuál es el índice de la última letra de un string de 6 letras?",
+              "code": [
+                "word = \"python\"",
+                "first = word[0]",
+                "tail = word[2:99]",
+                "last = word[len(word)]",
+                "print(first, tail, last)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "`word[0]` es la primera letra: está bien.",
+                "2": "Un slice que se pasa del largo no falla: `word[2:99]` devuelve lo que hay desde el índice 2."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `[21, 25]`.",
+              "explain": "Primero los datos. Después se pasan a `int` (una comparación con 20 no funciona entre un string y un número) y solo entonces se filtran los mayores que 20; `print` va al final.",
+              "lines": [
+                "temps = [\"21\", \"19\", \"25\"]",
+                "numbers = [int(t) for t in temps]",
+                "hot = [n for n in numbers if n > 20]",
+                "print(hot)"
+              ]
             }
           ]
         },
@@ -1531,6 +1662,84 @@
                 "    except ValueError:",
                 "        print(\"no es un número:\", text)"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "El objeto empieza con `on = False` y cada `toggle()` lo invierte: True, False, True. Con tres llamadas queda en `True`.",
+              "hint": "Anota el valor de `on` después de cada llamada.",
+              "code": "class Lamp:\n    def __init__(self):\n        self.on = False\n\n    def toggle(self):\n        self.on = not self.on\n\nlamp = Lamp()\nlamp.toggle()\nlamp.toggle()\nlamp.toggle()\nprint(lamp.on)",
+              "options": [
+                "True",
+                "False",
+                "None",
+                "AttributeError"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cuenta las llamadas: son tres, y cada una invierte el valor. Con un número par volvería a `False`.",
+                "2": "`print(lamp.on)` imprime el atributo, que siempre tiene un valor booleano; `None` sería lo que devuelve `toggle()`.",
+                "3": "`on` existe: `__init__` lo crea al construir el objeto."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con el error que se lanza al pedir una clave que no existe.",
+              "explain": "Pedir `data[\"b\"]` cuando solo existe `\"a\"` lanza `KeyError`. Se atrapa por su nombre, sin un `except:` pelado que escondería también otros errores.",
+              "hint": "Es el error propio de los diccionarios.",
+              "code": "data = {\"a\": 1}\ntry:\n    print(data[\"b\"])\nexcept ___:\n    print(\"no existe\")",
+              "answers": [
+                "KeyError"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "`issued` está en la clase: es uno solo y lo comparten todos. Cada `Ticket()` lo sube y se copia a `self.number`, que es propio de cada objeto: `a` se queda con 1 y `c` con 3. Al final `Ticket.issued` vale 3.",
+              "hint": "`issued` es de la clase; `number` es de cada objeto.",
+              "code": "class Ticket:\n    issued = 0\n\n    def __init__(self):\n        Ticket.issued += 1\n        self.number = Ticket.issued\n\na = Ticket()\nb = Ticket()\nc = Ticket()\nprint(a.number, c.number, Ticket.issued)",
+              "answers": [
+                "1 3 3"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea falla con un error distinto del que quería lanzar el autor?",
+              "explain": "`raise` solo acepta excepciones, no un string: Python responde con `TypeError: exceptions must derive from BaseException`. Lo correcto es `raise ValueError(\"saldo insuficiente\")`.",
+              "hint": "¿Qué pone `raise` a la derecha: un texto o un tipo de error?",
+              "code": [
+                "class Wallet:",
+                "    def __init__(self, money):",
+                "        self.money = money",
+                "",
+                "    def pay(self, price):",
+                "        if price > self.money:",
+                "            raise \"saldo insuficiente\"",
+                "        self.money -= price",
+                "",
+                "Wallet(10).pay(50)"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "5": "La condición es válida: compara el precio con el saldo del objeto.",
+                "7": "Descontar con `self.money -= price` está bien; ni siquiera llega a correr con 50."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que la última línea imprima `revisado` y, después, `-1`.",
+              "explain": "El `try` intenta la conversión; si falla, el `except ValueError` devuelve -1. Aun así el `finally` corre antes de que la función salga, por eso `revisado` aparece primero. El `return age` del final solo se alcanza cuando no hubo error.",
+              "lines": [
+                "def read_age(text):",
+                "    try:",
+                "        age = int(text)",
+                "    except ValueError:",
+                "        return -1",
+                "    finally:",
+                "        print(\"revisado\")",
+                "    return age",
+                "print(read_age(\"abc\"))"
+              ]
             }
           ]
         },
@@ -1682,6 +1891,78 @@
                 "        if line.strip():",
                 "            yield line.strip()",
                 "print(list(non_empty([\"a\", \" \", \"b \"])))"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`list()` recorre el generador entero. `range(1, 5)` da 1, 2, 3 y 4, y cada uno se entrega al cuadrado: 1, 4, 9 y 16.",
+              "hint": "`range(1, 5)` llega hasta el 4.",
+              "code": "def squares(n):\n    for i in range(1, n + 1):\n        yield i * i\n\nprint(list(squares(4)))",
+              "options": [
+                "[1, 4, 9, 16]",
+                "[0, 1, 4, 9]",
+                "[1, 4, 9]",
+                "<generator object squares at 0x…>"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El `range` empieza en 1, no en 0: el primer valor es `1 * 1`.",
+                "2": "`range(1, n + 1)` llega hasta `n`, que es 4: también entra `4 * 4`.",
+                "3": "Eso saldría con `print(squares(4))`; aquí `list()` consume el generador y junta sus valores."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`range(4)` da 0, 1, 2 y 3; la expresión generadora los duplica (0, 2, 4, 6) y `sum` los suma sin armar una lista: 12.",
+              "hint": "Los valores de `range(4)` son 0, 1, 2 y 3.",
+              "code": "print(sum(x * 2 for x in range(4)))",
+              "answers": [
+                "12"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `both` entregue primero los valores de `a` y después los de `b`.",
+              "explain": "`yield from b` entrega, uno por uno, los valores de otro iterable. Un simple `yield b` entregaría la lista entera como un único valor.",
+              "hint": "Son dos palabras.",
+              "code": "def both(a, b):\n    yield from a\n    ___ b\n\nprint(list(both([1, 2], [3])))  # [1, 2, 3]",
+              "answers": [
+                "yield from"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea lanza un error?",
+              "explain": "`list(gen)` ya recorrió el generador hasta el final y lo agotó. El `next(gen)` siguiente no tiene nada que entregar y lanza `StopIteration`. Para volver a recorrerlo hay que crear otro generador con `letters()`.",
+              "hint": "¿Qué le pasó al generador en la línea anterior?",
+              "code": [
+                "def letters():",
+                "    yield \"a\"",
+                "    yield \"b\"",
+                "",
+                "gen = letters()",
+                "print(list(gen))",
+                "print(next(gen))"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "4": "Llamar a `letters()` solo crea el generador, no ejecuta su cuerpo.",
+                "5": "`list(gen)` es válido: recorre el generador y entrega `['a', 'b']`."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `[3, 7, 12]`.",
+              "explain": "El acumulador `total` se crea antes del bucle. En cada vuelta se suma `n` y solo entonces se entrega con `yield`: así el primer valor es 3 y no 0. `print(list(...))` va al final porque consume el generador.",
+              "lines": [
+                "def running_total(nums):",
+                "    total = 0",
+                "    for n in nums:",
+                "        total += n",
+                "        yield total",
+                "print(list(running_total([3, 4, 5])))"
               ]
             }
           ]
@@ -2059,6 +2340,75 @@
                 "span = high - low",
                 "print(f\"{low}..{high} ({span})\")"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "El desempaquetado reparte por posición: `x` recibe el 3 e `y` el 4. Luego `print(y, x)` los muestra en ese orden, separados por un espacio y sin paréntesis.",
+              "hint": "`x` e `y` reciben los valores por su posición.",
+              "code": "point = (3, 4)\nx, y = point\nprint(y, x)",
+              "options": [
+                "4 3",
+                "3 4",
+                "(4, 3)",
+                "(3, 4)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso saldría con `print(x, y)`. Aquí se imprime primero `y`.",
+                "2": "`print` recibe dos valores sueltos, no una tupla: no hay paréntesis ni coma.",
+                "3": "No se imprime la tupla `point`, sino sus dos valores, en el orden `y`, `x`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "Un set no guarda repetidos: `\"go\"` y `\"rust\"` aparecen dos veces en la llave pero quedan una sola. Los valores distintos son `go`, `rust` y `c`: 3.",
+              "hint": "Cuenta solo los valores distintos.",
+              "code": "langs = {\"go\", \"rust\", \"go\", \"c\", \"rust\"}\nprint(len(langs))",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para crear un set vacío.",
+              "explain": "`{}` crea un diccionario vacío, no un set. Para un conjunto vacío se llama a `set()`; después, `add` va sumando valores.",
+              "hint": "Las llaves vacías no sirven.",
+              "code": "seen = ___\nseen.add(\"a\")\nprint(seen)  # {'a'}",
+              "answers": [
+                "set()"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea lanza un error?",
+              "explain": "Las tuplas no se pueden modificar: asignar a `point[0]` lanza `TypeError: 'tuple' object does not support item assignment`. Si necesitas otra, se crea una nueva: `point = (9, 5)`. Desempaquetar (línea 1) solo lee la tupla.",
+              "hint": "¿Qué se puede hacer con una tupla ya creada?",
+              "code": [
+                "point = (2, 5)",
+                "x, y = point",
+                "print(x + y)",
+                "point[0] = 9",
+                "print(point)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Desempaquetar solo lee la tupla: `x` vale 2 e `y` vale 5.",
+                "2": "Sumar `x + y` es válido: son dos números."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `4 [8, 15]`.",
+              "explain": "`set(data)` quita los repetidos, pero no tiene orden: por eso hay que pasarlo por `sorted`, que devuelve una lista ordenada `[4, 8, 15]`. Solo entonces `first, *rest` reparte el primero y deja el resto en una lista.",
+              "lines": [
+                "data = [4, 8, 4, 15, 8]",
+                "unique = set(data)",
+                "ordered = sorted(unique)",
+                "first, *rest = ordered",
+                "print(first, rest)"
+              ]
             }
           ]
         },
@@ -2204,6 +2554,63 @@
                 "podium = ranking[:3]",
                 "for place, name in enumerate(podium, start=1):",
                 "    print(f\"{place}. {name}\")"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`sorted` devuelve una lista nueva y no toca la original: `reverse=True` ordena de mayor a menor en la copia, y `nums` sigue como estaba.",
+              "hint": "¿Cambia `sorted` la lista original?",
+              "code": "nums = [3, 1, 2]\nprint(sorted(nums, reverse=True), nums)",
+              "options": [
+                "[3, 2, 1] [3, 1, 2]",
+                "[3, 2, 1] [3, 2, 1]",
+                "[1, 2, 3] [3, 1, 2]",
+                "[3, 2, 1] None"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría con `nums.sort(reverse=True)`, que ordena la misma lista. `sorted` deja la original intacta.",
+                "2": "`reverse=True` pide de mayor a menor: la copia es `[3, 2, 1]`, no `[1, 2, 3]`.",
+                "3": "`None` lo devuelve `.sort()`, no `sorted`: `sorted` entrega la lista nueva."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "`enumerate` entrega pares `(número, elemento)`. Con `start=1` el contador arranca en 1 en vez de 0, así que salen `(1, 'a')` y `(2, 'b')`.",
+              "hint": "Con `start=1` el primer número es 1.",
+              "code": "print(list(enumerate([\"a\", \"b\"], start=1)))",
+              "answers": [
+                "[(1, 'a'), (2, 'b')]",
+                "[(1,'a'),(2,'b')]"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea lanza un error?",
+              "explain": "`key=len()` llama a `len` sin argumentos en el momento de escribirla, y falla con `TypeError`. `key` espera la función misma, sin paréntesis: `key=len`; `sorted` la llama con cada elemento.",
+              "hint": "¿`key` espera la función o el resultado de llamarla?",
+              "code": [
+                "words = [\"luz\", \"sol\", \"estrella\"]",
+                "by_len = sorted(words, key=len())",
+                "print(by_len)"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "La lista está bien escrita.",
+                "2": "`print(by_len)` es válido; el error ocurre antes, al llamar a `sorted`."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `leche 18`, `pan 30` y `huevos 45`, cada uno en su línea.",
+              "explain": "Primero están los datos; después `sorted` con `key=lambda it: it[1]` los ordena por precio (el segundo valor de cada tupla); por último el `for` recorre esa lista ya ordenada y desempaqueta cada tupla en `name` y `price`.",
+              "lines": [
+                "items = [(\"pan\", 30), (\"leche\", 18), (\"huevos\", 45)]",
+                "cheapest_first = sorted(items, key=lambda it: it[1])",
+                "for name, price in cheapest_first:",
+                "    print(name, price)"
               ]
             },
             {
@@ -2386,6 +2793,73 @@
                 "queue.append(\"beto\")",
                 "while queue:",
                 "    print(queue.popleft())"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`mississippi` tiene cuatro `s` (miSSiSSippi) y dos `p` (miSSiSSiPPi): `Counter` devuelve 4 y 2.",
+              "hint": "Cuenta las letras una por una.",
+              "code": "from collections import Counter\n\nletters = Counter(\"mississippi\")\nprint(letters[\"s\"], letters[\"p\"])",
+              "options": [
+                "4 2",
+                "4 4",
+                "2 4",
+                "1 2"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La `p` aparece solo dos veces: la letra con cuatro apariciones es la `s`.",
+                "2": "Están al revés: la `s` aparece 4 veces y la `p`, 2.",
+                "3": "La `s` no aparece una vez sino cuatro."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "`appendleft(0)` pone el 0 al frente: `[0, 1, 2, 3]`. Luego `pop()` saca por la derecha, el 3, y queda `[0, 1, 2]`.",
+              "hint": "`pop` saca del lado derecho.",
+              "code": "from collections import deque\n\nd = deque([1, 2, 3])\nd.appendleft(0)\nd.pop()\nprint(list(d))",
+              "answers": [
+                "[0, 1, 2]",
+                "[0,1,2]"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con la fábrica para que cada letra inicial tenga su lista de palabras.",
+              "explain": "`defaultdict(list)` crea una lista vacía la primera vez que se pide una clave nueva, así que se puede hacer `append` sin revisar antes. `\"s\"` junta `sol` y `sal`.",
+              "hint": "La fábrica es el tipo del valor que se crea.",
+              "code": "from collections import defaultdict\n\ngroups = defaultdict(___)\nfor word in [\"sol\", \"luna\", \"sal\"]:\n    groups[word[0]].append(word)\nprint(groups[\"s\"])  # ['sol', 'sal']",
+              "answers": [
+                "list"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea lanza un error?",
+              "explain": "`most_common` es un método: hay que llamarlo con paréntesis, `votes.most_common(1)`. Con corchetes, Python intenta indexar el método mismo y lanza `TypeError: 'method' object is not subscriptable`.",
+              "hint": "¿`most_common` es un valor o una función que se llama?",
+              "code": [
+                "from collections import Counter",
+                "votes = Counter([\"a\", \"b\", \"a\"])",
+                "print(votes.most_common[1])"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "El `import` está bien escrito.",
+                "1": "`Counter` acepta cualquier lista: cuenta cada valor."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima la letra más repetida de `abracadabra` y cuántas veces aparece: `a 5`.",
+              "explain": "Hay que importar `Counter` antes de usarlo y crear `counts` antes de pedirle algo. `most_common(1)` devuelve `[('a', 5)]`; el `[0]` saca la tupla y el desempaquetado la reparte en `letter` y `times`.",
+              "lines": [
+                "from collections import Counter",
+                "counts = Counter(\"abracadabra\")",
+                "letter, times = counts.most_common(1)[0]",
+                "print(letter, times)"
               ]
             }
           ]
@@ -2736,6 +3210,85 @@
                 "        super().log(f\"12:00 {text}\")",
                 "TimeLogger().log(\"listo\")"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`Hammer` no define nada propio, pero hereda de `Tool` tanto `__init__` como `label`. Se construye con el nombre, y `label` lo devuelve en mayúsculas.",
+              "hint": "¿Qué métodos tiene `Hammer` aunque no escriba ninguno?",
+              "code": "class Tool:\n    def __init__(self, name):\n        self.name = name\n\n    def label(self):\n        return self.name.upper()\n\nclass Hammer(Tool):\n    pass\n\nprint(Hammer(\"martillo\").label())",
+              "options": [
+                "MARTILLO",
+                "martillo",
+                "Hammer",
+                "TypeError"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`label` convierte el nombre con `upper()`: devuelve `MARTILLO`.",
+                "2": "`label` devuelve el nombre del objeto, no el de su clase.",
+                "3": "`Hammer(\"martillo\")` es válido: usa el `__init__` heredado, que recibe `name`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "`C.hello` devuelve `\"C\"` más lo que devuelva `super().hello()`, que es el de `B`: `\"B\"` más el de `A`, que es `\"A\"`. Se arma de adentro hacia afuera: `C` + `B` + `A`.",
+              "hint": "`super()` sube un escalón en la cadena de clases.",
+              "code": "class A:\n    def hello(self):\n        return \"A\"\n\nclass B(A):\n    def hello(self):\n        return \"B\" + super().hello()\n\nclass C(B):\n    def hello(self):\n        return \"C\" + super().hello()\n\nprint(C().hello())",
+              "answers": [
+                "CBA"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `Cat` herede de `Animal`.",
+              "explain": "El padre va entre paréntesis después del nombre de la clase: `class Cat(Animal)`. Así `Cat` recibe lo de `Animal` y `isinstance(Cat(), Animal)` es `True`.",
+              "hint": "El nombre de la clase base va entre paréntesis.",
+              "code": "class Animal:\n    pass\n\nclass Cat(___):\n    pass\n\nprint(isinstance(Cat(), Animal))  # True",
+              "answers": [
+                "Animal"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este programa lanza `TypeError`. ¿Qué línea hay que corregir?",
+              "explain": "A `super` le faltan los paréntesis: `super.__init__(name)` usa la clase `super` misma, no el padre. Se escribe `super().__init__(name)`: la llamada `super()` es la que encuentra al padre.",
+              "hint": "Mira cómo se escribe la llamada al padre: ¿falta algo?",
+              "code": [
+                "class Pet:",
+                "    def __init__(self, name):",
+                "        self.name = name",
+                "",
+                "class Puppy(Pet):",
+                "    def __init__(self, name, age):",
+                "        super.__init__(name)",
+                "        self.age = age",
+                "",
+                "p = Puppy(\"Luna\", 1)"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "5": "La firma es válida: la hija puede recibir más parámetros que el padre.",
+                "7": "Guardar `age` está bien: es un atributo propio de `Puppy`.",
+                "9": "La llamada pasa los dos argumentos que `Puppy` espera."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que `Student` primero deje que `Person` guarde el nombre y después guarde la escuela. La última línea imprime `Ana UNAM`.",
+              "explain": "`Person` se define antes que `Student`, que la nombra entre paréntesis. En el `__init__` de `Student`, `super().__init__(name)` delega el nombre al padre y luego se guarda lo propio: la escuela. Solo entonces se crea el objeto y se imprime.",
+              "lines": [
+                "class Person:",
+                "    def __init__(self, name):",
+                "        self.name = name",
+                "class Student(Person):",
+                "    def __init__(self, name, school):",
+                "        super().__init__(name)",
+                "        self.school = school",
+                "s = Student(\"Ana\", \"UNAM\")",
+                "print(s.name, s.school)"
+              ]
             }
           ]
         },
@@ -2880,6 +3433,79 @@
                 "s.append(\"a\")",
                 "s.append(\"b\")",
                 "print(s)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Una f-string convierte cada valor con `__str__`, igual que `print`. Como `Coin` lo define, `{Coin(25)}` se reemplaza por `25 centavos`.",
+              "hint": "¿Qué método usa Python para convertir un objeto en texto?",
+              "code": "class Coin:\n    def __init__(self, value):\n        self.value = value\n\n    def __str__(self):\n        return f\"{self.value} centavos\"\n\nprint(f\"Tengo {Coin(25)}\")",
+              "options": [
+                "Tengo 25 centavos",
+                "Tengo <__main__.Coin object at 0x…>",
+                "Tengo 25",
+                "TypeError"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso saldría sin `__str__`. Como `Coin` lo define, la f-string lo usa.",
+                "2": "La f-string usa lo que devuelve `__str__`, que incluye la palabra «centavos».",
+                "3": "Una f-string acepta cualquier objeto: lo convierte con `__str__`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con el método especial que define cuándo dos `Card` son iguales con `==`.",
+              "explain": "`==` llama a `__eq__`. Aquí compara el valor de `rank`: así dos objetos distintos con el mismo `rank` son iguales. Sin `__eq__`, solo serían iguales si fueran el mismo objeto.",
+              "hint": "Lleva doble guion bajo antes y después.",
+              "code": "class Card:\n    def __init__(self, rank):\n        self.rank = rank\n\n    def ___(self, other):\n        return self.rank == other.rank\n\nprint(Card(\"K\") == Card(\"K\"))  # True",
+              "answers": [
+                "__eq__"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`+` llama a `__add__`, que crea un `Basket` con las dos listas juntas: `[\"a\", \"b\", \"c\"]`. Luego `len()` llama a `__len__` y devuelve el largo de esa lista: 3.",
+              "hint": "Primero ocurre la suma; `len` se aplica al resultado.",
+              "code": "class Basket:\n    def __init__(self, items):\n        self.items = items\n\n    def __len__(self):\n        return len(self.items)\n\n    def __add__(self, other):\n        return Basket(self.items + other.items)\n\nprint(len(Basket([\"a\", \"b\"]) + Basket([\"c\"])))",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Sumar dos `Money` funciona, pero sumar tres lanza `TypeError`. ¿Qué línea hay que corregir?",
+              "explain": "`__add__` devuelve un número, no un `Money`: `Money(1) + Money(2)` da el `int` 3, y la segunda suma queda `3 + Money(3)`, que Python no sabe hacer (`TypeError`). Hay que devolver `Money(self.amount + other.amount)` para poder encadenar.",
+              "hint": "¿Qué tipo tiene el resultado de la primera suma?",
+              "code": [
+                "class Money:",
+                "    def __init__(self, amount):",
+                "        self.amount = amount",
+                "",
+                "    def __add__(self, other):",
+                "        return self.amount + other.amount",
+                "",
+                "total = Money(1) + Money(2) + Money(3)",
+                "print(total)"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "2": "Guardar `amount` en `__init__` está bien.",
+                "7": "Encadenar sumas es válido si cada una devuelve un `Money`: el problema está en lo que devuelve `__add__`."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `[Dice(), Dice()]`.",
+              "explain": "La clase y su `__repr__` van primero. Python usa `__repr__` para mostrar objetos dentro de una lista, así que los dos `Dice()` salen con el texto que devuelve. La lista se crea y recién después se imprime.",
+              "lines": [
+                "class Dice:",
+                "    def __repr__(self):",
+                "        return \"Dice()\"",
+                "items = [Dice(), Dice()]",
+                "print(items)"
               ]
             }
           ]
@@ -3044,6 +3670,83 @@
                 "    messages: list = field(default_factory=list)",
                 "box = Inbox(\"ana\")",
                 "print(box)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Con `@property`, `r.area` se lee como un atributo y ejecuta el método por detrás: `3 * 4` es 12. No lleva paréntesis.",
+              "hint": "¿Cambia algo que `area` lleve `@property`?",
+              "code": "class Rect:\n    def __init__(self, w, h):\n        self.w = w\n        self.h = h\n\n    @property\n    def area(self):\n        return self.w * self.h\n\nr = Rect(3, 4)\nprint(r.area)",
+              "options": [
+                "12",
+                "<bound method Rect.area of <__main__.Rect object at 0x…>>",
+                "TypeError: 'int' object is not callable",
+                "34"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso saldría sin `@property`: se vería el método mismo. Con `@property`, se obtiene su resultado.",
+                "2": "Ese error aparecería al escribir `r.area()`; aquí se lee sin paréntesis y devuelve 12.",
+                "3": "`self.w * self.h` multiplica 3 por 4; no junta los dígitos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "`@dataclass` escribe un `__repr__` con el nombre de la clase y cada campo como `nombre=valor`. El primer `Item` no recibe `qty`, así que usa su valor por defecto, 1; el segundo pasa 3.",
+              "hint": "El `__repr__` de una dataclass muestra cada campo con su nombre.",
+              "code": "from dataclasses import dataclass\n\n@dataclass\nclass Item:\n    name: str\n    qty: int = 1\n\nprint(Item(\"pan\"), Item(\"té\", 3))",
+              "answers": [
+                "Item(name='pan', qty=1) Item(name='té', qty=3)"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con la opción que impide modificar los objetos y permite guardarlos en un set.",
+              "explain": "`@dataclass(frozen=True)` hace los objetos inmutables, y a cambio les da *hash*: se pueden meter en un set o usar como claves de un diccionario. Una dataclass común no tiene hash.",
+              "hint": "Es la palabra inglesa para «congelado».",
+              "code": "from dataclasses import dataclass\n\n@dataclass(___=True)\nclass Point:\n    x: int\n    y: int\n\nprint({Point(1, 2), Point(1, 2)})  # {Point(x=1, y=2)}",
+              "answers": [
+                "frozen",
+                "frozen=True"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea lanza un error?",
+              "explain": "Una `property` sin setter es de solo lectura: asignar a `acc.balance` lanza `AttributeError`. Para cambiar el saldo hay que modificar el atributo interno (`acc._balance`) o definir un setter con `@balance.setter`. Leerla (`print(acc.balance)`) funciona sin problema.",
+              "hint": "Leer la propiedad está bien; ¿y escribirla?",
+              "code": [
+                "class Account:",
+                "    def __init__(self, balance):",
+                "        self._balance = balance",
+                "",
+                "    @property",
+                "    def balance(self):",
+                "        return self._balance",
+                "",
+                "acc = Account(10)",
+                "print(acc.balance)",
+                "acc.balance = 50"
+              ],
+              "answer": 10,
+              "lineFeedback": {
+                "8": "Crear el objeto es válido: `__init__` guarda el saldo inicial.",
+                "9": "Leer una `property` es válido: devuelve 10."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `Pair(left='sol', right='luna')`.",
+              "explain": "Primero se importa `dataclass`; el decorador va justo encima de la clase; los campos, en el orden en que se reciben al crear el objeto y en que aparecen en el `__repr__`: `left` antes que `right`. El `print` va al final.",
+              "lines": [
+                "from dataclasses import dataclass",
+                "@dataclass(frozen=True)",
+                "class Pair:",
+                "    left: str",
+                "    right: str",
+                "print(Pair(\"sol\", \"luna\"))"
               ]
             }
           ]
@@ -3411,6 +4114,79 @@
                 "loud_max = trace(max)",
                 "print(loud_max(3, 7))"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`wrapper` recibe todo con `*args, **kwargs` y se lo pasa a `say`: `word` es `\"ja\"` y `times` es 2, así que `say` devuelve `\"jaja\"`. El `wrapper` toma ese resultado y lo pasa a mayúsculas: `\"JAJA\"`. El decorador no cambia los argumentos, solo envuelve la llamada.",
+              "code": "def loud(func):\n    def wrapper(*args, **kwargs):\n        return func(*args, **kwargs).upper()\n    return wrapper\n\n@loud\ndef say(word, times=1):\n    return word * times\n\nprint(say(\"ja\", times=2))",
+              "options": [
+                "JAJA",
+                "jaja",
+                "JA",
+                "TypeError"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El `wrapper` convierte el resultado a mayúsculas con `.upper()` antes de devolverlo.",
+                "2": "`times=2` llega a `say` por `**kwargs`: el texto se repite dos veces.",
+                "3": "`*args, **kwargs` aceptan también los argumentos con nombre, y los reenvían tal cual."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el `wrapper` reenvíe también los argumentos con nombre.",
+              "explain": "`**kwargs` recoge los argumentos con nombre en un diccionario, y al llamar `func(*args, **kwargs)` se vuelven a desempaquetar. Sin `**kwargs` en el `wrapper`, `total(10, tax=2)` lanzaría `TypeError: wrapper() got an unexpected keyword argument 'tax'`.",
+              "hint": "Es lo que se escribe antes de `kwargs` en la definición del `wrapper`.",
+              "code": "def keep(func):\n    def wrapper(*args, **kwargs):\n        return func(*args, ___kwargs)\n    return wrapper\n\n@keep\ndef total(price, tax=0):\n    return price + tax\n\nprint(total(10, tax=2))  # 12",
+              "answers": [
+                "**"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`wrapper` es una función como cualquier otra, y las funciones aceptan atributos. Aquí lo usa de contador: `wrapper.calls` empieza en 0 cuando el decorador termina de armar el envoltorio, y cada llamada a `hi()` suma 1. Como `hi` es el `wrapper`, `hi.calls` lee ese mismo atributo: después de tres llamadas, 3.",
+              "hint": "Después de decorar, `hi` y `wrapper` son el mismo objeto.",
+              "code": "def count_calls(func):\n    def wrapper(*args, **kwargs):\n        wrapper.calls += 1\n        return func(*args, **kwargs)\n    wrapper.calls = 0\n    return wrapper\n\n@count_calls\ndef hi():\n    return \"hi\"\n\nhi()\nhi()\nhi()\nprint(hi.calls)",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este programa falla apenas Python define `greet`, antes de llamarla. ¿Qué línea hay que corregir?",
+              "explain": "`@shout` equivale a `greet = shout(greet)`. Con `@shout()` Python llama primero a `shout()` sin ningún argumento, y `shout` exige `func`: `TypeError: shout() missing 1 required positional argument: 'func'`. Un decorador simple se escribe sin paréntesis.",
+              "hint": "¿Con qué argumentos se llama a `shout` en esa línea?",
+              "code": [
+                "def shout(func):",
+                "    def wrapper(*args, **kwargs):",
+                "        return func(*args, **kwargs).upper()",
+                "    return wrapper",
+                "",
+                "@shout()",
+                "def greet(name):",
+                "    return f\"hola, {name}\"",
+                "",
+                "print(greet(\"ada\"))"
+              ],
+              "answer": 5
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `llamada a square` y después `16`.",
+              "explain": "Primero se define el decorador, con su `wrapper` adentro y el `return wrapper` al final, y recién después se usa con `@logged` justo encima de `def square`. `func.__name__` es el nombre de la función original, `square`, porque `func` es la que recibió `logged`, no el `wrapper`. El `print` del `wrapper` sale antes que el del resultado.",
+              "lines": [
+                "def logged(func):",
+                "    def wrapper(*args, **kwargs):",
+                "        print(\"llamada a\", func.__name__)",
+                "        return func(*args, **kwargs)",
+                "    return wrapper",
+                "@logged",
+                "def square(n):",
+                "    return n * n",
+                "print(square(4))"
+              ]
             }
           ]
         },
@@ -3563,6 +4339,80 @@
                 "    finally:",
                 "        print(\"listo\")"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime, en orden?",
+              "explain": "`__enter__` imprime `abre` y devuelve el texto `\"pasillo\"`, que queda en `place`. Después corre el bloque, y al salir `__exit__` imprime `cierra`. Aquí `__exit__` no devuelve nada (`None`), y eso cuenta como falso: no esconde ninguna excepción.",
+              "code": "class Door:\n    def __enter__(self):\n        print(\"abre\")\n        return \"pasillo\"\n\n    def __exit__(self, exc_type, exc, tb):\n        print(\"cierra\")\n\nwith Door() as place:\n    print(\"estás en el\", place)",
+              "options": [
+                "abre, estás en el pasillo, cierra",
+                "abre, cierra, estás en el pasillo",
+                "abre, estás en el Door, cierra",
+                "estás en el pasillo, abre, cierra"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`__exit__` corre al **salir** del bloque, después de su último `print`.",
+                "2": "`place` no es el objeto `Door()`: recibe lo que devuelve `__enter__`, el texto `\"pasillo\"`.",
+                "3": "`__enter__` corre al **entrar** al `with`, antes que el bloque."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con el nombre del método que Python llama al entrar al `with`.",
+              "explain": "`with` llama a `__enter__` al empezar el bloque, y lo que ese método devuelve queda en la variable del `as`. Su pareja, `__exit__`, corre al salir. Los dos nombres llevan doble guion bajo a cada lado: son métodos especiales que Python busca por ese nombre exacto.",
+              "hint": "Es el que va antes de `__exit__`; lleva dos guiones bajos a cada lado.",
+              "code": "class Lamp:\n    def ___(self):\n        print(\"encendida\")\n        return self\n\n    def __exit__(self, exc_type, exc, tb):\n        print(\"apagada\")\n\nwith Lamp() as lamp:\n    print(\"leyendo\")",
+              "answers": [
+                "__enter__"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime el `print` de dentro del bloque? Escribe solo esa línea.",
+              "explain": "El valor del `as` es lo que entrega el `yield`: aquí `name.upper()`, o sea `\"DIV\"`. Por eso el bloque imprime `dentro de DIV` (la etiqueta que se pasó al `with` era `\"div\"`, en minúscula). `abre div` y `cierra div` salen antes y después, desde el generador.",
+              "hint": "¿Qué valor entrega el `yield`?",
+              "code": "from contextlib import contextmanager\n\n@contextmanager\ndef tag(name):\n    print(\"abre \" + name)\n    try:\n        yield name.upper()\n    finally:\n        print(\"cierra \" + name)\n\nwith tag(\"div\") as t:\n    print(\"dentro de \" + t)",
+              "answers": [
+                "dentro de DIV"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este programa imprime `inicio` y `trabajando`, y después falla con `TypeError` al salir del `with`. ¿Qué línea hay que corregir?",
+              "explain": "Al salir del bloque, Python llama a `__exit__` con tres argumentos más: el tipo, el valor y el rastro de la excepción (los tres son `None` si no hubo error). Un `__exit__(self)` no los acepta: `TypeError: __exit__() takes 1 positional argument but 4 were given`. Tiene que declarar `exc_type`, `exc` y `tb`, aunque no los use.",
+              "hint": "Python le pasa datos sobre la excepción a `__exit__`, la haya habido o no.",
+              "code": [
+                "class Timer:",
+                "    def __enter__(self):",
+                "        print(\"inicio\")",
+                "        return self",
+                "",
+                "    def __exit__(self):",
+                "        print(\"fin\")",
+                "",
+                "with Timer():",
+                "    print(\"trabajando\")"
+              ],
+              "answer": 5
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el context manager para que imprima `== datos`, después `filas: 3` y al final `==`.",
+              "explain": "El `import` va primero, porque `@contextmanager` se usa al definir la función. Lo que va antes del `yield` corre al entrar al `with`; el `finally` corre al salir, aunque el bloque falle. El bloque del `with` es lo que ocupa el lugar del `yield`: por eso `filas: 3` sale entre los dos rótulos.",
+              "lines": [
+                "from contextlib import contextmanager",
+                "@contextmanager",
+                "def section(title):",
+                "    print(\"== \" + title)",
+                "    try:",
+                "        yield",
+                "    finally:",
+                "        print(\"==\")",
+                "with section(\"datos\"):",
+                "    print(\"filas: 3\")"
+              ]
             }
           ]
         },
@@ -3714,6 +4564,77 @@
                 "        case _:",
                 "            print(\"comando desconocido\")",
                 "run([\"mover\", \"3\", \"4\"])"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`[1, 2]` es una lista de dos elementos: encaja con `[_, _]` y devuelve `\"par\"`. `\"hola\"` es igual al literal, así que `\"saludo\"`. Pero `\"ab\"` tiene dos letras y aun así **no** encaja con `[_, _]`: un string no se desarma como secuencia en un patrón. Cae en `_` y devuelve `\"otro\"`.",
+              "code": "def kind(value):\n    match value:\n        case 0:\n            return \"cero\"\n        case [_, _]:\n            return \"par\"\n        case \"hola\":\n            return \"saludo\"\n        case _:\n            return \"otro\"\n\nprint(kind([1, 2]), kind(\"hola\"), kind(\"ab\"))",
+              "options": [
+                "par saludo otro",
+                "par saludo par",
+                "par otro otro",
+                "otro saludo otro"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un `str` no se trata como secuencia en un patrón: `\"ab\"` no encaja con `[_, _]`.",
+                "2": "`\"hola\"` encaja con el literal `\"hola\"`: devuelve `\"saludo\"`.",
+                "3": "`[1, 2]` es una lista de dos elementos: encaja con `[_, _]`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "El patrón `[\"sumar\", *numbers]` exige que el primer elemento sea el texto `\"sumar\"` y se lleva todo el resto en una lista: `numbers` vale `[4, 5, 6]`, y su suma es 15. `*numbers` también encajaría con una lista vacía; `numbers` valdría `[]`.",
+              "hint": "¿Qué parte de la lista captura `*numbers`?",
+              "code": "match [\"sumar\", 4, 5, 6]:\n    case [\"sumar\", *numbers]:\n        print(sum(numbers))\n    case _:\n        print(\"nada\")",
+              "answers": [
+                "15"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "Los `case` con guarda se prueban en orden y se queda el primero cuya guarda es verdadera. Con 70, la primera guarda (`70 >= 90`) es falsa y la segunda (`70 >= 70`) es verdadera: `\"B\"`. Con 89 pasa lo mismo, porque 89 es menor que 90. Solo 95 llega a la primera: `\"A\"`.",
+              "hint": "`>=` incluye el valor del borde.",
+              "code": "def grade(score):\n    match score:\n        case n if n >= 90:\n            return \"A\"\n        case n if n >= 70:\n            return \"B\"\n        case _:\n            return \"C\"\n\nprint(grade(70), grade(89), grade(95))",
+              "answers": [
+                "B B A"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Python rechaza este programa antes de ejecutarlo. ¿Qué línea hay que corregir?",
+              "explain": "`case _:` encaja con cualquier valor, así que todo lo que venga después sería inalcanzable, y Python lo avisa como error: `SyntaxError: wildcard makes remaining patterns unreachable`. El caso por defecto va siempre al final: hay que mover el `case _:` (y su `return`) debajo de `case \"hola\":`.",
+              "hint": "¿Qué tendría que pasar para que se llegara al segundo `case`?",
+              "code": [
+                "def reply(message):",
+                "    match message:",
+                "        case _:",
+                "            return \"no entiendo\"",
+                "        case \"hola\":",
+                "            return \"¡hola!\"",
+                "",
+                "print(reply(\"hola\"))"
+              ],
+              "answer": 2
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que `describe((0, 0))` imprima `origen`.",
+              "explain": "Los `case` se prueban de arriba abajo y gana el primero que encaja. `(x, 0)` también encajaría con `(0, 0)`, porque `x` captura cualquier cosa: por eso el caso más específico, `(0, 0)`, va antes. Y `case _` va el último, como cierre.",
+              "lines": [
+                "def describe(point):",
+                "    match point:",
+                "        case (0, 0):",
+                "            return \"origen\"",
+                "        case (x, 0):",
+                "            return f\"eje x, a {x}\"",
+                "        case _:",
+                "            return \"fuera de los ejes\"",
+                "print(describe((0, 0)))"
               ]
             }
           ]
@@ -4078,6 +4999,71 @@
                 "with open(\"config.json\", \"w\", encoding=\"utf-8\") as f:",
                 "    f.write(json.dumps(config))"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`json.loads` convierte el texto JSON en datos de Python: el objeto es un `dict`, el arreglo una `list` y `null` es `None`. `[\"a\"]` es la lista `[1, 2, {\"b\": None}]` y el índice 2 es el diccionario del final. Al imprimirlo sale con el formato de Python (comillas simples y `None`), no con el de JSON.",
+              "code": "import json\n\nraw = '{\"a\": [1, 2, {\"b\": null}]}'\nprint(json.loads(raw)[\"a\"][2])",
+              "options": [
+                "{'b': None}",
+                "{\"b\": null}",
+                "2",
+                "{'b': 'null'}"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería el texto JSON. Después de `loads` es un diccionario de Python, y `print` lo muestra con comillas simples y `None`.",
+                "2": "El índice 2 no es un número del arreglo: es el tercer elemento, el objeto `{\"b\": null}`.",
+                "3": "`null` se convierte en `None`, no en el texto `'null'`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con el modo de `open` para agregar al final sin borrar lo que ya había.",
+              "explain": "`\"a\"` (de *append*) abre el archivo para escribir al final, sin tocar lo que ya tenía, y lo crea si no existe. `\"w\"` lo vaciaría al abrirlo. Es el modo típico de un registro (*log*) al que se le van sumando líneas.",
+              "hint": "Es la inicial de *append*.",
+              "code": "with open(\"visitas.log\", \"___\", encoding=\"utf-8\") as f:\n    f.write(\"nueva visita\\n\")",
+              "answers": [
+                "a"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "JSON no tiene tuplas: `json.dumps` escribe `(3, 4)` como el arreglo `[3, 4]`, y `json.loads` lo devuelve como **lista**. Por eso se imprime con corchetes. `True` vuelve intacto: se guarda como `true` y se recupera como `True`.",
+              "hint": "¿Existe la tupla en JSON?",
+              "code": "import json\n\ndata = {\"punto\": (3, 4), \"ok\": True}\nback = json.loads(json.dumps(data))\nprint(back[\"punto\"], back[\"ok\"])",
+              "answers": [
+                "[3, 4] True"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este programa lanza `TypeError`. ¿Qué línea hay que corregir?",
+              "explain": "`json.loads` recibe un **texto**, no un archivo abierto: `TypeError: the JSON object must be str, bytes or bytearray, not TextIOWrapper`. Se arregla con `json.loads(f.read())` o, más corto, con `json.load(f)`, la versión sin *s*, que lee directamente del archivo.",
+              "hint": "¿Qué tipo de valor es `f`?",
+              "code": [
+                "import json",
+                "",
+                "with open(\"config.json\", encoding=\"utf-8\") as f:",
+                "    config = json.loads(f)",
+                "",
+                "print(config[\"tema\"])"
+              ],
+              "answer": 3
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para guardar `{\"nivel\": 3}` en `estado.json`, leerlo de vuelta e imprimir `3`.",
+              "explain": "Se escribe primero y se lee después: abrir para leer un archivo que todavía no existe lanzaría `FileNotFoundError`. `json.dump(datos, f)` escribe en el archivo abierto y `json.load(f)` lo lee, sin pasar por `dumps` ni `loads`. Cada `with` cierra el archivo al terminar, y el segundo lo abre de nuevo, ya con los datos adentro.",
+              "lines": [
+                "import json",
+                "with open(\"estado.json\", \"w\", encoding=\"utf-8\") as f:",
+                "    json.dump({\"nivel\": 3}, f)",
+                "with open(\"estado.json\", encoding=\"utf-8\") as f:",
+                "    print(json.load(f)[\"nivel\"])"
+              ]
             }
           ]
         },
@@ -4205,6 +5191,68 @@
                 "    return None",
                 "age = parse_age(\"42\")",
                 "print(age)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué significa la anotación `dict[str, list[int]]`?",
+              "explain": "Dentro de los corchetes de `dict` van primero el tipo de las claves y después el de los valores. Aquí las claves son `str` y cada valor es una `list` de `int`, por ejemplo `{\"ana\": [7, 9], \"leo\": [6]}`. Las anotaciones se leen de afuera hacia adentro.",
+              "options": [
+                "Un diccionario con claves de texto y valores que son listas de enteros",
+                "Un diccionario con claves de texto y listas de enteros como claves",
+                "Una lista de diccionarios con texto y enteros",
+                "Un diccionario con una sola clave de texto y una lista"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El primer tipo es el de las claves (`str`); el segundo, el de los valores (`list[int]`).",
+                "2": "El tipo de afuera es `dict`, no `list`.",
+                "3": "No limita el número de claves: dice de qué tipo son las claves y los valores."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la función pueda devolver un texto o `None`.",
+              "explain": "`|` une tipos: `str | None` es «un `str` o `None`». La función devuelve la primera palabra, pero con una lista vacía llega al final sin devolver nada. Anotar `-> str` sería mentirle a quien llama, que podría usar el resultado sin revisar el `None`.",
+              "hint": "Es el símbolo que significa «o» entre dos tipos.",
+              "code": "def first_word(words: list[str]) -> str ___ None:\n    if words:\n        return words[0]\n    return None",
+              "answers": [
+                "|"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "Python no revisa las anotaciones al ejecutar: `repeat(3, 2)` recibe dos números y calcula `3 * 2`, que es 6, aunque la anotación diga que `text` es un `str` y que devuelve un `str`. mypy marcaría la llamada; el intérprete, no.",
+              "hint": "¿Quién revisa las anotaciones cuando se ejecuta el programa?",
+              "code": "def repeat(text: str, times: int) -> str:\n    return text * times\n\nprint(repeat(3, 2))",
+              "answers": [
+                "6"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El programa corre sin errores y muestra `4`, pero mypy marca una línea. ¿Cuál?",
+              "explain": "`prices` está anotada como una lista de `float`, y `\"gratis\"` es un `str`: mypy marca `Argument 1 to \"append\" of \"list\" has incompatible type \"str\"`. Python no se queja, y el texto queda dentro de la lista. `append(8.25)` es correcto. El error aparecería después, al intentar sumar los precios.",
+              "hint": "Compara el tipo de cada valor que se agrega con el de la anotación.",
+              "code": [
+                "prices: list[float] = [9.5, 12.0]",
+                "prices.append(8.25)",
+                "prices.append(\"gratis\")",
+                "print(len(prices))"
+              ],
+              "answer": 2
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `10`.",
+              "explain": "El `import` va primero porque `Callable` se usa en la anotación de la función, que Python evalúa al definirla. La anotación `Callable[[int], int]` dice que `func` recibe un `int` y devuelve un `int`, y la `lambda` cumple: `5 * 2` es 10. La variable `result: int` también se anota, con `:`.",
+              "lines": [
+                "from collections.abc import Callable",
+                "def apply(func: Callable[[int], int], x: int) -> int:",
+                "    return func(x)",
+                "result: int = apply(lambda n: n * 2, 5)",
+                "print(result)"
               ]
             }
           ]
@@ -4335,6 +5383,73 @@
                 "    assert stack.pop() == 1",
                 "    with pytest.raises(IndexError):",
                 "        stack.pop()"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con pytest, ¿qué pruebas de este archivo pasan?",
+              "explain": "`test_a` pasa: `2 + 2 == 4`. `test_b` falla: `\"ab\".upper()` es `\"AB\"`, que no es igual a `\"ab\"`. `test_c` pasa porque `==` compara listas por su contenido. pytest corre cada una por separado: que `test_b` falle no impide que las otras se ejecuten ni que pasen.",
+              "code": "def test_a():\n    assert 2 + 2 == 4\n\ndef test_b():\n    assert \"ab\".upper() == \"ab\"\n\ndef test_c():\n    assert [1, 2] == [1, 2]",
+              "options": [
+                "test_a y test_c",
+                "Las tres",
+                "Solo test_a",
+                "Solo test_b"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`\"ab\".upper()` da `\"AB\"`, distinto de `\"ab\"`: `test_b` falla.",
+                "2": "`==` compara listas por su contenido: `[1, 2] == [1, 2]` es verdadero, y `test_c` pasa.",
+                "3": "`test_b` es justamente la que falla: `upper()` cambia las letras a mayúsculas."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con el método de `unittest` que comprueba que dos valores son iguales.",
+              "explain": "`assertEqual(obtenido, esperado)` compara los dos valores y, si no son iguales, falla mostrando ambos, y eso ayuda a ver qué pasó. Es un método de `unittest.TestCase`, y se escribe con esas mayúsculas exactas.",
+              "hint": "Empieza con `assert` y el nombre de la comparación en inglés.",
+              "code": "import unittest\n\ndef add(a, b):\n    return a + b\n\nclass TestAdd(unittest.TestCase):\n    def test_add(self):\n        self.___(add(2, 3), 5)",
+              "answers": [
+                "assertEqual"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con la excepción que debe lanzar la última línea para que la prueba pase.",
+              "explain": "`[1, 2, 3]` tiene índices del 0 al 2, así que `items[10]` lanza `IndexError: list index out of range`. `pytest.raises(IndexError)` hace pasar la prueba solo si el bloque lanza esa excepción; con otro tipo de error, o sin error, la prueba falla.",
+              "hint": "¿Qué error da pedir una posición que no existe en una lista?",
+              "code": "import pytest\n\ndef test_out_of_range():\n    items = [1, 2, 3]\n    with pytest.raises(___):\n        items[10]",
+              "answers": [
+                "IndexError"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta prueba falla, aunque `apply_discount` calcula bien. ¿Qué línea está mal?",
+              "explain": "`apply_discount(200, 0.25)` es `200 * 0.75`, o sea 150, no 100: la función hace lo correcto y quien se equivocó es la prueba, con un valor esperado mal calculado. Una prueba roja puede venir del código o de la prueba: antes de «arreglar» la función, conviene hacer la cuenta a mano.",
+              "hint": "Calcula a mano el 25 % de descuento sobre 200.",
+              "code": [
+                "def apply_discount(price, rate):",
+                "    return price * (1 - rate)",
+                "",
+                "def test_discount():",
+                "    assert apply_discount(200, 0.25) == 100"
+              ],
+              "answer": 4
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la prueba de `unittest` para que se pueda ejecutar con `python test_math.py`.",
+              "explain": "La clase hereda de `unittest.TestCase`, así que `import unittest` va antes. Cada método que empieza con `test` es una prueba. El bloque `if __name__ == \"__main__\":` va al final y llama a `unittest.main()`, que descubre y corre las pruebas de la clase solo cuando ejecutas el archivo directamente.",
+              "lines": [
+                "import unittest",
+                "class TestMath(unittest.TestCase):",
+                "    def test_sum(self):",
+                "        self.assertEqual(1 + 1, 2)",
+                "if __name__ == \"__main__\":",
+                "    unittest.main()"
               ]
             }
           ]

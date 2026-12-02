@@ -785,6 +785,72 @@
               ]
             },
             {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "La flecha sin llaves devuelve directamente la expresión: `10 / 2` es 5 y `5 / 2` es 2.5. JavaScript tiene un solo tipo de número, así que no hay división entera.",
+              "hint": "No hay llaves: la expresión es lo que se devuelve.",
+              "code": "const half = (n) => n / 2;\nconsole.log(half(10), half(5));",
+              "options": [
+                "5 2.5",
+                "5 2",
+                "10 5",
+                "undefined undefined"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "JavaScript no trunca la división: `5 / 2` da 2.5, no 2.",
+                "2": "`half` divide entre 2, no multiplica.",
+                "3": "Sin llaves, la flecha devuelve el valor de la expresión: no hay `undefined`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "Cada llamada a `makeAdder` crea su propio `x` y la función que devuelve lo recuerda: `addTen` recuerda 10 y `addTwo` recuerda 2. Con 5 dan 15 y 7.",
+              "hint": "Cada función guarda el `x` de su propia llamada.",
+              "code": "function makeAdder(x) {\n  return (y) => x + y;\n}\nconst addTen = makeAdder(10);\nconst addTwo = makeAdder(2);\nconsole.log(addTen(5), addTwo(5));",
+              "answers": [
+                "15 7"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Imprime una función en vez del número 1. ¿Qué línea hay que corregir?",
+              "explain": "`makeCounter` sin paréntesis no se llama: `next` queda siendo la fábrica misma, y `next()` devuelve la función interna en lugar de un número. Debe ser `const next = makeCounter();`.",
+              "hint": "Compara cómo se obtiene `next` con cómo se usa.",
+              "code": [
+                "function makeCounter() {",
+                "  let count = 0;",
+                "  return () => ++count;",
+                "}",
+                "const next = makeCounter;",
+                "console.log(next());"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Empezar `count` en 0 es correcto.",
+                "2": "`++count` suma 1 y devuelve el nuevo valor: está bien.",
+                "5": "Llamar a `next()` es lo esperado; lo que falla es qué valor tiene `next`."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `10`.",
+              "explain": "`total` se crea dentro de `makeStep`, antes de la función que devuelve, y esa función recuerda `total` y `step`. Se suma antes del `return`. Después se crea `by5` y se llama dos veces: la primera deja 5, la segunda 10, y solo la última se imprime.",
+              "lines": [
+                "function makeStep(step) {",
+                "  let total = 0;",
+                "  return () => {",
+                "    total += step;",
+                "    return total;",
+                "  };",
+                "}",
+                "const by5 = makeStep(5);",
+                "by5();",
+                "console.log(by5());"
+              ]
+            },
+            {
               "kind": "trap",
               "prompt": "Las paredes se cierran. La escotilla del techo se abre con `clave(7)`, que tiene que dar 49. ¿Qué va después de la flecha?",
               "explain": "Una flecha **sin llaves** devuelve la expresión: `(n) => n * n` da 49. Con llaves, el cuerpo es un bloque como el de `function`, y hace falta `return`: `(n) => { return n * n; }`.",
@@ -961,6 +1027,73 @@
                 "const { x, y } = point;",
                 "const distance = Math.sqrt(x * x + y * y);",
                 "console.log(distance);"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`name` toma su propiedad, y `...rest` junta todas las demás en un objeto nuevo: `{ role: 'admin', age: 36 }`. `name` ya no está en `rest`.",
+              "hint": "`...rest` recoge lo que sobra.",
+              "code": "const user = { name: 'Ada', role: 'admin', age: 36 };\nconst { name, ...rest } = user;\nconsole.log(name, rest);",
+              "options": [
+                "Ada { role: 'admin', age: 36 }",
+                "Ada { name: 'Ada', role: 'admin', age: 36 }",
+                "Ada undefined",
+                "Ada [ 'admin', 36 ]"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`rest` solo recoge lo que no se desestructuró antes: `name` ya salió.",
+                "2": "`...rest` siempre crea un objeto con las propiedades restantes.",
+                "3": "`...rest` en un objeto produce un objeto, no un array."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`filter` deja 100 y 250 (el 40 no pasa de 50) y `reduce` los suma desde 0: 350.",
+              "hint": "Primero filtra y después suma.",
+              "code": "const prices = [100, 250, 40];\nconst total = prices.filter((p) => p > 50).reduce((sum, p) => sum + p, 0);\nconsole.log(total);",
+              "answers": [
+                "350"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con el operador que copia todas las propiedades de `base`.",
+              "explain": "El spread `...base` copia las propiedades de `base` en el objeto nuevo, y `size: 'L'` que viene después gana sobre el `size` copiado. Queda `color: 'rojo'` y `size: 'L'`.",
+              "hint": "Son tres puntos.",
+              "code": "const base = { color: 'rojo', size: 'M' };\nconst big = { ___base, size: 'L' };\nconsole.log(big.color, big.size);  // rojo L",
+              "answers": [
+                "..."
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea lanza un error?",
+              "explain": "`user.address` no existe, así que vale `undefined`, y desestructurar `undefined` lanza `TypeError`. En cambio la desestructuración de `role` está bien: una propiedad que falta en un objeto que sí existe da `undefined` (o su valor por defecto).",
+              "hint": "¿Qué hay en `user.address`?",
+              "code": [
+                "const user = { name: 'Ada' };",
+                "const { role = 'guest' } = user;",
+                "const { city } = user.address;",
+                "console.log(role, city);"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Desestructurar `role` con un valor por defecto es válido: como no existe, vale `'guest'`.",
+                "3": "Imprimir no falla; el error ocurre antes, en la línea de `city`."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `1, 3`: los ids de los pedidos de más de 50.",
+              "explain": "Primero los datos. `filter` se queda con los pedidos de más de 50 (el 1 y el 3), `map` saca sus ids y `join` los junta en un texto separado por comas y espacio.",
+              "lines": [
+                "const orders = [{ id: 1, total: 120 }, { id: 2, total: 30 }, { id: 3, total: 75 }];",
+                "const big = orders.filter((o) => o.total > 50);",
+                "const ids = big.map((o) => o.id);",
+                "console.log(ids.join(', '));"
               ]
             }
           ]
@@ -1297,6 +1430,74 @@
                 "};",
                 "delay(100, 'listo').then((v) => console.log(v));"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿En qué orden se imprimen las líneas?",
+              "explain": "El código síncrono termina primero: `fin` sale antes que cualquier `.then`. Después corren las microtareas en cadena: el primer `.then` imprime `then 1` y devuelve 2; ese valor llega al segundo, que imprime `then 2`.",
+              "hint": "¿Qué corre primero: el código síncrono o los `.then`?",
+              "code": "Promise.resolve(1)\n  .then((n) => {\n    console.log('then', n);\n    return n + 1;\n  })\n  .then((n) => console.log('then', n));\nconsole.log('fin');",
+              "options": [
+                "fin, then 1, then 2",
+                "then 1, then 2, fin",
+                "then 1, fin, then 2",
+                "fin, then 2, then 1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un `.then` nunca corre antes de que termine el código síncrono, y `console.log('fin')` lo es.",
+                "2": "El segundo `.then` espera el resultado del primero: no puede ir en medio de nada que ya está agendado.",
+                "3": "El segundo `.then` recibe lo que devuelve el primero, por eso va después."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "Cada `await` pausa `main` hasta que su promesa se cumple y entrega el valor: `a` recibe `'x'` y `b` recibe `'y'`. Después se concatenan: `xy`.",
+              "hint": "`await` entrega el valor con que se cumple la promesa.",
+              "code": "const wait = (ms, v) => new Promise((resolve) => setTimeout(() => resolve(v), ms));\n\nasync function main() {\n  const a = await wait(10, 'x');\n  const b = await wait(10, 'y');\n  console.log(a + b);\n}\nmain();",
+              "answers": [
+                "xy"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con la palabra que declara una función que siempre devuelve una promesa.",
+              "explain": "Una función `async` devuelve siempre una promesa, aunque el `return` sea un valor común: aquí se cumple con 5, y `.then` lo recibe.",
+              "hint": "Va antes de `function`.",
+              "code": "___ function load() {\n  return 5;\n}\nload().then((v) => console.log(v));  // 5",
+              "answers": [
+                "async"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea tiene un error de sintaxis?",
+              "explain": "`await` solo se puede usar dentro de una función `async`. `readData` no lo es, así que el programa ni siquiera arranca. Arreglo: `async function readData() {` (y quien la llame recibe una promesa).",
+              "hint": "¿Qué le falta a la función para poder usar `await`?",
+              "code": [
+                "function readData() {",
+                "  const text = await Promise.resolve('hola');",
+                "  return text;",
+                "}",
+                "readData();"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "La declaración es válida por sí sola; el problema es lo que contiene.",
+                "2": "`return text` está bien: el error aparece antes, al leer el `await`."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `20`.",
+              "explain": "`double(5)` devuelve una promesa que se cumple con 10. El primer `.then` la vuelve a duplicar (20) y devuelve otra promesa, y el último `.then` recibe ese 20 y lo imprime. Cada paso de la cadena va después del anterior.",
+              "lines": [
+                "const double = (n) => Promise.resolve(n * 2);",
+                "double(5)",
+                "  .then((n) => double(n))",
+                "  .then((n) => console.log(n));"
+              ]
             }
           ]
         },
@@ -1452,6 +1653,81 @@
                 "  console.log('JSON inválido:', err.name);",
                 "} finally {",
                 "  console.log('fin');",
+                "}"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Cada `new Account` crea un objeto con su propio `this.balance`. El depósito se hizo sobre `a`, que pasa de 100 a 150; `b` no se toca y sigue en 10.",
+              "hint": "¿Sobre qué objeto se llamó a `deposit`?",
+              "code": "class Account {\n  constructor(balance) {\n    this.balance = balance;\n  }\n  deposit(n) {\n    this.balance += n;\n  }\n}\nconst a = new Account(100);\na.deposit(50);\nconst b = new Account(10);\nconsole.log(a.balance, b.balance);",
+              "options": [
+                "150 10",
+                "160 160",
+                "150 150",
+                "100 10"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los objetos no comparten `balance`: cada uno tiene el suyo.",
+                "2": "`b` se creó con 10 y nadie le depositó nada.",
+                "3": "`a.deposit(50)` sí cambia `a.balance`: queda en 150."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "La flecha no tiene `this` propio: usa el de `start`, que es el objeto `Counter`. Por eso `this.count++` sube el contador del objeto y se imprime 1. Con una `function` común dentro del `setTimeout`, `this` no sería el objeto.",
+              "hint": "¿Qué `this` usa una flecha?",
+              "code": "class Counter {\n  constructor() {\n    this.count = 0;\n  }\n  start() {\n    setTimeout(() => {\n      this.count++;\n      console.log(this.count);\n    }, 0);\n  }\n}\nnew Counter().start();",
+              "answers": [
+                "1"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con la palabra que lanza el error.",
+              "explain": "`throw` corta la función y lanza el objeto de error; `catch` lo recibe y puede leer `e.message`. Si no hay `throw`, la función seguiría y devolvería `'ok'` sin avisar.",
+              "hint": "No es `return`: corta y avisa del error.",
+              "code": "function pay(amount) {\n  if (amount <= 0) {\n    ___ new Error('monto inválido');\n  }\n  return 'ok';\n}\ntry {\n  pay(0);\n} catch (e) {\n  console.log(e.message);  // monto inválido\n}",
+              "answers": [
+                "throw"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea lanza un error?",
+              "explain": "Dentro de un método, `items` a secas es una variable que no existe: `ReferenceError: items is not defined`. El atributo del objeto se alcanza con `this.items`. Hay que escribir `this.items.push(item);`.",
+              "hint": "¿Cómo se llega a un atributo del objeto dentro de un método?",
+              "code": [
+                "class Cart {",
+                "  constructor() {",
+                "    this.items = [];",
+                "  }",
+                "  add(item) {",
+                "    items.push(item);",
+                "  }",
+                "}",
+                "const cart = new Cart();",
+                "cart.add('pan');"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "2": "`this.items = []` crea el atributo del objeto: está bien.",
+                "9": "La llamada es válida; el error salta dentro de `add`."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `true sin stock`.",
+              "explain": "La clase de error se define primero. En el `try`, `throw` lanza un `StockError`, que sale del bloque y llega al `catch`, donde `instanceof` confirma el tipo (`true`) y `message` trae el texto.",
+              "lines": [
+                "class StockError extends Error {}",
+                "try {",
+                "  throw new StockError('sin stock');",
+                "} catch (e) {",
+                "  console.log(e instanceof StockError, e.message);",
                 "}"
               ]
             }

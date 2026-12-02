@@ -980,6 +980,86 @@
                 "2": "Dentro de las llaves, `1` sin `;` es justo el valor de la rama. Lo que falta es otra cosa.",
                 "3": "`1` es el valor de la rama, no la condición. La condición, `ready`, sí es un `bool`."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas líneas es la forma de Rust de escribir lo que otros lenguajes escriben `x > 0 ? 1 : -1`?",
+              "explain": "Rust no tiene operador ternario: como `if` es una expresión, se usa directamente a la derecha del `let`, con llaves en las dos ramas y las dos del mismo tipo.",
+              "options": [
+                "`let s = if x > 0 { 1 } else { -1 };`",
+                "`let s = x > 0 ? 1 : -1;`",
+                "`let s = if (x > 0) 1 else -1;`",
+                "`let s = x > 0 && 1 || -1;`"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El operador `?:` no existe en Rust; `?` tiene otro significado. Para eso se usa `if … else …` como valor.",
+                "2": "Las ramas de un `if` siempre van entre llaves: `if (x > 0) 1 else -1` no es sintaxis de Rust.",
+                "3": "`&&` y `||` operan con `bool`, no con números: eso no compila."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`abs_val(-8)` entra por la primera rama, `-n`, y da 8; `abs_val(3)` da 3. El `if` es la última expresión de la función, sin `;`, así que es lo que la función devuelve: 8 + 3 = 11.",
+              "code": "fn abs_val(n: i32) -> i32 {\n    if n < 0 { -n } else { n }\n}\n\nfn main() {\n    println!(\"{}\", abs_val(-8) + abs_val(3));\n}",
+              "answers": [
+                "11"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `impar`.",
+              "explain": "`n` tiene que existir antes de usarse en la condición, y `kind` antes de imprimirse. Como 7 % 2 vale 1, no 0, el `if` entrega la rama del `else`: `impar`.",
+              "lines": [
+                "fn main() {",
+                "    let n = 7;",
+                "    let kind = if n % 2 == 0 { \"par\" } else { \"impar\" };",
+                "    println!(\"{kind}\");",
+                "}"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "El `;` convierte `0` en una sentencia, y la rama `else` deja de entregar un valor: vale `()`. La otra rama da un número, así que las ramas tienen tipos distintos (E0308). El valor de una rama es su última expresión, sin `;`.",
+              "hint": "Mira cómo termina cada rama: ¿las dos acaban igual?",
+              "code": [
+                "fn main() {",
+                "    let won = true;",
+                "    let bonus = if won {",
+                "        10",
+                "    } else {",
+                "        0;",
+                "    };",
+                "    println!(\"{bonus}\");",
+                "}"
+              ],
+              "answer": 5
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`a` vale 3: no cumple `a > 5` pero sí `a > 2`, así que el `if` vale 2 y se imprime 2 × 10 = 20.",
+              "code": "fn main() {\n    let a = 3;\n    let b = if a > 5 {\n        1\n    } else if a > 2 {\n        2\n    } else {\n        3\n    };\n    println!(\"{}\", b * 10);\n}",
+              "answers": [
+                "20"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`score = 10` es una asignación, no una comparación, y no produce un `bool`: E0308, *expected `bool`, found `()`*. Para comparar se usa `==`: `if score == 10`.",
+              "hint": "¿Qué hace un solo `=` y qué tipo de valor da?",
+              "code": [
+                "fn main() {",
+                "    let score = 10;",
+                "    if score = 10 {",
+                "        println!(\"Puntaje exacto\");",
+                "    }",
+                "}"
+              ],
+              "answer": 2
             }
           ]
         },
@@ -1134,6 +1214,69 @@
                 "2": "`continue` salta lo que queda de la vuelta, así que con los pares el `print!` no se ejecuta.",
                 "3": "`continue` no termina el bucle, solo salta a la vuelta siguiente. Terminarlo sería `break`."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`(1..=4).rev()` recorre 4, 3, 2, 1. En cada vuelta `last` toma el valor de `i`, así que al terminar guarda el de la última vuelta: 1.",
+              "code": "fn main() {\n    let mut last = 0;\n    for i in (1..=4).rev() {\n        last = i;\n    }\n    println!(\"{last}\");\n}",
+              "answers": [
+                "1"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`n` baja 10, 7, 4, 1 y -2. Con 1 la condición `n > 0` todavía se cumple, así que resta una vez más y queda en -2, donde el bucle termina. La condición se revisa antes de cada vuelta, no a mitad de ella.",
+              "code": "fn main() {\n    let mut n = 10;\n    while n > 0 {\n        n -= 3;\n    }\n    println!(\"{n}\");\n}",
+              "options": [
+                "-2",
+                "0",
+                "1",
+                "No compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`n` baja de 3 en 3 y nunca pasa justo por 0: del 1 salta a -2.",
+                "2": "Con `n` valiendo 1 la condición `n > 0` aún se cumple: hay una vuelta más.",
+                "3": "Compila: `n` es `i32`, que admite negativos, y está declarada `mut`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`break;` sin valor hace que el `loop` valga `()`, no un `i32`: E0308, *mismatched types*. Para entregar el número hay que escribir `break n;`.",
+              "hint": "¿Qué valor entrega el `loop` cuando el `break` no lleva nada?",
+              "code": [
+                "fn main() {",
+                "    let mut n = 0;",
+                "    let total: i32 = loop {",
+                "        n += 4;",
+                "        if n > 10 {",
+                "            break;",
+                "        }",
+                "    };",
+                "    println!(\"{total}\");",
+                "}"
+              ],
+              "answer": 5
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `35`, el primer múltiplo de 5 que aparece sumando de 7 en 7.",
+              "explain": "`n` se crea fuera del `loop` y se suma antes de probarla: 7, 14, 21, 28 y 35. El `break n` entrega el 35 al `let first`, y el `println!` va después del bucle, ya con el valor.",
+              "lines": [
+                "fn main() {",
+                "    let mut n = 0;",
+                "    let first = loop {",
+                "        n += 7;",
+                "        if n % 5 == 0 {",
+                "            break n;",
+                "        }",
+                "    };",
+                "    println!(\"{first}\");",
+                "}"
+              ]
             },
             {
               "kind": "trap",
@@ -1291,6 +1434,87 @@
                 "1..=5",
                 "1..6",
                 "1 | 2 | 3 | 4 | 5"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "El 6 no está en `1 | 2` ni en `3..=5`; encaja en `6 | 7`, así que el `match` entrega `c`.",
+              "code": "fn main() {\n    let n = 6;\n    let r = match n {\n        1 | 2 => \"a\",\n        3..=5 => \"b\",\n        6 | 7 => \"c\",\n        _ => \"d\",\n    };\n    println!(\"{r}\");\n}",
+              "options": [
+                "c",
+                "b",
+                "d",
+                "a"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`3..=5` llega hasta el 5 y el 6 queda fuera.",
+                "2": "`_` solo se usa cuando ningún brazo anterior encaja, y el 6 encaja en `6 | 7`.",
+                "3": "`1 | 2` solo encaja con el 1 o el 2."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`points(2)` entra por el brazo `2 => 6` y `points(5)` por el `_`, que da 0. El `match` es la última expresión de la función, así que es su resultado: 6 + 0 = 6.",
+              "code": "fn points(place: u32) -> u32 {\n    match place {\n        1 => 10,\n        2 => 6,\n        3 => 3,\n        _ => 0,\n    }\n}\n\nfn main() {\n    println!(\"{}\", points(2) + points(5));\n}",
+              "answers": [
+                "6"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el patrón para que encaje con los números del 10 al 99, ambos incluidos.",
+              "explain": "`10..=99` es un rango inclusivo que cubre del 10 al 99. `10..100` es equivalente, porque el final de `..` no se incluye.",
+              "code": "match n {\n    0..=9 => println!(\"una cifra\"),\n    ___ => println!(\"dos cifras\"),\n    _ => println!(\"más cifras\"),\n}",
+              "answers": [
+                "10..=99",
+                "10..100"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea marca el compilador?",
+              "explain": "Todos los brazos de un `match` que se usa como valor tienen que dar el mismo tipo. Aquí dos brazos dan texto y el del `1` da un número: E0308, *`match` arms have incompatible types*.",
+              "hint": "Compara el tipo del valor de cada brazo.",
+              "code": [
+                "fn main() {",
+                "    let n = 1;",
+                "    let text = match n {",
+                "        0 => \"cero\",",
+                "        1 => 1,",
+                "        _ => \"más\",",
+                "    };",
+                "    println!(\"{text}\");",
+                "}"
+              ],
+              "answer": 4
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos `match` sobre un `u8` cubre todos los valores sin necesitar `_`?",
+              "explain": "Un `u8` va de 0 a 255. Los dos rangos de la primera opción cubren todo, sin huecos ni solapes. En las demás queda un valor sin brazo: el 255, el 127 o el 0, y el compilador lo rechaza (E0004).",
+              "options": [
+                "`0..=127` y `128..=255`",
+                "`0..=127` y `128..=254`",
+                "`0..127` y `128..=255`",
+                "`1..=255`"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Así queda sin brazo el 255, el último valor de un `u8`.",
+                "2": "`0..127` no incluye el 127, y ese valor queda sin brazo.",
+                "3": "Falta el 0: `1..=255` empieza en el 1."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "Los brazos se prueban en orden y gana el primero que encaja. El 8 está en `1..=10` y también en `5..=20`, pero el brazo de `bajo` va antes, así que el segundo nunca se ejecuta.",
+              "code": "fn main() {\n    let x = 8;\n    let r = match x {\n        1..=10 => \"bajo\",\n        5..=20 => \"medio\",\n        _ => \"alto\",\n    };\n    println!(\"{r}\");\n}",
+              "answers": [
+                "bajo"
               ]
             }
           ]
@@ -1752,6 +1976,70 @@
               "answers": [
                 "hola!"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe los dos números separados por un espacio.",
+              "explain": "`i32` es `Copy`: `let b = a` guarda una copia del 1. Después, `a += 10` cambia solo a `a` (11); `b` sigue valiendo 1.",
+              "code": "fn main() {\n    let mut a = 1;\n    let b = a;\n    a += 10;\n    println!(\"{a} {b}\");\n}",
+              "answers": [
+                "11 1"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`let first = song` mueve el `String` y `song` queda inválida. En la línea siguiente se intenta mover otra vez: E0382, *use of moved value: `song`*. Un valor solo tiene un dueño; para tener dos textos haría falta `song.clone()`.",
+              "hint": "Después de `let first = song;`, ¿qué sigue valiendo `song`?",
+              "code": [
+                "fn main() {",
+                "    let song = String::from(\"Luna\");",
+                "    let first = song;",
+                "    let second = song;",
+                "    println!(\"{first} {second}\");",
+                "}"
+              ],
+              "answer": 3
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `luna luna` con dos `String` independientes.",
+              "explain": "`clone` necesita que `first` ya exista, y tiene que ir antes del `println!`. Como `first` solo se copia, no se mueve, las dos variables siguen siendo dueñas de su propio texto y el `println!` puede usarlas a las dos.",
+              "lines": [
+                "fn main() {",
+                "    let first = String::from(\"luna\");",
+                "    let second = first.clone();",
+                "    println!(\"{first} {second}\");",
+                "}"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`char` y `bool` son `Copy`: asignarlos copia el valor y la variable original sigue válida, así que las cuatro variables se pueden imprimir.",
+              "code": "fn main() {\n    let a = 'z';\n    let b = a;\n    let c = true;\n    let d = c;\n    println!(\"{a}{b}{c}{d}\");\n}",
+              "options": [
+                "zztruetrue",
+                "No compila: `a` se movió a `b`",
+                "ztrue",
+                "No compila: `c` se movió a `d`"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un `char` es `Copy`: ocupa 4 bytes fijos y se copia, no se mueve.",
+                "2": "Se imprimen cuatro variables, `a`, `b`, `c` y `d`: `a` y `b` valen `z`, y `c` y `d` valen `true`.",
+                "3": "Un `bool` es `Copy`: asignarlo copia el valor y `c` sigue siendo válida."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe los dos textos separados por un espacio.",
+              "explain": "`tag(a.clone())` entrega una copia, así que `a` sigue valiendo `rust`. Esa copia vuelve de la función con un `#` y se mueve a `b`; `tag(b)` la recibe, agrega otro `#` y la devuelve a `c`. `b` ya no existe, pero el `println!` no la usa.",
+              "hint": "Sigue quién es dueño de cada `String` después de cada llamada.",
+              "code": "fn tag(mut s: String) -> String {\n    s.push('#');\n    s\n}\n\nfn main() {\n    let a = String::from(\"rust\");\n    let b = tag(a.clone());\n    let c = tag(b);\n    println!(\"{a} {c}\");\n}",
+              "answers": [
+                "rust rust##"
+              ]
             }
           ]
         },
@@ -1999,6 +2287,94 @@
                 "    println!(\"{s}\");",
                 "}"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`&t` presta el `String` sin entregarlo: `len_of` solo lo lee. `pan de sal` tiene 10 bytes (3 + 1 + 2 + 1 + 3), y `t` sigue valiendo en `main`.",
+              "code": "fn len_of(s: &String) -> usize {\n    s.len()\n}\n\nfn main() {\n    let t = String::from(\"pan de sal\");\n    println!(\"{}\", len_of(&t));\n}",
+              "answers": [
+                "10"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el argumento para que `shout` solo lea el texto y `name` siga valiendo después.",
+              "explain": "La función pide una referencia, `&String`, así que se le presta `name` con `&name`. Pasar `name` a secas lo movería y el `println!` final no compilaría.",
+              "code": "fn shout(s: &String) {\n    println!(\"{}!\", s);\n}\n\nfn main() {\n    let name = String::from(\"Eva\");\n    shout(___);\n    println!(\"{name}\");\n}",
+              "answers": [
+                "&name"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "Una referencia `&` es solo de lectura: `push` necesita modificar el texto, y a través de `&String` no se puede (E0596, *cannot borrow `*s` as mutable, as it is behind a `&` reference*). Hay que recibir `&mut String` y llamar con `&mut word`.",
+              "hint": "¿Qué permite hacer una referencia `&` sin `mut`?",
+              "code": [
+                "fn add_mark(s: &String) {",
+                "    s.push('!');",
+                "}",
+                "",
+                "fn main() {",
+                "    let mut word = String::from(\"hola\");",
+                "    add_mark(&word);",
+                "    println!(\"{word}\");",
+                "}"
+              ],
+              "answer": 1
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`bump` pide `&mut i32` y se le da `&level`, una referencia compartida: E0308, *types differ in mutability*. Que `level` sea `mut` no basta: hay que pedir el préstamo mutable con `&mut level`.",
+              "hint": "Compara el tipo del parámetro con la referencia que se le pasa.",
+              "code": [
+                "fn bump(n: &mut i32) {",
+                "    *n += 1;",
+                "}",
+                "",
+                "fn main() {",
+                "    let mut level = 4;",
+                "    bump(&level);",
+                "    println!(\"{level}\");",
+                "}"
+              ],
+              "answer": 6
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `3` y después `4`, sin errores de préstamo.",
+              "explain": "`seen` presta `level` hasta su último uso, el primer `println!`. Solo después se puede modificar `level` con `+= 1`. Si el `+= 1` fuera antes de leer `seen`, habría un cambio con un préstamo todavía en uso (E0506).",
+              "hint": "Todos los usos de `seen` van antes de cambiar `level`.",
+              "lines": [
+                "fn main() {",
+                "    let mut level = 3;",
+                "    let seen = &level;",
+                "    println!(\"{seen}\");",
+                "    level += 1;",
+                "    println!(\"{level}\");",
+                "}"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué dice el compilador de este programa?",
+              "explain": "`a` es un préstamo mutable que sigue vivo hasta `*a += 1`. Pedir `&v` antes de ese último uso mezcla un préstamo compartido con uno mutable: E0502. Si `*a += 1` fuera antes de `let b`, compilaría e imprimiría 11.",
+              "hint": "Mira hasta qué línea se sigue usando `a`.",
+              "code": "fn main() {\n    let mut v = 10;\n    let a = &mut v;\n    let b = &v;\n    *a += 1;\n    println!(\"{b}\");\n}",
+              "options": [
+                "Error: no se puede prestar `v` mientras `a`, que es mutable, se va a usar después",
+                "Compila e imprime 10",
+                "Compila e imprime 11",
+                "Error: `v` tiene que ser `mut` para que `b` la lea"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No llega a ejecutarse: el compilador rechaza el programa antes.",
+                "2": "Compilaría con 11 si el `*a += 1` estuviera antes de `let b = &v;`. Así, los dos préstamos están vivos a la vez.",
+                "3": "`v` ya es `mut`, y leer a través de `&` nunca lo exige: el problema es el choque entre `a` y `b`."
+              }
             }
           ]
         },
@@ -2344,6 +2720,71 @@
               "hint": "`len()` no cuenta letras. ¿Qué cuenta, y cuánto ocupa la `ñ`?",
               "answers": [
                 "3"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`&s[2..]` va desde el byte 2 hasta el final: en `estrella` (`e`, `s`, `t`, `r`, `e`, `l`, `l`, `a`) se salta `es` y queda `trella`.",
+              "code": "fn main() {\n    let s = String::from(\"estrella\");\n    println!(\"{}\", &s[2..]);\n}",
+              "answers": [
+                "trella"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`len()` cuenta bytes: `a` ocupa 1, `ñ` 2 y `o` 1, en total 4. `.chars().count()` cuenta caracteres: 3.",
+              "code": "fn main() {\n    let s = \"año\";\n    println!(\"{} {}\", s.len(), s.chars().count());\n}",
+              "options": [
+                "4 3",
+                "3 3",
+                "4 4",
+                "3 4"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`len()` cuenta bytes, no letras, y la `ñ` ocupa 2.",
+                "2": "El segundo número cuenta caracteres, no bytes: son 3 letras.",
+                "3": "Es al revés: `len()` da el mayor de los dos, porque cuenta bytes, y `chars().count()` cuenta letras."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea compila pero hace que el programa entre en pánico al ejecutarse?",
+              "explain": "Los índices de un slice son bytes, y la `ñ` ocupa los bytes 0 y 1. El corte `0..1` termina en la mitad de la letra: pánico, *byte index 1 is not a char boundary*. Con `0..2` saldría `ñ`.",
+              "hint": "¿Cuántos bytes ocupa la primera letra?",
+              "code": [
+                "fn main() {",
+                "    let s = String::from(\"ñandú\");",
+                "    let part = &s[0..1];",
+                "    println!(\"{part}\");",
+                "}"
+              ],
+              "answer": 2
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `Hola mundo`.",
+              "explain": "Primero se crea el `String` con `mut`, porque va a crecer. Después, `push` agrega el espacio (un `char`, con comillas simples) y `push_str` el texto `mundo`. Si el `push_str` fuera antes, saldría `Holamundo `.",
+              "hint": "El espacio tiene que ir entre las dos palabras.",
+              "lines": [
+                "fn main() {",
+                "    let mut s = String::from(\"Hola\");",
+                "    s.push(' ');",
+                "    s.push_str(\"mundo\");",
+                "    println!(\"{s}\");",
+                "}"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`naranja` ocupa los bytes 0 a 6. `&w[0..2]` toma `na` y `&w[5..]` toma desde el byte 5 hasta el final: `ja`. Juntos, `naja`.",
+              "hint": "Escribe cada letra con su número de byte, empezando en 0.",
+              "code": "fn main() {\n    let w = String::from(\"naranja\");\n    println!(\"{}{}\", &w[0..2], &w[5..]);\n}",
+              "answers": [
+                "naja"
               ]
             }
           ]
@@ -2710,6 +3151,76 @@
                 "2": "`&self` es justamente lo que permite leer los campos: `self.width`.",
                 "3": "Solo los métodos, que reciben `self`, se llaman con punto. `new` se llama con `Tipo::new`."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dentro de `impl Rectangle { … }`, ¿qué es `Self`?",
+              "explain": "`Self` es un alias del tipo que se está implementando: `-> Self` equivale a `-> Rectangle`, y `Self { … }` crea un `Rectangle`. La instancia concreta, dentro de un método, es `self` con minúscula.",
+              "options": [
+                "Otro nombre para el tipo `Rectangle`",
+                "La instancia sobre la que se llamó el método",
+                "Una palabra que solo se puede usar en `new`",
+                "Una referencia a un `Rectangle`"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La instancia es `self` (minúscula). `Self` (mayúscula) es el tipo.",
+                "2": "`Self` se puede usar en cualquier función o método del `impl`, no solo en `new`.",
+                "3": "`Self` no es una referencia: es el tipo mismo. Una referencia sería `&Self`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`Prism::new(2, 3, 4)` guarda las tres medidas, y `volume` las multiplica leyendo los campos con `self`: 2 × 3 × 4 = 24.",
+              "code": "struct Prism {\n    w: u32,\n    h: u32,\n    d: u32,\n}\n\nimpl Prism {\n    fn new(w: u32, h: u32, d: u32) -> Self {\n        Self { w, h, d }\n    }\n\n    fn volume(&self) -> u32 {\n        self.w * self.h * self.d\n    }\n}\n\nfn main() {\n    let p = Prism::new(2, 3, 4);\n    println!(\"{}\", p.volume());\n}",
+              "answers": [
+                "24"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la llamada que crea el `Hero` con la función asociada.",
+              "explain": "`Hero::new` es la función asociada que construye un `Hero` con el nombre dado y el nivel inicial. No recibe `self`, por eso se llama con `Tipo::función`. `new` es solo una convención de nombre.",
+              "code": "struct Hero {\n    name: String,\n    level: u32,\n}\n\nimpl Hero {\n    fn new(name: String) -> Self {\n        Self { name, level: 1 }\n    }\n}\n\nfn main() {\n    let h = Hero::___(String::from(\"Zed\"));\n    println!(\"{} nivel {}\", h.name, h.level);\n}",
+              "answers": [
+                "new"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea marca el compilador?",
+              "explain": "Dentro de un método, los campos no son variables sueltas: hay que llegar a ellos a través de `self`. `width` a secas no existe en ese ámbito (E0425, *cannot find value `width`*); se escribe `self.width * self.height`.",
+              "hint": "¿Cómo se accede a un campo desde dentro de un método?",
+              "code": [
+                "struct Rectangle {",
+                "    width: u32,",
+                "    height: u32,",
+                "}",
+                "",
+                "impl Rectangle {",
+                "    fn area(&self) -> u32 {",
+                "        width * height",
+                "    }",
+                "}",
+                "",
+                "fn main() {",
+                "    let r = Rectangle { width: 3, height: 4 };",
+                "    println!(\"{}\", r.area());",
+                "}"
+              ],
+              "answer": 7
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las líneas de este método de `Account` para que sume `amount` al saldo y devuelva el saldo nuevo.",
+              "explain": "El método pide `&mut self` porque cambia el saldo. Primero se suma y después se devuelve el campo, ya con el valor nuevo. `self.balance` va al final y sin `;`: es la expresión que el método entrega.",
+              "lines": [
+                "    fn deposit(&mut self, amount: u32) -> u32 {",
+                "        self.balance += amount;",
+                "        self.balance",
+                "    }"
+              ]
             }
           ]
         },
@@ -2846,6 +3357,87 @@
                 "}"
               ],
               "answer": 13
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una variable de tipo `Direction`, con variantes `Up`, `Down`, `Left` y `Right`, ¿cuántas variantes vale a la vez?",
+              "explain": "Un enum es \"esto **o** aquello\": el valor es siempre una sola de sus variantes. Un struct, en cambio, es \"esto **y** aquello\": tiene todos sus campos a la vez.",
+              "options": [
+                "Exactamente una",
+                "Las cuatro, como los campos de un struct",
+                "Ninguna hasta que se use en un `match`",
+                "Una o varias, según cómo se cree"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso describe a un struct, que tiene todos sus campos. Un enum es una sola variante a la vez.",
+                "2": "El valor ya es una variante desde que se crea; el `match` solo la inspecciona.",
+                "3": "Siempre es exactamente una: no se pueden combinar variantes."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`weight(Animal::Dog(20))` desarma el `Dog` y entrega su `kg`, 20; `weight(Animal::Cat)` entra por el brazo del gato y da 4. Total: 24.",
+              "code": "enum Animal {\n    Cat,\n    Dog(u32),\n    Bird,\n}\n\nfn weight(a: Animal) -> u32 {\n    match a {\n        Animal::Cat => 4,\n        Animal::Dog(kg) => kg,\n        Animal::Bird => 1,\n    }\n}\n\nfn main() {\n    println!(\"{}\", weight(Animal::Dog(20)) + weight(Animal::Cat));\n}",
+              "answers": [
+                "24"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para crear el valor de la variante que lleva el código 404.",
+              "explain": "La variante `Error(u16)` lleva un dato, y se crea como una llamada: `Status::Error(404)`. Las variantes se nombran con el enum delante.",
+              "code": "enum Status {\n    Fine,\n    Error(u16),\n}\n\nfn main() {\n    let s = Status::___(404);\n    match s {\n        Status::Fine => println!(\"todo bien\"),\n        Status::Error(code) => println!(\"fallo {code}\"),\n    }\n}",
+              "answers": [
+                "Error"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea marca el compilador?",
+              "explain": "El patrón tiene que tener la misma forma que la variante: `Circle` lleva un solo `f64` y aquí se desarman dos (E0023, *this pattern has 2 fields, but the corresponding tuple variant has 1 field*). Se arregla con `Shape::Circle(r)`.",
+              "hint": "Cuenta los datos que lleva `Circle` y los que pide el patrón.",
+              "code": [
+                "enum Shape {",
+                "    Circle(f64),",
+                "    Square(f64),",
+                "}",
+                "",
+                "fn area(s: Shape) -> f64 {",
+                "    match s {",
+                "        Shape::Circle(r, extra) => 3.14 * r * r,",
+                "        Shape::Square(side) => side * side,",
+                "    }",
+                "}"
+              ],
+              "answer": 7
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un resultado puede ser un número entero o un texto, pero nunca los dos a la vez. ¿Cuál de estas definiciones lo modela mejor?",
+              "explain": "Un enum con datos en cada variante dice \"una cosa o la otra\" y obliga a mirar cuál es antes de usarla. Un struct con los dos campos tendría siempre número y texto, y nada indicaría cuál vale.",
+              "options": [
+                "`enum Value { Num(i32), Text(String) }`",
+                "`struct Value { num: i32, text: String }`",
+                "`struct Value { num: i32 }` y otra `struct` aparte para el texto",
+                "`enum Value { Num, Text }`"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un struct tiene todos sus campos a la vez: siempre habría un número y un texto, y nadie sabría cuál es el que importa.",
+                "2": "Dos structs distintos no permiten que una sola variable guarde \"un número o un texto\".",
+                "3": "Las variantes `Num` y `Text` no llevan datos: dirían el tipo, pero no guardarían ni el número ni el texto."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`run(Op::Add(4, 5))` desarma los dos números y suma 9; `Op::Neg(3)` da -3; `Op::Zero` da 0. Total: 9 - 3 + 0 = 6.",
+              "code": "enum Op {\n    Add(i32, i32),\n    Neg(i32),\n    Zero,\n}\n\nfn run(o: Op) -> i32 {\n    match o {\n        Op::Add(a, b) => a + b,\n        Op::Neg(n) => -n,\n        Op::Zero => 0,\n    }\n}\n\nfn main() {\n    let total = run(Op::Add(4, 5)) + run(Op::Neg(3)) + run(Op::Zero);\n    println!(\"{total}\");\n}",
+              "answers": [
+                "6"
+              ]
             }
           ]
         },
@@ -2998,6 +3590,64 @@
                 "        println!(\"No llegó nada\");",
                 "    }",
                 "}"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`half(10)` es `Some(5)` y `unwrap_or(-1)` da 5. `half(7)` es `None` (7 es impar), así que `unwrap_or(-1)` da el valor de reserva, -1. Total: 5 + (-1) = 4.",
+              "code": "fn half(n: i32) -> Option<i32> {\n    if n % 2 == 0 { Some(n / 2) } else { None }\n}\n\nfn main() {\n    println!(\"{}\", half(10).unwrap_or(-1) + half(7).unwrap_or(-1));\n}",
+              "answers": [
+                "4"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿De qué tipo es `Some(3.5)`?",
+              "explain": "`Some` es una variante del enum `Option<T>`, y `T` es el tipo del valor de dentro: 3.5 es un `f64`. El tipo del conjunto es `Option<f64>`; `Some` no es un tipo.",
+              "options": [
+                "`Option<f64>`",
+                "`f64`",
+                "`Option<i32>`",
+                "`Some<f64>`"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`f64` es el tipo del valor de dentro. Envuelto en `Some`, el tipo es `Option<f64>`.",
+                "2": "3.5 tiene decimales, así que es `f64`, no `i32`.",
+                "3": "`Some` es una variante, no un tipo: el tipo es el enum, `Option<f64>`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "Un número no es un `Option`: E0308, *expected `Option<u32>`, found integer*. Aunque haya un valor, hay que envolverlo en `Some`: `let level: Option<u32> = Some(5);`. Rust no convierte un valor en `Option` por su cuenta.",
+              "hint": "Mira el tipo que pide la anotación y el valor que se le da.",
+              "code": [
+                "fn main() {",
+                "    let level: Option<u32> = 5;",
+                "    println!(\"{level:?}\");",
+                "}"
+              ],
+              "answer": 1
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el método que da el valor de dentro o `0` si no hay nada.",
+              "explain": "`unwrap_or(0)` devuelve el valor de dentro de un `Some` y, si es `None`, el de reserva. Aquí `grade` es `None`, así que se imprime 0.",
+              "code": "fn main() {\n    let grade: Option<u32> = None;\n    let shown = grade.___(0);\n    println!(\"{shown}\");\n}",
+              "answers": [
+                "unwrap_or"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe los tres números separados por espacios.",
+              "explain": "`pick(Some(2), None)`: `a` encaja y da 2. `pick(None, Some(3))`: `a` no encaja, pero `b` sí y da 3 × 10 = 30. `pick(None, None)`: ninguno encaja y cae en el `else` final, 0.",
+              "hint": "Cada `if let` solo se ejecuta si su patrón encaja; si no, se pasa al siguiente.",
+              "code": "fn pick(a: Option<i32>, b: Option<i32>) -> i32 {\n    if let Some(x) = a {\n        x\n    } else if let Some(y) = b {\n        y * 10\n    } else {\n        0\n    }\n}\n\nfn main() {\n    println!(\"{} {} {}\", pick(Some(2), None), pick(None, Some(3)), pick(None, None));\n}",
+              "answers": [
+                "2 30 0"
               ]
             }
           ]
@@ -3470,6 +4120,74 @@
               "answers": [
                 "expect"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe los dos números separados por un espacio.",
+              "explain": "`\"15\".parse::<i32>()` da `Ok(15)` y el `match` entrega 15. `\"1x5\"` tiene una letra, así que da `Err` y el `match` entrega el valor de reserva, -1. Ninguno entra en pánico: el `Err` es un valor más.",
+              "code": "fn main() {\n    let a = match \"15\".parse::<i32>() {\n        Ok(n) => n,\n        Err(_) => -1,\n    };\n    let b = match \"1x5\".parse::<i32>() {\n        Ok(n) => n,\n        Err(_) => -1,\n    };\n    println!(\"{a} {b}\");\n}",
+              "answers": [
+                "15 -1"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas situaciones se trata mejor con `panic!` que con un `Result`?",
+              "explain": "`panic!` es para bugs: algo que, si ocurre, significa que el programa está mal. Los otros tres casos son normales y esperables, y quien llama tiene que poder reaccionar: eso se expresa con `Result`.",
+              "options": [
+                "Un invariante del programa roto: un contador que nunca debería ser negativo, lo es",
+                "La persona escribe `abc` donde se pedía un número",
+                "El archivo que eligió la persona no existe",
+                "La conexión de red se cae a mitad de una descarga"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Que alguien escriba mal es un error esperable, no un bug: se devuelve un `Err` para que quien llama pueda volver a preguntar.",
+                "2": "Un archivo que no existe es algo normal en cualquier programa: se devuelve un `Err`.",
+                "3": "Las redes fallan a menudo: es un error recuperable, y quien llama puede reintentar."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea entra en pánico al ejecutarse?",
+              "explain": "`items.len()` vale 3, pero los índices válidos van de 0 a 2. `items[3]` está fuera de rango y entra en pánico: *index out of bounds: the len is 3 but the index is 3*. El programa compila: el índice se comprueba al ejecutar.",
+              "hint": "Un arreglo de 3 elementos, ¿hasta qué índice llega?",
+              "code": [
+                "fn main() {",
+                "    let items = [10, 20, 30];",
+                "    let pos = items.len();",
+                "    println!(\"{}\", items[pos]);",
+                "}"
+              ],
+              "answer": 3
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para devolver el error cuando no hay existencias.",
+              "explain": "La función promete un `Result<u32, String>`: el camino malo va envuelto en `Err` y el bueno en `Ok`. Devolver solo el texto no compilaría.",
+              "code": "fn take(stock: u32) -> Result<u32, String> {\n    if stock == 0 {\n        return ___(\"sin stock\".to_string());\n    }\n    Ok(stock - 1)\n}",
+              "answers": [
+                "Err"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`\"3.5\"` se puede leer como `f64`, así que `a` vale 3.5. Como `i32` no es un número válido (tiene un punto), `parse` da `Err` y `unwrap_or(0)` entrega 0. El texto es el mismo: manda el tipo al que se convierte.",
+              "hint": "¿Se puede leer `\"3.5\"` como entero?",
+              "code": "fn main() {\n    let a = \"3.5\".parse::<f64>().unwrap_or(0.0);\n    let b = \"3.5\".parse::<i32>().unwrap_or(0);\n    println!(\"{a} {b}\");\n}",
+              "options": [
+                "3.5 0",
+                "3.5 3",
+                "3 3",
+                "3.5 3.5"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`parse::<i32>` no redondea ni corta: `\"3.5\"` no es un entero, da `Err` y se usa el valor de reserva, 0.",
+                "2": "`parse::<f64>` conserva el 3.5, y `parse::<i32>` falla con ese texto.",
+                "3": "`parse::<i32>` no acepta decimales: da `Err`, y `unwrap_or(0)` entrega 0."
+              }
             }
           ]
         },
@@ -3640,6 +4358,68 @@
                 "2": "Un texto vacío no tiene primer carácter: `next()` da `None`, y el `?` sale con `None`.",
                 "3": "`?` no entra en pánico: con `None`, sale de la función devolviendo `None`."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "El primer `parse` da `Ok(6)` y el `?` lo deja pasar. El segundo, con `\"x\"`, da `Err`: el `?` sale de `area` devolviéndolo y `Ok(w * h)` no se ejecuta. El `match` de `main` lo atiende en `Err(_)`.",
+              "code": "use std::num::ParseIntError;\n\nfn area(w: &str, h: &str) -> Result<i32, ParseIntError> {\n    let w: i32 = w.parse()?;\n    let h: i32 = h.parse()?;\n    Ok(w * h)\n}\n\nfn main() {\n    match area(\"6\", \"x\") {\n        Ok(a) => println!(\"{a}\"),\n        Err(_) => println!(\"falló\"),\n    }\n}",
+              "answers": [
+                "falló"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué no compila esta función?",
+              "explain": "Dentro de una función que devuelve `Option`, el `?` solo sirve con valores `Option`: no hay forma de convertir el `Err` de `parse` en `None` (E0277). Hay que cambiar el tipo de retorno a `Result`, o convertir antes con `.ok()?`.",
+              "code": "fn read() -> Option<i32> {\n    let n: i32 = \"5\".parse()?;\n    Some(n)\n}",
+              "options": [
+                "Devuelve `Option`, y `?` sobre un `Result` no sabe convertir su error en `None`",
+                "Porque `parse` no se puede usar con `?`",
+                "Porque falta el `Ok(...)` al final",
+                "Porque `Some(n)` no se puede devolver con un `i32` dentro"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`parse` sí funciona con `?`, pero en una función que devuelva `Result`.",
+                "2": "La función devuelve `Option`, no `Result`: lo que hay que devolver es `Some(…)` o `None`, no `Ok`.",
+                "3": "`Some(n)` con un `i32` dentro es justo un `Option<i32>`: eso está bien."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`?` solo se aplica a un `Result` o a un `Option`. `base` es un `i32` a secas: E0277, *the `?` operator can only be applied to values that implement `Try`*. No hay ninguna variante de error que devolver.",
+              "hint": "¿Qué tipo de valor tiene que haber a la izquierda de un `?`?",
+              "code": [
+                "fn next_level() -> Result<i32, String> {",
+                "    let base = 5;",
+                "    let n = base?;",
+                "    Ok(n + 1)",
+                "}"
+              ],
+              "answer": 2
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la función devuelva `None` si el primer carácter no es un dígito.",
+              "explain": "`to_digit(10)` devuelve un `Option<u32>`: `None` si el carácter no es un dígito. Con `?`, ese `None` sale de la función y `d` queda como un `u32` listo para sumar. Sin él, `d + 1` no compilaría.",
+              "code": "fn next_digit(s: &str) -> Option<u32> {\n    let c = s.chars().next()?;\n    let d = c.to_digit(10)___;\n    Some(d + 1)\n}\n\nfn main() {\n    println!(\"{}\", next_digit(\"7\").unwrap_or(0) + next_digit(\"x\").unwrap_or(0));\n}",
+              "answers": [
+                "?"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la función para que devuelva el doble del primer dígito del texto, o `None` si está vacío o no empieza con un dígito.",
+              "explain": "Cada paso usa el anterior: primero el primer carácter (`None` si el texto está vacío), después su valor como dígito (`None` si es una letra) y al final `Some` con el doble. El `?` de cada línea corta la función en ese punto si falta algo.",
+              "lines": [
+                "fn double_digit(s: &str) -> Option<u32> {",
+                "    let c = s.chars().next()?;",
+                "    let d = c.to_digit(10)?;",
+                "    Some(d * 2)",
+                "}"
+              ]
             }
           ]
         },
@@ -3898,6 +4678,94 @@
                 "}"
               ],
               "answer": 10
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "El estado 2 no es 0 ni 1, así que cae en `_` y la función devuelve `Err(DoorError::Broken)`. El *Debug* derivado muestra la variante sin el nombre del enum delante.",
+              "code": "#[derive(Debug)]\nenum DoorError {\n    Locked,\n    Broken,\n}\n\nfn open(state: u8) -> Result<(), DoorError> {\n    match state {\n        0 => Ok(()),\n        1 => Err(DoorError::Locked),\n        _ => Err(DoorError::Broken),\n    }\n}\n\nfn main() {\n    println!(\"{:?}\", open(2));\n}",
+              "answers": [
+                "Err(Broken)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace `.map_err(|_| MyError::Bad)` sobre un `Result`?",
+              "explain": "`map_err` solo toca el error: transforma el `Err` y deja el `Ok` tal cual. Es la forma de traducir el error de otra biblioteca al tuyo antes de usar `?`.",
+              "options": [
+                "Si es `Err`, cambia el error por `MyError::Bad`; si es `Ok`, lo deja pasar igual",
+                "Convierte un `Err` en un `Ok`",
+                "Cambia el valor de dentro del `Ok`",
+                "Entra en pánico si es `Err`"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`map_err` cambia el error por otro error: sigue siendo un `Err`.",
+                "2": "Eso lo haría `map`. `map_err` solo cambia el `Err`.",
+                "3": "`map_err` no entra en pánico: devuelve un `Result` con el error ya traducido."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea marca el compilador?",
+              "explain": "El `match` no atiende `Err(DoorError::Broken)`: E0004, *non-exhaustive patterns: `Err(DoorError::Broken)` not covered*. Con un enum de error, el compilador avisa de cada caso que falta tratar.",
+              "hint": "Cuenta los casos que puede traer el `Result`: ¿cuál no tiene brazo?",
+              "code": [
+                "#[derive(Debug)]",
+                "enum DoorError {",
+                "    Locked,",
+                "    Broken,",
+                "}",
+                "",
+                "fn report(r: Result<(), DoorError>) {",
+                "    match r {",
+                "        Ok(()) => println!(\"abierta\"),",
+                "        Err(DoorError::Locked) => println!(\"cerrada con llave\"),",
+                "    }",
+                "}"
+              ],
+              "answer": 7
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para guardar el nombre del producto dentro del error.",
+              "explain": "`OutOfStock` lleva un `String`, y `item` es un `&str`. Hay que convertirlo: `item.to_string()` (o `String::from(item)`) crea un `String` con ese texto.",
+              "code": "#[derive(Debug)]\nenum ShopError {\n    OutOfStock(String),\n    Closed,\n}\n\nfn buy(item: &str, stock: u32) -> Result<u32, ShopError> {\n    if stock == 0 {\n        return Err(ShopError::OutOfStock(___));\n    }\n    Ok(stock - 1)\n}",
+              "answers": [
+                "item.to_string()",
+                "String::from(item)",
+                "item.to_owned()",
+                "item.into()",
+                "format!(\"{item}\")"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe los tres resultados separados por espacios.",
+              "explain": "`\"7\"` es válido. `\"250\"` cabe en un `u8`, pero supera 100: `OutOfRange`. `\"300\"` no cabe en un `u8` (el máximo es 255), así que `parse` falla y `map_err` lo convierte en `Invalid`.",
+              "hint": "El máximo de un `u8` es 255.",
+              "code": "#[derive(Debug)]\nenum GradeError {\n    Invalid,\n    OutOfRange,\n}\n\nfn grade(text: &str) -> Result<u8, GradeError> {\n    let n: u8 = text.parse().map_err(|_| GradeError::Invalid)?;\n    if n > 100 {\n        return Err(GradeError::OutOfRange);\n    }\n    Ok(n)\n}\n\nfn main() {\n    println!(\"{:?} {:?} {:?}\", grade(\"7\"), grade(\"250\"), grade(\"300\"));\n}",
+              "answers": [
+                "Ok(7) Err(OutOfRange) Err(Invalid)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`loan(5)` devuelve `Err(LoanError::AlreadyLoaned(14))`. El patrón `Err(LoanError::AlreadyLoaned(days))` encaja y deja el 14 en `days`.",
+              "code": "#[derive(Debug)]\nenum LoanError {\n    NotFound,\n    AlreadyLoaned(u32),\n}\n\nfn loan(id: u32) -> Result<(), LoanError> {\n    if id == 0 {\n        Err(LoanError::NotFound)\n    } else {\n        Err(LoanError::AlreadyLoaned(14))\n    }\n}\n\nfn main() {\n    match loan(5) {\n        Ok(()) => println!(\"Prestado\"),\n        Err(LoanError::NotFound) => println!(\"No existe\"),\n        Err(LoanError::AlreadyLoaned(days)) => println!(\"Ya prestado {days} días\"),\n    }\n}",
+              "options": [
+                "Ya prestado 14 días",
+                "No existe",
+                "Ya prestado 0 días",
+                "No compila: falta un brazo para `Ok`"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`NotFound` solo se devuelve si el id es 0; aquí el id es 5.",
+                "2": "El dato de la variante es 14: `days` toma ese valor, no 0.",
+                "3": "Hay un brazo para `Ok`, el primero. Los tres cubren todos los casos."
+              }
             }
           ]
         },
@@ -4247,6 +5115,76 @@
                 "    println!(\"{last} {}\", temps.len());",
                 "}"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`len()` devuelve cuántos elementos hay (3) y los índices empiezan en 0, así que `v[1]` es el segundo: `\"b\"`.",
+              "code": "fn main() {\n    let v = vec![\"a\", \"b\", \"c\"];\n    println!(\"{} {}\", v.len(), v[1]);\n}",
+              "options": [
+                "3 b",
+                "3 c",
+                "2 b",
+                "3 a"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El primer elemento está en el índice 0, así que `v[1]` es el segundo: `\"b\"`, no `\"c\"`.",
+                "2": "`len()` cuenta todos los elementos: son 3, no 2.",
+                "3": "`\"a\"` está en el índice 0. `v[1]` es el segundo elemento."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "El bucle agrega al final los cuadrados de 1, 2, 3 y 4, en ese orden. `{:?}` imprime el vector entre corchetes y con los elementos separados por coma y espacio.",
+              "hint": "Cada vuelta del bucle hace un `push` al final: el vector crece en el orden en que se agrega.",
+              "code": "fn main() {\n    let mut v = Vec::new();\n    for i in 1..=4 {\n        v.push(i * i);\n    }\n    println!(\"{:?}\", v);\n}",
+              "answers": [
+                "[1, 4, 9, 16]"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`push` modifica el vector, y una variable declarada con `let` a secas es inmutable: error E0596, *cannot borrow `scores` as mutable*. Para poder agregar, se declara `let mut scores`.",
+              "hint": "Pregúntate qué hace `push` con el vector y qué permite `let` sin `mut`.",
+              "code": [
+                "fn main() {",
+                "    let scores = vec![10, 20];",
+                "    scores.push(30);",
+                "    println!(\"{}\", scores.len());",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`vec![10, 20]` crea el vector sin problema; el error viene después, al intentar modificarlo.",
+                "3": "Leer la longitud no modifica el vector: se puede con una variable inmutable."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `Ana`, luego `Leo` y por último `2`.",
+              "explain": "El vector se crea primero; el bucle lo presta con `&names` e imprime cada nombre en orden; y como solo lo prestó, después todavía se puede usar para `names.len()`, que da 2.",
+              "lines": [
+                "fn main() {",
+                "    let names = vec![\"Ana\", \"Leo\"];",
+                "    for n in &names {",
+                "        println!(\"{n}\");",
+                "    }",
+                "    println!(\"{}\", names.len());",
+                "}"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe todo lo que sale en la línea.",
+              "explain": "Un vector recién creado está vacío: `len()` es 0 y `get(0)` no encuentra nada, así que devuelve `None` en vez de entrar en pánico. Con `v[0]` el programa habría fallado al ejecutarse.",
+              "hint": "Fíjate en qué contiene un vector que solo se creó con `Vec::new()`.",
+              "code": "fn main() {\n    let v: Vec<i32> = Vec::new();\n    println!(\"{:?} {}\", v.get(0), v.len());\n}",
+              "answers": [
+                "None 0"
+              ]
             }
           ]
         },
@@ -4472,6 +5410,79 @@
                 "2": "Sí hace algo: crea la entrada y la incrementa.",
                 "3": "`or_insert(0)` crea la entrada con 0, y el `+= 1` la deja en 1."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el método que agrega la pareja clave → valor.",
+              "explain": "`insert(clave, valor)` agrega la pareja; si la clave ya existía, reemplaza su valor. Después, `get(\"lunes\")` devuelve `Some(1)`.",
+              "hint": "Es el mismo verbo que usarías para meter algo en el mapa.",
+              "code": "use std::collections::HashMap;\n\nfn main() {\n    let mut days = HashMap::new();\n    days.___(\"lunes\", 1);\n    println!(\"{:?}\", days.get(\"lunes\"));\n}",
+              "answers": [
+                "insert"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué línea imprime exactamente lo mismo en cada ejecución del programa?",
+              "explain": "Buscar una clave con `get` no depende del orden: `m.get(\"b\")` siempre da `Some(2)`. En cambio, imprimir o recorrer el mapa muestra las parejas en un orden que `HashMap` no garantiza.",
+              "code": "use std::collections::HashMap;\n\nfn main() {\n    let mut m = HashMap::new();\n    m.insert(\"a\", 1);\n    m.insert(\"b\", 2);\n    m.insert(\"c\", 3);\n    // aquí va una de las opciones\n}",
+              "options": [
+                "println!(\"{:?}\", m);",
+                "for (k, v) in &m { println!(\"{k}{v}\"); }",
+                "println!(\"{:?}\", m.get(\"b\"));",
+                "println!(\"{:?}\", m.keys().next());"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Imprimir el mapa entero lo recorre, y el orden de un `HashMap` puede cambiar de una ejecución a otra.",
+                "1": "Recorrer con `for` sigue el orden interno del mapa, que no está definido y puede variar entre ejecuciones.",
+                "3": "`keys().next()` da la primera clave en el orden interno del mapa, que puede ser `a`, `b` o `c` según la ejecución."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`Leo` ya estaba con 7: `or_insert(0)` no lo toca y solo devuelve una referencia a ese valor, y el `+= 3` lo deja en 10. `get` lo entrega envuelto en `Some`.",
+              "hint": "`or_insert` solo crea la clave si faltaba.",
+              "code": "use std::collections::HashMap;\n\nfn main() {\n    let mut points = HashMap::new();\n    points.insert(\"Ana\", 5);\n    points.insert(\"Leo\", 7);\n    *points.entry(\"Leo\").or_insert(0) += 3;\n    println!(\"{:?}\", points.get(\"Leo\"));\n}",
+              "answers": [
+                "Some(10)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`get` devuelve un `Option<&i32>`, no un número: no se le puede sumar 1 (error E0369, *cannot add `{integer}` to `Option<&i32>`*). Hay que abrir el `Option` con `match` o `if let` antes de sumar.",
+              "hint": "Piensa en lo que devuelve `get` cuando la clave podría no estar.",
+              "code": [
+                "use std::collections::HashMap;",
+                "",
+                "fn main() {",
+                "    let mut stock = HashMap::new();",
+                "    stock.insert(\"pera\", 5);",
+                "    let n = stock.get(\"pera\");",
+                "    println!(\"{}\", n + 1);",
+                "}"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "4": "`insert` con una clave y un valor es correcto.",
+                "5": "`stock.get(\"pera\")` compila bien: el problema es lo que se hace con su resultado."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `Some(8)`.",
+              "explain": "Insertar una clave que ya existe reemplaza su valor, así que gana la última inserción: primero 3 y después 8. `get` devuelve `Some(8)`. Con el orden inverso saldría `Some(3)`.",
+              "lines": [
+                "use std::collections::HashMap;",
+                "fn main() {",
+                "    let mut stock = HashMap::new();",
+                "    stock.insert(\"té\", 3);",
+                "    stock.insert(\"té\", 8);",
+                "    println!(\"{:?}\", stock.get(\"té\"));",
+                "}"
+              ]
             }
           ]
         },
@@ -4735,6 +5746,70 @@
                 "        .sum();",
                 "    println!(\"{total}\");",
                 "}"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`filter` deja pasar 4, 5 y 6, y `count` cuenta cuántos llegaron: 3. El `**x` es porque `iter()` entrega referencias y `filter` recibe otra referencia encima.",
+              "code": "fn main() {\n    let v = vec![1, 2, 3, 4, 5, 6];\n    let n = v.iter().filter(|x| **x > 3).count();\n    println!(\"{n}\");\n}",
+              "options": [
+                "3",
+                "6",
+                "[4, 5, 6]",
+                "4"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`count` cuenta solo los elementos que pasan el `filter`, no todos los del vector.",
+                "2": "`count` devuelve un número, no los elementos; para quedarse con ellos haría falta `collect`.",
+                "3": "`> 3` es estricto: el 3 no cuenta. Pasan 4, 5 y 6, que son tres."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`map` transforma cada palabra en su largo (3, 5 y 3) y `collect` junta los resultados en un `Vec<usize>`, que `{:?}` imprime entre corchetes.",
+              "code": "fn main() {\n    let words = vec![\"pan\", \"queso\", \"uva\"];\n    let lens: Vec<usize> = words.iter().map(|w| w.len()).collect();\n    println!(\"{:?}\", lens);\n}",
+              "answers": [
+                "[3, 5, 3]"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para quedarte solo con los números pares.",
+              "explain": "`filter` deja pasar los elementos para los que la closure devuelve `true`: aquí 8 y 10. `map` los habría transformado en booleanos en vez de descartarlos.",
+              "hint": "Necesitas el adaptador que decide qué elementos se quedan.",
+              "code": "fn main() {\n    let nums = vec![3, 8, 5, 10];\n    let evens: Vec<i32> = nums.into_iter().___(|n| n % 2 == 0).collect();\n    println!(\"{evens:?}\");\n}",
+              "answers": [
+                "filter"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`map` es perezoso: devuelve otro iterador, no un número, así que no cabe en un `i32` (error E0308, *mismatched types*). Para obtener la suma hay que consumir el iterador, por ejemplo con `.sum()` al final.",
+              "hint": "Piensa qué devuelve `map` si nadie lo consume.",
+              "code": [
+                "fn main() {",
+                "    let v = vec![1, 2, 3];",
+                "    let total: i32 = v.iter().map(|x| x * 2);",
+                "    println!(\"{total}\");",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`vec![1, 2, 3]` es correcto.",
+                "3": "Imprimir `total` está bien; el error ya viene de la línea anterior."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "El `filter` usa la variable `min` capturada y deja pasar 4 y 6. `map` los multiplica por 10 (40 y 60) y `sum` los suma: 100.",
+              "code": "fn main() {\n    let min = 3;\n    let v = vec![1, 4, 2, 6];\n    let s: i32 = v.iter().filter(|x| **x > min).map(|x| x * 10).sum();\n    println!(\"{s}\");\n}",
+              "answers": [
+                "100"
               ]
             }
           ]
@@ -5061,6 +6136,100 @@
               "answers": [
                 "... muu"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa con este programa?",
+              "explain": "`#[derive(Debug)]` solo genera la impresión con `{:?}`. Para llamar a `.clone()` hay que derivar también `Clone`: `#[derive(Debug, Clone)]`. Sin él, el compilador dice que no existe ese método para `Tag`.",
+              "code": "#[derive(Debug)]\nstruct Tag {\n    name: String,\n}\n\nfn main() {\n    let a = Tag { name: String::from(\"rojo\") };\n    let b = a.clone();\n    println!(\"{:?} {:?}\", a, b);\n}",
+              "options": [
+                "No compila: `Tag` no implementa `Clone`",
+                "Imprime dos veces `Tag { name: \"rojo\" }`",
+                "Compila, pero `b` y `a` comparten el mismo `String`",
+                "No compila: `Debug` no permite imprimir dos valores"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`Debug` solo da el formato `{:?}`; `.clone()` existe únicamente si el tipo deriva o implementa `Clone`.",
+                "2": "Sin `Clone` no hay `.clone()`: el programa ni siquiera compila.",
+                "3": "`Debug` no limita cuántos valores se imprimen; el error está en `.clone()`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea marca el compilador?",
+              "explain": "El trait promete que `name` devuelve un `String`, y el `impl` lo declara como `&str`: error E0053, *method `name` has an incompatible type for trait*. Al implementar un trait, cada método tiene que tener la firma que el trait declaró.",
+              "hint": "Compara el tipo de retorno que promete el trait con el que escribe el `impl`.",
+              "code": [
+                "trait Named {",
+                "    fn name(&self) -> String;",
+                "}",
+                "",
+                "struct Cow;",
+                "",
+                "impl Named for Cow {",
+                "    fn name(&self) -> &str {",
+                "        \"Lola\"",
+                "    }",
+                "}",
+                "",
+                "fn main() {",
+                "    println!(\"{}\", Cow.name());",
+                "}"
+              ],
+              "answer": 7,
+              "lineFeedback": {
+                "1": "La firma del trait está bien: es la promesa que el `impl` debe cumplir.",
+                "6": "`impl Named for Cow` tiene la forma correcta; el problema está en la firma del método de dentro.",
+                "13": "La llamada está bien: el error se produce antes, en cómo se implementó el método."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea marca el compilador?",
+              "explain": "`derive(Clone)` genera un `clone` que clona cada campo, así que todos los campos tienen que ser `Clone`. `Tool` no lo es, y el compilador marca el campo `tool: Tool` (error E0277). La solución es derivar `Clone` también en `Tool`.",
+              "hint": "`derive` funciona campo por campo: ¿hay algún campo que no sepa clonarse?",
+              "code": [
+                "struct Tool {",
+                "    name: String,",
+                "}",
+                "",
+                "#[derive(Clone)]",
+                "struct Kit {",
+                "    tool: Tool,",
+                "}",
+                "",
+                "fn main() {",
+                "    let k = Kit { tool: Tool { name: String::from(\"sierra\") } };",
+                "    let c = k.clone();",
+                "}"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "1": "`name: String` no es el problema: `String` sí implementa `Clone`.",
+                "4": "`#[derive(Clone)]` sobre `Kit` es válido en sí; lo que falla es que un campo suyo no se puede clonar.",
+                "11": "`k.clone()` es correcto; el error ya aparece donde se deriva `Clone` y un campo no lo cumple."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la línea completa.",
+              "explain": "El `Debug` derivado imprime el nombre del struct y cada campo con su nombre y su valor en formato `Debug`: el `String` sale entre comillas, como `\"Rex\"`, y el número, tal cual.",
+              "hint": "El formato `{:?}` de un `String` incluye las comillas.",
+              "code": "#[derive(Debug)]\nstruct Pet {\n    name: String,\n    legs: u8,\n}\n\nfn main() {\n    let p = Pet { name: String::from(\"Rex\"), legs: 4 };\n    println!(\"{:?}\", p);\n}",
+              "answers": [
+                "Pet { name: \"Rex\", legs: 4 }",
+                "Pet {name: \"Rex\", legs: 4}"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`Dog` usa el `legs` por defecto (4) y `Bird` lo reemplaza (2). `describe` es el mismo método por defecto para los dos, pero cada uno llama al `legs` de su propio tipo: `4 patas` y `2 patas`.",
+              "code": "trait Animal {\n    fn legs(&self) -> u32 {\n        4\n    }\n\n    fn describe(&self) -> String {\n        format!(\"{} patas\", self.legs())\n    }\n}\n\nstruct Dog;\nstruct Bird;\n\nimpl Animal for Dog {}\n\nimpl Animal for Bird {\n    fn legs(&self) -> u32 {\n        2\n    }\n}\n\nfn main() {\n    println!(\"{} / {}\", Dog.describe(), Bird.describe());\n}",
+              "answers": [
+                "4 patas / 2 patas"
+              ]
             }
           ]
         },
@@ -5208,6 +6377,92 @@
                 "2": "`twice` arma un vector con dos copias del valor: no los suma ni los concatena.",
                 "3": "Cada llamada fija su propio `T`: `i32` en una y `&str` en la otra."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Llamas a la misma función genérica con un `i32` y después con un `char`. ¿Qué hace el compilador?",
+              "explain": "Es la *monomorfización*: el compilador genera una copia de la función para cada tipo concreto con que la usas. Por eso los genéricos no cuestan nada al ejecutar.",
+              "options": [
+                "Genera una versión de la función para cada tipo con que se usa",
+                "Usa una sola versión y comprueba el tipo mientras el programa corre",
+                "Da error: `T` no puede ser dos tipos distintos en el mismo programa",
+                "Convierte el `char` a número para reutilizar la versión de `i32`"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Rust comprueba los tipos al compilar, no al ejecutar: no hay una comprobación de tipos en marcha dentro de la función.",
+                "2": "`T` es un comodín: en cada llamada puede ser un tipo distinto. Lo que no puede cambiar es el tipo dentro de una misma llamada.",
+                "3": "Rust no convierte tipos por su cuenta: para cada tipo se genera una versión propia."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la función acepte cualquier tipo que se pueda mostrar con `{}`.",
+              "explain": "`impl Display` en un argumento significa «cualquier tipo que implemente `Display`»: es la forma corta de `<T: Display>`. Sirve para el número 7 y para el texto `\"hola\"`.",
+              "code": "use std::fmt::Display;\n\nfn describe(item: ___ Display) {\n    println!(\"[{item}]\");\n}\n\nfn main() {\n    describe(7);\n    describe(\"hola\");\n}",
+              "answers": [
+                "impl"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`swap` devuelve la pareja con los valores cambiados de lugar. Con números sale `(2, 1)` y con textos `(\"b\", \"a\")`: los textos se imprimen con comillas porque `{:?}` usa el formato `Debug`. Un solo `T` sirve para los dos usos, siempre que `a` y `b` sean del mismo tipo.",
+              "code": "fn swap<T>(a: T, b: T) -> (T, T) {\n    (b, a)\n}\n\nfn main() {\n    println!(\"{:?} {:?}\", swap(1, 2), swap(\"a\", \"b\"));\n}",
+              "answers": [
+                "(2, 1) (\"b\", \"a\")"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea marca el compilador?",
+              "explain": "`*x` intenta sacar el valor de detrás de una referencia, y un `T` cualquiera no se puede copiar: error E0507, *cannot move out of `*x`*. Con el límite `T: Display + Copy` la copia es válida.",
+              "hint": "Mira qué necesita un valor para poder sacarse de una referencia sin quitárselo a su dueño.",
+              "code": [
+                "use std::fmt::Display;",
+                "",
+                "fn pair<T: Display>(x: &T) -> (T, T) {",
+                "    (*x, *x)",
+                "}",
+                "",
+                "fn main() {",
+                "    let p = pair(&5);",
+                "    println!(\"{} {}\", p.0, p.1);",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "La firma es válida: el error aparece al usar `*x` en el cuerpo.",
+                "7": "`pair(&5)` está bien; el compilador rechaza la función misma, sin importar cómo se llame.",
+                "8": "Imprimir `p.0` y `p.1` está bien: el error está en cómo se construye la pareja."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`smallest` recorre el slice y se queda con el menor. Entre 8, 3 y 5 es 3; entre `'q'`, `'c'` y `'x'` los caracteres se comparan por orden alfabético y gana `'c'`. `PartialOrd` permite el `<` y `Copy` el copiar los elementos.",
+              "code": "fn smallest<T: PartialOrd + Copy>(items: &[T]) -> T {\n    let mut min = items[0];\n    for &item in items {\n        if item < min {\n            min = item;\n        }\n    }\n    min\n}\n\nfn main() {\n    println!(\"{} {}\", smallest(&[8, 3, 5]), smallest(&['q', 'c', 'x']));\n}",
+              "answers": [
+                "3 c"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas funciones compila?",
+              "explain": "Cada formato exige su trait: `{}` pide `Display` y `{:?}` pide `Debug`. Dentro de una función genérica, solo se puede hacer lo que el límite de `T` promete.",
+              "hint": "Fíjate en qué trait pide cada formato de `println!`.",
+              "options": [
+                "fn b<T: Display>(x: T) { println!(\"{x}\"); }",
+                "fn a<T>(x: T) { println!(\"{x}\"); }",
+                "fn c<T: Debug>(x: T) { println!(\"{x}\"); }",
+                "fn d<T: Display>(x: T) { println!(\"{x:?}\"); }"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin ningún límite, el compilador no sabe si `T` se puede mostrar con `{}`.",
+                "2": "`Debug` habilita `{:?}`, pero `{}` pide `Display`: son traits distintos.",
+                "3": "`{x:?}` usa `Debug`, y el límite solo promete `Display`."
+              }
             }
           ]
         },
@@ -5345,6 +6600,81 @@
               "answers": [
                 "static"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué dice la anotación `'a` en `fn pick<'a>(x: &'a str, y: &'a str) -> &'a str`?",
+              "explain": "`'a` ata el resultado a los dos argumentos: es válido mientras los dos lo sean. No cambia cuánto vive nada, solo permite que el compilador compruebe el uso.",
+              "options": [
+                "El resultado vale mientras valgan los dos argumentos",
+                "El resultado vive más que los dos argumentos",
+                "El resultado es una copia nueva del texto",
+                "Los dos argumentos tienen que ser el mismo texto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las anotaciones no alargan la vida de nada: solo describen una relación para que el compilador la verifique.",
+                "2": "Devolver `&'a str` es devolver una referencia, no una copia: si fuera un texto nuevo habría que devolver `String`.",
+                "3": "`'a` habla de cuánto valen las referencias, no de qué contienen: los textos pueden ser distintos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la declaración del parámetro de tiempo de vida.",
+              "explain": "Un parámetro de tiempo de vida se declara entre `<>` detrás del nombre de la función, igual que un genérico `T`: `fn first<'a>(…)`. Después se usa en los tipos con `&'a`.",
+              "hint": "Se declara igual que un genérico.",
+              "code": "fn first<___>(a: &'a str, b: &'a str) -> &'a str {\n    a\n}",
+              "answers": [
+                "'a"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea marca el compilador por un préstamo que no vive lo suficiente?",
+              "explain": "`x` se libera al cerrar el bloque interno, pero `r` sigue en uso después: apuntaría a algo que ya no existe. Rust lo rechaza antes de ejecutar (error E0597, *`x` does not live long enough*) y marca el préstamo `&x`.",
+              "hint": "Compara hasta dónde vive `x` con hasta dónde se usa `r`.",
+              "code": [
+                "fn main() {",
+                "    let r;",
+                "    {",
+                "        let x = 5;",
+                "        r = &x;",
+                "    }",
+                "    println!(\"{r}\");",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "3": "`let x = 5;` está bien: el problema es que alguien guarda una referencia a `x` más allá de su vida.",
+                "6": "Imprimir `r` es el uso que delata el problema, pero el error se marca en el préstamo `&x`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "Los dos textos tienen 4 letras. La condición es `>=`, así que con un empate se queda con `a`, el primero: `gato`. Con `>` habría salido `pato`.",
+              "code": "fn longest<'a>(a: &'a str, b: &'a str) -> &'a str {\n    if a.len() >= b.len() { a } else { b }\n}\n\nfn main() {\n    println!(\"{}\", longest(\"gato\", \"pato\"));\n}",
+              "answers": [
+                "gato"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa con este programa?",
+              "explain": "`result` nace y muere dentro del bloque donde `b` está vivo, así que el préstamo es válido. `longest` devuelve el más largo, `larguísimo`. El problema solo aparecería si `result` se usara después de la llave que cierra el bloque.",
+              "code": "fn longest<'a>(a: &'a str, b: &'a str) -> &'a str {\n    if a.len() >= b.len() { a } else { b }\n}\n\nfn main() {\n    let a = String::from(\"larguísimo\");\n    {\n        let b = String::from(\"corto\");\n        let result = longest(&a, &b);\n        println!(\"{result}\");\n    }\n}",
+              "options": [
+                "Compila e imprime `larguísimo`",
+                "No compila: `b` no vive lo suficiente",
+                "Compila e imprime `corto`",
+                "No compila: `a` y `b` tienen tiempos de vida distintos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`result` se usa dentro del bloque, mientras `b` todavía existe. El error aparecería solo si se usara después de cerrar el bloque.",
+                "2": "`longest` devuelve el más largo: `larguísimo` tiene más letras que `corto`.",
+                "3": "`'a` no exige vidas iguales: basta con que las dos referencias valgan mientras se usa el resultado."
+              }
             }
           ]
         },
