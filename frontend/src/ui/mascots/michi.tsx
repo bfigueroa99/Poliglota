@@ -177,6 +177,11 @@ export const MICHI: MascotDef = {
       'Hola, soy Michi. Tú escribes, yo me siento en el teclado. Buen equipo.',
       'Soy Michi. Te enseño Vim a cambio de un rincón al sol.',
     ],
+    saludo: [
+      'Ah, llegaste. Te guardé el teclado tibio.',
+      'Hola otra vez. Me bajo de Esc un ratito, para que empieces.',
+      'Volviste. Yo nunca me fui: dormía sobre el teclado.',
+    ],
     celebra: [
       'Eso es. Se nota que te estuve mirando.',
       'Ronroneo aprobado. Yo te ayudé, claro.',

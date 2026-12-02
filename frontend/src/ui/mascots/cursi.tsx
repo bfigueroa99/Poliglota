@@ -164,6 +164,11 @@ export const CURSI: MascotDef = {
       'Soy Cursi. Llevo toda la vida esperando a que escribas algo.',
       'Hola, soy Cursi. Prometo no parpadear cuando te equivoques.',
     ],
+    saludo: [
+      'Hola de nuevo. Te guardé el lugar donde quedaste.',
+      '¡Llegaste! El cursor ya parpadeaba de impaciencia.',
+      'Qué gusto verte otra vez. ¿Seguimos?',
+    ],
     celebra: [
       '¡Lo lograste! Me dan ganas de parpadear de alegría.',
       '¡Qué bien te salió! Esto merece un :wq triunfal.',

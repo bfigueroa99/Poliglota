@@ -1,9 +1,10 @@
-// El inicio: cómo vas hoy, por dónde seguir y todas las pistas, agrupadas por área.
+// El inicio: la mascota que te recibe, por dónde seguir (la tarjeta del nivel que viene y el repaso), cómo vas hoy, el
+// reto del día y las misiones lado a lado, las pistas en curso y, al final, todas las pistas agrupadas por área.
 
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { groupByArea } from '../content/areas';
 import { currentStreak, dailyXp, dayOf, isCompleted, nextLevel, playerLevel, puzzleStats, trackStats } from '../core/game';
-import type { TrackSummary } from '../core/types';
+import type { LevelSummary, TrackSummary } from '../core/types';
 import { PUZZLE_CATALOG, PUZZLE_KIND_IDS } from '../puzzles/catalog';
 import { hrefFor, useGame } from '../state';
 import { Bolt, Flame, ProgressBar, Ring, TrackBadge } from '../ui/common';
@@ -27,30 +28,28 @@ export function Home() {
   const welcome = fresh && !progress.onboarded;
   const protectors = progress.freezes ?? 0;
   const welcomeLine = useMascotLine('bienvenida', dayOf(now));
+  // Quien ya juega también tiene a la mascota: lo recibe con una frase del día y celebra la meta cumplida.
+  const greetLine = useMascotLine('saludo', dayOf(now));
+  const goalMet = today >= goal;
 
   return (
     <main className="page">
-      <section className={welcome ? 'hero hero-solo hero-welcome' : 'hero'}>
+      <section className={welcome ? 'hero hero-solo hero-welcome' : 'hero hero-back'}>
         <div className="hero-text">
           <h1>{fresh ? 'Aprende a programar jugando' : '¡Sigamos!'}</h1>
           <p className="muted">
             {fresh
               ? 'Elige una pista, lee una lección corta y supera sus retos. Cada nivel te da XP y estrellas; cada día que juegas suma a tu racha.'
-              : `Rango ${lvl.level} · ${lvl.title}. ${today >= goal ? 'Ya cumpliste la meta de hoy: todo lo demás es extra.' : `Te faltan ${goal - today} XP para la meta de hoy.`}`}
+              : `Rango ${lvl.level} · ${lvl.title}. ${goalMet ? 'Ya cumpliste la meta de hoy: todo lo demás es extra.' : `Te faltan ${goal - today} XP para la meta de hoy.`}`}
           </p>
-          <div className="hero-actions">
-            {due > 0 && (
+          {resume && lastTrack && !welcome && <ResumeCard track={lastTrack} level={resume} primary={due === 0} />}
+          {due > 0 && (
+            <div className="hero-actions">
               <a className="btn primary big" href={hrefFor({ name: 'review' })}>
                 Repasar: {plural(due, 'ejercicio')}
               </a>
-            )}
-            {resume && lastTrack && !welcome && (
-              <a className={`btn big ${due > 0 ? 'ghost' : 'primary'}`} href={hrefFor({ name: 'level', trackId: lastTrack.id, levelId: resume.id })}>
-                {/* Con comillas: los títulos de los jefes ya llevan dos puntos («Jefe: el primer día»). */}
-                Continuar con «{resume.title}»
-              </a>
-            )}
-          </div>
+            </div>
+          )}
           {protectors > 0 && (
             <p className="muted small">
               Tienes {plural(protectors, 'protector', 'protectores')} de racha: {protectors === 1 ? 'cubre' : 'cada uno cubre'} un día sin jugar.
@@ -61,6 +60,8 @@ export function Home() {
         {welcome && <MascotSays className="hero-mascot" mood="contento" size={124} line={welcomeLine} />}
         {/* La primera vez, tres contadores en cero llegaban antes que el primer paso: se muestran desde que se juega. */}
         {!welcome && (
+          <div className="hero-side">
+          <MascotSays className="hero-mascot" mood={goalMet ? 'celebrando' : 'contento'} size={88} line={greetLine} />
           <div className="hero-stats">
             <div className="stat">
               <Ring value={today} max={goal} size={72} stroke={7}>
@@ -80,17 +81,95 @@ export function Home() {
               </span>
             </div>
           </div>
+          </div>
         )}
       </section>
 
-      {/* El reto del día y las misiones no van en la bienvenida: el primer paso de alguien nuevo es elegir pista. */}
-      {!welcome && <DailyCard />}
-      {!welcome && <QuestsCard />}
+      {/* El reto del día y las misiones no van en la bienvenida: el primer paso de alguien nuevo es elegir pista. En
+          una pantalla ancha van lado a lado: son lo de hoy, y así la lista de pistas sube. */}
+      {!welcome && (
+        <div className="home-today">
+          <DailyCard />
+          <QuestsCard />
+        </div>
+      )}
+      {!welcome && <InProgress except={lastTrack?.id} />}
       {welcome ? <Welcome /> : <TrackGrid />}
       {tracks.length > 0 && tracks.every((t) => t.worlds.every((w) => w.levels.every((l) => isCompleted(progress, t.id, l.id)))) && (
         <p className="banner goal"><Glyph name="globe" /> Terminaste todas las pistas. Eres oficialmente políglota.</p>
       )}
     </main>
+  );
+}
+
+/**
+ * Por dónde seguir: la pista del último nivel jugado, el mundo y el nivel que vienen y cuánto lleva de la pista. El
+ * botón dice «Continuar» y, para el lector de pantalla, con qué nivel (el título ya está arriba, a la vista). Es el
+ * principal salvo que haya repaso pendiente, que va primero.
+ */
+function ResumeCard({ track, level, primary }: { track: TrackSummary; level: LevelSummary; primary: boolean }) {
+  const { progress } = useGame();
+  const s = trackStats(progress, track);
+  const world = track.worlds.findIndex((w) => w.levels.some((l) => l.id === level.id));
+  return (
+    <div className="resume-card" style={{ '--track': track.color } as CSSProperties}>
+      <TrackBadge track={track} size={52} />
+      <div className="resume-body">
+        <p className="resume-where">
+          {track.name}
+          {world >= 0 && <> · Mundo {world + 1}: {track.worlds[world].title}</>}
+        </p>
+        <p className="resume-level">{level.title}</p>
+        <ProgressBar value={s.done} max={s.total} color={track.color} label={`Avance en ${track.name}`} valueText={`${s.done} de ${s.total} niveles`} />
+      </div>
+      <a className={`btn big ${primary ? 'primary' : 'ghost'}`} href={hrefFor({ name: 'level', trackId: track.id, levelId: level.id })}>
+        {/* Con comillas: los títulos de los jefes ya llevan dos puntos («Jefe: el primer día»). */}
+        Continuar{' '}
+        <span className="sr-only">con «{level.title}»</span>
+      </a>
+    </div>
+  );
+}
+
+/**
+ * Las otras pistas empezadas y sin terminar, de la jugada más hace poco a la más antigua (hasta tres): lo que ya se
+ * eligió, arriba de la lista de las 29. La del último nivel jugado no se repite: es la de la tarjeta para seguir.
+ */
+function InProgress({ except }: { except?: string }) {
+  const { progress, tracks } = useGame();
+  const lastPlayed = (t: TrackSummary) =>
+    t.worlds
+      .flatMap((w) => w.levels)
+      .map((l) => progress.levels[`${t.id}/${l.id}`]?.lastAt ?? '')
+      .reduce((a, b) => (b > a ? b : a), '');
+  const started = tracks
+    .filter((t) => t.id !== except)
+    .map((t) => ({ t, s: trackStats(progress, t), at: lastPlayed(t) }))
+    .filter(({ s }) => s.done > 0 && s.done < s.total)
+    .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
+    .slice(0, 3);
+  if (started.length === 0) return null;
+  return (
+    <section className="in-progress" aria-labelledby="en-curso">
+      <h2 className="section-title" id="en-curso">En curso</h2>
+      <div className="in-progress-grid">
+        {started.map(({ t, s }) => (
+          <a key={t.id} className="track-card progress-card" href={hrefFor({ name: 'track', trackId: t.id })} style={{ '--track': t.color } as CSSProperties}>
+            <TrackBadge track={t} size={40} />
+            <span className="progress-card-body">
+              <span className="track-card-title">{t.name}</span>
+              <span className="muted small">
+                Sigue: {nextLevel(progress, t).title}
+              </span>
+              <ProgressBar value={s.done} max={s.total} color={t.color} label={`Avance en ${t.name}`} valueText={`${s.done} de ${s.total} niveles`} />
+              <span className="muted small">
+                {s.done} de {plural(s.total, 'nivel', 'niveles')} · {s.stars} ★
+              </span>
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -107,16 +186,17 @@ function TrackGrid() {
     const finished = s.done === s.total;
     return (
       <a key={t.id} className="track-card" href={hrefFor({ name: 'track', trackId: t.id })} style={{ '--track': t.color } as CSSProperties}>
-        <TrackBadge track={t} />
+        <TrackBadge track={t} size={38} />
         <span className="track-card-body">
           <span className="track-card-title">
             {t.name}
             {finished ? <span className="pill done">Terminada</span> : started ? <span className="pill">{Math.round((s.done / s.total) * 100)} %</span> : null}
           </span>
-          <span className="muted small">{t.tagline}</span>
+          <span className="muted small track-tagline">{t.tagline}</span>
           <ProgressBar value={s.done} max={s.total} color={t.color} label={`Avance en ${t.name}`} />
+          {/* Empezada, las estrellas reemplazan a los mundos: la línea cabe en la tarjeta angosta. */}
           <span className="muted small">
-            {plural(s.total, 'nivel', 'niveles')} · {plural(t.worlds.length, 'mundo')}{started ? ` · ${s.stars} ★` : ''}
+            {plural(s.total, 'nivel', 'niveles')} · {started ? `${s.stars} ★` : plural(t.worlds.length, 'mundo')}
           </span>
         </span>
       </a>

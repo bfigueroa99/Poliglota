@@ -189,6 +189,26 @@ describe('el reproductor de un nivel', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('la mascota acompaña la consigna y reacciona: contenta, pensando con una respuesta, celebra el acierto', async () => {
+    const user = await startLevel();
+    const coach = () => document.querySelector('.exercise-coach svg.mascot');
+    // Decorativa: el veredicto lo dice el pie con palabras.
+    expect(coach()).toHaveAttribute('aria-hidden', 'true');
+    expect(coach()).toHaveClass('is-contento', 'mascot-cursi');
+    await user.click(option('4'));
+    expect(coach()).toHaveClass('is-pensando');
+    await user.keyboard('{Enter}');
+    expect(coach()).toHaveClass('is-celebrando');
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('con un error, la mascota se sorprende', async () => {
+    const user = await startLevel();
+    await user.click(option('3'));
+    await user.keyboard('{Enter}');
+    expect(document.querySelector('.exercise-coach svg.mascot')).toHaveClass('is-sorprendido');
+  });
+
   it('pedir ayuda la muestra y deja el ejercicio sin estrella limpia', async () => {
     const user = await startLevel();
     await user.click(screen.getByRole('button', { name: /^¿Necesitas ayuda\? \(este ejercicio volverá en el repaso\)$/ }));
@@ -420,11 +440,18 @@ describe('el cierre: la medalla nueva, las monedas y lo que se abre', () => {
   });
 
   it('un logro que abre un tema invita a probarlo; uno que no abre nada, no', async () => {
-    await playLevel('modos', { stats: { perfectLevels: 9, underPar: 0, correct: 0, bosses: 0 } });
-    const logro = screen.getByText('Perfeccionista').closest('.achievement') as HTMLElement;
-    expect(logro).toHaveTextContent('Abre el tema Cristal');
+    // El resto del primer mundo de Vim ya jugado: «Modos» lo completa y gana «Explorador», que abre Misión espacial.
+    const [mundo] = VIM.worlds;
+    const at = '2026-11-30T12:00:00.000Z';
+    const levels = Object.fromEntries(
+      mundo.levels.filter((l) => l.id !== 'modos').map((l) => [`vim/${l.id}`, { stars: 3, completions: 1, firstAt: at, lastAt: at }]),
+    );
+    await playLevel('modos', { levels, stats: { perfectLevels: 9, underPar: 0, correct: 0, bosses: 1 } });
+    const logro = screen.getByText('Explorador').closest('.achievement') as HTMLElement;
+    expect(logro).toHaveTextContent('Abre el tema Misión espacial');
     expect(within(logro).getByRole('link', { name: 'Probarlo' })).toHaveAttribute('href', '#perfil-estilo');
-    const otro = screen.getByText('Primer paso').closest('.achievement') as HTMLElement;
+    // «Perfeccionista» (diez niveles con 3 estrellas) ya no abre ningún tema: Cristal es el de entrada.
+    const otro = screen.getByText('Perfeccionista').closest('.achievement') as HTMLElement;
     expect(within(otro).queryByRole('link')).toBeNull();
   });
 });

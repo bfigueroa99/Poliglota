@@ -152,6 +152,11 @@ export const TERMI: MascotDef = {
       'Soy Termi, la terminal de la casa. Tú escribes y yo devuelvo el código de salida.',
       'Termi en línea. Sesión nueva, historial vacío: todo por estrenar.',
     ],
+    saludo: [
+      'Sesión restaurada. Todo quedó tal como lo dejaste.',
+      'Conexión establecida. Esperando tu siguiente comando.',
+      'Proceso reanudado. Último estado guardado: con ganas de aprender.',
+    ],
     celebra: [
       'Proceso terminado con código 0. Es lo mejor que te puedo decir.',
       '[##########] 100 %. No conozco una barra de progreso más linda.',

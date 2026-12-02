@@ -170,6 +170,11 @@ export const PATITO: MascotDef = {
       'Cuac. Soy Patito. Cuéntame qué quieres aprender.',
       'Hola, soy Patito. Hablo poco y escucho mucho.',
     ],
+    saludo: [
+      'Cuac. Hola de nuevo. Te escucho.',
+      'Volviste. Yo seguía aquí, flotando y escuchando.',
+      'Hola otra vez. ¿Qué me vas a contar hoy?',
+    ],
     celebra: [
       '¡Cuac! (Significa: lo lograste.)',
       'Cuac, cuac. Muy bien.',

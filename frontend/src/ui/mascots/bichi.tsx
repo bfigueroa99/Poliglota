@@ -164,6 +164,11 @@ export const BICHI: MascotDef = {
       'Hola, soy Bichi. Conozco a todos los bugs de la familia y te los voy a presentar.',
       'Soy Bichi. Los bugs me tienen miedo: soy la que los delata.',
     ],
+    saludo: [
+      'Hola de nuevo. Mis primos se escondieron en cuanto llegaste.',
+      'Volviste. Los bugs ya se están poniendo nerviosos.',
+      'Qué bueno verte. Hay bugs por cazar y sé dónde viven.',
+    ],
     celebra: [
       'Error 404: excusas no encontradas. ¡Así se juega!',
       'Ganaste esta ronda. Los bugs van a pedir revancha.',

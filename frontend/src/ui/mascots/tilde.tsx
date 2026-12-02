@@ -154,6 +154,11 @@ export const TILDE: MascotDef = {
       '¡Ola! Digo, ¡hola! Soy Tilde, la que convierte una n en una ñ.',
       'Soy Tilde, la ola de la ñ. Elige una pista y te acompaño.',
     ],
+    saludo: [
+      'Hola otra vez. La ola volvió a la orilla, justo a tiempo.',
+      '¡Ola de nuevo! La ñ y yo te estábamos esperando.',
+      'Volvió la marea. ¿Remamos un rato más?',
+    ],
     celebra: [
       '¡Qué ola! Y eso que yo de olas sé bastante.',
       '¡Así se hace! Esto merece una ñ en mayúsculas: Ñ.',

@@ -33,7 +33,7 @@ import { Bolt, Confetti, Flame, Hearts, ProgressBar, Stars, TrackBadge } from '.
 import { LessonDemo } from '../ui/demo/LessonDemo';
 import { AchievementIcon, Glyph, Medal } from '../ui/Icons';
 import { Inline, Markdown } from '../ui/Markdown';
-import { MascotSays, useMascotLine } from '../ui/Mascot';
+import { Mascot, MascotSays, useMascotLine, type MascotMood } from '../ui/Mascot';
 import { plural } from '../ui/plural';
 import { ShareBox } from '../ui/Share';
 import { play } from '../ui/sound';
@@ -575,6 +575,11 @@ export function Player({ spec }: { spec: PlaySpec }) {
 
   const answered = isAnswered(ex, turn.value);
   const leaveLabel = LEAVE[spec.mode].label;
+  // La mascota acompaña la consigna y reacciona: contenta al llegar, pensando con una respuesta elegida, celebra el
+  // acierto y se sorprende con el error. No va en el examen (es una prueba seria, sin compañía) ni en la trampa, donde
+  // la escena ya tiene a Termi.
+  const coach = spec.mode !== 'exam' && ex.kind !== 'trap';
+  const coachMood: MascotMood = turn.revealed ? (turn.correct ? 'celebrando' : 'sorprendido') : answered ? 'pensando' : 'contento';
   return (
     <main className="page narrow play-page">
       <h1 className="sr-only">{spec.title}</h1>
@@ -628,8 +633,13 @@ export function Player({ spec }: { spec: PlaySpec }) {
       )}
 
       <section className={`exercise kind-${ex.kind}`} key={`${turn.index}-${turn.attempt}`}>
-        <p className="eyebrow">{KIND_LABEL[ex.kind]}</p>
-        <h2 className="prompt" id="consigna" tabIndex={-1} ref={promptRef}><Inline text={ex.prompt} /></h2>
+        <div className={coach ? 'exercise-head has-coach' : 'exercise-head'}>
+          {coach && <span className="exercise-coach"><Mascot mood={coachMood} size={64} /></span>}
+          <div className="exercise-ask">
+            <p className="eyebrow">{KIND_LABEL[ex.kind]}</p>
+            <h2 className="prompt" id="consigna" tabIndex={-1} ref={promptRef}><Inline text={ex.prompt} /></h2>
+          </div>
+        </div>
         <ExerciseBody
           ex={ex}
           turn={turn}
@@ -662,6 +672,12 @@ export function Player({ spec }: { spec: PlaySpec }) {
       <footer ref={footerRef} className={`feedback ${turn.revealed ? (turn.correct ? 'is-right' : 'is-wrong') : ''}`}>
         {turn.revealed ? (
           <div className="feedback-inner">
+            {/* La marca del veredicto: decorativa, el título lo dice con palabras. */}
+            <span className="feedback-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width={26} height={26} fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
+                <path d={turn.correct ? 'M5 12.5l4.5 4.5L19 7.5' : 'M6.5 6.5l11 11M17.5 6.5l-11 11'} />
+              </svg>
+            </span>
             <div className="feedback-text" id="resultado">
               <strong className="feedback-title">
                 {turn.correct

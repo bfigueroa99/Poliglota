@@ -39,7 +39,7 @@
   --text-2xl: 1.5rem;
   --text-3xl: 2rem;
   /* Anchos de página: la normal (inicio, práctica) y la de lectura (mapa, lección, partida, perfil, ranking). */
-  --page-w: 1040px;
+  --page-w: 1120px;
   --narrow-w: 760px;
 }
 
@@ -225,6 +225,41 @@ select {
    Así el título no salta 140 px al pasar de una sección a otra en la navegación. */
 .page.section > * {
   max-width: calc(var(--narrow-w) - 32px);
+}
+
+/* El perfil usa el marco ancho entero: dos columnas desde 1000 px (lo hecho a la izquierda, el estilo, las pistas y los
+   ajustes a la derecha); debajo, una sola columna de lectura, como antes. Cada columna empieza con su primer panel a
+   la misma altura: el título de la derecha no lleva el margen de arriba de una sección. */
+.page.section > .profile-layout {
+  max-width: none;
+}
+
+.profile-layout {
+  display: grid;
+  gap: 0 28px;
+}
+
+.profile-main,
+.profile-side {
+  min-width: 0;
+}
+
+@media (max-width: 999px) {
+  .profile-layout > * {
+    max-width: calc(var(--narrow-w) - 32px);
+  }
+}
+
+@media (min-width: 1000px) {
+  .profile-layout {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .profile-side > :first-child,
+  .profile-side > :first-child > .section-title:first-child {
+    margin-top: 0;
+  }
 }
 
 .center-page {
@@ -1011,10 +1046,163 @@ html:has(.topbar) {
   }
 }
 
+/* Quien ya juega: a la izquierda el saludo y por dónde seguir; a la derecha la mascota que lo recibe, sobre los
+   contadores. Las dos columnas arrancan arriba: la tarjeta para seguir es más alta que el título. En el celular, una
+   columna, y la mascota baja después de la tarjeta (el orden del marcado). */
+.hero-back {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+.hero-side {
+  display: grid;
+  gap: 14px;
+}
+
+.hero-side .hero-mascot {
+  margin: 0;
+}
+
+.hero-side .mascot-bubble {
+  max-width: none;
+}
+
+@media (max-width: 760px) {
+  .hero-back {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-side .mascot {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* Por dónde seguir: la insignia de la pista, dónde va (pista y mundo), el nivel que viene en grande y lo que lleva de
+   la pista; el botón a la derecha. El panel va apenas teñido del color de la pista, con el borde en ese tono. */
+.resume-card {
+  --track: var(--accent);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  margin: 18px 0 14px;
+  padding: 16px 18px;
+  background: color-mix(in srgb, var(--track) 7%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--track) 38%, var(--border));
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.resume-body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.resume-where {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.resume-level {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.resume-card .progress {
+  height: 6px;
+}
+
+@media (max-width: 560px) {
+  .resume-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .hero-back .hero-actions .btn {
+    flex: 1;
+  }
+
+  .resume-card > .btn {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
+}
+
+/* Lo de hoy: el reto del día y las misiones, lado a lado en una pantalla ancha (el reto, más angosto, apila su botón
+   bajo el texto). En el celular, uno bajo el otro, como antes. */
+.home-today {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0 8px;
+}
+
+.home-today > .card {
+  margin: 0;
+}
+
+@media (min-width: 900px) {
+  .home-today {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    align-items: start;
+  }
+
+  .home-today .daily-card:not(.is-done) {
+    grid-template-columns: 1fr;
+  }
+
+  .home-today .daily-card > .btn {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: 8px;
+  }
+}
+
+/* Las pistas en curso: tarjetas como las de la lista, con el nivel que sigue. */
+.in-progress {
+  margin-top: 28px;
+}
+
+.in-progress-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.progress-card .track-card-title {
+  font-size: var(--text-base);
+}
+
+/* Todas las pistas: 29 tarjetas, así que más densas que las de «En curso». Cuatro por fila en una pantalla ancha, la
+   descripción en dos líneas a lo más (el resto, en el mapa de la pista) y la insignia más chica. */
 .track-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 228px), 1fr));
+  gap: 12px;
+}
+
+.track-grid .track-card {
+  gap: 12px;
+  padding: 14px;
+}
+
+.track-grid .track-card-title {
+  font-size: var(--text-base);
+}
+
+.track-tagline {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 /* Las secciones de la lista de pistas (herramientas, lenguajes, ciencias de la computación…): un rótulo chico sobre
@@ -1085,8 +1273,8 @@ html:has(.topbar) {
 
 .dojo-card .track-badge,
 .puzzles-card .track-badge {
-  width: 44px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
   font-size: var(--text-xl);
 }
 
@@ -2215,6 +2403,35 @@ a.path-link:hover {
   text-wrap: pretty;
 }
 
+/* La consigna con la mascota al lado, que reacciona a lo que pasa (screens/Player.tsx). La mascota es decorativa:
+   la consigna sigue siendo el encabezado y el pie dice el veredicto con palabras. */
+.exercise-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.exercise-ask {
+  flex: 1;
+  min-width: 0;
+}
+
+.exercise-coach {
+  flex: none;
+  margin-top: -6px;
+}
+
+@media (max-width: 560px) {
+  .exercise-head {
+    gap: 10px;
+  }
+
+  .exercise-coach .mascot {
+    width: 46px;
+    height: 46px;
+  }
+}
+
 /* Una tecla o un código pegados a la puntuación que los sigue (ui/Markdown.tsx, Inline). */
 .nowrap {
   white-space: nowrap;
@@ -2515,9 +2732,32 @@ a.path-link:hover {
 }
 
 .feedback-text {
+  flex: 1;
   min-width: 0;
   max-height: 42vh;
   overflow-y: auto;
+}
+
+/* La marca del veredicto, a la izquierda del texto: un disco con ✓ o ✗ en el tono del resultado. Decorativa. */
+.feedback-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  align-self: flex-start;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  background: var(--surface);
+  animation: pop-in var(--dur-enter) var(--ease-out) both;
+}
+
+.is-right .feedback-mark {
+  color: var(--good-text);
+}
+
+.is-wrong .feedback-mark {
+  color: var(--bad-text);
 }
 
 .feedback-title {
@@ -2562,6 +2802,17 @@ a.path-link:hover {
     flex-direction: column;
     align-items: stretch;
   }
+
+  /* En el teléfono el pie va en columna: la marca, chica, sobre el texto. */
+  .feedback-mark {
+    width: 34px;
+    height: 34px;
+  }
+
+  .feedback-mark svg {
+    width: 20px;
+    height: 20px;
+  }
 }
 
 /* ── Resultado ──────────────────────────────────────────────────────────────── */
@@ -2593,20 +2844,44 @@ a.path-link:hover {
   font-variant-numeric: tabular-nums;
 }
 
+/* Las cifras de la partida: una ficha por cifra, el número grande arriba y lo que mide debajo. */
 .result-stats {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 18px;
-  margin: 8px 0 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 12px 0 14px;
   color: var(--muted);
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
+}
+
+.result-stats > span {
+  display: grid;
+  gap: 2px;
+  padding: 10px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
 }
 
 .result-stats strong {
   color: var(--text);
   font-family: var(--mono);
+  font-size: var(--text-lg);
   font-weight: 600;
+}
+
+/* La mascota del resultado, más grande que en un globo cualquiera: es el momento de festejar (o de consolar). */
+.result-card .mascot-says .mascot {
+  width: 96px;
+  height: 96px;
+}
+
+@media (max-width: 560px) {
+  .result-card .mascot-says .mascot {
+    width: 72px;
+    height: 72px;
+  }
 }
 
 /* El cero explicado va pegado a su «+0 XP», no a medio camino de las cifras de abajo. */
@@ -3109,6 +3384,13 @@ a.path-link:hover {
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 10px;
   margin-top: 14px;
+}
+
+/* En la columna del perfil, cuatro por fila: las siete cifras quedan en 4 + 3 y no con una sola abajo. */
+@media (min-width: 1000px) {
+  .profile-main .stat-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .stat-card {
@@ -5214,6 +5496,47 @@ h2[tabindex='-1']:focus {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Lo que se hace con un mundo, bajo su descripción: la guía es una pastilla con su libro (lo que más se usa); la prueba
+   para saltarlo, un enlace más discreto al lado. */
+.world-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 12px;
+}
+
+.world-actions .guide-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  text-decoration: none;
+}
+
+.world-actions .placement-link {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* La mascota junto al «¡Aquí!»; en un teléfono angosto no cabe al lado del nombre y queda solo la etiqueta. */
+.map-mascot {
+  display: inline-flex;
+  flex: none;
+  margin: -6px 0 -6px -4px;
+}
+
+@media (max-width: 420px) {
+  .map-mascot {
+    display: none;
+  }
+}
+
 .guide-link::after {
   content: '';
   position: absolute;
@@ -6046,10 +6369,52 @@ h2[tabindex='-1']:focus {
     animation-delay: 0.4s;
   }
 
+  /* Reacciona a lo que pasa, una vez por cambio: se sacude al sorprenderse (un error), se ladea al pensar (una
+     respuesta elegida) y salta si se la apunta con el mouse. Cada reacción dura menos de un segundo. */
+  .mascot.is-sorprendido .mascot-figure {
+    animation: mascot-shake 0.5s var(--ease-out) 0.05s 1 both;
+  }
+
+  .mascot.is-pensando .mascot-figure {
+    transform-origin: 60px 104px;
+    animation: mascot-ponder 1.2s ease-in-out 1 both;
+  }
+
   /* Gira desde donde nace, junto al cuerpo (las coordenadas son las del dibujo de 120 × 120). */
   .mascot-michi.is-contento .michi-tail {
     transform-origin: 84px 84px;
     animation: michi-tail 1.4s ease-in-out 1s 2;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .mascot:hover .mascot-figure {
+    animation: mascot-hop var(--dur-slow) var(--ease-spring) 1 both;
+  }
+}
+
+@keyframes mascot-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-3px);
+  }
+  40%,
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes mascot-ponder {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-4deg);
   }
 }
 

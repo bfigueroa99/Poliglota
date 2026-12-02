@@ -416,6 +416,7 @@
 :root[data-skin='cristal'] .card,
 :root[data-skin='cristal'] .track-card,
 :root[data-skin='cristal'] .stat,
+:root[data-skin='cristal'] .resume-card,
 :root[data-skin='cristal'] .world-head {
   border-color: var(--glass-edge);
   border-top-color: var(--glass-shine);
@@ -427,6 +428,7 @@
   :root[data-skin='cristal'] .card,
   :root[data-skin='cristal'] .track-card,
   :root[data-skin='cristal'] .stat,
+  :root[data-skin='cristal'] .resume-card,
   :root[data-skin='cristal'] .world-head {
     background: var(--surface);
     -webkit-backdrop-filter: none;
@@ -608,6 +610,24 @@
 
 :root[data-skin='cristal'] .track-card-title {
   font-weight: 700;
+}
+
+/* El globo de la mascota: un vidrio más, con la letra del texto corrido (la monoespaciada de la base es la de una
+   terminal, que aquí no hay) y el canto de luz en vez del marco del acento. */
+:root[data-skin='cristal'] .mascot-bubble {
+  border-color: var(--glass-edge);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-family: var(--font);
+}
+
+:root[data-skin='cristal'] .mascot-bubble::before {
+  border-right-color: var(--glass-edge);
+}
+
+/* La tarjeta para seguir: un vidrio más (ver «El vidrio»), con el canto apenas teñido del color de la pista. */
+:root[data-skin='cristal'] .resume-card {
+  border-color: color-mix(in srgb, var(--track) 30%, var(--glass-edge));
 }
 
 @media (hover: hover) {

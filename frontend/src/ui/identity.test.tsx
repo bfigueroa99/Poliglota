@@ -47,6 +47,7 @@ const NOW = '2026-12-01T12:00:00.000Z';
 const MOODS = Object.keys({ contento: 1, celebrando: 1, pensando: 1, sorprendido: 1, durmiendo: 1 } satisfies Record<MascotMood, 1>) as MascotMood[];
 const CATEGORIES = Object.keys({
   bienvenida: 1,
+  saludo: 1,
   celebra: 1,
   anima: 1,
   sinVidas: 1,

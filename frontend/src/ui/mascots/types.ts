@@ -10,6 +10,8 @@ export type MascotMood = 'contento' | 'celebrando' | 'pensando' | 'sorprendido' 
 /** Los momentos en que habla una mascota: cada una tiene su banco de frases para cada uno. */
 export type LineCategory =
   | 'bienvenida'
+  /** El inicio de quien ya juega: lo recibe, sin decir cuánto tiempo pasó (puede ser una hora o un mes). */
+  | 'saludo'
   | 'celebra'
   | 'anima'
   | 'sinVidas'
