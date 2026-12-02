@@ -52,6 +52,9 @@ describe('temas y mascotas', () => {
     expect(screen.getByRole('group', { name: 'Temas' })).toHaveTextContent('Se abre con «Explorador»');
     expect(tile('Michi')).toBeDisabled();
     expect(tile('Michi')).toHaveAccessibleDescription(/Se abre con «Gato en el teclado»: 0 de 10/);
+    // Rulo, el caracol, no se gana con una parte de la app sino con constancia: siete días seguidos.
+    expect(tile('Rulo')).toBeDisabled();
+    expect(tile('Rulo')).toHaveAccessibleDescription(/Se abre con «Una semana»/);
     // Holograma no se gana: se compra.
     expect(tile('Holograma')).toBeDisabled();
     expect(tile('Holograma')).toHaveAccessibleDescription(/Se compra en la tienda/);
@@ -179,7 +182,7 @@ describe('quien ya jugaba', () => {
     }
     // Lo que sigue cerrado dice cuánto falta: nunca que ya llegó.
     const locked = screen.getAllByRole('button').filter((b) => b.closest('.look-tile') && b.hasAttribute('disabled'));
-    expect(locked.map((b) => b.textContent)).toEqual(['Holograma', 'Patito', 'Bichi']);
+    expect(locked.map((b) => b.textContent)).toEqual(['Holograma', 'Patito', 'Bichi', 'Rulo']);
     for (const b of locked) expect(b).not.toHaveAccessibleDescription(/\b(\d+) de \1\b/);
     expect(savedProgress().achievements).toMatchObject({ michi: expect.any(String), tilde: expect.any(String), termi: expect.any(String), perfeccionista: expect.any(String) });
   });

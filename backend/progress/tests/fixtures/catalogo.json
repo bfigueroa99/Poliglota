@@ -75,6 +75,13 @@
         "by": "achievement",
         "id": "michi"
       }
+    },
+    {
+      "id": "rulo",
+      "unlock": {
+        "by": "achievement",
+        "id": "racha-7"
+      }
     }
   ]
 }

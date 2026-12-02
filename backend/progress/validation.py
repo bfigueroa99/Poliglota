@@ -50,7 +50,7 @@ ISO_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:
 # en el navegador, escritos dos veces; progress/tests/fixtures/catalogo.json, que corren las pruebas de los dos lados,
 # los ata. `None` es lo que se tiene desde el principio; ("achievement", id) pide ese logro; ("shop", item), esa compra.
 THEMES = ("cristal", "papel", "holograma", "mision")
-MASCOTS = ("cursi", "termi", "tilde", "patito", "bichi", "michi")
+MASCOTS = ("cursi", "termi", "tilde", "patito", "bichi", "michi", "rulo")
 SHOP_ITEMS = {"holograma": 150}
 THEME_UNLOCK = {
     "cristal": None,
@@ -65,6 +65,7 @@ MASCOT_UNLOCK = {
     "patito": ("achievement", "patito"),
     "bichi": ("achievement", "bichi"),
     "michi": ("achievement", "michi"),
+    "rulo": ("achievement", "racha-7"),
 }
 # Lo de entrada (`DEFAULT_LOOK` en src/core/cosmetics.ts): lo que se pone en lugar de lo que el jugador no tiene.
 DEFAULT_LOOK = {"theme": "cristal", "mascot": "cursi"}

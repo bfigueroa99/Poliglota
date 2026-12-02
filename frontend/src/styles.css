@@ -6338,6 +6338,111 @@ h2[tabindex='-1']:focus {
   stroke-linejoin: round;
 }
 
+/* Rulo (mascots/rulo.tsx): el cuerpo menta y la concha violeta con el borde del tema; la @ de la concha en crema. Los
+   ojos van en la punta de las antenas, fuera del cuerpo: el blanco lleva el borde del tema, como el cuerpo; la cara
+   (la boca, los ojos cerrados) va siempre en su tinta oscura. */
+.rulo-body,
+.rulo-shell,
+.rulo-eye,
+.rulo-lid {
+  stroke: var(--mascot-stroke);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+
+.rulo-body,
+.rulo-lid {
+  fill: var(--rulo-mint);
+}
+
+.rulo-shell {
+  fill: var(--rulo-shell);
+}
+
+.rulo-eye {
+  fill: var(--rulo-white);
+}
+
+.rulo-at {
+  fill: none;
+  stroke: var(--rulo-at);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+}
+
+.rulo-shine {
+  fill: none;
+  stroke: var(--rulo-white);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+
+.rulo-line {
+  fill: none;
+  stroke: var(--mascot-stroke);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rulo-line.is-thin {
+  stroke-width: 2.6;
+}
+
+.rulo-face {
+  fill: none;
+  stroke: var(--rulo-ink);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rulo-face.is-thin {
+  stroke-width: 2.4;
+}
+
+.rulo-ink {
+  fill: var(--rulo-ink);
+}
+
+.rulo-mouth {
+  stroke: var(--rulo-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.rulo-white {
+  fill: var(--rulo-white);
+}
+
+.rulo-tongue,
+.rulo-cheek {
+  fill: var(--rulo-pink);
+}
+
+.rulo-cheek {
+  opacity: 0.8;
+}
+
+.rulo-thought {
+  fill: var(--surface);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2;
+}
+
+.rulo-spark {
+  fill: var(--rulo-yellow);
+  stroke: var(--mascot-stroke);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* Un caracol salta poco. */
+.mascot-rulo {
+  --mascot-hop: -5px;
+}
+
 /* Se mueven poco y por poco tiempo (menos de 5 s, WCAG 2.2.2): parpadean dos veces, saltan una vez al celebrar y sus
    «z» suben dos veces; en Termi, además, la línea de escaneo pasa dos veces y el cursor titila unas veces, y Michi,
    contenta, mueve la cola dos veces. Con «reducir movimiento», quietas: la línea de escaneo se ve detenida arriba de

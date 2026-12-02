@@ -7,7 +7,7 @@ import { medalGrade } from './medals';
 import type { TrackLike } from './types';
 
 export type ThemeId = 'cristal' | 'papel' | 'holograma' | 'mision';
-export type MascotId = 'cursi' | 'termi' | 'tilde' | 'patito' | 'bichi' | 'michi';
+export type MascotId = 'cursi' | 'termi' | 'tilde' | 'patito' | 'bichi' | 'michi' | 'rulo';
 
 /** Cómo se abre algo: ya viene dado, se gana con un logro o se compra en la tienda. */
 export type Unlock = { by: 'default' } | { by: 'achievement'; id: string } | { by: 'shop'; item: ShopItemId };
@@ -28,6 +28,8 @@ export const MASCOTS: { id: MascotId; name: string; unlock: Unlock }[] = [
   { id: 'patito', name: 'Patito', unlock: { by: 'achievement', id: 'patito' } },
   { id: 'bichi', name: 'Bichi', unlock: { by: 'achievement', id: 'bichi' } },
   { id: 'michi', name: 'Michi', unlock: { by: 'achievement', id: 'michi' } },
+  // Rulo, el caracol: se gana con constancia (siete días seguidos), no con una parte de la app.
+  { id: 'rulo', name: 'Rulo', unlock: { by: 'achievement', id: 'racha-7' } },
 ];
 
 /** Lo que el jugador tiene puesto. `medal` es el id de una pista con medalla, o `null`. */
