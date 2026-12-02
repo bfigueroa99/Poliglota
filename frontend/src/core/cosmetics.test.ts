@@ -61,7 +61,7 @@ describe('catálogo', () => {
 });
 
 describe('look', () => {
-  it('sin look, Cristal y Cursi sin medalla', () => expect(currentLook(emptyProgress(), TRACKS)).toEqual(DEFAULT_LOOK));
+  it('sin look, Cristal y Prisma sin medalla', () => expect(currentLook(emptyProgress(), TRACKS)).toEqual(DEFAULT_LOOK));
   it('no se puede poner lo que no se tiene', () => {
     const p = setLook(emptyProgress(), { theme: 'holograma', mascot: 'bichi' }, TRACKS, new Date(NOW));
     expect(p.look).toEqual({ ...DEFAULT_LOOK, at: NOW });
@@ -87,7 +87,7 @@ describe('look', () => {
   });
   it('setLook anota cuándo se eligió', () => {
     const p = setLook(boughtHolograma(emptyProgress()), { theme: 'holograma' }, TRACKS, new Date(NOW));
-    expect(p.look).toEqual({ theme: 'holograma', mascot: 'cursi', medal: null, accessory: null, at: NOW });
+    expect(p.look).toEqual({ theme: 'holograma', mascot: 'prisma', medal: null, accessory: null, at: NOW });
   });
 });
 

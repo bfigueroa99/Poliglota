@@ -61,8 +61,10 @@ describe('temas y mascotas', () => {
     // Lo de entrada está abierto y puesto; Papel, el de entrada de antes, abierto.
     expect(tile('Cristal')).toHaveAttribute('aria-pressed', 'true');
     expect(tile('Papel')).toBeEnabled();
-    expect(tile('Cursi')).toHaveAttribute('aria-pressed', 'true');
-    expect(tile('Cursi')).toHaveAccessibleDescription(/En uso/);
+    expect(tile('Prisma')).toHaveAttribute('aria-pressed', 'true');
+    expect(tile('Prisma')).toHaveAccessibleDescription(/En uso/);
+    // Cursi, la de entrada de antes, abierta para todos.
+    expect(tile('Cursi')).toBeEnabled();
   });
 
   it('elegir una mascota la pone y queda marcada', async () => {
@@ -76,7 +78,7 @@ describe('temas y mascotas', () => {
     await user.keyboard('{Enter}');
     expect(michi).toHaveAttribute('aria-pressed', 'true');
     expect(michi).toHaveAccessibleDescription(/En uso/);
-    expect(tile('Cursi')).toHaveAttribute('aria-pressed', 'false');
+    expect(tile('Prisma')).toHaveAttribute('aria-pressed', 'false');
     expect(savedProgress().look?.mascot).toBe('michi');
   });
 
@@ -175,14 +177,15 @@ describe('quien ya jugaba', () => {
       ...perfect(10),
     });
     renderWithGame(<Profile />);
-    // Diez niveles de Vim completan su primer mundo: «Explorador» abre Misión espacial.
-    for (const name of ['Michi', 'Tilde', 'Termi', 'Misión espacial']) {
+    // Diez niveles de Vim completan su primer mundo: «Explorador» abre Misión espacial. Y los diez con 3 estrellas,
+    // «Perfeccionista», abren a Axo.
+    for (const name of ['Michi', 'Tilde', 'Termi', 'Misión espacial', 'Axo']) {
       expect(tile(name)).toBeEnabled();
       expect(tile(name)).toHaveAccessibleDescription(/Nuevo/);
     }
     // Lo que sigue cerrado dice cuánto falta: nunca que ya llegó.
     const locked = screen.getAllByRole('button').filter((b) => b.closest('.look-tile') && b.hasAttribute('disabled'));
-    expect(locked.map((b) => b.textContent)).toEqual(['Holograma', 'Patito', 'Bichi', 'Rulo', 'Lentes redondos', 'Bufanda', 'Gorro de lana', 'Corona']);
+    expect(locked.map((b) => b.textContent)).toEqual(['Holograma', 'Patito', 'Bichi', 'Rulo', 'Pulpi', 'Moka', 'Semi', 'Lentes redondos', 'Bufanda', 'Gorro de lana', 'Corona']);
     for (const b of locked) expect(b).not.toHaveAccessibleDescription(/\b(\d+) de \1\b/);
     expect(savedProgress().achievements).toMatchObject({ michi: expect.any(String), tilde: expect.any(String), termi: expect.any(String), perfeccionista: expect.any(String) });
   });
@@ -301,7 +304,7 @@ describe('la tienda', () => {
 
     const shop = screen.getByRole('group', { name: 'Tienda' });
     // En la tienda, el accesorio se ve puesto en la mascota de quien juega (decorativo).
-    expect(shop.querySelector('.shop-art.is-accessory svg.mascot-cursi .acc-lentes')).not.toBeNull();
+    expect(shop.querySelector('.shop-art.is-accessory svg.mascot-prisma .acc-lentes')).not.toBeNull();
     await user.click(within(shop).getByRole('button', { name: /^40 monedas · Comprar/ }));
     await user.click(within(screen.getByRole('alertdialog', { name: 'Comprar Lentes redondos' })).getByRole('button', { name: 'Comprar' }));
 

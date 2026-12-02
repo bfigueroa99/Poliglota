@@ -150,8 +150,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Geometría*: Papel conserva las medidas de la identidad anterior (el canto de los botones, las barras más altas, la
     letra de 16 px en los botones); Misión espacial y Cristal miden como Holograma. Lo que importa es que ninguna
     pantalla se desborde a 360 px en ningún tema, y eso lo mira la misma prueba.
-  - *Mascotas intercambiables* (`frontend/src/ui/mascots/`): una ilustración SVG por mascota (Cursi, Termi, Tilde,
-    Patito, Bichi, Michi y Rulo), cada una con sus cinco caras y su banco de frases. La forma y los colores de cada una son
+  - *Mascotas intercambiables* (`frontend/src/ui/mascots/`): una ilustración SVG por mascota (Prisma, Cursi, Termi,
+    Tilde, Patito, Bichi, Michi, Rulo, Pulpi, Moka, Axo y Semi), cada una con sus cinco caras y su banco de frases. La forma y los colores de cada una son
     suyos y están en su archivo (Termi es gris en los cuatro temas); el tema pone solo el trazo y los efectos. Así las
     seis se ven bien en los cuatro temas sin dibujar 24 versiones. Siguen las reglas de siempre: decorativas
     (`aria-hidden`), frase por semilla y no por azar, español neutro sin adjetivos con género, poco movimiento y nada
@@ -243,7 +243,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     pone los ojos en «^ ^», sorprendido abre los ojos en anillos y durmiendo los cierra. La carcasa es opaca y gris
     en todos los temas (`--termi-gray`); la pantalla es oscura y la cara va en neón. En Holograma el tema le suma el
     contorno cian que brilla, una línea de escaneo que recorre la pantalla y el disco de luz del proyector debajo. Es
-    una de las siete mascotas y puede acompañar los mismos lugares que las otras (la bienvenida, los resultados, «Te quedaste sin vidas», los estados vacíos, Puzzles y las pantallas de carga). Su
+    una de las doce mascotas y puede acompañar los mismos lugares que las otras (la bienvenida, los resultados, «Te quedaste sin vidas», los estados vacíos, Puzzles y las pantallas de carga). Su
     voz es humor seco de terminal (códigos de salida, colas, barras de progreso), pero se alegra de verdad: «Proceso
     terminado con código 0. Es lo mejor que te puedo decir.» Habla en español neutro, tuteando y sin adjetivos con
     género, y su globo es una salida de la terminal, en monoespaciada. Es decorativo (`aria-hidden`), la frase sale de
@@ -288,6 +288,18 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     caracol avanza un poco cada día sin saltarse pasos: por eso se abre con «Una semana» (siete días seguidos), la
     única que se gana con constancia y no con una parte de la app. Sus ojos van en la punta de las antenas y son lo que
     más cambia entre una cara y otra; los ojos felices quedan sobre el fondo, así que van en el trazo del tema.
+  - *Cinco mascotas más, y Prisma de entrada* (2026-12-02): el dueño pidió opciones de mascota; se le mostraron cinco
+    bocetos con tres caras cada uno (Pulpi, el pulpo políglota; Moka, la taza de café; Axo, el ajolote que se
+    regenera; Prisma, un cristal con cara; Semi, el punto y coma) y pidió todas, con Prisma por defecto. Prisma es de la
+    familia del tema Cristal: la identidad y su mascota cuentan lo mismo. Cursi, la de entrada hasta entonces, sigue
+    abierta para todos (quien la tenía puesta la conserva), como Papel con los temas. El ícono de la pestaña pasó a ser
+    Prisma. Cada una se abre con un logro que ya existía y que le calza: Pulpi con «Políglota» (cinco pistas), Moka con
+    «Día redondo» (las tres misiones de un día), Axo con «Perfeccionista» (volver a intentarlo hasta las 3 estrellas,
+    que desde que Cristal es de todos no abría nada) y Semi con «Manos a la obra» (terminar el primer taller o lab).
+    Las cinco comparten las piezas de la cara (`mascots/parts.tsx`: ojos, bocas, mejillas, chispas, burbujas, «z») y
+    sus estilos (`.mz-*` en styles.css); cada una pone su cuerpo, sus colores (en el `fill` de cada forma, porque no
+    cambian con el tema) y dónde va cada pieza. Los tentáculos de Pulpi, las branquias de Axo y el asa de Moka son tubos
+    como la ola de Tilde: el borde del tema debajo y el color encima.
   - *Accesorios* (`ui/accessories.tsx`): lentes redondos, bufanda, gorro de lana y corona, de 40 a 120 monedas (un
     tema vale 150). La mascota puesta lleva uno a la vez (`look.accessory`, opcional: un look de antes no lo tiene y se
     lee como ninguno). Para no dibujar 28 combinaciones, cada mascota dice dónde tiene la cabeza, los ojos y el cuello

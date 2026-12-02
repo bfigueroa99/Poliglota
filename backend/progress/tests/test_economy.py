@@ -306,7 +306,7 @@ class LoPuestoQueNoSeTiene(ApiTestCase):
     respuesta."""
 
     def look(self, **changes):
-        return {"theme": "cristal", "mascot": "cursi", "medal": None, **changes}
+        return {"theme": "cristal", "mascot": "prisma", "medal": None, **changes}
 
     def test_se_guarda_con_lo_de_entrada(self):
         response = self.put(look=self.look(theme="holograma", mascot="michi", medal="vim", at=NOW))
@@ -315,11 +315,21 @@ class LoPuestoQueNoSeTiene(ApiTestCase):
         self.assertEqual(response.json()["progress"]["look"], expected)
         self.assertEqual(Progress.objects.get(user=self.user).data["look"], expected)
 
-    def test_papel_el_de_entrada_de_antes_sigue_abierto_para_todos(self):
-        look = self.look(theme="papel")
+    def test_papel_y_cursi_los_de_entrada_de_antes_siguen_abiertos_para_todos(self):
+        look = self.look(theme="papel", mascot="cursi")
         response = self.put(look=look)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["progress"]["look"], look)
+
+    def test_las_mascotas_que_llegaron_con_prisma_se_abren_con_su_logro(self):
+        for mascot, achievement in (("pulpi", "poliglota"), ("moka", "dia-redondo"), ("axo", "perfeccionista"), ("semi", "taller")):
+            with self.subTest(mascot=mascot):
+                Progress.objects.filter(user=self.user).delete()
+                sin = self.put(look=self.look(mascot=mascot))
+                self.assertEqual(sin.json()["progress"]["look"]["mascot"], "prisma")
+                Progress.objects.filter(user=self.user).delete()
+                con = self.put(achievements={achievement: NOW}, look=self.look(mascot=mascot))
+                self.assertEqual(con.json()["progress"]["look"]["mascot"], mascot)
 
     def test_lo_que_se_tiene_queda_puesto(self):
         look = self.look(theme="mision", mascot="michi")

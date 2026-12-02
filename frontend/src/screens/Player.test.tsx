@@ -194,7 +194,7 @@ describe('el reproductor de un nivel', () => {
     const coach = () => document.querySelector('.exercise-coach svg.mascot');
     // Decorativa: el veredicto lo dice el pie con palabras.
     expect(coach()).toHaveAttribute('aria-hidden', 'true');
-    expect(coach()).toHaveClass('is-contento', 'mascot-cursi');
+    expect(coach()).toHaveClass('is-contento', 'mascot-prisma');
     await user.click(option('4'));
     expect(coach()).toHaveClass('is-pensando');
     await user.keyboard('{Enter}');
@@ -392,7 +392,7 @@ describe('el cierre: la medalla nueva, las monedas y lo que se abre', () => {
     // La medalla grande (decorativa) y la mascota puesta, celebrando con una frase suya.
     expect(festejo.querySelector('svg.track-medal.is-bronce')).toHaveAttribute('aria-hidden', 'true');
     expect(festejo.querySelector('svg.mascot.is-celebrando')).not.toBeNull();
-    expect(MASCOT_DEFS.cursi.lines.celebra).toContain(festejo.querySelector('.mascot-bubble')?.textContent);
+    expect(MASCOT_DEFS.prisma.lines.celebra).toContain(festejo.querySelector('.mascot-bubble')?.textContent);
     // Una sola mascota en el aviso: la que celebra la medalla.
     expect(document.querySelectorAll('.result-card svg.mascot')).toHaveLength(1);
     // Antes de los logros.
@@ -439,7 +439,17 @@ describe('el cierre: la medalla nueva, las monedas y lo que se abre', () => {
     expect(await axeViolations()).toEqual([]);
   });
 
-  it('un logro que abre un tema invita a probarlo; uno que no abre nada, no', async () => {
+  it('un logro que abre una mascota invita a probarla; uno que no abre nada, no', async () => {
+    await playLevel('modos', { stats: { perfectLevels: 9, underPar: 0, correct: 0, bosses: 0 } });
+    // «Perfeccionista» (diez niveles con 3 estrellas) abre a Axo, el ajolote que se regenera.
+    const logro = screen.getByText('Perfeccionista').closest('.achievement') as HTMLElement;
+    expect(logro).toHaveTextContent('Abre la mascota Axo');
+    expect(within(logro).getByRole('link', { name: 'Probarla' })).toHaveAttribute('href', '#perfil-estilo');
+    const otro = screen.getByText('Primer paso').closest('.achievement') as HTMLElement;
+    expect(within(otro).queryByRole('link')).toBeNull();
+  });
+
+  it('un logro que abre un tema invita a probarlo', async () => {
     // El resto del primer mundo de Vim ya jugado: «Modos» lo completa y gana «Explorador», que abre Misión espacial.
     const [mundo] = VIM.worlds;
     const at = '2026-11-30T12:00:00.000Z';
@@ -450,8 +460,5 @@ describe('el cierre: la medalla nueva, las monedas y lo que se abre', () => {
     const logro = screen.getByText('Explorador').closest('.achievement') as HTMLElement;
     expect(logro).toHaveTextContent('Abre el tema Misión espacial');
     expect(within(logro).getByRole('link', { name: 'Probarlo' })).toHaveAttribute('href', '#perfil-estilo');
-    // «Perfeccionista» (diez niveles con 3 estrellas) ya no abre ningún tema: Cristal es el de entrada.
-    const otro = screen.getByText('Perfeccionista').closest('.achievement') as HTMLElement;
-    expect(within(otro).queryByRole('link')).toBeNull();
   });
 });

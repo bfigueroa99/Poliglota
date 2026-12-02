@@ -85,11 +85,15 @@ ciencias de la computación (18 pistas, 296 niveles y 2015 ejercicios).
     espacial, cada uno en claro y en oscuro. Un tema cambia los colores, las letras y los detalles, nunca los textos ni
     la navegación. Misión espacial se abre al jugar todos los niveles de un mundo (el logro «Explorador»). Holograma se
     compra en la tienda.
-  - **Mascotas**: Cursi (la de por defecto), Termi, Tilde, Patito, Bichi, Michi y Rulo. Cada una tiene su voz y sus
-    frases, y se abre con un reto: Termi, resolver tres puzzles de Tuberías de Bash; Tilde, terminar cinco niveles de
-    Mecanografía; Patito, acertar veinte ejercicios en el repaso; Bichi, encontrar quince errores en «Encuentra el
-    error» (Patito y Bichi cuentan desde que salió esta versión); Michi, terminar diez niveles de Vim; Rulo, el caracol
-    de la @, jugar siete días seguidos («Una semana»). La mascota te recibe en el inicio, te acompaña en cada ejercicio
+  - **Mascotas**: Prisma (la de por defecto, un cristal con cara, de la familia del tema Cristal), Cursi (la de por
+    defecto hasta diciembre de 2026 y abierta para todos), Termi, Tilde, Patito, Bichi, Michi, Rulo, Pulpi, Moka, Axo y
+    Semi. Cada una tiene su voz y sus frases, y se abre con un reto: Termi, resolver tres puzzles de Tuberías de Bash;
+    Tilde, terminar cinco niveles de Mecanografía; Patito, acertar veinte ejercicios en el repaso; Bichi, encontrar
+    quince errores en «Encuentra el error» (Patito y Bichi cuentan desde que salió esta versión); Michi, terminar diez
+    niveles de Vim; Rulo, el caracol de la @, jugar siete días seguidos («Una semana»); Pulpi, el pulpo políglota,
+    terminar niveles de cinco pistas («Políglota»); Moka, la taza de café, cumplir las tres misiones de un día («Día
+    redondo»); Axo, el ajolote que se regenera, terminar diez niveles con 3 estrellas («Perfeccionista»); Semi, el punto
+    y coma, terminar el primer taller o lab («Manos a la obra»). La mascota te recibe en el inicio, te acompaña en cada ejercicio
     (pensando mientras eliges, celebra el acierto, se sorprende con el error) y te espera en el mapa, junto al nivel
     que sigue.
   - **Accesorios**: lentes redondos, bufanda, gorro de lana y corona, que se compran en la tienda y le quedan a

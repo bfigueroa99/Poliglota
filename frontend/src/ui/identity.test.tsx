@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// La identidad visual: los íconos propios de los logros y las siete mascotas (Cursi, la de por defecto, Termi, Tilde,
-// Patito, Bichi, Michi y Rulo) con sus frases y los accesorios que les quedan.
+// La identidad visual: los íconos propios de los logros y las doce mascotas (Prisma, la de por defecto, Cursi, Termi,
+// Tilde, Patito, Bichi, Michi, Rulo, Pulpi, Moka, Axo y Semi) con sus frases y los accesorios que les quedan.
 
 import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
@@ -212,11 +212,11 @@ describe('las mascotas', () => {
   it.each([
     ['sin nada puesto', {}],
     ['con Termi puesta sin su logro', { look: { theme: 'papel', mascot: 'termi', medal: null } }],
-  ] as const)('%s, la dice Cursi', (_, patch) => {
+  ] as const)('%s, la dice Prisma, la de entrada', (_, patch) => {
     seedProgress({ onboarded: false, ...patch });
     renderWithGame(<Home />);
-    expect(document.querySelector('.mascot-cursi')).not.toBeNull();
+    expect(document.querySelector('.mascot-prisma')).not.toBeNull();
     expect(document.querySelector('.mascot-termi')).toBeNull();
-    expect(MASCOT_DEFS.cursi.lines.bienvenida).toContain(screen.getByText(/Cursi/).textContent);
+    expect(MASCOT_DEFS.prisma.lines.bienvenida).toContain(screen.getByText(/Prisma/).textContent);
   });
 });

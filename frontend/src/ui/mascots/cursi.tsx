@@ -1,6 +1,6 @@
-// Cursi, la mascota de por defecto: el cursor de bloque del editor, que se escapó con ojos y patas. El cuerpo es el
-// resaltador amarillo (el mismo color que el cursor del editor en Papel) con el borde apenas torcido, como un garabato
-// en el margen del cuaderno. Es tierna y un poco cursi (de ahí el nombre): celebra en grande y consuela sin sermones.
+// Cursi, la mascota de por defecto hasta que llegó Prisma (sigue abierta para todos): el cursor de bloque del editor,
+// que se escapó con ojos y patas. El cuerpo es el resaltador amarillo (el mismo color que el cursor del editor en
+// Papel) con el borde apenas torcido, como un garabato en el margen del cuaderno. Es tierna y un poco cursi (de ahí el nombre): celebra en grande y consuela sin sermones.
 //
 // Aquí va lo suyo: la forma, sus colores (el amarillo, la cara siempre oscura, las mejillas rosadas) y su voz. El
 // trazo, el brillo y el piso los pone el tema (las variables --mascot-* de cada capa): en Papel, la tinta del cuaderno

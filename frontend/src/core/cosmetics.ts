@@ -7,7 +7,7 @@ import { medalGrade } from './medals';
 import type { TrackLike } from './types';
 
 export type ThemeId = 'cristal' | 'papel' | 'holograma' | 'mision';
-export type MascotId = 'cursi' | 'termi' | 'tilde' | 'patito' | 'bichi' | 'michi' | 'rulo';
+export type MascotId = 'prisma' | 'cursi' | 'termi' | 'tilde' | 'patito' | 'bichi' | 'michi' | 'rulo' | 'pulpi' | 'moka' | 'axo' | 'semi';
 /** Lo que la mascota puesta lleva encima (uno a la vez): se compra en la tienda y le queda a cualquiera. */
 export type AccessoryId = 'lentes' | 'bufanda' | 'gorro' | 'corona';
 
@@ -23,7 +23,10 @@ export const THEMES: { id: ThemeId; name: string; unlock: Unlock }[] = [
   { id: 'mision', name: 'Misión espacial', unlock: { by: 'achievement', id: 'mundo' } },
 ];
 
+// Prisma es la de entrada (la cara de la identidad Cristal); Cursi, la de entrada hasta entonces, sigue abierta para
+// todos: quien la tenía puesta la conserva.
 export const MASCOTS: { id: MascotId; name: string; unlock: Unlock }[] = [
+  { id: 'prisma', name: 'Prisma', unlock: { by: 'default' } },
   { id: 'cursi', name: 'Cursi', unlock: { by: 'default' } },
   { id: 'termi', name: 'Termi', unlock: { by: 'achievement', id: 'termi' } },
   { id: 'tilde', name: 'Tilde', unlock: { by: 'achievement', id: 'tilde' } },
@@ -32,6 +35,14 @@ export const MASCOTS: { id: MascotId; name: string; unlock: Unlock }[] = [
   { id: 'michi', name: 'Michi', unlock: { by: 'achievement', id: 'michi' } },
   // Rulo, el caracol: se gana con constancia (siete días seguidos), no con una parte de la app.
   { id: 'rulo', name: 'Rulo', unlock: { by: 'achievement', id: 'racha-7' } },
+  // Las que llegaron con Prisma, cada una con el logro que le calza: Pulpi, el pulpo políglota, con «Políglota» (cinco
+  // pistas); Moka, la taza de las jornadas largas, con «Día redondo» (las tres misiones de un día); Axo, el ajolote que
+  // se regenera, con «Perfeccionista» (volver a intentarlo hasta las 3 estrellas); Semi, el punto y coma que termina lo
+  // que empieza, con «Manos a la obra» (el primer taller o lab).
+  { id: 'pulpi', name: 'Pulpi', unlock: { by: 'achievement', id: 'poliglota' } },
+  { id: 'moka', name: 'Moka', unlock: { by: 'achievement', id: 'dia-redondo' } },
+  { id: 'axo', name: 'Axo', unlock: { by: 'achievement', id: 'perfeccionista' } },
+  { id: 'semi', name: 'Semi', unlock: { by: 'achievement', id: 'taller' } },
 ];
 
 // Los accesorios, en el orden de la vitrina: cada uno es un artículo de la tienda con su mismo id.
@@ -59,7 +70,7 @@ export interface Look {
   at?: string;
 }
 
-export const DEFAULT_LOOK: Look = { theme: 'cristal', mascot: 'cursi', medal: null, accessory: null };
+export const DEFAULT_LOOK: Look = { theme: 'cristal', mascot: 'prisma', medal: null, accessory: null };
 
 export function owns(p: Progress, unlock: Unlock): boolean {
   switch (unlock.by) {

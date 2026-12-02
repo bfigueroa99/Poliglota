@@ -50,7 +50,7 @@ ISO_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:
 # en el navegador, escritos dos veces; progress/tests/fixtures/catalogo.json, que corren las pruebas de los dos lados,
 # los ata. `None` es lo que se tiene desde el principio; ("achievement", id) pide ese logro; ("shop", item), esa compra.
 THEMES = ("cristal", "papel", "holograma", "mision")
-MASCOTS = ("cursi", "termi", "tilde", "patito", "bichi", "michi", "rulo")
+MASCOTS = ("prisma", "cursi", "termi", "tilde", "patito", "bichi", "michi", "rulo", "pulpi", "moka", "axo", "semi")
 SHOP_ITEMS = {"holograma": 150, "lentes": 40, "bufanda": 50, "gorro": 60, "corona": 120}
 # Los accesorios de la mascota (`ACCESSORIES` en src/core/cosmetics.ts): cada uno se abre con su compra, del mismo id.
 ACCESSORIES = ("lentes", "bufanda", "gorro", "corona")
@@ -61,6 +61,7 @@ THEME_UNLOCK = {
     "mision": ("achievement", "mundo"),
 }
 MASCOT_UNLOCK = {
+    "prisma": None,
     "cursi": None,
     "termi": ("achievement", "termi"),
     "tilde": ("achievement", "tilde"),
@@ -68,9 +69,13 @@ MASCOT_UNLOCK = {
     "bichi": ("achievement", "bichi"),
     "michi": ("achievement", "michi"),
     "rulo": ("achievement", "racha-7"),
+    "pulpi": ("achievement", "poliglota"),
+    "moka": ("achievement", "dia-redondo"),
+    "axo": ("achievement", "perfeccionista"),
+    "semi": ("achievement", "taller"),
 }
 # Lo de entrada (`DEFAULT_LOOK` en src/core/cosmetics.ts): lo que se pone en lugar de lo que el jugador no tiene.
-DEFAULT_LOOK = {"theme": "cristal", "mascot": "cursi"}
+DEFAULT_LOOK = {"theme": "cristal", "mascot": "prisma"}
 MAX_PRICE = 100_000
 
 TOP_LEVEL = ("version", "xp", "levels", "streak", "daily", "dailyGoal", "achievements", "stats", "lastTrack")

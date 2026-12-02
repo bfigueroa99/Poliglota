@@ -8,7 +8,7 @@
   },
   "default": {
     "theme": "cristal",
-    "mascot": "cursi"
+    "mascot": "prisma"
   },
   "themes": [
     {
@@ -39,6 +39,12 @@
     }
   ],
   "mascots": [
+    {
+      "id": "prisma",
+      "unlock": {
+        "by": "default"
+      }
+    },
     {
       "id": "cursi",
       "unlock": {
@@ -85,6 +91,34 @@
       "unlock": {
         "by": "achievement",
         "id": "racha-7"
+      }
+    },
+    {
+      "id": "pulpi",
+      "unlock": {
+        "by": "achievement",
+        "id": "poliglota"
+      }
+    },
+    {
+      "id": "moka",
+      "unlock": {
+        "by": "achievement",
+        "id": "dia-redondo"
+      }
+    },
+    {
+      "id": "axo",
+      "unlock": {
+        "by": "achievement",
+        "id": "perfeccionista"
+      }
+    },
+    {
+      "id": "semi",
+      "unlock": {
+        "by": "achievement",
+        "id": "taller"
       }
     }
   ],
