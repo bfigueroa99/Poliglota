@@ -5,15 +5,20 @@ import { allLevels, levelKey, type Progress } from './game';
 import { gradeCount, medalGrades } from './medals';
 import type { TrackLike } from './types';
 
-export type ShopItemId = 'holograma';
+export type ShopItemId = 'holograma' | 'lentes' | 'bufanda' | 'gorro' | 'corona';
 
 /**
  * Los precios, del lado del navegador. El servidor tiene los suyos (`SHOP_ITEMS` en backend/progress/validation.py):
  * la prueba compartida (backend/progress/tests/fixtures/catalogo.json, que corren las dos suites) ata los dos lados, así
- * que un precio se cambia en los dos. Qué tema abre cada artículo lo dice `THEMES`.
+ * que un precio se cambia en los dos. Qué tema abre cada artículo lo dice `THEMES`; qué accesorio, `ACCESSORIES`
+ * (core/cosmetics.ts). Los accesorios valen menos que un tema, un par de días de misiones; la corona, la más cara.
  */
 export const SHOP_ITEMS: Record<ShopItemId, { name: string; price: number }> = {
   holograma: { name: 'Holograma', price: 150 },
+  lentes: { name: 'Lentes redondos', price: 40 },
+  bufanda: { name: 'Bufanda', price: 50 },
+  gorro: { name: 'Gorro de lana', price: 60 },
+  corona: { name: 'Corona', price: 120 },
 };
 
 export const COINS_PER_QUEST = 5;

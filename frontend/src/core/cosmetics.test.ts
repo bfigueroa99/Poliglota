@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SHOP_ITEMS } from './coins';
-import { DEFAULT_LOOK, MASCOTS, THEMES, currentLook, owns, setLook, type Unlock } from './cosmetics';
+import { ACCESSORIES, DEFAULT_LOOK, MASCOTS, THEMES, currentLook, owns, setLook, type Unlock } from './cosmetics';
 import { ACHIEVEMENTS, emptyProgress, levelKey, mergeProgress, type Progress } from './game';
 import type { TrackLike } from './types';
 
@@ -13,6 +13,7 @@ const CATALOG: {
   default: { theme: string; mascot: string };
   themes: { id: string; unlock: Unlock }[];
   mascots: { id: string; unlock: Unlock }[];
+  accessories: { id: string; unlock: Unlock }[];
 } = JSON.parse(readFileSync(resolve(__dirname, '../../../backend/progress/tests/fixtures/catalogo.json'), 'utf8'));
 
 const TRACKS: TrackLike[] = [{ id: 'vim', worlds: [{ levels: [{ id: 'n1', title: 'N1' }, { id: 'jefe', title: 'J', boss: true }] }] }];
@@ -30,21 +31,22 @@ const withLook = (theme: 'papel' | 'holograma'): Progress => ({ ...emptyProgress
 describe('catálogo', () => {
   it('trae los temas con sus nombres', () => {
     expect(THEMES.map((t) => [t.id, t.name])).toEqual([
+      ['cristal', 'Cristal'],
       ['papel', 'Papel'],
       ['holograma', 'Holograma'],
       ['mision', 'Misión espacial'],
-      ['cristal', 'Cristal'],
     ]);
   });
   it('es el mismo que el del servidor: precios, temas y mascotas con lo que abre cada uno, y lo de entrada', () => {
     expect(Object.fromEntries(Object.entries(SHOP_ITEMS).map(([id, item]) => [id, item.price]))).toEqual(CATALOG.shop);
     expect(THEMES.map(({ id, unlock }) => ({ id, unlock }))).toEqual(CATALOG.themes);
     expect(MASCOTS.map(({ id, unlock }) => ({ id, unlock }))).toEqual(CATALOG.mascots);
+    expect(ACCESSORIES.map(({ id, unlock }) => ({ id, unlock }))).toEqual(CATALOG.accessories);
     expect({ theme: DEFAULT_LOOK.theme, mascot: DEFAULT_LOOK.mascot }).toEqual(CATALOG.default);
   });
   it('lo que abre cada uno existe: el logro en ACHIEVEMENTS, el artículo en la tienda', () => {
     const achievements = new Set(ACHIEVEMENTS.map((a) => a.id));
-    for (const { id, unlock } of [...THEMES, ...MASCOTS]) {
+    for (const { id, unlock } of [...THEMES, ...MASCOTS, ...ACCESSORIES]) {
       if (unlock.by === 'achievement') expect(achievements.has(unlock.id), `${id}: el logro «${unlock.id}»`).toBe(true);
       if (unlock.by === 'shop') expect(unlock.item in SHOP_ITEMS, `${id}: el artículo «${unlock.item}»`).toBe(true);
     }
@@ -59,18 +61,18 @@ describe('catálogo', () => {
 });
 
 describe('look', () => {
-  it('sin look, Papel y Cursi sin medalla', () => expect(currentLook(emptyProgress(), TRACKS)).toEqual(DEFAULT_LOOK));
+  it('sin look, Cristal y Prisma sin medalla', () => expect(currentLook(emptyProgress(), TRACKS)).toEqual(DEFAULT_LOOK));
   it('no se puede poner lo que no se tiene', () => {
     const p = setLook(emptyProgress(), { theme: 'holograma', mascot: 'bichi' }, TRACKS, new Date(NOW));
     expect(p.look).toEqual({ ...DEFAULT_LOOK, at: NOW });
     expect(currentLook(p, TRACKS)).toEqual(DEFAULT_LOOK);
   });
   it('un look guardado que ya no se tiene vuelve a lo de por defecto', () => {
-    expect(currentLook({ ...emptyProgress(), look: { theme: 'cristal', mascot: 'michi', medal: 'vim' } }, TRACKS)).toEqual(DEFAULT_LOOK);
+    expect(currentLook({ ...emptyProgress(), look: { theme: 'mision', mascot: 'michi', medal: 'vim' } }, TRACKS)).toEqual(DEFAULT_LOOK);
   });
   it('comprado, ganado o con medalla, se puede poner', () => {
     const p = setLook(boughtHolograma(withAchievement('michi', bronzeIn('vim'))), { theme: 'holograma', mascot: 'michi', medal: 'vim' }, TRACKS, new Date(NOW));
-    expect(currentLook(p, TRACKS)).toEqual({ theme: 'holograma', mascot: 'michi', medal: 'vim' });
+    expect(currentLook(p, TRACKS)).toEqual({ theme: 'holograma', mascot: 'michi', medal: 'vim', accessory: null });
   });
   it('una medalla de una pista que no está en el catálogo queda en null', () => {
     const p = { ...bronzeIn('otra'), look: { ...DEFAULT_LOOK, medal: 'otra' } };
@@ -85,7 +87,36 @@ describe('look', () => {
   });
   it('setLook anota cuándo se eligió', () => {
     const p = setLook(boughtHolograma(emptyProgress()), { theme: 'holograma' }, TRACKS, new Date(NOW));
-    expect(p.look).toEqual({ theme: 'holograma', mascot: 'cursi', medal: null, at: NOW });
+    expect(p.look).toEqual({ theme: 'holograma', mascot: 'prisma', medal: null, accessory: null, at: NOW });
+  });
+});
+
+describe('los accesorios', () => {
+  const bought = (item: 'gorro' | 'lentes', p: Progress = emptyProgress()): Progress => ({ ...p, purchases: { ...p.purchases, [item]: { at: NOW, price: 60 } } });
+
+  it('se ponen solo si están comprados, uno a la vez, y se sacan con null', () => {
+    expect(setLook(emptyProgress(), { accessory: 'gorro' }, TRACKS, new Date(NOW)).look?.accessory).toBeNull();
+    const conGorro = setLook(bought('gorro'), { accessory: 'gorro' }, TRACKS, new Date(NOW));
+    expect(currentLook(conGorro, TRACKS).accessory).toBe('gorro');
+    // Cambiar a otro comprado lo reemplaza; a uno sin comprar, deja el que estaba.
+    const ambos = bought('lentes', conGorro);
+    expect(currentLook(setLook(ambos, { accessory: 'lentes' }, TRACKS, new Date(NOW)), TRACKS).accessory).toBe('lentes');
+    expect(currentLook(setLook(conGorro, { accessory: 'corona' }, TRACKS, new Date(NOW)), TRACKS).accessory).toBe('gorro');
+    expect(currentLook(setLook(conGorro, { accessory: null }, TRACKS, new Date(NOW)), TRACKS).accessory).toBeNull();
+    // Cambiar el tema o la mascota no lo saca.
+    expect(currentLook(setLook(conGorro, { theme: 'papel' }, TRACKS, new Date(NOW)), TRACKS).accessory).toBe('gorro');
+  });
+
+  it('un look guardado con un accesorio que no se compró, o de antes de los accesorios, se lee sin accesorio', () => {
+    expect(currentLook({ ...emptyProgress(), look: { ...DEFAULT_LOOK, accessory: 'corona' } }, TRACKS).accessory).toBeNull();
+    expect(currentLook({ ...emptyProgress(), look: { theme: 'cristal', mascot: 'cursi', medal: null } }, TRACKS).accessory).toBeNull();
+  });
+
+  it('al fusionar dos dispositivos, el accesorio viaja con la elección más nueva', () => {
+    const tarde = setLook(bought('gorro'), { accessory: 'gorro' }, TRACKS, new Date('2026-12-01T21:00:00.000Z'));
+    const temprano = setLook(bought('gorro'), { accessory: null }, TRACKS, new Date('2026-12-01T09:00:00.000Z'));
+    expect(mergeProgress(temprano, tarde).look?.accessory).toBe('gorro');
+    expect(mergeProgress(tarde, temprano).look?.accessory).toBe('gorro');
   });
 });
 

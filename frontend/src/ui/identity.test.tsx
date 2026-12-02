@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-// La identidad visual: los íconos propios de los logros y las seis mascotas (Cursi, la de por defecto, Termi, Tilde,
-// Patito, Bichi y Michi) con sus frases.
+// La identidad visual: los íconos propios de los logros y las doce mascotas (Prisma, la de por defecto, Cursi, Termi,
+// Tilde, Patito, Bichi, Michi, Rulo, Pulpi, Moka, Axo y Semi) con sus frases y los accesorios que les quedan.
 
 import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { MASCOTS, type MascotId } from '../core/cosmetics';
+import { ACCESSORIES, MASCOTS, type MascotId } from '../core/cosmetics';
 import { ACHIEVEMENTS } from '../core/game';
 import { ACHIEVEMENT_ICONS, AchievementIcon, achievementIcon } from './Icons';
 import { Home } from '../screens/Home';
@@ -47,6 +47,7 @@ const NOW = '2026-12-01T12:00:00.000Z';
 const MOODS = Object.keys({ contento: 1, celebrando: 1, pensando: 1, sorprendido: 1, durmiendo: 1 } satisfies Record<MascotMood, 1>) as MascotMood[];
 const CATEGORIES = Object.keys({
   bienvenida: 1,
+  saludo: 1,
   celebra: 1,
   anima: 1,
   sinVidas: 1,
@@ -155,6 +156,31 @@ describe('las mascotas', () => {
     expect(m.lines.sesion.filter((l) => NAMES_THE_SESSION.some((re) => re.test(l)))).toEqual([]);
   });
 
+  it.each(DEFS)('$name lleva cada accesorio en sus cinco caras, dentro del dibujo y con la figura (salta con ella)', (m) => {
+    for (const accessory of ACCESSORIES) {
+      for (const mood of MOODS) {
+        const { container, unmount } = render(<Mascot mascot={m.id} mood={mood} accessory={accessory.id} />);
+        const svg = container.querySelector('svg')!;
+        const art = svg.querySelector(`.mascot-accessory.acc-${accessory.id}`);
+        expect(art, `${m.id}/${mood}/${accessory.id}`).not.toBeNull();
+        expect(art).toHaveClass('mascot-figure');
+        expect(svg).toHaveAttribute('aria-hidden', 'true');
+        // Los puntos de apoyo caen en el lienzo: un accesorio no queda flotando fuera del dibujo.
+        const a = m.anchors(mood);
+        for (const [x, y] of [[a.head.x, a.head.y], a.eyes.l, a.eyes.r, [a.neck.x, a.neck.y]]) {
+          expect(x).toBeGreaterThanOrEqual(0);
+          expect(x).toBeLessThanOrEqual(120);
+          expect(y).toBeGreaterThanOrEqual(0);
+          expect(y).toBeLessThanOrEqual(120);
+        }
+        unmount();
+      }
+    }
+    // Sin accesorio, no hay nada encima.
+    const { container } = render(<Mascot mascot={m.id} />);
+    expect(container.querySelector('.mascot-accessory')).toBeNull();
+  });
+
   it('lo que dice es texto de la página', () => {
     const { getByText } = render(<MascotSays mascot="cursi" line="Hola" />);
     expect(getByText('Hola').tagName).toBe('P');
@@ -186,11 +212,11 @@ describe('las mascotas', () => {
   it.each([
     ['sin nada puesto', {}],
     ['con Termi puesta sin su logro', { look: { theme: 'papel', mascot: 'termi', medal: null } }],
-  ] as const)('%s, la dice Cursi', (_, patch) => {
+  ] as const)('%s, la dice Prisma, la de entrada', (_, patch) => {
     seedProgress({ onboarded: false, ...patch });
     renderWithGame(<Home />);
-    expect(document.querySelector('.mascot-cursi')).not.toBeNull();
+    expect(document.querySelector('.mascot-prisma')).not.toBeNull();
     expect(document.querySelector('.mascot-termi')).toBeNull();
-    expect(MASCOT_DEFS.cursi.lines.bienvenida).toContain(screen.getByText(/Cursi/).textContent);
+    expect(MASCOT_DEFS.prisma.lines.bienvenida).toContain(screen.getByText(/Prisma/).textContent);
   });
 });

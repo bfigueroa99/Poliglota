@@ -1,12 +1,22 @@
 {
   "shop": {
-    "holograma": 150
+    "holograma": 150,
+    "lentes": 40,
+    "bufanda": 50,
+    "gorro": 60,
+    "corona": 120
   },
   "default": {
-    "theme": "papel",
-    "mascot": "cursi"
+    "theme": "cristal",
+    "mascot": "prisma"
   },
   "themes": [
+    {
+      "id": "cristal",
+      "unlock": {
+        "by": "default"
+      }
+    },
     {
       "id": "papel",
       "unlock": {
@@ -26,16 +36,15 @@
         "by": "achievement",
         "id": "mundo"
       }
-    },
-    {
-      "id": "cristal",
-      "unlock": {
-        "by": "achievement",
-        "id": "perfeccionista"
-      }
     }
   ],
   "mascots": [
+    {
+      "id": "prisma",
+      "unlock": {
+        "by": "default"
+      }
+    },
     {
       "id": "cursi",
       "unlock": {
@@ -75,6 +84,71 @@
       "unlock": {
         "by": "achievement",
         "id": "michi"
+      }
+    },
+    {
+      "id": "rulo",
+      "unlock": {
+        "by": "achievement",
+        "id": "racha-7"
+      }
+    },
+    {
+      "id": "pulpi",
+      "unlock": {
+        "by": "achievement",
+        "id": "poliglota"
+      }
+    },
+    {
+      "id": "moka",
+      "unlock": {
+        "by": "achievement",
+        "id": "dia-redondo"
+      }
+    },
+    {
+      "id": "axo",
+      "unlock": {
+        "by": "achievement",
+        "id": "perfeccionista"
+      }
+    },
+    {
+      "id": "semi",
+      "unlock": {
+        "by": "achievement",
+        "id": "taller"
+      }
+    }
+  ],
+  "accessories": [
+    {
+      "id": "lentes",
+      "unlock": {
+        "by": "shop",
+        "item": "lentes"
+      }
+    },
+    {
+      "id": "bufanda",
+      "unlock": {
+        "by": "shop",
+        "item": "bufanda"
+      }
+    },
+    {
+      "id": "gorro",
+      "unlock": {
+        "by": "shop",
+        "item": "gorro"
+      }
+    },
+    {
+      "id": "corona",
+      "unlock": {
+        "by": "shop",
+        "item": "corona"
       }
     }
   ]

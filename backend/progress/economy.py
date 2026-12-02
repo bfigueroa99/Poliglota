@@ -174,7 +174,8 @@ def owns(unlock, progress: dict) -> bool:
 
 
 def wearable_look(progress: dict) -> dict:
-    """`progress` con el tema y la mascota puestos que el jugador no tiene cambiados por lo de entrada (`DEFAULT_LOOK`).
+    """`progress` con el tema y la mascota puestos que el jugador no tiene cambiados por lo de entrada (`DEFAULT_LOOK`), y
+    el accesorio que no compró, por ninguno (`None`).
 
     Es lo mismo que muestra el navegador (`currentLook`): un archivo importado con algo que no se tiene, o el tema de
     una compra que `settle_purchases` quitó, se ven como lo de entrada. Va después de las compras, que deciden qué se
@@ -187,7 +188,11 @@ def wearable_look(progress: dict) -> dict:
         field: look[field] if owns(unlocks[look[field]], progress) else DEFAULT_LOOK[field]
         for field, unlocks in (("theme", THEME_UNLOCK), ("mascot", MASCOT_UNLOCK))
     }
-    if all(look[field] == value for field, value in worn.items()):
+    # Un accesorio se abre con su compra, que tiene su mismo id. Un look sin el campo queda sin él.
+    accessory = look.get("accessory")
+    if accessory is not None and not owns(("shop", accessory), progress):
+        worn["accessory"] = None
+    if all(look.get(field) == value for field, value in worn.items()):
         return progress
     return {**progress, "look": {**look, **worn}}
 

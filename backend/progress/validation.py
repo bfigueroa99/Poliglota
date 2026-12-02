@@ -49,25 +49,33 @@ ISO_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:
 # Lo que se personaliza (src/core/cosmetics.ts y src/core/coins.ts): los mismos ids, precios y reglas de desbloqueo que
 # en el navegador, escritos dos veces; progress/tests/fixtures/catalogo.json, que corren las pruebas de los dos lados,
 # los ata. `None` es lo que se tiene desde el principio; ("achievement", id) pide ese logro; ("shop", item), esa compra.
-THEMES = ("papel", "holograma", "mision", "cristal")
-MASCOTS = ("cursi", "termi", "tilde", "patito", "bichi", "michi")
-SHOP_ITEMS = {"holograma": 150}
+THEMES = ("cristal", "papel", "holograma", "mision")
+MASCOTS = ("prisma", "cursi", "termi", "tilde", "patito", "bichi", "michi", "rulo", "pulpi", "moka", "axo", "semi")
+SHOP_ITEMS = {"holograma": 150, "lentes": 40, "bufanda": 50, "gorro": 60, "corona": 120}
+# Los accesorios de la mascota (`ACCESSORIES` en src/core/cosmetics.ts): cada uno se abre con su compra, del mismo id.
+ACCESSORIES = ("lentes", "bufanda", "gorro", "corona")
 THEME_UNLOCK = {
+    "cristal": None,
     "papel": None,
     "holograma": ("shop", "holograma"),
     "mision": ("achievement", "mundo"),
-    "cristal": ("achievement", "perfeccionista"),
 }
 MASCOT_UNLOCK = {
+    "prisma": None,
     "cursi": None,
     "termi": ("achievement", "termi"),
     "tilde": ("achievement", "tilde"),
     "patito": ("achievement", "patito"),
     "bichi": ("achievement", "bichi"),
     "michi": ("achievement", "michi"),
+    "rulo": ("achievement", "racha-7"),
+    "pulpi": ("achievement", "poliglota"),
+    "moka": ("achievement", "dia-redondo"),
+    "axo": ("achievement", "perfeccionista"),
+    "semi": ("achievement", "taller"),
 }
 # Lo de entrada (`DEFAULT_LOOK` en src/core/cosmetics.ts): lo que se pone en lugar de lo que el jugador no tiene.
-DEFAULT_LOOK = {"theme": "papel", "mascot": "cursi"}
+DEFAULT_LOOK = {"theme": "cristal", "mascot": "prisma"}
 MAX_PRICE = 100_000
 
 TOP_LEVEL = ("version", "xp", "levels", "streak", "daily", "dailyGoal", "achievements", "stats", "lastTrack")
@@ -116,7 +124,7 @@ REVIEW_ITEM = ("box", "due", "misses")
 PUZZLE_RECORD = ("stars", "at")
 LOOK = ("theme", "mascot", "medal")
 # Cuándo se eligió (fecha y hora ISO): al fusionar dos dispositivos gana la elección más nueva (`mergeProgress`).
-LOOK_OPTIONAL = ("at",)
+LOOK_OPTIONAL = ("at", "accessory")
 # Una fecha de `toISOString()` tiene 24 caracteres; con microsegundos y zona horaria, 32. Un texto más largo no se
 # mira con la expresión regular: no puede ser una fecha.
 MAX_INSTANT = 40
@@ -419,7 +427,8 @@ def _check_purchases(c: _Checker, purchases) -> None:
 
 
 def _check_look(c: _Checker, look) -> None:
-    """Lo que lleva puesto: {theme, mascot, medal: null o id de pista, at?: cuándo se eligió}, con ids conocidos.
+    """Lo que lleva puesto: {theme, mascot, medal: null o id de pista, at?: cuándo se eligió, accessory?: null o un
+    accesorio}, con ids conocidos.
 
     Aquí se revisa solo la forma. Que el jugador tenga el tema y la mascota depende de sus compras, que se revisan al
     guardar: lo que no tiene se cambia por lo de entrada en `store.py`, sin rechazar el resto. Que la pista de la
@@ -439,6 +448,9 @@ def _check_look(c: _Checker, look) -> None:
     medal = look["medal"]
     if medal is not None and not (isinstance(medal, str) and re.fullmatch(KEBAB, medal)):
         c.error("«look.medal» tiene que ser null o el id de una pista (kebab-case).")
+    accessory = look.get("accessory")
+    if accessory is not None and accessory not in ACCESSORIES:
+        c.error(f"«look.accessory» tiene que ser null o uno de: {', '.join(ACCESSORIES)}.")
 
 
 def _ids(c: _Checker, value, field: str, maximum: int) -> bool:

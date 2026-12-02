@@ -1,4 +1,4 @@
-// La vitrina del perfil («Tu estilo»): los temas y las mascotas, cada uno en su tarjeta, y la tienda. La tarjeta dice
+// La vitrina del perfil («Tu estilo»): los temas, las mascotas y los accesorios, cada uno en su tarjeta, y la tienda. La tarjeta dice
 // su estado con texto: lo puesto («En uso»), lo que falta (el reto y cuánto falta), lo recién abierto («Nuevo», la
 // primera vez que se ve). Elegir es un toque; comprar pide confirmación, porque no se deshace.
 //
@@ -7,24 +7,26 @@
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { buy, COINS_PER_GRADE, COINS_PER_QUEST, coinBalance, SHOP_ITEMS, type ShopItemId } from '../../core/coins';
-import { currentLook, MASCOTS, owns, setLook, THEMES, type Look, type ThemeId, type Unlock } from '../../core/cosmetics';
+import { ACCESSORIES, currentLook, MASCOTS, owns, setLook, THEMES, type Look, type ThemeId, type Unlock } from '../../core/cosmetics';
 import { ACHIEVEMENTS, type Progress } from '../../core/game';
 import { loadSeen, saveSeen } from '../../core/storage';
 import type { TrackLike } from '../../core/types';
 import { useGame, type ProfileSection } from '../../state';
+import { ACCESSORY_BLURB } from '../../ui/accessories';
 import { Glyph } from '../../ui/Icons';
 import { Mascot } from '../../ui/Mascot';
 import { MASCOT_DEFS } from '../../ui/mascots';
 import { plural } from '../../ui/plural';
 
-/** La clave de algo de la vitrina en lo ya visto: `theme:cristal`, `mascot:michi`. */
-type ItemKey = `${'theme' | 'mascot'}:${string}`;
+/** La clave de algo de la vitrina en lo ya visto: `theme:cristal`, `mascot:michi`, `accessory:gorro`. */
+type ItemKey = `${'theme' | 'mascot' | 'accessory'}:${string}`;
 
 /** Lo que no viene de entrada y el jugador ya tiene: lo que puede llevar «Nuevo». */
 function earnedKeys(p: Progress): ItemKey[] {
   return [
     ...THEMES.filter((t) => t.unlock.by !== 'default' && owns(p, t.unlock)).map((t): ItemKey => `theme:${t.id}`),
     ...MASCOTS.filter((m) => m.unlock.by !== 'default' && owns(p, m.unlock)).map((m): ItemKey => `mascot:${m.id}`),
+    ...ACCESSORIES.filter((a) => owns(p, a.unlock)).map((a): ItemKey => `accessory:${a.id}`),
   ];
 }
 
@@ -48,12 +50,14 @@ function howToUnlock(unlock: Unlock, p: Progress, tracks: TrackLike[]): Lock {
   };
 }
 
-/** Qué pone una compra: el tema o la mascota que se abre con ese artículo. */
+/** Qué pone una compra: el tema, la mascota o el accesorio que se abre con ese artículo. */
 function lookFor(item: ShopItemId): { key: ItemKey; patch: Partial<Omit<Look, 'at'>> } | null {
   const theme = THEMES.find((t) => t.unlock.by === 'shop' && t.unlock.item === item);
   if (theme) return { key: `theme:${theme.id}`, patch: { theme: theme.id } };
   const mascot = MASCOTS.find((m) => m.unlock.by === 'shop' && m.unlock.item === item);
-  return mascot ? { key: `mascot:${mascot.id}`, patch: { mascot: mascot.id } } : null;
+  if (mascot) return { key: `mascot:${mascot.id}`, patch: { mascot: mascot.id } };
+  const accessory = ACCESSORIES.find((a) => a.unlock.by === 'shop' && a.unlock.item === item);
+  return accessory ? { key: `accessory:${accessory.id}`, patch: { accessory: accessory.id } } : null;
 }
 
 const themeName = (id: ThemeId) => THEMES.find((t) => t.id === id)?.name ?? id;
@@ -102,6 +106,7 @@ export function Showcase() {
 
   const temasId = useId();
   const mascotasId = useId();
+  const accesoriosId = useId();
 
   return (
     // Un id estable: «Probarla», en el aviso de un logro, lleva aquí (`#perfil-estilo`, ver focusSection en ui/focus.ts).
@@ -157,6 +162,42 @@ export function Showcase() {
                 lock={has ? null : howToUnlock(m.unlock, progress, tracks)}
                 state={worn ? 'En uso' : undefined}
                 onPick={() => pick({ mascot: m.id })}
+              />
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Lo que la mascota puesta lleva encima: uno a la vez, o ninguno. Cada tarjeta la muestra con ese accesorio. */}
+      <div className="look-group" role="group" aria-labelledby={accesoriosId}>
+        <h3 id={accesoriosId}>Accesorios</h3>
+        <div className="look-grid look-accessories">
+          <LookTile
+            tileRef={tileRef('accessory:ninguno')}
+            name="Sin accesorio"
+            art={<Mascot mascot={look.mascot} mood="contento" size={56} />}
+            pressed={look.accessory === null}
+            fresh={false}
+            lock={null}
+            state={look.accessory === null ? 'En uso' : undefined}
+            onPick={() => pick({ accessory: null })}
+          />
+          {ACCESSORIES.map((a) => {
+            const key: ItemKey = `accessory:${a.id}`;
+            const has = owns(progress, a.unlock);
+            const worn = has && a.id === look.accessory;
+            return (
+              <LookTile
+                key={a.id}
+                tileRef={tileRef(key)}
+                name={a.name}
+                art={<Mascot mascot={look.mascot} mood="contento" size={56} accessory={a.id} />}
+                note={ACCESSORY_BLURB[a.id]}
+                pressed={worn}
+                fresh={fresh.has(key)}
+                lock={has ? null : howToUnlock(a.unlock, progress, tracks)}
+                state={worn ? 'En uso' : undefined}
+                onPick={() => pick({ accessory: a.id })}
               />
             );
           })}
@@ -254,6 +295,7 @@ function LookTile({ tileRef, name, art, note, pressed, fresh, lock, state, onPic
 /** Lo que se dice de cada artículo de la tienda, junto a su nombre. */
 const SHOP_BLURB: Record<ShopItemId, string> = {
   holograma: 'Un tema para toda la app: un panel de instrumentos con brillo cian, esquinas marcadas y línea de escaneo.',
+  ...ACCESSORY_BLURB,
 };
 
 /** Lo que falta para comprar: «Te falta 1 moneda», «Te faltan 40 monedas». */
@@ -272,6 +314,7 @@ function leftAfter(n: number): string {
 function Shop({ onBuy }: { onBuy: (item: ShopItemId) => boolean }) {
   const { progress, tracks } = useGame();
   const balance = coinBalance(progress, tracks);
+  const wornMascot = currentLook(progress, tracks).mascot;
   const [asking, setAsking] = useState<ShopItemId | null>(null);
   // El botón «Comprar» de cada artículo: al cancelar, el foco vuelve ahí.
   const buyButtons = useRef(new Map<ShopItemId, HTMLButtonElement>());
@@ -302,11 +345,18 @@ function Shop({ onBuy }: { onBuy: (item: ShopItemId) => boolean }) {
           {items.map(([id, item]) => {
             const owned = !!progress.purchases?.[id];
             const theme = THEMES.find((t) => t.unlock.by === 'shop' && t.unlock.item === id);
+            const accessory = ACCESSORIES.find((a) => a.unlock.by === 'shop' && a.unlock.item === id);
             return (
               <li key={id} className="shop-item">
                 {theme && (
                   <span className="shop-art" aria-hidden="true">
                     <SkinArt theme={theme.id} />
+                  </span>
+                )}
+                {/* Un accesorio se muestra puesto en la mascota de quien juega. */}
+                {accessory && (
+                  <span className="shop-art is-accessory" aria-hidden="true">
+                    <Mascot mascot={wornMascot} mood="contento" size={56} accessory={accessory.id} />
                   </span>
                 )}
                 <span className="shop-info">

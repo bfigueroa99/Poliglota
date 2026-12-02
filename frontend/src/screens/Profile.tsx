@@ -97,7 +97,11 @@ export function Profile() {
   };
 
   return (
-    <main className="page section">
+    <main className="page section profile-page">
+      {/* Dos columnas en una pantalla ancha: lo que hiciste a la izquierda; cómo se ve tu app, tus pistas y los ajustes
+          a la derecha. En el celular, una sola, en este mismo orden. */}
+      <div className="profile-layout">
+      <div className="profile-main">
       <section className="card profile-card">
         <span className="lvl-badge big">{lvl.level}</span>
         <div className="grow">
@@ -160,6 +164,12 @@ export function Profile() {
       </div>
 
       <Certificates />
+      </div>
+
+      <div className="profile-side">
+      <Showcase />
+
+      <MedalShelf />
 
       <h2 className="section-title">Avance por pista</h2>
       <div className="card track-list">
@@ -177,10 +187,6 @@ export function Profile() {
           );
         })}
       </div>
-
-      <Showcase />
-
-      <MedalShelf />
 
       <h2 className="section-title">Ajustes</h2>
       <div className="card settings">
@@ -298,6 +304,8 @@ export function Profile() {
           </div>
         )}
         {note && <p className="muted small" role="status">{note}</p>}
+      </div>
+      </div>
       </div>
     </main>
   );

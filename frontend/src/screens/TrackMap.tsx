@@ -5,6 +5,7 @@ import { useEffect, type CSSProperties } from 'react';
 import { certificationStatus } from '../core/certification';
 import { allLevels, canGoLegendary, dayOf, isCompleted, isUnlocked, levelKey, nextLevel, PLACEMENT_MAX_MISTAKES, trackStats } from '../core/game';
 import { Glyph } from '../ui/Icons';
+import { Mascot } from '../ui/Mascot';
 import { Inline } from '../ui/Markdown';
 import { plural } from '../ui/plural';
 import { hrefFor, useGame, useTrack } from '../state';
@@ -56,15 +57,18 @@ export function TrackMap({ trackId }: { trackId: string }) {
               <span className="world-num">Mundo {wi + 1}</span>
               <h2>{world.title} {worldDone && <span className="world-done" title="Mundo terminado"><span aria-hidden="true">✓</span><span className="sr-only"> (terminado)</span></span>}</h2>
               <p className="muted"><Inline text={world.description} /></p>
-              <a className="guide-link" href={hrefFor({ name: 'guide', trackId: track.id, worldIndex: wi })}>
-                Guía de «{world.title}»: todas sus lecciones
-              </a>
-              {!worldDone && (
-                <a className="placement-link" href={hrefFor({ name: 'placement', trackId: track.id, worldIndex: wi })}>
-                  {/* Aprobar da por sabido este mundo y los anteriores (applyPlacement); la regla se dice antes de empezar. */}
-                  ¿Ya sabes esto? Haz la prueba (el jefe, con {plural(PLACEMENT_MAX_MISTAKES, 'error', 'errores')} como máximo) y salta {wi === 0 ? 'este mundo' : 'este mundo y los anteriores'}
+              <div className="world-actions">
+                <a className="guide-link" href={hrefFor({ name: 'guide', trackId: track.id, worldIndex: wi })}>
+                  <Glyph name="book" size={16} />
+                  Guía de «{world.title}»: todas sus lecciones
                 </a>
-              )}
+                {!worldDone && (
+                  <a className="placement-link" href={hrefFor({ name: 'placement', trackId: track.id, worldIndex: wi })}>
+                    {/* Aprobar da por sabido este mundo y los anteriores (applyPlacement); la regla se dice antes de empezar. */}
+                    ¿Ya sabes esto? Haz la prueba (el jefe, con {plural(PLACEMENT_MAX_MISTAKES, 'error', 'errores')} como máximo) y salta {wi === 0 ? 'este mundo' : 'este mundo y los anteriores'}
+                  </a>
+                )}
+              </div>
             </div>
             <ol className="path">
               {world.levels.map((level) => {
@@ -100,6 +104,8 @@ export function TrackMap({ trackId }: { trackId: string }) {
                       <a className="path-link" href={hrefFor({ name: 'level', trackId: track.id, levelId: level.id })}>
                         {body}
                         {isCurrent && <span className="start-tag">¡Aquí!</span>}
+                        {/* La mascota espera en el nivel que sigue: decorativa, «¡Aquí!» ya lo dice. */}
+                        {isCurrent && <span className="map-mascot"><Mascot mood="contento" size={46} /></span>}
                       </a>
                     ) : (
                       <span className="path-link locked" aria-disabled title={previous ? `Termina «${previous.title}» para abrirlo` : undefined}>

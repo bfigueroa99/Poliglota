@@ -157,20 +157,20 @@ describe('lo que el servidor no guardó', () => {
         const sent = (body as { progress: Progress }).progress;
         uploads.push(sent);
         const { purchases: _dropped, ...saved } = sent;
-        return { status: 200, json: { progress: { ...saved, look: saved.look && { ...saved.look, theme: 'papel' } }, updated_at: '2026-11-30T12:00:00Z' } };
+        return { status: 200, json: { progress: { ...saved, look: saved.look && { ...saved.look, theme: 'cristal' } }, updated_at: '2026-11-30T12:00:00Z' } };
       },
     };
     const user = userEvent.setup();
     renderApp('#perfil');
     await waitFor(() => expect(savedProgress().purchases).toBeUndefined(), { timeout: 3000 });
-    expect(savedProgress().look?.theme).toBe('papel');
+    expect(savedProgress().look?.theme).toBe('cristal');
     await waitFor(() => expect(document.documentElement.dataset.skin).toBe(DEFAULT_SKIN));
 
     // El guardado siguiente ya no la trae: el navegador y el servidor quedaron de acuerdo.
     await user.selectOptions(screen.getByLabelText('Meta diaria'), '100');
     await waitFor(() => expect(uploads.at(-1)?.dailyGoal).toBe(100), { timeout: 3000 });
     expect(uploads.at(-1)).not.toHaveProperty('purchases');
-    expect(uploads.at(-1)?.look?.theme).toBe('papel');
+    expect(uploads.at(-1)?.look?.theme).toBe('cristal');
     expect(screen.getByText('guardado en el servidor')).toBeInTheDocument();
     expect(network.unhandled).toEqual([]);
   });
@@ -199,21 +199,19 @@ describe('la app abierta en dos pestañas', () => {
 describe('el tema puesto', () => {
   const realLayers = { ...skinLayers };
   afterEach(() => {
-    delete skinLayers.cristal;
     Object.assign(skinLayers, realLayers);
     document.documentElement.removeAttribute('data-skin');
   });
 
   it('se aplica al abrir y otra vez cuando el progreso cambia (aquí, desde otra pestaña)', async () => {
-    // Cristal se abre con «Perfeccionista». Su capa se simula: aquí importa qué tema se pone, no cómo se ve.
-    skinLayers.cristal = () => Promise.resolve();
-    const owned = { achievements: { perfeccionista: '2026-11-30T12:00:00.000Z' } };
-    seedProgress({ ...owned, look: { theme: 'cristal', mascot: 'cursi', medal: null } });
+    // Papel, abierto para todos. Su capa se simula: aquí importa qué tema se pone, no cómo se ve.
+    skinLayers.papel = () => Promise.resolve();
+    seedProgress({ look: { theme: 'papel', mascot: 'cursi', medal: null } });
     renderApp('#perfil');
-    await waitFor(() => expect(document.documentElement.dataset.skin).toBe('cristal'));
+    await waitFor(() => expect(document.documentElement.dataset.skin).toBe('papel'));
 
-    // Otra pestaña vuelve a Papel: esta lo adopta y el tema cambia con el progreso.
-    const next = JSON.stringify({ ...emptyProgress(), onboarded: true, ...owned, look: { theme: 'papel', mascot: 'cursi', medal: null } });
+    // Otra pestaña vuelve a Cristal: esta lo adopta y el tema cambia con el progreso.
+    const next = JSON.stringify({ ...emptyProgress(), onboarded: true, look: { theme: 'cristal', mascot: 'cursi', medal: null } });
     const before = localStorage.getItem('poliglota:progreso:v1');
     localStorage.setItem('poliglota:progreso:v1', next);
     window.dispatchEvent(new StorageEvent('storage', { key: 'poliglota:progreso:v1', oldValue: before, newValue: next, storageArea: localStorage }));

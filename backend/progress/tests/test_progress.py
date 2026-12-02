@@ -534,6 +534,13 @@ class LookAndPurchasesTests(TestCase):
         )
         self.assertEqual(validate_progress(p), [])
 
+    def test_look_con_un_accesorio_o_sin_el(self):
+        # `accessory`, opcional: lo que la mascota lleva encima, o null. Un look de antes de los accesorios no lo trae.
+        for accessory in (None, "lentes", "bufanda", "gorro", "corona"):
+            with self.subTest(accessory=accessory):
+                p = sample_progress(purchases={"gorro": {"at": self.NOW, "price": 60}}, look=self.look(accessory=accessory))
+                self.assertEqual(validate_progress(p), [])
+
     def test_look_con_el_logro_del_tema(self):
         p = sample_progress(achievements={"mundo": self.NOW}, look=self.look(theme="mision"))
         self.assertEqual(validate_progress(p), [])
@@ -550,6 +557,9 @@ class LookAndPurchasesTests(TestCase):
             (self.look(at="ayer"), "«look.at» tiene que ser una fecha y hora ISO"),
             (self.look(at=None), "«look.at» tiene que ser una fecha y hora ISO"),
             (self.look(at=self.NOW + "0" * 100), "«look.at» tiene que ser una fecha y hora ISO de hasta 40 caracteres."),
+            (self.look(accessory="sombrero"), "«look.accessory» tiene que ser null o uno de: lentes, bufanda, gorro, corona."),
+            (self.look(accessory=3), "«look.accessory» tiene que ser null o uno de"),
+            (self.look(accessory=[]), "«look.accessory» tiene que ser null o uno de"),
             ([], "«look» tiene que ser un objeto."),
         ]
         for look, expected in cases:
