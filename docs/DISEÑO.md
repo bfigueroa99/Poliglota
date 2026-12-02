@@ -120,9 +120,16 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 - **Identidad visual: cuatro temas sobre una base común** (`docs/superpowers/specs/2026-12-01-personalizacion-design.md`).
   El dueño pidió una sensación futurista y eligió Holograma entre tres maquetas (Holograma, Misión espacial y Cristal).
   Después pidió que la app fuera personalizable de punta a punta, así que Holograma dejó de ser «la» identidad: hoy hay
-  cuatro temas (**Papel**, el cuaderno de programador y el de por defecto; **Holograma**; **Misión espacial** y
-  **Cristal**), cada uno en claro y en oscuro, y se eligen en la vitrina del perfil. Lo que sigue explica por qué está
+  cuatro temas (**Cristal**, el de por defecto; **Papel**, el cuaderno de programador; **Holograma** y **Misión
+  espacial**), cada uno en claro y en oscuro, y se eligen en la vitrina del perfil. Lo que sigue explica por qué está
   hecho así; el detalle de Holograma, que fue el primero, queda más abajo.
+  - *Cristal, el de por defecto* (2026-12-02): el dueño pidió cambiar la identidad, las vistas y la mascota, y entre los
+    tres temas futuristas puestos lado a lado eligió Cristal (vidrio esmerilado sobre una aurora de menta, cielo y
+    durazno, botones de tinta). Pasó a ser el de entrada para todos y su capa a venir en el paquete principal; Papel, el
+    de entrada hasta entonces, se baja a demanda como los otros y sigue abierto para todos, así que quien lo tenía puesto
+    lo conserva. «Perfeccionista», que abría Cristal, ya no abre nada: un tema que todos tienen no se gana. El revisor
+    del contraste en el navegador (`temas.e2e.ts`) y el de la capa que no baja ahora prueban a Papel como la capa a
+    demanda.
   - *Una base y una capa por tema* (`frontend/src/themes/`): la estructura y los componentes se escriben una vez en
     `styles.css`, solo con tokens; cada tema es un archivo (`papel.css`, `holograma.css`, `mision.css`, `cristal.css`)
     con su paleta, sus letras y sus detalles propios, todo bajo `:root[data-skin='<id>']`. Se descartaron dos caminos:
@@ -144,14 +151,14 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     letra de 16 px en los botones); Misión espacial y Cristal miden como Holograma. Lo que importa es que ninguna
     pantalla se desborde a 360 px en ningún tema, y eso lo mira la misma prueba.
   - *Mascotas intercambiables* (`frontend/src/ui/mascots/`): una ilustración SVG por mascota (Cursi, Termi, Tilde,
-    Patito, Bichi y Michi), cada una con sus cinco caras y su banco de frases. La forma y los colores de cada una son
+    Patito, Bichi, Michi y Rulo), cada una con sus cinco caras y su banco de frases. La forma y los colores de cada una son
     suyos y están en su archivo (Termi es gris en los cuatro temas); el tema pone solo el trazo y los efectos. Así las
     seis se ven bien en los cuatro temas sin dibujar 24 versiones. Siguen las reglas de siempre: decorativas
     (`aria-hidden`), frase por semilla y no por azar, español neutro sin adjetivos con género, poco movimiento y nada
     con «reducir movimiento».
-  - *Lo que se abre con retos y lo que se compra*: cada mascota y los temas Misión espacial y Cristal se abren con
-    un logro, para que cada reto empuje a probar una parte de la app (`core/cosmetics.ts`: `Unlock` por defecto, por
-    logro o por tienda). Holograma se compra con monedas. Lo que ya se ganó se abre solo, porque todo sale del
+  - *Lo que se abre con retos y lo que se compra*: cada mascota y el tema Misión espacial se abren con un logro, para
+    que cada reto empuje a probar una parte de la app (`core/cosmetics.ts`: `Unlock` por defecto, por logro o por
+    tienda). Holograma y los accesorios se compran con monedas. Lo que ya se ganó se abre solo, porque todo sale del
     progreso: los logros que el progreso ya cumple se anotan sin festejo al abrir la app, al importar y al fusionar con
     otro dispositivo (`catchUpAchievements`), y la vitrina los marca «Nuevo». Los que se cuentan («7 de 10») se
     cumplen cuando su avance llega al objetivo: el umbral está en un solo lugar (`counted`, en `core/game.ts`).
@@ -236,7 +243,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     pone los ojos en «^ ^», sorprendido abre los ojos en anillos y durmiendo los cierra. La carcasa es opaca y gris
     en todos los temas (`--termi-gray`); la pantalla es oscura y la cara va en neón. En Holograma el tema le suma el
     contorno cian que brilla, una línea de escaneo que recorre la pantalla y el disco de luz del proyector debajo. Es
-    una de las seis mascotas y puede acompañar los mismos lugares que las otras (la bienvenida, los resultados, «Te quedaste sin vidas», los estados vacíos, Puzzles y las pantallas de carga). Su
+    una de las siete mascotas y puede acompañar los mismos lugares que las otras (la bienvenida, los resultados, «Te quedaste sin vidas», los estados vacíos, Puzzles y las pantallas de carga). Su
     voz es humor seco de terminal (códigos de salida, colas, barras de progreso), pero se alegra de verdad: «Proceso
     terminado con código 0. Es lo mejor que te puedo decir.» Habla en español neutro, tuteando y sin adjetivos con
     género, y su globo es una salida de la terminal, en monoespaciada. Es decorativo (`aria-hidden`), la frase sale de
@@ -250,6 +257,44 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Con mesura*: el brillo está en lo que se toca, en lo que avanza y en lo especial, nunca en el texto corrido;
     `backdrop-filter` solo en la barra de arriba en pantallas anchas; nada se repinta en cada tecla salvo el cursor.
     Con «reducir movimiento», nada se mueve.
+- **Las vistas, rediseñadas con Cristal** (2026-12-02), a pedido («mejorar o cambiar el diseño de sus vistas, de la
+  mascota y etc.»). Antes de tocar nada se sacaron capturas de cada pantalla en escritorio y teléfono y se revisaron con
+  las skills de diseño de skillsf99 (`design-critique`, `frontend-design` y `make-interfaces-feel-better`). Los cuatro
+  temas tenían la misma distribución y solo cambiaban la pintura, así que los cambios van en la base (`styles.css`) y
+  los reciben todos.
+  - *Inicio*: lo principal de quien vuelve es seguir, y era un botón con el título del nivel entre otros dos. Ahora es
+    una tarjeta con la pista, el mundo, el nivel y el avance de la pista, y su botón dice «Continuar» (el lector de
+    pantalla oye también con qué nivel). Si hay repaso pendiente, el repaso sigue primero. La mascota recibe a quien ya
+    juega con una frase de un momento nuevo, `saludo` (que no dice cuánto tiempo pasó: puede ser una hora o un mes), y
+    celebra si la meta del día está cumplida. El reto del día y las misiones van lado a lado en una pantalla ancha.
+    «En curso» junta hasta tres pistas empezadas y sin terminar (sin la de la tarjeta), de la jugada más hace poco a
+    la más antigua, arriba de la lista de las 29, que es más densa: cuatro por fila y la descripción en dos líneas.
+    El escritorio pasó de 3.300 a 2.800 px de alto con más contenido arriba. El marco ancho creció a 1.120 px.
+  - *Partida*: la mitad de abajo quedaba vacía y la mascota no estaba donde más tiempo se pasa. Ahora acompaña la
+    consigna y reacciona a lo que pasa: contenta al llegar, pensando con una respuesta elegida, celebra el acierto y
+    se sorprende con el error. No va en el examen (una prueba seria) ni en la trampa (la escena ya tiene a Termi).
+    El pie del veredicto lleva un disco con ✓ o ✗, decorativo: el título lo dice con palabras.
+  - *Resultado*: la mascota más grande y las cifras (precisión, tiempo, combo) en fichas.
+  - *Mapa*: la guía del mundo es una pastilla con su libro y la prueba para saltarlo, un enlace más discreto. La
+    mascota espera junto al «¡Aquí!» del nivel que sigue (en un teléfono angosto no cabe y queda solo la etiqueta).
+  - *Perfil*: 7.800 px en una columna angosta pegada a la izquierda. Desde 1.000 px va en dos columnas: lo que hiciste
+    (rango, cifras, semana, insignias, logros, certificaciones) y cómo se ve tu app (vitrina, tienda, medallas), tus
+    pistas y los ajustes. En el teléfono, una columna en el mismo orden.
+  - *Una mascota más viva, sin moverse de más*: las animaciones siguen durando menos de 5 segundos (WCAG 2.2.2), así que
+    la vida no viene de un movimiento en bucle sino de reaccionar: se sacude con un error, se ladea al pensar, salta al
+    celebrar y al apuntarla con el mouse. Cada reacción dura menos de un segundo y con «reducir movimiento» no hay
+    ninguna.
+  - *Rulo*, la séptima mascota: un caracol con una @ por concha. En Vim, la arroba repite una macro (`@q`), y un
+    caracol avanza un poco cada día sin saltarse pasos: por eso se abre con «Una semana» (siete días seguidos), la
+    única que se gana con constancia y no con una parte de la app. Sus ojos van en la punta de las antenas y son lo que
+    más cambia entre una cara y otra; los ojos felices quedan sobre el fondo, así que van en el trazo del tema.
+  - *Accesorios* (`ui/accessories.tsx`): lentes redondos, bufanda, gorro de lana y corona, de 40 a 120 monedas (un
+    tema vale 150). La mascota puesta lleva uno a la vez (`look.accessory`, opcional: un look de antes no lo tiene y se
+    lee como ninguno). Para no dibujar 28 combinaciones, cada mascota dice dónde tiene la cabeza, los ojos y el cuello
+    con cada cara (`anchors`, en su archivo) y cada accesorio se dibuja ahí. El accesorio va en un grupo con la clase de
+    la figura, así salta y se sacude con ella. Sus colores son propios en todos los temas; el marco de los lentes es
+    azul para verse sobre la pantalla oscura de Termi y sobre el amarillo de Cursi. El servidor valida el campo y, como
+    con un tema o una mascota, guarda como ninguno un accesorio que no se compró (`wearable_look`).
 - **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): ocho juegos que usan
   lo aprendido en las pistas de otra forma, ocho puzzles cada uno (doce las Transmisiones): el Laberinto Vim, el
   Crucigrama de regex, las Tuberías de Bash, la Carrera contra el fantasma, el Invernadero, la Fábrica, el Banco de

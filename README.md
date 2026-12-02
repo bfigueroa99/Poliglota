@@ -11,7 +11,7 @@ mezcla todo lo del mundo. Hay XP, rangos, estrellas, vidas, combos, una racha di
 misiones del día, un desafío del mes, un modo legendario, logros, un reto del día, un repaso espaciado de lo que
 costó, práctica de tus teclas débiles en mecanografía, 68 puzzles de juego libre (entre ellos, un bot que programas
 y una fábrica que armas con código, en el lenguaje que quieras), talleres para armar programas paso a paso con sus
-labs, una certificación por pista con examen y certificado verificable, temas y mascotas para personalizarla,
+labs, una certificación por pista con examen y certificado verificable, temas, mascotas y accesorios para personalizarla,
 medallas por pista, monedas con una tienda, cuentas y un ranking semanal.
 
 Contenido: 29 pistas, 129 mundos, 498 niveles y 3555 ejercicios (17 de ellos, trampas), con más de 4700 explicaciones
@@ -80,14 +80,20 @@ ciencias de la computación (18 pistas, 296 niveles y 2015 ejercicios).
   acompaña, con un toque. El modo claro, oscuro o automático está aparte, en los ajustes del mismo perfil, y siempre
   es libre. Lo que no tienes sale con candado, el reto que lo abre y cuánto te falta. Al ganar algo, el aviso de
   fin de partida lo dice y trae un enlace «Probarla» (o «Probarlo») a la vitrina.
-  - **Temas**: Papel (el de por defecto, un cuaderno de programador), Holograma, Misión espacial y Cristal, cada uno
-    en claro y en oscuro. Un tema cambia los colores, las letras y los detalles, nunca los textos ni la navegación.
-    Misión espacial se abre al jugar todos los niveles de un mundo (el logro «Explorador») y Cristal, al terminar diez
-    niveles con 3 estrellas («Perfeccionista»). Holograma se compra en la tienda.
-  - **Mascotas**: Cursi (la de por defecto), Termi, Tilde, Patito, Bichi y Michi. Cada una tiene su voz y sus
+  - **Temas**: Cristal (el de por defecto: paneles de vidrio sobre una aurora de menta, cielo y durazno), Papel (un
+    cuaderno de programador, el de por defecto hasta diciembre de 2026 y abierto para todos), Holograma y Misión
+    espacial, cada uno en claro y en oscuro. Un tema cambia los colores, las letras y los detalles, nunca los textos ni
+    la navegación. Misión espacial se abre al jugar todos los niveles de un mundo (el logro «Explorador»). Holograma se
+    compra en la tienda.
+  - **Mascotas**: Cursi (la de por defecto), Termi, Tilde, Patito, Bichi, Michi y Rulo. Cada una tiene su voz y sus
     frases, y se abre con un reto: Termi, resolver tres puzzles de Tuberías de Bash; Tilde, terminar cinco niveles de
     Mecanografía; Patito, acertar veinte ejercicios en el repaso; Bichi, encontrar quince errores en «Encuentra el
-    error» (Patito y Bichi cuentan desde que salió esta versión); Michi, terminar diez niveles de Vim.
+    error» (Patito y Bichi cuentan desde que salió esta versión); Michi, terminar diez niveles de Vim; Rulo, el caracol
+    de la @, jugar siete días seguidos («Una semana»). La mascota te recibe en el inicio, te acompaña en cada ejercicio
+    (pensando mientras eliges, celebra el acierto, se sorprende con el error) y te espera en el mapa, junto al nivel
+    que sigue.
+  - **Accesorios**: lentes redondos, bufanda, gorro de lana y corona, que se compran en la tienda y le quedan a
+    cualquier mascota (uno a la vez). Se ponen y se sacan en la vitrina.
   - **Medallas**: una por pista, que sube de grado. **Bronce**, al vencer al jefe del primer mundo; **plata**, al
     terminar todos los niveles (los saltados con la prueba no cuentan); **oro**, con 3 estrellas en todos; **épica**,
     además del oro, venciendo en modo legendario a todos los jefes de la pista. Se exhiben en el perfil, y la que
@@ -96,7 +102,8 @@ ciencias de la computación (18 pistas, 296 niveles y 2015 ejercicios).
     mejor marca de cada nivel; repetirlo no da más, y los niveles saltados con la prueba no dan), 1 por cada estrella
     de un puzzle, 5 por cada misión del día cumplida y 10 por cada grado de medalla. No se guardan como un saldo: se
     calculan con tu progreso, así que quien ya jugó tiene monedas desde el primer día. En la tienda, Holograma cuesta
-    150 monedas; comprar pide confirmación y lo comprado queda para siempre. No hay dinero real.
+    150 monedas y los accesorios, de 40 a 120; comprar pide confirmación, lo comprado se pone al tiro y queda para
+    siempre. No hay dinero real.
 - **Talleres** (`#talleres`): armar un programa de verdad, paso a paso, en JavaScript o en Python. Cada paso trae sus
   instrucciones (una idea, con un ejemplo), el código del paso anterior ya resuelto y sus **pruebas**, que miran lo
   que hace el programa: lo que imprime, lo que valen sus variables y lo que devuelven sus funciones. «Comprobar» (o

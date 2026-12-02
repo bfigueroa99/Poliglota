@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// La identidad visual: los íconos propios de los logros y las seis mascotas (Cursi, la de por defecto, Termi, Tilde,
-// Patito, Bichi y Michi) con sus frases.
+// La identidad visual: los íconos propios de los logros y las siete mascotas (Cursi, la de por defecto, Termi, Tilde,
+// Patito, Bichi, Michi y Rulo) con sus frases y los accesorios que les quedan.
 
 import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
