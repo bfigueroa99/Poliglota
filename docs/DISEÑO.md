@@ -52,6 +52,21 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 - **Navegación por hash** con nombres simples (`#pista-rust`, `#nivel-rust--hola-mundo`): el build funciona abierto desde cualquier carpeta o servidor estático, y los enlaces a una pista o a un nivel se pueden compartir.
 - **Contenido como datos validados**: `validateTrack` revisa ids, respuestas y retos; los tests fallan si un nivel
   está roto.
+- **Camino recomendado** (en el inicio; `content/path.ts` y `screens/RoadmapCard.tsx`): un orden para hacer las 29
+  pistas, en 9 etapas, de las herramientas a la IA y el oficio. Cada pista va después de lo que supone, y eso se ve
+  en sus ejemplos: Matemáticas, Algoritmos y Aprendizaje automático están escritos en Python; Sistemas operativos y
+  Sistemas embebidos, en C; Redes, en Bash; Sistemas distribuidos, en Go; Bases de datos se apoya en SQL, y Seguridad
+  en Redes y en Desarrollo web. IA y agentes va al final, junto a Aprendizaje automático: usar agentes con criterio
+  pide saber juzgar el código que escriben.
+  - *Una recomendación, no un candado*: todas las pistas siguen abiertas. La que sigue es la primera del camino sin
+    terminar, aunque haya otras empezadas más adelante, y lo que ya se sabe se salta con la prueba de cada mundo.
+  - *Aparte de `order.json`*: ese orden también lo usan el backend y el turno de la pista del reto del día, y
+    cambiarlo movería el reto de todos. El camino es una lista del frontend con su prueba, que exige que nombre cada
+    pista una vez. Una pista que llegue del servidor sin lugar en el camino va a una última etapa, «Y además».
+  - *Compacto*: todas las etapas se ven siempre; la que va en curso trae sus fichas (con el avance de cada pista y un
+    enlace a su mapa) y las demás, los nombres de sus pistas en una línea, con un botón para abrirlas todas. Con las 29
+    fichas a la vista, en el celular la tarjeta medía unos 2700 px y dejaba la lista de pistas muy abajo.
+  - *En la bienvenida*: quien no sabe cuál elegir tiene un botón que parte por la primera pista del camino.
 
 - **Django como backend**, a pedido: cuentas con sesión y CSRF, progreso como JSON validado de forma estricta
   (el cliente fusiona dispositivos con `mergeProgress`; el servidor guarda), XP por eventos para el ranking
