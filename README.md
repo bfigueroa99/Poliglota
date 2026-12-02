@@ -129,6 +129,8 @@ ciencias de la computación (18 pistas, 296 niveles y 2015 ejercicios).
   certificaciones ganadas.
 - **Saltar lo que ya sabes**: en el mapa, cada mundo tiene una prueba para saltarlo (su jefe, con dos vidas); con
   un error como máximo, ese mundo y los anteriores quedan como sabidos.
+- **Camino recomendado**: en el inicio, un orden para hacer todas las pistas, en 9 etapas (de las herramientas a la
+  IA y el oficio), con lo que llevas y la pista que sigue a un clic.
 
 ## Estructura
 

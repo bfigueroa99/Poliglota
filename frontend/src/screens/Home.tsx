@@ -1,8 +1,10 @@
 // El inicio: la mascota que te recibe, por dónde seguir (la tarjeta del nivel que viene y el repaso), cómo vas hoy, el
-// reto del día y las misiones lado a lado, las pistas en curso y, al final, todas las pistas agrupadas por área.
+// reto del día y las misiones lado a lado, las pistas en curso, el camino recomendado para hacerlas todas y, al final,
+// todas las pistas agrupadas por área.
 
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { groupByArea } from '../content/areas';
+import { pathStages } from '../content/path';
 import { currentStreak, dailyXp, dayOf, isCompleted, nextLevel, playerLevel, puzzleStats, trackStats } from '../core/game';
 import type { LevelSummary, TrackSummary } from '../core/types';
 import { PUZZLE_CATALOG, PUZZLE_KIND_IDS } from '../puzzles/catalog';
@@ -12,6 +14,7 @@ import { Glyph } from '../ui/Icons';
 import { MascotSays, useMascotLine } from '../ui/Mascot';
 import { plural } from '../ui/plural';
 import { DailyCard } from './DailyCard';
+import { RoadmapCard } from './RoadmapCard';
 import { QuestsCard } from '../ui/Quests';
 
 export function Home() {
@@ -93,7 +96,9 @@ export function Home() {
           <QuestsCard />
         </div>
       )}
+      {/* Lo que ya empezaste, y después el camino para hacerlas todas. */}
       {!welcome && <InProgress except={lastTrack?.id} />}
+      {!welcome && <RoadmapCard />}
       {welcome ? <Welcome /> : <TrackGrid />}
       {tracks.length > 0 && tracks.every((t) => t.worlds.every((w) => w.levels.every((l) => isCompleted(progress, t.id, l.id)))) && (
         <p className="banner goal"><Glyph name="globe" /> Terminaste todas las pistas. Eres oficialmente políglota.</p>
@@ -262,29 +267,45 @@ function Welcome() {
     window.location.hash = href;
   };
   const track = tracks.find((t) => t.id === picked);
+  const stages = pathStages(tracks);
+  const firstOnPath = stages[0]?.tracks[0];
   return (
     <section className="welcome" aria-labelledby="bienvenida">
       <h2 id="bienvenida">¿Por dónde empiezas?</h2>
       {!track ? (
-        <div className="welcome-tracks">
-          {groupByArea(tracks).map((group) => (
-            <AreaSection key={group.area} id={`bienvenida-${group.area}`} title={group.title}>
-              {/* El nombre del botón es todo lo que muestra (como el de las tarjetas del inicio): empieza por la pista. */}
-              {group.tracks.map((t) => (
-                <button key={t.id} type="button" className="track-card" style={{ '--track': t.color } as CSSProperties} onClick={() => choose(t.id)}>
-                  <TrackBadge track={t} />
-                  <span className="track-card-body">
-                    <span className="track-card-title">{t.name}</span>
-                    <span className="muted small">{t.tagline}</span>
-                    <span className="muted small">
-                      {plural(t.worlds.reduce((n, w) => n + w.levels.length, 0), 'nivel', 'niveles')} · {plural(t.worlds.length, 'mundo')}
+        <>
+          {/* Para quien no sabe cuál elegir: la primera pista del camino recomendado, que el inicio muestra entero después. */}
+          {firstOnPath && (
+            <div className="card welcome-path">
+              <p>
+                <strong>¿No sabes cuál elegir?</strong> El camino recomendado ordena las {plural(tracks.length, 'pista')} en{' '}
+                {plural(stages.length, 'etapa')} y parte por {firstOnPath.name}.
+              </p>
+              <button type="button" className="btn ghost" onClick={() => choose(firstOnPath.id)}>
+                Seguir el camino recomendado
+              </button>
+            </div>
+          )}
+          <div className="welcome-tracks">
+            {groupByArea(tracks).map((group) => (
+              <AreaSection key={group.area} id={`bienvenida-${group.area}`} title={group.title}>
+                {/* El nombre del botón es todo lo que muestra (como el de las tarjetas del inicio): empieza por la pista. */}
+                {group.tracks.map((t) => (
+                  <button key={t.id} type="button" className="track-card" style={{ '--track': t.color } as CSSProperties} onClick={() => choose(t.id)}>
+                    <TrackBadge track={t} />
+                    <span className="track-card-body">
+                      <span className="track-card-title">{t.name}</span>
+                      <span className="muted small">{t.tagline}</span>
+                      <span className="muted small">
+                        {plural(t.worlds.reduce((n, w) => n + w.levels.length, 0), 'nivel', 'niveles')} · {plural(t.worlds.length, 'mundo')}
+                      </span>
                     </span>
-                  </span>
-                </button>
-              ))}
-            </AreaSection>
-          ))}
-        </div>
+                  </button>
+                ))}
+              </AreaSection>
+            ))}
+          </div>
+        </>
       ) : (
         <div className="card welcome-next">
           <p>

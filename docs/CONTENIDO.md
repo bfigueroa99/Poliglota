@@ -15,8 +15,9 @@ Hay dos formas de editar:
   la puerta revisa los retos de Vim, que solo el motor en TypeScript puede ejecutar. Lo que no llegue al repo, el
   próximo despliegue con semillas nuevas lo reemplaza (lo guarda aparte: «El contenido en producción», en
   `backend/README.md`).
-- **A mano en el JSON**: para cambios grandes o pistas nuevas. Sumar una pista es escribir su semilla y agregar su
-  id a `order.json`; la app no se toca.
+- **A mano en el JSON**: para cambios grandes o pistas nuevas. Sumar una pista es escribir su semilla, agregar su
+  id a `order.json` y darle una etapa en el camino recomendado del inicio (`frontend/src/content/path.ts`, después de
+  las pistas que supone); una prueba exige que el camino nombre cada pista. Fuera de eso, la app no se toca.
 
 ## La forma de una pista
 
