@@ -230,6 +230,96 @@
                 "2": "El «para qué» es lo más valioso: dice el objetivo. Aquí sobra el detalle técnico, no el objetivo.",
                 "3": "La estimación se agrega después, cuando el equipo la evalúa: no es parte del texto de la historia."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En esta historia, ¿qué parte responde al *para qué*?",
+              "explain": "Una historia tiene tres partes: quién (Como…), qué (quiero…) y para qué (para…). El *para qué* es el objetivo: si hay una forma mejor de lograrlo, el equipo puede proponerla.",
+              "code": "Como bibliotecaria,\nquiero ver los libros con la devolución vencida,\npara llamar a quienes todavía los tienen.",
+              "options": [
+                "para llamar a quienes todavía los tienen",
+                "Como bibliotecaria",
+                "quiero ver los libros con la devolución vencida",
+                "Ninguna: la historia no dice para qué"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa parte dice *quién* lo necesita: el rol que usa el sistema.",
+                "2": "Esa parte dice *qué* quiere hacer: la función que pide.",
+                "3": "Sí lo dice: la última línea explica el objetivo, que es lo que permite proponer alternativas."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "«El sistema soporta 500 personas conectadas a la vez». ¿Es un requisito funcional o no funcional?",
+              "explain": "No dice qué hace el sistema, sino con qué capacidad lo hace: cuánta carga aguanta. Eso es un requisito no funcional (rendimiento o capacidad). Es medible: se comprueba con una prueba de carga de 500 conexiones.",
+              "answers": [
+                "no funcional",
+                "no-funcional",
+                "nofuncional",
+                "es no funcional",
+                "no funcional (rendimiento)",
+                "rendimiento",
+                "capacidad"
+              ],
+              "placeholder": "funcional o no funcional"
+            },
+            {
+              "kind": "input",
+              "prompt": "Un contrato exige 99,5 % de disponibilidad. En un mes de 30 días, ¿cuántos minutos puede estar caído el sistema, como máximo?",
+              "explain": "Un mes de 30 días tiene 30 × 24 × 60 = 43 200 minutos. Lo que se puede perder es el 0,5 %: 43 200 × 0,005 = 216 minutos, o sea 3,6 horas. Un requisito con cifras permite calcular el margen y comprobarlo.",
+              "hint": "Un mes de 30 días tiene 30 × 24 × 60 minutos; busca el 0,5 %.",
+              "answers": [
+                "216",
+                "216 minutos",
+                "216 min"
+              ],
+              "placeholder": "minutos"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena esta historia con su criterio de aceptación.",
+              "explain": "Primero va la historia: el objetivo. Después el criterio, que la vuelve comprobable: *Dado* fija el punto de partida, *Cuando* la acción y *Entonces* el resultado que se verifica. 20 % de 10.000 son 2.000, y quedan 8.000.",
+              "lines": [
+                "Historia: como cliente, quiero aplicar un cupón, para pagar menos",
+                "Dado que mi carrito suma $10.000 y tengo un cupón del 20 %",
+                "Cuando aplico el cupón en el carrito",
+                "Entonces el total del carrito queda en $8.000"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estos son los criterios de aceptación de la historia «Como paciente, quiero cancelar mi cita, para liberar la hora». ¿Cuál no se puede comprobar tal como está escrito?",
+              "explain": "«Razonablemente cómodo» no se puede comprobar: cada persona lo entiende distinto. Un criterio útil dice qué se observa, por ejemplo «cancelar toma 3 toques o menos desde la pantalla de la cita».",
+              "code": [
+                "Al cancelar una cita de mañana, la hora queda libre para otros pacientes.",
+                "Al cancelar, el paciente recibe un correo de confirmación en menos de 1 minuto.",
+                "Solo se pueden cancelar citas que empiezan en más de 2 horas.",
+                "El proceso de cancelación debe ser razonablemente cómodo.",
+                "Un paciente no puede cancelar la cita de otro."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Tiene una cifra clara (1 minuto) y un resultado que se puede observar: se comprueba con un reloj.",
+                "2": "Es una regla concreta: se prueba cancelando una cita a 1 hora y otra a 3 horas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Historia: «Como usuario, quiero recuperar mi contraseña, para volver a entrar si la olvido». ¿Qué criterio de aceptación está mejor escrito?",
+              "explain": "Un buen criterio fija el punto de partida, la acción y un resultado que se puede observar, y puede tener un dato medible: aquí, un enlace que vence en 30 minutos. Las frases como «seguro» o «sencillo» necesitan convertirse en algo comprobable.",
+              "options": [
+                "Dado que olvidé mi contraseña, cuando pido recuperarla con mi correo, entonces recibo un enlace que vence en 30 minutos",
+                "El sistema permite recuperar la contraseña de forma segura y sencilla",
+                "El usuario debe poder recuperar su contraseña sin problemas",
+                "Se envía un correo con una contraseña nueva escrita en texto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "«Segura y sencilla» no se puede medir: dos personas verían el mismo sistema y no se pondrían de acuerdo.",
+                "2": "«Sin problemas» no dice qué se observa ni en qué condiciones: no hay prueba posible.",
+                "3": "Es concreto, pero mezcla una solución insegura con el criterio. Un criterio dice qué resultado se comprueba, no cómo construirlo."
+              }
             }
           ]
         },
@@ -479,6 +569,79 @@
                 "1": "Si los requisitos van a cambiar, congelarlos al principio asegura construir algo que ya no sirve.",
                 "2": "Más diseño no adivina lo que van a necesitar los vecinos: eso se descubre mostrándoles algo que funcione.",
                 "3": "Ágil no es improvisar: tiene ciclos, prioridades y revisiones. Sin plan, nadie sabe qué está terminado."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una desarrolladora cuenta en la Daily que no puede avanzar porque su cuenta no tiene permisos en el servidor de pruebas. ¿Qué rol de Scrum ayuda a quitar ese obstáculo?",
+              "explain": "El Scrum Master ayuda al equipo a aplicar Scrum y quita obstáculos, como un permiso que falta. No manda ni reparte tareas: se asegura de que el equipo pueda trabajar sin trabas.",
+              "options": [
+                "El Scrum Master",
+                "El Product Owner",
+                "Los demás Developers, siempre",
+                "Nadie: el sprint no se puede tocar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El Product Owner decide qué se construye y en qué orden; los permisos de un servidor no son de su responsabilidad.",
+                "2": "Los Developers pueden ayudar, pero quitar obstáculos del equipo es la tarea propia del Scrum Master.",
+                "3": "Los obstáculos se atienden durante el sprint: lo que no cambia es el largo del sprint, no el trabajo de quitar bloqueos."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las fases de un proyecto en cascada, de la primera a la última.",
+              "explain": "En cascada cada fase termina antes de empezar la siguiente, como el agua que baja de un escalón a otro. Por eso un requisito mal entendido se descubre recién en las pruebas o en la entrega, cuando arreglarlo cuesta más.",
+              "lines": [
+                "Requisitos",
+                "Diseño",
+                "Construcción",
+                "Pruebas",
+                "Entrega"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un equipo hace sprints de 2 semanas con 10 días de trabajo y una Daily Scrum de 15 minutos cada uno de esos días. ¿Cuántos minutos, como máximo, dedica a la Daily en un sprint?",
+              "explain": "10 días × 15 minutos = 150 minutos, o sea 2 horas y media en todo el sprint. Es poco tiempo a propósito: la Daily sirve para ajustar el plan, no para largas reuniones.",
+              "answers": [
+                "150",
+                "150 minutos",
+                "150 min",
+                "2,5 horas",
+                "2.5 horas",
+                "2,5 h",
+                "2.5 h"
+              ],
+              "placeholder": "minutos"
+            },
+            {
+              "kind": "input",
+              "prompt": "En un tablero Kanban, una tarjeta tarda en promedio 4 semanas desde que se empieza hasta que se termina, y el equipo termina 3 por semana. ¿Cuántas tarjetas hay en curso, en promedio?",
+              "explain": "La fórmula es semanas = tarjetas en curso ÷ tarjetas terminadas por semana. Despejando: tarjetas en curso = 4 × 3 = 12. Si quieres bajar de 4 semanas, la palanca es tener menos trabajo a medias.",
+              "hint": "Semanas = tarjetas en curso ÷ terminadas por semana: despeja las tarjetas en curso.",
+              "answers": [
+                "12",
+                "12 tarjetas",
+                "doce"
+              ],
+              "placeholder": "tarjetas"
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea describe mal cómo funciona Kanban?",
+              "explain": "Kanban no usa sprints: el trabajo fluye de forma continua y el tablero no se reinicia. Los sprints de largo fijo son de Scrum. Lo que regula el flujo en Kanban son los límites de trabajo en curso de cada columna.",
+              "code": [
+                "El trabajo fluye por un tablero dividido en columnas.",
+                "Cada columna puede tener un límite de trabajo en curso.",
+                "Si una columna está llena, se ayuda a vaciarla antes de empezar algo nuevo.",
+                "El tablero se vacía y se arma de nuevo al terminar cada sprint de dos semanas.",
+                "Tener menos trabajo a medias suele hacer que las tarjetas terminen antes."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Es cierta: el límite sirve justo para eso, para que nadie empiece trabajo nuevo con la columna llena.",
+                "4": "Es cierta: con el mismo ritmo de salida, menos tarjetas en curso significan menos espera para cada una."
               }
             }
           ]
@@ -755,6 +918,92 @@
                 "1": "40 ÷ 25 = 1,6, pero comparar puntos de dos equipos es como comparar precios en dos monedas sin saber el tipo de cambio.",
                 "2": "Inflar los números subiría la velocidad sin que se entregue nada más. Por eso usarla como meta la vuelve inútil.",
                 "3": "Los números no dicen eso: el equipo A podría simplemente usar una escala más generosa."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un equipo, la historia A vale 3 puntos y la historia B vale 6. ¿Qué quiere decir eso?",
+              "explain": "Los puntos son un tamaño relativo que junta esfuerzo, complejidad e incertidumbre. Decir que B es el doble que A compara historias entre sí, sin prometer horas.",
+              "options": [
+                "B es más o menos el doble de grande que A, sumando esfuerzo, complejidad e incertidumbre",
+                "B va a tardar exactamente el doble de horas que A",
+                "B la hará una persona más experta que A",
+                "B es el doble de importante para el cliente que A"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los puntos no son horas: dos historias de 6 puntos pueden tardar distinto. Son un tamaño relativo.",
+                "2": "Los puntos miden el tamaño de la historia, no quién la hace ni su experiencia.",
+                "3": "La importancia para el cliente se decide al ordenar el backlog; los puntos hablan del tamaño, no del valor."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un equipo terminó 14, 16 y 15 puntos en sus últimos tres sprints. Si mantiene ese ritmo, ¿cuántos puntos puede esperar terminar en los próximos 4 sprints?",
+              "explain": "La velocidad promedio es (14 + 16 + 15) ÷ 3 = 15 puntos por sprint, y 15 × 4 = 60. Es una proyección basada en lo que el equipo hizo antes, no una promesa.",
+              "answers": [
+                "60",
+                "60 puntos"
+              ],
+              "placeholder": "puntos"
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama la práctica de mejorar la estructura del código sin cambiar lo que hace, que sirve para pagar la deuda técnica?",
+              "explain": "Refactorizar es reordenar el código (nombres, estructura, duplicados) sin cambiar su comportamiento. Así el código vuelve a ser fácil de cambiar y deja de cobrar intereses.",
+              "answers": [
+                "refactorizar",
+                "refactorización",
+                "refactorizacion",
+                "refactoring",
+                "refactor",
+                "el refactor",
+                "refactorizando"
+              ],
+              "placeholder": "una palabra"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo crece y se paga una deuda técnica.",
+              "explain": "El atajo es el préstamo: hoy entregas antes, mañana cambiar ese código cuesta más. Los intereses se pagan en cada cambio, hasta que alguien refactoriza y paga la deuda.",
+              "lines": [
+                "El equipo toma un atajo para entregar antes",
+                "El código queda más difícil de cambiar",
+                "Cada cambio posterior tarda más y falla más: son los intereses",
+                "El equipo refactoriza ese código y la deuda baja"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre la deuda técnica es falsa?",
+              "explain": "Mientras el código siga cambiándose, los intereses se siguen cobrando en cada cambio, y suelen crecer porque se apilan atajos. La deuda no desaparece por esperar: solo se paga refactorizando.",
+              "code": [
+                "Nace cuando se toma un atajo para entregar antes.",
+                "Sus intereses son el costo extra de cada cambio posterior en ese código.",
+                "Se paga refactorizando el código para que sea más fácil de cambiar.",
+                "Si nunca se paga, con el tiempo deja de cobrar intereses.",
+                "Un atajo puede ser razonable si se anota y se planea pagarlo."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "4": "Es cierta: tomar un atajo a conciencia, anotándolo, es una decisión; lo grave es olvidarlo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El equipo tiene tiempo en el sprint para refactorizar un solo módulo. El módulo de facturas cambia cada semana y tiene código duplicado. El de importación antigua tiene más deuda, pero nadie lo toca desde hace un año. ¿Cuál conviene elegir?",
+              "explain": "La deuda cobra intereses cuando se toca el código. Las facturas se cambian cada semana, así que cada cambio se vuelve más lento por el código duplicado: refactorizar ahí rinde enseguida. La importación antigua puede esperar.",
+              "options": [
+                "El de facturas: es donde los intereses se pagan cada semana",
+                "El de importación antigua: tiene más deuda en total",
+                "Cualquiera: la deuda es igual en los dos",
+                "Ninguno: la deuda técnica no se refactoriza"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Tiene más deuda, pero si nadie lo toca no cobra intereses: refactorizarlo gasta tiempo y arriesga romper algo que funciona.",
+                "2": "No es igual: la deuda cuesta donde se cambia el código, y los dos módulos se cambian con frecuencias muy distintas.",
+                "3": "La deuda se paga justamente refactorizando; lo que importa es elegir dónde rinde más."
               }
             }
           ]

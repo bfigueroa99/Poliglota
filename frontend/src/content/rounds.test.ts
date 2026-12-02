@@ -1,12 +1,13 @@
 // Las rondas con el contenido de verdad (core/rounds.ts): cada nivel de cada pista arma sus tres rondas, con sus
-// ejercicios, el repaso en su lugar y una dificultad que crece a lo largo de la pista. Así un nivel nuevo que no
-// sirva para las rondas (vacío, o con muy pocos ejercicios para meter el repaso) se nota en la puerta.
+// ejercicios, el banco (lo que Aprender no muestra) en Practicar, el repaso en su lugar y una dificultad que crece a lo
+// largo de la pista. Así un nivel nuevo que no sirva para las rondas (vacío, o con muy pocos ejercicios para meter el
+// repaso) se nota en la puerta.
 
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { LevelRecord } from '../core/game';
-import { buildRound, REVIEW_FROM_LEVEL, ROUND_REVIEWS } from '../core/rounds';
+import { buildRound, REVIEW_FROM_LEVEL, ROUND_REVIEWS, roundLength } from '../core/rounds';
 import type { Track } from '../core/types';
 
 const SEEDS = resolve(__dirname, '../../../backend/content/seeds');
@@ -27,13 +28,21 @@ describe('las rondas con el contenido de verdad', () => {
           const own = r.items.filter((it) => !it.review);
           const reviews = r.items.filter((it) => it.review);
           const where = `${level.id}, ronda ${round}`;
-          expect(own.length, where).toBeGreaterThanOrEqual(Math.min(4, level.exercises.length));
+          const size = roundLength(level.exercises.length, !!level.boss);
+          expect(own.length, where).toBeGreaterThanOrEqual(Math.min(4, size));
+          expect(own.length, where).toBeLessThanOrEqual(size);
           expect(own.every((it) => it.levelId === level.id), where).toBe(true);
           expect(reviews.length, where).toBe(i >= REVIEW_FROM_LEVEL ? ROUND_REVIEWS[round - 1] : 0);
           // Nunca entre los dos primeros ni los dos últimos.
           r.items.forEach((it, k) => {
             if (it.review) expect(k >= 2 && k <= r.items.length - 3, where).toBe(true);
           });
+          // Practicar trae todo el banco que quepa: lo que Aprender no mostró.
+          if (round === 2) {
+            const first = new Set(buildRound(track, level.id, 1, { levels: played, today: '2026-12-02', seed: 'puerta' }).items.map((it) => it.key));
+            const bank = level.exercises.length - size;
+            expect(own.filter((it) => !first.has(it.key)).length, where).toBe(Math.min(bank, size));
+          }
           // Sin repetidos.
           expect(new Set(r.items.map((it) => it.key)).size, where).toBe(r.items.length);
         }

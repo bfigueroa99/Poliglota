@@ -212,6 +212,86 @@
                 "2": "Un 7 que ya no existe rompería la integridad referencial: el motor nunca deja eso así.",
                 "3": "Fallaría con la acción por omisión (`NO ACTION`); aquí la clave dice qué hacer: `SET NULL`."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En la tabla `matriculas(id, alumno_id, curso_id)`, la columna `alumno_id` guarda el `id` de un alumno de la tabla `alumnos`. ¿Cómo se llama esa columna?",
+              "explain": "Una columna que guarda la clave de otra relación y apunta a ella es una **clave foránea**. Es lo que une las tablas: con `alumno_id` sabes de qué alumno es cada matrícula.",
+              "options": [
+                "Clave foránea",
+                "Clave primaria",
+                "Clave candidata",
+                "Superclave mínima"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La primaria es la que identifica a cada fila de `matriculas`: aquí sería `id`. `alumno_id` no identifica la matrícula, porque un alumno puede tener varias.",
+                "2": "Una candidata es una superclave mínima de la propia tabla. Esta columna se refiere a otra tabla, y se repite cuando un alumno tiene varias matrículas.",
+                "3": "Una superclave identifica cada fila sin repetirse. `alumno_id` se repite (un alumno, varias matrículas), así que ni siquiera lo es."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con las claves foráneas activas, alguien inserta un pedido con `cliente_id = 99`, y no existe ningún cliente con `id = 99`. ¿Qué regla se rompe?",
+              "explain": "La integridad referencial exige que el valor de una clave foránea exista en la relación a la que apunta (o sea `NULL`, si se permite). Un pedido de un cliente que no existe no tendría sentido, y el motor rechaza el `INSERT`.",
+              "options": [
+                "La integridad referencial",
+                "La unicidad de la clave primaria",
+                "El orden de las tuplas",
+                "La minimalidad de la clave candidata"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La primaria se rompería si repitieras el `id` del pedido. Aquí el problema es el 99 del cliente, que no apunta a nada.",
+                "2": "El orden de las tuplas no significa nada en una relación: no se puede romper.",
+                "3": "La minimalidad es una propiedad de las claves candidatas, no de lo que valen las filas."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que, al borrar un curso, las inscripciones que apuntan a él queden con `curso_id` vacío en vez de borrarse.",
+              "explain": "`ON DELETE SET NULL` conserva las filas que apuntan a lo borrado y les pone `NULL` en la referencia. Funciona solo si la columna admite `NULL`: con `NOT NULL`, el borrado fallaría.",
+              "code": "curso_id integer REFERENCES cursos (id) ON DELETE ___ NULL",
+              "answers": [
+                "SET",
+                "set"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "En `cursos(sigla, semestre, nombre, cupos)`, la sigla se repite entre semestres y el semestre entre cursos; `nombre` y `cupos` también se repiten. Solo la pareja `{sigla, semestre}` identifica a cada fila, y ningún otro conjunto lo hace. ¿Cuántos atributos tiene esa clave candidata?",
+              "explain": "Es una clave candidata compuesta: ni `sigla` ni `semestre` bastan por separado, pero juntos nunca se repiten, y sin ninguno de los dos dejan de identificar. Se declara como `PRIMARY KEY (sigla, semestre)`.",
+              "answers": [
+                "2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "En PostgreSQL, ordena los `CREATE TABLE` para que ninguno falle por apuntar a una tabla que no existe.",
+              "explain": "Una clave foránea solo puede apuntar a una tabla que ya exista: `libros` necesita a `editoriales`, y `ejemplares` necesita a `libros`. Se crean de la apuntada hacia las que apuntan.",
+              "lines": [
+                "CREATE TABLE editoriales (id integer PRIMARY KEY, nombre text NOT NULL);",
+                "CREATE TABLE libros (id integer PRIMARY KEY, editorial_id integer REFERENCES editoriales (id));",
+                "CREATE TABLE ejemplares (id integer PRIMARY KEY, libro_id integer REFERENCES libros (id));"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta tabla de préstamos debe impedir que un mismo socio se lleve dos veces el mismo libro, pero deben poder prestarse varios libros el mismo día. ¿Qué línea hace que no funcione?",
+              "explain": "Con `PRIMARY KEY (fecha)`, no pueden existir dos préstamos el mismo día: el segundo préstamo del día se rechaza, aunque sea de otro socio y otro libro. Y nada impide repetir la pareja socio-libro en otra fecha. La clave correcta es `PRIMARY KEY (socio_id, libro_id)`.",
+              "code": [
+                "CREATE TABLE prestamos (",
+                "  socio_id integer NOT NULL REFERENCES socios (id),",
+                "  libro_id integer NOT NULL REFERENCES libros (id),",
+                "  fecha    date NOT NULL,",
+                "  PRIMARY KEY (fecha)",
+                ");"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Bien: la clave foránea a `socios` es la que une el préstamo con su socio."
+              }
             }
           ]
         },
@@ -469,6 +549,84 @@
                 "playlist_id, cancion_id",
                 "cancion_id, playlist_id"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una biblioteca, un autor escribe muchos libros, y en este modelo cada libro tiene un solo autor. ¿Qué cardinalidad tiene la relación autor-libro?",
+              "explain": "Del lado del autor hay «muchos» libros y del lado del libro hay «uno» solo: es 1:N. La clave foránea va en el lado N: `libros.autor_id`.",
+              "options": [
+                "1:N",
+                "N:M",
+                "1:1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "N:M sería si un libro pudiera tener varios autores. Aquí cada libro tiene uno solo.",
+                "2": "1:1 diría que cada autor escribe un único libro, y no es el caso."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una empresa, cada empleado tiene a lo más un jefe, y el jefe también es un empleado. ¿Cómo se guarda esa relación?",
+              "explain": "Es una relación de una entidad consigo misma, y es 1:N: un jefe tiene muchos empleados y cada empleado tiene un jefe. La clave foránea va en el lado N y apunta a la misma tabla: `empleados.jefe_id REFERENCES empleados (id)`. Puede ser `NULL` para quien no tiene jefe.",
+              "options": [
+                "Una columna jefe_id en empleados que apunta a empleados (id)",
+                "Una tabla aparte jefes con todos los datos de cada jefe",
+                "Una columna empleados_a_cargo en la fila de cada jefe, con una lista",
+                "Una tabla intermedia jefe_empleado con las dos claves y sin restricciones"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un jefe también es un empleado: duplicarlo en otra tabla copia sus datos, y las dos copias pueden diferir.",
+                "2": "Una lista dentro de una columna no se puede proteger con una clave foránea ni consultar bien.",
+                "3": "Una intermedia sin restricciones permitiría dos jefes para el mismo empleado: modela una N:M, no una 1:N."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una relación N:M se resuelve con una tabla intermedia. ¿Cuántas claves foráneas tiene esa tabla, como mínimo?",
+              "explain": "Una por cada lado de la relación: una a cada entidad. Así cada fila de la intermedia une un par, como una inscripción une un alumno con un curso.",
+              "answers": [
+                "2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la palabra que hace que `profesor_id` sea una clave foránea de la relación 1:N entre profesores y cursos.",
+              "explain": "`REFERENCES profesores (id)` dice que `profesor_id` apunta a la clave de `profesores`: con eso el motor revisa que cada curso tenga un profesor que existe. En una 1:N, esta columna va en el lado N, la tabla `cursos`.",
+              "code": "CREATE TABLE cursos (\n  id          integer PRIMARY KEY,\n  nombre      text NOT NULL,\n  profesor_id integer ___ profesores (id)\n);",
+              "answers": [
+                "REFERENCES",
+                "references"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para llevar a tablas un diagrama ER con una relación N:M.",
+              "explain": "Primero se identifican las entidades; después, cómo se relacionan y con qué cardinalidad. Con eso se crea una tabla por entidad y, al final, la intermedia de la N:M, que necesita que las tablas a las que apunta ya existan.",
+              "lines": [
+                "Identifica las entidades y sus atributos",
+                "Define las relaciones y su cardinalidad",
+                "Crea una tabla por entidad, cada una con su clave primaria",
+                "Crea la tabla intermedia de la N:M, con una clave foránea a cada entidad"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un alumno puede estar en varios cursos, y cada curso tiene varios alumnos. Esta tabla no lo permite. ¿Qué línea lo impide?",
+              "explain": "`alumnos.curso_id` solo guarda un curso por alumno, así que modela una 1:N y no una N:M. Los cursos de cada alumno van en una tabla intermedia, `inscripciones(alumno_id, curso_id)`, y `curso_id` sale de `alumnos`.",
+              "code": [
+                "CREATE TABLE alumnos (",
+                "  id       integer PRIMARY KEY,",
+                "  nombre   text NOT NULL,",
+                "  curso_id integer REFERENCES cursos (id)",
+                ");"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Bien: `id` identifica a cada alumno."
+              }
             }
           ]
         },
@@ -660,6 +818,79 @@
               "answers": [
                 "12"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué devuelve `π nombre, correo (alumnos)`?",
+              "explain": "La proyección elige **columnas**: deja solo `nombre` y `correo` de cada tupla, y quita las que queden repetidas. No elige filas: eso lo hace la selección.",
+              "options": [
+                "Solo las columnas nombre y correo de alumnos",
+                "Solo los alumnos cuyo nombre y correo son iguales",
+                "Los alumnos que tienen nombre y correo vacíos",
+                "Todas las columnas de alumnos, ordenadas por nombre y correo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería una selección con una condición. La proyección no mira los valores: solo elige qué columnas quedan.",
+                "2": "La proyección no filtra por vacío ni por nada: deja todas las filas (sin repetidos) y las columnas que pides.",
+                "3": "El álgebra no ordena. Las columnas que no nombras se descartan."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "`alumnos(id, ciudad)` tiene estas 6 tuplas. ¿Cuántas tuplas devuelve `π ciudad (alumnos)` en el álgebra relacional?",
+              "explain": "La proyección deja solo `ciudad`, y como una relación es un conjunto, los repetidos desaparecen: quedan Lima, Cusco y Piura, o sea 3. En SQL, `SELECT ciudad` devolvería 6 filas; con `SELECT DISTINCT ciudad`, 3.",
+              "code": "id  ciudad\n1   Lima\n2   Cusco\n3   Lima\n4   Piura\n5   Lima\n6   Cusco",
+              "answers": [
+                "3",
+                "tres"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el SQL para que equivalga a `π nombre (alumnos)` del álgebra.",
+              "explain": "La proyección del álgebra devuelve un conjunto, sin repetidos. En SQL, el `SELECT` conserva los repetidos; para igualar al álgebra hace falta `DISTINCT`.",
+              "code": "SELECT ___ nombre FROM alumnos;",
+              "answers": [
+                "DISTINCT",
+                "distinct"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "`R` tiene 4 atributos y `S` tiene 3. ¿Cuántos atributos tiene cada tupla de `R × S`?",
+              "explain": "Cada tupla del producto junta una tupla de `R` con una de `S`, y trae los atributos de las dos: 4 + 3 = 7. (Las tuplas, en cambio, se multiplican.)",
+              "answers": [
+                "7",
+                "siete"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "`clientes` tiene 10 tuplas, 4 de ellas de Lima, y `platos` tiene 3. Ordena estas expresiones de la que devuelve menos tuplas a la que devuelve más.",
+              "explain": "`platos` tiene 3; `σ ciudad = 'Lima' (clientes)`, 4; `clientes`, 10; `σ ciudad = 'Lima' (clientes × platos)`, 4 × 3 = 12 (cada uno de los 4 clientes de Lima con los 3 platos); y `clientes × platos`, 10 × 3 = 30.",
+              "hint": "El producto multiplica las tuplas; la selección las reduce.",
+              "lines": [
+                "platos",
+                "σ ciudad = 'Lima' (clientes)",
+                "clientes",
+                "σ ciudad = 'Lima' (clientes × platos)",
+                "clientes × platos"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con `clientes(id, nombre)` y `pedidos(id, cliente_id, total)`, esta consulta quiere cada cliente con sus pedidos, pero empareja mal. ¿Qué línea tiene el error?",
+              "explain": "La condición del join tiene que igualar la clave foránea con la clave a la que apunta: `p.cliente_id = c.id`. Con `c.id = p.id` se emparejan el cliente 1 con el pedido 1, el 2 con el 2…, y cada cliente queda con un pedido que no es suyo.",
+              "code": [
+                "SELECT c.nombre, p.total",
+                "FROM clientes c",
+                "JOIN pedidos p ON c.id = p.id;"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "La proyección está bien: nombre del cliente y total del pedido."
+              }
             }
           ]
         },

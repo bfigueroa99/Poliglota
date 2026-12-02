@@ -231,6 +231,79 @@
                 "5. Repite hasta terminar."
               ],
               "answer": 2
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas dos palabras suele ocupar más tokens: \"sol\" o \"electroencefalograma\"?",
+              "explain": "Los modelos parten el texto en trozos frecuentes. Una palabra corta y común suele ser un solo token; una larga y poco común se parte en varios. Por eso el costo y el límite dependen del texto, no solo de cuántas palabras tiene.",
+              "options": [
+                "\"electroencefalograma\", porque se parte en varios trozos",
+                "\"sol\", porque las palabras cortas ocupan más",
+                "Las dos ocupan exactamente lo mismo",
+                "Ninguna: los tokens son solo signos de puntuación"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es al revés: una palabra corta y común suele ser un único token.",
+                "2": "Un token no es una palabra: el largo y la rareza de la palabra cambian en cuántos trozos se parte.",
+                "3": "Los signos también son tokens, pero no son los únicos: las palabras y sus partes también lo son."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Necesitas diez nombres originales para una tienda de plantas, y la API te deja elegir la temperatura. ¿Cuál conviene?",
+              "explain": "Con temperatura alta el modelo se atreve con tokens menos probables, y eso da variedad. Para una lluvia de ideas es justo lo que buscas; si una idea sale rara, simplemente la descartas.",
+              "options": [
+                "Alta, para que las respuestas varíen más",
+                "Baja, para que sea siempre el nombre más probable",
+                "Cero tokens, para que no gaste",
+                "Da igual: la temperatura no cambia nada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con temperatura baja saldrían casi siempre los mismos nombres de siempre: poca originalidad.",
+                "2": "No existe temperatura \"cero tokens\": la temperatura regula el azar, no cuánto se gasta.",
+                "3": "Sí cambia: regula cuánto azar hay al elegir el siguiente token."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "Todo lo que hace el modelo sale de una sola operación: predecir el siguiente token, agregarlo al texto y repetir. Escribir un poema, resumir o programar son la misma operación aplicada muchas veces.",
+              "code": "El trabajo de un modelo de lenguaje es predecir el siguiente ___.",
+              "answers": [
+                "token",
+                "tokens"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "Con temperatura baja casi no hay azar: el modelo elige casi siempre el token más probable, y por eso sus respuestas se repiten. Con temperatura alta, los menos probables también tienen oportunidad.",
+              "code": "Con temperatura baja, el modelo elige casi siempre el token más ___.",
+              "answers": [
+                "probable",
+                "probables"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre cómo funciona un modelo es falsa?",
+              "explain": "El muestreo reparte la elección según las probabilidades: los tokens más probables tienen más posibilidades. La temperatura baja concentra aún más el reparto en el más probable; no lo vuelve parejo. Un reparto parejo daría texto sin sentido.",
+              "code": [
+                "1. El modelo lee el texto partido en tokens.",
+                "2. Una palabra poco común puede partirse en varios tokens.",
+                "3. Con temperatura alta, la misma pregunta puede dar respuestas distintas.",
+                "4. Con temperatura baja, elige al azar entre todos los tokens con la misma probabilidad.",
+                "5. La respuesta se construye un token a la vez."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es cierta: el texto entra al modelo como tokens.",
+                "1": "Es cierta: las palabras raras se parten en trozos más frecuentes.",
+                "2": "Es cierta: con más azar, las respuestas varían de una vez a otra.",
+                "4": "Es cierta: se predice un token, se agrega y se repite."
+              }
             }
           ]
         },
@@ -481,6 +554,79 @@
                 "Repito el mismo mensaje hasta que entienda"
               ],
               "answer": 0
+            },
+            {
+              "kind": "choice",
+              "prompt": "Adjuntas un documento larguísimo que casi llena la ventana de contexto. ¿Qué pasa con el espacio para la respuesta?",
+              "explain": "La respuesta que el modelo va escribiendo comparte la misma ventana que todo lo demás. Si el documento ocupa casi todo, queda poco lugar y la respuesta puede cortarse o quedar corta.",
+              "options": [
+                "Queda poco lugar, porque la respuesta comparte la ventana con el documento",
+                "Nada: la respuesta tiene su propio espacio aparte",
+                "Se borra el documento para dejar sitio a la respuesta",
+                "El modelo comprime el documento sin perder nada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No: la ventana incluye también lo que el modelo escribe.",
+                "2": "El modelo no decide borrar lo que le pasaste: lo que no cabe se rechaza o la app lo recorta.",
+                "3": "Nada comprime el documento mágicamente: ocupa los tokens que ocupa."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "El tamaño de la ventana se mide en tokens, igual que el costo y el largo de la respuesta. No se mide en páginas ni en palabras, porque el mismo texto ocupa más o menos tokens según el idioma.",
+              "code": "La ventana de contexto de un modelo se mide en ___.",
+              "answers": [
+                "tokens",
+                "token"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "En contextos muy largos, lo que queda enterrado en el medio suele recibir menos atención que lo del principio y lo del final. Por eso conviene poner lo importante al comienzo o al cierre, o repetirlo.",
+              "code": "En un contexto muy largo, un detalle enterrado en el ___ puede recibir menos atención.",
+              "answers": [
+                "medio",
+                "centro",
+                "la mitad",
+                "el medio"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo retomar una conversación que se volvió confusa.",
+              "explain": "Una conversación nueva empieza con el contexto vacío, así que lo que importa hay que llevarlo: primero resumes lo vigente, después abres la nueva y se lo das. Lo viejo y contradictorio se queda fuera.",
+              "lines": [
+                "Escribes un resumen corto de lo que ya decidieron",
+                "Abres una conversación nueva",
+                "Pegas el resumen y el código actual en el primer mensaje",
+                "Pides el siguiente paso de la tarea"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este chat \"olvida\" todo apenas escribes un mensaje nuevo. ¿Qué línea lo provoca?",
+              "explain": "`history = []` dentro del bucle vacía el historial en cada turno, así que el modelo recibe un solo mensaje cada vez. Debe crearse una sola vez, antes del `while`.",
+              "code": [
+                "while True:",
+                "    history = []",
+                "    user_text = input(\"> \")",
+                "    history.append({\"role\": \"user\", \"content\": user_text})",
+                "    reply = ask_model(messages=history)",
+                "    print(reply)",
+                "    history.append({\"role\": \"assistant\", \"content\": reply})"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "El bucle está bien: repite cada turno.",
+                "2": "Leer el mensaje del usuario está bien.",
+                "3": "Agregar el mensaje al historial está bien.",
+                "4": "Enviar el historial entero es lo correcto.",
+                "5": "Mostrar la respuesta está bien.",
+                "6": "Guardar la respuesta es lo que da continuidad."
+              }
             }
           ]
         },
@@ -693,6 +839,76 @@
                 "Repetir la pregunta hasta que la respuesta te guste"
               ],
               "answer": 0
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué significa la **fecha de corte** de un modelo?",
+              "explain": "Es el momento hasta el cual llegan los textos con los que aprendió. Lo posterior no está en su conocimiento, salvo que se lo des en el contexto o que la app le permita buscar.",
+              "options": [
+                "Hasta cuándo llega lo que aprendió en el entrenamiento",
+                "El día en que se deja de usar el modelo",
+                "La fecha en que tú empezaste a usarlo",
+                "El límite de mensajes que puedes enviar al día"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El modelo se puede seguir usando; la fecha de corte habla de lo que sabe.",
+                "2": "No depende de ti: es parte del modelo.",
+                "3": "Los límites de uso son otra cosa; la fecha de corte es sobre el conocimiento."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un asistente te da una respuesta de seis párrafos. ¿Qué parte conviene verificar primero antes de usarla?",
+              "explain": "Lo muy específico es donde más se inventa y donde más cuesta una equivocación: cifras, fechas, nombres de funciones o referencias. Un tono amable o una explicación general rara vez son el problema.",
+              "options": [
+                "Las cifras exactas, las fechas y los nombres de funciones o referencias",
+                "El saludo del principio",
+                "Las frases que suenan más educadas",
+                "Nada: si es larga, seguro es correcta"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un saludo no afecta los hechos.",
+                "2": "El tono no dice nada sobre la verdad del contenido.",
+                "3": "La longitud no garantiza que sea correcta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "Lo que el modelo aprendió quedó congelado en su fecha de corte. Para saber lo que pasó después, tiene que recibirlo en el contexto o consultar una herramienta de búsqueda.",
+              "code": "Lo que un modelo sabe quedó congelado en su fecha de ___.",
+              "answers": [
+                "corte"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "El modelo no aprende mientras lo usas: lo que le das en la llamada está en su contexto y solo vale para esa conversación. Es la forma más directa de que responda sobre algo que no estaba en su entrenamiento.",
+              "code": "Para que un modelo responda sobre un documento nuevo, hay que dárselo en el ___.",
+              "answers": [
+                "contexto",
+                "el contexto"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Quieres evitar alucinaciones al preguntar por un contrato. ¿Qué paso del proceso va en contra de eso?",
+              "explain": "Pedirle que invente algo \"razonable\" cuando no encuentra la respuesta es invitarlo a alucinar. Lo correcto es darle permiso para decir \"no lo sé\" si el dato no está en el texto.",
+              "code": [
+                "1. Pego el contrato en la conversación.",
+                "2. Le pido que responda solo con lo que dice el contrato.",
+                "3. Le pido que invente una cláusula razonable si no encuentra la respuesta.",
+                "4. Reviso las respuestas contra el texto del contrato."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Dar el documento en el contexto es lo que ayuda.",
+                "1": "Limitarlo a lo que dice el texto reduce las alucinaciones.",
+                "3": "Revisar contra la fuente es justo lo que hay que hacer."
+              }
             }
           ]
         },

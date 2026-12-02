@@ -132,6 +132,98 @@
               ],
               "placeholder": "una tecla",
               "caseSensitive": true
+            },
+            {
+              "kind": "choice",
+              "prompt": "Estás en modo insertar y pulsas [[w]]. ¿Qué pasa?",
+              "explain": "En modo insertar las teclas escriben lo que dicen, así que aparece una w en el texto. La misma tecla, en modo normal, sería un movimiento: lo que hace una tecla depende del modo.",
+              "options": [
+                "Se escribe una w en el texto",
+                "El cursor salta a la palabra siguiente",
+                "Se guarda el archivo",
+                "Vim vuelve al modo normal"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasa en modo normal. En modo insertar [[w]] es una letra más.",
+                "2": "Guardar es una orden de la línea de comandos (`:w`), no la tecla [[w]] sola.",
+                "3": "Para volver al modo normal hace falta [[Esc]]; ninguna letra lo hace."
+              }
+            },
+            {
+              "kind": "vim",
+              "prompt": "Estás en modo normal. Llega al comienzo de `tres` saltando de palabra en palabra.",
+              "explain": "Cada [[w]] salta al comienzo de la palabra siguiente: dos saltos desde `uno` pasan por `dos` y llegan a `tres`. El texto no cambia porque en modo normal las teclas son órdenes, no letras.",
+              "start": "uno dos tres cuatro",
+              "cursor": [
+                0,
+                0
+              ],
+              "targetCursor": [
+                0,
+                8
+              ],
+              "par": 2,
+              "solution": "ww",
+              "allowed": [
+                "w"
+              ]
+            },
+            {
+              "kind": "vim",
+              "prompt": "A `ombre` le falta la `h` del comienzo. Escríbela y termina en modo normal.",
+              "explain": "[[i]] entra a insertar antes del cursor, escribes la `h` y [[Esc]] te devuelve al modo normal. Sin ese [[Esc]] final el reto no se da por resuelto.",
+              "start": "ombre",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "hombre",
+              "par": 3,
+              "solution": "ih<Esc>"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Pulsas [[Esc]] estando ya en modo normal. ¿Qué pasa?",
+              "explain": "En modo normal [[Esc]] no cambia nada: te deja donde estás. Por eso es seguro pulsarlo cuando no sabes en qué modo andas.",
+              "options": [
+                "Nada: sigues en modo normal",
+                "Se borra la línea",
+                "Vim se cierra",
+                "Se entra a modo insertar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Borrar una línea es otra orden; [[Esc]] nunca borra.",
+                "2": "Para cerrar Vim hace falta una orden como `:q`, no [[Esc]].",
+                "3": "Para entrar a insertar usas [[i]] u otras teclas, no [[Esc]]."
+              }
+            },
+            {
+              "kind": "vim",
+              "prompt": "Lleva el cursor al comienzo de `pan` y agrega `un ` delante, para que diga `come un pan`. Termina en modo normal.",
+              "explain": "[[w]] salta a `pan`, [[i]] entra a insertar antes de él, escribes `un ` con su espacio y [[Esc]] vuelve a modo normal. Dos modos en una sola tarea: moverte en uno, escribir en el otro.",
+              "hint": "Primero muévete en modo normal; después entra a insertar.",
+              "start": "come pan",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "come un pan",
+              "par": 6,
+              "solution": "wiun <Esc>"
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama el modo en el que Vim arranca, donde las teclas son órdenes?",
+              "explain": "Es el modo normal. Desde ahí te mueves, borras y corriges; para escribir texto nuevo entras a insertar y para volver pulsas [[Esc]].",
+              "answers": [
+                "normal",
+                "modo normal",
+                "el normal",
+                "el modo normal"
+              ],
+              "placeholder": "el nombre del modo"
             }
           ]
         },
@@ -296,6 +388,129 @@
                 "k",
                 "l"
               ]
+            },
+            {
+              "kind": "vim",
+              "prompt": "Baja hasta `miércoles` y llega a su `r`.",
+              "explain": "Dos [[j]] bajan dos líneas y tres [[l]] avanzan hasta la `r` de `miércoles`. Cada tecla mueve una sola posición: cuenta antes de pulsar.",
+              "start": "lunes\nmartes\nmiércoles\njueves",
+              "cursor": [
+                0,
+                0
+              ],
+              "targetCursor": [
+                2,
+                3
+              ],
+              "par": 5,
+              "solution": "jjlll",
+              "allowed": [
+                "h",
+                "j",
+                "k",
+                "l"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué tecla mueve el cursor un carácter a la izquierda?",
+              "explain": "[[h]] es la de más a la izquierda de las cuatro y va hacia la izquierda; [[l]] es la de más a la derecha y va hacia la derecha. [[j]] y [[k]], en medio, mueven en vertical.",
+              "options": [
+                "h",
+                "l",
+                "j",
+                "k"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "[[l]] va a la derecha: es la tecla de más a la derecha del grupo.",
+                "2": "[[j]] baja una línea; no mueve de lado.",
+                "3": "[[k]] sube una línea; no mueve de lado."
+              }
+            },
+            {
+              "kind": "vim",
+              "prompt": "Sube desde el final de `amarillo` hasta la `a` de `azul`.",
+              "explain": "Dos [[k]] suben a la primera línea; Vim recuerda la columna, aunque la línea del medio sea más corta. Después dos [[h]] retroceden hasta la `a`.",
+              "start": "rojo azul\nverde\namarillo gris",
+              "cursor": [
+                2,
+                7
+              ],
+              "targetCursor": [
+                0,
+                5
+              ],
+              "par": 4,
+              "solution": "kkhh",
+              "allowed": [
+                "h",
+                "j",
+                "k",
+                "l"
+              ]
+            },
+            {
+              "kind": "vim",
+              "prompt": "Lleva el cursor desde la `@` hasta la `X`.",
+              "explain": "Dos [[j]] bajan por la columna hasta la última fila y una [[l]] te pone sobre la `X`. Pensar el camino antes de pulsar ahorra teclas.",
+              "start": "####\n#@.#\n#..#\n#.X#",
+              "cursor": [
+                1,
+                1
+              ],
+              "targetCursor": [
+                3,
+                2
+              ],
+              "par": 3,
+              "solution": "jjl",
+              "allowed": [
+                "h",
+                "j",
+                "k",
+                "l"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "El cursor está en la primera línea del texto y pulsas [[k]]. ¿Qué pasa?",
+              "explain": "No hay línea más arriba, así que el cursor se queda donde está. Vim no da la vuelta al llegar al borde del texto.",
+              "options": [
+                "Nada: el cursor se queda en su lugar",
+                "El cursor salta a la última línea",
+                "El cursor se va al comienzo de la línea",
+                "Se inserta una línea nueva arriba"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Vim no envuelve: al llegar al borde, el cursor se queda quieto.",
+                "2": "Eso lo hace otro movimiento, no [[k]]: aquí solo sube una línea si existe.",
+                "3": "[[k]] mueve el cursor, nunca agrega líneas."
+              }
+            },
+            {
+              "kind": "vim",
+              "prompt": "Baja dos líneas y llega al `2` de la última línea: la línea del medio es corta, pero Vim recuerda la columna.",
+              "explain": "En la línea corta el cursor se acomoda en su último carácter, pero Vim recuerda que venías de la columna 6. En la tercera línea vuelve a esa columna y [[h]] ×4 llegan a la `3`.",
+              "hint": "Vim recuerda la columna de origen al cruzar líneas más cortas.",
+              "start": "x1234567\nab\nz1234567",
+              "cursor": [
+                0,
+                6
+              ],
+              "targetCursor": [
+                2,
+                2
+              ],
+              "par": 6,
+              "solution": "jjhhhh",
+              "allowed": [
+                "h",
+                "j",
+                "k",
+                "l"
+              ]
             }
           ]
         },
@@ -416,6 +631,93 @@
               "target": "len(s)",
               "par": 7,
               "solution": "lllla)<Esc>"
+            },
+            {
+              "kind": "vim",
+              "prompt": "`caasa` tiene una `a` de más. Bórrala sin entrar a modo insertar.",
+              "explain": "[[l]] te pone sobre la primera `a` repetida y [[x]] borra el carácter bajo el cursor. Se quedó en modo normal desde el comienzo: no hace falta [[Esc]].",
+              "start": "caasa",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "casa",
+              "par": 2,
+              "solution": "lx"
+            },
+            {
+              "kind": "vim",
+              "prompt": "Cambia la `s` de `peso` por una `l` para que diga `pelo`.",
+              "explain": "Dos [[l]] te dejan sobre la `s` y [[r]] seguida de `l` la reemplaza. No entraste a insertar, así que no hace falta [[Esc]].",
+              "start": "peso",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "pelo",
+              "par": 4,
+              "solution": "llrl"
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace [[r]] seguida de una letra?",
+              "explain": "[[r]] (de *replace*) cambia el carácter bajo el cursor por la letra que pulses y te deja en modo normal. Si quisieras escribir varias letras, tendrías que entrar a insertar.",
+              "options": [
+                "Reemplaza el carácter bajo el cursor y sigues en modo normal",
+                "Inserta la letra antes del cursor y entra a modo insertar",
+                "Borra el carácter y entra a modo insertar",
+                "Repite la última orden"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Insertar antes del cursor es [[i]]; [[r]] cambia un carácter ya existente.",
+                "2": "[[r]] no entra a modo insertar: reemplaza y vuelve a normal enseguida.",
+                "3": "Repetir la última orden es otra tecla (el punto); [[r]] reemplaza."
+              }
+            },
+            {
+              "kind": "vim",
+              "prompt": "A `ciuad` le falta una `d`. Agrégala después de la `u`.",
+              "explain": "Con [[l]][[l]] llegas a la `u`; [[a]] entra a insertar después de ella, escribes `d` y [[Esc]] vuelve a normal. Con [[i]] la `d` habría quedado antes de la `u`.",
+              "hint": "La letra va después del cursor, no antes.",
+              "start": "ciuad",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "ciudad",
+              "par": 5,
+              "solution": "llad<Esc>"
+            },
+            {
+              "kind": "vim",
+              "prompt": "En la segunda línea, cambia la `x` final por una `o` para que diga `mundo`.",
+              "explain": "[[j]] baja a la segunda línea, cuatro [[l]] llegan hasta la `x` y [[r]][[o]] la reemplazan, todo sin salir del modo normal.",
+              "start": "hola\nmundx",
+              "cursor": [
+                0,
+                0
+              ],
+              "target": "hola\nmundo",
+              "par": 7,
+              "solution": "jllllro"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres borrar un solo carácter y no escribir nada a cambio. ¿Qué tecla usas?",
+              "explain": "[[x]] borra el carácter bajo el cursor y no sale del modo normal. [[r]] pide una letra de reemplazo y [[i]] o [[a]] te llevan a insertar, donde el texto no se borra solo.",
+              "options": [
+                "x",
+                "r",
+                "i",
+                "a"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "[[r]] reemplaza el carácter por otro: hay que pulsar una letra después.",
+                "2": "[[i]] entra a insertar, pero en ese modo no se borra nada por sí solo.",
+                "3": "[[a]] entra a insertar después del cursor: no borra."
+              }
             }
           ]
         },

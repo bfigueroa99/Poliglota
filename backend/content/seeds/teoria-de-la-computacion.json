@@ -277,6 +277,92 @@
                 "1": "Cero a es par, así que la cadena vacía se acepta: par tiene que ser de aceptación.",
                 "5": "Una b no cambia cuántas a hay: desde impar, sigue en impar. Esa está bien."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un autómata finito **determinista**, ¿cuántos estados siguientes hay para cada estado y cada símbolo del alfabeto?",
+              "explain": "Eso es lo que lo hace determinista: la tabla tiene exactamente una salida por cada estado y cada símbolo, así que para una cadena hay un único camino posible. Con varias salidas, o ninguna, sería un autómata no determinista.",
+              "options": [
+                "Exactamente uno",
+                "Ninguno o uno, según el símbolo",
+                "Uno o varios, según el estado",
+                "Tantos como estados de aceptación haya"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En un AFD no puede faltar ninguna transición: toda celda de la tabla tiene un estado.",
+                "2": "Con varias salidas posibles sería un autómata no determinista.",
+                "3": "Los estados de aceptación no cambian cuántas salidas hay: eso lo fija la tabla."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Este AFD acepta las cadenas sobre `{a, b}` que terminan en `ab` (`->` marca el inicial; `*`, el de aceptación). ¿En qué estado termina al leer `aabaa`?",
+              "explain": "q0 con a va a q1; q1 con a se queda en q1; q1 con b va a q2; q2 con a vuelve a q1; q1 con a se queda en q1. Termina en q1, que no es de aceptación: rechaza, porque la cadena termina en `aa`, no en `ab`.",
+              "code": "         a    b\n->  q0   q1   q0\n    q1   q1   q2\n *  q2   q1   q0\n\naabaa termina en: ___",
+              "answers": [
+                "q1"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos con los que un AFD decide si acepta una cadena.",
+              "explain": "El AFD lee la cadena una sola vez, de izquierda a derecha, y solo recuerda su estado actual. La decisión se toma al final, mirando si el estado en que quedó es de aceptación.",
+              "lines": [
+                "Empieza en el estado inicial",
+                "Lee el siguiente símbolo de la cadena",
+                "Busca en la tabla el estado siguiente y pasa a él",
+                "Repite hasta que no queden símbolos",
+                "Acepta si el estado final es de aceptación; si no, rechaza"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué lenguaje acepta este AFD sobre `{a, b}`? (`->` marca el inicial; `*`, el de aceptación.)",
+              "explain": "Cada símbolo, sea a o b, cambia de estado: e0 pasa a e1 y e1 vuelve a e0. Así que está en e0 cuando se leyó una cantidad par de símbolos (cero incluido). Acepta las cadenas de largo par, sin importar qué letras tengan.",
+              "code": "        a    b\n->* e0   e1   e1\n    e1   e0   e0",
+              "options": [
+                "Las cadenas de largo par, incluida la vacía",
+                "Las cadenas con una cantidad par de a",
+                "Las cadenas que terminan en a",
+                "Las cadenas que empiezan con b"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con b también cambia de estado: el autómata no distingue a de b, solo cuenta símbolos.",
+                "2": "Terminar en a no dice nada del estado final: depende de cuántos símbolos se leyeron.",
+                "3": "La primera letra no cambia lo que hace: cada símbolo alterna el estado."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Este AFD debe aceptar las cadenas sobre `{a, b}` que **empiezan con a**. Completa la celda que falta.",
+              "explain": "Si la cadena ya empezó con a, no importa qué venga después: todo lo que sigue se acepta, así que `ok` con b se queda en `ok`. El estado `no` es una trampa: si la primera letra fue b, ya no hay forma de aceptar.",
+              "code": "        a    b\n->  s0   ok   no\n *  ok   ok   ___\n    no   no   no",
+              "answers": [
+                "ok"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este AFD debería aceptar las cadenas sobre `{0, 1}` que **terminan en 0**. ¿Qué línea está mal?",
+              "explain": "El estado `z` significa «lo último fue un 0». Si ahí llega un 1, lo último pasa a ser un 1, así que debe volver a `n`. Con `z --1--> z`, una cadena como `01` se aceptaría aunque termina en 1.",
+              "code": [
+                "estado inicial: n",
+                "estados de aceptación: z",
+                "n --0--> z",
+                "n --1--> n",
+                "z --0--> z",
+                "z --1--> z"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "0": "Al principio no se leyó ningún 0: `n` es lo correcto.",
+                "1": "Se acepta cuando lo último fue un 0: `z`.",
+                "2": "Un 0 deja el último símbolo en 0: va a `z`.",
+                "3": "Un 1 mantiene el último símbolo distinto de 0: se queda en `n`.",
+                "4": "Otro 0 deja el último símbolo en 0: se queda en `z`."
+              }
             }
           ]
         },
@@ -543,6 +629,98 @@
               "answer": 4,
               "lineFeedback": {
                 "3": "Es cierto: con n estados hay 2ⁿ conjuntos, un número grande pero finito."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un AFN, desde el estado p1 con el símbolo `a` no hay ninguna transición (el conjunto es vacío). ¿Qué significa para esa cadena?",
+              "explain": "Ese camino se corta: no puede seguir leyendo, así que no llega a aceptación por ahí. Pero un AFN acepta si **algún** camino acepta, así que otros caminos de la misma cadena pueden seguir y aceptar. Un AFD no puede tener celdas vacías; un AFN, sí.",
+              "options": [
+                "Ese camino muere, pero otros caminos todavía pueden aceptar",
+                "La cadena se rechaza de inmediato, pase lo que pase",
+                "La cadena se acepta, porque no hubo error",
+                "El autómata está mal definido y no se puede usar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Solo muere ese camino: si otro llega a un estado de aceptación, la cadena se acepta.",
+                "2": "No haber transición no es aceptar: acepta quien termina en un estado de aceptación.",
+                "3": "En un AFN es normal que falten transiciones; la definición lo permite."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué ventaja tiene un AFN sobre un AFD?",
+              "explain": "Los dos reconocen exactamente los mismos lenguajes (los regulares). La ventaja del AFN es de comodidad: a veces se describe con muchos menos estados. El AFD equivalente puede necesitar muchos más.",
+              "options": [
+                "A veces se describe con muchos menos estados, aunque reconoce los mismos lenguajes",
+                "Reconoce lenguajes que ningún AFD puede reconocer",
+                "Siempre se ejecuta más rápido en una máquina real",
+                "No necesita un estado inicial"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Por la construcción de subconjuntos, todo AFN tiene un AFD equivalente.",
+                "2": "Una máquina real tiene que simular los varios caminos, lo que suele ser más trabajo, no menos.",
+                "3": "Todo autómata, determinista o no, parte de un estado inicial."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Este AFN acepta las cadenas sobre `{a, b}` que terminan en `ab` (`->` marca el inicial; `*`, el de aceptación). Empiezas en `{p0}`. ¿Qué conjunto de estados tienes después de leer `abab`?",
+              "explain": "Paso a paso: tras a, {p0, p1}; tras b, {p0, p2} (p0 se queda y p1 pasa a p2); tras a, {p0, p1} (p2 no tiene salida); tras b, {p0, p2}. Contiene p2, así que acepta.",
+              "code": "          a           b\n->  p0   {p0, p1}    {p0}\n    p1   {}          {p2}\n *  p2   {}          {}\n\n{p0} --abab--> ___",
+              "answers": [
+                "{p0, p2}",
+                "{p2, p0}",
+                "p0, p2",
+                "p2, p0",
+                "p0 p2",
+                "p2 p0",
+                "p0 y p2",
+                "p2 y p0"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Un AFN va de p0 con a a {p0, p1}, de p0 con b a {p0} y de p1 con b a {p2}, y acepta si termina con p2 en el conjunto. Ordena su simulación por conjuntos con la cadena `bab`.",
+              "explain": "Se lleva el conjunto de estados en que podrías estar. Con b, de {p0} solo se llega a {p0}; con a aparece p1 además de p0; con b, p0 se queda y p1 pasa a p2. Termina con p2 en el conjunto: acepta.",
+              "lines": [
+                "Al empezar: {p0}",
+                "Lee b: {p0}",
+                "Lee a: {p0, p1}",
+                "Lee b: {p0, p2}, contiene p2: acepta"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Este AFN acepta las cadenas sobre `{0, 1}` que terminan en `10`. ¿Acepta o rechaza la cadena `101`? Responde acepta o rechaza.",
+              "explain": "{s0} con 1 da {s0, s1}; con 0 da {s0, s2}; con 1 da {s0, s1} (s2 no tiene salida). El conjunto final no contiene s2: rechaza. La cadena termina en 1, no en 10; el camino que pasó por s2 se quedó sin salida.",
+              "code": "          0        1\n->  s0   {s0}     {s0, s1}\n    s1   {s2}     {}\n *  s2   {}       {}",
+              "answers": [
+                "rechaza",
+                "rechazada",
+                "la rechaza",
+                "no"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas líneas simulan un AFN con la cadena `aba`. Sus transiciones: p0 con a va a {p0, p1}; p0 con b va a {p0}; p1 con b va a {p2}; las demás no existen. ¿Qué línea tiene el error?",
+              "explain": "Tras leer `a` tienes {p0, p1}. Con b, p0 se queda en p0 y p1 pasa a p2: el conjunto es {p0, p2}, no {p0}. Se perdió el camino de p1, que es justo el que apuesta a que empieza el `ab` final.",
+              "code": [
+                "Al empezar: {p0}",
+                "Lee a: {p0, p1}",
+                "Lee b: {p0}",
+                "Lee a: {p0, p1}",
+                "Contiene p2: no, rechaza"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Se parte del estado inicial: está bien.",
+                "1": "p0 con a va a {p0, p1}: está bien.",
+                "3": "Con a, p0 va a {p0, p1} y p2 no tiene salida: está bien.",
+                "4": "El conjunto final no tiene p2: rechaza. La cadena termina en a."
               }
             }
           ]
@@ -835,6 +1013,86 @@
               "lineFeedback": {
                 "1": "Es el teorema de Kleene: expresiones regulares y autómatas finitos describen los mismos lenguajes.",
                 "3": "Es cierto: `(a*)b\\1` reconoce aⁿbaⁿ, que no es regular."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué cadenas describe la expresión regular `a*b`?",
+              "explain": "`a*` son cero o más a, y después va una b: b, ab, aab, aaab… Siempre termina en una única b, precedida de cualquier cantidad de a.",
+              "options": [
+                "b, ab, aab, aaab…",
+                "ab, aabb, aaabbb…",
+                "a, aa, aaa… sin ninguna b",
+                "b, bb, bbb…"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pide la misma cantidad de a que de b, y la estrella no puede contar.",
+                "2": "Después de las a siempre va una b: sin b no hay cadena.",
+                "3": "La estrella afecta solo a la a que tiene delante, no a la b."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas cadenas distintas describe `a(b|c)d`?",
+              "explain": "La unión `b|c` elige una de las dos letras, y la a y la d son fijas: solo hay `abd` y `acd`. Son 2 cadenas.",
+              "answers": [
+                "2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la expresión describa las cadenas sobre `{a, b}` que **empiezan con b** (después de la b puede ir cualquier cosa).",
+              "explain": "Después de la b, `(a|b)*` permite cero o más letras, cada una a o b: cualquier cola posible. Así aceptas `b`, `ba`, `bab`… y nada que empiece con a.",
+              "code": "b(___)*",
+              "answers": [
+                "a|b",
+                "b|a"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos lenguajes sobre `{a, b}` **es** regular?",
+              "explain": "Las cadenas que terminan en b se reconocen con un autómata de dos estados («lo último fue b» o no): no hay que contar nada. En cambio, igualar cantidades, aⁿbaⁿ o balancear paréntesis exige contar sin límite, y un autómata finito no puede.",
+              "options": [
+                "Las cadenas que terminan en b",
+                "Las cadenas con la misma cantidad de a que de b",
+                "Las cadenas aⁿbaⁿ (n a, una b y otras n a)",
+                "Los paréntesis bien balanceados"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Igualar cantidades pide contar sin límite, y un AFD con k estados solo distingue k situaciones.",
+                "2": "Para comprobar que las a de los dos lados son las mismas hay que contar: no es regular.",
+                "3": "Balancear paréntesis también pide contar sin límite: no es regular."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para armar la expresión de las cadenas sobre `{a, b}` que **contienen** `aa` (en cualquier parte).",
+              "explain": "Se construye de adentro hacia afuera: primero cualquier prefijo `(a|b)*`, después el `aa` que debe aparecer, y al final cualquier sufijo `(a|b)*`.",
+              "lines": [
+                "(a|b)*",
+                "(a|b)*aa",
+                "(a|b)*aa(a|b)*"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre expresiones regulares es falsa?",
+              "explain": "`a|b` es una unión: describe la cadena `a` o la cadena `b`, de a un solo símbolo. La cadena `ab` es una concatenación: se describe con `ab`, no con `a|b`.",
+              "code": [
+                "1. a* acepta la cadena vacía.",
+                "2. a|b acepta la cadena ab.",
+                "3. (a|b)* acepta cualquier cadena sobre {a, b}.",
+                "4. a*b acepta la cadena aab."
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Es cierta: la estrella permite cero repeticiones.",
+                "2": "Es cierta: cualquier cantidad de letras, cada una a o b.",
+                "3": "Es cierta: dos a y luego una b."
               }
             }
           ]

@@ -152,6 +152,86 @@
               "lineFeedback": {
                 "3": "Correcto: la implicación solo se rompe cuando se cumple la condición y no la consecuencia."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas **no** es una proposición?",
+              "explain": "Una proposición se puede decir verdadera o falsa. «7 es mayor que 10» es falsa, pero sigue siendo proposición: tiene valor de verdad. Una pregunta no afirma nada, así que no es verdadera ni falsa.",
+              "options": [
+                "El servidor está caído",
+                "7 es mayor que 10",
+                "¿Cuántos usuarios hay conectados?",
+                "El archivo tiene 3 líneas"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Se puede comprobar si es verdadera o falsa: es una proposición.",
+                "1": "Es falsa, y por eso mismo es una proposición: tiene valor de verdad.",
+                "3": "Se puede contar las líneas y decir si es verdadera: es una proposición."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Si p = «llueve» es falsa, ¿qué valor tiene `¬p`? Responde verdadero o falso.",
+              "explain": "`¬` invierte el valor: si «llueve» es falsa, «no llueve» es verdadera.",
+              "answers": [
+                "verdadero",
+                "verdadera",
+                "v",
+                "true"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Prometes: «si llueve, llevo paraguas». Hoy no llovió y saliste sin paraguas. ¿Rompiste la promesa?",
+              "explain": "`p → q` solo es falsa cuando p es verdadera y q es falsa. Como no llovió, la condición no ocurrió y la promesa sigue cumplida, lleves o no paraguas.",
+              "options": [
+                "No: la condición (que lloviera) no ocurrió, así que no se rompió",
+                "Sí: no llevaste paraguas",
+                "Sí: la promesa solo vale si llueve",
+                "Depende de si pensabas llevarlo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Llevar o no paraguas importa solo en los días en que llueve.",
+                "2": "Al revés: si no llueve, la promesa no se puede romper.",
+                "3": "La lógica mira los valores de las proposiciones, no las intenciones."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este código? Responde True o False.",
+              "explain": "`not` se aplica primero: `not True` es `False`, y queda `False or True`, que es `True`. Si el `not` abarcara todo, daría otro resultado: por eso conviene poner paréntesis.",
+              "code": "print(not True or True)",
+              "answers": [
+                "True"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para evaluar esta expresión de Python.",
+              "explain": "Primero se aplica `not`, después `and` y al final `or`. Cada paso reemplaza la parte que ya se evaluó por su valor.",
+              "lines": [
+                "not True and True or False",
+                "False and True or False",
+                "False or False",
+                "False"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "La regla dice: «entra quien es mayor de edad **y** tiene entrada». ¿Qué línea no la cumple?",
+              "explain": "Con `or`, entraría un menor con entrada, o un mayor sin ella: basta una de las dos. La regla pide las dos a la vez, que es `and`.",
+              "code": [
+                "def puede_entrar(edad, tiene_entrada):",
+                "    es_mayor = edad >= 18",
+                "    return es_mayor or tiene_entrada"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "La firma está bien.",
+                "1": "Esta línea calcula bien si es mayor de edad."
+              }
             }
           ]
         },
@@ -437,6 +517,68 @@
               "answers": [
                 "3"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué frase dice lo mismo que «no es cierto que haya stock **o** haya un pedido pendiente»?",
+              "explain": "Es De Morgan: `¬(p ∨ q) ≡ ¬p ∧ ¬q`. Para que no sea cierto que ocurra alguna de las dos cosas, no debe ocurrir ninguna: no hay stock y no hay pedido pendiente.",
+              "options": [
+                "No hay stock y no hay pedido pendiente",
+                "No hay stock o no hay pedido pendiente",
+                "Hay stock y no hay pedido pendiente",
+                "Hay stock o hay pedido pendiente"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Aquí dejaste el «o»: al negar, el «o» pasa a «y». Con «o» bastaría que faltara una de las dos.",
+                "2": "Eso afirma que hay stock, y la frase original lo niega.",
+                "3": "Eso es justo la frase original, sin negar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una tabla de verdad tiene 64 filas. ¿Cuántas variables tiene?",
+              "explain": "Cada variable nueva duplica las filas: 1 variable da 2, 2 dan 4, y así hasta 6 variables, que dan 2⁶ = 64 filas.",
+              "answers": [
+                "6",
+                "seis"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con el conectivo para que la reescritura sea equivalente (De Morgan).",
+              "explain": "Al negar un «o», pasa a «y»: `not (a or b)` solo es verdadera si `a` y `b` son falsas a la vez, que es `not a and not b`.",
+              "code": "not (a or b)\n# es lo mismo que\nnot a ___ not b",
+              "answers": [
+                "and",
+                "∧",
+                "y"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la simplificación de `¬(p ∨ ¬q)`, paso a paso, desde la expresión original.",
+              "explain": "Primero De Morgan reparte la negación y cambia el «o» por «y»; después la doble negación `¬¬q` se cancela y queda `q`.",
+              "lines": [
+                "¬(p ∨ ¬q)",
+                "¬p ∧ ¬¬q",
+                "¬p ∧ q"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "La regla es `es_admin → puede_borrar` (falla solo si es admin y no puede borrar). ¿Qué línea la traduce mal?",
+              "explain": "`p → q` equivale a `¬p ∨ q`, o sea `not es_admin or puede_borrar`. Lo escrito, `es_admin or not puede_borrar`, es `q → p`: el recíproco, que es otra regla (da falso para un no admin que sí puede borrar, que la regla permite).",
+              "code": [
+                "# la regla falla solo cuando es admin y no puede borrar",
+                "def regla_se_cumple(es_admin, puede_borrar):",
+                "    return es_admin or not puede_borrar"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "El comentario describe bien cuándo falla la regla.",
+                "1": "La firma está bien."
+              }
             }
           ]
         },
@@ -642,6 +784,79 @@
                 "            return False",
                 "    return True"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál es la negación de «existe un pedido sin dirección»?",
+              "explain": "`¬∃x P(x) ≡ ∀x ¬P(x)`: que no exista ninguno sin dirección significa que todos la tienen.",
+              "options": [
+                "Todos los pedidos tienen dirección",
+                "Hay un pedido con dirección",
+                "Ningún pedido tiene dirección",
+                "Algún pedido no tiene dirección"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Que haya uno con dirección no impide que otro no la tenga.",
+                "2": "Es demasiado: negar «existe uno sin dirección» no dice que ninguno la tenga.",
+                "3": "Eso es la afirmación original, no su negación."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para saber si **todas** las edades son de mayores de edad. Responde con la función de Python.",
+              "explain": "`all` es el «para todo»: da `True` solo si cada elemento cumple la condición. Aquí 20, 31 y 18 son todos mayores o iguales a 18.",
+              "code": "edades = [20, 31, 18]\ntodos_mayores = ___(e >= 18 for e in edades)",
+              "answers": [
+                "all"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este código? Responde True o False.",
+              "explain": "`any` pide que exista al menos un elemento que cumpla, y en una lista vacía no existe ninguno: da `False`. Es la contraparte de `all`, que en una lista vacía da `True`.",
+              "code": "print(any(x > 5 for x in []))",
+              "answers": [
+                "False"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Alguien afirma: «todos los números primos son impares». Da un contraejemplo (un número).",
+              "explain": "Para refutar un «para todo» basta un caso que no cumple. El 2 es primo y es par, así que la afirmación es falsa; es el único contraejemplo posible.",
+              "answers": [
+                "2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para negar `∀x (x > 0)`, desde la afirmación original.",
+              "explain": "La negación entra y el cuantificador cambia: `¬∀` pasa a `∃¬`. Después, `¬(x > 0)` se escribe `x ≤ 0`.",
+              "lines": [
+                "¬∀x (x > 0)",
+                "∃x ¬(x > 0)",
+                "∃x (x ≤ 0)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función debería decir si **algún** elemento es cero, pero con `[3, 0]` devuelve `False`. ¿Qué línea tiene el error?",
+              "explain": "El `return False` está dentro del `for`: se ejecuta con el primer elemento que no es cero y la función termina sin mirar el resto. Tiene que ir después del bucle, para decidir `False` solo cuando ninguno cumplió.",
+              "code": [
+                "def hay_cero(xs):",
+                "    for x in xs:",
+                "        if x == 0:",
+                "            return True",
+                "        return False"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "0": "La firma está bien.",
+                "1": "Recorrer los elementos es correcto.",
+                "2": "La condición está bien.",
+                "3": "Devolver `True` al encontrar un cero es correcto."
+              }
             }
           ]
         },

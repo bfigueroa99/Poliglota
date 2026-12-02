@@ -136,6 +136,26 @@ describe('el camino recomendado del inicio', () => {
     );
   });
 
+  it('con las bases de las herramientas, sigue con Programar y deja la que va más atrás para calentar', async () => {
+    const bases = Object.fromEntries(
+      BUNDLED_TRACKS.filter((t) => PATH[0].tracks.includes(t.id)).flatMap((t) => t.worlds[0].levels.map((l) => [`${t.id}/${l.id}`, played])),
+    );
+    seedProgress({ levels: bases });
+    renderApp();
+    const path = await screen.findByRole('region', { name: 'Camino recomendado' });
+    const first = BUNDLED_TRACKS.find((t) => t.id === PATH[1].tracks[0])!;
+    expect(within(path).getByText(/Te toca/)).toHaveTextContent(`Te toca ${first.name}, en la etapa 2: ${PATH[1].title}.`);
+    // La herramienta con menos hecho (Vim es la más larga) queda para calentar, en su nivel siguiente.
+    const tools = BUNDLED_TRACKS.filter((t) => PATH[0].tracks.includes(t.id));
+    const share = (t: (typeof tools)[number]) => t.worlds[0].levels.length / t.worlds.flatMap((w) => w.levels).length;
+    const behind = tools.reduce((a, t) => (share(t) < share(a) ? t : a));
+    expect(within(path).getByRole('link', { name: `Calentar con ${behind.name}` })).toHaveAttribute(
+      'href',
+      `#nivel-${behind.id}--${behind.worlds[1].levels[0].id}`,
+    );
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it('con todo terminado, lo celebra y no propone nada', async () => {
     const user = userEvent.setup();
     seedProgress({ levels: finished(BUNDLED_TRACKS.map((t) => t.id)) });

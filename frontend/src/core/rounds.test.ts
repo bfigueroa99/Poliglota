@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { exerciseKey } from './review';
-import { buildRound, difficultiesOf, interleave, pickAtEdge, pickPractice, REVIEW_FROM_LEVEL, ROUND_NAMES, ROUND_REVIEWS } from './rounds';
+import { buildRound, CHALLENGE_SIZE, difficultiesOf, interleave, LESSON_SIZE, pickAtEdge, pickChallenge, pickPractice, REVIEW_FROM_LEVEL, ROUND_NAMES, ROUND_REVIEWS, roundLength } from './rounds';
 import type { LevelRecord } from './game';
 import type { Exercise, Level, Track } from './types';
 
 const choice = (prompt: string): Exercise => ({ kind: 'choice', prompt, explain: '.', options: ['a', 'b', 'c'], answer: 0 });
 const input = (prompt: string): Exercise => ({ kind: 'input', prompt, explain: '.', answers: ['x'] });
 const bug = (prompt: string): Exercise => ({ kind: 'bug', prompt, explain: '.', code: ['a', 'b'], answer: 1 });
+const trap = (prompt: string): Exercise => ({ kind: 'trap', prompt, explain: '.', scene: 'puente', code: 'x = ___', options: ['1', '2'], answer: 0, outputs: ['1', '2'] });
 
 /** Un nivel de siete ejercicios: tres de elegir, dos de encontrar el error y dos de escribir. */
 const level = (id: string, boss = false): Level => ({
@@ -145,5 +146,72 @@ describe('repartir y elegir', () => {
     expect(items.every((it) => it.levelId === 'a' || it.levelId === 'b')).toBe(true);
     expect(items.every((it) => it.exercise.kind === 'choice')).toBe(true);
     expect(pickPractice(track, { levels: {} }, 6, 'p')).toEqual([]);
+  });
+});
+
+/** Un nivel con banco: doce ejercicios (seis de elegir, cuatro de escribir, uno de encontrar el error) y la trampa. */
+const banked: Level = {
+  id: 'g',
+  title: 'Nivel g',
+  lesson: '',
+  exercises: [
+    ...[1, 2, 3, 4, 5, 6].map((n) => choice(`g${n}`)),
+    bug('g7'),
+    ...[8, 9, 10, 11].map((n) => input(`g${n}`)),
+    choice('g12'),
+    trap('g13'),
+  ],
+};
+const bankTrack: Track = { ...track, worlds: [{ id: 'w', title: 'W', description: '', levels: [banked] }] };
+const bankCtx = { levels: {}, today: '2026-12-02', seed: 's' };
+
+describe('el banco de un nivel', () => {
+  it('una ronda trae a lo más 8 ejercicios del nivel (10 en un jefe)', () => {
+    expect(roundLength(13, false)).toBe(LESSON_SIZE);
+    expect(roundLength(13, true)).toBe(10);
+    expect(roundLength(6, false)).toBe(6);
+  });
+
+  it('Aprender trae los primeros en el orden del autor, con la trampa al final', () => {
+    const r = buildRound(bankTrack, 'g', 1, bankCtx);
+    expect(prompts(r.items)).toEqual(['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g13']);
+  });
+
+  it('Practicar saca primero lo que Aprender no mostró', () => {
+    for (const seed of ['s', 'otra', 'tercera']) {
+      const r = buildRound(bankTrack, 'g', 2, { ...bankCtx, seed });
+      expect(r.items).toHaveLength(LESSON_SIZE);
+      // El banco son g8 a g12: los cinco están, y completan tres de Aprender.
+      expect(prompts(r.items).filter((p) => ['g8', 'g9', 'g10', 'g11', 'g12'].includes(p))).toHaveLength(5);
+      expect(new Set(prompts(r.items)).size).toBe(LESSON_SIZE);
+    }
+  });
+
+  it('Dominar trae los más difíciles y, entre iguales, los que Aprender no mostró', () => {
+    const r = buildRound(bankTrack, 'g', 3, bankCtx);
+    // 70 % de 8 son 6: los cuatro de escribir (todos del banco), la trampa y el de encontrar el error.
+    expect(prompts(r.items).sort()).toEqual(['g10', 'g11', 'g13', 'g7', 'g8', 'g9']);
+  });
+});
+
+describe('el desafío de una ronda limpia', () => {
+  it(`trae ${CHALLENGE_SIZE} difíciles del banco del nivel, sin los que se acaban de jugar`, () => {
+    const seen = buildRound(bankTrack, 'g', 1, bankCtx).items.map((it) => it.key);
+    const c = pickChallenge(bankTrack, 'g', { levels: {} }, seen, 's');
+    expect(c).toHaveLength(CHALLENGE_SIZE);
+    expect(c.every((it) => !seen.includes(it.key))).toBe(true);
+    // Lo más difícil que queda son los de escribir.
+    expect(c.every((it) => it.exercise.kind === 'input')).toBe(true);
+  });
+
+  it('sin banco, saca de los niveles ya jugados de la pista, nunca de los que no', () => {
+    const seen = buildRound(track, 'd', 1, ctx({ levels: played('a', 'b') })).items.map((it) => it.key);
+    const c = pickChallenge(track, 'd', { levels: played('a', 'b') }, seen, 's');
+    expect(c).toHaveLength(CHALLENGE_SIZE);
+    expect(c.every((it) => ['a', 'b', 'd'].includes(it.levelId) && !seen.includes(it.key))).toBe(true);
+  });
+
+  it('un nivel que no existe no trae desafío', () => {
+    expect(pickChallenge(track, 'z', { levels: {} }, [], 's')).toEqual([]);
   });
 });

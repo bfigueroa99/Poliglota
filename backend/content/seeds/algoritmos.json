@@ -246,6 +246,93 @@
                 "1": "Es cierta: seguidos, cada bucle hace su trabajo una vez, y los trabajos se suman.",
                 "3": "Es cierta: Python va directo a la posición, sin recorrer la lista."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué para comparar algoritmos se cuentan pasos en vez de medir segundos?",
+              "explain": "Los segundos dependen del computador, del lenguaje y hasta de qué más esté corriendo. Los pasos describen el algoritmo mismo y cómo crece su trabajo cuando crece la entrada.",
+              "options": [
+                "Porque los segundos dependen del computador y los pasos, del algoritmo",
+                "Porque los computadores modernos no pueden medir el tiempo",
+                "Porque contar pasos siempre da el mismo número, sea cual sea la entrada",
+                "Porque un paso siempre dura exactamente un segundo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sí se puede medir el tiempo; el problema es que cambia de un computador a otro.",
+                "2": "Los pasos suelen depender del tamaño de la entrada, y a veces de cuál es.",
+                "3": "Un paso dura una fracción diminuta de segundo, y cuánto depende de la máquina."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un algoritmo tiene dos bucles anidados, y cada uno da `n` vueltas. Si `n` pasa de 100 a 200, ¿cuánto crece el trabajo?",
+              "explain": "El cuerpo se ejecuta `n · n` veces. Con n = 100 son 10 000; con n = 200 son 40 000: cuatro veces más. Al duplicar la entrada, el trabajo se multiplica por 4, no por 2.",
+              "options": [
+                "Cuatro veces más",
+                "El doble",
+                "Ocho veces más",
+                "Se queda igual"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El doble sería con un solo bucle. Con dos anidados se multiplica `n · n`.",
+                "2": "200 · 200 = 40 000 es cuatro veces 100 · 100 = 10 000, no ocho.",
+                "3": "El trabajo depende de `n`: si la entrada crece, el trabajo también."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuánto vale `count` al terminar?",
+              "explain": "El bucle de afuera da 4 vueltas y en cada una el de adentro da 6: 4 · 6 = 24 veces `count += 1`.",
+              "code": "count = 0\nfor i in range(4):\n    for j in range(6):\n        count += 1\n\n# count vale: ___",
+              "answers": [
+                "24"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas veces se ejecuta `total += x`?",
+              "explain": "`range(0, 20, 2)` va de 2 en 2: 0, 2, 4… 18. Son 10 valores, así que el cuerpo se ejecuta 10 veces. Al contar pasos hay que mirar cuántas vueltas da de verdad el bucle.",
+              "code": "total = 0\nfor x in range(0, 20, 2):\n    total += x\n\n# veces que se ejecuta total += x: ___",
+              "answers": [
+                "10",
+                "diez"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las líneas de esta función, que cuenta cuántos precios superan un límite.",
+              "explain": "Primero va la firma y el contador en cero; después el bucle que recorre los precios, la condición dentro y el `+= 1` dentro de la condición. El `return` va al final, cuando ya se contó todo.",
+              "lines": [
+                "def count_above(prices, limit):",
+                "    count = 0",
+                "    for p in prices:",
+                "        if p > limit:",
+                "            count += 1",
+                "    return count"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función debe contar cada pareja de elementos una sola vez (sin emparejar un elemento consigo mismo ni repetir la pareja al revés). Con 4 elementos debe devolver 6, pero devuelve 16. ¿Qué línea tiene el error?",
+              "explain": "Con `range(len(items))` en el bucle interno, cada elemento se empareja con todos, incluido él mismo: 4 · 4 = 16. Para contar cada pareja una vez, el interno empieza después de `i`: `range(i + 1, len(items))`, que da 3 + 2 + 1 = 6.",
+              "code": [
+                "def count_pairs(items):",
+                "    pairs = 0",
+                "    for i in range(len(items)):",
+                "        for j in range(len(items)):",
+                "            pairs += 1",
+                "    return pairs"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "La firma está bien.",
+                "1": "Empezar el contador en cero está bien.",
+                "2": "El bucle de afuera recorre todos los elementos, y eso es lo correcto.",
+                "4": "Sumar uno por cada pareja está bien; lo que cambia es cuántas parejas se recorren.",
+                "5": "Devolver el contador está bien."
+              }
             }
           ]
         },
@@ -429,6 +516,101 @@
               "lineFeedback": {
                 "3": "Está bien: `1000n` parece grande, pero `n²` lo supera apenas `n` pasa de 1000, y O grande mira los `n` grandes.",
                 "4": "Está bien: `n log n` crece más rápido que `n`, así que `n` se descarta."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El algoritmo A hace `100n` pasos y el B hace `n²`. Para una entrada de un millón de datos, ¿cuál es más rápido?",
+              "explain": "A es `O(n)` y B es `O(n²)`. Con un millón, A hace cien millones de pasos y B, un billón. B solo gana mientras `n` es menor que 100; cuando `n` crece, la constante deja de importar.",
+              "options": [
+                "A: crece más lento, y con `n` grande eso manda",
+                "B: 100n es más que n²",
+                "Los dos hacen lo mismo, porque ambos son polinomios",
+                "No se puede saber sin medir segundos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`100n` es mayor que `n²` solo cuando `n` es menor que 100; con un millón es al revés.",
+                "2": "Que los dos sean polinomios no los iguala: `n²` crece mucho más rápido que `n`.",
+                "3": "Con la O grande sí se puede saber cuál crece más rápido."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un algoritmo `O(n²)` tarda 1 segundo con 1 000 datos. Aproximadamente, ¿cuánto tardará con 2 000?",
+              "explain": "Si `n` se duplica, `n²` se multiplica por 4. Con 2 000 datos hará cuatro veces los pasos: unos 4 segundos.",
+              "options": [
+                "Unos 4 segundos",
+                "Unos 2 segundos",
+                "Unos 8 segundos",
+                "Casi lo mismo, 1 segundo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Duplicar la entrada duplicaría el tiempo solo si fuera `O(n)`.",
+                "2": "Ocho veces sería con `n³`.",
+                "3": "Tardaría más: el trabajo depende de `n²`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Simplifica: ¿cuál es la O grande de `4n log n + 20n`?",
+              "explain": "`n log n` crece más rápido que `n`, así que queda ese término. Se quita la constante 4, y `20n` se absorbe: `O(n log n)`.",
+              "answers": [
+                "O(n log n)",
+                "O(nlogn)",
+                "O(n·log n)",
+                "O(n*log n)",
+                "O(n log(n))",
+                "O(n·log(n))",
+                "O(n*log(n))",
+                "n log n",
+                "nlogn"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con la O grande de este bucle, donde `n` es el valor del parámetro.",
+              "explain": "`i` se duplica en cada vuelta: 1, 2, 4, 8… y llega a `n` tras unas log₂ n vueltas. Con n = 1000 son 10 vueltas. Cuando algo se parte o se duplica en cada paso, es `O(log n)`.",
+              "code": "def steps(n):\n    i = 1\n    while i < n:\n        i *= 2\n\n# O grande de steps: ___",
+              "answers": [
+                "O(log n)",
+                "O(log(n))",
+                "O(logn)",
+                "O(log2 n)",
+                "O(log₂ n)",
+                "log n",
+                "log(n)"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para hallar la O grande de `3n² + 5n + 2`.",
+              "explain": "Primero te quedas con el término que crece más rápido (`3n²`); después quitas la constante que lo multiplica; el resultado es `O(n²)`.",
+              "lines": [
+                "3n² + 5n + 2",
+                "3n²  (queda el término que crece más rápido)",
+                "n²  (se quita la constante 3)",
+                "O(n²)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un compañero escribió estas afirmaciones sobre la O grande. ¿Cuál es falsa?",
+              "explain": "Un bucle dentro de otro, ambos de `n` vueltas, hace `n · n` pasos: `O(n²)`. Sumar `n + n` o `2n` es lo que pasa con dos bucles uno después del otro, no anidados.",
+              "code": [
+                "1. 3n + 2 es O(n).",
+                "2. Recorrer una lista una sola vez para hallar el máximo es O(n).",
+                "3. Un bucle dentro de otro, ambos de n vueltas, es O(2n).",
+                "4. O(n²) crece más rápido que O(n log n).",
+                "5. Leer items[i] es O(1)."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es cierta: se queda `3n` y se quita el 3.",
+                "1": "Es cierta: un paso por elemento.",
+                "3": "Es cierta: n² crece más que n log n.",
+                "4": "Es cierta: acceder por posición cuesta lo mismo con cualquier largo."
               }
             }
           ]
@@ -802,6 +984,94 @@
               "lineFeedback": {
                 "2": "`<=` está bien: con `<`, cuando queda un solo candidato (`lo == hi`) no se revisaría.",
                 "3": "`//` redondea hacia abajo, y eso está bien siempre que después se avance más allá de `mid`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Buscas una sola vez un nombre en una lista de 200 nombres que **no** está ordenada. ¿Qué conviene?",
+              "explain": "Ordenar cuesta `O(n log n)`, más que recorrer la lista una vez, `O(n)`. Para una sola búsqueda no se compensa. La binaria vale la pena cuando se busca muchas veces en la misma lista ya ordenada.",
+              "options": [
+                "Búsqueda lineal, sin ordenar",
+                "Ordenarla y usar búsqueda binaria",
+                "Búsqueda binaria directa, sin ordenar",
+                "Ordenarla dos veces para estar seguro"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ordenar cuesta más que la búsqueda lineal, y solo buscas una vez.",
+                "2": "Sin orden, la binaria puede descartar justo la mitad donde estaba el nombre y fallar sin avisar.",
+                "3": "Ordenar dos veces no aporta nada."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En esta búsqueda binaria, `items[mid]` no era el buscado. Completa el hueco para descartar la mitad derecha.",
+              "explain": "Si `items[mid]` es mayor que el buscado, el elemento (si está) queda a la izquierda. Como `mid` ya se miró y no era, el nuevo tope es `mid - 1`. Poner `hi = mid` puede dejar el rango sin achicarse y ciclar.",
+              "code": "while lo <= hi:\n    mid = (lo + hi) // 2\n    if items[mid] == target:\n        return mid\n    if items[mid] < target:\n        lo = mid + 1\n    else:\n        hi = ___",
+              "answers": [
+                "mid - 1",
+                "mid-1"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué devuelve `binary_search(items, 14)`? Responde con el número.",
+              "explain": "Primero `mid = 4` y `items[4]` es 10; como 10 < 14, `lo = 5`. Después `mid = (5 + 8) // 2 = 6`, y `items[6]` es 14: devuelve la posición 6, no el valor.",
+              "code": "items = [2, 4, 6, 8, 10, 12, 14, 16, 18]\n# lo = 0, hi = 8\nbinary_search(items, 14)  # devuelve: ___",
+              "answers": [
+                "6",
+                "seis"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Una lista ordenada tiene mil millones de elementos (1 000 000 000). Como máximo, ¿cuántas vueltas del `while` da la búsqueda binaria? (Pista: 2³⁰ = 1 073 741 824.)",
+              "explain": "Cada vuelta parte el rango a la mitad, y 2³⁰ es lo primero que pasa de mil millones: bastan 30 vueltas. La búsqueda lineal podría necesitar mil millones.",
+              "answers": [
+                "30",
+                "treinta"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace una vuelta de la búsqueda binaria.",
+              "explain": "Se parte del rango que aún no se descartó, se mira su elemento del medio, se compara con el buscado y se descarta la mitad donde ya no puede estar. Con lo que queda, se repite.",
+              "lines": [
+                "Mira el rango que aún no descartaste",
+                "Calcula la posición del medio de ese rango",
+                "Compara el elemento del medio con el buscado",
+                "Descarta la mitad donde el buscado no puede estar",
+                "Repite con la mitad que queda"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con `binary_search([5], 5)` esta versión devuelve -1, en vez de 0. ¿Qué línea tiene el error?",
+              "explain": "Con un solo elemento, `lo` y `hi` valen 0. La condición `lo < hi` es falsa y nunca se mira ese elemento. Tiene que ser `lo <= hi`: mientras el rango tenga al menos un elemento, hay que revisarlo.",
+              "code": [
+                "def binary_search(items, target):",
+                "    lo, hi = 0, len(items) - 1",
+                "    while lo < hi:",
+                "        mid = (lo + hi) // 2",
+                "        if items[mid] == target:",
+                "            return mid",
+                "        if items[mid] < target:",
+                "            lo = mid + 1",
+                "        else:",
+                "            hi = mid - 1",
+                "    return -1"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "La firma está bien.",
+                "1": "Los extremos iniciales están bien.",
+                "3": "El medio se calcula bien.",
+                "4": "Comparar con el elemento del medio es correcto.",
+                "5": "Devolver la posición al encontrarlo es correcto.",
+                "6": "Esta comparación decide hacia dónde seguir: está bien.",
+                "7": "Descartar la izquierda con `mid + 1` es correcto.",
+                "9": "Descartar la derecha con `mid - 1` es correcto.",
+                "10": "Devolver -1 al agotar el rango está bien."
               }
             }
           ]

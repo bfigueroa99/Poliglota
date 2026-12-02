@@ -1,17 +1,19 @@
 // @vitest-environment jsdom
 // Las rondas de un nivel desde el lado del jugador (docs/superpowers/specs/2026-12-02-dominio-design.md): una ronda con
 // errores no abre el siguiente y ofrece la ronda 2; una limpia vale por dos y lo abre; el mapa dice el dominio y por
-// qué un nivel sigue cerrado; la ronda 2 tiene su portada; desde el cuarto nivel, la ronda trae repaso; y un ejercicio
-// difícil o de repaso lo dice. En cada pantalla, axe.
+// qué un nivel sigue cerrado; la ronda 2 tiene su portada; desde el cuarto nivel, la ronda trae repaso; un ejercicio
+// difícil o de repaso lo dice; una racha de aciertos devuelve una vida; y una ronda limpia ofrece el desafío. En cada
+// pantalla, axe.
 
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { BUNDLED_TRACKS } from '../content';
 import type { LevelRecord } from '../core/game';
+import { roundLength } from '../core/rounds';
 import type { ChoiceExercise, InputExercise } from '../core/types';
 import { axeViolations, renderApp, renderWithGame, savedProgress, seedProgress } from '../test/utils';
-import { Player, type PlaySpec } from './Player';
+import { Player, STREAK_FOR_HEART, type PlaySpec } from './Player';
 
 const suma: ChoiceExercise = { kind: 'choice', prompt: '¿Cuánto es 2 + 2?', options: ['3', '4', '5'], answer: 1, explain: 'Dos más dos son cuatro.' };
 const guardar: InputExercise = { kind: 'input', prompt: '¿Qué comando guarda el archivo?', answers: [':w'], caseSensitive: true, explain: '`:w` escribe.' };
@@ -126,6 +128,73 @@ describe('el cierre de una ronda', () => {
   });
 });
 
+describe('la racha que devuelve una vida', () => {
+  it(`en un nivel, ${STREAK_FOR_HEART} aciertos seguidos devuelven la vida perdida, y lo dice`, async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    const items = [suma, suma, suma, suma, suma, suma].map((exercise, i) => ({ exercise, key: `vim/prueba/${i}`, trackId: 'vim', levelId: 'prueba', syntax: 'plain' as const }));
+    renderWithGame(<Player spec={spec({ items })} />);
+    await user.click(screen.getByRole('button', { name: /^Empezar/ }));
+    // El primero, mal: queda una vida menos.
+    await user.click(screen.getByRole('button', { name: '3' }));
+    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByRole('img', { name: '2 de 3 vidas' })).toBeInTheDocument();
+    for (let k = 1; k <= STREAK_FOR_HEART; k++) {
+      await user.click(screen.getByRole('button', { name: '4' }));
+      await user.keyboard('{Enter}');
+      if (k < STREAK_FOR_HEART) {
+        expect(screen.getByRole('img', { name: '2 de 3 vidas' })).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Continuar' }));
+      }
+    }
+    expect(screen.getByRole('img', { name: '3 de 3 vidas' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(`+1 vida por ${STREAK_FOR_HEART} seguidas`);
+    expect(await axeViolations()).toEqual([]);
+  });
+});
+
+describe('el desafío de una ronda limpia', () => {
+  it('una ronda sin errores lo ofrece, y aceptarlo lo abre', async () => {
+    seedProgress();
+    const s = spec({ onChallenge: vi.fn() });
+    const user = await play(s, false);
+    expect(screen.getByText('¡Ronda perfecta!')).toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Aceptar el desafío' }));
+    expect(s.onChallenge).toHaveBeenCalledTimes(1);
+  });
+
+  it('una ronda con errores no lo ofrece', async () => {
+    seedProgress();
+    await play(spec({ onChallenge: vi.fn() }), true);
+    expect(screen.queryByText('¡Ronda perfecta!')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Aceptar el desafío' })).not.toBeInTheDocument();
+  });
+
+  it('se juega sin vidas, avisa que es difícil y se cierra con su nombre', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    const challenge: PlaySpec = {
+      mode: 'practice',
+      challenge: true,
+      title: 'Desafío: Nivel de prueba',
+      color: '#3366cc',
+      items: [{ exercise: guardar, key: 'vim/prueba/1', trackId: 'vim', levelId: 'prueba', syntax: 'plain', difficulty: 0.6, hard: true }],
+      hearts: null,
+      backHref: '#nivel-vim--siguiente',
+      backLabel: 'Siguiente nivel',
+    };
+    renderWithGame(<Player spec={challenge} />);
+    expect(screen.getByText('Ejercicio difícil')).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Tu respuesta' }), ':w{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Desafío terminado' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Siguiente nivel' })).toHaveAttribute('href', '#nivel-vim--siguiente');
+    expect(await axeViolations()).toEqual([]);
+  });
+});
+
 const python = BUNDLED_TRACKS.find((t) => t.id === 'python')!;
 const levels = python.worlds.flatMap((w) => w.levels);
 const at = '2026-11-01T12:00:00.000Z';
@@ -166,7 +235,7 @@ describe('las rondas en la app', () => {
     renderApp(`#nivel-python--${levels[3].id}`);
     await user.click(await screen.findByRole('button', { name: 'Empezar' }));
     expect(screen.getByText('Ronda 1 de 3 · Aprender')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuetext', `0 de ${levels[3].exerciseCount + 1} ejercicios`);
+    expect(screen.getByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuetext', `0 de ${roundLength(levels[3].exerciseCount, false) + 1} ejercicios`);
   });
 
   it('lo jugado antes de las rondas sigue abierto', async () => {

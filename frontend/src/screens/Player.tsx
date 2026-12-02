@@ -24,7 +24,7 @@ import {
   playerLevel,
   type AppliedResult,
 } from '../core/game';
-import { ROUND_NAMES } from '../core/rounds';
+import { CHALLENGE_SIZE, ROUND_NAMES } from '../core/rounds';
 import type { MedalGrade } from '../core/medals';
 import { BOOST_SESSIONS, boostsLeft, monthName, questText, sessionSeconds } from '../core/quests';
 import { recordKeyStats, saveDailyShare } from '../core/storage';
@@ -108,6 +108,10 @@ export interface PlaySpec {
   round?: RoundInfo;
   /** Arma la ronda siguiente del nivel (otros ejercicios): el cierre la ofrece en vez de repetir la misma. */
   onNextRound?: () => void;
+  /** Abre el desafío de difíciles (core/rounds.ts, pickChallenge): el cierre de una ronda limpia lo ofrece. */
+  onChallenge?: () => void;
+  /** La sesión es ese desafío: se cierra como una práctica, con su propio título. */
+  challenge?: boolean;
   /** El id del nivel siguiente: para saber, al cerrar, si quedó abierto. */
   nextLevelId?: string;
   /** El reto del día que se juega: con él se califica cada parte al terminar. */
@@ -131,6 +135,9 @@ interface Turn {
   /** Mecanografía: los números con que se terminó. */
   typing: TypingStats | null;
 }
+
+/** Aciertos seguidos que devuelven una vida en un nivel. */
+export const STREAK_FOR_HEART = 5;
 
 const KIND_LABEL: Record<Exercise['kind'], string> = {
   choice: 'Elige la respuesta',
@@ -176,6 +183,10 @@ export function Player({ spec }: { spec: PlaySpec }) {
   // aparte de los retos de Vim sobre el par.
   const [belowGoal, setBelowGoal] = useState(0);
   const [combo, setCombo] = useState(0);
+  /** Aciertos seguidos para devolver una vida (no es el combo: ese también lo corta pedir ayuda). */
+  const streak = useRef(0);
+  /** En qué racha se devolvió la última vida: el aviso dura hasta la respuesta siguiente. */
+  const [heartBack, setHeartBack] = useState<number | null>(null);
   const [maxCombo, setMaxCombo] = useState(0);
   const [result, setResult] = useState<(AppliedResult & { passed?: boolean }) | null>(null);
   const [showLesson, setShowLesson] = useState(false);
@@ -235,6 +246,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
     if (withHearts) setHearts((h) => h - 1);
     setMistakes((m) => m + 1);
     setCombo(0);
+    streak.current = 0;
   }, [withHearts]);
 
   const gainCombo = useCallback(() => {
@@ -242,7 +254,14 @@ export function Player({ spec }: { spec: PlaySpec }) {
       setMaxCombo((m) => Math.max(m, c + 1));
       return c + 1;
     });
-  }, []);
+    // Como la Energía de Duolingo (2025): equivocarse no corta el avance y una racha de aciertos devuelve una vida.
+    // Solo en los niveles: el legendario y las pruebas miden justamente cuántos errores se tienen.
+    streak.current += 1;
+    if (spec.mode === 'level' && withHearts && streak.current % STREAK_FOR_HEART === 0 && hearts < maxHearts) {
+      setHearts((h) => Math.min(maxHearts, h + 1));
+      setHeartBack(streak.current);
+    }
+  }, [spec.mode, withHearts, hearts, maxHearts]);
 
   const check = useCallback(() => {
     if (turn.revealed || ex.kind === 'vim' || ex.kind === 'typing' || !isAnswered(ex, turn.value)) return;
@@ -482,6 +501,8 @@ export function Player({ spec }: { spec: PlaySpec }) {
     setTurn(newTurn(items, order[0], attempts.current));
     setHearts(maxHearts);
     setCombo(0);
+    streak.current = 0;
+    setHeartBack(null);
     setResult(null);
     // Lo que quedó abierto en la partida anterior (la pregunta de salir, la lección) no pasa a la nueva.
     setAskLeave(false);
@@ -678,6 +699,9 @@ export function Player({ spec }: { spec: PlaySpec }) {
           </button>
         )}
         {withHearts && <Hearts left={hearts} max={maxHearts} />}
+        <span className="heart-back" role="status">
+          {heartBack !== null && heartBack === combo ? `+1 vida por ${STREAK_FOR_HEART} seguidas` : ''}
+        </span>
       </header>
       {spec.mode === 'level' && spec.round && (
         <p className="session-tag">
@@ -956,6 +980,8 @@ function Results({ spec, result, stats, onRetry }: {
   const mastery = spec.level ? masteryOf(result.progress.levels[levelKey(spec.level.trackId, spec.level.levelId)]) : 0;
   const nextOpen =
     !round || !spec.level || mastery >= MASTERY_TO_UNLOCK || !spec.nextLevelId || isCompleted(result.progress, spec.level.trackId, spec.nextLevelId);
+  // Limpia: sin errores ni retos sobre el par (core/game.ts, masteryGain).
+  const perfectRound = stats.mistakes === 0 && stats.overPar === 0;
   const nextRound = round && spec.onNextRound ? { index: Math.min(MASTERY_MAX, mastery + 1), name: ROUND_NAMES[Math.min(MASTERY_MAX, mastery + 1) - 1] } : null;
   // La mascota celebra lo impecable y anima lo demás; en el legendario fallido, se sorprende con quien juega.
   const great = legendary ? !!result.passed : result.stars === 3;
@@ -1002,6 +1028,16 @@ function Results({ spec, result, stats, onRetry }: {
         <DayChips result={result} />
         <NewMedals result={result} />
         <NewAchievements result={result} />
+        {/* Como Duolingo desde 2025: después de una lección perfecta, unos ejercicios difíciles, con quien te anima. */}
+        {round && perfectRound && spec.onChallenge && (
+          <div className="challenge-offer">
+            <p>
+              <strong>¡Ronda perfecta!</strong> ¿Te atreves con {CHALLENGE_SIZE} ejercicios difíciles? No cuestan vidas y lo
+              que salga mal vuelve al repaso.
+            </p>
+            <button className="btn" type="button" onClick={spec.onChallenge}>Aceptar el desafío</button>
+          </div>
+        )}
         <div className="result-actions">
           {legendary ? (
             <a className="btn primary big" href={spec.backHref}>{spec.backLabel}</a>
@@ -1168,7 +1204,9 @@ function SessionResults({ spec, result, firstTryRight, total, passed, seconds, o
         ? 'Repaso terminado'
         : spec.mode === 'ahead'
           ? 'Repaso por adelantado terminado'
-          : 'Práctica terminada';
+          : spec.challenge
+            ? 'Desafío terminado'
+            : 'Práctica terminada';
   const sub =
     spec.mode === 'placement'
       ? passed

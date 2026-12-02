@@ -342,6 +342,91 @@
                 "0": "Es cierta: lo que es fácil para un experto puede no serlo para un turista.",
                 "4": "Es cierta: puede hacer lo que necesitas y aun así costar mucho encontrarlo."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un cajero automático todas las personas logran retirar dinero y lo hacen rápido, pero al terminar dicen sentirse nerviosas e inseguras y la encuesta da 2 de 5. ¿Qué medida de usabilidad es la débil?",
+              "explain": "Eficacia y eficiencia están bien: lo logran y sin perder tiempo. Lo que falla es la satisfacción, cómo se siente la persona al usar el sistema y si lo volvería a usar.",
+              "options": [
+                "Satisfacción",
+                "Eficacia",
+                "Eficiencia",
+                "Memorabilidad"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La eficacia es lograr la tarea: aquí todas la logran.",
+                "2": "La eficiencia mide cuánto cuesta lograrlo (tiempo, pasos): aquí es rápido.",
+                "3": "La memorabilidad habla de volver después de meses y recordar cómo se hacía; el problema aquí es cómo se sienten al usarlo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app de reservas de hotel tiene un diseño precioso, pero casi nadie logra cambiar las fechas de una reserva. ¿Qué conclusión es correcta?",
+              "explain": "Usable no es lo mismo que bonito: la usabilidad se mide por si las personas logran su objetivo sin perder tiempo y sin frustrarse. Una app puede lucir muy bien y tener mala eficacia.",
+              "options": [
+                "Es bonita, pero tiene mala usabilidad porque falla la eficacia",
+                "Es usable, porque lo bonito hace que la gente se esfuerce más",
+                "Es usable: si nadie se queja, no hay problema",
+                "No se puede decir nada sin saber cuánto costó el diseño"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un diseño atractivo no sustituye lograr la tarea; si casi nadie lo consigue, la eficacia es mala.",
+                "2": "Que nadie se queje no es una medida: se mide con tareas reales (cuántos lo logran, cuánto les cuesta, cómo se sienten).",
+                "3": "El costo de diseñarla no entra en las medidas de usabilidad."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En una prueba, 17 de 20 personas completan la tarea de reservar una mesa. ¿Qué porcentaje de eficacia mide esa prueba?",
+              "explain": "La eficacia es cuántas personas logran la tarea: 17 de 20 es 17 ÷ 20 = 0,85, o sea 85 %. No dice nada del tiempo que tardaron: eso sería eficiencia.",
+              "answers": [
+                "85",
+                "85%",
+                "85 %",
+                "85 por ciento"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "La norma ISO 9241-11 resume la usabilidad en tres medidas. Completa la que falta.",
+              "explain": "Las tres medidas son eficacia (¿lo logra?), eficiencia (¿cuánto le cuesta?) y satisfacción (¿cómo se siente al usarla?), siempre para usuarios, objetivos y contextos concretos.",
+              "code": "eficacia, eficiencia y ___",
+              "answers": [
+                "satisfacción",
+                "satisfaccion",
+                "la satisfacción",
+                "la satisfaccion"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Cuatro apps de taxi permiten pedir un viaje y en todas las personas lo logran. Ordénalas de la más eficiente a la menos eficiente según el tiempo promedio que tardan.",
+              "explain": "Si todos logran la tarea, la eficiencia se compara por lo que cuesta lograrla. Aquí es el tiempo: 25 s, 40 s, 55 s y 70 s (1 minuto y 10 segundos).",
+              "hint": "Pasa todo a segundos antes de comparar.",
+              "lines": [
+                "App B: 25 segundos",
+                "App A: 40 segundos",
+                "App D: 55 segundos",
+                "App C: 1 minuto y 10 segundos"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta lista resume la usabilidad. ¿Qué afirmación es falsa?",
+              "explain": "La usabilidad siempre es para alguien y en un contexto: lo que a un experto le resulta rápido puede ser imposible para una persona que la usa por primera vez.",
+              "code": [
+                "La memorabilidad se nota cuando vuelves a una app tras meses sin usarla.",
+                "Entre los errores cuentan cuántos se cometen y qué tan fácil es salir de ellos.",
+                "La satisfacción se puede medir con una encuesta al terminar la tarea.",
+                "Si una app es muy usable para expertos, también lo es para quien la usa por primera vez.",
+                "Una app puede hacer justo lo que necesitas y aun así ser difícil de usar."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "4": "Es verdadera: que sea útil no la hace usable si la funcionalidad queda escondida."
+              }
             }
           ]
         },
@@ -539,6 +624,91 @@
                 "2": "Justamente porque no permite tocarla y parece que sí, confunde: la señal y la affordance no coinciden.",
                 "3": "Le pasa también a quien la usa por primera vez: no es olvido, es una señal engañosa."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una puerta de oficina tiene una placa plana de metal a la altura de la mano, y todos la empujan sin pensarlo. ¿Qué papel cumple la placa?",
+              "explain": "La placa es un significante: la señal perceptible que indica qué hacer y dónde. La affordance es otra cosa: la posibilidad de empujar la puerta, que existe lo veas o no.",
+              "options": [
+                "Es el significante: indica que hay que empujar",
+                "Es la affordance: la posibilidad de empujar la puerta",
+                "Es el modelo mental de quien diseñó la puerta",
+                "Es un error de diseño: toda puerta debería tener un cartel"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La affordance es lo que la puerta permite (empujarla). La placa es la señal que lo hace evidente.",
+                "2": "El modelo mental es lo que la persona cree que pasa por dentro; la placa es algo que se ve, no una creencia.",
+                "3": "Al contrario: una puerta bien diseñada no necesita cartel, porque la placa ya indica qué hacer."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una app de noticias, la mayoría de las personas toca una foto que no es un botón y se queda esperando que pase algo. ¿Qué conclusión es la correcta?",
+              "explain": "Cuando muchas personas se equivocan de la misma forma, el problema suele estar en el diseño: la foto manda una señal de que se puede tocar. Hay que cambiar la señal o hacer que responda.",
+              "options": [
+                "El diseño manda una señal equivocada y hay que corregirlo",
+                "Las personas deberían leer el manual de la app",
+                "Son usuarios distraídos y no hace falta cambiar nada",
+                "La foto es demasiado pequeña: basta con agrandarla"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un buen diseño no depende de que alguien lea instrucciones: sus señales se entienden solas.",
+                "2": "Si pasa a muchos, no es distracción: es un patrón del diseño.",
+                "3": "El tamaño no cambia lo que la foto sugiere; hay que ajustar la señal, no el tamaño."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con la palabra que falta.",
+              "explain": "El modelo mental se arma con todo lo que la persona usó antes. Si no coincide con el del sistema, aparecen los problemas, como esperar poder sacar de la papelera algo que se borró para siempre.",
+              "code": "Lo que una persona cree que pasa por dentro de un sistema es su ___ mental.",
+              "answers": [
+                "modelo",
+                "un modelo",
+                "su modelo"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un botón en la pantalla permite que lo toques. Esa posibilidad de acción que ofrece un objeto, ¿cómo se llama?",
+              "explain": "La affordance es lo que un objeto permite hacer: la puerta, empujarla o tirar; el botón, tocarlo. Es distinta del significante, que es la señal que muestra esa posibilidad.",
+              "answers": [
+                "affordance",
+                "una affordance",
+                "la affordance",
+                "affordances"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo una manija mal puesta termina en un rediseño.",
+              "explain": "El error nace del significante (la manija sugiere tirar), se repite en muchas personas y por eso se entiende como un problema de diseño, no de los usuarios.",
+              "lines": [
+                "Instalan una manija vertical en una puerta que solo se abre empujando",
+                "La manija indica que hay que tirar",
+                "Las personas tiran y la puerta no se abre",
+                "Muchas se equivocan de la misma manera",
+                "El equipo concluye que falla el diseño y la cambia por una placa plana"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "En una app de música, ¿qué elemento manda una señal equivocada?",
+              "explain": "Un borde y una sombra de botón dicen «tócame». Si la portada no responde, el significante promete una affordance que no existe y la persona se queda esperando.",
+              "code": [
+                "La barra de progreso tiene un círculo que se puede arrastrar.",
+                "El corazón se llena de color cuando marcas una canción como favorita.",
+                "La portada del álbum tiene borde y sombra de botón, pero al tocarla no pasa nada.",
+                "El botón de reproducir es un triángulo dentro de un círculo.",
+                "Los tres puntos verticales abren un menú de opciones."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Esa señal es coherente: el círculo invita a arrastrar y se puede arrastrar.",
+                "4": "Esa señal es coherente: los tres puntos abren un menú."
+              }
             }
           ]
         },
@@ -728,6 +898,91 @@
                 "Se juntan las listas y se quitan los repetidos",
                 "Se le asigna una gravedad a cada problema",
                 "Se decide qué arreglar primero"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Para borrar su cuenta, una app pide escribir la palabra BORRAR y deja el botón desactivado hasta que coincide. ¿Qué heurística aplica?",
+              "explain": "Pedir una confirmación que no se escribe sin querer evita el error antes de que ocurra. La prevención de errores es mejor que explicarlo después.",
+              "options": [
+                "Prevención de errores",
+                "Control y libertad del usuario",
+                "Visibilidad del estado del sistema",
+                "Ayuda y documentación"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa trata de las salidas claras (cancelar, deshacer, volver); aquí el botón desactivado evita el error en sí.",
+                "2": "Esa heurística es mostrar qué está pasando, como una barra de progreso; no es el caso.",
+                "3": "Esa trata de manuales y ayudas; aquí el diseño evita el error sin que haya que leer nada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Al intentar pagar, aparece el mensaje «Error 0x80070057». No dice qué pasó ni cómo seguir. ¿Qué heurística rompe?",
+              "explain": "Un buen mensaje de error usa lenguaje simple, dice qué pasó y propone cómo continuar. Un código técnico sin explicación no ayuda a reconocer, diagnosticar ni recuperarse del error.",
+              "options": [
+                "Ayudar a reconocer, diagnosticar y recuperarse de errores",
+                "Control y libertad del usuario",
+                "Diseño estético y minimalista",
+                "Flexibilidad y eficiencia de uso"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa trata de ofrecer salidas claras (cancelar, deshacer, volver); aquí el problema es que el mensaje no explica nada.",
+                "2": "El problema no es que haya mucha información en pantalla, sino que la información no ayuda.",
+                "3": "Esa heurística son los atajos para quien ya sabe; no tiene que ver con un mensaje de error."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una app de pedidos de comida, los clientes frecuentes piden siempre lo mismo y cada vez deben rellenar los mismos 6 campos. Piden un atajo del tipo «Repetir mi último pedido». ¿Qué heurística se rompe?",
+              "explain": "La flexibilidad y eficiencia de uso pide atajos para quienes ya conocen el sistema, sin quitar el camino normal para quienes recién empiezan.",
+              "options": [
+                "Flexibilidad y eficiencia de uso",
+                "Prevención de errores",
+                "Consistencia y estándares",
+                "Ayuda y documentación"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El problema no es que se cometan errores, sino que a quien repite siempre lo mismo le cuesta demasiados pasos.",
+                "2": "Nada indica que lo mismo se llame o se vea distinto en la app.",
+                "3": "Un manual no resuelve que repetir el pedido cueste seis campos cada vez."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un equipo revisa una app con las heurísticas de Nielsen. ¿Cuántas heurísticas son?",
+              "explain": "Son diez, de visibilidad del estado del sistema a ayuda y documentación. Se usan para revisar una interfaz sin usuarios, anotando qué regla rompe cada problema.",
+              "answers": [
+                "10",
+                "diez"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta lista describe una evaluación heurística. ¿Qué afirmación es falsa?",
+              "explain": "Son heurísticas, no leyes: un mismo problema puede romper más de una. Lo correcto es anotar la que mejor lo explica y por qué.",
+              "code": [
+                "Cada evaluador recorre la interfaz por su cuenta antes de juntar las listas.",
+                "Se pueden revisar las pantallas sin necesidad de usuarios.",
+                "Cada problema rompe exactamente una heurística, nunca dos.",
+                "A cada problema se le da una gravedad.",
+                "Al juntar las listas se quitan los problemas repetidos."
+              ],
+              "answer": 2
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo un problema de visibilidad termina en un cobro doble.",
+              "explain": "Sin ninguna señal del estado del sistema, la persona no puede saber qué pasó y repite la acción. Un indicador de «procesando» y el botón desactivado habrían evitado el segundo cobro.",
+              "lines": [
+                "La persona toca «Pagar»",
+                "La app no muestra ninguna señal de que está procesando el pago",
+                "La persona no sabe si el pago se hizo",
+                "Vuelve a tocar «Pagar»",
+                "Se cobra dos veces"
               ]
             }
           ]

@@ -58,6 +58,15 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   Sistemas embebidos, en C; Redes, en Bash; Sistemas distribuidos, en Go; Bases de datos se apoya en SQL, y Seguridad
   en Redes y en Desarrollo web. IA y agentes va al final, junto a Aprendizaje automático: usar agentes con criterio
   pide saber juzgar el código que escriben.
+  - *Las herramientas, en paralelo* (2026-12-02): antes había que terminar los 63 niveles de Mecanografía, Vim y Bash
+    para llegar a Python. Son destrezas que rinden más en ratos repartidos en los días que todas de una vez (el efecto
+    del espaciado), y ninguna pista las supone. Ahora su etapa es de hábito: se hacen sus bases (el primer mundo de
+    cada una) y el camino sigue con Programar, con la herramienta que va más atrás como «para calentar»
+    (`recommendOnPath`). Las demás etapas siguen en orden: cada una supone las anteriores.
+  - *No se mezclan pistas dentro de un nivel*: el intercalado ayuda cuando hay que distinguir cosas parecidas
+    (tipos de problemas de un mismo tema); entre temas que no se parecen solo agrega cambios de contexto, y mezclar
+    lenguajes parecidos al empezar los confunde. Lo que mezcla pistas es el repaso espaciado y el reto del día, con lo
+    ya aprendido. Duolingo hace lo mismo: cada curso tiene su camino y el repaso se mezcla dentro del curso.
   - *Una recomendación, no un candado*: todas las pistas siguen abiertas. La que sigue es la primera del camino sin
     terminar, aunque haya otras empezadas más adelante, y lo que ya se sabe se salta con la prueba de cada mundo.
   - *Aparte de `order.json`*: ese orden también lo usan el backend y el turno de la pista del reto del día, y
@@ -120,6 +129,16 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Repaso dentro de la ronda*: desde el cuarto nivel, 1, 2 o 3 ejercicios de niveles ya jugados, nunca entre los dos
     primeros ni los dos últimos (como los «review exercises» de Duolingo), con su clave del repaso de origen: lo que
     sale mal vuelve al repaso de ese nivel.
+  - *Un banco por nivel* (revisión del 2026-12-02 contra Duolingo 2025-2026): Duolingo acortó sus unidades en 2026
+    porque repetir lo mismo aburría. Aprender muestra los primeros 8 ejercicios (10 en un jefe) y lo que pasa de eso es
+    el banco: Practicar saca de ahí primero y Dominar lo prefiere entre los más difíciles. Con 12 por nivel, Practicar
+    trae al menos 4 que no se vieron. El primer mundo de cada pista ya tiene su banco; los demás, cuando se escriban.
+  - *El desafío de una ronda limpia* (como los ejercicios difíciles que Duolingo da desde 2025 después de una lección
+    perfecta): 3 ejercicios cerca del 45 % de acierto, del banco del nivel o de lo ya jugado. Es opcional, sin vidas,
+    y da la XP de una práctica: es un premio, no una puerta.
+  - *Una racha devuelve una vida* (como la Energía, que en 2025 reemplazó los corazones de Duolingo porque castigaban
+    cada error): en un nivel, 5 aciertos seguidos devuelven una vida perdida. No en el legendario ni en las pruebas,
+    que miden justamente los errores. Las vidas siguen siendo por nivel: nada de energía diaria ni de pagar por jugar.
 - **Dificultad a la medida** (como la v1 de Birdbrain, `core/ability.ts`): una habilidad por pista que se corrige con
   cada respuesta al primer intento (Elo: θ ← θ + K·(acierto − p), con K que baja con las respuestas) y una dificultad
   por ejercicio, estimada con sus rasgos (tipo: reconocer es más fácil que producir; lugar en la pista; jefe). Con las

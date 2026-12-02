@@ -70,6 +70,9 @@ Qué significa para Políglota:
   media; 226 de los 498 niveles tienen 6). Es justo lo que Duolingo corrigió en 2026 por repetitivo (D11): hace
   falta un banco más grande por nivel para que cada ronda saque otros. (2) Los difíciles como premio al cerrar una
   ronda limpia (D9). (3) Una tanda de recuerdo sin opciones al cierre (D13), de menor prioridad.
+- **Lo que se hizo el mismo día**: el banco por nivel en las rondas, con 12 ejercicios en cada nivel del primer mundo
+  de las 29 pistas (los demás mundos quedan pendientes); el desafío de 3 difíciles al cerrar una ronda limpia; y 5
+  aciertos seguidos devuelven una vida, la idea de la Energía sin su límite diario.
 - **No aplica**: la Energía como límite diario (no hay vidas globales ni cobro), el Duolingo Score (no hay una escala
   como el MCER para estas pistas) y las lecciones para ponerse al día (los ids no cambian, así que no hay migración).
 

@@ -234,6 +234,91 @@
               "lineFeedback": {
                 "1": "`slice(1, 3)` toma los caracteres 1 y 2 (`'1e'`): se salta el `#` y está bien."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué color se ve en la pantalla con (0, 255, 255)?",
+              "explain": "Verde y azul al máximo, sin rojo: la luz de los dos se suma y da cian, un celeste muy vivo. Con luz, mezclar siempre aclara: cada canal que sube suma más luz.",
+              "options": [
+                "Cian",
+                "Magenta",
+                "Amarillo",
+                "Azul oscuro"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El magenta es rojo más azul, (255, 0, 255). Aquí el rojo está apagado y el verde, al máximo.",
+                "2": "El amarillo es rojo más verde, (255, 255, 0). Aquí el rojo es 0 y el azul, 255.",
+                "3": "Un azul oscuro tendría el verde apagado; aquí está al máximo, y sumado al azul da cian."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Pintas un píxel blanco con alfa 0 sobre un fondo azul. ¿Qué se ve en ese píxel?",
+              "explain": "Alfa 0 es transparente del todo: `0 * nuevo + 1 * fondo` es solo el fondo. El blanco existe en los datos del píxel, pero no aporta nada a lo que se ve.",
+              "options": [
+                "El fondo azul, sin cambios",
+                "Blanco",
+                "Un azul claro, mezcla de los dos",
+                "El píxel se ve negro"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El blanco se vería con alfa 1, que es opaco. Con alfa 0, lo nuevo no pesa nada.",
+                "2": "Una mezcla pediría un alfa entre 0 y 1, como 0.5. Con alfa 0 no se mezcla nada.",
+                "3": "Transparente no es negro: deja ver lo que hay detrás tal cual."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe en hexadecimal (`#rrggbb`, con minúsculas) el color (0, 128, 255).",
+              "explain": "Cada canal son dos dígitos hexadecimales: 0 es `00`, 128 es `80` (8 × 16 = 128) y 255 es `ff`. El color queda `#0080ff`, un azul intenso.",
+              "hint": "128 = 8 × 16 + 0.",
+              "answers": [
+                "#0080ff",
+                "0080ff"
+              ],
+              "placeholder": "#rrggbb"
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuánto da esta llamada a `mezcla`?",
+              "explain": "0.75 × 220 = 165 de lo nuevo y 0.25 × 60 = 15 del fondo: 180 en total. Con un alfa alto, el resultado queda más cerca de lo nuevo (220) que del fondo (60).",
+              "hint": "El alfa es el peso de lo nuevo; el resto, 1 − alfa, es el del fondo.",
+              "code": "const mezcla = (nuevo, fondo, a) => a * nuevo + (1 - a) * fondo;\nmezcla(220, 60, 0.75); // ___",
+              "answers": [
+                "180"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estos colores de menos a más luz total, sumando los valores de sus tres canales.",
+              "explain": "Las sumas son 30, 255, 300, 510 y 765. El gris casi negro suma muy poco; el rojo puro tiene un solo canal al máximo; el (0, 200, 100) suma un poco más con dos canales medios; el amarillo tiene dos al máximo y el blanco, los tres.",
+              "hint": "Suma los tres números de cada color.",
+              "lines": [
+                "(10, 10, 10)",
+                "(255, 0, 0)",
+                "(0, 200, 100)",
+                "(255, 255, 0)",
+                "(255, 255, 255)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`rgbToHex(255, 10, 0)` debería dar `'#ff0a00'`, pero da `'#ffa0'`, que no es un color válido. ¿Qué línea tiene el error?",
+              "explain": "`toString(16)` no rellena: 10 da `'a'` y 0 da `'0'`, un solo dígito cada uno. Cada canal tiene que ocupar dos dígitos: `n.toString(16).padStart(2, '0')` da `'0a'` y `'00'`.",
+              "code": [
+                "function toHex(n) {",
+                "  return n.toString(16);",
+                "}",
+                "function rgbToHex(r, g, b) {",
+                "  return '#' + toHex(r) + toHex(g) + toHex(b);",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "4": "Juntar los tres canales con `#` adelante está bien: el problema es que a `toHex` le faltan dígitos cuando el canal vale menos de 16."
+              }
             }
           ]
         },
@@ -544,6 +629,76 @@
                 "1": "Sin pérdida no es sin compresión: comprime, pero de una forma que se puede deshacer exacta.",
                 "2": "PNG puede guardar alfa, pero no está obligado: una imagen RGB se guarda sin ese canal.",
                 "3": "Lo que logra una compresión sin pérdida depende del contenido: una foto tiene mucho detalle que no se repite."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una imagen sin comprimir se vuelve a guardar con el doble de ancho y el doble de alto, con el mismo formato. ¿Cuánto pesa respecto a antes?",
+              "explain": "El peso es ancho × alto × bytes por píxel: duplicar el ancho lo duplica y duplicar el alto lo duplica otra vez. 2 × 2 = 4 veces más píxeles, así que 4 veces más bytes.",
+              "options": [
+                "4 veces más",
+                "El doble",
+                "8 veces más",
+                "Lo mismo, porque el formato es el mismo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Duplicar solo uno de los lados daría el doble; aquí se duplican los dos, y los efectos se multiplican.",
+                "2": "8 sería con tres dimensiones duplicadas. Una imagen tiene dos: ancho y alto.",
+                "3": "El formato fija los bytes por píxel, pero ahora hay cuatro veces más píxeles."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Vas a subir a una galería web la foto de un atardecer, con miles de matices de color y sin transparencia. ¿Qué formato conviene?",
+              "explain": "Una foto tiene mucho detalle que casi no se repite: ahí PNG pesa mucho, y JPEG, que descarta lo que el ojo casi no nota, la deja mucho más liviana con una calidad muy buena.",
+              "options": [
+                "JPEG",
+                "PNG",
+                "BMP sin comprimir",
+                "PNG con transparencia"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Conserva cada píxel exacto, pero en una foto casi nada se repite y el archivo sale muy pesado.",
+                "2": "Se vería perfecto, pero sin ninguna compresión pesaría ancho × alto × 3 bytes: muchísimo.",
+                "3": "La foto no tiene partes transparentes: guardar un canal alfa de más solo agrega peso."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántos bytes ocupa sin comprimir una imagen en escala de grises de 800 × 600 con 8 bits por píxel?",
+              "explain": "800 × 600 = 480 000 píxeles. En escala de grises, 8 bits son un byte por píxel: 480 000 bytes. En RGB serían tres veces más (1 440 000).",
+              "answers": [
+                "480000",
+                "480 000",
+                "480.000",
+                "480,000"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "En los datos de un canvas de 8 píxeles de ancho, ¿en qué índice del arreglo está el byte del canal azul del píxel x = 1, y = 4?",
+              "explain": "Antes de la fila 4 hay 4 × 8 = 32 píxeles y, en su fila, 1 más: 33 píxeles antes. Cada uno ocupa 4 bytes: el píxel empieza en 33 × 4 = 132 (rojo en 132, verde en 133). El azul es el tercer byte, el 134.",
+              "hint": "El orden de los bytes es R, G, B y A.",
+              "answers": [
+                "134"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`redIndex(1, 2, 10)` debería dar 84, el índice del rojo del píxel x = 1, y = 2 en un canvas de 10 píxeles de ancho. Da 48. ¿Qué línea tiene el error?",
+              "explain": "Los datos van fila por fila: antes del píxel hay `y` filas completas de `width` píxeles, más `x` píxeles de su fila: `y * width + x`. Con `x * width + y` se mezclan los ejes, y por eso da (1 × 10 + 2) × 4 = 48 en vez de (2 × 10 + 1) × 4 = 84.",
+              "code": [
+                "// índice del rojo del píxel (x, y) en un canvas",
+                "function redIndex(x, y, width) {",
+                "  const pixelsBefore = x * width + y;",
+                "  return pixelsBefore * 4;",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Multiplicar por 4 es correcto, porque cada píxel ocupa 4 bytes: el error está en cómo se cuentan los píxeles anteriores."
               }
             }
           ]
@@ -893,6 +1048,87 @@
                 "Pinta los píxeles del borde con colores intermedios",
                 "La pantalla muestra los píxeles"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Pones una fuente tipográfica del sistema en un cartel gigante. ¿Cómo se ven las letras?",
+              "explain": "Las fuentes tipográficas son vectoriales: guardan el contorno de cada letra como curvas, y se rasterizan al tamaño que pides. Por eso quedan nítidas a cualquier escala.",
+              "options": [
+                "Nítidas, porque son vectoriales y se vuelven a dibujar al nuevo tamaño",
+                "Con cuadrados enormes, porque son una cuadrícula de píxeles",
+                "Borrosas, porque la pantalla no puede agrandar letras",
+                "Iguales a si fueran una foto de las letras"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría si las letras fueran una imagen raster. Una fuente guarda el contorno de cada letra, no píxeles.",
+                "2": "La pantalla dibuja lo que se le pide: la nitidez depende de si lo que se agranda es raster o vectorial.",
+                "3": "Una foto de las letras sí se vería borrosa al agrandarla, pero una fuente no es una foto: son curvas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Necesitas guardar la foto de un campo lleno de flores, con miles de colores y detalles. ¿Qué tipo de formato es el natural?",
+              "explain": "Una foto no se deja describir con unas pocas formas y colores planos: es una cuadrícula de píxeles con color propio cada uno. Lo natural es raster; lo vectorial sirve para logos, íconos y dibujos hechos de formas.",
+              "options": [
+                "Raster, como JPEG o PNG",
+                "Vectorial, como SVG, porque se ve nítido a cualquier tamaño",
+                "Da igual: los dos guardan lo mismo",
+                "Ninguno: una foto no se puede guardar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un SVG tendría que describir cada pétalo con formas: una foto no se reduce a círculos y rectas, y el archivo sería enorme y poco fiel.",
+                "2": "Guardan cosas distintas: una cuadrícula de píxeles o instrucciones de dibujo.",
+                "3": "Claro que se puede: eso hacen JPEG y PNG, que son formatos raster."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "A los «dientes de sierra» que aparecen en los bordes inclinados cuando cada píxel solo puede quedar dentro o fuera de la figura se les llama ___ (en inglés se usa la misma palabra).",
+              "explain": "Es el *aliasing*: el borde inclinado se convierte en una escalera de píxeles. El antialiasing, al revés, lo suaviza pintando con colores intermedios los píxeles que la figura cubre solo en parte.",
+              "hint": "El antialiasing es lo que lo combate.",
+              "answers": [
+                "aliasing",
+                "el aliasing"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un píxel del borde está cubierto en un 75 % por una figura de color 200 sobre un fondo de color 40 (un solo canal). ¿Qué valor le pinta el antialiasing?",
+              "explain": "La mezcla es cobertura × figura + (1 − cobertura) × fondo: 0.75 × 200 + 0.25 × 40 = 150 + 10 = 160. Es la misma cuenta que con el alfa.",
+              "hint": "La cobertura es el peso de la figura; el resto es del fondo.",
+              "answers": [
+                "160"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estas líneas para dibujar un círculo relleno en un canvas.",
+              "explain": "Primero se obtiene el contexto de dibujo. Después `beginPath` empieza una forma nueva, `arc` la describe y `fill` la rasteriza: la convierte en píxeles. Sin `fill` (o `stroke`) solo hay una descripción, y no se ve nada.",
+              "lines": [
+                "const ctx = canvas.getContext('2d');",
+                "ctx.beginPath();",
+                "ctx.arc(50, 50, 40, 0, 2 * Math.PI);",
+                "ctx.fill();"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre raster y vectorial es falsa?",
+              "explain": "Un raster tiene una cantidad fija de píxeles: al agrandarlo no aparece detalle nuevo entre ellos, solo se ven cuadrados o un borrón. Quien se vuelve a dibujar con nitidez al agrandar es el vectorial.",
+              "code": [
+                "Un PNG guarda una cuadrícula de píxeles.",
+                "Un SVG guarda instrucciones de dibujo, como círculos y rectas.",
+                "Al agrandar un SVG, se vuelve a dibujar y queda nítido.",
+                "Al agrandar un PNG, aparece el detalle que faltaba entre los píxeles.",
+                "La pantalla siempre termina mostrando píxeles."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Es cierta: la forma se rasteriza de nuevo, ya al tamaño final.",
+                "4": "Es cierta: incluso un dibujo vectorial se rasteriza antes de verse."
+              }
             }
           ]
         },

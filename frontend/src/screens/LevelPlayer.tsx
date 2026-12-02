@@ -1,11 +1,11 @@
 // Un nivel: arma la ronda que toca (core/rounds.ts: Aprender, Practicar o Dominar, con su repaso a la medida) y se la
-// pasa al reproductor. Con `legendary`, la misma partida en modo legendario: sin lección ni ayudas, en otro orden y sin
-// margen de error.
+// pasa al reproductor. Al cerrar una ronda limpia, el desafío de difíciles se juega aquí mismo. Con `legendary`, la
+// misma partida en modo legendario: sin lección ni ayudas, en otro orden y sin margen de error.
 
 import { useMemo, useRef, useState } from 'react';
 import { abilityIn, isHard } from '../core/ability';
 import { allLevels, canGoLegendary, dayOf, isCompleted, isUnlocked, LEGENDARY_HEARTS, levelKey, masteryOf, roundFor } from '../core/game';
-import { buildRound } from '../core/rounds';
+import { buildRound, pickChallenge } from '../core/rounds';
 import { hrefFor, useFullTrack, useGame, useTrack } from '../state';
 import { Mascot } from '../ui/Mascot';
 import { Player, type PlaySpec, type SessionItem } from './Player';
@@ -29,6 +29,8 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
   // Cada intento arma su ronda con el progreso de ese momento y la deja fija: al terminarla, el progreso cambia (sube
   // el dominio) y la partida, con su cierre, no debe moverse. «Seguir con la ronda N» pide un intento nuevo.
   const [attempt, setAttempt] = useState(0);
+  // El desafío de la ronda limpia de este intento: se arma al aceptarlo, con el progreso que dejó la ronda.
+  const [challenge, setChallenge] = useState<number | null>(null);
   const latest = useRef(progress);
   latest.current = progress;
 
@@ -47,6 +49,8 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
       seed: `${track.id}/${level.id}/${rec?.completions ?? 0}/${attempt}`,
     });
     const rating = abilityIn(p.ability, track.id).rating;
+    const challengeSeed = `${track.id}/${level.id}/${rec?.completions ?? 0}/${attempt}`;
+    const canChallenge = pickChallenge(track, level.id, p, plan.items.map((it) => it.key), challengeSeed).length > 0;
     const toItem = (it: (typeof plan.items)[number]): SessionItem => ({
       exercise: it.exercise,
       key: it.key,
@@ -84,9 +88,39 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
         masteryBefore: masteryOf(rec),
         ...(next && !isCompleted(p, track.id, next.id) ? { nextTitle: next.title } : {}),
       },
-      onNextRound: () => setAttempt((a) => a + 1),
+      onNextRound: () => {
+        setChallenge(null);
+        setAttempt((a) => a + 1);
+      },
+      ...(canChallenge ? { onChallenge: () => setChallenge(attempt) } : {}),
     };
   }, [track, level, levels, index, legendary, attempt]);
+
+  const challengeSpec = useMemo<PlaySpec | null>(() => {
+    if (challenge === null || !spec || !track || !level) return null;
+    const p = latest.current;
+    const picked = pickChallenge(track, level.id, p, spec.items.map((it) => it.key), `${track.id}/${level.id}/${challenge}`);
+    const next = levels[index + 1];
+    return {
+      mode: 'practice',
+      challenge: true,
+      title: `Desafío: ${level.title}`,
+      color: track.color,
+      items: picked.map((it) => ({
+        exercise: it.exercise,
+        key: it.key,
+        trackId: track.id,
+        levelId: it.levelId,
+        syntax: track.syntax,
+        difficulty: it.difficulty,
+        hard: true,
+        ...(it.levelId !== level.id ? { from: it.levelTitle } : {}),
+      })),
+      hearts: null,
+      backHref: next ? hrefFor({ name: 'level', trackId: track.id, levelId: next.id }) : hrefFor({ name: 'track', trackId: track.id }),
+      backLabel: next ? 'Siguiente nivel' : 'Volver al mapa',
+    };
+  }, [challenge, spec, track, level, levels, index]);
 
   if (summary && track === undefined) {
     return (
@@ -130,6 +164,9 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
         </div>
       </main>
     );
+  }
+  if (challengeSpec && challengeSpec.items.length > 0) {
+    return <Player key={`desafio:${trackId}/${levelId}#${challenge}`} spec={challengeSpec} />;
   }
   // La clave reinicia la partida al cambiar de nivel o de intento (la ronda siguiente).
   return <Player key={`${legendary ? 'leyenda:' : ''}${trackId}/${levelId}#${attempt}`} spec={spec} />;

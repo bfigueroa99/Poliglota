@@ -249,6 +249,91 @@
                 "2": "`type=\"number\"` con `min=\"1\"` está bien: el celular muestra un teclado numérico y el navegador valida el mínimo.",
                 "4": "`type=\"date\"` muestra un selector de fecha que ya funciona con el teclado: está bien."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En la página de una biblioteca, ¿qué elemento envuelve el contenido principal, lo que cambia de una página a otra y que no se repite en todas (no la cabecera ni el pie)?",
+              "explain": "`<main>` marca el contenido principal de la página: los lectores de pantalla ofrecen saltar directo a él y se salta la cabecera y el menú. `<header>` y `<footer>` son para lo que enmarca ese contenido.",
+              "options": [
+                "<main>",
+                "<header>",
+                "<footer>",
+                "<nav>"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`<header>` es la cabecera: suele llevar el logo y el título del sitio, que se repiten en cada página.",
+                "2": "`<footer>` es el pie, con datos como el horario o la dirección, no el contenido principal.",
+                "3": "`<nav>` agrupa enlaces de navegación; el contenido de la página es otra cosa."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El formulario tiene `<label for=\"edad\">Edad</label>` y `<input id=\"edad\" type=\"number\">`. Una persona toca con el dedo la palabra «Edad». ¿Qué pasa?",
+              "explain": "Como el `for` del label coincide con el `id` del campo, quedan unidos: tocar el texto enfoca el campo y el lector de pantalla lo nombra al llegar a él. Por eso el área de toque del campo es más grande.",
+              "options": [
+                "Se enfoca el campo y queda listo para escribir",
+                "Nada: el texto del label es solo decoración",
+                "Se envía el formulario",
+                "El campo se borra"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un label sin `for` ni campo dentro sí sería decoración, pero este está unido al campo por el `id`.",
+                "2": "Enviar es cosa de un botón `submit`, no de un label.",
+                "3": "Enfocar no borra nada: solo coloca el cursor en el campo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Bajo el `<h1>Recetas de la abuela</h1>` empieza la sección «Sopas». Escribe la etiqueta de apertura del encabezado de esa sección.",
+              "explain": "Una sección directamente bajo el `h1` va con `h2`: el número es el nivel dentro del índice, no el tamaño de la letra. Si quieres otro tamaño, se cambia con CSS.",
+              "hint": "Es el nivel que sigue al del título de la página.",
+              "answers": [
+                "<h2>",
+                "h2"
+              ],
+              "placeholder": "<…>"
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el label quede unido al campo de la contraseña.",
+              "explain": "El `for` del label tiene que ser igual al `id` del campo: aquí, `clave`. Si el `id` fuera otro, el label quedaría suelto y tocar «Contraseña» no haría nada.",
+              "code": "<label for=\"clave\">Contraseña</label>\n<input id=\"___\" type=\"password\">",
+              "answers": [
+                "clave"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estos encabezados para que formen el índice de una página, del título general al detalle más fino.",
+              "explain": "Los niveles bajan de uno en uno: `h1` para el título de la página, `h2` para una sección, `h3` para una parte de esa sección y `h4` para un detalle dentro de ella. Saltarse un nivel dejaría un hueco en el índice.",
+              "hint": "Cada encabezado cuelga del anterior y es un nivel más específico.",
+              "lines": [
+                "<h1>Mi huerto</h1>",
+                "<h2>Verduras</h2>",
+                "<h3>Tomates</h3>",
+                "<h4>Variedad cherry</h4>"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Al tocar «Recibir avisos» no se marca la casilla, aunque los otros dos labels sí funcionan. ¿Qué línea nombra un `id` que no existe?",
+              "explain": "El label dice `for=\"aviso\"`, pero el campo tiene `id=\"avisos\"` (con s): no coinciden, así que no quedan unidos. El `for` tiene que repetir el `id` letra por letra.",
+              "code": [
+                "<label for=\"usuario\">Usuario</label>",
+                "<input id=\"usuario\" type=\"text\">",
+                "<label for=\"clave\">Contraseña</label>",
+                "<input id=\"clave\" type=\"password\">",
+                "<label for=\"aviso\">Recibir avisos</label>",
+                "<input id=\"avisos\" type=\"checkbox\">"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "0": "Este `for=\"usuario\"` coincide con el `id` de la línea siguiente: está bien.",
+                "2": "`for=\"clave\"` coincide con `id=\"clave\"`: está bien.",
+                "5": "El `id=\"avisos\"` está bien escrito; el que apunta a un id que no existe es el `for` del label."
+              }
             }
           ]
         },
@@ -524,6 +609,95 @@
                 "1": "`width: 100%` es lo que se pide. El problema es qué parte de la caja mide ese 100%.",
                 "2": "Quitar el relleno escondería el síntoma, pero el texto quedaría pegado al borde: lo que hay que cambiar es cómo se mide el ancho."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El HTML es `<a class=\"enlace\" href=\"#\">Ver</a>`. Con el mouse encima del enlace, ¿de qué color se ve?",
+              "explain": "`a:hover` cuenta como un elemento y una pseudoclase: (0,1,1). `.enlace` es (0,1,0). Gana `a:hover` aunque esté antes, porque tiene más especificidad: el orden solo desempata cuando hay empate.",
+              "code": "a:hover { color: red; }\n.enlace { color: blue; }",
+              "options": [
+                "red",
+                "blue",
+                "Depende de cuál esté más abajo",
+                "Negro, el color por defecto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`.enlace` está más abajo, pero el orden solo cuenta si empatan, y aquí (0,1,1) le gana a (0,1,0).",
+                "2": "Solo habría que mirar el orden si las dos tuvieran la misma especificidad, y no la tienen.",
+                "3": "Las dos reglas se aplican al enlace con el mouse encima: la pregunta es cuál gana."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con este CSS, ¿cuánto mide de borde a borde el panel?",
+              "explain": "Con `box-sizing: border-box`, `width` ya incluye el relleno y el borde: el panel mide 300px y el contenido se achica a 300 − 40 − 0 = 260px. Con `content-box` habría medido 340px.",
+              "code": "* { box-sizing: border-box; }\n.panel {\n  width: 300px;\n  padding: 20px;\n}",
+              "options": [
+                "300px",
+                "340px",
+                "260px",
+                "320px"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería con `content-box`: se sumaría el relleno de los dos lados al contenido. Con `border-box` no se suma.",
+                "2": "260px es lo que mide el contenido por dentro, no el panel completo.",
+                "3": "Esa suma no sale de ninguna regla: con `border-box`, `width` ya es el total."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Calcula la especificidad de `ul.menu li:first-child a[href]`, en el formato (ids,clases,elementos).",
+              "explain": "Los elementos son `ul`, `li` y `a` (3). La clase `.menu`, la pseudoclase `:first-child` y el atributo `[href]` cuentan como clases (3). No hay ids: (0,3,3).",
+              "hint": "Las pseudoclases y los atributos valen como clases.",
+              "answers": [
+                "(0,3,3)",
+                "0,3,3",
+                "0-3-3",
+                "(0-3-3)"
+              ],
+              "placeholder": "(0,0,0)"
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántos píxeles mide el contenido de la caja por dentro?",
+              "explain": "Con `border-box`, `width` incluye relleno y borde: el contenido queda en 240 − 12 − 12 − 4 − 4 = 208px. Los márgenes no entran en la cuenta.",
+              "hint": "Resta el relleno y el borde de los dos lados.",
+              "code": ".caja {\n  box-sizing: border-box;\n  width: 240px;\n  padding: 12px;\n  border: 4px solid;\n}\n/* ancho del contenido: ___px */",
+              "answers": [
+                "208",
+                "208px",
+                "208 px"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estos selectores del menos al más específico.",
+              "explain": "`section p` (0,0,2) le gana a `p` (0,0,1) por tener más elementos. `.nota` (0,1,0) gana a ambos porque la columna de clases va antes. `p.nota:hover` es (0,2,1) y `#aviso` (1,0,0) los supera a todos: la columna de ids se mira primero.",
+              "hint": "Escribe cada uno como (ids, clases, elementos) y compara de izquierda a derecha.",
+              "lines": [
+                "p",
+                "section p",
+                ".nota",
+                "p.nota:hover",
+                "#aviso"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El botón es `<button class=\"boton\">` dentro de `<div id=\"catalogo\"><div class=\"tarjeta\">`. Debería verse verde, pero se ve gris. ¿Qué línea tiene la regla que le gana a la verde?",
+              "explain": "`#catalogo button` es (1,0,1) y `.tarjeta .boton`, (0,2,0). El id decide en la primera columna, así que gana la gris aunque tenga menos partes. Para arreglarlo hay que bajarle la especificidad a la gris o subirle a la verde.",
+              "code": [
+                ".tarjeta .boton { background: green; }",
+                "#catalogo button { background: gray; }",
+                "button { font-size: 1rem; }"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Esa es la regla que se quería ver: pierde, pero no es la que le gana a otra.",
+                "2": "`button` (0,0,1) es de las menos específicas y toca otra propiedad: no pisa el color de fondo."
+              }
             }
           ]
         },
@@ -762,6 +936,89 @@
               "lineFeedback": {
                 "3": "`1fr` es una sola columna que ocupa todo el ancho: justo lo que se quiere en el celular.",
                 "7": "Dos columnas iguales es lo que se quiere en pantallas anchas. El problema es en qué pantallas se aplica."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un menú tiene `display: flex` y `flex-direction: column`: los elementos van uno bajo otro. ¿Qué los centra en horizontal?",
+              "explain": "Con `flex-direction: column` el eje principal es el vertical y el cruzado es el horizontal. `align-items` trabaja en el cruzado, así que `align-items: center` centra de izquierda a derecha; `justify-content` repartiría a lo alto.",
+              "options": [
+                "align-items: center",
+                "justify-content: center",
+                "text-align: center",
+                "margin: auto en el contenedor"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En una columna, `justify-content` trabaja en el eje principal, el vertical: movería los elementos hacia arriba o abajo.",
+                "2": "`text-align` centra el texto dentro de cada elemento; no mueve los elementos del flex.",
+                "3": "Un `margin: auto` en el propio contenedor lo centra a él en su padre, pero no a sus hijos dentro."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un contenedor de 900px de ancho, sin espacios entre columnas, tiene `grid-template-columns: 1fr 2fr`. ¿Cuánto mide la segunda columna?",
+              "explain": "`fr` reparte el espacio libre en partes: 1 + 2 = 3 partes, de 300px cada una. La primera columna toma una parte (300px) y la segunda dos (600px).",
+              "options": [
+                "600px",
+                "450px",
+                "300px",
+                "900px"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "450px sería la mitad: eso saldría con `1fr 1fr`, partes iguales.",
+                "2": "300px mide la primera columna, una sola parte de tres.",
+                "3": "900px es todo el contenedor: las dos columnas se lo reparten."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la galería tenga tres columnas iguales.",
+              "explain": "`repeat(3, 1fr)` es lo mismo que escribir `1fr 1fr 1fr`: tres columnas, cada una con una parte del espacio libre. El primer número de `repeat` es cuántas veces se repite.",
+              "code": ".galeria {\n  display: grid;\n  grid-template-columns: repeat(___, 1fr);\n}",
+              "answers": [
+                "3",
+                "tres"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Una lista de productos tiene 1 columna de base, 2 con `min-width: 600px` y 4 con `min-width: 1000px`. ¿Cuántas columnas tiene en un celular de 599px de ancho?",
+              "explain": "599px no llega a `min-width: 600px`, así que no se aplica ninguno de los dos media queries y manda el estilo base: una columna. Con exactamente 600px sí se cumpliría el primero, porque `min-width` incluye el valor.",
+              "answers": [
+                "1",
+                "una",
+                "1 columna",
+                "una columna"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena este CSS mobile first: la letra crece en pantallas más anchas.",
+              "explain": "Las tres reglas tienen la misma especificidad, así que en cada ancho gana la última que se cumple. El estilo base va primero y los `min-width` de menor a mayor: a 1200px se cumplen las tres y debe ganar la de 20px.",
+              "hint": "A 1200px se cumplen las tres reglas. ¿Cuál tiene que quedar al final?",
+              "lines": [
+                "body { font-size: 16px; }",
+                "@media (min-width: 640px) { body { font-size: 18px; } }",
+                "@media (min-width: 1024px) { body { font-size: 20px; } }"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Las tarjetas deberían ir en tres columnas iguales, pero salen en una fila sin respetar columnas. ¿Qué línea hay que cambiar?",
+              "explain": "`grid-template-columns` solo funciona en un contenedor con `display: grid`. Con `display: flex`, el navegador ignora esa propiedad. Cambiar `flex` por `grid` en la línea 1 arregla las tres columnas.",
+              "code": [
+                ".tarjetas {",
+                "  display: flex;",
+                "  grid-template-columns: repeat(3, 1fr);",
+                "  gap: 12px;",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "`repeat(3, 1fr)` es justo lo que se quiere: lo que falta es que el contenedor sea un grid.",
+                "3": "`gap` separa los elementos tanto en flex como en grid: está bien."
               }
             }
           ]

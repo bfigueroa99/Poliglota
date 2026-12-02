@@ -224,6 +224,94 @@
               "lineFeedback": {
                 "4": "Es cierto: el desacuerdo entre marcos es una señal de que el caso es difícil y merece otra mirada."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una ingeniera encuentra un fallo en su módulo y dice: «No voy a esconderlo para quedar bien: no quiero convertirme en alguien que oculta sus errores». ¿Qué marco ético usa?",
+              "explain": "Se está preguntando qué clase de profesional quiere ser, con honestidad y prudencia: es la ética de la virtud. No pesa resultados ni cita una regla; mira su carácter.",
+              "options": [
+                "Virtudes",
+                "Consecuencias",
+                "Deberes",
+                "Ninguno: es solo cuestión de orgullo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El consecuencialismo pesaría beneficios y daños para los afectados, y ella habla de qué tipo de persona quiere ser.",
+                "2": "La deontología citaría una regla o un derecho que se cumple aunque convenga lo contrario; ella habla de su carácter.",
+                "3": "Es una postura ética con nombre propio: pregunta qué haría una profesional honesta y qué clase de ingeniera se vuelve."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dudas si una decisión es ética. ¿Qué prueba rápida sirve para revisarla?",
+              "explain": "La prueba rápida es imaginar que explicas la decisión, con todos los detalles, a las personas afectadas: si te sentirías incómodo, es una señal de que algo no está bien.",
+              "options": [
+                "Imaginar que se la explicas con todos los detalles a las personas afectadas",
+                "Revisar si la competencia hace lo mismo",
+                "Esperar a que alguien se queje y entonces corregir",
+                "Contar cuánta gente se beneficia sin mirar a quién se perjudica"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Que otros lo hagan no responde si es correcto; la prueba mira cómo se vería ante quienes afecta.",
+                "2": "Esperar a que haya daño y queja es lo contrario de pensarlo antes, que es el sentido de los marcos.",
+                "3": "Eso mira solo la parte conveniente: los marcos piden no pasar por alto a nadie, también a los perjudicados."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con el nombre del marco.",
+              "explain": "La deontología, o ética de los deberes, mira qué reglas o derechos hay que respetar aunque el resultado convenga. Por eso vigilar a alguien sin decírselo choca con ella, aunque produzca datos útiles.",
+              "code": "El marco de los ___ pregunta qué reglas o derechos están en juego, aunque el resultado convenga.",
+              "answers": [
+                "deberes",
+                "los deberes",
+                "deontología",
+                "deontologia",
+                "la deontología",
+                "la deontologia"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un equipo compara tres opciones con un balance de puntos para todos los afectados. A: la empresa gana 40 y 30 usuarios pierden 2 cada uno. B: la empresa gana 10 y nadie pierde. C: la empresa gana 25 y 10 usuarios pierden 1 cada uno. Si decide solo por las consecuencias, ¿qué opción elige? Responde A, B o C.",
+              "explain": "Los balances son: A = 40 − 30 · 2 = −20; B = 10; C = 25 − 10 · 1 = 15. El consecuencialismo elige el mejor balance total: C. Mirar solo lo que gana la empresa habría elegido A, que deja un balance negativo.",
+              "hint": "Suma lo que ganan todos y resta lo que pierden todos.",
+              "answers": [
+                "C",
+                "opción C",
+                "la C",
+                "la opción C"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo razona la deontología ante una decisión.",
+              "explain": "La deontología filtra primero por reglas y derechos; el resultado conveniente no salva a una opción que los cruza. Solo entre las opciones que quedan se elige.",
+              "lines": [
+                "Identifica las reglas o derechos que están en juego",
+                "Revisa si cada opción los respeta",
+                "Descarta las opciones que cruzan una regla, aunque el resultado convenga",
+                "Entre las que quedan, elige una"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un equipo analiza guardar la ubicación de los repartidores fuera de su turno. ¿Qué línea de este análisis es incorrecta?",
+              "explain": "El consecuencialismo pesa beneficios y daños de todos los afectados. Mirar solo lo que gana la empresa deja fuera a los repartidores, que son quienes pierden privacidad.",
+              "code": [
+                "Consecuencias: los repartidores pierden privacidad y quedan expuestos si los datos se filtran.",
+                "Deberes: vigilar a alguien fuera de su horario sin decírselo no respeta sus derechos.",
+                "Virtudes: una profesional prudente preguntaría antes de guardar más datos de los necesarios.",
+                "Consecuencias: como la empresa gana datos, no hace falta mirar a los demás afectados.",
+                "Los tres marcos coinciden: guardar la ubicación solo durante el turno y decirlo."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es correcta: el consecuencialismo mira a todos los afectados, incluidos los repartidores.",
+                "4": "Es correcta: los tres marcos apuntan a lo mismo en este caso."
+              }
             }
           ]
         },
@@ -434,6 +522,90 @@
                 "1": "Un firewall baja el riesgo, pero si la base se filtra, todas las contraseñas quedan legibles. Y como la gente las reutiliza, el daño llega a otros servicios.",
                 "2": "Aceptar unos términos no vuelve seguro un diseño inseguro; nadie que los lea esperaría eso.",
                 "3": "El código habla de las responsabilidades de cada profesional: quien construye el sistema también responde por él."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una compañera descubre que el detector de fraude que ayudó a construir marca como sospechosas a muchas personas de un mismo barrio, sin motivo. ¿Qué principio del código de la ACM le pide avisar?",
+              "explain": "Evitar daño (1.2) pide pensar en quién puede salir perjudicado y avisar cuando un sistema puede dañar a alguien: aquí, personas marcadas injustamente.",
+              "options": [
+                "Evitar daño",
+                "Trabajar en tu área de competencia",
+                "Respetar la privacidad",
+                "Ser honesto y confiable"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese principio trata de reconocer los límites de tu experiencia; aquí el problema es el perjuicio a las personas marcadas.",
+                "2": "Ese principio trata del uso de datos personales; aquí el riesgo es que el sistema dañe a un grupo.",
+                "3": "La honestidad también importa, pero lo que pide avisar de un sistema que perjudica a alguien es evitar el daño."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu app de linterna pide acceso a los contactos y al micrófono «por si más adelante sirve». ¿Qué principio del código de la ACM choca con eso?",
+              "explain": "Respetar la privacidad (1.6) pide usar datos personales solo para fines legítimos y recolectar lo mínimo necesario. Una linterna no necesita ni contactos ni micrófono.",
+              "options": [
+                "Respetar la privacidad",
+                "Evitar daño",
+                "Trabajar en tu área de competencia",
+                "Ninguno: se pueden pedir todos los permisos por si acaso"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Podría haber daño, pero el principio directo es el de la privacidad: pedir datos que la función no necesita.",
+                "2": "Eso trata de tu experiencia para la tarea; aquí no es un asunto de competencia.",
+                "3": "El código pide recolectar lo mínimo necesario para un fin legítimo, no pedir de más por si acaso."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el principio sobre los límites de tu experiencia.",
+              "explain": "Si te falta experiencia para una tarea, lo profesional es decirlo y conseguir ayuda o formación, no improvisar en silencio.",
+              "code": "Principio 2.6: trabajar en tu área de ___.",
+              "answers": [
+                "competencia",
+                "la competencia"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Según el código de la ACM, ¿qué debe ser la preocupación central del trabajo profesional?",
+              "explain": "El código pone el bien público por encima de otros intereses, como lo que pida un contrato: también cuentan las personas a quienes afecta tu sistema aunque no sean tus clientes.",
+              "hint": "Cuentan también quienes nunca firmaron un contrato contigo.",
+              "answers": [
+                "el bien público",
+                "bien público",
+                "bien publico",
+                "el bien publico"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Para una app que reserva canchas deportivas, ordena cómo recolectar solo lo necesario.",
+              "explain": "Respetar la privacidad es partir del fin y no de los datos disponibles: primero para qué, luego qué hace falta y solo entonces recolectar.",
+              "lines": [
+                "Define para qué fin legítimo necesitas los datos",
+                "Lista los datos que hacen falta para ese fin",
+                "Descarta los que no son necesarios",
+                "Recolecta solo los que quedaron"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta lista resume el código de la ACM. ¿Qué línea lo contradice?",
+              "explain": "El principio 2.6 pide trabajar en tu área de competencia: si te falta experiencia, lo correcto es decirlo y conseguir ayuda o formación, no ocultarlo.",
+              "code": [
+                "El código es un acuerdo de la profesión, no una ley.",
+                "Evitar daño incluye avisar cuando un sistema puede dañar a alguien.",
+                "Ser honesto implica no prometer lo que no puedes cumplir.",
+                "Si te falta experiencia en una tarea, lo mejor es aprender sobre la marcha sin decir nada.",
+                "Recolectar solo los datos necesarios es parte de respetar la privacidad."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es correcta: el código no es una ley, es un acuerdo de la profesión.",
+                "2": "Es correcta: forma parte de ser honesto y confiable."
               }
             }
           ]
@@ -668,6 +840,91 @@
                 "1": "Es una preferencia técnica: puedes dar tu opinión, pero no daña a nadie.",
                 "2": "Puedes argumentar que es una mala inversión, pero equivocarse de producto no es un problema ético.",
                 "3": "Molesta, pero no daña a nadie: es parte del trabajo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Te piden que la cuenta regresiva «La oferta termina en 10:00» vuelva a empezar cada vez que alguien recarga la página, aunque la oferta no termine. ¿Qué es ese diseño?",
+              "explain": "Es un patrón oscuro: una presión falsa que empuja a decidir rápido algo que la persona quizá no habría decidido. Engaña, y el código de la ACM pide honestidad.",
+              "options": [
+                "Un patrón oscuro",
+                "Una técnica de venta legítima, porque la oferta existe",
+                "Un error de rendimiento de la página",
+                "Una buena práctica de accesibilidad"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Que la oferta exista no cambia que el reloj miente: la urgencia es falsa.",
+                "2": "No es un error: se programa a propósito para engañar.",
+                "3": "No tiene que ver con accesibilidad: no ayuda a nadie a usar mejor la página."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Avisaste por escrito a tu jefa de un fallo que expone datos de clientes. Pasó una semana y no responde. ¿Cuál es el siguiente paso?",
+              "explain": "La escalada es por pasos: tras avisar a tu jefatura sin respuesta, se lleva a la instancia superior o al canal de seguridad o de ética. Salir a denunciar fuera es el último recurso, cuando el daño es grave y nadie actúa.",
+              "options": [
+                "Llevarlo a la instancia superior o al canal de seguridad o de ética",
+                "Denunciarlo de inmediato fuera de la empresa",
+                "Dejarlo así: ya avisaste y la responsabilidad es de ella",
+                "Arreglarlo en secreto, sin avisarle a nadie"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La denuncia externa es el último recurso; antes quedan pasos internos.",
+                "2": "Avisar una vez sin respuesta no cierra el asunto: los datos de los clientes siguen expuestos.",
+                "3": "Arreglarlo a escondidas deja la decisión sin dueño y puede ocultar el riesgo real."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "Dejar las objeciones por escrito deja constancia y obliga a que alguien se haga cargo de la decisión, en lugar de que quede en una conversación que nadie recuerda.",
+              "code": "Escribir tus ___ deja constancia y obliga a que alguien se haga cargo de la decisión.",
+              "answers": [
+                "objeciones",
+                "tus objeciones"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escalaste por escrito hasta la instancia superior, pero el daño es grave y nadie actúa. Antes de denunciar fuera de la empresa, ¿qué puedes hacer respecto a participar? Responde con un verbo.",
+              "explain": "Si el daño es grave y nadie actúa, puedes negarte a participar. Denunciar fuera de la empresa queda como último recurso, después de negarte.",
+              "hint": "No es hacerlo ni callar: es decir que no.",
+              "answers": [
+                "negarte",
+                "negarme",
+                "negarse",
+                "negarte a participar",
+                "negarse a participar"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Tu jefe te pide una casilla ya marcada para suscribir a los usuarios a publicidad. Ordena cómo responder, escalando paso a paso.",
+              "explain": "Primero entiendes el problema; luego lo escribes con una alternativa; después escalas y, si el engaño sigue, te niegas. No hace falta elegir entre callar y hacer un escándalo.",
+              "lines": [
+                "Entiendes qué te piden y cómo engañaría al usuario",
+                "Explicas por escrito tu objeción y propones una alternativa honesta",
+                "Si insisten, lo llevas a la instancia superior o al canal de ética",
+                "Si sigue adelante, te niegas a implementarlo"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Descubres un fallo de seguridad antes del lanzamiento. ¿Qué paso de este plan se salta la escalada por pasos?",
+              "explain": "Publicar los detalles de un fallo sin arreglar expone a las personas afectadas y se salta los pasos internos. Denunciar fuera es el último recurso, cuando el daño es grave y nadie actúa.",
+              "code": [
+                "Confirmas que el fallo existe y cómo se reproduce.",
+                "Se lo escribes a tu jefa con el riesgo y una alternativa.",
+                "Como no responde en un día, publicas los detalles del fallo en redes sociales.",
+                "Si sigue sin respuesta, lo llevas a la instancia superior o al canal de seguridad.",
+                "Guardas copia de lo que escribiste."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Es un paso correcto: escrito, con el riesgo y una alternativa.",
+                "3": "Es un paso correcto: es lo que sigue si la jefatura no responde."
               }
             }
           ]

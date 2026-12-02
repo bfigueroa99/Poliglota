@@ -145,6 +145,73 @@
                 "    println!(\"Chao, {name}\");",
                 "}"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`{n}` toma directamente la variable `n`, que vale 4. El resto del texto sale tal cual: `n vale 4`.",
+              "code": "fn main() {\n    let n = 4;\n    println!(\"n vale {n}\");\n}",
+              "options": [
+                "n vale 4",
+                "n vale {n}",
+                "n vale n",
+                "4"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las llaves no se imprimen: `{n}` se reemplaza por el valor de la variable `n`.",
+                "2": "Se imprime el valor de la variable, no su nombre: `n` vale 4.",
+                "3": "El texto que rodea a `{n}` también se imprime: sale `n vale 4`, no solo el número."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`println` sin el `!` se lee como una función, y no existe ninguna con ese nombre: *expected function, found macro `println`*. El `!` es lo que indica que se está llamando a una macro.",
+              "hint": "Compara cómo se escribe la llamada con la forma de una macro.",
+              "code": [
+                "fn main() {",
+                "    let total = 12;",
+                "    println(\"Total: {total}\");",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "`fn main() {` está bien: es la función por la que empieza el programa.",
+                "1": "`let total = 12;` es una declaración válida."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe exactamente lo que imprime.",
+              "explain": "Cada `{}` sin nombre toma el siguiente argumento, en orden: el primero es `b` (5) y el segundo es `a` (2). El orden de los argumentos manda, no el orden en que se declararon las variables.",
+              "hint": "Los argumentos se reparten en el orden en que aparecen después de la coma.",
+              "code": "fn main() {\n    let a = 2;\n    let b = 5;\n    println!(\"{} {}\", b, a);\n}",
+              "answers": [
+                "5 2"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las líneas para que el programa imprima `12`.",
+              "explain": "Cada línea usa lo que declara la anterior: `base` tiene que existir antes de calcular `double`, y `double` antes de imprimirlo. Rust no deja usar una variable antes de declararla.",
+              "lines": [
+                "fn main() {",
+                "    let base = 6;",
+                "    let double = base * 2;",
+                "    println!(\"{double}\");",
+                "}"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe exactamente lo que imprime, con todos sus caracteres.",
+              "explain": "`{s:?}` usa el formato *Debug* con la variable `s`, y el texto sale entre comillas: `\"ok\"`. `{s}` usa *Display*, sin comillas: `ok`. Entre ambos queda el espacio del formato.",
+              "hint": "Uno de los dos huecos lleva `?`, y eso cambia cómo se muestra el texto.",
+              "code": "fn main() {\n    let s = \"ok\";\n    println!(\"{s:?} {s}\");\n}",
+              "answers": [
+                "\"ok\" ok"
+              ]
             }
           ]
         },
@@ -293,6 +360,61 @@
               "explain": "Un `u8` tiene 8 bits y no tiene signo: va de 0 a 2⁸ − 1 = 255. Su primo con signo, `i8`, va de −128 a 127.",
               "answers": [
                 "255"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas líneas compila?",
+              "explain": "`7.0` es un literal decimal y entra en un `f64`. Rust no convierte tipos por su cuenta: un `7` entero no entra en un `f64`, un `2.5` no entra en un `i32` y un `u8` no tiene signo, así que no admite `-1`.",
+              "options": [
+                "let a: i32 = 2.5;",
+                "let b: f64 = 7;",
+                "let c: f64 = 7.0;",
+                "let d: u8 = -1;"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Un `i32` es entero: no guarda decimales. El error es E0308, *mismatched types*.",
+                "1": "`7` es un literal entero y Rust no lo convierte solo a `f64`: error E0308. Se escribe `7.0`.",
+                "3": "Un `u8` no tiene signo y va de 0 a 255: no puede guardar un valor negativo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe solo el número.",
+              "explain": "`%` da el resto de la división entera: 17 entre 5 es 3 y sobran 2. Por eso `17 % 5` vale 2.",
+              "hint": "Piensa en cuántas veces cabe 5 en 17 y qué sobra.",
+              "code": "fn main() {\n    let n = 17;\n    println!(\"{}\", n % 5);\n}",
+              "answers": [
+                "2"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`width` es un `i32` y `height` es un `f64`, y Rust no mezcla tipos numéricos: error E0277, *cannot multiply `i32` by `f64`*. Hay que convertir uno de los dos, por ejemplo `width as f64 * height`.",
+              "hint": "Mira el tipo de cada variable que entra en la multiplicación.",
+              "code": [
+                "fn main() {",
+                "    let width: i32 = 6;",
+                "    let height: f64 = 2.5;",
+                "    let area = width * height;",
+                "    println!(\"{area}\");",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "`6` es un entero y `i32` lo guarda sin problema.",
+                "2": "`2.5` es un valor decimal y `f64` lo guarda sin problema."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la palabra que convierte `total` a `f64` para que la división dé decimales y el programa imprima `4.5`.",
+              "explain": "`total as f64` convierte el 9 en `9.0` antes de dividir, y `9.0 / 2.0` vale 4.5. Sin la conversión, `9 / 2` entre enteros daría 4.",
+              "code": "fn main() {\n    let total = 9;\n    let half = total ___ f64 / 2.0;\n    println!(\"{half}\");\n}",
+              "answers": [
+                "as"
               ]
             },
             {
@@ -460,6 +582,78 @@
                 "    let total = subtotal + tax;",
                 "    total - 5.0",
                 "}"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Los argumentos se asignan a los parámetros en orden: `a` vale 10 y `b` vale 3, así que `a - b` es 7. Cambiar el orden de los argumentos cambia el resultado.",
+              "code": "fn rest(a: i32, b: i32) -> i32 {\n    a - b\n}\n\nfn main() {\n    println!(\"{}\", rest(10, 3));\n}",
+              "options": [
+                "7",
+                "-7",
+                "13",
+                "3"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso saldría con `rest(3, 10)`. Aquí `a` es el primer argumento, 10.",
+                "2": "13 sería una suma. La función resta: `a - b`.",
+                "3": "3 es el valor de `b`, no el resultado. La función devuelve `a - b`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`area` declara dos parámetros y aquí se llama con un solo argumento: error E0061, *this function takes 2 arguments but 1 argument was supplied*. Rust exige tantos argumentos como parámetros tiene la firma.",
+              "hint": "Compara cuántos parámetros declara la función con cuántos valores recibe la llamada.",
+              "code": [
+                "fn area(w: u32, h: u32) -> u32 {",
+                "    w * h",
+                "}",
+                "",
+                "fn main() {",
+                "    let a = area(3);",
+                "    println!(\"{a}\");",
+                "}"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "0": "La firma está completa: cada parámetro lleva su tipo y hay un tipo de retorno.",
+                "1": "`w * h` va sin `;`, así que es lo que la función devuelve: está bien."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe solo el número.",
+              "explain": "`a` vale 3 y `b` vale 4, así que `a * 10 + b` es 30 + 4 = 34. Los argumentos van a los parámetros según su posición.",
+              "hint": "El primer argumento va a `a` y el segundo a `b`.",
+              "code": "fn f(a: i32, b: i32) -> i32 {\n    a * 10 + b\n}\n\nfn main() {\n    println!(\"{}\", f(3, 4));\n}",
+              "answers": [
+                "34"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "La función `square` ya está definida (devuelve `n * n`). Ordena las líneas de `main` para que imprima `25`.",
+              "explain": "`side` tiene que existir antes de pasárselo a `square`, y `area` antes de imprimirla. Cada línea usa el valor que declara la anterior.",
+              "lines": [
+                "fn main() {",
+                "    let side = 5;",
+                "    let area = square(side);",
+                "    println!(\"{area}\");",
+                "}"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la función devuelva el promedio de `a` y `b`. Los dos son `f64`.",
+              "explain": "La suma se divide entre 2.0. Un `2` entero no se mezcla con un `f64`: la división `(a + b) / 2` no compila, así que el divisor se escribe `2.0`. Con 5.0 y 8.0 el promedio es 6.5.",
+              "hint": "Rust no mezcla enteros con `f64`: el divisor también tiene que ser decimal.",
+              "code": "fn average(a: f64, b: f64) -> f64 {\n    (a + b) / ___\n}",
+              "answers": [
+                "2.0",
+                "2."
               ]
             }
           ]

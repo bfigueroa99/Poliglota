@@ -37,7 +37,9 @@ Level    id, title, lesson, demo, boss?, exercises    ← una lección corta, su
   mezcla todo lo del mundo, más largo (8 a 10 ejercicios) y algo más difícil. El jefe vuelve sobre lo visto: no
   estrena temas. (En la app, «repaso» es solo el repaso espaciado: no lo uses para el jefe.)
 - **Niveles**: una idea por nivel. 5 a 7 ejercicios (al menos 3), más una **trampa** al final si el tema tiene un
-  error clásico que la merezca (ver `trap`). Empiezan fácil y suben.
+  error clásico que la merezca (ver `trap`). Empiezan fácil y suben. Después de esos puede ir un **banco**: más
+  ejercicios de la misma idea, hasta 12 en total, para que cada ronda traiga otros (ver «Cómo se usan en las
+  rondas»).
 - **Idioma**: todo en español neutro, tuteando. El código y los nombres en el código, como se escriben de verdad
   en ese lenguaje (en inglés si es lo idiomático).
 - **Formato del archivo**: el que escribe `export_content` (2 espacios de sangría, claves en el orden de la API).
@@ -225,13 +227,19 @@ con su test.
 
 ### Cómo se usan en las rondas
 
-Cada nivel se juega en hasta tres rondas (`frontend/src/core/rounds.ts`), y eso pide tres cosas de los ejercicios:
+Cada nivel se juega en hasta tres rondas (`frontend/src/core/rounds.ts`), y eso pide cuatro cosas de los ejercicios:
 
-- **Aprender** los muestra en el orden en que están en la semilla: escríbelos de lo más fácil a lo más difícil, con el
-  de reconocer (`choice`) antes que el de producir (`input`, `vim`). La trampa, al final.
-- **Practicar** los baraja y **Dominar** se queda con los más difíciles (por su tipo: `choice` es el más fácil,
-  después `trap`, `order`, `bug`, `typing`, e `input` y `vim` los más difíciles). Un nivel con todos sus ejercicios
-  de elegir no tiene qué dominar: mezcla tipos.
+- **Aprender** muestra los primeros 8 (en un jefe, 10) en el orden en que están en la semilla: escríbelos de lo más
+  fácil a lo más difícil, con el de reconocer (`choice`) antes que el de producir (`input`, `vim`). La trampa va
+  siempre al final de la semilla y de la ronda.
+- Lo que pasa de esos es el **banco**: los de la misma idea que Aprender no muestra. **Practicar** saca primero de
+  ahí y completa con los de Aprender; **Dominar** se queda con los más difíciles de todos (por su tipo: `choice` es el
+  más fácil, después `trap`, `order`, `bug`, `typing`, e `input` y `vim` los más difíciles), y entre iguales prefiere
+  los que Aprender no mostró. Por eso un banco rinde más con ejercicios de producir: con 12 en total, Practicar trae
+  al menos 4 que no se vieron. Los ejercicios nuevos de un nivel ya publicado van después de los que tenía (y antes
+  de la trampa); la clave del repaso es el contenido del ejercicio, no su lugar, así que sumar no mueve nada.
+- Al cerrar una ronda sin errores se ofrece un **desafío**: 3 ejercicios difíciles del banco del nivel o de los
+  anteriores. Un banco con ejercicios exigentes (los que piden escribir) le da de dónde sacar.
 - Desde el cuarto nivel, las rondas traen ejercicios de **niveles anteriores** como repaso, igual que el repaso
   espaciado. Cada ejercicio tiene que entenderse solo, sin la lección de al lado: si nombra algo, que lo diga.
 

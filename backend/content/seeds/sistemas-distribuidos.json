@@ -397,6 +397,92 @@
               "lineFeedback": {
                 "2": "Es cierta: con un núcleo, las tareas se turnan, y eso ya es concurrencia."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app para teléfono con un solo núcleo debe descargar 20 imágenes de internet, y cada descarga pasa casi todo el tiempo esperando la red. ¿Qué reduce más el tiempo total?",
+              "explain": "Mientras una descarga espera la red, el núcleo puede avanzar con otra. Las esperas se solapan y el total se acerca al de la descarga más lenta, en vez de la suma de todas. Eso es concurrencia, y no necesita varios núcleos.",
+              "options": [
+                "Lanzar las 20 descargas de forma concurrente, para que las esperas se solapen",
+                "Descargarlas una por una, en orden",
+                "Comprar un teléfono con más núcleos y seguir descargando una por una",
+                "Comprimir cada imagen antes de empezar a descargar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una por una, cada espera de red se suma a la anterior: el núcleo pasa casi todo el tiempo sin hacer nada.",
+                "2": "Más núcleos no hacen que la red responda antes, y descargando una por una no se usarían.",
+                "3": "Comprimir es cálculo que no tiene que ver con la espera: el tiempo se pierde esperando la red."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para pedirle a Go que use un solo núcleo, y así ver la concurrencia sin paralelismo.",
+              "explain": "`runtime.GOMAXPROCS(n)` fija cuántos hilos del sistema pueden ejecutar código Go a la vez. Con 1, las goroutines siguen siendo concurrentes (se turnan), pero ya no hay dos corriendo en el mismo instante.",
+              "hint": "Es una función del paquete `runtime`, escrita toda en mayúsculas, que fija el máximo de procesadores para Go.",
+              "code": "runtime.___(1)",
+              "answers": [
+                "GOMAXPROCS"
+              ],
+              "placeholder": "nombre de la función"
+            },
+            {
+              "kind": "input",
+              "prompt": "Hay que convertir 12 fotos, y cada una cuesta 4 segundos de cálculo puro. Se reparten por igual entre 3 núcleos libres, que trabajan en paralelo. ¿Cuántos segundos tarda en total?",
+              "explain": "A cada núcleo le tocan 12 ÷ 3 = 4 fotos, y 4 × 4 s = 16 s. Sin paralelismo serían 48 s. Aquí el paralelismo ayuda porque el trabajo es cálculo, no espera.",
+              "hint": "¿Cuántas fotos le toca convertir a cada núcleo?",
+              "answers": [
+                "16",
+                "16 s",
+                "16 segundos"
+              ],
+              "placeholder": "segundos"
+            },
+            {
+              "kind": "order",
+              "prompt": "Un solo núcleo. La goroutine A pide un dato a una base de datos que tarda 10 ms en responder, y la B pide otro a una API que tarda 4 ms. Las dos empiezan en el instante 0 y casi no calculan. Ordena lo que pasa.",
+              "explain": "Las dos tareas esperan al mismo tiempo, así que el núcleo queda libre. Todo termina a los 10 ms, la espera más larga, y no a los 14 ms que sumarían las dos una tras otra. Esa es la ganancia de la concurrencia.",
+              "hint": "Las dos esperas corren a la vez: ¿cuál termina primero?",
+              "lines": [
+                "A pide su dato a la base de datos y se bloquea",
+                "B pide su dato a la API y se bloquea",
+                "Pasan 4 ms: llega la respuesta de la API y B termina",
+                "Pasan 10 ms en total: llega la respuesta de la base y A termina"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación de esta lista es falsa?",
+              "explain": "Con un solo núcleo, más goroutines solo se turnan el mismo tiempo de cálculo: el total no baja, y hasta puede subir un poco por el cambio entre tareas. Acelerar un cálculo exige más núcleos trabajando a la vez.",
+              "code": [
+                "1. Concurrencia es tener varias tareas en curso que se intercalan.",
+                "2. Un servidor que espera a la base de datos se beneficia de la concurrencia.",
+                "3. El paralelismo necesita varios núcleos para que haya trabajo en el mismo instante.",
+                "4. Para acelerar un cálculo pesado en un solo núcleo basta con lanzar más goroutines.",
+                "5. Un `go f()` no espera a que `f` termine."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Es cierta: mientras una petición espera a la base, el núcleo avanza con otra.",
+                "4": "Es cierta: `go` lanza `f` y el programa sigue de inmediato."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con `runtime.GOMAXPROCS(1)` lanzas 4 goroutines que solo calculan, cada una durante 100 ms, y esperas a que terminen. ¿Cuánto tarda el programa, aproximadamente?",
+              "explain": "Con un núcleo, las goroutines se turnan y el cálculo total es 4 × 100 ms = 400 ms. La concurrencia solo gana tiempo cuando las tareas esperan; si calculan, hace falta paralelismo.",
+              "options": [
+                "Unos 400 ms",
+                "Unos 100 ms",
+                "Unos 200 ms",
+                "Casi nada: las goroutines no calculan, solo esperan"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría con 4 núcleos en paralelo. Con uno solo, las 4 goroutines no pueden calcular a la vez.",
+                "2": "Eso sería con 2 núcleos. Con uno solo, el cálculo de todas se suma.",
+                "3": "Una goroutine que calcula usa el núcleo todo el tiempo: no hay espera que aprovechar."
+              }
             }
           ]
         },
@@ -637,6 +723,94 @@
                 "2": "El máximo con p = 0,9 es 10×, y con 8 núcleos vas en 4,7×: todavía hay margen.",
                 "3": "10× es el techo con infinitos núcleos: ningún número finito de núcleos lo alcanza, y menos lo supera."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La mitad del tiempo de un programa es secuencial, y el resto se puede repartir entre todos los núcleos que quieras. ¿Cuál es el speedup máximo?",
+              "explain": "El máximo es 1 / (1 − p) = 1 / 0,5 = 2. Con infinitos núcleos, la mitad paralela desaparece del tiempo, pero la otra mitad sigue tardando lo mismo: como mucho, el programa tarda la mitad.",
+              "options": [
+                "2 veces",
+                "1,5 veces",
+                "50 veces",
+                "Sin límite, si hay núcleos suficientes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "1,5 sale de sumar 1 + 0,5. El techo es 1 dividido por la parte secuencial: 1 / 0,5.",
+                "2": "50 es el porcentaje secuencial, no el speedup: el techo es 1 / 0,5.",
+                "3": "La parte secuencial no se acelera con más núcleos: pone el techo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un programa tiene el 75 % paralelizable (p = 0,75) y corre en 3 núcleos. ¿Cuál es su speedup? Escribe solo el número.",
+              "explain": "1 / (0,25 + 0,75 / 3) = 1 / (0,25 + 0,25) = 1 / 0,5 = 2. Tres núcleos no triplican la velocidad: el cuarto de trabajo secuencial pesa tanto como lo paralelo repartido.",
+              "hint": "speedup = 1 / ((1 − p) + p / n).",
+              "answers": [
+                "2",
+                "2x",
+                "2×",
+                "2,0",
+                "2.0"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "input",
+              "prompt": "Un trabajo tarda 80 s en un núcleo y el 25 % es secuencial. ¿Cuántos segundos tarda con 6 núcleos?",
+              "explain": "La parte secuencial es el 25 % de 80 s: 20 s, y no se reparte. Los otros 60 s se reparten entre 6 núcleos: 10 s. Total: 20 + 10 = 30 s, un speedup de 80 / 30 ≈ 2,7×.",
+              "answers": [
+                "30",
+                "30 s",
+                "30 segundos"
+              ],
+              "placeholder": "segundos"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para calcular el speedup con 8 núcleos cuando la fracción paralelizable es p = 0,6.",
+              "explain": "Se calcula cuánto del tiempo original queda (la parte secuencial más la paralela ya repartida) y el speedup es su inverso. Con 8 núcleos y p = 0,6 el programa tarda el 47,5 % del tiempo original: apenas 2,1 veces más rápido.",
+              "lines": [
+                "Calcular la parte secuencial: 1 − 0,6 = 0,4",
+                "Calcular la parte paralela por núcleo: 0,6 / 8 = 0,075",
+                "Sumar las dos partes: 0,4 + 0,075 = 0,475",
+                "Invertir el resultado: 1 / 0,475, que da unas 2,1 veces"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`tiempo(100, 0.9, 8)` debe dar 21,25 s, pero da otro valor. ¿Qué línea está mal?",
+              "explain": "Los tiempos de la parte secuencial y de la paralela se suman: corren una después de la otra. Multiplicarlos da 10 × 11,25 = 112,5. Con `secuencial + paralela` el resultado es 10 + 11,25 = 21,25 s.",
+              "code": [
+                "func tiempo(total, p float64, n int) float64 {",
+                "    secuencial := total * (1 - p)",
+                "    paralela := total * p / float64(n)",
+                "    return secuencial * paralela",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "La parte secuencial es total × (1 − p): 100 × 0,1 = 10 s. Está bien.",
+                "2": "La parte paralela se reparte entre los n núcleos: 90 / 8 = 11,25 s. Está bien."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con p = 0,9, ¿cuántos núcleos hacen falta para llegar a un speedup de 5?",
+              "explain": "Para un speedup de 5, el tiempo relativo tiene que ser 1 / 5 = 0,2. Entonces 0,1 + 0,9 / n = 0,2, así que 0,9 / n = 0,1 y n = 9. Comprobación: 1 / (0,1 + 0,1) = 5.",
+              "hint": "Resuelve 1 / (0,1 + 0,9 / n) = 5: ¿cuánto tiene que valer 0,1 + 0,9 / n?",
+              "options": [
+                "9 núcleos",
+                "5 núcleos",
+                "45 núcleos",
+                "Es imposible: el máximo con p = 0,9 es 5"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con 5 núcleos el speedup es 1 / (0,1 + 0,18) ≈ 3,6: todavía no llega a 5.",
+                "2": "Con 45 núcleos pasaría de 8, mucho más de lo pedido: el speedup 5 se alcanza antes.",
+                "3": "El máximo con p = 0,9 es 10×, no 5: se puede llegar a 5 con un número razonable de núcleos."
+              }
             }
           ]
         },
@@ -872,6 +1046,91 @@
                 "1": "El nombre no importa: cada proceso tiene su propia copia del mutex en su memoria, y la otra máquina no la ve.",
                 "2": "`RWMutex` deja leer a varios a la vez, pero sigue viviendo en la memoria de un solo proceso.",
                 "3": "El lenguaje no cambia nada: entre dos máquinas no hay memoria compartida, solo la red."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿En cuál de estos casos hay una carrera de datos?",
+              "explain": "Una carrera de datos exige dos accesos a la misma variable a la vez, y que al menos uno escriba. Aquí dos goroutines escriben `total` sin coordinarse y una puede pisar el cambio de la otra.",
+              "options": [
+                "Dos goroutines escriben en la misma variable `total`, sin mutex",
+                "Dos goroutines solo leen la misma variable `limite` y nadie la cambia",
+                "Cada goroutine incrementa su propio contador local",
+                "Dos goroutines se pasan sus resultados por un canal"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Leer lo mismo desde varios lados es seguro mientras nadie escriba: la carrera necesita al menos una escritura.",
+                "2": "Cada contador local es de una sola goroutine: nadie más lo toca, así que no hay choque.",
+                "3": "Un canal coordina el envío y la recepción: es la alternativa a compartir memoria."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para soltar el candado después de actualizar el contador.",
+              "explain": "`Lock` y `Unlock` van en pareja: entre los dos, solo una goroutine a la vez ejecuta `contador++`. Si no se llama a `Unlock`, las demás se quedan esperando para siempre.",
+              "code": "var mu sync.Mutex\nvar contador int\n\nfunc sumar() {\n    mu.Lock()\n    contador++\n    mu.___()\n}",
+              "answers": [
+                "Unlock"
+              ],
+              "placeholder": "nombre del método"
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este programa? Completa el comentario.",
+              "explain": "La goroutine envía \"ho\" y después \"la\"; un solo emisor mantiene el orden. El `for range` de main los recibe y los pega: \"hola\". Termina cuando el canal se cierra, y solo main toca `r`, así que no hay carrera.",
+              "code": "ch := make(chan string)\ngo func() {\n    for _, p := range []string{\"ho\", \"la\"} {\n        ch <- p\n    }\n    close(ch)\n}()\nr := \"\"\nfor s := range ch {\n    r += s\n}\nfmt.Println(r) // ___",
+              "answers": [
+                "hola"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena esta función para que el saldo nunca se lea ni se cambie sin el candado, y el candado se suelte en todos los caminos de salida.",
+              "explain": "`defer mu.Unlock()` va justo después de `Lock`: así se suelta al salir por cualquier `return`, incluido el temprano. Si fuera después del `if`, el camino `return false` se iría con el candado puesto y las demás goroutines quedarían bloqueadas.",
+              "lines": [
+                "func retirar(monto int) bool {",
+                "    mu.Lock()",
+                "    defer mu.Unlock()",
+                "    if saldo < monto {",
+                "        return false",
+                "    }",
+                "    saldo -= monto",
+                "    return true",
+                "}"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este programa termina con «fatal error: all goroutines are asleep - deadlock!». ¿Qué línea se queda esperando para siempre?",
+              "explain": "Un canal sin buffer hace esperar al que envía hasta que otro reciba, y aquí es la misma goroutine la que envía y la que iba a recibir después: nunca llega. Se arregla enviando desde otra goroutine o dándole buffer al canal, con `make(chan int, 1)`.",
+              "code": [
+                "ch := make(chan int)",
+                "ch <- 5",
+                "v := <-ch",
+                "fmt.Println(v)"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Crear un canal no bloquea nada: es la línea siguiente la que se queda esperando.",
+                "2": "Esta línea quiere recibir, pero nunca se llega a ella: la anterior no termina."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Varias goroutines envían su resultado por el canal `resultados`, y main lo recorre con `for range`. ¿Quién cierra el canal y cuándo?",
+              "explain": "Cerrar el canal es decir «ya no llegan más mensajes», y solo lo sabe quien conoce el final: una goroutine que espera con `wg.Wait()` a que todas las emisoras terminen y entonces hace `close(resultados)`, como en la lección.",
+              "options": [
+                "Una goroutine aparte, después de `wg.Wait()`, cuando todas las que envían ya terminaron",
+                "Main, antes de empezar a recibir, para avisar que ya no hay más",
+                "Cada goroutine, justo después de enviar su resultado",
+                "Nadie: el `for range` termina solo cuando no quedan goroutines"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Enviar a un canal cerrado produce un pánico: main no puede cerrarlo mientras haya goroutines por enviar.",
+                "2": "Cerrar un canal ya cerrado produce un pánico, y las demás goroutines no podrían seguir enviando.",
+                "3": "El `for range` solo termina cuando el canal se cierra: si nadie lo cierra, main se queda esperando y el programa se bloquea."
               }
             }
           ]

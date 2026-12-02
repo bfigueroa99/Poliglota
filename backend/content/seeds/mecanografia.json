@@ -112,6 +112,65 @@
               "text": "fjjf jffj fjfj jfjf ffjj jjff",
               "targetWpm": 10,
               "minAccuracy": 0.9
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Para qué sirve el pequeño relieve que tienen la F y la J?",
+              "explain": "El relieve te deja encontrar la posición base con la punta de los dedos, sin mirar el teclado. Cada vez que te pierdas, tocas esas dos marcas y vuelves a ubicarte.",
+              "options": [
+                "Para encontrar la posición base sin mirar",
+                "Para que esas teclas se pulsen con más fuerza",
+                "Para marcar las teclas más usadas",
+                "Para evitar que se pulsen por error"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El relieve no cambia la fuerza de la tecla: es una marca que se siente con el dedo.",
+                "2": "Las teclas más usadas son otras; el relieve marca el lugar de los índices.",
+                "3": "No protege de errores: solo te guía al tacto."
+              }
+            },
+            {
+              "kind": "typing",
+              "prompt": "Repite cada letra cuatro veces, con un espacio entre grupos.",
+              "explain": "Repetir la misma tecla aísla a cada índice y fija el movimiento: baja, sube y vuelve a su relieve. Si la mano se mueve de más, baja el ritmo.",
+              "text": "ffff jjjj ffff jjjj ffff jjjj",
+              "targetWpm": 9,
+              "minAccuracy": 0.9
+            },
+            {
+              "kind": "typing",
+              "prompt": "Alterna una letra de cada mano, sin apurarte.",
+              "explain": "Con las manos alternadas, un índice se prepara mientras el otro pulsa. Es el ritmo que buscas en cualquier texto: parejo, sin tirones.",
+              "hint": "Piensa en un tic-tac: izquierda, derecha, izquierda, derecha.",
+              "text": "jf jf jf jf jj ff jf jf",
+              "targetWpm": 9,
+              "minAccuracy": 0.9
+            },
+            {
+              "kind": "choice",
+              "prompt": "Llevas diez minutos practicando y te equivocas seguido. ¿Qué haces?",
+              "explain": "Al empezar, la precisión pesa más que la velocidad: cada error repetido se graba en la mano. Bajando el ritmo, las teclas salen limpias y la velocidad llega sola con los días.",
+              "options": [
+                "Bajo el ritmo hasta que salgan limpias",
+                "Subo la velocidad para pasar la prueba",
+                "Dejo de mirar el texto y confío en mis manos",
+                "Practico una hora seguida sin descanso"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Acelerar con errores graba el error: primero precisión, después velocidad.",
+                "2": "El texto sí se mira; lo que no se mira son las manos.",
+                "3": "Sesiones cortas y frecuentes rinden más que una maratón que cansa las manos."
+              }
+            },
+            {
+              "kind": "typing",
+              "prompt": "Una serie más larga: mantén las muñecas rectas y el ritmo parejo.",
+              "explain": "En una serie larga lo que cuenta es la postura: hombros sueltos, muñecas en el aire y los pulgares listos sobre el espacio. Si el ritmo se rompe, respira y retoma.",
+              "text": "fj jf ff jj fjf jfj fj jf jjf ffj fj jf",
+              "targetWpm": 10,
+              "minAccuracy": 0.9
             }
           ]
         },
@@ -203,6 +262,56 @@
               "text": "lñl ñlñ sas asa lñl ñlñ sas asa",
               "targetWpm": 11,
               "minAccuracy": 0.9
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Con qué dedo se pulsa la S?",
+              "explain": "En la mano izquierda, de afuera hacia adentro: meñique en la A, anular en la S, medio en la D e índice en la F. Cada dedo tiene su tecla y vuelve a ella.",
+              "options": [
+                "Anular izquierdo",
+                "Medio izquierdo",
+                "Meñique izquierdo",
+                "Anular derecho"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El medio izquierdo está en la D, al lado de la S.",
+                "2": "El meñique izquierdo descansa en la A, en el extremo de la fila.",
+                "3": "El anular derecho pulsa la L, en la otra mano."
+              }
+            },
+            {
+              "kind": "typing",
+              "prompt": "Sube del meñique al índice y baja de nuevo, solo con la mano izquierda.",
+              "explain": "Recorrer los cuatro dedos de una mano en orden te enseña qué tecla es de cuál. Después del último, el dedo vuelve a su lugar y se repite sin saltos.",
+              "text": "asdf fdsa asdf fdsa afsd dsfa",
+              "targetWpm": 10,
+              "minAccuracy": 0.9
+            },
+            {
+              "kind": "typing",
+              "prompt": "Ahora la mano derecha, de índice a meñique y de vuelta.",
+              "explain": "La mano derecha hace el espejo de la izquierda. La Ñ es del meñique derecho, el más débil: si no sale limpia, baja la velocidad y deja que el dedo la alcance sin arrastrar la mano.",
+              "hint": "Solo se mueve el dedo que pulsa; los otros siguen en su tecla.",
+              "text": "jklñ ñlkj jklñ ñlkj jlkñ ñklj",
+              "targetWpm": 10,
+              "minAccuracy": 0.9
+            },
+            {
+              "kind": "typing",
+              "prompt": "Sílabas que alternan las dos manos.",
+              "explain": "Cada sílaba reparte sus letras entre una mano y la otra, así que mientras un dedo pulsa, el siguiente ya viene en camino. Con las sílabas cortas el ritmo se vuelve automático.",
+              "text": "ka ja sa la da ña fa ak aj as al ad",
+              "targetWpm": 11,
+              "minAccuracy": 0.9
+            },
+            {
+              "kind": "typing",
+              "prompt": "Palabras que solo usan las letras de la fila base.",
+              "explain": "Estas palabras salen entera de la fila base, sin que los dedos busquen teclas fuera de ella. Piensa en la palabra completa y deja que la mano la haga sola.",
+              "text": "ada sal alas jaja dalas fallas",
+              "targetWpm": 11,
+              "minAccuracy": 0.9
             }
           ]
         },
@@ -290,6 +399,64 @@
               "explain": "En \"alhajas\" la h y la j van seguidas, y las dos son del índice derecho: el dedo se estira a la H y vuelve a su relieve en la J. La h no suena, pero se tipea igual.",
               "text": "da las alhajas a las hadas",
               "targetWpm": 14,
+              "minAccuracy": 0.9
+            },
+            {
+              "kind": "typing",
+              "prompt": "Calienta los índices con un recorrido por el centro.",
+              "explain": "Los índices hacen dos recorridos: a su tecla de siempre y a la del centro. La clave es volver al relieve después de cada estirada, para no perder la posición base.",
+              "text": "fgfg jhjh ggff hhjj gfg hjh",
+              "targetWpm": 11,
+              "minAccuracy": 0.9
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas palabras se escribe usando solo las teclas de la fila base?",
+              "explain": "\"Halagas\" usa solo h, a, l, g y s, todas de la fila base. Las otras llevan letras de la fila de arriba o de abajo, donde el dedo tendría que salir de su posición.",
+              "options": [
+                "halagas",
+                "tiza",
+                "cuento",
+                "rápido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La t, la i y la z están fuera de la fila base.",
+                "2": "La c, la u, la e, la n, la t y la o están fuera de la fila base.",
+                "3": "La r, la p, la i y la o están fuera de la fila base."
+              }
+            },
+            {
+              "kind": "typing",
+              "prompt": "Una frase corta con G y H.",
+              "explain": "En \"hagas\" y \"gala\" el índice se estira hacia el centro varias veces: sale, pulsa y vuelve a su relieve antes de la letra que sigue.",
+              "text": "hagas la gala jala la saga",
+              "targetWpm": 12,
+              "minAccuracy": 0.9
+            },
+            {
+              "kind": "choice",
+              "prompt": "Acabas de pulsar la H con el índice derecho. ¿Qué haces con ese dedo?",
+              "explain": "Después de cada estirada, el índice vuelve a su relieve (la J). Así el resto de los dedos siguen en su sitio y la siguiente tecla se alcanza igual que siempre.",
+              "options": [
+                "Lo regreso a la J",
+                "Lo dejo sobre la H hasta la siguiente",
+                "Lo cambio por el medio",
+                "Muevo toda la mano al centro"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si el índice se queda en la H, la próxima tecla de la J se pulsa con el dedo equivocado.",
+                "2": "El medio tiene su propia tecla (la K): no reemplaza al índice.",
+                "3": "La mano no se mueve: solo se estira el índice y vuelve."
+              }
+            },
+            {
+              "kind": "typing",
+              "prompt": "Una frase larga, para sostener el ritmo.",
+              "explain": "En un texto largo el cansancio aparece al final: suelta los hombros, mantén las muñecas rectas y no aceleres. Un ritmo parejo vale más que una ráfaga rápida.",
+              "text": "halagas a la hada ja ja salga la gala hagas la falda",
+              "targetWpm": 13,
               "minAccuracy": 0.9
             }
           ]

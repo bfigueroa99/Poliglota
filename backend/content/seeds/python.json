@@ -151,6 +151,76 @@
                 "label = f\"{celsius} °C son {fahrenheit} °F\"",
                 "print(label)"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`/` siempre devuelve un `float`, incluso cuando la división es exacta: `6 / 2` da `3.0`, no `3`. Por eso el tipo es `float`. Si quieres un `int`, usa `//`.",
+              "hint": "Fíjate en qué operador es: `/` o `//`.",
+              "code": "print(type(6 / 2))",
+              "options": [
+                "<class 'int'>",
+                "<class 'float'>",
+                "<class 'str'>",
+                "<class 'bool'>"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Solo `//` devuelve un `int` entre dos enteros. `/` siempre da un `float`.",
+                "2": "Dividir dos números da un número, no un texto.",
+                "3": "Un `bool` solo puede ser `True` o `False`; una división da un número."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`int(\"12\")` convierte el texto en el número 12, y entonces `+ 3` suma: 15. Si no hubiera `int`, `\"12\" + 3` sería un `TypeError`, y `\"12\" + \"3\"` pegaría los textos en `123`.",
+              "code": "print(int(\"12\") + 3)",
+              "options": [
+                "15",
+                "123",
+                "12 3",
+                "TypeError"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría con `\"12\" + \"3\"`, que pega textos. Aquí `int` ya convirtió el 12 en número.",
+                "2": "`+` no deja un espacio entre los valores; además aquí suma números.",
+                "3": "`int(\"12\")` es un número, y un número se puede sumar con otro número."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con el operador para que imprima `jajaja`.",
+              "explain": "Multiplicar un `str` por un `int` repite el texto: `\"ja\" * 3` es `\"jajaja\"`. Con `+` habría un `TypeError`, porque no puedes sumar un texto con un número.",
+              "code": "laugh = \"ja\"\nprint(laugh ___ 3)",
+              "answers": [
+                "*"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea lanza un error?",
+              "explain": "`points / 2` da un `float` (5.0), y `+` no mezcla un `str` con un número: es un `TypeError`. Arreglo: `label = f\"Bonus: {bonus}\"`. Las demás líneas solo trabajan con números.",
+              "hint": "Mira qué tipo tiene cada lado del `+`.",
+              "code": [
+                "points = 10",
+                "bonus = points / 2",
+                "label = \"Bonus: \" + bonus",
+                "print(label)"
+              ],
+              "answer": 2
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el programa para que convierta 135 minutos en horas y minutos e imprima `2 h 15 min`.",
+              "explain": "`hours` usa `//` para contar las horas completas y `rest` resta esas horas (en minutos) del total. Por eso `rest` tiene que ir después de `hours`, y el `print` al final, cuando ya existen los dos valores.",
+              "lines": [
+                "total = 135",
+                "hours = total // 60",
+                "rest = total - hours * 60",
+                "print(f\"{hours} h {rest} min\")"
+              ]
             }
           ]
         },
@@ -307,6 +377,67 @@
                 "    print(n)",
                 "    n -= 1",
                 "print(\"¡Despegue!\")"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`append` agrega al final, así que la lista queda con 4 elementos. `colors[-2]` es el penúltimo: `\"azul\"`, porque el último ahora es `\"negro\"`.",
+              "code": "colors = [\"rojo\", \"verde\", \"azul\"]\ncolors.append(\"negro\")\nprint(len(colors), colors[-2])",
+              "options": [
+                "4 azul",
+                "3 azul",
+                "4 negro",
+                "3 verde"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`append` ya se ejecutó: la lista tiene 4 elementos, no 3.",
+                "2": "`colors[-1]` sería `\"negro\"`; `colors[-2]` es el penúltimo.",
+                "3": "Con 4 elementos, la lista termina en `\"azul\", \"negro\"`: el penúltimo es `\"azul\"`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea lanza un error?",
+              "explain": "La lista tiene 3 elementos, con índices 0, 1 y 2. `letters[3]` se sale de la lista y lanza `IndexError`. El último elemento es `letters[2]`, o `letters[-1]`.",
+              "hint": "Los índices empiezan en 0: ¿hasta cuál llegan con 3 elementos?",
+              "code": [
+                "letters = [\"a\", \"b\", \"c\"]",
+                "print(letters[0])",
+                "print(letters[3])",
+                "print(len(letters))"
+              ],
+              "answer": 2
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "El bucle guarda en `longest` el largo más grande que ha visto: 1, luego 2, luego 3. Como `\"ccc\"` tiene 3 letras, al final `longest` vale 3.",
+              "code": "words = [\"a\", \"bb\", \"ccc\"]\nlongest = 0\nfor w in words:\n    if len(w) > longest:\n        longest = len(w)\nprint(longest)",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con el método que copia la lista para que `a` no cambie.",
+              "explain": "`a.copy()` crea una lista nueva con los mismos elementos. Así `b.append(3)` solo cambia a `b`, y `a` sigue siendo `[1, 2]`. Con `b = a` los dos nombres apuntarían a la misma lista.",
+              "hint": "Un nombre nuevo no es una lista nueva.",
+              "code": "a = [1, 2]\nb = a.___()\nb.append(3)\nprint(a)  # [1, 2]",
+              "answers": [
+                "copy"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que imprima `sal agotado`.",
+              "explain": "`items()` entrega cada par clave-valor. Dentro del `for` va el `if`, que comprueba la cantidad, y dentro del `if` va el `print`. Solo `\"sal\"` tiene cantidad 0, así que es lo único que se imprime.",
+              "lines": [
+                "stock = {\"pan\": 3, \"sal\": 0}",
+                "for item, qty in stock.items():",
+                "    if qty == 0:",
+                "        print(item, \"agotado\")"
               ]
             }
           ]

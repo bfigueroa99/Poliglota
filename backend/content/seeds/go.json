@@ -159,6 +159,77 @@
                 "    fmt.Println(\"quedan:\", vidas)",
                 "}"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`fmt.Println` separa sus argumentos con un espacio, sean strings o números, y al final salta de línea. No agrega comas ni comillas: sale `a 1 b`.",
+              "code": "fmt.Println(\"a\", 1, \"b\")",
+              "options": [
+                "a 1 b",
+                "a1b",
+                "a, 1, b",
+                "\"a\" 1 \"b\""
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`Println` sí pone un espacio entre cada par de argumentos; no los pega.",
+                "2": "`Println` no agrega comas: solo espacios entre los argumentos.",
+                "3": "Las comillas del código solo delimitan los strings; `Println` los muestra sin ellas."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe exactamente la salida.",
+              "explain": "Entre enteros, `/` descarta los decimales: 15 / 4 es 3. Y `%` da el resto: 15 entre 4 da 3 y sobran 3. `Println` los separa con un espacio.",
+              "hint": "Primero la división entera, luego el resto; el resultado tiene dos números.",
+              "code": "fmt.Println(15/4, 15%4)",
+              "answers": [
+                "3 3"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`precio` se deduce como `float64` y `cantidad` como `int`, y Go no mezcla tipos: *invalid operation: mismatched types float64 and int*. Hay que convertir uno, por ejemplo `precio * float64(cantidad)`.",
+              "hint": "Piensa qué tipo se deduce para cada valor de las dos primeras líneas.",
+              "code": [
+                "func main() {",
+                "    precio := 9.5",
+                "    cantidad := 2",
+                "    total := precio * cantidad",
+                "    fmt.Println(total)",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "`9.5` es un valor decimal, y `:=` lo declara sin problema como `float64`.",
+                "2": "`2` es un entero, y `:=` lo declara sin problema como `int`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la conversión para que `mitad` valga `3.5`.",
+              "explain": "`float64(total)` convierte el 7 en `7.0` antes de dividir, y entonces `7.0 / 2.0` da 3.5. Sin la conversión no compila: `total` es un `int` y `2.0` pide un decimal.",
+              "hint": "El nombre del tipo decimal se usa como si fuera una función.",
+              "code": "func main() {\n    total := 7\n    mitad := ___(total) / 2.0\n    fmt.Println(mitad)\n}",
+              "answers": [
+                "float64"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las líneas para tener un programa que compile e imprima `15`.",
+              "explain": "Todo programa empieza con `package main`, después van los `import` y al final `func main()`. Dentro, `puntos` se declara antes de cambiarlo, y se cambia antes de imprimirlo.",
+              "lines": [
+                "package main",
+                "import \"fmt\"",
+                "func main() {",
+                "    puntos := 10",
+                "    puntos = puntos + 5",
+                "    fmt.Println(puntos)",
+                "}"
+              ]
             }
           ]
         },
@@ -316,6 +387,79 @@
                 "    suma += i",
                 "}",
                 "fmt.Println(suma)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime este bucle?",
+              "explain": "`i` empieza en 3 y baja en 1 mientras `i > 0`: imprime 3, 2 y 1. Cuando `i` llega a 0, la condición ya es falsa y el bucle termina sin imprimir el 0.",
+              "code": "for i := 3; i > 0; i-- {\n    fmt.Println(i)\n}",
+              "options": [
+                "3, 2 y 1, cada uno en su línea",
+                "2, 1 y 0, cada uno en su línea",
+                "3, 2, 1 y 0, cada uno en su línea",
+                "Nada: la condición es falsa desde el principio"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El bucle imprime el valor de `i` antes de bajarlo, así que empieza en 3, no en 2.",
+                "2": "Con `i` en 0 la condición `i > 0` es falsa y el bucle termina: el 0 no se imprime.",
+                "3": "`i` empieza en 3, y `3 > 0` es verdadero: el cuerpo sí se ejecuta."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "En Go la condición del `for` no lleva paréntesis. Con ellos, el compilador se encuentra un `:=` dentro del paréntesis y falla: *syntax error: unexpected :=, expected )*. Se escribe `for i := 1; i <= 3; i++ {`.",
+              "hint": "Fíjate en cómo se escribe la cabecera del `for` en Go.",
+              "code": [
+                "func main() {",
+                "    suma := 0",
+                "    for (i := 1; i <= 3; i++) {",
+                "        suma += i",
+                "    }",
+                "    fmt.Println(suma)",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`suma := 0` declara la variable que acumula: está bien.",
+                "3": "`suma += i` es una forma válida de acumular."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la condición para que imprima `par`.",
+              "explain": "`resto` guarda el resto de dividir `n` entre 2. Para 8 es 0, así que `resto == 0` es verdadero y se imprime `par`. Ojo: `==` compara; un solo `=` asignaría y no compila como condición.",
+              "hint": "Un número es par cuando, al dividirlo entre 2, no sobra nada.",
+              "code": "n := 8\nif resto := n % 2; ___ {\n    fmt.Println(\"par\")\n}",
+              "answers": [
+                "resto == 0",
+                "resto==0",
+                "0 == resto",
+                "0==resto"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas veces se ejecuta el cuerpo? Escribe solo el número.",
+              "explain": "`i` toma los valores 0, 3, 6 y 9, porque cada vuelta suma 3. Con 12 la condición `i < 10` ya es falsa. Son 4 vueltas.",
+              "hint": "Escribe los valores que va tomando `i` hasta que deje de cumplir la condición.",
+              "code": "veces := 0\nfor i := 0; i < 10; i += 3 {\n    veces++\n}\nfmt.Println(veces)",
+              "answers": [
+                "4",
+                "4 veces",
+                "cuatro"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe solo el número.",
+              "explain": "El `for` vacío repite sin parar hasta el `break`. `i` sube de 1 en 1 mientras `i*i` no pase de 50: 7*7 es 49 y sigue; con `i` en 8, 8*8 es 64, el `if` se cumple y el `break` sale. Imprime 8, no 7.",
+              "hint": "El `break` ocurre cuando `i` ya valió demasiado: pregúntate con qué valor de `i` se cumple la condición.",
+              "code": "i := 1\nfor {\n    if i*i > 50 {\n        break\n    }\n    i++\n}\nfmt.Println(i)",
+              "answers": [
+                "8"
               ]
             }
           ]

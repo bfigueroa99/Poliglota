@@ -109,3 +109,17 @@ se avanza rápido, lo primero es subir `MASTERY_TO_UNLOCK` a 3 (todas las rondas
   demás se rechaza.
 - Pantallas: una ronda con errores no abre el siguiente y ofrece la ronda 2; una limpia lo abre; la ronda 2 trae el
   repaso; el mapa dice el dominio; todo pasa axe.
+
+## Actualización del mismo día: lo de Duolingo 2025 y 2026
+
+La revisión de vigencia (`docs/replica/dominio/recon.md`, «Vigencia») encontró lo que Duolingo cambió después de las
+fuentes de este diseño, y se sumó:
+
+- **Banco por nivel** (`LESSON_SIZE`, `roundLength` en `core/rounds.ts`): Aprender muestra los primeros 8 (10 en un
+  jefe), con la trampa al final; Practicar saca primero lo que Aprender no mostró; Dominar lo prefiere entre los más
+  difíciles. Sin banco, todo queda como antes. El primer mundo de cada pista tiene 12 ejercicios por nivel.
+- **Desafío de una ronda limpia** (`pickChallenge`, `CHALLENGE_SIZE`): 3 ejercicios cerca de `HARD_CHANCE`, del banco
+  del nivel o de lo ya jugado; opcional, sin vidas, cerrado como una práctica.
+- **Una racha devuelve una vida** (`STREAK_FOR_HEART` en `screens/Player.tsx`): solo en los niveles.
+- **Camino con herramientas en paralelo** (`recommendOnPath` en `content/path.ts`): hechas las bases de las
+  herramientas, sigue Programar y la que va más atrás queda para calentar.

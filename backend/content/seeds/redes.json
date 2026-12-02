@@ -273,6 +273,87 @@
                 "3": "Es cierto: la cola de la trama lleva un código de control (FCS) para detectar si llegó dañada. En el diagrama de la lección es la [cola].",
                 "5": "Es cierto: el destino desarma los sobres al revés de como se armaron."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El navegador le pregunta a DNS por la dirección de `tienda.example.com`. ¿En qué capa del modelo TCP/IP está DNS?",
+              "explain": "DNS es un protocolo de aplicación, igual que HTTP o el correo: es algo que un programa le dice a otro. Las capas de abajo (transporte, internet y enlace) solo se ocupan de transportar sus mensajes.",
+              "options": [
+                "Aplicación",
+                "Transporte",
+                "Internet",
+                "Enlace"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La capa de transporte pone los puertos y entrega los datos al programa correcto, pero no decide qué dicen: DNS sí lo decide.",
+                "2": "La capa de internet maneja las direcciones IP y el camino. DNS ayuda a conseguir una IP, pero está por encima de ella.",
+                "3": "Enlace es el tramo hasta la máquina de al lado, con Ethernet o Wi-Fi. DNS no sabe nada de cables."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un switch reenvía tramas según la dirección MAC de destino. Con la numeración del modelo OSI, ¿en qué número de capa trabaja?",
+              "explain": "El switch lee la cabecera de la trama, que es de la capa de enlace. En OSI, la capa 1 es la física y la 2 es la de enlace: por eso se le llama «switch de capa 2». Un router, que mira la IP, es de capa 3.",
+              "answers": [
+                "2",
+                "capa 2",
+                "la 2",
+                "la capa 2",
+                "dos"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Llega una trama a tu PC. ¿Qué cabecera quita primero la pila de red, antes de que ninguna otra capa mire nada?",
+              "explain": "Los sobres se abren en orden inverso a como se cerraron: el más externo es el de la trama, así que Ethernet va primero. Con lo que queda (el paquete), IP quita su cabecera, y después TCP quita la suya.",
+              "options": [
+                "La de Ethernet, de la capa de enlace",
+                "La de IP, de la capa de internet",
+                "La de TCP, de la capa de transporte",
+                "La de HTTP, de la capa de aplicación"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El paquete IP viene metido dentro de la trama: antes de llegar a IP hay que quitar la cabecera de Ethernet.",
+                "2": "El segmento TCP está dentro del paquete IP, que a su vez está dentro de la trama: es de los sobres más internos.",
+                "3": "HTTP es lo más interno, lo que se abre al final; es lo que de verdad quiere leer el servidor web."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena de afuera hacia adentro (de izquierda a derecha en el cable) lo que lleva una trama con una petición web, sin contar la cola.",
+              "explain": "Cada capa envuelve lo que recibe de arriba: la petición HTTP queda en el centro, TCP la envuelve, después IP y, por fuera, Ethernet. Por eso la cabecera Ethernet es lo primero que sale por el cable.",
+              "lines": [
+                "Cabecera Ethernet (MAC)",
+                "Cabecera IP (direcciones IP)",
+                "Cabecera TCP (puertos)",
+                "Petición HTTP (datos)"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Una petición HTTP de 200 bytes se envía por TCP (cabecera de 20 bytes), IP (cabecera de 20 bytes) y Ethernet (cabecera de 14 bytes y cola de 4). ¿Cuántos bytes mide la trama completa?",
+              "explain": "Cada capa agrega su sobre: 200 de datos + 20 de TCP + 20 de IP + 14 de la cabecera Ethernet + 4 de la cola = 258 bytes. Cada capa suma su propio peso, y por eso los mensajes muy pequeños gastan en cabeceras buena parte de lo que viaja.",
+              "hint": "Suma los datos y todos los sobres.",
+              "answers": [
+                "258",
+                "258 bytes"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre las capas es falsa?",
+              "explain": "La IP identifica un **equipo** (mejor dicho, una interfaz de red), no un programa. Lo que dice a qué programa va un mensaje dentro del equipo es el **puerto**, de la capa de transporte.",
+              "code": [
+                "HTTP, DNS y el correo son protocolos de la capa de aplicación.",
+                "TCP y UDP son protocolos de la capa de transporte.",
+                "Una dirección IP identifica a un programa dentro de un equipo.",
+                "Ethernet y Wi-Fi son tecnologías de la capa de enlace.",
+                "El modelo OSI cuenta siete capas."
+              ],
+              "answer": 2
             }
           ]
         },
@@ -497,6 +578,89 @@
                 "1": "Es cierto: el IEEE le asigna esos tres bytes a cada fabricante. Eso sí, muchos teléfonos usan una MAC aleatoria en cada red Wi-Fi, por privacidad.",
                 "4": "Es cierto: anota la MAC de origen de cada trama junto al puerto por donde entró."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un switch recibe una trama por uno de sus puertos. ¿Qué anota en su tabla con esa trama?",
+              "explain": "Anota la MAC de origen y el puerto por donde entró. Así aprende dónde está cada equipo sin que nadie lo configure: cuando le llegue una trama con esa MAC de destino, sabrá por dónde sacarla.",
+              "options": [
+                "La MAC de origen y el puerto por donde entró",
+                "La MAC de destino y el puerto por donde saldrá",
+                "La IP de origen y la IP de destino",
+                "El contenido de la trama, para reenviarlo después"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La de destino todavía no se sabe dónde está: justo eso es lo que el switch busca en su tabla, no lo que anota.",
+                "2": "El switch trabaja con MAC: las direcciones IP son de la capa de internet, y no las mira.",
+                "3": "Un switch no guarda las tramas: las reenvía enseguida y solo aprende de sus cabeceras."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una trama con destino `ff:ff:ff:ff:ff:ff` llega a un switch por el puerto 2. ¿Qué hace el switch?",
+              "explain": "Es la MAC de broadcast: la trama está dirigida a todos. El switch la envía por todos los puertos menos por el 2, por el que entró, y así llega a todos los equipos de la red local.",
+              "options": [
+                "La envía por todos los puertos menos el 2",
+                "La envía solo por el puerto 2",
+                "La descarta, porque nadie tiene esa MAC",
+                "Busca la MAC en su tabla y la envía solo ahí"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Por el puerto 2 es por donde entró: devolverla por ahí no le sirve a nadie.",
+                "2": "Ninguna tarjeta usa esa MAC como propia: es una dirección reservada para llegar a todos, y justamente por eso el switch no la descarta.",
+                "3": "Esa MAC nunca va a estar en la tabla, porque ningún equipo la tiene como suya: no hay un puerto único donde enviarla."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando de Linux que muestra la caché de ARP, es decir, las MAC que tu PC ya averiguó.",
+              "explain": "`ip neigh` lista los vecinos de tu red local: cada IP con la MAC que ARP averiguó y su estado. Una IP que no está ahí es una que tu PC todavía no preguntó, o cuya entrada ya caducó.",
+              "answers": [
+                "ip neigh",
+                "ip neighbor",
+                "ip neighbour",
+                "ip n",
+                "ip neigh show",
+                "ip neighbor show"
+              ],
+              "placeholder": "ip ..."
+            },
+            {
+              "kind": "input",
+              "prompt": "Una MAC se escribe con seis pares de dígitos hexadecimales separados por `:`. ¿Cuántos dígitos hexadecimales tiene en total, sin contar los `:`?",
+              "explain": "Seis bytes, y cada byte son dos dígitos hex: 6 × 2 = 12 dígitos. Cada dígito hex son 4 bits, así que 12 × 4 = 48 bits.",
+              "answers": [
+                "12",
+                "doce",
+                "12 dígitos"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un switch tiene la tabla vacía. Llega una trama de la MAC A por el puerto 3, destinada a la MAC B. Después B responde a A, por el puerto 5. ¿Por qué puerto saca el switch esa respuesta?",
+              "explain": "Con la primera trama, el switch anotó que A está en el puerto 3 (aprende de la MAC de origen). Cuando B responde con destino A, ya sabe dónde está A: la saca solo por el puerto 3, sin molestar a los demás. Al mismo tiempo, anota que B está en el puerto 5.",
+              "hint": "Piensa qué aprendió el switch con la primera trama.",
+              "answers": [
+                "3",
+                "puerto 3",
+                "el 3",
+                "el puerto 3"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre ARP es falsa?",
+              "explain": "ARP no traduce nombres: pregunta, en la red local, qué MAC tiene una IP. Traducir `tienda.example.com` a una IP es trabajo de DNS, una capa más arriba.",
+              "code": [
+                "ARP averigua la MAC que corresponde a una IP de la red local.",
+                "La pregunta ARP llega a todos los equipos de la red local.",
+                "ARP traduce un nombre como tienda.example.com a una dirección IP.",
+                "La respuesta ARP queda guardada en una caché.",
+                "Para una IP de otra red, la trama se envía a la MAC del router."
+              ],
+              "answer": 2
             }
           ]
         },
@@ -620,6 +784,100 @@
               "lineFeedback": {
                 "1": "Está bien: un byte son 8 bits.",
                 "3": "Está bien: 50 ms son 0,05 s. En un archivo grande, la latencia casi no pesa frente al tiempo de transmisión."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una empresa tiene que mover una copia de seguridad de 200 GB por la red durante la noche. ¿Qué número del enlace pesa más para que termine a tiempo?",
+              "explain": "Con un archivo enorme, el tiempo lo manda cuántos bits por segundo caben: el ancho de banda (y el throughput que de verdad se logre). Que los primeros bits tarden 30 ms o 50 ms apenas se nota entre horas de transferencia.",
+              "options": [
+                "El ancho de banda",
+                "La latencia",
+                "El RTT",
+                "La cantidad de saltos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La latencia se paga una vez, al principio, y se pierde entre las horas que toma mover 200 GB.",
+                "2": "El RTT es la latencia de ida y vuelta: sirve para saber qué tan rápido responde la red, no cuánto cabe.",
+                "3": "Los saltos suman un poco de latencia, pero no determinan cuántos bits por segundo caben."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un `ping` termina con esta línea. ¿Qué significa?",
+              "explain": "Se enviaron 5 mensajes de eco y volvieron 4: 1 de 5 es el 20 %. Esa es la **pérdida**. Un 20 % es muy alto para una conexión sana: en general se espera 0 %, o casi.",
+              "code": "5 packets transmitted, 4 received, 20% packet loss, time 4005ms",
+              "options": [
+                "Uno de los cinco mensajes no obtuvo respuesta",
+                "El enlace funciona al 20 % de su velocidad",
+                "El 20 % de los mensajes llegó dañado a su destino",
+                "La respuesta tardó un 20 % más de lo normal"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La velocidad se mide con ancho de banda o throughput, en Mbps: `ping` no la mide.",
+                "2": "Un mensaje dañado se descarta y, desde fuera, se ve igual que uno que no llegó, pero la línea cuenta los que no volvieron, no cuántos se dañaron.",
+                "3": "El tiempo de cada respuesta aparece como `time=... ms`, no en esa línea."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un enlace de 8 Mbps, ¿cuántos megabytes por segundo transmite como máximo?",
+              "explain": "Mbps son megabits por segundo, y 1 byte son 8 bits: 8 Mbps / 8 = 1 MB por segundo. Por eso un plan de 100 Mbps descarga, como mucho, unos 12,5 MB por segundo.",
+              "answers": [
+                "1",
+                "1 MB/s",
+                "1 MB",
+                "1 mb/s",
+                "1 MBps",
+                "1 MB por segundo"
+              ],
+              "placeholder": "MB por segundo"
+            },
+            {
+              "kind": "input",
+              "prompt": "Un archivo pesa 25 MB. ¿Cuántos megabits son?",
+              "explain": "Cada byte son 8 bits: 25 MB × 8 = 200 megabits. Los enlaces se miden en bits y los archivos en bytes, así que hay que convertir antes de dividir por la velocidad.",
+              "answers": [
+                "200",
+                "200 Mb",
+                "200 megabits",
+                "200 Mbit",
+                "200 mb"
+              ],
+              "placeholder": "megabits"
+            },
+            {
+              "kind": "input",
+              "prompt": "Una petición pide 1 MB por un enlace de 100 Mbps con una latencia de 120 ms. Con `tiempo ≈ latencia + tamaño × 8 / velocidad`, ¿cuántos milisegundos tarda en total?",
+              "explain": "1 MB son 8 megabits, y 8 / 100 = 0,08 s = 80 ms de transmisión. Sumada la latencia: 120 + 80 = 200 ms. Aquí la latencia pesa más que la transmisión.",
+              "hint": "Pasa la transmisión a milisegundos antes de sumar.",
+              "answers": [
+                "200",
+                "200 ms",
+                "200ms",
+                "0.2",
+                "0,2 s",
+                "0.2 s"
+              ],
+              "placeholder": "ms"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este razonamiento sobre un plan de 400 Mbps tiene una línea equivocada. ¿Cuál?",
+              "explain": "400 Mbps son 400 / 8 = 50 megabytes por segundo, así que 100 MB tardan 100 / 50 = 2 segundos. El 0,25 sale de olvidar la conversión: dividir 100 entre 400 mezcla megabytes con megabits.",
+              "code": [
+                "Mi plan es de 400 Mbps (megabits por segundo).",
+                "Cada segundo caben 400 megabits en el enlace.",
+                "Un byte son 8 bits, así que 400 megabits son 50 megabytes.",
+                "Por eso, en el mejor caso, un archivo de 100 MB llega en unos 0,25 segundos.",
+                "Si mi prueba de velocidad marca 350 Mbps, esos son mi throughput."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Está bien: 400 / 8 = 50.",
+                "4": "Está bien: lo que de verdad logras es el throughput."
               }
             }
           ]

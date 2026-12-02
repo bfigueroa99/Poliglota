@@ -1,10 +1,13 @@
 // Armar las rondas de un nivel y la práctica libre a la medida (docs/superpowers/specs/2026-12-02-dominio-design.md).
-// Como en Duolingo, un nivel son varias lecciones: Aprender (la lección y sus ejercicios), Practicar (los mismos en
-// otro orden) y Dominar (los más difíciles). Desde el cuarto nivel de la pista, cada ronda trae ejercicios de repaso de
-// niveles ya jugados, elegidos en el borde de lo que se sabe y nunca al principio ni al final. Todo con una semilla:
-// la misma ronda armada dos veces trae lo mismo, así las pruebas no dependen del azar.
+// Como en Duolingo, un nivel son varias lecciones: Aprender (la lección y sus primeros ejercicios), Practicar (primero
+// los del banco, los que Aprender no mostró) y Dominar (los más difíciles). Duolingo acortó en 2026 sus unidades
+// porque repetir lo mismo aburría; por eso cada nivel puede traer un banco y cada ronda saca de ahí lo no visto. Desde
+// el cuarto nivel de la pista, cada ronda trae ejercicios de repaso de niveles ya jugados, elegidos en el borde de lo
+// que se sabe y nunca al principio ni al final. Al cerrar una ronda limpia, un desafío de difíciles (como Duolingo
+// desde 2025, después de una lección perfecta). Todo con una semilla: la misma ronda armada dos veces trae lo mismo,
+// así las pruebas no dependen del azar.
 
-import { abilityIn, exerciseDifficulty, successChance, TARGET_CHANCE, type Ability } from './ability';
+import { abilityIn, exerciseDifficulty, HARD_CHANCE, successChance, TARGET_CHANCE, type Ability } from './ability';
 import { levelKey, type LevelRecord } from './game';
 import { exerciseKey, fnv1a, type ReviewItem } from './review';
 import type { Exercise, Track } from './types';
@@ -15,6 +18,16 @@ export type RoundName = (typeof ROUND_NAMES)[number];
 export const ROUND_REVIEWS = [1, 2, 3] as const;
 /** Desde qué nivel de la pista (contado desde 0) las rondas traen repaso: antes hay muy poco de dónde sacarlo. */
 export const REVIEW_FROM_LEVEL = 3;
+/**
+ * Cuántos ejercicios del nivel trae una ronda: Aprender muestra los primeros de la semilla y lo que pasa de eso es el
+ * banco. Son los máximos que ya tenían los niveles (8) y los jefes (10): sin banco, nada cambia.
+ */
+export const LESSON_SIZE = 8;
+export const BOSS_LESSON_SIZE = 10;
+/** Ejercicios del desafío que se ofrece al cerrar una ronda limpia. */
+export const CHALLENGE_SIZE = 3;
+/** Lo que pesa, al elegir el desafío, que el ejercicio sea del banco del nivel que se acaba de jugar. */
+const CHALLENGE_OWN_BONUS = 0.15;
 /** Cuántos ejercicios del nivel trae Dominar: al menos 4 (o todos, si son menos), o el 70 %. */
 const MASTER_SHARE = 0.7;
 const MASTER_MIN = 4;
@@ -52,12 +65,18 @@ export interface RoundContext {
 /** Un número estable para desempatar y barajar: el mismo con la misma semilla. */
 const tiebreak = (seed: string, key: string) => fnv1a(`${seed}|${key}`);
 
+/** Cuántos ejercicios del nivel trae cada ronda, según cuántos tiene. */
+export function roundLength(count: number, boss: boolean): number {
+  return Math.min(count, boss ? BOSS_LESSON_SIZE : LESSON_SIZE);
+}
+
 /** Todos los ejercicios de la pista con su nivel y su dificultad (por su lugar en la pista y si son de un jefe). */
-function catalog(track: Track): { index: number; items: RoundItem[] }[] {
+function catalog(track: Track): { index: number; boss: boolean; items: RoundItem[] }[] {
   const levels = track.worlds.flatMap((w) => w.levels);
   const last = Math.max(1, levels.length - 1);
   return levels.map((l, index) => ({
     index,
+    boss: !!l.boss,
     items: l.exercises.map((exercise) => ({
       exercise,
       key: exerciseKey(track.id, l.id, exercise),
@@ -78,10 +97,11 @@ export function pickAtEdge<T>(
   rating: number,
   n: number,
   seed: string,
+  target: number = TARGET_CHANCE,
 ): T[] {
   if (n <= 0) return [];
   return candidates
-    .map((c) => ({ c, score: Math.abs(successChance(rating, c.difficulty) - TARGET_CHANCE) - (c.bonus ?? 0), tie: tiebreak(seed, c.key) }))
+    .map((c) => ({ c, score: Math.abs(successChance(rating, c.difficulty) - target) - (c.bonus ?? 0), tie: tiebreak(seed, c.key) }))
     .sort((x, y) => x.score - y.score || x.tie - y.tie)
     .slice(0, n)
     .map(({ c }) => c.item);
@@ -110,17 +130,24 @@ export function buildRound(track: Track, levelId: string, round: 1 | 2 | 3, ctx:
   if (!here) return { round, name, items: [] };
   const seed = `${ctx.seed}|${round}`;
   const own = here.items;
+  const size = roundLength(own.length, here.boss);
+  const first = lessonPart(own, size);
+  const shown = new Set(first.map((it) => it.key));
+  const shuffled = (list: RoundItem[]) => [...list].sort((a, b) => tiebreak(seed, a.key) - tiebreak(seed, b.key));
 
   let main: RoundItem[];
   if (round === 1) {
     // La lección supone el orden del autor.
-    main = [...own];
+    main = first;
   } else if (round === 2) {
-    main = [...own].sort((a, b) => tiebreak(seed, a.key) - tiebreak(seed, b.key));
+    // Primero el banco (lo que Aprender no mostró) y después, para completar, los de Aprender; todo barajado.
+    const pool = [...shuffled(own.filter((it) => !shown.has(it.key))), ...shuffled(first)];
+    main = shuffled(pool.slice(0, size));
   } else {
-    const n = Math.min(own.length, Math.max(MASTER_MIN, Math.ceil(own.length * MASTER_SHARE)));
+    // Los más difíciles; entre iguales, los que Aprender no mostró.
+    const n = Math.min(size, Math.max(MASTER_MIN, Math.ceil(size * MASTER_SHARE)));
     main = [...own]
-      .sort((a, b) => b.difficulty - a.difficulty || tiebreak(seed, a.key) - tiebreak(seed, b.key))
+      .sort((a, b) => b.difficulty - a.difficulty || Number(shown.has(a.key)) - Number(shown.has(b.key)) || tiebreak(seed, a.key) - tiebreak(seed, b.key))
       .slice(0, n)
       .sort((a, b) => a.difficulty - b.difficulty || tiebreak(seed, a.key) - tiebreak(seed, b.key));
   }
@@ -137,6 +164,39 @@ export function buildRound(track: Track, levelId: string, round: 1 | 2 | 3, ctx:
     });
   const reviews = pickAtEdge(candidates, rating, ROUND_REVIEWS[round - 1], seed);
   return { round, name, items: interleave(main, reviews) };
+}
+
+/** Lo que muestra Aprender: los primeros `size` en el orden del autor, con la trampa (si la hay) al final. */
+function lessonPart(own: RoundItem[], size: number): RoundItem[] {
+  const trap = own.find((it) => it.exercise.kind === 'trap');
+  const rest = own.filter((it) => it !== trap).slice(0, trap ? size - 1 : size);
+  return trap ? [...rest, trap] : rest;
+}
+
+/**
+ * El desafío que se ofrece al cerrar una ronda limpia: `n` ejercicios difíciles (cerca de HARD_CHANCE para quien
+ * juega) del nivel que se acaba de jugar, sin los de esa ronda, o de los niveles ya jugados de la pista. Los del banco
+ * del nivel pesan más. Sin candidatos, ninguno.
+ */
+export function pickChallenge(
+  track: Track,
+  levelId: string,
+  ctx: { levels: Record<string, LevelRecord>; ability?: Record<string, Ability> },
+  played: readonly string[],
+  seed: string,
+  n: number = CHALLENGE_SIZE,
+): RoundItem[] {
+  const rating = abilityIn(ctx.ability, track.id).rating;
+  const skip = new Set(played);
+  const all = catalog(track);
+  const here = all.find((l) => l.items[0]?.levelId === levelId);
+  if (!here) return [];
+  const candidates = all
+    .filter((l) => l === here || (l.index < here.index && l.items.length > 0 && levelKey(track.id, l.items[0].levelId) in ctx.levels))
+    .flatMap((l) => l.items)
+    .filter((it) => !skip.has(it.key))
+    .map((it) => ({ item: it, key: it.key, difficulty: it.difficulty, bonus: it.levelId === levelId ? CHALLENGE_OWN_BONUS : 0 }));
+  return pickAtEdge(candidates, rating, n, `${seed}|desafio`, HARD_CHANCE).sort((a, b) => a.difficulty - b.difficulty || tiebreak(seed, a.key) - tiebreak(seed, b.key));
 }
 
 /** La dificultad de cada ejercicio de estas pistas, por su clave del repaso: para el repaso y repasar por adelantado. */

@@ -925,6 +925,32 @@ html:has(.topbar) {
   margin-top: 6px;
 }
 
+.heart-back {
+  color: var(--good);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.heart-back:empty {
+  display: none;
+}
+
+.challenge-offer {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  font-size: var(--text-sm);
+}
+
+.challenge-offer p {
+  margin: 0;
+}
+
 /* Un aviso: una franja del panel con su tono, borde fino y el ícono que brilla. */
 .banner {
   display: flex;

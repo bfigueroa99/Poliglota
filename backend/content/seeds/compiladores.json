@@ -150,6 +150,93 @@
               "lineFeedback": {
                 "5": "Devolver `total` al final está bien; el problema es que se reinicia en cada vuelta."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué estilo es este trozo de código?",
+              "explain": "La lista `aprobados` empieza vacía y cambia en cada vuelta: estado que se modifica paso a paso, con el recorrido escrito a mano. Eso es imperativo. La versión declarativa sería `[a[\"nombre\"] for a in alumnos if a[\"nota\"] >= 4]`.",
+              "code": "aprobados = []\nfor a in alumnos:\n    if a[\"nota\"] >= 4:\n        aprobados.append(a[\"nombre\"])",
+              "options": [
+                "Imperativo: va paso a paso llenando una lista que cambia",
+                "Declarativo: describe el resultado y deja el recorrido a otro",
+                "Orientado a objetos: reparte el trabajo entre clases",
+                "Funcional: no cambia ningún valor"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Aquí tú escribes el recorrido (`for`), la condición y el `append`. Lo declarativo diría solo «los nombres de quienes tienen nota >= 4».",
+                "2": "No hay clases ni objetos que respondan mensajes: es una secuencia de órdenes.",
+                "3": "La lista `aprobados` cambia con cada `append`: eso es justo lo que el estilo funcional evita."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Fíjate en el orden de las instrucciones.",
+              "explain": "En el estilo imperativo, cada línea cambia el estado y el orden importa: x pasa de 10 a 15 y después a 30. Si primero multiplicaras y después sumaras, el resultado sería 25.",
+              "code": "x = 10\nx = x + 5\nx = x * 2\nprint(x)  # ___",
+              "answers": [
+                "30"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la palabra que falta para que la expresión declarativa sume solo los números pares.",
+              "explain": "En una comprensión o un generador, `if` al final filtra: solo pasan los elementos que cumplen la condición. Describes qué quieres sumar y Python se ocupa del recorrido y del acumulador.",
+              "hint": "Es la palabra que filtra dentro de una comprensión.",
+              "code": "total = sum(n for n in nums ___ n % 2 == 0)",
+              "answers": [
+                "if"
+              ],
+              "placeholder": "una palabra"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las líneas de esta función imperativa que cuenta las palabras de más de 3 letras.",
+              "explain": "El contador nace antes del bucle, crece solo dentro del `if` y se devuelve cuando el bucle termina. En este estilo el orden y la sangría son parte del programa: con `largas = 0` dentro del `for`, el contador se reiniciaría en cada vuelta.",
+              "lines": [
+                "def contar_largas(palabras):",
+                "    largas = 0",
+                "    for p in palabras:",
+                "        if len(p) > 3:",
+                "            largas += 1",
+                "    return largas"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`suma_pares([2, 4, 6])` devuelve 2 en vez de 12. ¿Qué línea tiene el error?",
+              "explain": "El `return` está dentro del `for`: la función termina en la primera vuelta, con solo el 2 sumado. Debe ir fuera del bucle, con la sangría de `for`. Estos errores de control de flujo son típicos del estilo imperativo, donde tú manejas el recorrido.",
+              "code": [
+                "def suma_pares(nums):",
+                "    total = 0",
+                "    for n in nums:",
+                "        if n % 2 == 0:",
+                "            total += n",
+                "        return total"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "1": "Empezar `total` en 0 es lo correcto: el acumulador debe nacer antes del bucle.",
+                "4": "Sumar `n` a `total` dentro del `if` está bien: lo que falla es cuándo termina la función."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Esta consulta pide los tres mejores promedios. ¿Qué parte NO está diciendo?",
+              "explain": "La consulta declara qué quieres: las filas de `alumnos`, ordenadas por `promedio` de mayor a menor, solo tres. No dice cómo: el motor decide si ordena todo, si usa un índice o si mantiene solo los tres mejores mientras recorre. Esa libertad es lo que hace declarativo a SQL.",
+              "code": "SELECT nombre\nFROM alumnos\nORDER BY promedio DESC\nLIMIT 3;",
+              "options": [
+                "Con qué algoritmo se ordenan las filas",
+                "Cuál es la tabla de la que se leen los datos",
+                "Qué columna se usa para ordenar",
+                "Cuántas filas se quieren en el resultado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La tabla sí está dicha: `FROM alumnos`. Es parte del *qué* que quieres.",
+                "2": "La columna sí está dicha: `ORDER BY promedio DESC`.",
+                "3": "La cantidad sí está dicha: `LIMIT 3`."
+              }
             }
           ]
         },
@@ -287,6 +374,93 @@
               "lineFeedback": {
                 "3": "`append` sobre una copia estaría bien: el problema es que `nuevo` no es una copia.",
                 "8": "Esta línea solo muestra el síntoma: `original` cambió porque la función lo modificó."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas funciones es de orden superior?",
+              "explain": "`b` recibe una función, `f`, y la aplica dos veces: eso la hace de orden superior. Una función también lo es si devuelve otra función. Las otras tres solo trabajan con datos.",
+              "code": "def a(x):\n    return x + 1\n\ndef b(f, x):\n    return f(f(x))\n\ndef c(lista):\n    return len(lista)\n\ndef d(texto):\n    return texto.upper()",
+              "options": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "`a` recibe un número y devuelve otro número: no recibe ni devuelve funciones.",
+                "2": "`c` recibe una lista y devuelve un entero: trabaja con datos, no con funciones.",
+                "3": "`d` recibe un texto y devuelve otro texto: no maneja funciones."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`filter` deja los elementos para los que la función devuelve verdadero: aquí, los textos de más de 3 letras. `sol` y `mar` tienen 3 y se descartan; `luna` y `estrella` pasan, en su orden original. La lista `palabras` no cambia.",
+              "code": "palabras = [\"sol\", \"luna\", \"mar\", \"estrella\"]\nprint(list(filter(lambda s: len(s) > 3, palabras)))  # ___",
+              "answers": [
+                "['luna', 'estrella']",
+                "[\"luna\", \"estrella\"]",
+                "luna, estrella",
+                "['luna','estrella']"
+              ],
+              "placeholder": "una lista"
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`sumar(3)` no suma nada todavía: devuelve una función que recuerda `n = 3`. Al llamarla con 4 calcula 4 + 3 = 7. Una función que devuelve otra función también es de orden superior.",
+              "hint": "`sumar(3)` devuelve una función; luego se llama con 4.",
+              "code": "sumar = lambda n: lambda x: x + n\nprint(sumar(3)(4))  # ___",
+              "answers": [
+                "7"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las líneas para obtener la mejor nota sin modificar la lista original.",
+              "explain": "Cada línea usa lo que creó la anterior. `sorted` devuelve una lista nueva y deja `notas` como estaba, por eso la última línea todavía ve `[7, 4, 9]`. Con `notas.sort()` la lista original quedaría ordenada: un efecto secundario.",
+              "lines": [
+                "notas = [7, 4, 9]",
+                "ordenadas = sorted(notas)",
+                "mejor = ordenadas[-1]",
+                "print(notas, mejor)  # [7, 4, 9] 9"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`top3` debía ser pura, pero después de llamarla la lista del que la llamó queda ordenada. ¿Qué línea tiene el error?",
+              "explain": "`notas.sort(...)` ordena la lista recibida en el lugar, así que `mis_notas` cambia fuera de la función: un efecto secundario. Con `sorted(notas, reverse=True)[:3]` se trabaja sobre una copia y la función queda pura.",
+              "code": [
+                "def top3(notas):",
+                "    notas.sort(reverse=True)",
+                "    return notas[:3]",
+                "",
+                "mis_notas = [5, 9, 1, 7]",
+                "print(top3(mis_notas))  # [9, 7, 5]"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "Cortar con `[:3]` crea una lista nueva: no modifica nada. El problema está en la línea anterior."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`reduce` empieza con el valor inicial y lo combina con cada elemento. Si no hay elementos, nunca se llama a la función y el resultado es el valor inicial: 0. Por eso conviene darlo: sin él, reducir una lista vacía falla.",
+              "code": "from functools import reduce\nprint(reduce(lambda a, b: a + b, [], 0))",
+              "options": [
+                "0",
+                "None",
+                "TypeError",
+                "[]"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`reduce` no devuelve `None` por una lista vacía: devuelve el valor inicial.",
+                "2": "El `TypeError` aparece si no das valor inicial y la lista está vacía. Aquí el 0 inicial lo evita.",
+                "3": "El valor inicial es el número 0, y eso es lo que se devuelve: no una lista."
               }
             }
           ]
@@ -435,6 +609,98 @@
               "answer": 5,
               "lineFeedback": {
                 "9": "La llamada está bien: el problema es que `EnvioExpress` nunca redefinió `costo`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿En cuál de estos casos conviene la herencia?",
+              "explain": "La herencia es para «es un»: un gerente es un empleado más especializado y puede redefinir lo que cambia. Los otros tres casos son «tiene un», y se resuelven con composición, que ata menos las clases.",
+              "options": [
+                "Un `Gerente` es un tipo de `Empleado`",
+                "Una `Silla` tiene cuatro `Patas`",
+                "Un `Pedido` guarda al `Cliente` que lo hizo",
+                "Un `Auto` usa una `Radio`"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una silla no *es* una pata: *tiene* patas. Eso se resuelve guardándolas como atributos (composición).",
+                "2": "Un pedido no es un cliente: lo *tiene*. Guardas al cliente en un atributo.",
+                "3": "Un auto no es una radio: la *tiene*. Se modela con composición."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`C` no define `f`, así que Python sube a su clase padre, `B`, y ahí la encuentra: se ejecuta `B.f` y la búsqueda termina. La versión de `A` queda tapada por la de `B`.",
+              "code": "class A:\n    def f(self):\n        return \"A\"\n\nclass B(A):\n    def f(self):\n        return \"B\"\n\nclass C(B):\n    pass\n\nprint(C().f())",
+              "options": [
+                "B",
+                "A",
+                "C",
+                "AttributeError"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`A` es la clase más lejana: Python se detiene en la primera que define `f` al subir desde `C`, y esa es `B`.",
+                "2": "La clase `C` no define `f`: su nombre no aparece en ningún `return`.",
+                "3": "`f` sí existe para `C`: la hereda de `B`, que a su vez la redefinió sobre la de `A`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuánto imprime?",
+              "explain": "La misma llamada, `f.area()`, ejecuta un método distinto según la clase de cada objeto: 9 para el cuadrado, 10 para el rectángulo y 0 para la figura genérica. Suman 19. Eso es polimorfismo: quien llama no pregunta de qué clase es cada figura.",
+              "code": "class Figura:\n    def area(self):\n        return 0\n\nclass Cuadrado(Figura):\n    def __init__(self, lado):\n        self.lado = lado\n    def area(self):\n        return self.lado ** 2\n\nclass Rectangulo(Figura):\n    def __init__(self, ancho, alto):\n        self.ancho = ancho\n        self.alto = alto\n    def area(self):\n        return self.ancho * self.alto\n\nfiguras = [Cuadrado(3), Rectangulo(2, 5), Figura()]\nprint(sum(f.area() for f in figuras))  # ___",
+              "answers": [
+                "19"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`Aviso` no hereda de nada: *tiene* un `canal` y le delega el envío (composición). Primero pasa el texto a mayúsculas y luego `self.canal.enviar(...)` ejecuta el método de la clase real del canal, `Sms`. Con `Aviso(Correo())` saldría `correo:HOLA`.",
+              "code": "class Correo:\n    def enviar(self, texto):\n        return \"correo:\" + texto\n\nclass Sms:\n    def enviar(self, texto):\n        return \"sms:\" + texto\n\nclass Aviso:\n    def __init__(self, canal):\n        self.canal = canal\n    def avisar(self, texto):\n        return self.canal.enviar(texto.upper())\n\nprint(Aviso(Sms()).avisar(\"hola\"))  # ___",
+              "answers": [
+                "sms:HOLA",
+                "\"sms:HOLA\"",
+                "'sms:HOLA'"
+              ],
+              "placeholder": "el texto que sale"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las líneas para que `Tarjeta` use el `cobrar` que hereda de `Pago` y el programa imprima `300.0`.",
+              "explain": "La clase padre se define antes que la hija, porque `Tarjeta(Pago)` necesita que `Pago` ya exista. Al llamar a `self.cobrar(...)`, `Tarjeta` no lo tiene y Python lo busca en `Pago`. El resultado es 900 / 3 = 300.0.",
+              "lines": [
+                "class Pago:",
+                "    def cobrar(self, monto):",
+                "        return monto",
+                "class Tarjeta(Pago):",
+                "    def cuotas(self, monto):",
+                "        return self.cobrar(monto) / 3",
+                "print(Tarjeta().cuotas(900))"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Cada descuento debía aplicar su propia regla, pero el programa imprime 100 las dos veces (debía dar 100 y 50). ¿Qué línea tiene el error?",
+              "explain": "`Descuento.aplicar(d, 100)` nombra la clase a mano y siempre ejecuta la versión de `Descuento`, sea cual sea `d`. Para que decida la clase real del objeto hay que escribir `d.aplicar(100)`: así se hace el despacho dinámico.",
+              "code": [
+                "class Descuento:",
+                "    def aplicar(self, precio):",
+                "        return precio",
+                "",
+                "class Mitad(Descuento):",
+                "    def aplicar(self, precio):",
+                "        return precio / 2",
+                "",
+                "for d in [Descuento(), Mitad()]:",
+                "    print(Descuento.aplicar(d, 100))"
+              ],
+              "answer": 9,
+              "lineFeedback": {
+                "6": "Esa regla está bien: `Mitad` devuelve la mitad del precio. El problema es que nadie la llama.",
+                "8": "Recorrer una lista con objetos de clases distintas es justo lo que permite el polimorfismo."
               }
             }
           ]

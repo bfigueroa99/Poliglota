@@ -1,13 +1,14 @@
 // El camino recomendado del inicio: todas las pistas en etapas (content/path.ts), con lo hecho y la que sigue. La que
-// sigue es la primera del camino sin terminar, aunque haya otras empezadas más adelante: es una recomendación, y
-// las pistas siguen todas abiertas.
+// sigue sale de `recommendOnPath`: primero las bases de cada herramienta y después la primera pista sin terminar de las
+// demás etapas, aunque haya otras empezadas más adelante, con la herramienta que va más atrás para calentar en
+// paralelo. Es una recomendación: las pistas siguen todas abiertas.
 // Se ven siempre todas las etapas, pero solo la que va en curso trae sus fichas: las demás dicen los nombres de sus
 // pistas en una línea, y un botón las abre todas. Con las 29 fichas a la vista, en el celular la tarjeta medía unos
 // 2700 px y dejaba la lista de pistas muy abajo.
 
 import { useId, useState, type CSSProperties } from 'react';
-import { pathStages } from '../content/path';
-import { nextLevel, trackStats } from '../core/game';
+import { pathStages, recommendOnPath } from '../content/path';
+import { isCompleted, nextLevel, trackStats } from '../core/game';
 import { hrefFor, useGame } from '../state';
 import { ProgressBar, TrackBadge } from '../ui/common';
 import { plural } from '../ui/plural';
@@ -21,12 +22,20 @@ export function RoadmapCard() {
     ...stage,
     tracks: stage.tracks.map((track) => {
       const stats = trackStats(progress, track);
-      return { track, stats, finished: stats.done >= stats.total };
+      const basesDone = (track.worlds[0]?.levels ?? []).every((l) => isCompleted(progress, track.id, l.id));
+      return { track, stats, finished: stats.done >= stats.total, basesDone };
     }),
   }));
   const all = stages.flatMap((s) => s.tracks);
   if (all.length === 0) return null;
-  const next = all.find((t) => !t.finished);
+  const rec = recommendOnPath(
+    stages.map((s) => ({
+      habit: s.habit,
+      tracks: s.tracks.map((t) => ({ id: t.track.id, finished: t.finished, basesDone: t.basesDone, share: t.stats.total ? t.stats.done / t.stats.total : 1 })),
+    })),
+  );
+  const next = all.find((t) => t.track.id === rec.main);
+  const warmup = all.find((t) => t.track.id === rec.warmup);
   const nextStage = next ? stages.findIndex((s) => s.tracks.includes(next)) : -1;
   const doneTracks = all.filter((t) => t.finished).length;
   const levelsDone = all.reduce((n, t) => n + t.stats.done, 0);
@@ -53,6 +62,16 @@ export function RoadmapCard() {
           <a className="btn primary" href={hrefFor({ name: 'level', trackId: next.track.id, levelId: nextLevel(progress, next.track).id })}>
             Seguir con {next.track.name}
           </a>
+          {warmup && (
+            <>
+              <p className="muted small">
+                Y para calentar, un nivel de <strong>{warmup.track.name}</strong>: un rato cada día rinde más que todo de una vez.
+              </p>
+              <a className="btn ghost" href={hrefFor({ name: 'level', trackId: warmup.track.id, levelId: nextLevel(progress, warmup.track).id })}>
+                Calentar con {warmup.track.name}
+              </a>
+            </>
+          )}
         </div>
       ) : (
         <p className="roadmap-next">Hiciste el camino completo.</p>

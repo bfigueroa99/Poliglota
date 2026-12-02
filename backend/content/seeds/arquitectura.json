@@ -432,6 +432,89 @@
               "lineFeedback": {
                 "3": "Correcto: 25 = 2 · 12 + 1."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En hexadecimal, ¿qué número decimal representa el dígito `C`?",
+              "explain": "Los dígitos hex van de 0 a 9 y después `A` = 10, `B` = 11, `C` = 12, `D` = 13, `E` = 14 y `F` = 15. Con 4 bits caben 16 valores, de 0 a 15, y por eso hacen falta seis letras.",
+              "options": [
+                "12",
+                "13",
+                "11",
+                "3"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "13 es la `D`. La cuenta empieza en `A` = 10: A, B, C, o sea 10, 11, 12.",
+                "2": "11 es la `B`. La `A` vale 10, así que la `C` es dos más.",
+                "3": "La `C` es la tercera letra, pero no vale 3: las letras empiezan donde acaban los dígitos, en 10."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para pasar 13 a binario dividiendo entre 2.",
+              "explain": "Cada división usa el cociente de la anterior. El primer resto es el bit de la derecha, así que el resultado se lee de abajo hacia arriba: 1101 = 8 + 4 + 1 = 13.",
+              "lines": [
+                "13 / 2 = 6, resto 1",
+                "6 / 2 = 3, resto 0",
+                "3 / 2 = 1, resto 1",
+                "1 / 2 = 0, resto 1",
+                "Restos de abajo hacia arriba: 13 = 1101"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe 37 en binario, sin ceros a la izquierda.",
+              "explain": "37 = 32 + 4 + 1, así que se encienden las posiciones que valen 32, 4 y 1: `100101`. Comprueba: 32 + 4 + 1 = 37.",
+              "hint": "Busca la potencia de 2 más grande que cabe en 37 y sigue con lo que sobra.",
+              "answers": [
+                "100101",
+                "0b100101"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el byte `0x3C` en binario, con sus 8 bits.",
+              "explain": "Cada dígito hex son 4 bits: `3` es `0011` y `C` (12) es `1100`. Juntos: `0011 1100`. El cero de la izquierda se conserva porque un byte siempre tiene 8 bits.",
+              "answers": [
+                "00111100",
+                "0011 1100",
+                "0b00111100"
+              ],
+              "placeholder": "8 bits, como 0000 0000"
+            },
+            {
+              "kind": "bug",
+              "prompt": "En esta tabla de números hexadecimales hay un valor decimal equivocado. ¿Cuál?",
+              "explain": "`0xFF` son todos los bits de un byte en 1: 15 · 16 + 15 = 255. El 256 ya no cabe en un byte: es el primer valor que necesita un noveno bit (`0x100`).",
+              "code": [
+                "0x0A = 10",
+                "0x10 = 16",
+                "0x1F = 31",
+                "0x20 = 32",
+                "0xFF = 256"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Correcto: 1 · 16 + 15 = 31."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuántos bits hacen falta como mínimo para guardar el número 300 sin signo?",
+              "explain": "Con 8 bits el mayor valor es 255 (2⁸ - 1), y 300 no cabe. Con 9 bits llegan hasta 511, así que alcanza. Para saber cuántos bits, busca la primera potencia de 2 mayor que el número.",
+              "options": [
+                "9",
+                "8",
+                "10",
+                "30"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "8 bits llegan hasta 255. Con 300 hace falta un bit más.",
+                "2": "Con 10 bits caben hasta 1023, y funciona, pero sobra un bit: el mínimo es 9.",
+                "3": "Los bits no se cuentan como en decimal (3 cifras, 3 · 10): cada bit duplica los valores posibles, así que bastan pocos."
+              }
             }
           ]
         },
@@ -731,6 +814,85 @@
                 "3": "Correcto: solo el bit de -128 encendido. Es el menor valor, y no tiene un positivo que le corresponda.",
                 "5": "Correcto: -128 + 64 + 32 + 16 + 8 + 4 + 2 = -2."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué byte representa -3 en complemento a dos con 8 bits?",
+              "explain": "3 es `0000 0011`. Invertido: `1111 1100`. Más 1: `1111 1101`. Comprueba: -128 + 64 + 32 + 16 + 8 + 4 + 1 = -3.",
+              "options": [
+                "1111 1101",
+                "1000 0011",
+                "1111 1100",
+                "0000 0011"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es *signo y magnitud*: el bit de la izquierda en 1 y el 3 detrás. Complemento a dos invierte todos los bits y suma 1.",
+                "2": "Faltó sumar 1: invertir los bits da el *complemento a uno*, que es -4 en complemento a dos.",
+                "3": "Ese es el +3: no se cambió el signo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con variables `unsigned char` (de 0 a 255), ¿cuál de estas sumas da la vuelta y no cabe?",
+              "explain": "200 + 56 = 256, un valor más que el máximo (255): no cabe y el resultado queda en 0. Las otras dan 255, 200 y 240: todas dentro del rango.",
+              "options": [
+                "200 + 56",
+                "200 + 55",
+                "100 + 100",
+                "15 * 16"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "200 + 55 = 255, justo el máximo: cabe.",
+                "2": "100 + 100 = 200, menor que 255: cabe.",
+                "3": "15 · 16 = 240: cabe. Además es una multiplicación, no una suma."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Lee el byte `1000 0100` como entero con signo en complemento a dos. ¿Qué valor decimal es?",
+              "explain": "El bit de la izquierda pesa -128 y el único otro bit encendido pesa 4: -128 + 4 = -124. Atajo: 132 sin signo menos 256 da -124.",
+              "answers": [
+                "-124"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "A un `unsigned char` no le caben negativos: 5 - 10 = -5 se guarda módulo 256, o sea 256 - 5 = 251. Es el mismo patrón de bits que -5 en complemento a dos (`1111 1011`), leído sin signo.",
+              "hint": "Restar más de lo que hay hace dar la vuelta por debajo del 0.",
+              "code": "unsigned char x = 5;\nx = x - 10;\nprintf(\"%d\\n\", x);\n// imprime: ___",
+              "answers": [
+                "251"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena de menor a mayor estos bytes leídos con signo, en complemento a dos.",
+              "explain": "Con signo valen -126, -32, 15 y 112. Los que empiezan en 1 son negativos: `1000 0010` = -128 + 2 y `1110 0000` = -128 + 96. Los que empiezan en 0 son positivos: `0000 1111` = 15 y `0111 0000` = 112.",
+              "hint": "Los que empiezan en 1 son negativos: calcula cuánto le falta a cada uno para llegar a 0.",
+              "lines": [
+                "1000 0010",
+                "1110 0000",
+                "0000 1111",
+                "0111 0000"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este bucle debería imprimir 3, 2, 1 y 0 y terminar, pero no termina nunca. ¿Qué línea tiene el error?",
+              "explain": "Un `unsigned int` nunca es negativo: `i >= 0` siempre se cumple. Cuando `i` vale 0 y se le resta 1, da la vuelta al mayor valor sin signo y el bucle sigue. La condición correcta depende del caso; por ejemplo, usar un entero con signo (`int i`).",
+              "code": [
+                "unsigned int i;",
+                "for (i = 3; i >= 0; i--) {",
+                "    printf(\"%u\\n\", i);",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "`%u` es el formato correcto para un `unsigned int`."
+              }
             }
           ]
         },
@@ -990,6 +1152,83 @@
               "lineFeedback": {
                 "0": "Correcto: 12 es 1100 y 0.5 es 0.1 en binario.",
                 "3": "Correcto: el exponente real es 3, y se guarda con el sesgo de 127."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un `float`, el campo del exponente vale `0111 1111` y el sesgo es 127. ¿Qué exponente de 2 representa?",
+              "explain": "`0111 1111` es 127, y 127 - 127 = 0. El número es la mantisa (con su 1 implícito) por 2⁰ = 1. El sesgo permite guardar exponentes negativos sin signo propio: un campo menor que 127 da exponente negativo.",
+              "options": [
+                "0",
+                "127",
+                "-127",
+                "1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "127 es lo que vale el campo tal cual. Falta restar el sesgo: 127 - 127.",
+                "2": "Se restó al revés. El exponente real es el campo menos el sesgo.",
+                "3": "2⁰ vale 1, pero el exponente es 0: lo que vale 1 es la potencia, no el exponente."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "El archivo está guardado en UTF-8. ¿Cuántos bytes ocupa la palabra «ñandú»?",
+              "explain": "Tiene 5 letras. `a`, `n` y `d` son ASCII y ocupan 1 byte; `ñ` y `ú` ocupan 2 cada una: 3 + 4 = 7 bytes.",
+              "answers": [
+                "7",
+                "7 bytes"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "En C, `'k'` vale 107 y `'a'` vale 97, y `%d` imprime el número. La resta da 10: la `k` es la letra que está 10 lugares después de la `a`, porque las letras minúsculas van seguidas.",
+              "code": "printf(\"%d\\n\", 'k' - 'a');\n// imprime: ___",
+              "answers": [
+                "10"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un `float` tiene signo 0, exponente `0111 1110` y la mantisa toda en ceros. ¿Qué número decimal es?",
+              "explain": "El exponente es 126 y 126 - 127 = -1. La mantisa en ceros, con el 1 implícito, es 1.0. El número es 1.0 × 2⁻¹ = 0.5.",
+              "hint": "Resta el sesgo al exponente; la mantisa en ceros vale 1.0.",
+              "answers": [
+                "0.5",
+                "0,5",
+                "1/2",
+                ".5"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estas palabras de menos a más bytes en UTF-8.",
+              "explain": "«ok» ocupa 2 bytes; «año», 4; «niño», 5; «mañana», 7; y «señorío», 9. Cada letra con tilde o eñe suma un byte extra: no importa el largo en letras, sino cuántas no son ASCII.",
+              "hint": "Cuenta las letras y suma 1 por cada una con tilde o eñe.",
+              "lines": [
+                "ok",
+                "año",
+                "niño",
+                "mañana",
+                "señorío"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función debería dar la posición de una letra minúscula en el alfabeto, con la `a` en 0. ¿Qué línea tiene el error?",
+              "explain": "Restar `'A'` (65) a una minúscula da un número 32 lugares mayor del esperado: `'c' - 'A'` es 34. Para empezar a contar desde la `a`, hay que restar `'a'` (97): `'c' - 'a'` es 2.",
+              "code": [
+                "int posicion(char c) {",
+                "    if (c < 'a' || c > 'z') {",
+                "        return -1;",
+                "    }",
+                "    return c - 'A';",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Bien: esa condición descarta lo que no es una minúscula."
               }
             }
           ]

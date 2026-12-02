@@ -138,6 +138,91 @@
                 "2": "Dar vueltas sin parar gasta energía. Para ahorrar, el micro tiene que dormir entre una tarea y otra.",
                 "3": "En una PC, `return 0` le devuelve el control al sistema operativo. En un microcontrolador sin sistema operativo no hay quién lo reciba: lo que pase al salir de main depende del código de arranque, y nunca es lo que quieres."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un reloj digital funciona con una batería. La sacas un momento y la vuelves a poner. ¿Qué sigue ahí sin que nadie haga nada?",
+              "explain": "El programa vive en la flash, que es memoria no volátil: conserva su contenido sin energía. La hora actual era una variable en RAM, que solo guarda lo que tiene mientras hay energía: se pierde y hay que ponerla de nuevo (a menos que el reloj tenga una pila aparte para eso).",
+              "options": [
+                "El firmware, que está en la flash",
+                "La hora, que estaba en una variable en RAM",
+                "Las dos cosas",
+                "Ninguna: se pierde todo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al faltar la energía, la RAM pierde lo que tenía. La hora que ya había contado se pierde.",
+                "2": "Solo una sobrevive: la flash conserva el programa, pero la RAM no conserva las variables.",
+                "3": "El firmware no se pierde: la flash no necesita energía para conservarlo. Si se perdiera, el aparato no volvería a arrancar nunca."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos aparatos suele tener por dentro un microcontrolador con firmware, y no un microprocesador con un sistema operativo completo?",
+              "explain": "Una cerradura electrónica lee un lector o un teclado y mueve un cerrojo: una tarea fija, poco cálculo y poca energía, el trabajo típico de un microcontrolador. Un teléfono, una laptop y un servidor son computadoras de uso general con sistema operativo.",
+              "options": [
+                "Una cerradura electrónica",
+                "Un teléfono inteligente",
+                "Una laptop",
+                "Un servidor de páginas web"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un teléfono corre un sistema operativo completo y muchos programas distintos: lleva un microprocesador (y también varios microcontroladores por dentro, pero el cerebro es otro).",
+                "2": "Una laptop es de uso general: tiene un microprocesador, RAM y almacenamiento externos, y un sistema operativo.",
+                "3": "Un servidor es un computador de uso general, mucho más potente que cualquier microcontrolador."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la comparación de velocidades.",
+              "explain": "Un microcontrolador típico corre a decenas de megahercios (MHz); un microprocesador, a gigahercios (GHz): unas cien veces más rápido o más. Aun así, al microcontrolador le sobra para una tarea fija como leer un botón o un sensor.",
+              "code": "Reloj típico de un microcontrolador: decenas de ___. Reloj de una laptop: GHz.",
+              "answers": [
+                "MHz",
+                "megahercios",
+                "megahertz"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el firmware repita su trabajo mientras haya energía.",
+              "explain": "`while (1)` es un bucle infinito: la condición `1` siempre es verdadera. En un microcontrolador sin sistema operativo no hay a dónde volver, así que `main` no termina nunca.",
+              "code": "int main(void) {\n    setup();\n    while (___) {\n        read_sensors();\n        decide();\n        drive_outputs();\n    }\n}",
+              "answers": [
+                "1",
+                "true"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace el firmware de una cerradura electrónica escrito como superloop.",
+              "explain": "`setup()` corre una sola vez, antes del bucle. Dentro del bucle, cada vuelta sigue el mismo ciclo: leer (`read_sensors`), decidir (`decide`) y actuar (`drive_outputs`), y vuelve a empezar.",
+              "lines": [
+                "setup() configura el lector de tarjetas y el pin del cerrojo",
+                "El bucle while (1) empieza",
+                "read_sensors() lee la tarjeta que se acercó",
+                "decide() compara su código con la lista de permitidos",
+                "drive_outputs() abre el cerrojo o lo deja cerrado",
+                "El bucle vuelve al principio y repite"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre un microcontrolador es falsa?",
+              "explain": "Un microcontrolador trae todo en un solo chip: CPU, flash, RAM y periféricos. Quien necesita RAM y almacenamiento en chips aparte es el microprocesador, como el de una laptop.",
+              "code": [
+                "La flash guarda el programa y lo conserva sin energía.",
+                "La RAM guarda las variables mientras haya energía.",
+                "Los temporizadores y conversores están dentro del mismo chip.",
+                "Necesita chips de RAM y almacenamiento externos para poder arrancar.",
+                "Para una tarea fija suele bastarle con MHz y unos KB de RAM."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es cierta: la flash no es volátil y por eso el firmware sobrevive sin energía.",
+                "2": "Es cierta: los periféricos van dentro del chip, junto con la CPU y la memoria."
+              }
             }
           ]
         },
@@ -274,6 +359,90 @@
               "answer": 3,
               "lineFeedback": {
                 "0": "Está bien: con un 1 en el bit 4 de `GPIO_DIR`, el pin 4 queda como salida."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué línea configura el pin 6 como salida sin tocar los demás pines?",
+              "explain": "`GPIO_DIR` decide si cada pin es entrada (0) o salida (1). `|=` con `1 << 6` pone en 1 solo el bit 6, y los otros bits quedan como estaban.",
+              "options": [
+                "GPIO_DIR |= (1 << 6);",
+                "GPIO_DIR &= ~(1 << 6);",
+                "GPIO_OUT |= (1 << 6);",
+                "GPIO_DIR = 6;"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pone el bit 6 en 0: deja el pin 6 como entrada, no como salida.",
+                "2": "`GPIO_OUT` fija el valor que sale por el pin, pero el pin sigue siendo entrada hasta que `GPIO_DIR` lo cambie.",
+                "3": "6 es `0000 0110`: dejaría como salida los pines 1 y 2, y como entrada todos los demás."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué condición es verdadera cuando el pin 1 está en 1 en `GPIO_IN`?",
+              "explain": "`GPIO_IN & (1 << 1)` deja solo el bit 1: vale 2 si el pin está en 1 y 0 si está en 0. En C, un valor distinto de 0 cuenta como verdadero.",
+              "options": [
+                "GPIO_IN & (1 << 1)",
+                "GPIO_IN | (1 << 1)",
+                "GPIO_IN == 1",
+                "GPIO_IN & 1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`|` pone ese bit en 1 en el resultado, así que nunca vale 0: la condición sería siempre verdadera.",
+                "2": "`GPIO_IN == 1` solo se cumple si el registro entero vale 1: el pin 0 en 1 y todos los demás en 0.",
+                "3": "`1` es la máscara del pin 0, no del pin 1."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuánto vale la máscara `1 << 5`? Responde en decimal.",
+              "explain": "`1 << 5` desplaza el 1 cinco lugares a la izquierda: `0010 0000`, que es 2⁵ = 32. Cada pin *n* tiene su máscara, que vale 2ⁿ.",
+              "answers": [
+                "32",
+                "0x20",
+                "0b100000",
+                "100000"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para invertir el LED del pin 1 cada vez que se ejecute la línea, sin tocar los otros pines.",
+              "explain": "`^=` hace un XOR con la máscara: invierte solo el bit 1. Si el LED estaba encendido, se apaga, y al revés; los demás bits quedan como estaban.",
+              "code": "GPIO_OUT ___ (1 << 1);",
+              "answers": [
+                "^="
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el código para que el LED del pin 3 se encienda 200 ms y se apague 800 ms.",
+              "explain": "Primero el pin se configura como salida; después se enciende, se espera lo que debe durar encendido, se apaga, y se espera lo que debe durar apagado. Cada espera va justo después del estado que prolonga.",
+              "lines": [
+                "GPIO_DIR |= (1 << 3);",
+                "GPIO_OUT |= (1 << 3);",
+                "delay_ms(200);",
+                "GPIO_OUT &= ~(1 << 3);",
+                "delay_ms(800);"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El botón está conectado entre el pin 2 y GND, con la pull-up activada. El LED debería encenderse al apretarlo, pero se enciende cuando está suelto. ¿Qué línea tiene el error?",
+              "explain": "Con pull-up, el botón es activo en bajo: suelto lee 1 y apretado, 0. La condición `GPIO_IN & (1 << 2)` es verdadera con el botón suelto. Para detectar el apretón hay que preguntar por el 0: `!(GPIO_IN & (1 << 2))`.",
+              "code": [
+                "GPIO_DIR |= (1 << 1);                // pin 1: salida (LED)",
+                "GPIO_DIR &= ~(1 << 2);               // pin 2: entrada (botón)",
+                "GPIO_PULLUP |= (1 << 2);             // pull-up en el pin 2",
+                "if (GPIO_IN & (1 << 2)) {            // ¿botón apretado?",
+                "    GPIO_OUT |= (1 << 1);            // enciende el LED",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Activar la pull-up está bien: sin ella, el pin flotaría con el botón suelto.",
+                "4": "Encender con `|=` y la máscara del pin 1 está bien: el problema es cuándo se ejecuta."
               }
             }
           ]
@@ -589,6 +758,82 @@
                 "1": "La pull-up es para entradas: fija un 1 en reposo. No le da más corriente a una salida.",
                 "2": "El ADC mide voltajes de entrada; no tiene nada que ver con mover un motor.",
                 "3": "Como entrada, el pin no entregaría nada: el motor ni se movería."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos componentes es un actuador?",
+              "explain": "Un actuador convierte una señal en algo físico: un buzzer convierte la señal en sonido. Un sensor hace lo contrario: convierte algo físico (luz, temperatura, un apretón) en una señal eléctrica.",
+              "options": [
+                "Un buzzer (zumbador)",
+                "Un termistor, que cambia con la temperatura",
+                "Una fotorresistencia, que cambia con la luz",
+                "Un botón"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El termistor mide temperatura: convierte algo físico en una señal, es un sensor.",
+                "2": "La fotorresistencia mide luz: es un sensor.",
+                "3": "Un botón informa si lo apretaron: es una entrada, no mueve ni produce nada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Cambias un ADC de 10 bits por uno de 12 bits, con el mismo `Vref`. ¿Qué cambia?",
+              "explain": "Pasar de 10 a 12 bits multiplica por 4 la cantidad de valores (de 1024 a 4096), así que cada paso mide la cuarta parte del voltaje. El rango (de 0 a `Vref`) es el mismo: solo se divide en pasos más finos.",
+              "options": [
+                "Cada paso vale la cuarta parte: la medición es más fina",
+                "Puede medir voltajes cuatro veces más altos",
+                "La lectura máxima pasa de 1023 a 2047",
+                "Lee cuatro veces más rápido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El rango lo fija `Vref`, no la cantidad de bits: sigue midiendo de 0 a `Vref`.",
+                "2": "Dos bits más son 2² = 4 veces más valores: la lectura máxima pasa a 4095.",
+                "3": "La cantidad de bits no dice nada de la velocidad: dice cuántos pasos distingue."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un ADC de 8 bits con `Vref` = 5 V lee 64. ¿Cuántos voltios mide? Responde con un decimal.",
+              "explain": "8 bits dan 256 valores. Voltaje = 64 × 5 / 256 = 1,25 V. Como 64 es la cuarta parte de 256, el voltaje es la cuarta parte de `Vref`.",
+              "hint": "Con 8 bits hay 2⁸ valores.",
+              "answers": [
+                "1.25",
+                "1,25",
+                "1.25 V",
+                "1,25 V",
+                "1.25V",
+                "1,25V"
+              ],
+              "placeholder": "en voltios"
+            },
+            {
+              "kind": "input",
+              "prompt": "Un pin con PWM está encendido 7 ms de cada 20 ms. ¿Cuál es su ciclo de trabajo, en porcentaje?",
+              "explain": "El ciclo de trabajo es el tiempo encendido dividido entre el periodo: 7 / 20 = 0,35, es decir, 35 %.",
+              "answers": [
+                "35",
+                "35%",
+                "35 %"
+              ],
+              "placeholder": "en %"
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de esta explicación sobre el ADC es falsa?",
+              "explain": "El ADC hace el camino del mundo físico al firmware: convierte un voltaje en un número. El camino inverso, de un número a un voltaje, lo hace un conversor digital-analógico (DAC); en un pin sin DAC se imita con PWM.",
+              "code": [
+                "Un ADC de 12 bits puede dar 4096 lecturas distintas.",
+                "Con más bits, cada paso del ADC mide menos voltios.",
+                "El ADC convierte un número del firmware en un voltaje de salida.",
+                "Un ADC mide voltajes entre 0 y Vref."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es cierta: 2¹² = 4096, de 0 a 4095.",
+                "3": "Es cierta: ese es el rango de medida, con `Vref` en el extremo alto."
               }
             }
           ]

@@ -153,6 +153,67 @@
                 "const total: number = qty * 2;",
                 "console.log(`${total} ${fruit}`);"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué dice `tsc`?",
+              "explain": "El parámetro `n` está anotado como `number`, y `'4'` es un `string`. TypeScript lo rechaza antes de ejecutar nada, aunque en JavaScript `'4' * 2` habría dado 8. Ese es el punto de anotar los parámetros.",
+              "hint": "Compara el tipo anotado del parámetro con el valor que se pasa.",
+              "code": "function double(n: number): number {\n  return n * 2;\n}\ndouble('4');",
+              "options": [
+                "Nada: devuelve 8",
+                "Error: 'string' no es asignable a 'number'",
+                "Nada: devuelve '44'",
+                "Error: falta anotar qué devuelve"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "TypeScript no convierte tipos: revisa el argumento contra el tipo del parámetro y lo rechaza.",
+                "2": "Pasar un `string` donde se pide `number` es un error de tipos; el código ni siquiera llega a correr.",
+                "3": "El tipo de retorno `: number` está escrito. Lo que falla es el argumento."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`names` está anotado como `string[]`: solo admite textos. `names.push(42)` intenta meter un `number`, y `tsc` lo rechaza. Las otras líneas agregan textos o solo leen el largo.",
+              "code": [
+                "const names: string[] = ['Ada', 'Alan'];",
+                "names.push('Grace');",
+                "names.push(42);",
+                "console.log(names.length);"
+              ],
+              "answer": 2
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con el símbolo que hace opcional la propiedad `age`.",
+              "explain": "`age?: number` marca la propiedad como opcional: se puede omitir, y entonces su tipo es `number | undefined`. Sin el `?`, el objeto de abajo no compilaría por faltar `age`.",
+              "code": "type Pet = { name: string; age___: number };\nconst rex: Pet = { name: 'Rex' };",
+              "answers": [
+                "?"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el tipo que devuelve la función.",
+              "explain": "`age >= 18` es una comparación y produce `true` o `false`: el tipo es `boolean`. Anotar el retorno documenta la función y hace que `tsc` avise si algún día devuelve otra cosa.",
+              "hint": "¿Qué valores puede producir una comparación?",
+              "code": "function isAdult(age: number): ___ {\n  return age >= 18;\n}",
+              "answers": [
+                "boolean"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que compile e imprima `Total: 22`.",
+              "explain": "Cada línea usa lo anterior: `tax` necesita `base`, y `total` necesita las dos. `base` está anotado como `number`, y los demás tipos (`tax`, `total`) los infiere TypeScript solo; el `console.log` va al final, cuando ya existe `total`.",
+              "lines": [
+                "const base: number = 20;",
+                "const tax = base * 0.1;",
+                "const total: number = base + tax;",
+                "console.log(`Total: ${total}`);"
+              ]
             }
           ]
         },
@@ -289,6 +350,67 @@
                 "let id: number | string = 42;",
                 "id = 'A-42';",
                 "const label: string = id.toLowerCase();",
+                "console.log(label);"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas llamadas no compila?",
+              "explain": "El parámetro es `number | string`: acepta números y textos, nada más. `true` es un `boolean`, que no es ninguno de los dos miembros de la unión.",
+              "code": "function show(v: number | string): void {\n  console.log(v);\n}",
+              "options": [
+                "show(3)",
+                "show('tres')",
+                "show(true)",
+                "show(3.5)"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "`3` es un `number`, uno de los miembros de la unión: compila.",
+                "1": "`'tres'` es un `string`, uno de los miembros de la unión: compila.",
+                "3": "`3.5` también es un `number`: en TypeScript no hay un tipo aparte para decimales."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`Mode` solo admite `'light'` o `'dark'`. Asignar `'dark'` está bien, pero `'auto'` no pertenece a la unión, así que `tsc` lo rechaza. Con un `string` suelto, ese error de tipeo pasaría sin aviso.",
+              "code": [
+                "type Mode = 'light' | 'dark';",
+                "let mode: Mode = 'light';",
+                "mode = 'dark';",
+                "mode = 'auto';"
+              ],
+              "answer": 3
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el tipo de `id` para que acepte un número o un texto.",
+              "explain": "`number | string` es una unión: `id` puede guardar cualquiera de los dos tipos. El orden de los miembros no importa: `string | number` significa lo mismo.",
+              "code": "let id: ___ = 7;\nid = 'A-7';",
+              "answers": [
+                "number | string",
+                "string | number"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `sizes` conserve los literales `'s'` y `'m'` y sea de solo lectura.",
+              "explain": "Sin `as const`, el array se infiere como `string[]` y los literales se pierden. Con `as const`, el tipo pasa a ser `readonly ['s', 'm']`: cada posición guarda su valor exacto.",
+              "hint": "Es lo que se escribe después del valor para fijar los literales.",
+              "code": "const sizes = ['s', 'm'] ___;",
+              "answers": [
+                "as const"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que compile e imprima `asc`.",
+              "explain": "`as const` fija el array como `readonly ['asc', 'desc']`, así que `dirs[0]` tiene el tipo literal `'asc'`. Por eso se puede asignar a `label`, que solo acepta `'asc'` o `'desc'`. Sin `as const`, sería un `string` y `tsc` fallaría en esa línea.",
+              "lines": [
+                "const dirs = ['asc', 'desc'] as const;",
+                "const first = dirs[0];",
+                "const label: 'asc' | 'desc' = first;",
                 "console.log(label);"
               ]
             }

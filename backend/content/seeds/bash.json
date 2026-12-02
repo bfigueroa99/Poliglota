@@ -144,6 +144,76 @@
                 "pwd"
               ],
               "answer": 2
+            },
+            {
+              "kind": "choice",
+              "prompt": "Escribes `cd` solo, sin ninguna ruta. ¿Qué pasa?",
+              "explain": "`cd` sin argumentos te lleva a tu carpeta personal (`~`), esté donde esté. Es la forma más corta de volver a casa cuando te perdiste entre carpetas.",
+              "options": [
+                "Vas a tu carpeta personal",
+                "Subes una carpeta",
+                "Vas a la raíz, /",
+                "Te quedas donde estás y no pasa nada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Subir una carpeta es `cd ..`; `cd` solo te lleva a casa.",
+                "2": "La raíz es `/`: para ir ahí tendrías que escribir `cd /`.",
+                "3": "`cd` sin nada sí te mueve: te lleva a tu carpeta personal."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que lista lo que hay en la carpeta actual, incluidos los archivos ocultos.",
+              "explain": "`ls -a` (*all*) muestra también los archivos y carpetas cuyo nombre empieza con un punto. Sin esa opción, `ls` los esconde.",
+              "hint": "Es `ls` con una opción de una sola letra.",
+              "answers": [
+                "ls -a",
+                "ls -la",
+                "ls -al",
+                "ls --all",
+                "ls -a ."
+              ],
+              "placeholder": "Escribe el comando"
+            },
+            {
+              "kind": "input",
+              "prompt": "Estás en `/var/log/nginx`. ¿Qué imprime `pwd` después de `cd ../..`?",
+              "explain": "Cada `..` sube un nivel: el primero lleva a `/var/log` y el segundo a `/var`. La ruta de `pwd` siempre es absoluta.",
+              "answers": [
+                "/var",
+                "/var/"
+              ],
+              "placeholder": "Escribe la ruta"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Querías subir a `/home/ana/fotos`. ¿Qué línea falla?",
+              "explain": "Falta el espacio entre `cd` y `..`: Bash lee `cd..` como un solo comando, que no existe, y responde `command not found`. Lo correcto es `cd ..`.",
+              "hint": "Fíjate en cómo está escrita cada línea, carácter a carácter.",
+              "code": [
+                "cd /home/ana/fotos/viaje",
+                "pwd",
+                "cd..",
+                "ls"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "`cd` con una ruta absoluta funciona desde cualquier carpeta.",
+                "1": "`pwd` solo imprime dónde estás: no puede fallar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con una ruta que use `~` para ir a `/home/ana/documentos` desde cualquier carpeta.",
+              "explain": "`~` equivale a tu carpeta personal, así que `~/documentos` es una ruta que no depende de dónde estés. También vale la ruta absoluta completa, pero `~` es más corta.",
+              "code": "cd ___",
+              "answers": [
+                "~/documentos",
+                "~/documentos/",
+                "/home/ana/documentos",
+                "/home/ana/documentos/"
+              ]
             }
           ]
         },
@@ -280,6 +350,70 @@
                 "2": "Que el destino exista no es un error: si es una carpeta, el archivo va adentro.",
                 "3": "`mv` no reemplaza una carpeta por un archivo: lo deja adentro."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué le pasa a `notas.txt` después de `cp notas.txt copia.txt`?",
+              "explain": "`cp` copia: el original sigue donde estaba y aparece `copia.txt` con el mismo contenido. Lo que mueve el archivo (y deja de existir el original) es `mv`.",
+              "options": [
+                "Se queda donde está y se crea copia.txt",
+                "Desaparece, y queda solo copia.txt",
+                "Se renombra como copia.txt",
+                "Se borra y se crea un archivo vacío"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso haría `mv`. `cp` deja el original intacto.",
+                "2": "Renombrar es `mv`; con `cp` quedan los dos archivos.",
+                "3": "`cp` no borra nada: copia el contenido tal cual."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `rm` te pregunte antes de borrar `viejo.txt`.",
+              "explain": "`-i` (*interactive*) hace que `rm` pregunte antes de borrar cada archivo: respondes `y` para confirmar o `n` para cancelar. Es un freno útil porque `rm` no tiene papelera.",
+              "code": "rm ___ viejo.txt",
+              "answers": [
+                "-i",
+                "--interactive"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que copia la carpeta `fotos`, con todo lo que tiene adentro, a una carpeta nueva llamada `respaldo`.",
+              "explain": "`cp` por sí solo no copia carpetas; con `-r` (*recursive*) copia la carpeta y todo su contenido. El orden es origen primero y destino después.",
+              "hint": "`cp` necesita una opción para copiar carpetas.",
+              "answers": [
+                "cp -r fotos respaldo",
+                "cp -R fotos respaldo",
+                "cp -r fotos respaldo/",
+                "cp -R fotos respaldo/",
+                "cp --recursive fotos respaldo"
+              ],
+              "placeholder": "Escribe el comando"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Querías renombrar la copia como `enero.txt`. ¿Qué línea falla?",
+              "explain": "`mv` necesita origen y destino. Con un solo argumento responde `missing destination file operand`: no sabe a dónde mover. Lo correcto es `mv datos/2024/reporte.txt datos/2024/enero.txt`.",
+              "hint": "¿Cuántos argumentos recibe `mv`?",
+              "code": [
+                "mkdir -p datos/2024",
+                "cp reporte.txt datos/2024/",
+                "mv datos/2024/reporte.txt",
+                "ls datos/2024"
+              ],
+              "answer": 2
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena: crea la carpeta `archivo`, mueve `acta.txt` adentro y muestra con `cat` su contenido en su nueva ubicación.",
+              "explain": "La carpeta tiene que existir antes del `mv`; si no, `mv acta.txt archivo/` falla. Y el `cat` va al final, con la ruta nueva, porque el archivo ya no está en la carpeta actual.",
+              "lines": [
+                "mkdir archivo",
+                "mv acta.txt archivo/",
+                "cat archivo/acta.txt"
+              ]
             }
           ]
         },

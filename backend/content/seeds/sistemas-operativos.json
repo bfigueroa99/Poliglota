@@ -240,6 +240,84 @@
                 "2": "Es cierto: el kernel guarda en RAM lo leído hace poco (la *page cache*), así que no siempre va al disco.",
                 "5": "Es cierto, y pueden ser menos de 100: por ejemplo, si al archivo le quedaban menos bytes."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un programa debe escribir 1000 bytes en un archivo. ¿Qué es más rápido: llamar a `write` una vez con los 1000 bytes o 1000 veces con 1 byte cada vez?",
+              "explain": "Cada syscall obliga a pasar a modo kernel y volver, y ese cambio tiene un costo fijo, sea cual sea la cantidad de bytes. Con una sola llamada se paga una vez; con mil, mil veces. Por eso la biblioteca de C junta el texto antes de llamar a `write`.",
+              "options": [
+                "Una sola llamada con los 1000 bytes: se cambia de modo una vez",
+                "Mil llamadas de 1 byte: así el kernel trabaja menos en cada una",
+                "Es igual: lo que cuesta es copiar los bytes, no la llamada",
+                "Mil llamadas: se reparten entre varios núcleos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cada llamada, por pequeña que sea, paga el cambio de modo completo: mil llamadas lo pagan mil veces.",
+                "2": "Copiar 1000 bytes es barato. Lo que domina con llamadas muy pequeñas es el cambio de modo, que se repite en cada una.",
+                "3": "Las llamadas de un mismo programa, una tras otra, no se reparten solas entre núcleos: el programa espera el resultado de cada una."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un programa llama a `write(99, \"hola\\n\", 5)` y el programa nunca abrió ningún descriptor 99. ¿Qué pasa?",
+              "explain": "El kernel revisa cada pedido antes de cumplirlo, y el descriptor 99 no existe. No escribe nada y devuelve -1, con un código de error (`EBADF`, descriptor inválido) que el programa puede consultar. El kernel no se cae por el error de un programa: justamente por eso revisa.",
+              "options": [
+                "`write` devuelve -1 y no se escribe nada",
+                "Se escribe en la pantalla, que es el destino por omisión",
+                "El kernel se detiene porque recibió un dato inválido",
+                "El kernel crea el descriptor 99 y escribe en él"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La pantalla es el descriptor 1 (`stdout`), no un destino por omisión: con otro número, el kernel busca ese descriptor y, si no existe, falla.",
+                "2": "Un programa en modo usuario no puede tumbar al kernel con un argumento malo: el kernel valida lo que recibe y devuelve un error.",
+                "3": "Los descriptores los crea el kernel al abrir algo (con `open`, por ejemplo), no al usarlos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Esta salida de `strace` muestra una lectura del teclado. ¿Cuántos bytes leyó el programa?",
+              "explain": "El número después del `=` es lo que devuelve la syscall: aquí, `read` leyó 3 bytes. Son las letras `h` e `i` más el salto de línea. El 1024 era solo el máximo que el programa estaba dispuesto a recibir.",
+              "hint": "Mira el valor que va después del signo `=`.",
+              "code": "read(0, \"hi\\n\", 1024)                  = 3",
+              "answers": [
+                "3",
+                "3 bytes"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con el número de bytes para escribir «gracias» y un salto de línea.",
+              "explain": "`write` no busca el fin del texto: escribe exactamente los bytes que le pides. `gracias` tiene 7 letras y el `\\n` es 1 byte más: 8. Con un 7, el salto de línea no saldría.",
+              "code": "write(1, \"gracias\\n\", ___);",
+              "answers": [
+                "8"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el camino de una orden de impresión, desde tu código hasta el kernel.",
+              "explain": "Tu código solo conoce `printf`; la biblioteca de C junta el texto y llama a `write`, y esa syscall es la puerta hacia el kernel, que es quien por fin entrega los bytes a la pantalla o al archivo.",
+              "lines": [
+                "Tu código llama a printf",
+                "printf arma el texto y llama a write",
+                "write ejecuta la instrucción de syscall y la CPU pasa a modo kernel",
+                "El kernel entrega los bytes al destino y devuelve el resultado"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas afirmaciones dicen cuándo un programa necesita una llamada al sistema. ¿Cuál es falsa?",
+              "explain": "Un `for` sobre un arreglo del propio programa solo lee y escribe su memoria y hace cuentas: eso lo hace la CPU en modo usuario, sin molestar al kernel. Las syscalls hacen falta para lo que no es del programa: archivos, red, teclado, pantalla.",
+              "code": [
+                "Sumar dos variables enteras: no hace falta el kernel.",
+                "Abrir un archivo del disco: hace falta una syscall.",
+                "Leer lo que el usuario escribe en el teclado: hace falta una syscall.",
+                "Recorrer un arreglo propio con un for: hace falta una syscall en cada vuelta.",
+                "Mandar bytes por la red: hace falta una syscall."
+              ],
+              "answer": 3
             }
           ]
         },
@@ -496,6 +574,75 @@
               "lineFeedback": {
                 "1": "Revisar `pid < 0` está bien: es el caso en que fork falló y no hay hijo.",
                 "10": "Que el padre espere con el PID del hijo es correcto; el problema es quién llega a esta línea."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un proceso está ejecutándose y el kernel lo interrumpe porque se acabó su turno de CPU, aunque todavía le queda trabajo. ¿A qué estado pasa?",
+              "explain": "No está esperando nada lento: solo le toca ceder la CPU a otro. Por eso pasa a listo, a la fila de quienes pueden correr en cuanto haya CPU. Bloqueado sería si esperara el disco o la red.",
+              "options": [
+                "Listo",
+                "Bloqueado",
+                "Terminado",
+                "Zombi"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Bloqueado es esperar un evento lento (disco, red, teclado). Aquí no espera nada: puede seguir en cuanto tenga CPU.",
+                "2": "Le queda trabajo: terminado es cuando ya acabó.",
+                "3": "Un zombi es un proceso que ya terminó y espera que su padre recoja su estado: este sigue vivo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas líneas imprime este programa, sumando las de todos los procesos?",
+              "explain": "El primer `fork` crea al hijo. Solo el hijo entra al `if` y hace otro `fork`, que crea un nieto. Al final hay 3 procesos (el padre, el hijo y el nieto) y cada uno imprime una x. Si los dos procesos hicieran el segundo fork, serían 4.",
+              "hint": "Ojo con quién entra al `if`.",
+              "code": "if (fork() == 0) {\n    fork();\n}\nprintf(\"x\\n\");\n// líneas impresas: ___",
+              "answers": [
+                "3",
+                "tres"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "El hijo termina con `exit(3)` y el padre lo espera. ¿Qué imprime el padre?",
+              "explain": "`exit(3)` deja el código de salida 3. `waitpid` lo guarda dentro de `status`, y `WEXITSTATUS` lo extrae. Por convención, 0 es éxito y cualquier otro número, un error.",
+              "code": "pid_t pid = fork();\nif (pid == 0) {\n    exit(3);\n}\nint status;\nwaitpid(pid, &status, 0);\nprintf(\"%d\\n\", WEXITSTATUS(status));\n// imprime: ___",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estas líneas para que el hijo ejecute `date` y el padre lo espere.",
+              "explain": "Primero `fork`, para tener dos procesos. Solo el hijo (`pid == 0`) entra al `if` y llama a `execlp`; el `exit(1)` queda para cuando exec falla. Fuera del `if`, el padre espera al hijo con `waitpid`.",
+              "lines": [
+                "pid_t pid = fork();",
+                "if (pid == 0) {",
+                "    execlp(\"date\", \"date\", NULL);",
+                "    exit(1);",
+                "}",
+                "waitpid(pid, NULL, 0);"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El hijo debería correr `ls -l`, pero lista sin el detalle largo, como si no hubiera pasado la opción. ¿Qué línea tiene el error?",
+              "explain": "En `execlp`, el primer argumento es el programa que se busca y los siguientes son la lista `argv` que recibe ese programa. El primero de esa lista es el nombre del programa (`argv[0]`); aquí `ls` recibió `-l` como su nombre y se quedó sin opciones. Lo correcto es `execlp(\"ls\", \"ls\", \"-l\", NULL)`.",
+              "hint": "Cuenta cuántas veces debería aparecer `ls` en la llamada a `execlp`.",
+              "code": [
+                "pid_t pid = fork();",
+                "if (pid == 0) {",
+                "    execlp(\"ls\", \"-l\", NULL);",
+                "    perror(\"exec\");",
+                "    exit(1);",
+                "}",
+                "waitpid(pid, NULL, 0);"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "6": "Esperar al hijo con su PID es correcto."
               }
             }
           ]
@@ -783,6 +930,82 @@
                 "9": "Recoger lo que devolvió el hilo con `pthread_join` es correcto; el problema es qué devolvió.",
                 "10": "Aquí se nota el problema, pero el error está antes: lo que apunta `r` ya no existe."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tres hilos ejecutan la misma función, y esta empieza con `int cuenta = 0;` como variable local. ¿Cuántas variables `cuenta` existen en el proceso?",
+              "explain": "Una variable local vive en la pila del hilo que ejecuta la función, y cada hilo tiene su pila. Hay tres `cuenta` distintas, una por hilo: aunque se llamen igual, no se pisan. Solo una variable global sería una sola para todos.",
+              "options": [
+                "Tres, una por hilo",
+                "Una, compartida por los tres",
+                "Una por cada núcleo de la CPU",
+                "Ninguna: las variables locales no existen en un hilo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría con una variable global. Las locales viven en la pila, y cada hilo tiene la suya.",
+                "2": "Los núcleos no tienen que ver: lo que decide es cuántos hilos ejecutan la función.",
+                "3": "Un hilo tiene su pila justamente para guardar sus variables locales y sus llamadas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un hilo hace `malloc` y deja el puntero en una variable global. Después otro hilo lee la memoria a la que apunta. ¿Qué pasa?",
+              "explain": "El heap, la memoria que se pide con `malloc`, es uno solo para todo el proceso. Lo que reservó un hilo lo puede ver otro con solo tener el puntero. Esa facilidad es la ventaja de los hilos, y también el riesgo: nadie protege esa memoria de los demás.",
+              "options": [
+                "Funciona: el heap es compartido y ve los mismos datos",
+                "Falla: cada hilo tiene su propio heap",
+                "Falla: solo el hilo que hizo malloc puede leer esa memoria",
+                "Funciona solo si el segundo hilo es hijo del primero"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Lo que cada hilo tiene aparte es la pila, no el heap.",
+                "2": "Ninguna regla del sistema ata un bloque de `malloc` al hilo que lo pidió: es del proceso.",
+                "3": "Los hilos de un proceso son iguales entre sí; no hace falta ninguna relación de padre a hijo para compartir memoria."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el hilo ejecute la función `trabajo`.",
+              "explain": "El tercer argumento de `pthread_create` es la función que va a correr el hilo, pasada por su nombre y sin paréntesis: con paréntesis se llamaría ahí mismo, en el hilo actual. El cuarto es el argumento que recibirá.",
+              "code": "pthread_t t;\npthread_create(&t, NULL, ___, NULL);",
+              "answers": [
+                "trabajo",
+                "&trabajo"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un proceso arranca con su hilo principal (el que corre `main`) y crea 3 hilos más con `pthread_create`. ¿Cuántas pilas tiene en total?",
+              "explain": "Cada hilo tiene su propia pila, y el principal también es un hilo: 1 + 3 = 4 pilas. Lo que sigue siendo uno solo para todo el proceso es el código, las globales y el heap.",
+              "answers": [
+                "4",
+                "cuatro"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este programa?",
+              "explain": "`total` es una variable global y los hilos comparten la memoria. El primer hilo la deja en 10; el `join` espera a que termine; el segundo hilo suma otros 10 sobre ese mismo valor: 20. Con `fork`, cada hijo habría sumado en su propia copia y el padre seguiría viendo 0.",
+              "code": "int total = 0;\n\nvoid *sumar(void *arg) {\n    total += 10;\n    return NULL;\n}\n\nint main(void) {\n    pthread_t t;\n    pthread_create(&t, NULL, sumar, NULL);\n    pthread_join(t, NULL);\n    pthread_create(&t, NULL, sumar, NULL);\n    pthread_join(t, NULL);\n    printf(\"total = %d\\n\", total);\n    return 0;\n}",
+              "answers": [
+                "total = 20",
+                "20"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas afirmaciones describen los hilos de un mismo proceso. ¿Cuál es falsa?",
+              "explain": "Las variables locales viven en la pila de cada hilo, y cada hilo tiene la suya: las de uno no son las de otro. Los demás datos, el código, las globales, el heap y los archivos abiertos, son del proceso.",
+              "code": [
+                "Todos los hilos ven las mismas variables globales.",
+                "Cada hilo tiene su propia pila.",
+                "Cada hilo ve las variables locales de los demás como si fueran suyas.",
+                "Un archivo abierto por un hilo puede usarlo otro hilo.",
+                "El heap, lo pedido con malloc, es uno solo para todo el proceso."
+              ],
+              "answer": 2
             }
           ]
         },

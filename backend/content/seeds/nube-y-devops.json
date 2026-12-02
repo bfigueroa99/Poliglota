@@ -250,6 +250,89 @@
                 "2": "Muchos proveedores hoy bloquean el acceso público por omisión y avisan, pero si alguien lo habilita, la decisión es del cliente. Además, el acceso público tiene usos legítimos, como servir las imágenes de una web.",
                 "3": "Hoy lo normal es lo contrario: un bucket nuevo es privado, y hacerlo público pide un paso explícito."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una clínica usa un sistema web de citas médicas: paga por usuario cada mes y no instala nada ni administra ningún servidor. ¿Qué modelo es?",
+              "explain": "Es SaaS: usas una aplicación terminada que el proveedor mantiene de punta a punta. A cambio de la comodidad, tienes menos control sobre cómo funciona. Lo tuyo sigue siendo quién accede y qué datos cargas.",
+              "options": [
+                "SaaS",
+                "PaaS",
+                "IaaS",
+                "Serverless"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En PaaS subes tu propio código a una plataforma. Aquí la clínica no escribe ninguna aplicación: usa una ya hecha.",
+                "2": "En IaaS alquilas máquinas, discos y redes, y tú instalas lo que corre encima. La clínica no instala nada.",
+                "3": "Serverless es subir funciones propias que corren con eventos. La clínica no sube código: usa una aplicación completa."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un equipo necesita elegir la versión exacta del sistema operativo y instalar en él un programa a medida que no se puede subir a una plataforma. ¿Qué modelo le conviene?",
+              "explain": "En IaaS recibes una máquina virtual y decides qué sistema operativo lleva y qué se instala encima. Es el modelo con más control de los alquilados, a costa de que tú mantengas esas capas.",
+              "options": [
+                "IaaS",
+                "SaaS",
+                "PaaS",
+                "Serverless"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "SaaS es una aplicación terminada: no eliges su sistema operativo ni instalas nada en ella.",
+                "2": "En PaaS la plataforma pone el sistema operativo y el runtime: no escoges la versión exacta ni instalas lo que quieras.",
+                "3": "En serverless solo subes funciones: el sistema donde corren no es tuyo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "Si una función serverless no se ha usado en un rato, no hay nada encendido: la primera llamada espera a que la plataforma prepare todo y por eso tarda más. Es el arranque en frío, y no suele afectar a las llamadas siguientes.",
+              "code": "La primera llamada a una función serverless tras un rato sin uso puede tardar más: es el arranque en ___.",
+              "answers": [
+                "frío",
+                "frio",
+                "en frío"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Con qué sigla se nombra el modelo en que alquilas máquinas virtuales, discos y redes, y tú instalas y mantienes lo que corre encima?",
+              "explain": "IaaS significa infraestructura como servicio. Es la capa más baja de las que se alquilan: recibes lo básico, y del sistema operativo hacia arriba lo administras tú.",
+              "hint": "Son cuatro letras: la primera es la inicial de «infraestructura».",
+              "answers": [
+                "IaaS",
+                "iaas"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando llega una foto nueva a una función serverless que llevaba horas sin usarse.",
+              "explain": "Sin eventos no hay nada encendido. Al llegar la foto, la plataforma prepara una instancia (el arranque en frío, que es lo que demora), después corre la función, y se cobra por esa ejecución. Si no llegan más fotos, vuelve a no haber nada corriendo.",
+              "lines": [
+                "Llega una foto nueva y se dispara el evento",
+                "La plataforma prepara una instancia de la función",
+                "La función redimensiona la foto",
+                "Se cobra por esa ejecución"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un equipo usa una PaaS para su tienda. ¿Qué línea de su reparto de tareas está equivocada?",
+              "explain": "En una PaaS el sistema operativo lo mantiene la plataforma: tú no lo parchas. En cambio, sí te toca tu código, y los datos y quién accede a ellos, que son tuyos en todos los modelos.",
+              "code": [
+                "Subimos el código y la plataforma lo ejecuta.",
+                "La plataforma escala las instancias cuando crece el tráfico.",
+                "Nosotros instalamos cada mes los parches del sistema operativo.",
+                "Nosotros decidimos qué datos guarda la aplicación y quién los ve.",
+                "Nosotros respondemos por las fallas que haya en nuestro código."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Ese escalado es justo una de las comodidades de la PaaS: lo hace la plataforma.",
+                "3": "Esto es del cliente en todos los modelos, también en una PaaS."
+              }
             }
           ]
         },
@@ -498,6 +581,86 @@
               "answer": 0,
               "lineFeedback": {
                 "3": "Si requirements.txt no fija versiones, esta línea puede traer otras librerías, pero no otro Python: la versión de Python la decide la imagen base."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Por la noche hay un pico de pedidos y necesitas arrancar 20 copias más de un servicio en pocos segundos. ¿Qué te sirve mejor?",
+              "explain": "Un contenedor no arranca un sistema operativo: comparte el kernel del anfitrión y solo inicia procesos, así que sale en segundos o menos. Una VM tendría que arrancar un sistema completo cada vez.",
+              "options": [
+                "Contenedores, porque comparten el kernel del anfitrión y arrancan en segundos",
+                "Máquinas virtuales, porque arrancan más rápido que un contenedor",
+                "Máquinas virtuales, porque son más livianas",
+                "Da igual: los dos tardan lo mismo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es al revés: una VM arranca un sistema operativo completo, y eso tarda.",
+                "2": "Una VM pesa gigabytes porque trae su sistema operativo. Lo liviano es el contenedor.",
+                "3": "Hay una diferencia clara: la VM arranca un sistema, el contenedor solo un proceso aislado."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Corres `docker run` dos veces con la misma imagen `blog:2.3.0`. ¿Cuántas imágenes y cuántos contenedores hay?",
+              "explain": "La imagen es la plantilla y es una sola; cada `docker run` crea un contenedor nuevo a partir de ella, con su propia capa de escritura. Con una imagen puedes lanzar tantos contenedores como quieras.",
+              "options": [
+                "1 imagen y 2 contenedores",
+                "2 imágenes y 2 contenedores",
+                "1 imagen y 1 contenedor",
+                "2 imágenes y 1 contenedor"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Correr una imagen no la copia: la plantilla sigue siendo una.",
+                "2": "Cada `docker run` crea un contenedor distinto: son dos, aunque la imagen sea la misma.",
+                "3": "Ejecutarla dos veces no duplica la plantilla ni junta los dos contenedores en uno."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la instrucción del Dockerfile que define el comando con el que arranca el contenedor.",
+              "explain": "`CMD` fija el comando que corre al arrancar el contenedor. `RUN`, en cambio, se ejecuta al construir la imagen, y deja su resultado en una capa.",
+              "hint": "Es una palabra de tres letras: la abreviatura de «command» en inglés.",
+              "code": "FROM node:22.11.0-slim\nWORKDIR /app\nCOPY . .\n___ [\"node\", \"server.js\"]",
+              "answers": [
+                "CMD",
+                "cmd"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el comando para subir la imagen a un registro.",
+              "explain": "`docker push` envía la imagen al registro. Desde ahí, cualquier servidor con acceso puede descargarla: los demás equipos y los nodos de un clúster no ven tu máquina.",
+              "code": "docker ___ reg.ejemplo.com/api:2.0.1",
+              "answers": [
+                "push"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los comandos para construir una imagen, subirla a un registro y arrancarla en otro servidor.",
+              "explain": "Primero se construye la imagen; después se sube al registro, porque el otro servidor solo puede descargarla de ahí; y al final se arranca. El `-p 8080:80` publica el puerto 80 del contenedor en el 8080 del servidor.",
+              "lines": [
+                "docker build -t reg.ejemplo.com/blog:2.3.0 .",
+                "docker push reg.ejemplo.com/blog:2.3.0",
+                "docker run -d -p 8080:80 reg.ejemplo.com/blog:2.3.0"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué frase sobre contenedores es falsa?",
+              "explain": "Un contenedor no trae kernel propio: usa el del anfitrión, y eso es lo que lo hace liviano y rápido. Quien trae su propio sistema operativo, con su kernel, es la máquina virtual.",
+              "code": [
+                "Una imagen es una plantilla de solo lectura.",
+                "Cada contenedor tiene su propia capa donde escribe.",
+                "Un contenedor trae su propio kernel, independiente del anfitrión.",
+                "Cada RUN y cada COPY de un Dockerfile agregan una capa."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es verdad: la imagen no cambia cuando corres un contenedor.",
+                "3": "Es verdad: por eso el orden de las instrucciones importa para la caché."
               }
             }
           ]
@@ -817,6 +980,91 @@
                 "1": "Eso hace la readiness. La liveness responde otra pregunta: ¿está colgado sin remedio?",
                 "2": "El Deployment no se toca: la sonda actúa sobre ese contenedor, no sobre el conjunto.",
                 "3": "Las sondas no cambian la cantidad de réplicas: esa la fija el Deployment."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un pod muere y Kubernetes crea otro en su lugar, con otra IP. ¿Cómo siguen los clientes llegando a la app sin enterarse?",
+              "explain": "El Service ofrece un nombre y una IP estables y reparte el tráfico entre los pods que tienen su etiqueta. Cuando un pod cambia, el Service simplemente deja de usar el viejo y empieza a usar el nuevo.",
+              "options": [
+                "A través de un Service, que tiene nombre e IP estables",
+                "Los clientes se aprenden la IP nueva de cada pod",
+                "El pod nuevo recibe siempre la misma IP que el anterior",
+                "Con un segundo Deployment que copia la IP"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería imposible de mantener: los pods son desechables y sus IP cambian. Para eso existe el Service.",
+                "2": "Un pod nuevo suele tener otra IP: no se puede contar con que se repita.",
+                "3": "Un Deployment mantiene réplicas, pero no da una IP estable: de eso se encarga el Service."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un pod tiene dos contenedores: `web` y `logs`, que lee el registro de la app. ¿Qué es cierto de ellos?",
+              "explain": "Los contenedores de un mismo pod comparten red y volúmenes: ven la misma IP y pueden hablarse por `localhost`. Por eso en un pod van los que forman una sola unidad, no contenedores sin relación.",
+              "options": [
+                "Comparten la red del pod, así que se alcanzan por localhost",
+                "Cada uno tiene su propia IP, distinta de la del otro",
+                "Los dos tienen que ejecutar la misma imagen",
+                "Si uno falla, Kubernetes borra el Deployment"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La IP es del pod, no de cada contenedor: los dos la comparten.",
+                "2": "No es necesario: un pod puede mezclar contenedores de imágenes distintas, como la app y su ayudante.",
+                "3": "Una falla se maneja con las sondas y los reinicios, sin tocar al Deployment."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el comando que lista los pods del clúster.",
+              "explain": "`kubectl get` muestra recursos. Con `pods`, ves cada pod con su estado y cuántas veces se reinició: es lo primero que se mira cuando algo no responde.",
+              "code": "kubectl ___ pods",
+              "answers": [
+                "get"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el campo del Deployment que fija cuántos pods iguales quieres.",
+              "explain": "`replicas` es la cantidad de pods que Kubernetes mantiene. Es parte del estado deseado: si hay menos, crea; si hay más, elimina.",
+              "code": "spec:\n  ___: 5\n  selector:\n    matchLabels: { app: tienda }",
+              "answers": [
+                "replicas"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando cambias la imagen de un Deployment a `tienda:1.5.0` y lo aplicas.",
+              "explain": "Un Deployment actualiza poco a poco: crea pods con la versión nueva, espera a que estén listos y solo entonces apaga los viejos. Así siempre hay pods atendiendo, y la readiness decide cuándo el nuevo puede recibir tráfico.",
+              "lines": [
+                "Aplicas el Deployment con la imagen nueva",
+                "Kubernetes crea un pod con la versión 1.5.0",
+                "El pod nuevo pasa la readiness y empieza a recibir tráfico",
+                "Kubernetes apaga uno de los pods con la versión vieja"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Los pods con la etiqueta `app: blog` escuchan en el puerto 8080. Este Service recibe peticiones, pero ninguna llega a la app. ¿Qué línea está mal?",
+              "explain": "`targetPort` es el puerto del pod al que reenvía el Service, y la app no escucha en el 3000 sino en el 8080. Con `targetPort: 8080`, las peticiones que llegan al puerto 80 del Service llegan a la app.",
+              "code": [
+                "apiVersion: v1",
+                "kind: Service",
+                "metadata:",
+                "  name: blog",
+                "spec:",
+                "  selector:",
+                "    app: blog",
+                "  ports:",
+                "    - port: 80",
+                "      targetPort: 3000"
+              ],
+              "answer": 9,
+              "lineFeedback": {
+                "6": "El selector `app: blog` coincide con la etiqueta de los pods: está bien.",
+                "8": "`port: 80` es el puerto en que el Service recibe: puede ser el que quieras."
               }
             }
           ]

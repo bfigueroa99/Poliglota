@@ -293,6 +293,95 @@
                 "10": "Revisar `parent` antes de agregar es justo lo que evita repetir estados.",
                 "12": "Agregar al final está bien; lo que decide el orden es por qué extremo se saca."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un robot recorre un laberinto donde algunas casillas forman un ciclo, y la meta es inalcanzable. Su BFS no marca los estados visitados. ¿Qué pasa?",
+              "explain": "Sin marca de visitados, el robot vuelve a meter en la frontera casillas que ya exploró. Como la meta nunca aparece, la frontera nunca se vacía y la búsqueda sigue para siempre. Con la marca, cada casilla entra una sola vez y, al agotar las alcanzables, el BFS termina.",
+              "options": [
+                "Da vueltas por el ciclo sin terminar nunca",
+                "Termina enseguida y avisa que no hay camino",
+                "Encuentra igual el camino más corto, porque BFS es anchura",
+                "Falla porque la cola se queda sin memoria al instante"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso solo pasa si marcas lo visitado: así las casillas del ciclo se agotan y la frontera queda vacía.",
+                "2": "No hay camino que encontrar: la meta es inalcanzable.",
+                "3": "La cola crece poco a poco; el problema no es un fallo inmediato, sino que la búsqueda no termina."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un DFS usa una pila como frontera. La pila vale `[A]`; sacas A y empujas sus vecinos, primero B y después C. ¿Qué estado sacas a continuación?",
+              "explain": "En una pila sale el último que entró. Después de empujar B y luego C, el tope es C, así que DFS sigue por C hasta el fondo antes de volver a B.",
+              "options": [
+                "C, el último que entró",
+                "B, el primero que entró",
+                "A, el que ya se había sacado",
+                "B y C a la vez"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso haría una cola (BFS). En una pila sale primero el más nuevo.",
+                "2": "A ya salió de la frontera; sus vecinos son los que quedaron.",
+                "3": "La frontera entrega un solo estado por vez."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En este grafo, cada flecha es un paso. ¿Cuántos pasos tiene el camino más corto de S a G?",
+              "explain": "Desde S llegas a A y B en 1 paso, a C y D en 2 y a G en 3. Todos los caminos que llegan a G tienen 3 pasos, y BFS lo confirma porque no baja a la capa 3 sin haber agotado la 2.",
+              "code": "S: A, B\nA: C\nB: C, D\nC: G\nD: G\n\npasos del camino más corto = ___",
+              "answers": [
+                "3",
+                "3 pasos",
+                "tres"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este programa?",
+              "explain": "La cola empieza con A y B. El primer `popleft` saca A; después entran C y D al final: queda `[B, C, D]`. El segundo `popleft` saca B, el que lleva más tiempo esperando.",
+              "hint": "`popleft` saca siempre el elemento más antiguo.",
+              "code": "from collections import deque\n\nfrontier = deque([\"A\", \"B\"])\nfrontier.popleft()\nfrontier.append(\"C\")\nfrontier.append(\"D\")\nprint(frontier.popleft())   # imprime ___",
+              "answers": [
+                "B"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Grafo: `S: A, B` · `A: C, D` · `B: D, E` · `C: F` · `D: F`. Ordena los nodos como los visita un BFS que empieza en S, revisa los vecinos en orden alfabético y no repite nodos.",
+              "explain": "BFS avanza por capas: S (0 pasos); A y B (1 paso); C, D y E (2 pasos); F (3 pasos). Dentro de cada capa, el orden alfabético decide quién va primero.",
+              "hint": "Primero todo lo que está a 1 paso, después a 2 y después a 3.",
+              "lines": [
+                "S",
+                "A",
+                "B",
+                "C",
+                "D",
+                "E",
+                "F"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función reconstruye el camino con el diccionario `parent` de un BFS, pero se queda dando vueltas sin terminar. ¿Qué línea tiene el error?",
+              "explain": "Para subir por el camino hay que pedir el padre del estado actual, no el de la meta: `parent[state]`. Con `parent[goal]` el estado siempre vuelve al mismo padre y nunca llega a `None`.",
+              "code": [
+                "def path(parent, goal):",
+                "    steps = []",
+                "    state = goal",
+                "    while state is not None:",
+                "        steps.append(state)",
+                "        state = parent[goal]",
+                "    return steps[::-1]"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "3": "La condición está bien: el inicio tiene `None` como padre y ahí debe parar.",
+                "6": "Dar vuelta la lista es correcto: se recorrió de la meta al inicio y hay que mostrarla de inicio a meta."
+              }
             }
           ]
         },
@@ -553,6 +642,88 @@
                 "Si es la meta, termina: su g es el costo del mejor camino",
                 "Para cada vecino, calcula su g: la g actual más el costo del paso",
                 "Si esa g mejora la mejor conocida para el vecino, guárdala y mete al vecino en la frontera"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un mapa tiene dos rutas. La que parece más cercana a la meta (h baja) esconde un tramo carísimo; la otra parece lejana pero sale mucho más barata. ¿Qué búsqueda se deja engañar y elige la ruta cara?",
+              "explain": "La búsqueda voraz ordena solo por `h`: va hacia lo que parece más cerca sin mirar cuánto costó llegar. A* suma `g`, así que el tramo carísimo le sube la `f` y lo hace cambiar de ruta.",
+              "options": [
+                "La búsqueda voraz, que mira solo h",
+                "A* con una h admisible",
+                "La búsqueda de costo uniforme",
+                "Ninguna: todas eligen siempre la ruta más barata"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "A* con h admisible no se deja engañar: la g del tramo caro eleva su f y lo hace buscar otra ruta.",
+                "2": "El costo uniforme mira solo g: justamente ve lo caro que sale ese tramo.",
+                "3": "La voraz no garantiza la ruta más barata, porque ignora lo que ya costó."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Buscas la ruta más barata entre dos ciudades y cada kilómetro de carretera cuesta 1. ¿Cuál de estas heurísticas es admisible?",
+              "explain": "La distancia en línea recta nunca es mayor que lo que mide cualquier carretera entre las mismas ciudades, así que no sobreestima. Las otras tres pueden pasarse del costo real que falta.",
+              "options": [
+                "La distancia en línea recta hasta la meta",
+                "El doble de la distancia en línea recta",
+                "La distancia por carretera más 10 km de margen",
+                "Los kilómetros que ya manejaste"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si la carretera es casi recta, el doble ya supera el costo real: sobreestima.",
+                "2": "Si la ruta restante mide 5 km, esa h valdría 15: se pasa.",
+                "3": "Eso es `g`, lo que ya costó; la heurística estima lo que falta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "A* acaba de sacar un estado con `g = 6` y su vecino se alcanza con un paso que cuesta 3. La heurística del vecino vale 5. ¿Cuánto vale la `f` del vecino al meterlo en la frontera?",
+              "explain": "La `g` del vecino es 6 + 3 = 9, y su `f = g + h = 9 + 5 = 14`. El error típico es sumar solo el paso (3 + 5) y olvidar lo que ya costó llegar al estado actual.",
+              "hint": "La g del vecino es la g actual más el costo del paso.",
+              "answers": [
+                "14"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Una heurística dice que faltan 10 pasos, pero el costo real que falta es 6. ¿Es admisible? Responde sí o no.",
+              "explain": "Una heurística admisible nunca sobreestima el costo real. Aquí estima 10 y el costo es 6, así que se pasa: A* podría descartar el mejor camino por creerlo más caro de lo que es.",
+              "answers": [
+                "no",
+                "No, sobreestima",
+                "no es admisible",
+                "no, no lo es"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función debería dar la distancia Manhattan, pero entre (0, 0) y (3, 5) devuelve 15 en lugar de 8. ¿Qué línea tiene el error?",
+              "explain": "La distancia Manhattan suma lo que avanzas en cada eje: `dx + dy`. Multiplicarlos da el área de un rectángulo, no el número de pasos: 3 · 5 = 15 en vez de 3 + 5 = 8.",
+              "code": [
+                "def manhattan(a, b):",
+                "    dx = abs(a[0] - b[0])",
+                "    dy = abs(a[1] - b[1])",
+                "    return dx * dy"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Esa línea está bien: la diferencia en x, sin signo.",
+                "2": "Esa línea está bien: la diferencia en y, sin signo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "En este mapa cada flecha tiene un costo: `S→A` 1, `S→B` 4, `A→C` 5, `B→G` 2, `C→G` 1. A* usa estas heurísticas: `h(S)=6`, `h(A)=4`, `h(B)=2`, `h(C)=1`, `h(G)=0`. Ordena los estados en el orden en que A* los saca de la frontera, hasta llegar a la meta.",
+              "explain": "Sale S (f = 6). Entran A con f = 1 + 4 = 5 y B con f = 4 + 2 = 6; sale A. Entra C con f = 6 + 1 = 7. Ahora el menor es B (6): sale B y entra G con f = 6 + 0 = 6. Sale G, que es la meta, con costo 6. C nunca se expande.",
+              "hint": "Calcula la f de cada estado cuando entra a la frontera: g + h.",
+              "lines": [
+                "S",
+                "A",
+                "B",
+                "G"
               ]
             }
           ]
@@ -839,6 +1010,91 @@
               "lineFeedback": {
                 "4": "Esta línea está bien: MAX toma el mayor y MIN, el menor. El problema es que `is_max` nunca cambia."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un árbol de gato, desde tu punto de vista como MAX, una hoja vale −1. ¿Qué significa?",
+              "explain": "Las hojas se valoran desde el punto de vista de MAX: +1 si ganas, 0 si empatas y −1 si pierdes. MAX busca el valor más alto y MIN, el más bajo.",
+              "options": [
+                "Esa partida termina con una derrota tuya",
+                "Esa partida termina con una victoria tuya",
+                "Esa partida termina en empate",
+                "Esa jugada todavía no se ha evaluado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La victoria vale +1, el valor más alto: justo lo que busca MAX.",
+                "2": "El empate vale 0, en el medio.",
+                "3": "Una jugada sin evaluar no tiene valor todavía; −1 es un resultado concreto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un programa de ajedrez no puede explorar el árbol hasta el final de las partidas. ¿Qué valor pone en las hojas donde corta la búsqueda?",
+              "explain": "Si no se puede mirar hasta el final, las hojas se valoran con una función de evaluación: una estimación de qué tan buena es la posición para MAX (por ejemplo, el material que tiene cada bando). Minimax sube esos valores igual que si fueran resultados.",
+              "options": [
+                "El valor de una función de evaluación de la posición",
+                "Siempre 0, como si fuera un empate",
+                "El número de jugadas que faltan para terminar",
+                "+1, porque todavía puede ganar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Poner 0 en todas las hojas borra la diferencia entre posiciones buenas y malas, y minimax no tendría con qué elegir.",
+                "2": "Eso no dice quién va ganando; la hoja necesita un valor que compare posiciones.",
+                "3": "Sería suponer que todo va a salir bien: minimax debe valorar cada posición según su calidad."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Ahora la raíz la juega MIN y el nivel siguiente lo juega MAX. ¿Cuánto vale la raíz?",
+              "explain": "Los hijos de la raíz son nodos MAX: toman 9, 6 y 8 (el mayor de cada par). La raíz es MIN y elige el menor de esos tres: 6. Si hubieras empezado con MAX arriba, el resultado sería 5.",
+              "hint": "Con `is_max = False`, los hijos de la raíz son nodos MAX.",
+              "code": "minimax([[2, 9], [5, 6], [3, 8]], False)  # = ___",
+              "answers": [
+                "6"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Aplicas alfa-beta con MAX en la raíz, revisando de izquierda a derecha. ¿Cuántas hojas no hace falta mirar?",
+              "explain": "La primera rama vale min(6, 9) = 6, así que MAX ya tiene 6. En la segunda, la hoja 4 ya es menor que 6: MIN puede dejarle 4 o menos, y MAX no la elegirá; sobra el 8. En la tercera, 7 supera a 6 y hay que mirar el 3. En la cuarta, el 2 corta y sobra el 5. Se podan el 8 y el 5. El valor es 6, igual que con minimax.",
+              "hint": "Después de la primera rama, MAX ya tiene asegurado un 6. Una rama se corta en cuanto MIN encuentra una hoja que no supere ese valor.",
+              "code": "árbol = [[6, 9], [4, 8], [7, 3], [2, 5]]\n\nhojas que se podan = ___",
+              "answers": [
+                "2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función valora las hojas de un árbol de gato desde tu punto de vista, pero minimax trata las derrotas como si fueran victorias. ¿Qué línea tiene el error?",
+              "explain": "Desde el punto de vista de MAX, perder tiene que valer −1, el valor más bajo. Si vale 1, igual que ganar, minimax no distingue las derrotas y MAX hasta puede buscarlas.",
+              "code": [
+                "def valor_hoja(resultado):",
+                "    if resultado == \"gano\":",
+                "        return 1",
+                "    if resultado == \"pierdo\":",
+                "        return 1",
+                "    return 0"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Esa línea está bien: ganar vale +1.",
+                "5": "Esa línea está bien: el empate vale 0."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Cada rama de esta lista es un nodo MIN con sus hojas. Ordena las ramas de menor a mayor valor minimax.",
+              "explain": "Cada nodo MIN toma el menor de sus hijos: C vale 2, A vale 3, D vale 4 y B vale 5. Si MAX eligiera entre estas ramas, se quedaría con B.",
+              "hint": "Un nodo MIN vale lo que su hoja más baja.",
+              "lines": [
+                "Rama C: [2, 8]",
+                "Rama A: [7, 3]",
+                "Rama D: [6, 4]",
+                "Rama B: [5, 9]"
+              ]
             }
           ]
         },

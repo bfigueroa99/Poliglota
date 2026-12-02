@@ -224,6 +224,70 @@
                 "WHERE ciudad = \"Quito\";"
               ],
               "answer": 2
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué consulta trae todas las columnas de los cursos de más de 5 créditos?",
+              "explain": "Se pide en este orden: `SELECT` con las columnas (`*` son todas), `FROM` con la tabla y `WHERE` con la condición. Las otras opciones se saltan una palabra clave o inventan una.",
+              "options": [
+                "SELECT * FROM cursos WHERE creditos > 5;",
+                "SELECT * cursos WHERE creditos > 5;",
+                "SELECT creditos FROM cursos WHERE * > 5;",
+                "SELECT * FROM cursos IF creditos > 5;"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Falta `FROM`: es la palabra que indica de qué tabla se leen las filas.",
+                "2": "El `*` va en el `SELECT`, para elegir columnas. Y así solo se trae la columna `creditos`, no todas.",
+                "3": "`IF` no es una cláusula de `SELECT`: la condición que filtra filas se escribe con `WHERE`."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea tiene el error de sintaxis?",
+              "explain": "La coma al final de `SELECT nombre, edad,` anuncia que viene otra columna, pero lo que sigue es `FROM`. La base de datos responde con un *syntax error* cerca de `FROM`. Las columnas se separan con comas, pero después de la última no va ninguna.",
+              "hint": "Mira cómo termina la lista de columnas.",
+              "code": [
+                "SELECT nombre, edad,",
+                "FROM alumnos",
+                "WHERE ciudad = 'Lima';"
+              ],
+              "answer": 0,
+              "lineFeedback": {
+                "1": "`FROM alumnos` está bien escrito: la tabla va después de la lista de columnas.",
+                "2": "El texto `'Lima'` lleva comillas simples y la condición es válida."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué nombre devuelve esta consulta? Escribe solo el nombre.",
+              "explain": "`AND` exige las dos condiciones. De los alumnos de Quito (Bruno, 23, y Elena, 22), solo Elena es menor de 23.",
+              "hint": "Primero quédate con los de Quito y, entre ellos, aplica la edad.",
+              "code": "-- alumnos\n-- id | nombre | edad | ciudad\n--  1 | Ana    |   20 | Lima\n--  2 | Bruno  |   23 | Quito\n--  3 | Carla  |   19 | Lima\n--  4 | Diego  |   25 | Bogotá\n--  5 | Elena  |   22 | Quito\n--  6 | Fabián |   21 | Lima\nSELECT nombre\nFROM alumnos\nWHERE ciudad = 'Quito' AND edad < 23;",
+              "answers": [
+                "Elena"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas filas devuelve esta consulta? Escribe solo el número.",
+              "explain": "Con `OR` basta con cumplir una de las dos condiciones. Menores de 21: Ana (20) y Carla (19). De Bogotá: Diego. Son 3 filas.",
+              "hint": "Una fila entra si cumple al menos una de las dos condiciones.",
+              "code": "-- alumnos\n-- id | nombre | edad | ciudad\n--  1 | Ana    |   20 | Lima\n--  2 | Bruno  |   23 | Quito\n--  3 | Carla  |   19 | Lima\n--  4 | Diego  |   25 | Bogotá\n--  5 | Elena  |   22 | Quito\n--  6 | Fabián |   21 | Lima\nSELECT nombre\nFROM alumnos\nWHERE edad < 21 OR ciudad = 'Bogotá';",
+              "answers": [
+                "3",
+                "tres"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el patrón para traer los alumnos cuyo nombre termina en `a`.",
+              "explain": "`%` representa cualquier cantidad de caracteres, y después va la `a` final: `'%a'` es todo texto que termina en a. Trae a Ana, Carla y Elena.",
+              "hint": "El patrón tiene que aceptar cualquier cosa antes de la última letra.",
+              "code": "SELECT nombre\nFROM alumnos\nWHERE nombre LIKE '___';",
+              "answers": [
+                "%a"
+              ]
             }
           ]
         },
@@ -482,6 +546,71 @@
                 "WHERE edad > 20;"
               ],
               "answer": 3
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres los dos cursos con menos créditos. ¿Qué consulta lo hace?",
+              "explain": "Primero se ordena de menor a mayor (el orden por omisión) y después `LIMIT 2` se queda con las dos primeras filas. Con `DESC` serían las dos con más créditos, y las cláusulas tienen un orden fijo: `ORDER BY` antes de `LIMIT`.",
+              "options": [
+                "SELECT nombre FROM cursos ORDER BY creditos LIMIT 2;",
+                "SELECT nombre FROM cursos ORDER BY creditos DESC LIMIT 2;",
+                "SELECT nombre FROM cursos LIMIT 2 ORDER BY creditos;",
+                "SELECT nombre FROM cursos ORDER BY LIMIT 2 creditos;"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`DESC` ordena de mayor a menor: así quedarían primero los cursos con más créditos.",
+                "2": "El orden de las cláusulas es fijo: `ORDER BY` va antes de `LIMIT`, y así falla.",
+                "3": "`ORDER BY` pide la columna por la que se ordena, y `LIMIT` va después, no en medio."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea tiene el error de sintaxis?",
+              "explain": "`DESC` va después de la columna: `ORDER BY edad DESC`. Escrito antes, la base de datos no entiende `edad` y responde con un *syntax error*.",
+              "hint": "Fíjate en el lugar que ocupa `DESC` respecto de la columna.",
+              "code": [
+                "SELECT nombre, edad",
+                "FROM alumnos",
+                "ORDER BY DESC edad",
+                "LIMIT 3;"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`FROM alumnos` está bien escrito.",
+                "3": "`LIMIT 3` va al final, después de `ORDER BY`: es su lugar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas filas devuelve esta consulta? Escribe solo el número.",
+              "explain": "El `WHERE` deja a los de 21 años o más: Bruno (Quito), Diego (Bogotá), Elena (Quito) y Fabián (Lima). `DISTINCT` junta las ciudades repetidas: queda Quito, Bogotá y Lima, es decir 3.",
+              "hint": "Primero aplica el `WHERE`; después quita las ciudades repetidas.",
+              "code": "-- alumnos\n-- id | nombre | edad | ciudad\n--  1 | Ana    |   20 | Lima\n--  2 | Bruno  |   23 | Quito\n--  3 | Carla  |   19 | Lima\n--  4 | Diego  |   25 | Bogotá\n--  5 | Elena  |   22 | Quito\n--  6 | Fabián |   21 | Lima\nSELECT DISTINCT ciudad\nFROM alumnos\nWHERE edad >= 21;",
+              "answers": [
+                "3",
+                "tres"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué nombre queda en la tercera fila del resultado? Escribe solo el nombre.",
+              "explain": "Ordenadas de mayor a menor edad, las filas quedan: Diego (25), Bruno (23), Elena (22), Fabián (21), Ana (20) y Carla (19). La tercera es Elena.",
+              "hint": "`DESC` pone primero la edad más alta.",
+              "code": "-- alumnos\n-- id | nombre | edad | ciudad\n--  1 | Ana    |   20 | Lima\n--  2 | Bruno  |   23 | Quito\n--  3 | Carla  |   19 | Lima\n--  4 | Diego  |   25 | Bogotá\n--  5 | Elena  |   22 | Quito\n--  6 | Fabián |   21 | Lima\nSELECT nombre\nFROM alumnos\nORDER BY edad DESC;",
+              "answers": [
+                "Elena"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué nombre devuelve esta consulta? Escribe solo el nombre.",
+              "explain": "`ORDER BY ciudad DESC` pone primero a Quito, y el `DESC` afecta solo a `ciudad`. Entre los de Quito, Bruno y Elena, la segunda columna desempata de la A a la Z: Bruno va primero, y `LIMIT 1` se queda con él.",
+              "hint": "`DESC` se aplica solo a la columna que lo lleva; la segunda columna solo desempata.",
+              "code": "-- alumnos\n-- id | nombre | edad | ciudad\n--  1 | Ana    |   20 | Lima\n--  2 | Bruno  |   23 | Quito\n--  3 | Carla  |   19 | Lima\n--  4 | Diego  |   25 | Bogotá\n--  5 | Elena  |   22 | Quito\n--  6 | Fabián |   21 | Lima\nSELECT nombre\nFROM alumnos\nORDER BY ciudad DESC, nombre\nLIMIT 1;",
+              "answers": [
+                "Bruno"
+              ]
             }
           ]
         },
@@ -690,6 +819,60 @@
               "lineFeedback": {
                 "2": "`IS NULL` es justo la forma de buscar las filas sin nota. El problema es qué cuenta el `SELECT`."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué consulta cuenta cuántos alumnos viven en Lima?",
+              "explain": "El `WHERE` filtra las filas de Lima y `COUNT(*)` las cuenta: 3. Las otras opciones cuentan todas las filas, o devuelven un texto en vez de una cuenta.",
+              "options": [
+                "SELECT COUNT(*) FROM alumnos WHERE ciudad = 'Lima';",
+                "SELECT COUNT(*) FROM alumnos;",
+                "SELECT COUNT(ciudad = 'Lima') FROM alumnos;",
+                "SELECT MAX(ciudad) FROM alumnos WHERE ciudad = 'Lima';"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin `WHERE`, cuenta a todos los alumnos, vivan donde vivan: 6.",
+                "2": "`COUNT` cuenta los valores que no son `NULL`, y la comparación `ciudad = 'Lima'` da un resultado (verdadero o falso) en cada fila: cuenta las 6 filas.",
+                "3": "`MAX` de un texto devuelve un texto (aquí, `Lima`), no cuántas filas hay."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué devuelve esta consulta? Escribe solo el número.",
+              "explain": "El `WHERE` deja las dos inscripciones del alumno 1, con notas 9 y 7, y `SUM` las suma: 16.",
+              "hint": "Primero filtra las filas del alumno 1 y después suma sus notas.",
+              "code": "-- inscripciones\n-- alumno_id | curso_id | nota\n--         1 |        1 |    9\n--         1 |        2 |    7\n--         2 |        1 |    6\n--         2 |        3 |    8\n--         3 |        2 |   10\n--         4 |        1 |    5\n--         5 |        2 |    8\n--         5 |        3 |    4\nSELECT SUM(nota)\nFROM inscripciones\nWHERE alumno_id = 1;",
+              "answers": [
+                "16"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Quieres sumar los créditos de los cursos de más de 2 créditos. ¿Qué línea tiene el error?",
+              "explain": "`SUM` suma una columna de números, así que hay que decirle cuál: `SUM(creditos)`. Con `*` no tiene qué sumar y la base de datos rechaza la consulta. Solo `COUNT` acepta `*`.",
+              "hint": "¿Qué columna de `cursos` hay que sumar?",
+              "code": [
+                "SELECT SUM(*)",
+                "FROM cursos",
+                "WHERE creditos > 2;"
+              ],
+              "answer": 0,
+              "lineFeedback": {
+                "1": "`FROM cursos` es la tabla que tiene los créditos: está bien.",
+                "2": "El filtro `creditos > 2` es válido y se aplica antes de sumar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué devuelve esta consulta? Escribe solo el número.",
+              "explain": "El `WHERE` deja a los alumnos cuyo nombre termina en `a` (Ana, Carla y Elena) y que tienen más de 19 años: Ana (20) y Elena (22). Carla tiene 19 y no cumple. `COUNT(*)` cuenta 2 filas.",
+              "hint": "Las dos condiciones del `AND` tienen que cumplirse a la vez.",
+              "code": "-- alumnos\n-- id | nombre | edad | ciudad\n--  1 | Ana    |   20 | Lima\n--  2 | Bruno  |   23 | Quito\n--  3 | Carla  |   19 | Lima\n--  4 | Diego  |   25 | Bogotá\n--  5 | Elena  |   22 | Quito\n--  6 | Fabián |   21 | Lima\nSELECT COUNT(*)\nFROM alumnos\nWHERE nombre LIKE '%a' AND edad > 19;",
+              "answers": [
+                "2",
+                "dos"
+              ]
             },
             {
               "kind": "trap",

@@ -221,6 +221,93 @@
                 "Se altera el precio de un pedido en tránsito -> integridad"
               ],
               "answer": 3
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una cafetería con wifi público, alguien que está conectado a la misma red lee los mensajes que tu app envía al servidor, que viajan sin cifrar. ¿Qué propiedad de la tríada falla?",
+              "explain": "Leer lo que no te corresponde rompe la confidencialidad, aunque nada se modifique y todo funcione. La defensa típica es cifrar la conexión (HTTPS) para que quien la intercepta solo vea datos ilegibles.",
+              "options": [
+                "Confidencialidad",
+                "Integridad",
+                "Disponibilidad"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sería integridad si esa persona cambiara los mensajes por el camino. Aquí solo los lee.",
+                "2": "La app y el servidor siguen funcionando con normalidad. Lo que falló es quién puede ver los mensajes."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama el ataque que consiste en saturar un servicio con tráfico para que deje de atender a las personas reales? Escribe el nombre o la sigla.",
+              "explain": "Es una denegación de servicio (DoS; DDoS cuando el tráfico sale de muchas máquinas a la vez). No roba ni cambia datos: ataca la disponibilidad, que el servicio funcione cuando se necesita.",
+              "answers": [
+                "denegación de servicio",
+                "denegacion de servicio",
+                "denegación de servicio distribuida",
+                "denegacion de servicio distribuida",
+                "dos",
+                "ddos",
+                "dos/ddos",
+                "ataque de denegación de servicio",
+                "denial of service"
+              ],
+              "placeholder": "nombre o sigla"
+            },
+            {
+              "kind": "input",
+              "prompt": "Alguien cambia en secreto el monto de una transferencia mientras viaja por la red, de 100 a 900. ¿Qué propiedad de la tríada CID se rompe? (una palabra)",
+              "explain": "El dato dejó de ser verdadero porque alguien lo alteró sin permiso: es integridad. Nadie necesitó leerlo ni tumbar el sistema, por eso las tres propiedades se piensan por separado.",
+              "answers": [
+                "integridad",
+                "la integridad"
+              ],
+              "placeholder": "una palabra"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos de un modelo de amenazas para la web de un colegio, del primero al último.",
+              "explain": "Se parte por los activos, porque sin saber qué cuidas no sabes de quién ni por dónde. Después los atacantes, luego la superficie de ataque y, al final, las defensas, que se eligen donde más riesgo hay.",
+              "lines": [
+                "Listar lo que vale la pena proteger: notas, contraseñas y datos de las familias",
+                "Pensar quién querría dañarlo y con qué recursos",
+                "Marcar por dónde podrían entrar: formularios, API y puertos abiertos",
+                "Elegir defensas para los puntos de entrada más riesgosos"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un equipo ordena el modelo de amenazas de su plataforma. ¿Qué línea está mal clasificada?",
+              "explain": "Un formulario no tiene motivos ni intenciones: es un punto de entrada, o sea, superficie de ataque. El atacante es quien intenta usarlo, como la persona que quiere vender los datos.",
+              "code": [
+                "Activo: los datos de contacto de las familias",
+                "Atacante: alguien que quiere vender esos datos",
+                "Superficie de ataque: el puerto 22 abierto en un servidor de pruebas",
+                "Atacante: el formulario de inicio de sesión",
+                "Defensa: cerrar el puerto 22 del servidor de pruebas"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Un puerto abierto es un punto por donde se puede intentar entrar: sí es superficie de ataque.",
+                "4": "Cerrar lo que no se usa es una defensa, y de las más baratas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué el modelo de amenazas de una panadería de barrio no es el mismo que el de un banco?",
+              "explain": "El modelo parte de los activos y de los atacantes, que cambian de un sistema a otro: un banco guarda dinero y enfrenta bandas organizadas; una panadería, pedidos y una cuenta, y enfrenta riesgos más modestos. Por eso la seguridad perfecta no existe y se elige dónde gastar el esfuerzo.",
+              "options": [
+                "Porque sus activos son distintos y también quién los querría atacar y con qué recursos",
+                "Porque la panadería no necesita ninguna defensa",
+                "Porque la tríada CID solo se aplica a los bancos",
+                "Porque el banco no tiene superficie de ataque"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una panadería también tiene qué proteger, por ejemplo los pedidos y la cuenta de su tienda en línea; solo que el esfuerzo se gasta de otra manera.",
+                "2": "La tríada vale para cualquier sistema: lo que cambia es qué tan importante es cada propiedad.",
+                "3": "Todo sistema con formularios, cuentas o conexiones tiene superficie, y un banco tiene mucha."
+              }
             }
           ]
         },
@@ -522,6 +609,90 @@
                 "3": "Un contador necesita las ventas y la nómina para su trabajo: esos permisos calzan con la tarea.",
                 "5": "El gerente fija precios y revisa sueldos: es razonable que tenga esos permisos."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app móvil de la tienda necesita consultar el clima de una API externa. ¿Qué clave de API sigue el mínimo privilegio?",
+              "explain": "La clave se acota a lo que la tarea necesita (leer el clima) y tiene fecha de vencimiento. Así, si se filtra, el daño es pequeño y deja de servir pronto.",
+              "options": [
+                "Una clave de solo lectura para el servicio del clima, que vence en 90 días",
+                "Una clave con todos los permisos de la cuenta, que no vence",
+                "Una clave de administrador, por si luego se agregan funciones",
+                "La misma clave que usa el servidor de pagos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si la clave se filtra (en una app móvil es fácil sacarla), quien la tenga puede hacer todo lo que permite la cuenta.",
+                "2": "«Por si luego se agregan funciones» es justo lo que evita el principio: si hace falta más, se amplía ese día.",
+                "3": "Reutilizar la clave de pagos mezcla los daños: una filtración en la app móvil tocaría los pagos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "El usuario `bodega` solo lee productos y cambia sus cantidades, pero no agrega ni borra filas. Completa con el permiso que falta.",
+              "explain": "`UPDATE` modifica filas existentes, que es lo que hace quien ajusta cantidades. No hace falta `INSERT` (filas nuevas) ni `DELETE` (borrar): cada permiso se concede por separado y solo si la tarea lo pide.",
+              "hint": "Cambiar el valor de filas que ya existen no es insertar ni borrar.",
+              "code": "GRANT SELECT, ___ ON productos TO bodega;",
+              "answers": [
+                "UPDATE"
+              ],
+              "placeholder": "un permiso de SQL"
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este programa, que concede permisos solo a quienes están en la tabla?",
+              "explain": "Solo cuenta lo que está concedido de forma explícita: el cajero puede vender (True), pero no editar el stock (False), y un rol que no está en la tabla no recibe nada (False). Es «por omisión, niega».",
+              "code": "PERMISOS = {\"cajero\": {\"vender\"}, \"bodeguero\": {\"editar_stock\"}}\n\ndef puede(rol, accion):\n    return accion in PERMISOS.get(rol, set())\n\nprint(puede(\"cajero\", \"vender\"),\n      puede(\"cajero\", \"editar_stock\"),\n      puede(\"pasante\", \"vender\"))  # ___",
+              "answers": [
+                "True False False",
+                "True, False, False",
+                "true false false"
+              ],
+              "placeholder": "tres valores"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para dar permisos a la cuenta de un servicio nuevo siguiendo el mínimo privilegio.",
+              "explain": "Se parte de la tarea y de ahí salen las acciones; los permisos se conceden después y no antes. Revisarlos con el tiempo evita que se acumulen permisos de tareas que ya no existen.",
+              "lines": [
+                "Anotar qué tarea va a hacer el servicio",
+                "Listar las acciones concretas que esa tarea necesita",
+                "Conceder solo esas acciones, nada más",
+                "Revisar cada cierto tiempo y quitar los permisos que ya no se usan"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este script crea el usuario `reportes`, que solo debe leer `pedidos` y `clientes`. ¿Qué línea le da de más?",
+              "explain": "`GRANT ALL ON ALL TABLES` le da todos los permisos sobre todas las tablas, también para borrar y modificar. Anula el cuidado de las dos líneas anteriores: si alguien vulnera el servicio, puede destruir toda la base.",
+              "code": [
+                "CREATE USER reportes WITH PASSWORD '...';",
+                "GRANT SELECT ON pedidos TO reportes;",
+                "GRANT SELECT ON clientes TO reportes;",
+                "GRANT ALL ON ALL TABLES IN SCHEMA public TO reportes;"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "`SELECT` sobre `pedidos` es justo lo que necesita el reporte.",
+                "2": "`SELECT` sobre `clientes` también lo necesita: es solo lectura."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una persona de soporte necesita ver los datos de un cliente durante dos horas para resolver un caso. ¿Qué opción respeta mejor el mínimo privilegio?",
+              "explain": "Se limita todo lo que se puede: el alcance (un cliente), la acción (solo leer) y el tiempo (dos horas). El registro permite saber luego quién vio qué.",
+              "options": [
+                "Un acceso de lectura solo a ese cliente, que vence a las dos horas y deja registro",
+                "Darle el rol de administrador mientras dure el caso",
+                "Pasarle la contraseña de otra cuenta que ya tiene el acceso",
+                "Un acceso de lectura a todos los clientes, sin vencimiento, para casos futuros"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El administrador puede mucho más que mirar: ver un cliente no requiere cambiar ni borrar nada.",
+                "2": "Compartir una contraseña es peor: no queda claro quién hizo qué y esa cuenta tiene más permisos de los necesarios.",
+                "3": "Los casos futuros se atienden cuando lleguen: dejar un acceso amplio permanente amplía el daño si esa cuenta se compromete."
+              }
             }
           ]
         },
@@ -747,6 +918,88 @@
                 "Crea un identificador de sesión aleatorio y te lo envía en una cookie",
                 "En cada petición siguiente, el navegador envía la cookie y el servidor revisa tus permisos"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Desbloqueas tu teléfono con la huella. ¿Qué tipo de factor es?",
+              "explain": "La huella es algo que *eres*, un factor biométrico. Se combina bien con uno de otro tipo, como un PIN que *sabes*, para tener dos factores distintos.",
+              "options": [
+                "Algo que eres",
+                "Algo que sabes",
+                "Algo que tienes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una huella no la memorizas ni la escribes: es una característica de tu cuerpo.",
+                "2": "Algo que tienes sería un objeto, como una llave de seguridad. La huella viaja contigo, pero es parte de ti."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una petición llega a una ruta que exige iniciar sesión, pero no trae cookie ni token. ¿Qué código de estado HTTP corresponde?",
+              "explain": "`401` significa «no sé quién eres»: falta autenticación. Si trajera una sesión válida pero sin permiso para esa ruta, sería `403`. Es la diferencia entre autenticación y autorización.",
+              "answers": [
+                "401",
+                "401 unauthorized"
+              ],
+              "placeholder": "código"
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con la función del módulo `secrets` que genera un token aleatorio de 32 bytes, escrito de forma segura para usar en una URL.",
+              "explain": "`secrets.token_urlsafe(32)` toma 32 bytes de un generador criptográfico y los escribe con letras, dígitos, `-` y `_`, que sirven en una URL o una cookie. Otras opciones, como `token_hex`, dan el mismo azar escrito de otra forma.",
+              "code": "import secrets\n\ntoken = secrets.___(32)",
+              "answers": [
+                "token_urlsafe"
+              ],
+              "placeholder": "nombre de la función"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando cierras sesión en una web.",
+              "explain": "El servidor es quien invalida la sesión: borrar solo la cookie del navegador no bastaría, porque quien copió el token podría seguir usándolo. Al no existir ya en el servidor, el token deja de servir aunque alguien lo tenga.",
+              "lines": [
+                "El navegador envía la petición de cerrar sesión con su cookie",
+                "El servidor borra esa sesión de su almacén",
+                "El servidor responde con una cookie vencida para que el navegador la elimine",
+                "Si alguien usa el token viejo, el servidor no lo encuentra y responde 401"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función entrega la cookie de sesión después del login. ¿Qué línea la deja expuesta a que un script de la página la lea?",
+              "explain": "Con `httponly=False`, el JavaScript de la página puede leer la cookie, y un script malicioso inyectado (XSS) podría robarla. Con `httponly=True`, el navegador la envía al servidor pero no la deja leer desde JavaScript.",
+              "code": [
+                "def responder_login(token):",
+                "    resp = make_response(\"ok\")",
+                "    resp.set_cookie(\"sid\", token,",
+                "                    max_age=3600,",
+                "                    secure=True,",
+                "                    httponly=False)",
+                "    return resp"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "3": "`max_age=3600` hace que la cookie venza en una hora: es una buena práctica.",
+                "4": "`secure=True` hace que la cookie viaje solo por HTTPS: está bien."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una usuaria cambia su contraseña porque sospecha que alguien la sabe. ¿Qué debería hacer el servidor con las sesiones que ya estaban abiertas en su cuenta?",
+              "explain": "Una sesión vale lo que una contraseña, y cambiar la contraseña no la apaga por sí solo. Invalidar todas las sesiones abiertas corta a quien ya estaba dentro; después la usuaria vuelve a iniciar con la clave nueva.",
+              "options": [
+                "Invalidarlas todas, para que quien tenga un token viejo deje de entrar",
+                "Dejarlas: un token vale hasta que venza",
+                "Invalidar solo la sesión desde la que cambió la contraseña",
+                "Pedirle a la usuaria que borre las cookies de sus dispositivos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si alguien ya tenía una sesión abierta, seguiría dentro con la contraseña nueva hasta que venza.",
+                "2": "La sesión de quien sospecha no es el problema: la de quien tiene acceso ajeno es la que hay que cortar.",
+                "3": "La persona que tiene el token ajeno no va a borrar nada. La invalidación la hace el servidor."
+              }
             }
           ]
         },

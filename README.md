@@ -14,9 +14,9 @@ y una fábrica que armas con código, en el lenguaje que quieras), talleres para
 labs, una certificación por pista con examen y certificado verificable, temas, mascotas y accesorios para personalizarla,
 medallas por pista, monedas con una tienda, cuentas y un ranking semanal.
 
-Contenido: 29 pistas, 129 mundos, 498 niveles y 3555 ejercicios (17 de ellos, trampas), con más de 4700 explicaciones
+Contenido: 29 pistas, 129 mundos, 498 niveles y 4008 ejercicios (17 de ellos, trampas), con más de 5300 explicaciones
 para las respuestas equivocadas típicas. El inicio agrupa las pistas en tres secciones: herramientas, lenguajes y
-ciencias de la computación (18 pistas, 296 niveles y 2015 ejercicios).
+ciencias de la computación (18 pistas, 296 niveles y 2334 ejercicios).
 
 ## Cómo se juega
 
@@ -33,11 +33,12 @@ ciencias de la computación (18 pistas, 296 niveles y 2015 ejercicios).
   devuelve `None`, `||` con un `0`, `if (x = 2)`, `= NULL`…) la trampa se activa y la consola muestra qué hizo el
   código de verdad.
 - **Rondas y dominio**: como en Duolingo, un nivel no se pasa de una vez. Se juega en hasta tres rondas:
-  **Aprender** (la lección y sus ejercicios), **Practicar** (los mismos en otro orden) y **Dominar** (los más difíciles
-  del nivel). Cada ronda suma 1 al dominio del nivel, y una **limpia** (sin errores, sin pedir ayuda, dentro del par)
+  **Aprender** (la lección y sus ejercicios), **Practicar** (primero los del banco del nivel, que Aprender no mostró) y
+  **Dominar** (los más difíciles del nivel). Cada ronda suma 1 al dominio del nivel, y una **limpia** (sin errores, sin pedir ayuda, dentro del par)
   suma 2. El nivel siguiente se abre con **2 de dominio**: quien lo hace perfecto avanza con una ronda; quien se
   equivoca juega otra, con lo que le costó, antes de seguir. El mapa muestra el dominio de cada nivel con tres marcas.
-  Lo jugado antes de que hubiera rondas sigue abierto.
+  Lo jugado antes de que hubiera rondas sigue abierto. Una ronda limpia ofrece un **desafío** de 3 ejercicios difíciles,
+  y en un nivel 5 aciertos seguidos devuelven una vida.
 - **Dificultad a tu medida**: cada pista lleva tu habilidad (un rating tipo Elo, como el primer Birdbrain de
   Duolingo) que se corrige con cada respuesta, y cada ejercicio una dificultad estimada (por su tipo, su lugar en la
   pista y si es de un jefe). Desde el cuarto nivel, cada ronda trae ejercicios de **repaso** de niveles ya jugados (1,
@@ -141,7 +142,8 @@ ciencias de la computación (18 pistas, 296 niveles y 2015 ejercicios).
 - **Saltar lo que ya sabes**: en el mapa, cada mundo tiene una prueba para saltarlo (su jefe, con dos vidas); con
   un error como máximo, ese mundo y los anteriores quedan como sabidos.
 - **Camino recomendado**: en el inicio, un orden para hacer todas las pistas, en 9 etapas (de las herramientas a la
-  IA y el oficio), con lo que llevas y la pista que sigue a un clic.
+  IA y el oficio), con lo que llevas y la pista que sigue a un clic. Las herramientas no bloquean: hechas sus bases, el
+  camino sigue con Programar y la que va más atrás queda para calentar.
 
 ## Estructura
 

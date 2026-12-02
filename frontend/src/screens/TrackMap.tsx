@@ -18,6 +18,7 @@ import {
   PLACEMENT_MAX_MISTAKES,
   trackStats,
 } from '../core/game';
+import { roundLength } from '../core/rounds';
 import { Glyph } from '../ui/Icons';
 import { Mascot } from '../ui/Mascot';
 import { Inline } from '../ui/Markdown';
@@ -117,7 +118,7 @@ export function TrackMap({ trackId }: { trackId: string }) {
                           <MasteryMeter value={mastery} max={MASTERY_MAX} />
                         </span>
                       ) : (
-                        <span className="muted small">{level.boss ? `Jefe · ${plural(level.exerciseCount, 'ejercicio')}` : plural(level.exerciseCount, 'ejercicio')}</span>
+                        <span className="muted small">{level.boss ? `Jefe · ${plural(roundLength(level.exerciseCount, true), 'ejercicio')}` : plural(roundLength(level.exerciseCount, false), 'ejercicio')}</span>
                       )}
                     </span>
                   </>
