@@ -85,6 +85,8 @@ const ALIASES: Record<string, SyntaxId> = {
   py: 'python',
   js: 'javascript',
   ts: 'typescript',
+  jsx: 'javascript',
+  tsx: 'typescript',
   sh: 'bash',
   shell: 'bash',
   golang: 'go',
@@ -175,6 +177,17 @@ export function tokenize(code: string, syntax: SyntaxId): Token[] {
       push(num[0], 'num');
       i += num[0].length;
       continue;
+    }
+    // JSX: el nombre de una etiqueta HTML (`<div`, `</p`) va como palabra clave; el de un componente (`<Saludo`) ya
+    // es un tipo por la mayúscula. Pegado a un nombre (`Array<string>`, `a<b`) es un genérico o una comparación.
+    if ((syntax === 'javascript' || syntax === 'typescript') && code[i] === '<') {
+      const tag = /^<(\/?)([a-z][\w-]*)/.exec(rest);
+      if (tag && (tag[1] === '/' || i === 0 || !/[\w$]/.test(code[i - 1]))) {
+        push(tag[0].slice(0, 1 + tag[1].length));
+        push(tag[2], 'kw');
+        i += tag[0].length;
+        continue;
+      }
     }
     const word = /^[A-Za-z_]\w*/.exec(rest);
     if (word) {

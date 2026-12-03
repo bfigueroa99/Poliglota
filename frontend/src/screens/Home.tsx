@@ -138,7 +138,7 @@ function ResumeCard({ track, level, primary }: { track: TrackSummary; level: Lev
 
 /**
  * Las otras pistas empezadas y sin terminar, de la jugada más hace poco a la más antigua (hasta tres): lo que ya se
- * eligió, arriba de la lista de las 29. La del último nivel jugado no se repite: es la de la tarjeta para seguir.
+ * eligió, arriba de la lista de todas. La del último nivel jugado no se repite: es la de la tarjeta para seguir.
  */
 function InProgress({ except }: { except?: string }) {
   const { progress, tracks } = useGame();

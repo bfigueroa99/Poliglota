@@ -21,8 +21,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   Banco de pruebas y las Transmisiones) y en los Talleres, siempre en el navegador o en el computador de quien juega,
   nunca en el servidor. Ver «Lo que queda abierto».
 - Cubrir «todos» los lenguajes desde el día uno: empezó con once pistas y el formato está pensado para sumar más.
-  Ya suma 29: las de ciencias de la computación (algoritmos, redes, sistemas operativos…) son pistas como las
-  demás, sin un motor aparte; el inicio las agrupa por área (`area` en cada semilla).
+  Ya suma 30: las de ciencias de la computación (algoritmos, redes, sistemas operativos…) y la de React son pistas
+  como las demás, sin un motor aparte; el inicio las agrupa por área (`area` en cada semilla).
 - Pagos, ligas, notificaciones insistentes o vidas que se compran: nada que presione a jugar por la razón equivocada.
 
 ## Enfoques considerados
@@ -52,11 +52,12 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 - **Navegación por hash** con nombres simples (`#pista-rust`, `#nivel-rust--hola-mundo`): el build funciona abierto desde cualquier carpeta o servidor estático, y los enlaces a una pista o a un nivel se pueden compartir.
 - **Contenido como datos validados**: `validateTrack` revisa ids, respuestas y retos; los tests fallan si un nivel
   está roto.
-- **Camino recomendado** (en el inicio; `content/path.ts` y `screens/RoadmapCard.tsx`): un orden para hacer las 29
+- **Camino recomendado** (en el inicio; `content/path.ts` y `screens/RoadmapCard.tsx`): un orden para hacer las 30
   pistas, en 9 etapas, de las herramientas a la IA y el oficio. Cada pista va después de lo que supone, y eso se ve
   en sus ejemplos: Matemáticas, Algoritmos y Aprendizaje automático están escritos en Python; Sistemas operativos y
-  Sistemas embebidos, en C; Redes, en Bash; Sistemas distribuidos, en Go; Bases de datos se apoya en SQL, y Seguridad
-  en Redes y en Desarrollo web. IA y agentes va al final, junto a Aprendizaje automático: usar agentes con criterio
+  Sistemas embebidos, en C; Redes, en Bash; Sistemas distribuidos, en Go; Bases de datos se apoya en SQL; Seguridad,
+  en Redes y en Desarrollo web, y React, en JavaScript y en el DOM y los eventos de Desarrollo web, que la precede en
+  la etapa de construir software. IA y agentes va al final, junto a Aprendizaje automático: usar agentes con criterio
   pide saber juzgar el código que escriben.
   - *Las herramientas, en paralelo* (2026-12-02): antes había que terminar los 63 niveles de Mecanografía, Vim y Bash
     para llegar a Python. Son destrezas que rinden más en ratos repartidos en los días que todas de una vez (el efecto
@@ -604,6 +605,17 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     la animación entera como una lista ordenada de pasos, sin una frase nueva cada dos segundos mientras lee.
   - *Arriba del texto, dentro de la lección*: también en el cajón de la lección durante la partida y en la guía del
     mundo. No entra en el índice liviano: viaja con la pista completa.
+- **Pista de React** (2026-12-03), a pedido: «cursos de React». Una pista más, no una sección aparte: React no es un
+  lenguaje, pero se aprende igual (leer código, predecir lo que se ve, encontrar el error), así que va con los
+  lenguajes, después de TypeScript, y en el camino después de Desarrollo web, porque supone JavaScript, el DOM y los
+  eventos. Cinco mundos, de JSX y props a Context, hooks propios y memorizar; solo componentes de función y hooks, con
+  lo de React 19 (`<Ctx value>`, `ref` como prop, `<form action>`) y React Compiler nombrado donde cambia la práctica.
+  - *Comprobado con React de verdad*: los ejercicios no corren código, pero cada «¿qué se ve?», cada conteo de renders
+    y cada salida de las trampas se comprobó con React 19.3.1 (el de la app) en jsdom antes de escribirlo. Los conteos
+    suponen que no hay StrictMode, y lo dicen donde importa.
+  - *El resaltado entiende JSX*: el de JavaScript y TypeScript pinta las etiquetas (`<div`, `</p`) y los bloques
+    ```` ```jsx ```` de las lecciones se resaltan como JavaScript. Las demás pistas no cambian, salvo el HTML de
+    Desarrollo web, que gana sus etiquetas.
 - **Pruebas de pantallas con Testing Library, no instantáneas**: cada pantalla se juega en jsdom como la juega
   alguien (por rol y nombre, con teclas de verdad) y pasa axe. Lo que jsdom no ve (contraste, diseño, scroll) se
   revisa en un navegador. Las instantáneas del DOM se descartaron: se rompen con cada cambio de estilo y no dicen
