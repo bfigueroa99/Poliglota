@@ -508,6 +508,58 @@ class ValidatorTests(TestCase):
         self.assertIn("«xp» tiene que ser un entero entre 0 y 10.000.000.", validate_progress(progress))
 
 
+class MasteryAndAbilityTests(FreshCountersMixin, TestCase):
+    """El dominio de cada nivel (`mastery`, de las rondas) y la habilidad por pista (`ability`): src/core/game.ts y
+    src/core/ability.ts."""
+
+    def setUp(self):
+        super().setUp()
+        self.user = User.objects.create_user("ana", password="clave-larga-123")
+        self.api = ApiClient(self.user)
+
+    def test_dominio_y_habilidad_validos_ida_y_vuelta(self):
+        progress = sample_progress(ability={"vim": {"rating": 1.25, "answers": 40}, "rust": {"rating": -0.5, "answers": 0}, "sql": {"rating": 4, "answers": 3}})
+        progress["levels"]["vim/modos"]["mastery"] = 3
+        progress["levels"]["rust/hola-mundo"]["mastery"] = 1
+        self.assertEqual(validate_progress(progress), [])
+        response = self.api.put(URL, {"progress": progress})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.api.get(URL).json()["progress"], progress)
+
+    def test_un_entero_es_un_rating_valido(self):
+        self.assertEqual(validate_progress(sample_progress(ability={"vim": {"rating": 0, "answers": 1}})), [])
+
+    def test_dominio_mal_formado(self):
+        for value in (0, 4, 1.5, True, "2", None):
+            with self.subTest(value=value):
+                progress = sample_progress()
+                progress["levels"]["vim/modos"]["mastery"] = value
+                self.assertIn("«levels.vim/modos.mastery» tiene que ser un entero entre 1 y 3.", validate_progress(progress))
+
+    def test_habilidad_mal_formada(self):
+        cases = [
+            ([], "«ability» tiene que ser un objeto."),
+            ({"No Kebab": {"rating": 0, "answers": 1}}, "La clave «No Kebab» de «ability» no es el id de una pista."),
+            ({"vim": {"rating": 4.01, "answers": 1}}, "«ability.vim.rating» tiene que ser un número entre -4 y 4."),
+            ({"vim": {"rating": True, "answers": 1}}, "«ability.vim.rating» tiene que ser un número entre -4 y 4."),
+            ({"vim": {"rating": "1", "answers": 1}}, "«ability.vim.rating» tiene que ser un número entre -4 y 4."),
+            ({"vim": {"rating": 0, "answers": -1}}, "«ability.vim.answers» tiene que ser un entero entre 0 y 1.000.000."),
+            ({"vim": {"rating": 0, "answers": 1.5}}, "«ability.vim.answers» tiene que ser un entero entre 0 y 1.000.000."),
+            ({"vim": {"rating": 0}}, "Falta el campo «ability.vim.answers»."),
+            ({"vim": {"rating": 0, "answers": 1, "extra": 1}}, "Campo desconocido: «ability.vim.extra»."),
+            ({f"p{i}": {"rating": 0, "answers": 1} for i in range(201)}, "«ability» tiene 201 entradas y el máximo es 200."),
+        ]
+        for ability, expected in cases:
+            with self.subTest(expected=expected):
+                self.assertIn(expected, " | ".join(validate_progress(sample_progress(ability=ability))))
+
+    def test_nan_e_infinito_no_son_un_rating(self):
+        raw = json.dumps(sample_progress(ability={"vim": {"rating": 1.5, "answers": 1}})).replace('"rating": 1.5', '"rating": NaN')
+        self.assertIn("«ability.vim.rating» tiene que ser un número entre -4 y 4.", validate_progress(json.loads(raw)))
+        raw = raw.replace("NaN", "Infinity")
+        self.assertIn("«ability.vim.rating» tiene que ser un número entre -4 y 4.", validate_progress(json.loads(raw)))
+
+
 class LookAndPurchasesTests(TestCase):
     NOW = "2026-12-01T12:00:00.000Z"
 

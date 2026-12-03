@@ -234,6 +234,91 @@
               "lineFeedback": {
                 "1": "`slice(1, 3)` toma los caracteres 1 y 2 (`'1e'`): se salta el `#` y está bien."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué color se ve en la pantalla con (0, 255, 255)?",
+              "explain": "Verde y azul al máximo, sin rojo: la luz de los dos se suma y da cian, un celeste muy vivo. Con luz, mezclar siempre aclara: cada canal que sube suma más luz.",
+              "options": [
+                "Cian",
+                "Magenta",
+                "Amarillo",
+                "Azul oscuro"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El magenta es rojo más azul, (255, 0, 255). Aquí el rojo está apagado y el verde, al máximo.",
+                "2": "El amarillo es rojo más verde, (255, 255, 0). Aquí el rojo es 0 y el azul, 255.",
+                "3": "Un azul oscuro tendría el verde apagado; aquí está al máximo, y sumado al azul da cian."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Pintas un píxel blanco con alfa 0 sobre un fondo azul. ¿Qué se ve en ese píxel?",
+              "explain": "Alfa 0 es transparente del todo: `0 * nuevo + 1 * fondo` es solo el fondo. El blanco existe en los datos del píxel, pero no aporta nada a lo que se ve.",
+              "options": [
+                "El fondo azul, sin cambios",
+                "Blanco",
+                "Un azul claro, mezcla de los dos",
+                "El píxel se ve negro"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El blanco se vería con alfa 1, que es opaco. Con alfa 0, lo nuevo no pesa nada.",
+                "2": "Una mezcla pediría un alfa entre 0 y 1, como 0.5. Con alfa 0 no se mezcla nada.",
+                "3": "Transparente no es negro: deja ver lo que hay detrás tal cual."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe en hexadecimal (`#rrggbb`, con minúsculas) el color (0, 128, 255).",
+              "explain": "Cada canal son dos dígitos hexadecimales: 0 es `00`, 128 es `80` (8 × 16 = 128) y 255 es `ff`. El color queda `#0080ff`, un azul intenso.",
+              "hint": "128 = 8 × 16 + 0.",
+              "answers": [
+                "#0080ff",
+                "0080ff"
+              ],
+              "placeholder": "#rrggbb"
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuánto da esta llamada a `mezcla`?",
+              "explain": "0.75 × 220 = 165 de lo nuevo y 0.25 × 60 = 15 del fondo: 180 en total. Con un alfa alto, el resultado queda más cerca de lo nuevo (220) que del fondo (60).",
+              "hint": "El alfa es el peso de lo nuevo; el resto, 1 − alfa, es el del fondo.",
+              "code": "const mezcla = (nuevo, fondo, a) => a * nuevo + (1 - a) * fondo;\nmezcla(220, 60, 0.75); // ___",
+              "answers": [
+                "180"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estos colores de menos a más luz total, sumando los valores de sus tres canales.",
+              "explain": "Las sumas son 30, 255, 300, 510 y 765. El gris casi negro suma muy poco; el rojo puro tiene un solo canal al máximo; el (0, 200, 100) suma un poco más con dos canales medios; el amarillo tiene dos al máximo y el blanco, los tres.",
+              "hint": "Suma los tres números de cada color.",
+              "lines": [
+                "(10, 10, 10)",
+                "(255, 0, 0)",
+                "(0, 200, 100)",
+                "(255, 255, 0)",
+                "(255, 255, 255)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`rgbToHex(255, 10, 0)` debería dar `'#ff0a00'`, pero da `'#ffa0'`, que no es un color válido. ¿Qué línea tiene el error?",
+              "explain": "`toString(16)` no rellena: 10 da `'a'` y 0 da `'0'`, un solo dígito cada uno. Cada canal tiene que ocupar dos dígitos: `n.toString(16).padStart(2, '0')` da `'0a'` y `'00'`.",
+              "code": [
+                "function toHex(n) {",
+                "  return n.toString(16);",
+                "}",
+                "function rgbToHex(r, g, b) {",
+                "  return '#' + toHex(r) + toHex(g) + toHex(b);",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "4": "Juntar los tres canales con `#` adelante está bien: el problema es que a `toHex` le faltan dígitos cuando el canal vale menos de 16."
+              }
             }
           ]
         },
@@ -544,6 +629,76 @@
                 "1": "Sin pérdida no es sin compresión: comprime, pero de una forma que se puede deshacer exacta.",
                 "2": "PNG puede guardar alfa, pero no está obligado: una imagen RGB se guarda sin ese canal.",
                 "3": "Lo que logra una compresión sin pérdida depende del contenido: una foto tiene mucho detalle que no se repite."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una imagen sin comprimir se vuelve a guardar con el doble de ancho y el doble de alto, con el mismo formato. ¿Cuánto pesa respecto a antes?",
+              "explain": "El peso es ancho × alto × bytes por píxel: duplicar el ancho lo duplica y duplicar el alto lo duplica otra vez. 2 × 2 = 4 veces más píxeles, así que 4 veces más bytes.",
+              "options": [
+                "4 veces más",
+                "El doble",
+                "8 veces más",
+                "Lo mismo, porque el formato es el mismo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Duplicar solo uno de los lados daría el doble; aquí se duplican los dos, y los efectos se multiplican.",
+                "2": "8 sería con tres dimensiones duplicadas. Una imagen tiene dos: ancho y alto.",
+                "3": "El formato fija los bytes por píxel, pero ahora hay cuatro veces más píxeles."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Vas a subir a una galería web la foto de un atardecer, con miles de matices de color y sin transparencia. ¿Qué formato conviene?",
+              "explain": "Una foto tiene mucho detalle que casi no se repite: ahí PNG pesa mucho, y JPEG, que descarta lo que el ojo casi no nota, la deja mucho más liviana con una calidad muy buena.",
+              "options": [
+                "JPEG",
+                "PNG",
+                "BMP sin comprimir",
+                "PNG con transparencia"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Conserva cada píxel exacto, pero en una foto casi nada se repite y el archivo sale muy pesado.",
+                "2": "Se vería perfecto, pero sin ninguna compresión pesaría ancho × alto × 3 bytes: muchísimo.",
+                "3": "La foto no tiene partes transparentes: guardar un canal alfa de más solo agrega peso."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántos bytes ocupa sin comprimir una imagen en escala de grises de 800 × 600 con 8 bits por píxel?",
+              "explain": "800 × 600 = 480 000 píxeles. En escala de grises, 8 bits son un byte por píxel: 480 000 bytes. En RGB serían tres veces más (1 440 000).",
+              "answers": [
+                "480000",
+                "480 000",
+                "480.000",
+                "480,000"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "En los datos de un canvas de 8 píxeles de ancho, ¿en qué índice del arreglo está el byte del canal azul del píxel x = 1, y = 4?",
+              "explain": "Antes de la fila 4 hay 4 × 8 = 32 píxeles y, en su fila, 1 más: 33 píxeles antes. Cada uno ocupa 4 bytes: el píxel empieza en 33 × 4 = 132 (rojo en 132, verde en 133). El azul es el tercer byte, el 134.",
+              "hint": "El orden de los bytes es R, G, B y A.",
+              "answers": [
+                "134"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`redIndex(1, 2, 10)` debería dar 84, el índice del rojo del píxel x = 1, y = 2 en un canvas de 10 píxeles de ancho. Da 48. ¿Qué línea tiene el error?",
+              "explain": "Los datos van fila por fila: antes del píxel hay `y` filas completas de `width` píxeles, más `x` píxeles de su fila: `y * width + x`. Con `x * width + y` se mezclan los ejes, y por eso da (1 × 10 + 2) × 4 = 48 en vez de (2 × 10 + 1) × 4 = 84.",
+              "code": [
+                "// índice del rojo del píxel (x, y) en un canvas",
+                "function redIndex(x, y, width) {",
+                "  const pixelsBefore = x * width + y;",
+                "  return pixelsBefore * 4;",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Multiplicar por 4 es correcto, porque cada píxel ocupa 4 bytes: el error está en cómo se cuentan los píxeles anteriores."
               }
             }
           ]
@@ -893,6 +1048,87 @@
                 "Pinta los píxeles del borde con colores intermedios",
                 "La pantalla muestra los píxeles"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Pones una fuente tipográfica del sistema en un cartel gigante. ¿Cómo se ven las letras?",
+              "explain": "Las fuentes tipográficas son vectoriales: guardan el contorno de cada letra como curvas, y se rasterizan al tamaño que pides. Por eso quedan nítidas a cualquier escala.",
+              "options": [
+                "Nítidas, porque son vectoriales y se vuelven a dibujar al nuevo tamaño",
+                "Con cuadrados enormes, porque son una cuadrícula de píxeles",
+                "Borrosas, porque la pantalla no puede agrandar letras",
+                "Iguales a si fueran una foto de las letras"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría si las letras fueran una imagen raster. Una fuente guarda el contorno de cada letra, no píxeles.",
+                "2": "La pantalla dibuja lo que se le pide: la nitidez depende de si lo que se agranda es raster o vectorial.",
+                "3": "Una foto de las letras sí se vería borrosa al agrandarla, pero una fuente no es una foto: son curvas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Necesitas guardar la foto de un campo lleno de flores, con miles de colores y detalles. ¿Qué tipo de formato es el natural?",
+              "explain": "Una foto no se deja describir con unas pocas formas y colores planos: es una cuadrícula de píxeles con color propio cada uno. Lo natural es raster; lo vectorial sirve para logos, íconos y dibujos hechos de formas.",
+              "options": [
+                "Raster, como JPEG o PNG",
+                "Vectorial, como SVG, porque se ve nítido a cualquier tamaño",
+                "Da igual: los dos guardan lo mismo",
+                "Ninguno: una foto no se puede guardar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un SVG tendría que describir cada pétalo con formas: una foto no se reduce a círculos y rectas, y el archivo sería enorme y poco fiel.",
+                "2": "Guardan cosas distintas: una cuadrícula de píxeles o instrucciones de dibujo.",
+                "3": "Claro que se puede: eso hacen JPEG y PNG, que son formatos raster."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "A los «dientes de sierra» que aparecen en los bordes inclinados cuando cada píxel solo puede quedar dentro o fuera de la figura se les llama ___ (en inglés se usa la misma palabra).",
+              "explain": "Es el *aliasing*: el borde inclinado se convierte en una escalera de píxeles. El antialiasing, al revés, lo suaviza pintando con colores intermedios los píxeles que la figura cubre solo en parte.",
+              "hint": "El antialiasing es lo que lo combate.",
+              "answers": [
+                "aliasing",
+                "el aliasing"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un píxel del borde está cubierto en un 75 % por una figura de color 200 sobre un fondo de color 40 (un solo canal). ¿Qué valor le pinta el antialiasing?",
+              "explain": "La mezcla es cobertura × figura + (1 − cobertura) × fondo: 0.75 × 200 + 0.25 × 40 = 150 + 10 = 160. Es la misma cuenta que con el alfa.",
+              "hint": "La cobertura es el peso de la figura; el resto es del fondo.",
+              "answers": [
+                "160"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estas líneas para dibujar un círculo relleno en un canvas.",
+              "explain": "Primero se obtiene el contexto de dibujo. Después `beginPath` empieza una forma nueva, `arc` la describe y `fill` la rasteriza: la convierte en píxeles. Sin `fill` (o `stroke`) solo hay una descripción, y no se ve nada.",
+              "lines": [
+                "const ctx = canvas.getContext('2d');",
+                "ctx.beginPath();",
+                "ctx.arc(50, 50, 40, 0, 2 * Math.PI);",
+                "ctx.fill();"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre raster y vectorial es falsa?",
+              "explain": "Un raster tiene una cantidad fija de píxeles: al agrandarlo no aparece detalle nuevo entre ellos, solo se ven cuadrados o un borrón. Quien se vuelve a dibujar con nitidez al agrandar es el vectorial.",
+              "code": [
+                "Un PNG guarda una cuadrícula de píxeles.",
+                "Un SVG guarda instrucciones de dibujo, como círculos y rectas.",
+                "Al agrandar un SVG, se vuelve a dibujar y queda nítido.",
+                "Al agrandar un PNG, aparece el detalle que faltaba entre los píxeles.",
+                "La pantalla siempre termina mostrando píxeles."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Es cierta: la forma se rasteriza de nuevo, ya al tamaño final.",
+                "4": "Es cierta: incluso un dibujo vectorial se rasteriza antes de verse."
+              }
             }
           ]
         },
@@ -1390,6 +1626,68 @@
                 "const step = scale(dir, speed);",
                 "ship.pos = add(ship.pos, step);"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un personaje está en la posición (4, −2) y se desplaza (−1, 5). ¿Cuál es su posición nueva?",
+              "explain": "La suma de vectores es componente a componente: 4 + (−1) = 3 en x y −2 + 5 = 3 en y. Posición más desplazamiento da la posición nueva: (3, 3).",
+              "answers": [
+                "(3, 3)",
+                "3, 3",
+                "3,3",
+                "(3,3)"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuál es el largo del vector (5, 12)?",
+              "explain": "√(5² + 12²) = √(25 + 144) = √169 = 13. Es Pitágoras: el vector es la hipotenusa de un triángulo con catetos 5 y 12; `Math.hypot(5, 12)` da 13.",
+              "answers": [
+                "13",
+                "13.0"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dos vectores de largo 1 tienen producto punto −1. ¿Cómo apuntan?",
+              "explain": "Con vectores de largo 1, el producto punto es el coseno del ángulo entre ellos, y el coseno vale −1 a 180°: apuntan exactamente a lados opuestos. Una superficie con esa relación entre su normal y la luz está de espaldas a ella.",
+              "options": [
+                "En sentidos exactamente opuestos",
+                "En el mismo sentido",
+                "Perpendiculares entre sí",
+                "Con un ángulo de 45° entre ellos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si apuntaran igual el coseno sería 1, no −1.",
+                "2": "Perpendiculares dan 0: el coseno de 90° es 0.",
+                "3": "A 45° el coseno es 0.71 aprox., positivo: el signo negativo dice que el ángulo pasa de 90°."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una superficie tiene normal N = (0.6, 0.8, 0) y la luz viene en la dirección L = (0, 1, 0). Los dos miden 1. ¿Cuánto vale `dot(N, L)`?",
+              "explain": "0.6 × 0 + 0.8 × 1 + 0 × 0 = 0.8. Como ambos miden 1, es el coseno del ángulo entre ellos: la superficie recibe el 80 % de la luz que recibiría de frente.",
+              "hint": "Multiplica componente con componente y suma.",
+              "code": "const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;\nconst N = { x: 0.6, y: 0.8, z: 0 };\nconst L = { x: 0, y: 1, z: 0 };\ndot(N, L); // ___",
+              "answers": [
+                "0.8",
+                "0,8",
+                ".8",
+                "0.80"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Con la fórmula del producto cruz, ¿qué vector da `cross(a, b)` si a = (0, 0, 1) y b = (1, 0, 0)?",
+              "explain": "x: 0·0 − 1·0 = 0; y: 1·1 − 0·0 = 1; z: 0·0 − 0·1 = 0. Da (0, 1, 0), perpendicular a los dos. Con el orden al revés, `cross(b, a)`, daría (0, −1, 0).",
+              "hint": "x = a.y·b.z − a.z·b.y; y = a.z·b.x − a.x·b.z; z = a.x·b.y − a.y·b.x.",
+              "answers": [
+                "(0, 1, 0)",
+                "0, 1, 0",
+                "0,1,0",
+                "(0,1,0)"
+              ]
             }
           ]
         },
@@ -1598,6 +1896,89 @@
                 "1": "Así crecería si la esquina (1, 1) quedara fija, pero la escala no fija ninguna esquina: fija el origen.",
                 "2": "Eso pasaría al escalar alrededor del centro (1.5, 1.5): restar el centro, escalar y volver a sumarlo.",
                 "3": "Las dos esquinas se multiplican por 2: (2, 2) × 2 da (4, 4), no (3, 3)."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Trasladas el punto (3, −1) por (tx, ty) = (2, 5). ¿Dónde queda?",
+              "explain": "La traslación suma a cada coordenada: (3 + 2, −1 + 5) = (5, 4). Mueve todo el objeto por igual, sin girarlo ni cambiarle el tamaño.",
+              "answers": [
+                "(5, 4)",
+                "5, 4",
+                "5,4",
+                "(5,4)"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escalas el punto (4, −6) por (sx, sy) = (0.5, 2). ¿Dónde queda?",
+              "explain": "La escala multiplica cada coordenada por su factor: (4 × 0.5, −6 × 2) = (2, −12). Un factor menor que 1 encoge ese eje y uno mayor que 1 lo estira.",
+              "answers": [
+                "(2, -12)",
+                "2, -12",
+                "(2, −12)",
+                "2, −12",
+                "2,-12",
+                "(2,-12)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un canvas, donde y crece hacia abajo, giras el punto (10, 0) en 90° alrededor del origen con la fórmula `(x cos θ − y sin θ, x sin θ + y cos θ)`. ¿Dónde queda y cómo se ve el giro?",
+              "explain": "cos 90° = 0 y sin 90° = 1, así que (10, 0) pasa a (0 − 0, 10 + 0) = (0, 10). Como en el canvas y crece hacia abajo, el punto queda debajo del origen y el giro se ve en sentido horario.",
+              "options": [
+                "En (0, 10): debajo del origen, en sentido horario",
+                "En (0, −10): encima del origen, en sentido antihorario",
+                "En (−10, 0): al otro lado del origen",
+                "En (0, 10): debajo del origen, en sentido antihorario"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso saldría con y hacia arriba y un ángulo de −90°; con la fórmula y θ = +90° la y resulta +10.",
+                "2": "Ese es el resultado de girar 180°, no 90°.",
+                "3": "El punto sí queda en (0, 10), pero con y hacia abajo ese giro se ve horario, no antihorario."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Esta matriz homogénea se multiplica por el punto (2, 1), escrito como (2, 1, 1). ¿Dónde queda el punto?",
+              "explain": "Primera fila: 1·2 + 0·1 + 4·1 = 6. Segunda fila: 0·2 + 1·1 + (−3)·1 = −2. La tercera fila da 1. Es una traslación por (4, −3): el punto queda en (6, −2).",
+              "hint": "Cada fila de la matriz se multiplica con (2, 1, 1) y se suma.",
+              "code": "| 1  0   4 |   | 2 |\n| 0  1  -3 | × | 1 | = ___\n| 0  0   1 |   | 1 |",
+              "answers": [
+                "(6, -2)",
+                "6, -2",
+                "(6, −2)",
+                "6, −2",
+                "6,-2",
+                "(6,-2)"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Quieres dibujar un cuadrado de 20 × 20 centrado en (100, 50) y girado 45° sobre su propio centro. Ordena las llamadas del canvas (recuerda que la última transformación que escribes es la primera que se aplica a lo que dibujas).",
+              "explain": "El cuadrado se dibuja centrado en el origen, `rotate` lo gira sobre su centro y `translate` lo lleva a (100, 50). Se escriben en el orden inverso al que actúan: primero `translate`, después `rotate`, y al final el dibujo. Si giraras antes de trasladar, el giro también movería el punto de destino.",
+              "lines": [
+                "ctx.translate(100, 50);",
+                "ctx.rotate(Math.PI / 4);",
+                "ctx.fillRect(-10, -10, 20, 20);"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función gira el punto `p` en `angle` alrededor del punto `c`. Usa `rotate(q, angle)`, que gira alrededor del origen. ¿Qué línea tiene el error?",
+              "explain": "Primero se lleva `c` al origen (restando), se gira, y al final se devuelve el punto a su lugar **sumando** `c`. Restar otra vez lo manda al lado contrario: con c = (10, 10) y p = c, el resultado sería (−10, −10) en vez de (10, 10).",
+              "code": [
+                "function rotateAround(p, c, angle) {",
+                "  const q = { x: p.x - c.x, y: p.y - c.y };",
+                "  const r = rotate(q, angle);",
+                "  return { x: r.x - c.x, y: r.y - c.y };",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Restar `c` es correcto: lleva el punto a un sistema con `c` en el origen, que es donde `rotate` gira.",
+                "2": "Girar el punto ya trasladado es el paso correcto; el problema está en cómo se devuelve a su lugar."
               }
             }
           ]
@@ -1848,6 +2229,92 @@
               "answer": 4,
               "lineFeedback": {
                 "3": "La x está bien: se multiplica por d y se divide por la profundidad."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con la perspectiva simple `x' = d * x / z` y `y' = d * y / z`, con d = 2, ¿dónde se proyecta el punto (3, 9, 6)?",
+              "explain": "x' = 2 · 3 / 6 = 1 e y' = 2 · 9 / 6 = 3. El punto se ve en (1, 3) de la pantalla.",
+              "answers": [
+                "(1, 3)",
+                "1, 3",
+                "1,3",
+                "(1,3)"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "La cámara está en (3, 0, 10), mira hacia +z y no gira. Un objeto está en el mundo en (5, 0, 14). ¿Cuáles son sus coordenadas en el espacio de vista?",
+              "explain": "La matriz de vista es la inversa de la transformación de la cámara: como esta solo se trasladó, se resta su posición. (5 − 3, 0 − 0, 14 − 10) = (2, 0, 4): el objeto está 2 a la derecha y 4 por delante de la cámara.",
+              "answers": [
+                "(2, 0, 4)",
+                "2, 0, 4",
+                "2,0,4",
+                "(2,0,4)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una cámara avanza hacia un cofre que está quieto en la escena. ¿Qué matriz cambia de un cuadro al siguiente?",
+              "explain": "El cofre no se movió ni cambió de forma: su matriz de modelo es la misma. Lo que cambia es la cámara, y con ella la matriz de vista, que acerca el mundo entero a ella. La proyección depende de cómo es la lente, no de dónde está.",
+              "options": [
+                "La matriz de vista",
+                "La matriz de modelo del cofre",
+                "La matriz de proyección",
+                "Ninguna: se calcula una sola vez al cargar la escena"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El cofre sigue en el mismo sitio del mundo, así que su matriz de modelo no cambia.",
+                "2": "La proyección describe la lente (ángulo, distancia a la pantalla); acercarse no la altera.",
+                "3": "La matriz de vista se recalcula cada vez que la cámara se mueve."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con la perspectiva `x' = d * x / z`, ¿qué da un punto con z = −4 (detrás de la cámara), x = 2 y d = 1?",
+              "explain": "1 · 2 / (−4) = −0.5: el signo de z invierte la posición y el punto aparecería del otro lado de la pantalla, como un reflejo. Por eso lo que queda detrás de la cámara se descarta antes de proyectar.",
+              "options": [
+                "−0.5: sale del lado contrario, como un reflejo; hay que descartar lo que está detrás",
+                "0.5: se ve igual que uno de z = 4",
+                "No se puede calcular: dividir por un negativo no existe",
+                "0: lo que está detrás queda en el centro de la pantalla"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El signo de z se conserva en la división: da −0.5, no 0.5.",
+                "2": "Dividir por un número negativo sí se puede; lo que falla es la división por z = 0.",
+                "3": "No hay nada que lo lleve al centro: la cuenta da −0.5."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el código que lleva un vértice desde sus coordenadas de modelo hasta la pantalla.",
+              "explain": "Cada paso necesita el resultado del anterior: la matriz de modelo coloca el vértice en el mundo, la de vista lo expresa desde la cámara y la proyección lo aplana a 2D. Solo entonces se puede dibujar.",
+              "lines": [
+                "const world = apply(model, vertex);",
+                "const view = apply(viewMatrix, world);",
+                "const screen = project(view, d);",
+                "draw(screen);"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función pasa un punto del mundo al espacio de vista de una cámara que solo se trasladó. ¿Qué línea tiene el error?",
+              "explain": "La vista es la inversa de la transformación de la cámara: si la cámara está en `cam`, hay que **restarla**. Sumarla aleja el punto en vez de acercarlo: con la cámara en (0, 0, 10), un objeto en (0, 0, 10) debería quedar en z = 0 y quedaría en z = 20.",
+              "code": [
+                "function toView(p, cam) {",
+                "  return {",
+                "    x: p.x - cam.x,",
+                "    y: p.y - cam.y,",
+                "    z: p.z + cam.z,",
+                "  };",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Restar la posición de la cámara es lo correcto en x.",
+                "3": "Restar la posición de la cámara es lo correcto en y."
               }
             }
           ]
@@ -2345,6 +2812,74 @@
                 "2": "El color no importa: lo que decide el orden es la distancia.",
                 "3": "Si la cámara se mueve, se vuelve a ordenar. El problema es cuando ningún orden sirve."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con la función de borde, el triángulo A = (0, 0), B = (4, 0), C = (0, 4) y el centro de píxel p = (1, 1), ¿cuánto vale `edge(B, C, p)`?",
+              "explain": "b − a = (−4, 4) y p − a = (1 − 4, 1 − 0) = (−3, 1). Entonces (−4) × 1 − 4 × (−3) = −4 + 12 = 8. Es positivo, igual que `edge(A, B, p)` = 4 y `edge(C, A, p)` = 4: con este orden de vértices, p queda del lado de adentro de los tres bordes y el píxel es del triángulo.",
+              "hint": "Es `(b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)`, con a = B y b = C.",
+              "code": "const edge = (a, b, p) =>\n  (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);\n\nedge(B, C, p); // ___",
+              "answers": [
+                "8"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un z-buffer parte con 1 en un píxel (lo más lejos) y menos es más cerca: un fragmento solo se pinta si su z es menor que el guardado. Llegan a ese píxel, en este orden, fragmentos con z = 0.8, 0.9, 0.5, 0.6 y 0.3. ¿Cuántas veces se pinta el píxel?",
+              "explain": "0.8 < 1: se pinta (guarda 0.8). 0.9 no es menor que 0.8: se descarta. 0.5 < 0.8: se pinta. 0.6 no es menor que 0.5: se descarta. 0.3 < 0.5: se pinta. En total 3 veces, y el píxel queda con el fragmento más cercano de todos (z = 0.3), sin importar el orden de llegada.",
+              "answers": [
+                "3",
+                "tres",
+                "3 veces"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un triángulo ocupa unos 3 × 3 píxeles en una pantalla de 1920 × 1080. ¿Por qué el rasterizador solo prueba los píxeles de la caja que lo encierra?",
+              "explain": "Ningún píxel fuera de la caja puede estar dentro del triángulo, porque el triángulo cabe entera en ella. Probar los más de dos millones de píxeles de la pantalla con las tres funciones de borde sería un desperdicio enorme.",
+              "options": [
+                "Porque fuera de la caja no puede haber píxeles del triángulo, y así se prueban muchos menos",
+                "Porque la función de borde solo da resultados correctos dentro de la caja",
+                "Porque los píxeles fuera de la caja ya están pintados por otro triángulo",
+                "Porque el z-buffer solo guarda profundidad dentro de esa caja"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La función de borde se puede evaluar en cualquier punto; la caja es solo un ahorro de trabajo.",
+                "2": "Que otros triángulos pinten esos píxeles no tiene que ver con dónde busca este.",
+                "3": "El z-buffer tiene un valor por cada píxel de la pantalla, no por cada caja."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos con que se rasteriza un triángulo con función de borde y z-buffer.",
+              "explain": "Primero se acota la búsqueda con la caja. Luego, píxel por píxel, se prueba el centro con los tres bordes; solo si está adentro importa la profundidad, y solo si está más cerca que lo guardado se pinta y se actualiza el z-buffer.",
+              "lines": [
+                "Calcular la caja que encierra al triángulo",
+                "Tomar el centro de cada píxel de la caja",
+                "Probar ese centro contra los tres bordes",
+                "Si está adentro, comparar su profundidad con la del z-buffer",
+                "Si está más cerca, pintar el píxel y guardar la profundidad"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función dice si el centro de píxel `p` está dentro del triángulo `a`, `b`, `c`, cuyos vértices vienen en un orden en que adentro da valores positivos. ¿Qué línea tiene el error?",
+              "explain": "Para estar dentro hay que quedar del lado de adentro de **los tres** bordes a la vez: se necesita `&&`. Con `||` basta con cumplir uno, y se pintaría casi todo el plano: por ejemplo, el punto (−1, 1) está fuera del triángulo (0, 0), (4, 0), (0, 4), pero `edge(a, b, p)` da un valor positivo.",
+              "code": [
+                "function inside(a, b, c, p) {",
+                "  const w0 = edge(a, b, p);",
+                "  const w1 = edge(b, c, p);",
+                "  const w2 = edge(c, a, p);",
+                "  return w0 >= 0 || w1 >= 0 || w2 >= 0;",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Evaluar la función de borde de cada lado, `a → b`, `b → c` y `c → a`, es lo correcto.",
+                "2": "Evaluar la función de borde de cada lado es lo correcto; el problema está en cómo se combinan los tres valores.",
+                "3": "Cerrar el triángulo con el borde `c → a` es lo correcto."
+              }
             }
           ]
         },
@@ -2631,6 +3166,89 @@
                 "2": "En un juego, normalmente se vuelve a dibujar la imagen entera en cada cuadro.",
                 "3": "Al revés: la gracia es que muchísimas ejecuciones corren al mismo tiempo."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Quieres dibujar un cuadrado con dos triángulos sueltos, sin compartir vértices en un índice. ¿Qué número va en el hueco?",
+              "explain": "Cada triángulo suelto son 3 vértices, y el cuadrado necesita 2 triángulos: 2 × 3 = 6. El shader de vértices correrá 6 veces, aunque haya esquinas que se repiten.",
+              "code": "gl.drawArrays(gl.TRIANGLES, 0, ___);",
+              "answers": [
+                "6",
+                "seis"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Dibujas dos rectángulos que cubren, cada uno, exactamente una pantalla de 1000 × 500 píxeles, uno encima del otro. Supón que cada fragmento corre el shader de fragmentos antes de pasar la prueba de profundidad. ¿Cuántas veces corre ese shader en total?",
+              "explain": "Cada rectángulo produce 1000 × 500 = 500 000 fragmentos, y con dos son 1 000 000. El segundo tapa al primero, pero el trabajo de pintar los fragmentos tapados ya se hizo: por eso conviene dibujar primero lo cercano.",
+              "answers": [
+                "1000000",
+                "1 000 000",
+                "1.000.000",
+                "1,000,000"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Los tres vértices de un triángulo son rojo (255, 0, 0), verde (0, 255, 0) y azul (0, 0, 255), y el shader de fragmentos pinta el color que recibe. ¿Qué color tiene el fragmento justo en el centro del triángulo?",
+              "explain": "En el centro, el fragmento está igual de cerca de los tres vértices, así que recibe un tercio de cada color: (85, 85, 85), un gris oscuro. Cerca de un vértice domina su color, y en las esquinas se ven los colores puros.",
+              "options": [
+                "(85, 85, 85): un gris, un tercio de cada color",
+                "(255, 255, 255): blanco, porque se suman los tres",
+                "(0, 0, 0): negro, porque se cancelan",
+                "(255, 0, 0): rojo, porque es el primer vértice"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La interpolación mezcla con pesos que suman 1 (un tercio cada uno), no suma los colores completos.",
+                "2": "Los colores no se cancelan: se mezclan con pesos positivos, así que el resultado queda entre los de los vértices.",
+                "3": "Ningún vértice manda sobre los demás: el peso de cada uno depende de qué tan cerca queda el fragmento."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un fragmento de un triángulo cae en un píxel donde ya hay pintado algo más cercano. ¿Qué pasa con ese fragmento al final del pipeline?",
+              "explain": "La etapa de profundidad compara su z con la guardada. Como hay algo más cerca, el fragmento se descarta y no cambia el color del píxel.",
+              "options": [
+                "Se descarta: la prueba de profundidad ve algo más cercano",
+                "Se mezcla con lo que había, a medias",
+                "Reemplaza el color del píxel, porque es el último en llegar",
+                "Se manda de vuelta al shader de vértices para recalcularlo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin transparencia, la profundidad decide entre pintar o descartar, no mezcla.",
+                "2": "Llegar al final no da prioridad: manda la profundidad, no el orden de llegada.",
+                "3": "El pipeline solo avanza en un sentido; nada vuelve al shader de vértices."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que le pasa al color de un vértice hasta que pinta un píxel.",
+              "explain": "El color nace en el vértice y viaja con él. La rasterización lo interpola para cada fragmento del triángulo, el shader de fragmentos lo recibe ya mezclado y decide el color final, y solo entonces se escribe en la imagen.",
+              "lines": [
+                "El shader de vértices recibe el color del vértice y lo pasa adelante",
+                "La rasterización lo interpola para cada fragmento",
+                "El shader de fragmentos recibe el color interpolado y elige el color final",
+                "El color final se escribe en el píxel si pasa la prueba de profundidad"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Una persona explica por qué una GPU dibuja rápido. ¿Qué frase es falsa?",
+              "explain": "Los vértices son independientes entre sí: cada ejecución del shader solo necesita su propio vértice. Esa independencia es lo que deja correr miles a la vez. Si cada uno esperara al anterior, los miles de núcleos no servirían de nada.",
+              "code": [
+                "1. Una GPU tiene miles de núcleos simples.",
+                "2. El shader de vértices corre una vez por vértice.",
+                "3. Cada vértice espera el resultado del anterior, así que se procesan en cadena.",
+                "4. El shader de fragmentos corre una vez por fragmento, y los fragmentos no dependen unos de otros."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es cierta: son muchos núcleos, cada uno más simple que el de una CPU.",
+                "1": "Es cierta: una ejecución por vértice.",
+                "3": "Es cierta: esa independencia es lo que permite correrlos en paralelo."
+              }
             }
           ]
         },
@@ -2851,6 +3469,70 @@
                 "1": "Empeora: a lo lejos, aún más píxeles de la textura caerían en cada píxel de la pantalla.",
                 "2": "La luz no tiene que ver: el ruido viene de leer una textura grande en muy pocos píxeles.",
                 "3": "Más triángulos no cambian cuántos píxeles de la textura caen en cada píxel de la pantalla."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una pared tiene normal N = (1, 0, 0) y la dirección hacia la luz es L = (−1, 0, 0). ¿Cuánto vale la luz difusa `Math.max(0, dot(N, L))`?",
+              "explain": "`dot(N, L)` = −1, porque la luz viene de atrás de la pared. `Math.max(0, −1)` es 0: una cara de espaldas a la luz no recibe luz difusa (solo le queda la ambiente).",
+              "answers": [
+                "0",
+                "0.0"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Una superficie sin brillo (especular = 0) tiene color base 200, luz ambiente 0.1 y luz difusa 0.5. Con `color = base * (ambient + diffuse) + specColor * specular`, ¿cuánto vale el color?",
+              "explain": "200 × (0.1 + 0.5) = 200 × 0.6 = 120. Como el especular es 0, el segundo término desaparece. La luz ambiente y la difusa se suman antes de multiplicar por el color base.",
+              "answers": [
+                "120",
+                "120.0"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Una textura ocupa 12 MB. Con su cadena de mipmaps completa, ¿cuántos MB ocupa, aproximadamente?",
+              "explain": "Cada mipmap tiene un cuarto de los píxeles del anterior: 1 + 1/4 + 1/16 + … se acerca a 4/3. Son un tercio más: 12 × 4/3 = 16 MB.",
+              "hint": "Cada nivel mide la mitad de ancho y la mitad de alto que el anterior.",
+              "answers": [
+                "16",
+                "16 MB",
+                "16MB",
+                "16 mb"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "El brillo de una bola de billar se ve como una mancha grande y borrosa. Quieres un punto brillante, chico y nítido. ¿Qué cambias en el término especular?",
+              "explain": "Un exponente alto hace que el brillo solo aparezca cuando la luz rebota casi exactamente hacia quien mira, así que la mancha se achica y se vuelve nítida. Con un exponente bajo, se reparte en una zona más grande y suave.",
+              "options": [
+                "Subes el exponente",
+                "Bajas el exponente",
+                "Subes la luz ambiente",
+                "Cambias el término difuso por el ambiente"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Bajarlo hace lo contrario: la mancha crece y se difumina.",
+                "2": "La luz ambiente es pareja en toda la superficie: no cambia dónde ni cómo es el brillo.",
+                "3": "El término especular es independiente del difuso y del ambiente: ellos no controlan el tamaño del brillo."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función lee el color de una textura de ancho `tex.width` y alto `tex.height` con coordenadas UV de 0 a 1, y los píxeles van fila por fila. Falla en texturas que no son cuadradas. ¿Qué línea tiene el error?",
+              "explain": "La fila `y` sale de la **altura**: `v * tex.height`. Con `tex.width` solo funciona en texturas cuadradas. Con una de 256 × 64 y v = 0.5, daría la fila 128, que no existe (solo hay 64).",
+              "code": [
+                "function sample(tex, u, v) {",
+                "  const x = Math.floor(u * tex.width);",
+                "  const y = Math.floor(v * tex.width);",
+                "  return tex.data[y * tex.width + x];",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "La columna depende del ancho: `u * tex.width` es correcto.",
+                "3": "Con los píxeles fila por fila, el índice es fila × ancho + columna: es correcto."
               }
             }
           ]
@@ -3318,6 +4000,87 @@
               "lineFeedback": {
                 "1": "Dividir el tiempo transcurrido por la duración da t, y el `Math.min` evita pasarse de 1: está bien."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuánto da `lerp(−10, 10, 0.3)`?",
+              "explain": "`lerp(a, b, t)` = a + (b − a) × t = −10 + 20 × 0.3 = −10 + 6 = −4. Con t = 0.3 se está al 30 % del camino entre −10 y 10, y el recorrido total es de 20.",
+              "code": "const lerp = (a, b, t) => a + (b - a) * t;\nlerp(-10, 10, 0.3); // ___",
+              "answers": [
+                "-4",
+                "−4",
+                "-4.0",
+                "−4.0"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Una puerta tiene tres fotogramas clave: a los 0 s su ángulo es 0°, a los 2 s es 90° y a los 4 s es 30°. Entre fotogramas se interpola linealmente. ¿Qué ángulo tiene a los 3 s?",
+              "explain": "Los 3 s caen entre los fotogramas de 2 s y 4 s. Han pasado 1 s de esos 2 s, así que t = 0.5, y lerp(90, 30, 0.5) = 90 + (30 − 90) × 0.5 = 60. La puerta, que venía abriéndose, ya está cerrándose.",
+              "hint": "Primero halla t entre los dos fotogramas que rodean ese instante.",
+              "answers": [
+                "60",
+                "60°",
+                "60 grados"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Con `easeOut(t) = 1 - (1 - t) * (1 - t)`, ¿cuánto vale `easeOut(0.2)`? Usa dos decimales.",
+              "explain": "(1 − 0.2) = 0.8, y 0.8 × 0.8 = 0.64, así que easeOut(0.2) = 1 − 0.64 = 0.36. Con solo el 20 % del tiempo ya se recorrió el 36 % del camino: el movimiento arranca rápido.",
+              "answers": [
+                "0.36",
+                "0,36",
+                ".36",
+                "0.360"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En t = 0.25, ¿cuál de estas funciones de easing da el valor más alto: la lineal (`t`), `easeIn(t) = t * t`, `easeOut(t) = 1 - (1 - t) * (1 - t)` o `smoothstep(t) = t * t * (3 - 2 * t)`?",
+              "explain": "Con t = 0.25: lineal da 0.25, easeIn da 0.0625, smoothstep da 0.15625 y easeOut da 1 − 0.75² = 0.4375. EaseOut es la más adelantada porque arranca rápido y frena al final.",
+              "options": [
+                "easeOut: da 0.4375",
+                "Lineal: da 0.25",
+                "smoothstep: da 0.15625",
+                "easeIn: da 0.0625"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Lineal da 0.25, pero easeOut ya va más adelantado: arranca rápido.",
+                "2": "smoothstep es lenta al principio: a t = 0.25 solo llegó a 0.156.",
+                "3": "easeIn es la más lenta al arrancar: 0.25 × 0.25 = 0.0625."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el código que mueve un cuadrado de x = 100 a x = 300 en 2 segundos, con frenado al final.",
+              "explain": "Primero se obtiene t (de 0 a 1) dividiendo el tiempo por la duración y limitándolo a 1. Se le aplica el easing, y con ese valor deformado se interpola la posición. Solo entonces se dibuja.",
+              "lines": [
+                "const t = Math.min(1, elapsed / 2);",
+                "const e = easeOut(t);",
+                "const x = lerp(100, 300, e);",
+                "drawSquare(x);"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función mezcla dos colores RGB canal por canal con `lerp(a, b, t)`, pero el resultado nunca tiene el azul del segundo color. ¿Qué línea tiene el error?",
+              "explain": "El canal azul se interpola entre `c1[2]` y `c1[2]`: el mismo valor dos veces, así que no cambia nunca. Debe ser `lerp(c1[2], c2[2], t)`. Con c1 = (255, 0, 0) y c2 = (0, 0, 255) daría 255 en azul con t = 1, y sale 0.",
+              "code": [
+                "function lerpColor(c1, c2, t) {",
+                "  return [",
+                "    lerp(c1[0], c2[0], t),",
+                "    lerp(c1[1], c2[1], t),",
+                "    lerp(c1[2], c1[2], t),",
+                "  ];",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Rojo: interpola entre los rojos de los dos colores, es correcto.",
+                "3": "Verde: interpola entre los verdes de los dos colores, es correcto."
+              }
             }
           ]
         },
@@ -3559,6 +4322,89 @@
                 "1": "La pantalla refresca 60 veces por segundo pase lo que pase; si el cuadro nuevo no está listo, vuelve a mostrar el anterior.",
                 "2": "El bucle no recupera tiempo: con delta time, el movimiento sigue siendo correcto, pero con menos cuadros."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un juego tarda 20 ms en hacerlo todo en cada cuadro (entrada, actualizar y dibujar). ¿A cuántos FPS corre?",
+              "explain": "Cada cuadro dura 20 ms, así que caben 1000 / 20 = 50 cuadros por segundo. Para llegar a 60 FPS tendría que bajar a unos 16,7 ms.",
+              "answers": [
+                "50",
+                "50 fps",
+                "50fps"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "El navegador llama a `frame(5200)` y la variable `last` vale 5184, ambos en milisegundos. ¿Cuánto vale `dt` en segundos con `const dt = (now - last) / 1000`?",
+              "explain": "5200 − 5184 = 16 ms, y 16 / 1000 = 0.016 s. Es un cuadro de una pantalla de 60 Hz (16,7 ms), con un poco de redondeo.",
+              "answers": [
+                "0.016",
+                "0,016",
+                ".016"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un personaje corre a 600 px por segundo. Tres cuadros seguidos duran 0.016, 0.017 y 0.017 s, y en cada uno hace `x += 600 * dt`. ¿Cuántos píxeles avanzó en total en esos tres cuadros?",
+              "explain": "Los tres cuadros suman 0.016 + 0.017 + 0.017 = 0.05 s, y 600 × 0.05 = 30 px. Con delta time, lo que avanza depende del tiempo que pasó, aunque los cuadros no duren todos lo mismo.",
+              "answers": [
+                "30",
+                "30 px",
+                "30px"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un juego llama a `frame` con `setInterval(frame, 16)` y se ve entrecortado. En vez de eso, usas `requestAnimationFrame`. ¿Qué mejora?",
+              "explain": "`requestAnimationFrame` llama a `frame` justo antes de cada refresco de la pantalla y pasa la hora exacta. Un temporizador fijo se desfasa del refresco: a veces dos llamadas caen entre refrescos y a veces ninguna, y los cuadros salen irregulares.",
+              "options": [
+                "Se dibuja antes de cada refresco de la pantalla, sin desfases",
+                "El juego corre siempre a 60 FPS, aunque la pantalla sea más lenta",
+                "`dt` deja de hacer falta porque los cuadros duran siempre lo mismo",
+                "El navegador ejecuta `update` en otro hilo, en paralelo con `draw`"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No garantiza ningún número de FPS: si el cuadro tarda más del presupuesto, baja.",
+                "2": "Los cuadros pueden durar distinto (si uno se complica, tarda más): `dt` sigue siendo necesario.",
+                "3": "`update` y `draw` siguen corriendo uno tras otro en el mismo hilo."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "El personaje camina hacia atrás en vez de avanzar, aunque `speed` es positiva. ¿Qué línea tiene el error?",
+              "explain": "`dt` tiene que ser el tiempo que pasó: `now − last`, un número positivo. Con `last − now` sale negativo, y `speed * dt` mueve al personaje al revés.",
+              "code": [
+                "function frame(now) {",
+                "  const dt = (last - now) / 1000;",
+                "  last = now;",
+                "  player.x += player.speed * dt; // speed: px por segundo",
+                "  draw();",
+                "  requestAnimationFrame(frame);",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "Guardar la hora de este cuadro para el siguiente es lo correcto.",
+                "3": "Multiplicar la velocidad por segundo por `dt` es lo correcto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un cuadro, `update` tarda 12 ms y `draw` tarda 7 ms, en una pantalla de 60 Hz. ¿Qué pasa?",
+              "explain": "12 + 7 = 19 ms, y a 60 FPS el presupuesto por cuadro es de unos 16,7 ms. Se pasa por 2,3 ms, así que el juego no llega a 60 FPS (llegaría a unos 52). Hay que bajar el trabajo de alguno de los dos pasos.",
+              "options": [
+                "Se pasa del presupuesto de 16,7 ms: no llega a 60 FPS",
+                "Cabe: cada paso por separado dura menos de 16,7 ms",
+                "Cabe: 12 ms de actualizar y 7 de dibujar se hacen a la vez",
+                "El juego llega a 60 FPS, pero con `dt` más grande"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El presupuesto es para todo el cuadro, no para cada paso: hay que sumarlos.",
+                "2": "Actualizar y dibujar corren uno tras otro, así que sus tiempos se suman.",
+                "3": "`dt` solo mide cuánto tardó el cuadro anterior; no recupera los 2,3 ms que faltan."
+              }
             }
           ]
         },
@@ -3747,6 +4593,82 @@
                 "2": "La gravedad curva un poco la trayectoria, pero no explica que la bala atraviese la pared.",
                 "3": "El canvas no tiene un límite de velocidad: solo dibuja la posición de cada cuadro."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una pelota parte quieta, con `y = 0` y `vy = 0`. Con `GRAVITY = 800` y `dt = 0.1`, haces una actualización: primero cambias `vy` con la gravedad y después `y` con `vy`. ¿Cuánto vale `y`?",
+              "explain": "`vy += 800 * 0.1` da vy = 80 px/s, y `y += 80 * 0.1` da y = 8. Como la gravedad actúa primero sobre la velocidad, en el primer cuadro la pelota ya baja un poco.",
+              "code": "ball.vy += GRAVITY * dt;\nball.y += ball.vy * dt;\n// y vale ___",
+              "answers": [
+                "8",
+                "8 px",
+                "8px",
+                "8.0"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un círculo de radio 5 está centrado en (0, 0), y otro, de radio r, en (6, 8). ¿Cuál es el menor valor entero de r con el que los dos chocan? Usa la comparación `dx * dx + dy * dy < (r1 + r2) ** 2`.",
+              "explain": "dx² + dy² = 36 + 64 = 100, que es 10². Los círculos chocan si 100 < (5 + r)², o sea si 5 + r > 10, es decir r > 5. Con r = 5 solo se tocan justo en un punto y la comparación estricta da falso; con r = 6, 121 > 100: chocan.",
+              "answers": [
+                "6",
+                "seis"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "La caja `a` es `{ x: 0, y: 0, w: 10, h: 10 }` y la caja `b` tiene `y: 0`, `w: 4` y `h: 4`. ¿Cuál es el mayor valor entero de `b.x` con el que `hit(a, b)` da `true`?",
+              "explain": "En x chocan si `b.x < a.x + a.w`, es decir, b.x < 10. Con b.x = 9 se solapan 1 px (b ocupa de 9 a 13) y hit es true; con 10 quedan pegadas, solo se tocan en el borde, y la comparación estricta da false. En y se solapan siempre.",
+              "code": "const hit = (a, b) =>\n  a.x < b.x + b.w && b.x < a.x + a.w &&\n  a.y < b.y + b.h && b.y < a.y + a.h;",
+              "answers": [
+                "9",
+                "nueve"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un personaje cae a 600 px por segundo (`vy = 600`) y su caja se solapa con la del suelo. ¿Qué hay que hacer para que quede de pie sobre el suelo?",
+              "explain": "Hay que sacarlo del suelo, poniendo su borde inferior en el borde superior del suelo, y anular la velocidad de caída. Si solo se anulara `vy`, se quedaría hundido; si solo se lo subiera, seguiría con 600 y la gravedad lo volvería a hundir en el cuadro siguiente.",
+              "options": [
+                "Subirlo hasta apoyarlo sobre el suelo y poner `vy` en 0",
+                "Solo poner `vy` en 0, y dejarlo donde quedó",
+                "Solo subirlo hasta apoyarlo, sin tocar `vy`",
+                "Quitarle la gravedad para siempre"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Quedaría con las cajas solapadas, hundido en el suelo, y seguiría detectando el choque.",
+                "2": "Conservaría `vy = 600`: en el cuadro siguiente volvería a caer y a hundirse.",
+                "3": "Sin gravedad, al caminar fuera del borde del suelo nunca caería: la gravedad se necesita siempre."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Las bolas caen a una velocidad distinta según la pantalla donde corre el juego. ¿Qué línea tiene el error?",
+              "explain": "`GRAVITY` está en px/s², así que hay que multiplicarla por `dt` para saber cuánto cambia la velocidad en este cuadro. Sin `dt`, la velocidad crece lo mismo en cada cuadro: a 144 Hz caería más rápido que a 60 Hz.",
+              "code": [
+                "function update(ball, dt) {",
+                "  ball.vy += GRAVITY;",
+                "  ball.x += ball.vx * dt;",
+                "  ball.y += ball.vy * dt;",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "La posición cambia con velocidad × dt: es correcto.",
+                "3": "La posición cambia con velocidad × dt: es correcto."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el código de un cuadro de un personaje que cae sobre un suelo en un canvas donde y crece hacia abajo, sin que se hunda en él.",
+              "explain": "La gravedad cambia la velocidad y esta, la posición. Después se prueba el choque, porque depende de la posición nueva. Si hay choque, se apoya al personaje sobre el suelo y se anula la caída en el mismo bloque.",
+              "lines": [
+                "player.vy += GRAVITY * dt;",
+                "player.y += player.vy * dt;",
+                "const onFloor = hit(player, floor);",
+                "if (onFloor) { player.y = floor.y - player.h; player.vy = 0; }"
+              ]
             }
           ]
         },

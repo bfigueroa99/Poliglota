@@ -152,6 +152,86 @@
               "lineFeedback": {
                 "3": "Correcto: la implicación solo se rompe cuando se cumple la condición y no la consecuencia."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas **no** es una proposición?",
+              "explain": "Una proposición se puede decir verdadera o falsa. «7 es mayor que 10» es falsa, pero sigue siendo proposición: tiene valor de verdad. Una pregunta no afirma nada, así que no es verdadera ni falsa.",
+              "options": [
+                "El servidor está caído",
+                "7 es mayor que 10",
+                "¿Cuántos usuarios hay conectados?",
+                "El archivo tiene 3 líneas"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Se puede comprobar si es verdadera o falsa: es una proposición.",
+                "1": "Es falsa, y por eso mismo es una proposición: tiene valor de verdad.",
+                "3": "Se puede contar las líneas y decir si es verdadera: es una proposición."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Si p = «llueve» es falsa, ¿qué valor tiene `¬p`? Responde verdadero o falso.",
+              "explain": "`¬` invierte el valor: si «llueve» es falsa, «no llueve» es verdadera.",
+              "answers": [
+                "verdadero",
+                "verdadera",
+                "v",
+                "true"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Prometes: «si llueve, llevo paraguas». Hoy no llovió y saliste sin paraguas. ¿Rompiste la promesa?",
+              "explain": "`p → q` solo es falsa cuando p es verdadera y q es falsa. Como no llovió, la condición no ocurrió y la promesa sigue cumplida, lleves o no paraguas.",
+              "options": [
+                "No: la condición (que lloviera) no ocurrió, así que no se rompió",
+                "Sí: no llevaste paraguas",
+                "Sí: la promesa solo vale si llueve",
+                "Depende de si pensabas llevarlo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Llevar o no paraguas importa solo en los días en que llueve.",
+                "2": "Al revés: si no llueve, la promesa no se puede romper.",
+                "3": "La lógica mira los valores de las proposiciones, no las intenciones."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este código? Responde True o False.",
+              "explain": "`not` se aplica primero: `not True` es `False`, y queda `False or True`, que es `True`. Si el `not` abarcara todo, daría otro resultado: por eso conviene poner paréntesis.",
+              "code": "print(not True or True)",
+              "answers": [
+                "True"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para evaluar esta expresión de Python.",
+              "explain": "Primero se aplica `not`, después `and` y al final `or`. Cada paso reemplaza la parte que ya se evaluó por su valor.",
+              "lines": [
+                "not True and True or False",
+                "False and True or False",
+                "False or False",
+                "False"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "La regla dice: «entra quien es mayor de edad **y** tiene entrada». ¿Qué línea no la cumple?",
+              "explain": "Con `or`, entraría un menor con entrada, o un mayor sin ella: basta una de las dos. La regla pide las dos a la vez, que es `and`.",
+              "code": [
+                "def puede_entrar(edad, tiene_entrada):",
+                "    es_mayor = edad >= 18",
+                "    return es_mayor or tiene_entrada"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "La firma está bien.",
+                "1": "Esta línea calcula bien si es mayor de edad."
+              }
             }
           ]
         },
@@ -437,6 +517,68 @@
               "answers": [
                 "3"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué frase dice lo mismo que «no es cierto que haya stock **o** haya un pedido pendiente»?",
+              "explain": "Es De Morgan: `¬(p ∨ q) ≡ ¬p ∧ ¬q`. Para que no sea cierto que ocurra alguna de las dos cosas, no debe ocurrir ninguna: no hay stock y no hay pedido pendiente.",
+              "options": [
+                "No hay stock y no hay pedido pendiente",
+                "No hay stock o no hay pedido pendiente",
+                "Hay stock y no hay pedido pendiente",
+                "Hay stock o hay pedido pendiente"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Aquí dejaste el «o»: al negar, el «o» pasa a «y». Con «o» bastaría que faltara una de las dos.",
+                "2": "Eso afirma que hay stock, y la frase original lo niega.",
+                "3": "Eso es justo la frase original, sin negar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una tabla de verdad tiene 64 filas. ¿Cuántas variables tiene?",
+              "explain": "Cada variable nueva duplica las filas: 1 variable da 2, 2 dan 4, y así hasta 6 variables, que dan 2⁶ = 64 filas.",
+              "answers": [
+                "6",
+                "seis"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con el conectivo para que la reescritura sea equivalente (De Morgan).",
+              "explain": "Al negar un «o», pasa a «y»: `not (a or b)` solo es verdadera si `a` y `b` son falsas a la vez, que es `not a and not b`.",
+              "code": "not (a or b)\n# es lo mismo que\nnot a ___ not b",
+              "answers": [
+                "and",
+                "∧",
+                "y"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la simplificación de `¬(p ∨ ¬q)`, paso a paso, desde la expresión original.",
+              "explain": "Primero De Morgan reparte la negación y cambia el «o» por «y»; después la doble negación `¬¬q` se cancela y queda `q`.",
+              "lines": [
+                "¬(p ∨ ¬q)",
+                "¬p ∧ ¬¬q",
+                "¬p ∧ q"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "La regla es `es_admin → puede_borrar` (falla solo si es admin y no puede borrar). ¿Qué línea la traduce mal?",
+              "explain": "`p → q` equivale a `¬p ∨ q`, o sea `not es_admin or puede_borrar`. Lo escrito, `es_admin or not puede_borrar`, es `q → p`: el recíproco, que es otra regla (da falso para un no admin que sí puede borrar, que la regla permite).",
+              "code": [
+                "# la regla falla solo cuando es admin y no puede borrar",
+                "def regla_se_cumple(es_admin, puede_borrar):",
+                "    return es_admin or not puede_borrar"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "El comentario describe bien cuándo falla la regla.",
+                "1": "La firma está bien."
+              }
             }
           ]
         },
@@ -642,6 +784,79 @@
                 "            return False",
                 "    return True"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál es la negación de «existe un pedido sin dirección»?",
+              "explain": "`¬∃x P(x) ≡ ∀x ¬P(x)`: que no exista ninguno sin dirección significa que todos la tienen.",
+              "options": [
+                "Todos los pedidos tienen dirección",
+                "Hay un pedido con dirección",
+                "Ningún pedido tiene dirección",
+                "Algún pedido no tiene dirección"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Que haya uno con dirección no impide que otro no la tenga.",
+                "2": "Es demasiado: negar «existe uno sin dirección» no dice que ninguno la tenga.",
+                "3": "Eso es la afirmación original, no su negación."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para saber si **todas** las edades son de mayores de edad. Responde con la función de Python.",
+              "explain": "`all` es el «para todo»: da `True` solo si cada elemento cumple la condición. Aquí 20, 31 y 18 son todos mayores o iguales a 18.",
+              "code": "edades = [20, 31, 18]\ntodos_mayores = ___(e >= 18 for e in edades)",
+              "answers": [
+                "all"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este código? Responde True o False.",
+              "explain": "`any` pide que exista al menos un elemento que cumpla, y en una lista vacía no existe ninguno: da `False`. Es la contraparte de `all`, que en una lista vacía da `True`.",
+              "code": "print(any(x > 5 for x in []))",
+              "answers": [
+                "False"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Alguien afirma: «todos los números primos son impares». Da un contraejemplo (un número).",
+              "explain": "Para refutar un «para todo» basta un caso que no cumple. El 2 es primo y es par, así que la afirmación es falsa; es el único contraejemplo posible.",
+              "answers": [
+                "2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para negar `∀x (x > 0)`, desde la afirmación original.",
+              "explain": "La negación entra y el cuantificador cambia: `¬∀` pasa a `∃¬`. Después, `¬(x > 0)` se escribe `x ≤ 0`.",
+              "lines": [
+                "¬∀x (x > 0)",
+                "∃x ¬(x > 0)",
+                "∃x (x ≤ 0)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función debería decir si **algún** elemento es cero, pero con `[3, 0]` devuelve `False`. ¿Qué línea tiene el error?",
+              "explain": "El `return False` está dentro del `for`: se ejecuta con el primer elemento que no es cero y la función termina sin mirar el resto. Tiene que ir después del bucle, para decidir `False` solo cuando ninguno cumplió.",
+              "code": [
+                "def hay_cero(xs):",
+                "    for x in xs:",
+                "        if x == 0:",
+                "            return True",
+                "        return False"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "0": "La firma está bien.",
+                "1": "Recorrer los elementos es correcto.",
+                "2": "La condición está bien.",
+                "3": "Devolver `True` al encontrar un cero es correcto."
+              }
             }
           ]
         },
@@ -1192,6 +1407,73 @@
                 "2": "Te falta uno: el vacío, que es subconjunto de cualquier conjunto.",
                 "3": "9 sería 3², pero cada elemento tiene 2 opciones (entra o no), no 3: son 2³."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con a = {2, 4, 6, 8} y b = {4, 8, 10}, ¿qué devuelve `a & b` en Python? Escríbelo como un conjunto.",
+              "explain": "`&` es la intersección: deja solo los elementos que están en los dos conjuntos. Aquí son el 4 y el 8. El 2 y el 6 están solo en `a`, y el 10 solo en `b`. Como un conjunto no tiene orden, `{8, 4}` es lo mismo.",
+              "answers": [
+                "{4, 8}",
+                "{8, 4}",
+                "{4,8}",
+                "{8,4}",
+                "4, 8",
+                "8, 4"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "|A| = 12, |B| = 9 y |A ∪ B| = 17. ¿Cuántos elementos tiene A ∩ B?",
+              "explain": "De |A ∪ B| = |A| + |B| − |A ∩ B| se despeja |A ∩ B| = 12 + 9 − 17 = 4. La suma 12 + 9 = 21 cuenta dos veces a los que están en ambos; como la unión tiene 17, esos repetidos son 4.",
+              "answers": [
+                "4",
+                "cuatro"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para contar cuántas personas saben Python o SQL, sin contar a nadie dos veces.",
+              "explain": "Sumar los dos grupos cuenta dos veces a quienes saben ambos, así que hay que restarlos una vez. Es la fórmula |A ∪ B| = |A| + |B| − |A ∩ B| dicha en pasos.",
+              "lines": [
+                "Cuentas a los que saben Python",
+                "Sumas a los que saben SQL",
+                "Restas a los que saben los dos, porque quedaron contados dos veces",
+                "El resultado es la cantidad que sabe al menos uno"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código tiene que dar cuántas personas usan la web y también el móvil. ¿Qué línea está mal?",
+              "explain": "«Y también» es una intersección: `&`. La línea 2 usa `|`, que es la unión y junta a todos los que usan al menos una de las dos. Con `&` el resultado es {'beto', 'carla'}, y el programa imprime 2.",
+              "code": [
+                "web = {'ana', 'beto', 'carla'}",
+                "movil = {'beto', 'carla', 'dani'}",
+                "en_ambas = web | movil",
+                "print(len(en_ambas))"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Definir el conjunto de la web está bien.",
+                "1": "Definir el conjunto del móvil está bien.",
+                "3": "`len` cuenta los elementos: está bien. El problema es qué conjunto se le pasa."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un elemento **no** está en A ∩ B. ¿Qué se puede asegurar?",
+              "explain": "Estar en A ∩ B es estar en A y en B. Negar un «y» (De Morgan) da un «o»: no está en A, o no está en B (o en ninguno). No hace falta que falte en los dos.",
+              "options": [
+                "No está en A, o no está en B",
+                "No está en A y tampoco en B",
+                "Está en A pero no en B",
+                "Está en B pero no en A"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es no estar en A ∪ B. Para la intersección basta con que falte en uno de los dos.",
+                "2": "Es una posibilidad, pero también puede faltar en A, o en ambos.",
+                "3": "Es una posibilidad, pero también puede faltar en B, o en ambos."
+              }
             }
           ]
         },
@@ -1443,6 +1725,86 @@
                 "2": "Un dict no repite claves, pero los valores sí se pueden repetir.",
                 "3": "Sí lo es: cada clave tiene exactamente un valor."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La relación {(1, a), (1, b), (2, c)} va de {1, 2} a {a, b, c}. ¿Por qué no es una función?",
+              "explain": "En una función cada elemento de partida tiene exactamente una imagen. Aquí el 1 tiene dos (a y b), así que no es función. Que c o el 2 estén bien no arregla eso.",
+              "options": [
+                "Porque el 1 tiene dos imágenes",
+                "Porque el 2 no tiene imagen",
+                "Porque a, b y c son letras",
+                "Porque no es inyectiva"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El 2 sí tiene imagen: c. El problema está en el 1.",
+                "2": "Los elementos pueden ser de cualquier tipo; lo que importa es cuántas imágenes tiene cada uno.",
+                "3": "Ser inyectiva es otra propiedad y exige antes ser función. Aquí falla algo previo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "f(x) = x + 5 es biyectiva de los enteros en los enteros. Escribe su inversa, solo la expresión en x.",
+              "explain": "La inversa deshace lo que hace f: si f suma 5, f⁻¹ resta 5. Se comprueba: f⁻¹(f(x)) = (x + 5) − 5 = x. Solo las biyecciones tienen inversa.",
+              "answers": [
+                "x - 5",
+                "x-5",
+                "x − 5",
+                "x−5"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas funciones distintas hay de {1, 2} a {a, b, c}?",
+              "explain": "Cada elemento de partida elige su imagen sin depender del otro: 3 opciones para el 1 y 3 para el 2. En total 3 · 3 = 9 funciones.",
+              "hint": "Cada elemento de partida elige una imagen por su cuenta.",
+              "answers": [
+                "9",
+                "nueve"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`es_sobreyectiva` tiene que decir si f cubre todo el codominio. Con `f = lambda x: x % 3`, dominio {0, …, 5} y codominio {0, 1, 2} tendría que dar True, pero da False. ¿Qué línea está mal?",
+              "explain": "Sobreyectiva significa que todo elemento del **codominio** es imagen de alguno. La línea 3 compara las imágenes con el dominio {0, …, 5}, no con el codominio {0, 1, 2}. Con `codominio` da True.",
+              "code": [
+                "def es_sobreyectiva(f, dominio, codominio):",
+                "    imagenes = {f(x) for x in dominio}",
+                "    return imagenes == dominio"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "La firma recibe lo necesario: función, dominio y codominio.",
+                "1": "Calcular el conjunto de imágenes está bien."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el código que construye la inversa de la función `capital` (una biyección dada como dict) y consulta una ciudad.",
+              "explain": "Primero existe `capital`; luego la inversa se arma intercambiando clave y valor; por último se consulta. Solo funciona porque la función es biyectiva: si dos países compartieran ciudad, una clave pisaría a la otra.",
+              "lines": [
+                "capital = {'Perú': 'Lima', 'Chile': 'Santiago', 'Cuba': 'La Habana'}",
+                "inversa = {c: p for p, c in capital.items()}",
+                "print(inversa['Lima'])"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un grupo de personas, la relación «es amigo de» ¿es de equivalencia?",
+              "explain": "Suele cumplir la simétrica, pero no tiene por qué ser transitiva: el amigo de mi amigo puede no ser mi amigo. Sin las tres propiedades no es de equivalencia ni parte al grupo en clases separadas.",
+              "options": [
+                "No: no tiene por qué ser transitiva",
+                "Sí: si a es amigo de b, b es amigo de a, y con eso basta",
+                "Sí: toda relación entre personas lo es",
+                "No: no puede ser simétrica"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La simétrica sola no basta: faltan la reflexiva y la transitiva.",
+                "2": "Muchas relaciones entre personas no cumplen las tres propiedades.",
+                "3": "Sí suele ser simétrica; el fallo está en otra propiedad."
+              }
             }
           ]
         },
@@ -1672,6 +2034,94 @@
                 "1": "Ninguna cantidad de casos demuestra un «para todo», y aquí el caso siguiente lo rompe.",
                 "2": "Que 41 sea primo no hace primo a todo número que lo lleve sumado.",
                 "3": "Basta calcular este caso: 40² + 40 + 41 = 1681."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Alguien afirma: «todo número primo es impar». ¿Qué lo refuta?",
+              "explain": "Para refutar un «para todo» basta un contraejemplo. El 2 es primo y es par. Muchos ejemplos que cumplen la afirmación (3, 5, 7…) no la demuestran.",
+              "options": [
+                "El 2, que es primo y es par",
+                "El 3, que es primo e impar",
+                "El 4, que es par y no es primo",
+                "Probar con 3, 5, 7 y 11 y ver que son impares"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El 3 cumple la afirmación: no la refuta.",
+                "2": "El 4 no es primo, así que no es un caso de la afirmación.",
+                "3": "Probar casos que la cumplen no refuta nada; hace falta uno que la rompa."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Demostración directa de que si n es impar, n² es impar. Con n = 2k + 1: (2k + 1)² = 4k² + 4k + 1 = 2(___) + 1. ¿Qué va en el hueco?",
+              "explain": "4k² + 4k = 2(2k² + 2k), así que n² = 2(2k² + 2k) + 1, que tiene la forma 2m + 1 con m = 2k² + 2k entero: es impar.",
+              "answers": [
+                "2k² + 2k",
+                "2k²+2k",
+                "2k^2 + 2k",
+                "2k^2+2k",
+                "2*k^2 + 2*k",
+                "2*k^2+2*k",
+                "2k(k + 1)",
+                "2k(k+1)",
+                "k(2k + 2)",
+                "k(2k+2)"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Como 1 + 2 + … + n = n(n + 1) / 2, ¿cuánto es 2 + 4 + 6 + … + 40, los pares hasta 40?",
+              "explain": "Cada sumando es el doble de 1, 2, …, 20: la suma es 2 · (20 · 21 / 2) = 20 · 21 = 420.",
+              "hint": "Saca el 2 como factor común.",
+              "answers": [
+                "420"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Demostración directa de que la suma de dos impares es par. ¿Qué línea tiene el error?",
+              "explain": "2m + 2n + 2 factorizado es 2(m + n + 1), sin «+ 1» sobrante. La línea 3 deja un «+ 1» que haría el resultado impar y contradice la conclusión.",
+              "code": [
+                "Sean a = 2m + 1 y b = 2n + 1, dos impares.",
+                "Entonces a + b = 2m + 2n + 2.",
+                "Factorizando, a + b = 2(m + n) + 1.",
+                "Luego a + b es múltiplo de 2, o sea, par."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Escribir los impares con esa forma es correcto.",
+                "1": "La suma 2m + 1 + 2n + 1 sí da 2m + 2n + 2.",
+                "3": "La conclusión es correcta; el fallo está en la factorización previa."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la demostración por contradicción de que no existe un entero mayor que todos.",
+              "explain": "Se supone lo contrario (existe un mayor, M), se busca algo imposible (M + 1 es entero y mayor que M) y se concluye que la suposición era falsa.",
+              "lines": [
+                "Supón que existe un entero M mayor que todos",
+                "M + 1 también es un entero",
+                "Pero M + 1 > M, lo que contradice que M era el mayor",
+                "Por lo tanto, no existe un entero mayor que todos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres probar por inducción que P(n) vale para todo n ≥ 1. Ya demostraste que si vale P(k), vale P(k + 1). ¿Qué falta?",
+              "explain": "Sin caso base no hay fichas que tiren a las demás: el paso solo dice que si una cae, cae la siguiente. Hay que probar que P(1) vale; sin eso hasta una afirmación falsa puede tener un paso correcto.",
+              "options": [
+                "Probar el caso base, P(1)",
+                "Probar P(k + 2)",
+                "Nada: el paso ya prueba todo",
+                "Comprobar P(n) con muchos valores de n"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si el paso es válido, P(k + 2) se deduce; lo que no hay es un punto de partida.",
+                "2": "El paso es solo una implicación: no dice que P(1) valga.",
+                "3": "Comprobar varios valores no es una demostración; el caso base es uno concreto y suficiente."
               }
             }
           ]
@@ -2195,6 +2645,90 @@
                 "2": "4 es el largo de la palabra; los órdenes posibles son muchos más.",
                 "3": "6 = 3! sería con 3 letras."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una camiseta se vende en 5 colores y 4 tallas, y cada una puede llevar cuello redondo o en V. ¿Cuántas versiones distintas hay?",
+              "explain": "Son tres elecciones independientes: 5 colores · 4 tallas · 2 cuellos = 40. Cuando los pasos no dependen unos de otros, sus opciones se multiplican.",
+              "answers": [
+                "40",
+                "40 versiones"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con los dígitos 1, 2, 3 y 4, sin repetir ninguno, ¿cuántos números de 3 cifras se pueden formar?",
+              "explain": "4 opciones para la primera cifra, 3 para la segunda y 2 para la tercera: 4 · 3 · 2 = 24. Cada cifra que se usa deja una opción menos.",
+              "options": [
+                "24",
+                "64",
+                "12",
+                "9"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "4³ = 64 permitiría repetir cifras (como 111), y el enunciado lo prohíbe.",
+                "2": "4 · 3 = 12 solo cuenta dos cifras: falta elegir la tercera, con 2 opciones.",
+                "3": "4 + 3 + 2 suma las opciones; en pasos sucesivos se multiplican."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime este código?",
+              "explain": "`perm(5, 2)` elige y ordena 2 de 5: 5 · 4 = 20. Se detiene después de 2 factores, no llega hasta 1.",
+              "code": "from math import perm\nprint(perm(5, 2))",
+              "options": [
+                "20",
+                "10",
+                "25",
+                "120"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "10 es `comb(5, 2)`, que no distingue el orden. `perm` sí lo distingue y cuenta (a, b) y (b, a) por separado.",
+                "2": "5 · 5 repetiría el elemento, y `perm` no repite.",
+                "3": "120 = 5! ordena los 5 elementos; `perm(5, 2)` solo ordena 2."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para contar los números de 3 cifras distintas que se forman con los dígitos del 1 al 9.",
+              "explain": "Es el principio de la multiplicación sin repetición: cada cifra usada ya no vuelve a estar disponible, así que las opciones bajan de 9 a 8 y a 7. Da 9 · 8 · 7 = 504, que es `perm(9, 3)`.",
+              "lines": [
+                "Elige la primera cifra: 9 opciones",
+                "Elige la segunda, distinta de la primera: 8 opciones",
+                "Elige la tercera, distinta de las dos anteriores: 7 opciones",
+                "Multiplica: 9 · 8 · 7 = 504"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`claves(letras, largo)` tiene que contar las claves de `largo` letras, donde las letras **sí** pueden repetirse. ¿Qué línea está mal?",
+              "explain": "Con repetición, cada posición tiene las `letras` opciones completas. Restar `i` descuenta letras como si no pudieran repetirse: `claves(26, 3)` da 26 · 25 · 24 = 15.600 en lugar de 26³ = 17.576. Lo correcto es `total *= letras`.",
+              "code": [
+                "def claves(letras, largo):",
+                "    total = 1",
+                "    for i in range(largo):",
+                "        total *= letras - i",
+                "    return total"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Un producto empieza en 1, el neutro de la multiplicación: está bien.",
+                "2": "El ciclo da una vuelta por cada posición de la clave: está bien."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una clave tiene 2 letras distintas entre sí (de 26, sin repetir) seguidas de 3 dígitos distintos entre sí (del 0 al 9, sin repetir). ¿Cuántas claves hay?",
+              "explain": "Las letras: 26 · 25 = 650. Los dígitos: 10 · 9 · 8 = 720. Los dos bloques se eligen uno después del otro, así que se multiplican: 650 · 720 = 468.000.",
+              "hint": "Cada posición tiene una opción menos que la anterior dentro de su grupo, pero el grupo de dígitos empieza de cero.",
+              "answers": [
+                "468000",
+                "468.000",
+                "468,000",
+                "468 000"
+              ]
             }
           ]
         },
@@ -2524,6 +3058,86 @@
                 "2": "33 sería con 32 valores posibles, pero 32 bits dan 2³² valores, más de cuatro mil millones.",
                 "3": "Ninguna función puede evitarlo: con más textos que valores, el palomar obliga a repetir."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una pizzería ofrece 7 ingredientes extra. Si eliges 2 distintos para tu pizza, ¿cuántas combinaciones hay?",
+              "explain": "El orden no importa: jamón con queso es la misma pizza que queso con jamón. C(7, 2) = 7 · 6 / 2 = 21.",
+              "options": [
+                "21",
+                "42",
+                "49",
+                "14"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "7 · 6 = 42 cuenta cada pizza dos veces, una por cada orden. Hay que dividir por 2.",
+                "2": "7 · 7 permitiría elegir el mismo ingrediente dos veces, y hay que elegir 2 distintos.",
+                "3": "7 + 7 no cuenta parejas de ingredientes: cada uno se puede combinar con los otros 6."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una liga tiene 8 equipos y cada uno juega una vez contra todos los demás. ¿Cuántos partidos se juegan en total?",
+              "explain": "Cada partido es un par de equipos sin orden: A contra B es el mismo partido que B contra A. C(8, 2) = 8 · 7 / 2 = 28.",
+              "answers": [
+                "28",
+                "28 partidos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tienes un cajón con calcetines de 4 colores distintos, todos mezclados, y sacas a oscuras. ¿Cuántos tienes que sacar, como mínimo, para estar seguro de tener dos del mismo color?",
+              "explain": "Los 4 colores son las casillas. Con 5 calcetines, alguna casilla recibe dos: n + 1 palomas en n casillas. Con 4 podrían salir uno de cada color.",
+              "options": [
+                "5",
+                "4",
+                "2",
+                "8"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con 4 calcetines, puede que salga uno de cada color. Hace falta uno más que colores.",
+                "2": "Con 2 calcetines pueden ser de colores distintos. La certeza llega cuando hay más calcetines que colores.",
+                "3": "Con 8 también hay pareja segura, pero no es el mínimo: con 5 ya basta."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`combinaciones(n, k)` tiene que dar C(n, k), así que `combinaciones(5, 2)` debería dar 10. ¿Qué línea está mal?",
+              "explain": "El denominador de C(n, k) es `k! · (n − k)!`, un producto, no una suma. Con la suma, `combinaciones(5, 2)` da 120 // (2 + 6) = 15 en lugar de 120 // (2 · 6) = 10.",
+              "code": [
+                "from math import factorial",
+                "def combinaciones(n, k):",
+                "    arriba = factorial(n)",
+                "    abajo = factorial(k) + factorial(n - k)",
+                "    return arriba // abajo"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "El numerador de C(n, k) es n!: está bien."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para calcular C(7, 3) con la fórmula.",
+              "explain": "Los factores de 4! se cancelan arriba y abajo, y así evitas calcular 7! entero. Queda 7 · 6 · 5 / 3! = 210 / 6 = 35, que es `comb(7, 3)`.",
+              "lines": [
+                "C(7, 3) = 7! / (3! · 4!)",
+                "Cancela 4! arriba y abajo: 7 · 6 · 5 / 3!",
+                "Calcula el numerador y el denominador: 210 / 6",
+                "Divide: C(7, 3) = 35"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Se elige un comité de 3 personas entre 4 mujeres y 5 hombres, y debe haber al menos una mujer. ¿Cuántos comités distintos son posibles?",
+              "explain": "Es más corto contar lo contrario. Comités sin restricción: C(9, 3) = 84. Comités sin ninguna mujer (solo hombres): C(5, 3) = 10. Los que tienen al menos una mujer: 84 − 10 = 74.",
+              "hint": "Cuenta todos los comités y resta los que no cumplen.",
+              "answers": [
+                "74",
+                "74 comités"
+              ]
             }
           ]
         },
@@ -2768,6 +3382,79 @@
                 "1/10000",
                 "1/10.000"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una bolsa tiene 3 bolas rojas, 4 azules y 3 verdes. Sacas una al azar. ¿Qué probabilidad hay de que **no** sea azul?",
+              "explain": "Hay 10 bolas y 6 no son azules (3 rojas + 3 verdes): 6/10 = 3/5. También sirve restar a 1 la probabilidad de azul: 1 − 4/10 = 6/10.",
+              "options": [
+                "3/5",
+                "2/5",
+                "3/10",
+                "1/3"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "2/5 es la probabilidad de que **sí** sea azul. Aquí se pide el evento contrario.",
+                "2": "3/10 es la probabilidad de sacar solo roja. «No azul» incluye también las verdes.",
+                "3": "1/3 sería con tres colores igual de frecuentes, pero aquí las bolas no se reparten parejo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Lanzas dos monedas justas. ¿Qué probabilidad hay de que salga al menos una cara? Responde con una fracción, un decimal o un porcentaje.",
+              "explain": "Los resultados son 4 e igual de probables: CC, CS, SC y SS. Tres tienen al menos una cara, así que la probabilidad es 3/4. Otra forma: 1 − P(ninguna cara) = 1 − 1/4.",
+              "answers": [
+                "3/4",
+                "0.75",
+                "0,75",
+                "75%",
+                "75 %"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un juego te paga en monedas el número que sale al tirar un dado, pero solo si sale par; si sale impar, no ganas nada. ¿Cuál es la ganancia esperada por tirada, en monedas?",
+              "explain": "Cada cara tiene probabilidad 1/6. Esperanza: 2 · 1/6 + 4 · 1/6 + 6 · 1/6 + 0 · 3/6 = 12/6 = 2. A la larga, ganas 2 monedas por tirada.",
+              "hint": "Los resultados impares valen 0, pero cuentan como casos posibles.",
+              "answers": [
+                "2",
+                "2 monedas"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un banco marca como sospechosa al 90 % de las operaciones fraudulentas y, por error, al 2 % de las legítimas. El 1 % de las operaciones son fraude. ¿Qué paso del cálculo de P(fraude | marcada) está mal?",
+              "explain": "El 2 % de error se aplica a las operaciones **legítimas**: 2 % de 9.900 = 198. Con los datos correctos hay 90 + 198 = 288 marcadas y P(fraude | marcada) = 90 / 288 ≈ 31 %. Aplicarlo a las 100 fraudulentas subestima los falsos positivos.",
+              "code": [
+                "De 10.000 operaciones, 100 son fraude y 9.900 son legítimas.",
+                "Marca el 90 % de los fraudes: 90 operaciones.",
+                "Marca el 2 % de las legítimas: 2 % de 100 = 2 operaciones.",
+                "En total hay 90 + 2 = 92 marcadas.",
+                "P(fraude | marcada) = 90 / 92 ≈ 98 %."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Correcto: el 1 % de 10.000 son 100.",
+                "1": "Correcto: el 90 % de 100 es 90."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una urna tiene 4 bolas negras y 6 blancas. Sacas dos al azar, una tras otra y **sin devolver** la primera. ¿Qué probabilidad hay de que las dos sean negras?",
+              "explain": "La primera es negra con probabilidad 4/10. Sabiendo eso, quedan 9 bolas y 3 negras: P(segunda negra | primera negra) = 3/9. Juntas: 4/10 · 3/9 = 12/90 = 2/15.",
+              "options": [
+                "2/15",
+                "4/25",
+                "2/5",
+                "1/5"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "4/10 · 4/10 = 4/25 sería devolviendo la primera bola: los sorteos serían independientes. Sin devolver, la segunda depende de la primera.",
+                "2": "2/5 es solo la probabilidad de que la primera sea negra: falta que la segunda también lo sea.",
+                "3": "1/5 no sale de los datos: multiplica la probabilidad de la primera por la condicional de la segunda."
+              }
             }
           ]
         },
@@ -3380,6 +4067,91 @@
                 "1": "Eso da en C, Java o JavaScript, donde el resto lleva el signo del dividendo. En Python lleva el signo del divisor.",
                 "2": "Ese es el resto de 7 entre 3. Con -7 cambia: -7 = 3 · (-3) + 2."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuánto vale el binario `11001` en decimal?",
+              "explain": "De derecha a izquierda las posiciones valen 1, 2, 4, 8 y 16. Los unos están en el 16, el 8 y el 1: 16 + 8 + 1 = 25. Puedes comprobarlo con `int('11001', 2)`.",
+              "answers": [
+                "25"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuánto vale `0xa0` en decimal?",
+              "explain": "La `a` vale 10 y está en la posición de los 16: 10 · 16 = 160. El `0` de la derecha aporta 0. Es un byte con los cuatro bits de arriba encendidos (`10100000`).",
+              "options": [
+                "160",
+                "10",
+                "100",
+                "16"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese 10 es lo que vale la `a`, pero no está en la posición de las unidades: está en la de los 16.",
+                "2": "100 sería leer `a0` como si fuera el decimal 10 seguido de un 0. En hexadecimal, cada posición vale 16 veces la de su derecha, no 10.",
+                "3": "16 sería con un 1 en esa posición. La `a` vale 10, así que son 10 · 16."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos números es congruente con 3 módulo 12?",
+              "explain": "Dos números son congruentes módulo 12 si dejan el mismo resto al dividir por 12. 27 = 2 · 12 + 3, así que 27 % 12 = 3. Los otros dejan 2, 2 y 1.",
+              "options": [
+                "27",
+                "14",
+                "26",
+                "13"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "14 = 12 + 2: deja resto 2, no 3.",
+                "2": "26 = 2 · 12 + 2: deja resto 2. Estás cerca, pero falta uno.",
+                "3": "13 = 12 + 1: deja resto 1."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un reloj de 24 horas marca las 20:00. ¿Qué hora marcará dentro de 30 horas? Responde solo con la hora, de 0 a 23.",
+              "explain": "`(20 + 30) % 24 = 50 % 24 = 2`: 50 = 2 · 24 + 2: el reloj da dos vueltas completas y sobran 2 horas. Solo importa el resto.",
+              "hint": "Suma y quédate con el resto de dividir por 24.",
+              "answers": [
+                "2",
+                "2:00",
+                "02:00",
+                "2h",
+                "2 h",
+                "02"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`guardar(7, 'x')` lanza `IndexError`. La tabla tiene 8 cubetas, numeradas de 0 a 7. ¿Qué línea tiene el error?",
+              "explain": "`clave % 8` ya da un número entre 0 y 7, que son justo las cubetas. Sumarle 1 deja un rango de 1 a 8, y la cubeta 8 no existe: con la clave 7 el índice sería 8. Lo correcto es `cubeta = clave % 8`.",
+              "code": [
+                "tabla = [[] for _ in range(8)]",
+                "def guardar(clave, valor):",
+                "    cubeta = clave % 8 + 1",
+                "    tabla[cubeta].append((clave, valor))"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Crea 8 listas vacías, con índices del 0 al 7: está bien.",
+                "3": "Agregar el par a la lista de la cubeta es correcto, si el índice es válido."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estas expresiones de menor a mayor resultado.",
+              "explain": "Los restos son 0, 1, 2, 5 y 11: `25 % 25` = 0, `100 % 9` = 1 (porque 99 = 11 · 9), `17 % 5` = 2, `40 % 7` = 5 y `50 % 13` = 11. El resto siempre es menor que el divisor.",
+              "hint": "Resta al número el mayor múltiplo del divisor que no se pase.",
+              "lines": [
+                "25 % 25",
+                "100 % 9",
+                "17 % 5",
+                "40 % 7",
+                "50 % 13"
+              ]
             }
           ]
         },
@@ -3531,6 +4303,83 @@
                 "2": "30 no es múltiplo de 12 ni de 18.",
                 "3": "12 · 18 = 216 minutos es un momento en que coinciden, pero no el primero: el mcm divide ese producto por el mcd."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Calcula mcd(180, 48) con el algoritmo de Euclides.",
+              "explain": "180 = 3 · 48 + 36; 48 = 1 · 36 + 12; 36 = 3 · 12 + 0. El último resto distinto de 0 es 12, así que mcd(180, 48) = 12.",
+              "answers": [
+                "12"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas parejas de números es coprima, es decir, no tiene ningún divisor común mayor que 1?",
+              "explain": "mcd(35, 18) = 1: 35 = 5 · 7 y 18 = 2 · 3², sin ningún primo en común. Que ninguno de los dos sea primo no impide que sean coprimos.",
+              "options": [
+                "35 y 18",
+                "21 y 14",
+                "15 y 40",
+                "24 y 36"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "21 = 3 · 7 y 14 = 2 · 7: comparten el 7, y mcd(21, 14) = 7.",
+                "2": "15 y 40 son múltiplos de 5: mcd(15, 40) = 5.",
+                "3": "24 y 36 comparten el 12: mcd(24, 36) = 12."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Factoriza 462 en primos y responde cuál es el mayor primo que lo divide.",
+              "explain": "462 = 2 · 231 = 2 · 3 · 77 = 2 · 3 · 7 · 11. Los primos son 2, 3, 7 y 11, y el mayor es 11. La factorización es única, así que no hay otra forma de escribirlo.",
+              "hint": "Divide por 2, luego por 3, y sigue con el cociente.",
+              "answers": [
+                "11"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres cubrir un piso de 84 cm × 60 cm con baldosas cuadradas iguales, sin cortar ninguna ni dejar huecos. ¿Cuál es el lado más grande posible, en cm?",
+              "explain": "El lado tiene que dividir a 84 y a 60, y el mayor así es el mcd(84, 60) = 12. Quedan 7 baldosas a lo largo y 5 a lo ancho.",
+              "options": [
+                "12",
+                "6",
+                "420",
+                "144"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "6 también divide a 84 y a 60, pero no es el mayor: con 12 todavía se divide justo.",
+                "2": "420 es el mcm, el menor múltiplo común. El lado de una baldosa que cabe justo en el piso divide a las medidas, no las supera.",
+                "3": "144 = 84 + 60 no tiene relación con los divisores: el lado tiene que dividir a las dos medidas."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`mcm(4, 6)` tiene que dar 12, pero este programa da 144. ¿Qué línea está mal?",
+              "explain": "El mínimo común múltiplo es `a · b / mcd(a, b)`: se divide entre el mcd, no se multiplica. Así, 4 · 6 / 2 = 12. Multiplicar por el mcd devuelve 4 · 6 · 6 = 144.",
+              "code": [
+                "from math import gcd",
+                "def mcm(a, b):",
+                "    return a * b * gcd(a, b)"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "`gcd` es la función de Python para el máximo común divisor: está bien."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para decidir si 101 es primo.",
+              "explain": "Como 101 = a · b obliga a que uno de los factores sea ≤ √101 ≈ 10,05, basta probar los divisores hasta 10. Probar 2, 3, 5 y 7 alcanza, porque 4, 6, 8, 9 y 10 son múltiplos de esos primos. Ninguno divide a 101, y por eso es primo.",
+              "lines": [
+                "Calcula √101 ≈ 10,05: basta probar divisores hasta 10",
+                "Prueba 2: 101 es impar, el resto es 1",
+                "Prueba 3: 101 % 3 = 2",
+                "Prueba 5 y 7: los restos son 1 y 3",
+                "Ningún divisor hasta 10: 101 es primo"
+              ]
             }
           ]
         },
@@ -3786,6 +4635,84 @@
                 "1": "Eso sería girar en sentido horario. Calcula cada fila de R por el vector: (0 · 2 + (−1) · 0, 1 · 2 + 0 · 0).",
                 "2": "Eso es girar 180°, no 90°.",
                 "3": "R sí mueve el punto: el único que queda en su lugar es el (0, 0)."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Calcula el producto punto (2, −1, 4) · (3, 5, 1).",
+              "explain": "Se multiplica componente a componente y se suma: 2 · 3 + (−1) · 5 + 4 · 1 = 6 − 5 + 4 = 5.",
+              "answers": [
+                "5"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuánto mide el vector (5, 12)?",
+              "explain": "El largo es `√(v · v)`. Aquí v · v = 5 · 5 + 12 · 12 = 25 + 144 = 169, y √169 = 13.",
+              "options": [
+                "13",
+                "17",
+                "169",
+                "7"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "5 + 12 = 17 suma las componentes. El largo usa el producto punto del vector consigo mismo y luego la raíz.",
+                "2": "169 es v · v, el largo al cuadrado. Falta sacar la raíz.",
+                "3": "12 − 5 = 7 no mide nada del vector: hay que elevar cada componente al cuadrado, sumar y sacar la raíz."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Sean A = [[1, 0], [2, 3]] y B = [[4, 1], [0, 5]]. ¿Cuánto vale la celda de la fila 2, columna 1 del producto A · B? (La primera fila y la primera columna son la 1).",
+              "explain": "Es el producto punto de la fila 2 de A, (2, 3), con la columna 1 de B, (4, 0): 2 · 4 + 3 · 0 = 8.",
+              "hint": "Fila de A por columna de B.",
+              "answers": [
+                "8"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`dot((1, 2), (3, 4))` tiene que dar 11 (1 · 3 + 2 · 4), pero devuelve 12. ¿Qué línea está mal?",
+              "explain": "La suma acumulada tiene que empezar en 0, el neutro de la suma. Empezando en 1, el resultado siempre sale 1 de más: 1 + 3 + 8 = 12.",
+              "code": [
+                "def dot(u, v):",
+                "    total = 1",
+                "    for a, b in zip(u, v):",
+                "        total += a * b",
+                "    return total"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "3": "Multiplicar las componentes de cada par y acumular es correcto."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las líneas de la función que dice si dos vectores son perpendiculares.",
+              "explain": "Dos vectores son perpendiculares justo cuando su producto punto es 0. La función calcula el producto punto y compara el resultado con 0.",
+              "lines": [
+                "def es_perpendicular(u, v):",
+                "    punto = sum(a * b for a, b in zip(u, v))",
+                "    return punto == 0"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "La matriz S estira la x al doble y la y al triple. ¿Qué punto da S · (4, 5)?",
+              "explain": "Cada fila de S se multiplica por el punto: (2 · 4 + 0 · 5, 0 · 4 + 3 · 5) = (8, 15). Los ceros dejan cada coordenada independiente de la otra.",
+              "code": "S = [[2, 0],\n     [0, 3]]",
+              "options": [
+                "(8, 15)",
+                "(12, 10)",
+                "(6, 8)",
+                "(20, 15)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso cruza los factores: 4 · 3 y 5 · 2. La primera fila de S multiplica por 2 la primera coordenada.",
+                "2": "Eso es sumar 2 a la x y 3 a la y. Una matriz de estirar multiplica, no suma.",
+                "3": "20 es 4 · 5: mezcla las coordenadas entre sí. Cada fila de S toma solo una coordenada."
               }
             }
           ]

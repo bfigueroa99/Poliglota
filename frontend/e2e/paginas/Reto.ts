@@ -5,6 +5,7 @@ import type { Page } from '@playwright/test';
 import { dailyChallenge, dailyTrackIds, type DailyChallenge } from '../../src/core/daily';
 import { emptyProgress } from '../../src/core/game';
 import { ordenDePistas, pista } from '../fixtures/contenido';
+import { App } from './App';
 
 export class Reto {
   constructor(readonly page: Page) {}
@@ -13,12 +14,9 @@ export class Reto {
     await this.page.goto('/#reto');
   }
 
-  /** El día de hoy en el navegador (`AAAA-MM-DD`, su zona horaria): el reto se elige con él. */
+  /** El día de hoy en el navegador: el reto se elige con él. */
   async hoy(): Promise<string> {
-    return this.page.evaluate(() => {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    });
+    return new App(this.page).hoy();
   }
 
   /** El reto de hoy para alguien que todavía no jugó nada: sale del primer mundo de cada pista. */

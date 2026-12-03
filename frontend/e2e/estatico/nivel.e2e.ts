@@ -20,7 +20,7 @@ test('la primera vez: elige Vim, juega su primer nivel entero y el avance queda 
 
   const jugador = new Nivel(page);
   await jugador.empezar(vim.nivel.title);
-  await jugador.jugar(vim.nivel);
+  await jugador.jugar(vim);
 
   await expect(page.getByRole('heading', { level: 1, name: vim.nivel.title })).toBeVisible();
   await expect(jugador.estrellas).toHaveAccessibleName('3 de 3 estrellas');
@@ -30,7 +30,9 @@ test('la primera vez: elige Vim, juega su primer nivel entero y el avance queda 
   await page.getByRole('link', { name: 'Volver al mapa' }).click();
   const mapa = new Mapa(page);
   await expect(mapa.nivel(vim.nivel.title, 'terminado')).toBeVisible();
-  await expect(mapa.nivel(vim.nivel.title, 'terminado').getByRole('img')).toHaveAccessibleName('3 de 3 estrellas');
+  await expect(mapa.estrellas(vim.nivel.title, 'terminado')).toHaveAccessibleName('3 de 3 estrellas');
+  // Aprender sin errores suma dos rondas de dominio: con eso ya se abre el nivel siguiente.
+  await expect(mapa.dominio(vim.nivel.title, 'terminado')).toHaveAccessibleName('Dominio: 2 de 3');
   await expect(mapa.nivel(vim.siguiente!.title, 'siguiente')).toBeVisible();
 
   // Recargar no pierde nada: el progreso vive en el navegador.
@@ -55,7 +57,7 @@ test('un error cuesta una vida y una estrella; el ejercicio vuelve al final', as
   await jugador.empezar(vim.nivel.title);
   const primero = vim.nivel.exercises.findIndex((e) => e.kind === 'choice');
 
-  await jugador.jugar(vim.nivel, { errores: [primero] });
+  await jugador.jugar(vim, { errores: [primero] });
 
   await expect(jugador.estrellas).toHaveAccessibleName('2 de 3 estrellas');
 });

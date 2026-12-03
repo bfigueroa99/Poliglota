@@ -27,7 +27,7 @@ test('la primera vez y un nivel entero de Rust (lección, código, cada tipo de 
   await expect(page.getByRole('heading', { level: 1, name: rust.nivel.title })).toBeVisible();
   await sinScrollHorizontal(page, 'lección');
   await jugador.empezar(rust.nivel.title);
-  for (const [i, ej] of rust.nivel.exercises.entries()) {
+  for (const [i, ej] of (await jugador.ronda(rust)).entries()) {
     await expect(jugador.consigna).toBeVisible();
     await sinScrollHorizontal(page, `ejercicio ${i + 1} (${ej.kind})`);
     await jugador.responder(ej);

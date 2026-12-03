@@ -2,9 +2,10 @@
 opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), `onboarded`, el día del último reto del
 día terminado (`challengeDay`), las misiones del día (`quests`), el desafío de cada mes (`monthly`), las partidas con XP
 doble (`boosts`), los aciertos del repaso y los errores encontrados que cuentan sus logros (`counts`), el
-historial (`history` y `frozenDays`), los puzzles resueltos (`puzzles`), `skipped` y `legendary` en cada nivel, lo que
-lleva puesto (`look`: tema, mascota, medalla y cuándo se eligió), las compras de la tienda (`purchases`), los talleres
-empezados (`workshops`), el examen de cada certificación (`exams`) y los certificados reclamados (`certificates`).
+historial (`history` y `frozenDays`), los puzzles resueltos (`puzzles`), `skipped`, `legendary` y el dominio de las
+rondas (`mastery`) en cada nivel, lo que lleva puesto (`look`: tema, mascota, medalla y cuándo se eligió), las compras
+de la tienda (`purchases`), los talleres empezados (`workshops`), el examen de cada certificación (`exams`), los
+certificados reclamados (`certificates`) y la habilidad en cada pista (`ability`).
 
 Es estricta a propósito: lo que se guarda aquí vuelve a todos los dispositivos del jugador, así que un campo de más o
 un tipo cambiado se rechaza con un mensaje que diga dónde, en vez de propagarse.
@@ -76,6 +77,13 @@ MAX_WORKSHOP_STEPS = 100
 MAX_EXAM_QUESTIONS = 100
 MAX_CERTIFICATES = 200
 MAX_ID = 100
+# La habilidad por pista (src/core/ability.ts): un rating en logits entre ±ABILITY_LIMIT y cuántas respuestas lo
+# formaron. Una entrada por pista; el tope deja lugar para muchas más.
+ABILITY_LIMIT = 4
+MAX_ABILITY_TRACKS = 200
+ABILITY = ("rating", "answers")
+# El dominio de un nivel (MASTERY_MAX en src/core/game.ts): de 1 a 3 rondas.
+MASTERY_MAX = 3
 WORKSHOP_RECORD = ("steps", "at")
 WORKSHOP_RECORD_OPTIONAL = ("doneAt",)
 EXAM_RECORD = ("best", "total", "lastDay")
@@ -103,9 +111,11 @@ TOP_LEVEL_OPTIONAL = (
     "workshops",
     "exams",
     "certificates",
+    "ability",
 )
 LEVEL_RECORD = ("stars", "completions", "firstAt", "lastAt")
-LEVEL_RECORD_OPTIONAL = ("skipped", "legendary")
+LEVEL_RECORD_OPTIONAL = ("skipped", "legendary", "mastery")
+LEVEL_FLAGS = ("skipped", "legendary")
 QUESTS = ("day", "list", "counts", "done")
 QUEST = ("metric", "target")
 MONTH_RECORD = ("quests",)
@@ -217,9 +227,11 @@ def validate_progress(progress) -> list[str]:
                     c.integer(record["completions"], f"{path}.completions", 1)
                     c.text(record["firstAt"], f"{path}.firstAt")
                     c.text(record["lastAt"], f"{path}.lastAt")
-                    for flag in LEVEL_RECORD_OPTIONAL:
+                    for flag in LEVEL_FLAGS:
                         if flag in record:
                             c.boolean(record[flag], f"{path}.{flag}")
+                    if "mastery" in record:
+                        c.integer(record["mastery"], f"{path}.mastery", 1, MASTERY_MAX)
     if "streak" in p and c.obj(p["streak"], STREAK, "streak"):
         c.integer(p["streak"]["count"], "streak.count")
         c.integer(p["streak"]["best"], "streak.best")
@@ -273,11 +285,35 @@ def validate_progress(progress) -> list[str]:
         _check_exams(c, p["exams"])
     if "certificates" in p:
         _check_certificates(c, p["certificates"], p.get("exams"))
+    if "ability" in p:
+        _check_ability(c, p["ability"])
 
     if len(c.errors) > MAX_ERRORS:
         hidden = len(c.errors) - MAX_ERRORS
         return c.errors[:MAX_ERRORS] + [f"…y {hidden} problema(s) más."]
     return c.errors
+
+
+def _check_ability(c: _Checker, ability) -> None:
+    """La habilidad por pista: id de pista -> {rating entre -4 y 4, answers entero}."""
+    if not isinstance(ability, dict):
+        c.error("«ability» tiene que ser un objeto.")
+        return
+    if len(ability) > MAX_ABILITY_TRACKS:
+        c.error(f"«ability» tiene {format_int(len(ability))} entradas y el máximo es {format_int(MAX_ABILITY_TRACKS)}.")
+        return
+    for track, record in ability.items():
+        if not (isinstance(track, str) and len(track) <= MAX_ID and re.fullmatch(KEBAB, track)):
+            c.error(f"La clave «{track}» de «ability» no es el id de una pista.")
+            continue
+        path = f"ability.{track}"
+        if not c.obj(record, ABILITY, path):
+            continue
+        rating = record["rating"]
+        # Un número de JSON: entero o con decimales, finito (Python lee NaN e Infinity; el navegador nunca los manda).
+        if isinstance(rating, bool) or not isinstance(rating, (int, float)) or not -ABILITY_LIMIT <= rating <= ABILITY_LIMIT:
+            c.error(f"«{path}.rating» tiene que ser un número entre -{ABILITY_LIMIT} y {ABILITY_LIMIT}.")
+        c.integer(record["answers"], f"{path}.answers", 0, MAX_COUNT)
 
 
 def _check_review(c: _Checker, review) -> None:

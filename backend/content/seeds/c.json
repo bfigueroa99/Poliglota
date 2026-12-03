@@ -157,6 +157,80 @@
                 "    return 0;",
                 "}"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`printf` no salta de línea por su cuenta. El primer `printf` deja `uno` sin terminar la línea, y `dos` queda pegado a él. El `\\n` del segundo termina la línea, y `tres` sale en la siguiente.",
+              "code": "printf(\"uno\");\nprintf(\"dos\\n\");\nprintf(\"tres\\n\");",
+              "options": [
+                "`unodos` y, en la línea siguiente, `tres`",
+                "`uno`, `dos` y `tres`, cada uno en su línea",
+                "`uno dos` y, en la línea siguiente, `tres`",
+                "`unodostres` en una sola línea"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin `\\n` al final del primer `printf`, `uno` y `dos` quedan en la misma línea.",
+                "2": "`printf` no agrega espacios entre una llamada y otra: `uno` y `dos` quedan pegados.",
+                "3": "El segundo `printf` termina con `\\n`, así que `tres` sale en la línea siguiente."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el especificador para que imprima `Nota: B`.",
+              "explain": "`%c` imprime un `char` como carácter. Con `%d` saldría su código numérico (66), y con `%s` el programa fallaría, porque `%s` espera un string y no un solo carácter.",
+              "hint": "El valor es un `char`, no un número ni un string.",
+              "code": "char grado = 'B';\nprintf(\"Nota: ___\\n\", grado);",
+              "answers": [
+                "%c"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea tiene un especificador que no coincide con su argumento?",
+              "explain": "`grande` es un `long` y `%d` es para `int`: `printf` lee menos bytes de los que tiene el valor y muestra otro número. Con `%ld` imprime bien. `gcc -Wall` lo avisa: *format `%d` expects argument of type `int`, but argument 2 has type `long int`*.",
+              "hint": "Compara el tipo con que se declara cada variable con el especificador que se usa para mostrarla.",
+              "code": [
+                "#include <stdio.h>",
+                "",
+                "int main(void) {",
+                "    int edad = 30;",
+                "    long grande = 3000000000L;",
+                "    printf(\"edad: %d\\n\", edad);",
+                "    printf(\"grande: %d\\n\", grande);",
+                "    return 0;",
+                "}"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "4": "`3000000000L` es un `long`: la `L` final lo indica, y la declaración está bien.",
+                "5": "`edad` es un `int` y `%d` es el especificador correcto para un `int`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe exactamente la salida.",
+              "explain": "`7 / 2.0` tiene un `double`, así que la división es real: 3.5. `%.2f` lo muestra con dos decimales, por eso sale `3.50`, con el cero final.",
+              "hint": "Cuenta los decimales que pide el especificador.",
+              "code": "double r = 7 / 2.0;\nprintf(\"%.2f\\n\", r);",
+              "answers": [
+                "3.50"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el programa para que imprima `Total: 7.50`.",
+              "explain": "`unidades` se declara antes de usarla en `total`, y `total` antes de imprimirla. `3 * 2.5` es un `double` que vale 7.5, y `%.2f` lo muestra como `7.50`. El `#include` va primero y `return 0;` al final de `main`.",
+              "lines": [
+                "#include <stdio.h>",
+                "int main(void) {",
+                "    int unidades = 3;",
+                "    double total = unidades * 2.5;",
+                "    printf(\"Total: %.2f\\n\", total);",
+                "    return 0;",
+                "}"
+              ]
             }
           ]
         },
@@ -297,6 +371,62 @@
                 "    n /= 10;",
                 "}",
                 "printf(\"%d\\n\", suma);"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Las comparaciones en C dan un número: `1` si se cumplen y `0` si no. `3 == 3` es verdadera y vale 1; `3 != 3` es falsa y vale 0. En C no hay `true` ni `false` que se impriman.",
+              "code": "printf(\"%d %d\\n\", 3 == 3, 3 != 3);",
+              "options": [
+                "1 0",
+                "true false",
+                "3 0",
+                "0 1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una comparación en C da un número, `1` o `0`; no existe un valor que se imprima como `true`.",
+                "2": "El resultado de `3 == 3` no es 3, sino `1`: la comparación se cumple.",
+                "3": "Está al revés: `3 == 3` se cumple y vale `1`, y `3 != 3` no se cumple y vale `0`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe solo el número.",
+              "explain": "El `if` cuenta los números del 1 al 12 que son múltiplos de 4: el 4, el 8 y el 12. Son 3.",
+              "hint": "Un número es múltiplo de 4 cuando el resto de dividirlo entre 4 es 0.",
+              "code": "int c = 0;\nfor (int i = 1; i <= 12; i++) {\n    if (i % 4 == 0) {\n        c++;\n    }\n}\nprintf(\"%d\\n\", c);",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este programa debería imprimir una cuenta regresiva y terminar, pero no termina nunca. ¿Qué línea tiene el error?",
+              "explain": "`i` empieza en 10 y la condición `i > 0` pide que baje, pero `i++` lo sube: nunca llega a 0 y el bucle no para. Había que escribir `i--`.",
+              "hint": "Piensa hacia dónde tiene que moverse `i` para que la condición deje de cumplirse.",
+              "code": [
+                "int i = 10;",
+                "while (i > 0) {",
+                "    printf(\"%d \", i);",
+                "    i++;",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "`while (i > 0)` es una condición válida para una cuenta regresiva.",
+                "2": "`printf` solo muestra el valor actual de `i`: no cambia el bucle."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe solo el número.",
+              "explain": "El `do-while` corre el cuerpo y recién después revisa la condición. `n` pasa por 2, 4, 8, 16 y 32. Con 16, `16 < 20` sigue siendo verdadero y duplica una vez más; con 32 ya es falso y sale.",
+              "hint": "Anota el valor de `n` después de cada vuelta y revisa la condición con ese valor.",
+              "code": "int n = 1;\ndo {\n    n *= 2;\n} while (n < 20);\nprintf(\"%d\\n\", n);",
+              "answers": [
+                "32"
               ]
             },
             {
@@ -814,6 +944,73 @@
               ]
             },
             {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`sizeof t` son los bytes de todo el arreglo y `sizeof t[0]` los de un elemento, así que el cociente es la cantidad de elementos: 6. Como los índices van de 0 a 5, `t[5]` es el último, 60.",
+              "code": "int t[6] = {10, 20, 30, 40, 50, 60};\nprintf(\"%zu %d\\n\", sizeof t / sizeof t[0], t[5]);",
+              "options": [
+                "6 60",
+                "5 60",
+                "6 50",
+                "24 60"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`sizeof t / sizeof t[0]` cuenta los elementos: son 6, no 5. El 5 es el último índice.",
+                "2": "`t[5]` es el sexto elemento, 60: los índices empiezan en 0.",
+                "3": "24 son los bytes del arreglo (6 enteros de 4 bytes, en la mayoría de los equipos); dividir entre `sizeof t[0]` da la cantidad de elementos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`sizeof s` es el tamaño del arreglo entero, 10 bytes, esté lleno o no. `strlen` cuenta las letras hasta el primer `'\\0'`: 3.",
+              "hint": "¿Cuántos lugares reservó el arreglo? ¿Y hasta dónde llega el texto?",
+              "code": "char s[10] = \"ola\";\nprintf(\"%zu %zu\\n\", sizeof s, strlen(s));",
+              "answers": [
+                "10 3"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el bucle cuente las letras de `palabra` (lo mismo que hace `strlen`).",
+              "explain": "El bucle avanza mientras el carácter no sea el terminador `'\\0'` y se detiene en él: con `\"casa\"` queda `n = 4`. Es justo lo que hace `strlen`: recorrer hasta encontrar el `'\\0'`.",
+              "hint": "¿Qué marca el final de un string?",
+              "code": "char palabra[] = \"casa\";\nint n = 0;\nwhile (palabra[n] != ___) {\n    n++;\n}\nprintf(\"%d\\n\", n);",
+              "answers": [
+                "'\\0'",
+                "0"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Copiar `origen` a `destino` escribe fuera de `destino` (comportamiento indefinido). ¿Qué línea está mal?",
+              "explain": "`\"hola\"` ocupa 5 bytes: las 4 letras y el `'\\0'`. `strcpy` los copia todos, y `destino` solo tiene 4, así que el terminador cae fuera: C no lo avisa y el comportamiento es indefinido. Hace falta `char destino[5]` (o `sizeof origen`).",
+              "hint": "Cuenta los bytes de `\"hola\"`, el terminador incluido.",
+              "code": [
+                "char origen[] = \"hola\";",
+                "char destino[4];",
+                "strcpy(destino, origen);",
+                "printf(\"%s\\n\", destino);"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "`strcpy` copia todo hasta el `'\\0'` inclusive: el error no es la llamada, sino que `destino` es demasiado chico."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para quitar la última letra de `s` y mostrarla junto con lo que queda: imprime `a hol`.",
+              "explain": "Cada línea usa la anterior: `n` sale de `s`, y `ultima` de `n`. La letra se guarda antes de escribir el `'\\0'` en su lugar, porque después ya no está. Ese `'\\0'` acorta el string a `hol`, y el `printf` va al final.",
+              "lines": [
+                "char s[] = \"hola\";",
+                "int n = strlen(s);",
+                "char ultima = s[n - 1];",
+                "s[n - 1] = '\\0';",
+                "printf(\"%c %s\\n\", ultima, s);"
+              ]
+            },
+            {
               "kind": "trap",
               "prompt": "Peuco tecleó `apagar`, y los láseres se apagan si la orden coincide. ¿Qué condición va en el hueco?",
               "explain": "Los strings se comparan con `strcmp`, que devuelve 0 si son iguales (y un número negativo o positivo según cuál va antes). Por eso la condición es `strcmp(a, b) == 0`. Con `==` se comparan direcciones.",
@@ -1134,6 +1331,74 @@
                 "}",
                 "printf(\"%d\\n\", v[n - 1]);",
                 "free(v);"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`p` empieza apuntando a `a`, pero `p = &b` lo reapunta a `b`. Entonces `*p = 9` escribe en `b`. `a` nunca se tocó y sigue en 1.",
+              "code": "int a = 1, b = 2;\nint *p = &a;\np = &b;\n*p = 9;\nprintf(\"%d %d\\n\", a, b);",
+              "options": [
+                "1 9",
+                "9 2",
+                "9 9",
+                "1 2"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`p = &b` cambia a quién apunta `p`; el `9` se escribe en lo que apunta ahora, que es `b`.",
+                "2": "Hay dos cosas distintas: `p = &b` cambia la dirección guardada, y `*p = 9` escribe en el valor al que apunta.",
+                "3": "`*p = 9` sí escribe: `p` apunta a `b`, y `b` queda en 9."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "Como `duplicar` recibe la dirección de `x`, `*n *= 2` cambia la propia `x`: 6 pasa a 12 y luego a 24. Con un parámetro `int n` a secas, `x` habría quedado en 6.",
+              "hint": "Cada llamada modifica la `x` original, no una copia.",
+              "code": "void duplicar(int *n) {\n    *n *= 2;\n}\n\nint main(void) {\n    int x = 6;\n    duplicar(&x);\n    duplicar(&x);\n    printf(\"%d\\n\", x);\n    return 0;\n}",
+              "answers": [
+                "24"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "El bloque de `malloc` se usa igual que un arreglo: `v[0]`, `v[1]` y `v[2]` valen 10, 20 y 30, y suman 60. Como el programa usa la memoria antes del `free`, todo es válido.",
+              "hint": "Los valores guardados son 10, 20 y 30.",
+              "code": "int *v = malloc(3 * sizeof *v);\nfor (int i = 0; i < 3; i++) {\n    v[i] = (i + 1) * 10;\n}\nint suma = 0;\nfor (int i = 0; i < 3; i++) {\n    suma += v[i];\n}\nprintf(\"%d\\n\", suma);\nfree(v);",
+              "answers": [
+                "60"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código lee memoria que ya no es suya (comportamiento indefinido). ¿Qué línea está mal?",
+              "explain": "Después de `free(v)`, el bloque ya no es del programa, pero `v` sigue guardando su dirección: `v[0]` es un puntero colgante. No hay garantía de qué saldrá: puede dar 1, basura o romper el programa. Asignar `v = NULL` después del `free` ayuda a no usarlo por error.",
+              "hint": "¿Qué pasó con el bloque en la línea 3?",
+              "code": [
+                "int *v = malloc(3 * sizeof *v);",
+                "v[0] = 1;",
+                "free(v);",
+                "printf(\"%d\\n\", v[0]);"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "`free(v)` está bien: el error es seguir usando `v` después."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el programa para que `incrementar` sume 1 a `x` e imprima `5`.",
+              "explain": "La función se define antes de `main`, para que `main` ya la conozca al llamarla. Dentro de `main`, `x` se declara antes de pasar su dirección con `&x`, y el `printf` va después de la llamada: así ve el valor ya cambiado. Imprime 5.",
+              "lines": [
+                "void incrementar(int *n) { *n += 1; }",
+                "int main(void) {",
+                "    int x = 4;",
+                "    incrementar(&x);",
+                "    printf(\"%d\\n\", x);",
+                "    return 0;",
+                "}"
               ]
             }
           ]
@@ -1623,6 +1888,75 @@
                 "2": "Las dos copian el texto del archivo: `#include` nunca enlaza.",
                 "3": "Ninguna de las dos evita incluir dos veces: para eso están las guardas."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Asignar un struct copia todos sus campos: `a` y `b` quedan como dos variables separadas. Cambiar `b.x` no toca `a.x`. Para modificar el original desde otro lugar se usa un puntero, `Punto *q = &a;`.",
+              "code": "typedef struct { int x, y; } Punto;\n\nPunto a = {1, 2};\nPunto b = a;\nb.x = 9;\nprintf(\"%d %d\\n\", a.x, b.x);",
+              "options": [
+                "1 9",
+                "9 9",
+                "1 1",
+                "9 1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`Punto b = a;` copia los campos: no hace que `b` y `a` sean la misma variable. Para eso haría falta un puntero.",
+                "2": "`b` es una copia independiente: cambiar `b.x` no cambia `a.x`.",
+                "3": "Es al revés: `b.x` es el que se cambió a 9, y `a.x` sigue en 1."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "La macro se expande a `((3 + 4) * 2)`: primero la suma, 7, y luego el doble, 14. Sin los paréntesis alrededor de `x`, habría quedado `3 + 4 * 2`, que da 11.",
+              "hint": "Los paréntesis de la macro hacen que `3 + 4` se calcule primero.",
+              "code": "#include <stdio.h>\n#define DOBLE(x) ((x) * 2)\n\nint main(void) {\n    printf(\"%d\\n\", DOBLE(3 + 4));\n    return 0;\n}",
+              "answers": [
+                "14"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con el operador para subir la edad a 31 a través del puntero.",
+              "explain": "Con un puntero a un struct, el campo se alcanza con `->`: `q->edad` es lo mismo que `(*q).edad`. Como `q` apunta a `p`, el cambio llega a `p.edad`, e imprime 31.",
+              "hint": "`q` es un puntero, no un struct.",
+              "code": "typedef struct {\n    char nombre[32];\n    int edad;\n} Persona;\n\nPersona p = {\"Ana\", 30};\nPersona *q = &p;\nq___edad = 31;\nprintf(\"%d\\n\", p.edad);",
+              "answers": [
+                "->"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`RESTA(10, 3 - 1)` debería dar 8, pero imprime 6. ¿Qué línea está mal?",
+              "explain": "A `b` le faltan los paréntesis: la llamada se expande a `((10) - 3 - 1)`, que da 6. Con `((a) - (b))` se calcula `10 - (3 - 1)`, que da 8. Por eso cada parámetro de una macro va entre paréntesis.",
+              "hint": "Escribe a mano en qué se expande la llamada.",
+              "code": [
+                "#include <stdio.h>",
+                "#define RESTA(a, b) ((a) - b)",
+                "",
+                "int main(void) {",
+                "    printf(\"%d\\n\", RESTA(10, 3 - 1));",
+                "    return 0;",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "4": "La llamada está bien escrita: el problema es cómo la macro usa su segundo parámetro."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el contenido de `punto.h`, con su guarda, el tipo y la función que lo usa.",
+              "explain": "La guarda abre con `#ifndef` y `#define` con el mismo nombre, y se cierra con `#endif` al final: lo de adentro se procesa una sola vez. El prototipo de `mover` usa el tipo `Punto`, así que el `typedef` va antes.",
+              "lines": [
+                "#ifndef PUNTO_H",
+                "#define PUNTO_H",
+                "typedef struct { int x, y; } Punto;",
+                "void mover(Punto *p, int dx, int dy);",
+                "#endif"
+              ]
             }
           ]
         },
@@ -1787,6 +2121,78 @@
                 "1": "`-Wall` avisa de lo que se ve al compilar; un índice calculado al ejecutar solo se atrapa al ejecutar.",
                 "2": "`-O2` optimiza: puede hacer que el error se note menos, nunca más.",
                 "3": "`-std=c17` elige la versión del lenguaje: no agrega controles."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un programa tiene un acceso fuera de un arreglo, pero en tu computadora siempre imprime el resultado esperado. ¿Qué puedes concluir?",
+              "explain": "«Indefinido» significa que el estándar no promete nada: puede imprimir lo esperado, basura o romper el programa. Que hoy parezca bien es lo más peligroso, porque otro compilador, otras opciones de optimización u otro equipo pueden cambiarlo.",
+              "options": [
+                "Que no demuestra nada: es comportamiento indefinido y puede fallar con otro compilador, otras opciones u otra máquina",
+                "Que el código es correcto: si funciona siempre, el acceso es válido",
+                "Que el compilador lo corrigió, porque C revisa los límites al compilar",
+                "Que solo fallará si el arreglo es muy grande"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Que funcione en un caso no lo hace válido: salirse del arreglo sigue siendo indefinido.",
+                "2": "C no revisa los límites, ni al compilar ni al ejecutar.",
+                "3": "El tamaño del arreglo no es lo que decide: cualquier acceso fuera de sus límites es indefinido."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la función devuelva siempre 1 y no use una variable sin valor.",
+              "explain": "Una variable local sin inicializar contiene lo que haya quedado en esa memoria, y leerla es indefinido. Con `total = 0`, la suma da exactamente 1 en toda ejecución.",
+              "hint": "¿Qué valor debe tener `total` antes de sumarle 1 para que dé 1?",
+              "code": "int contar(void) {\n    int total = ___;\n    total += 1;\n    return total;\n}",
+              "answers": [
+                "0"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la función devuelva un puntero que siga siendo válido después de salir de ella.",
+              "explain": "La memoria de `malloc` sigue siendo del programa hasta que se llama a `free`, así que el puntero devuelto es válido. Devolver `&n` de una variable local, en cambio, deja un puntero colgante. Quien llame a `crear` tiene que liberar el bloque con `free`.",
+              "hint": "Una variable local desaparece al salir de la función. ¿Qué memoria sigue viva?",
+              "code": "int *crear(void) {\n    int *p = ___(sizeof *p);\n    *p = 42;\n    return p;\n}",
+              "answers": [
+                "malloc"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código usa memoria que ya devolvió (comportamiento indefinido). ¿Qué línea está mal?",
+              "explain": "Después de `free(v)`, `v` es un puntero colgante: guarda la dirección de un bloque que ya no es del programa. Escribir en `v[1]` puede pisar los datos de otra parte, y no hay garantía de qué pase: a veces nada, a veces mucho después. Asignar `v = NULL` tras el `free` evita este descuido.",
+              "hint": "¿Qué línea escribe en el bloque después de `free(v)`?",
+              "code": [
+                "int *v = malloc(3 * sizeof *v);",
+                "v[0] = 1;",
+                "free(v);",
+                "v[1] = 2;"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "El `free` está bien: el error es escribir en el bloque después de devolverlo."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`max` debería quedar con el mayor de los números, pero a veces sale un valor absurdo (comportamiento indefinido). ¿Qué línea está mal?",
+              "explain": "En la primera vuelta, `w[i] > max` lee `max` sin haberle dado nunca un valor: es indefinido. Se arregla empezando con un elemento real, `int max = w[0];`, que además funciona si todos los números son negativos.",
+              "hint": "¿Qué valor tiene `max` la primera vez que se compara?",
+              "code": [
+                "int w[4] = {3, 9, 2, 5};",
+                "int max;",
+                "for (int i = 0; i < 4; i++) {",
+                "    if (w[i] > max) {",
+                "        max = w[i];",
+                "    }",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "3": "La comparación está bien: el problema es que `max` ya trae algo cuando se compara por primera vez."
               }
             }
           ]

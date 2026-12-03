@@ -33,6 +33,14 @@ export class App {
     await this.navegacion.getByRole('link', { name: seccion, exact: true }).click();
   }
 
+  /** El día de hoy en el navegador (`AAAA-MM-DD`, en su zona horaria, como `dayOf`): con él se eligen el reto y las misiones. */
+  async hoy(): Promise<string> {
+    return this.page.evaluate(() => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    });
+  }
+
   /** El progreso que la app guardó en este navegador (o `null` si todavía no guardó nada). */
   async progreso(): Promise<Progress | null> {
     return this.page.evaluate((clave) => JSON.parse(localStorage.getItem(clave) ?? 'null'), CLAVE_PROGRESO);

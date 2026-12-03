@@ -16,4 +16,14 @@ export class Mapa {
   nivel(titulo: string, estado: EstadoNivel) {
     return this.page.getByRole('link', { name: new RegExp(`^${exacto(titulo)} \\(${estado}\\)`) });
   }
+
+  /** Las estrellas de un nivel en el mapa (al lado está el medidor de dominio, otra imagen). */
+  estrellas(titulo: string, estado: EstadoNivel) {
+    return this.nivel(titulo, estado).getByRole('img', { name: /de 3 estrellas$/ });
+  }
+
+  /** El medidor de dominio de un nivel: «Dominio: N de 3», las rondas que lleva. */
+  dominio(titulo: string, estado: EstadoNivel) {
+    return this.nivel(titulo, estado).getByRole('img', { name: /^Dominio: / });
+  }
 }

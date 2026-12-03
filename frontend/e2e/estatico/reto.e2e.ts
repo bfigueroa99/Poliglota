@@ -2,16 +2,27 @@
 // tiempo de persona, para que cuente la velocidad), el ejercicio de la pista del día, la XP, copiar el resultado y la
 // tarjeta de Práctica que ya lo da por hecho.
 
-import { DAILY_XP } from '../../src/core/game';
+import { DAILY_XP, emptyProgress } from '../../src/core/game';
 import { keyCount } from '../../src/vim/keys';
 import { expect, test } from '../fixtures/prueba';
-import { App } from '../paginas/App';
+import { App, CLAVE_PROGRESO } from '../paginas/App';
 import { Nivel } from '../paginas/Nivel';
 import { Reto } from '../paginas/Reto';
 import { exacto } from '../paginas/texto';
 
 test('el reto del día se juega con el teclado de verdad, da su XP una vez y deja copiar el resultado', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  // Las misiones del día salen de la fecha, y algún día la de XP se cumple con el reto y suma su premio al resultado:
+  // con una misión que el reto no mueve, la cuenta es solo la del reto, cualquier día que corra la prueba.
+  await page.addInitScript(
+    ({ clave, progreso }) => {
+      if (localStorage.getItem(clave) !== null) return;
+      const d = new Date();
+      const dia = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      localStorage.setItem(clave, JSON.stringify({ ...progreso, quests: { day: dia, list: [{ metric: 'levels', target: 3 }], counts: {}, done: [] } }));
+    },
+    { clave: CLAVE_PROGRESO, progreso: emptyProgress() },
+  );
   const reto = new Reto(page);
   await reto.abrir();
   const { dia, reto: hoy } = await reto.deHoy();

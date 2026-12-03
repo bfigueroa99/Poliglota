@@ -1,0 +1,18 @@
+feature,area,priority,original,clone,notes
+Varias lecciones por nivel antes de abrir el siguiente,camino,must,yes,yes,tres rondas por nivel (Aprender; Practicar; Dominar); el siguiente se abre con 2 de dominio
+Avanzar lo necesario: quien lo hace perfecto avanza antes,camino,must,yes,yes,una ronda limpia vale por dos; el original lo hace con el test out de cada nivel
+Dificultad creciente dentro del nivel,lección,must,yes,yes,la ronda 3 toma los ejercicios más difíciles del nivel
+Ejercicio de repaso metido en la lección,lección,must,yes,yes,de niveles anteriores de la pista; nunca entre los dos primeros ni los dos últimos
+Habilidad por persona que se corrige con cada respuesta,dificultad,must,yes,yes,Elo por pista (core/ability.ts)
+Dificultad estimada de cada ejercicio,dificultad,must,yes,yes,por su tipo; su lugar en la pista y si es de un jefe
+Elegir ejercicios en el borde de lo que sabe,dificultad,must,yes,yes,probabilidad de acertar cerca de 0.7 en los repasos de las rondas y en la práctica libre
+Aviso de ejercicio difícil,dificultad,should,yes,yes,con probabilidad de acertar bajo 0.45
+El nodo muestra cuántas lecciones lleva,camino,should,yes,yes,tres marcas bajo el título del nivel en el mapa
+Práctica personalizada en el camino,práctica,could,yes,no,la práctica libre ya elige a la medida; un nodo en el camino queda para después
+Habilidad con una red entrenada con todos (Birdbrain v2),dificultad,could,yes,skip,sin servidor que aprenda de todos: la app funciona sola
+Examen de la unidad (checkpoint),camino,could,yes,no,el jefe de cada mundo ya cierra el mundo; la certificación tiene examen
+Cada pasada trae ejercicios distintos (unidades cortas y no repetitivas),lección,should,yes,yes,banco por nivel: Practicar saca primero lo que Aprender no mostró; todos los niveles comunes de las 29 pistas tienen 12
+Ejercicios difíciles como premio tras una lección perfecta,dificultad,should,yes,yes,el desafío: 3 difíciles al cerrar una ronda limpia; opcional y sin vidas
+Un error no corta el avance (Energía en vez de corazones),lección,should,yes,yes,sin vidas se sigue con lo que falta; 5 aciertos seguidos devuelven una vida; sin vidas globales ni cobro
+Recordar sin opciones al final de la lección (tarjetas),lección,could,yes,partial,la ronda 3 toma los más difíciles (escribir y producir); no hay tanda de recuerdo al cierre
+Repasar los errores cuando uno quiere y gratis,práctica,could,yes,yes,el repaso de Políglota ya junta lo que costó y no cobra nada

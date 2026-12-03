@@ -277,6 +277,92 @@
                 "1": "Cero a es par, así que la cadena vacía se acepta: par tiene que ser de aceptación.",
                 "5": "Una b no cambia cuántas a hay: desde impar, sigue en impar. Esa está bien."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un autómata finito **determinista**, ¿cuántos estados siguientes hay para cada estado y cada símbolo del alfabeto?",
+              "explain": "Eso es lo que lo hace determinista: la tabla tiene exactamente una salida por cada estado y cada símbolo, así que para una cadena hay un único camino posible. Con varias salidas, o ninguna, sería un autómata no determinista.",
+              "options": [
+                "Exactamente uno",
+                "Ninguno o uno, según el símbolo",
+                "Uno o varios, según el estado",
+                "Tantos como estados de aceptación haya"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En un AFD no puede faltar ninguna transición: toda celda de la tabla tiene un estado.",
+                "2": "Con varias salidas posibles sería un autómata no determinista.",
+                "3": "Los estados de aceptación no cambian cuántas salidas hay: eso lo fija la tabla."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Este AFD acepta las cadenas sobre `{a, b}` que terminan en `ab` (`->` marca el inicial; `*`, el de aceptación). ¿En qué estado termina al leer `aabaa`?",
+              "explain": "q0 con a va a q1; q1 con a se queda en q1; q1 con b va a q2; q2 con a vuelve a q1; q1 con a se queda en q1. Termina en q1, que no es de aceptación: rechaza, porque la cadena termina en `aa`, no en `ab`.",
+              "code": "         a    b\n->  q0   q1   q0\n    q1   q1   q2\n *  q2   q1   q0\n\naabaa termina en: ___",
+              "answers": [
+                "q1"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos con los que un AFD decide si acepta una cadena.",
+              "explain": "El AFD lee la cadena una sola vez, de izquierda a derecha, y solo recuerda su estado actual. La decisión se toma al final, mirando si el estado en que quedó es de aceptación.",
+              "lines": [
+                "Empieza en el estado inicial",
+                "Lee el siguiente símbolo de la cadena",
+                "Busca en la tabla el estado siguiente y pasa a él",
+                "Repite hasta que no queden símbolos",
+                "Acepta si el estado final es de aceptación; si no, rechaza"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué lenguaje acepta este AFD sobre `{a, b}`? (`->` marca el inicial; `*`, el de aceptación.)",
+              "explain": "Cada símbolo, sea a o b, cambia de estado: e0 pasa a e1 y e1 vuelve a e0. Así que está en e0 cuando se leyó una cantidad par de símbolos (cero incluido). Acepta las cadenas de largo par, sin importar qué letras tengan.",
+              "code": "        a    b\n->* e0   e1   e1\n    e1   e0   e0",
+              "options": [
+                "Las cadenas de largo par, incluida la vacía",
+                "Las cadenas con una cantidad par de a",
+                "Las cadenas que terminan en a",
+                "Las cadenas que empiezan con b"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con b también cambia de estado: el autómata no distingue a de b, solo cuenta símbolos.",
+                "2": "Terminar en a no dice nada del estado final: depende de cuántos símbolos se leyeron.",
+                "3": "La primera letra no cambia lo que hace: cada símbolo alterna el estado."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Este AFD debe aceptar las cadenas sobre `{a, b}` que **empiezan con a**. Completa la celda que falta.",
+              "explain": "Si la cadena ya empezó con a, no importa qué venga después: todo lo que sigue se acepta, así que `ok` con b se queda en `ok`. El estado `no` es una trampa: si la primera letra fue b, ya no hay forma de aceptar.",
+              "code": "        a    b\n->  s0   ok   no\n *  ok   ok   ___\n    no   no   no",
+              "answers": [
+                "ok"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este AFD debería aceptar las cadenas sobre `{0, 1}` que **terminan en 0**. ¿Qué línea está mal?",
+              "explain": "El estado `z` significa «lo último fue un 0». Si ahí llega un 1, lo último pasa a ser un 1, así que debe volver a `n`. Con `z --1--> z`, una cadena como `01` se aceptaría aunque termina en 1.",
+              "code": [
+                "estado inicial: n",
+                "estados de aceptación: z",
+                "n --0--> z",
+                "n --1--> n",
+                "z --0--> z",
+                "z --1--> z"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "0": "Al principio no se leyó ningún 0: `n` es lo correcto.",
+                "1": "Se acepta cuando lo último fue un 0: `z`.",
+                "2": "Un 0 deja el último símbolo en 0: va a `z`.",
+                "3": "Un 1 mantiene el último símbolo distinto de 0: se queda en `n`.",
+                "4": "Otro 0 deja el último símbolo en 0: se queda en `z`."
+              }
             }
           ]
         },
@@ -543,6 +629,98 @@
               "answer": 4,
               "lineFeedback": {
                 "3": "Es cierto: con n estados hay 2ⁿ conjuntos, un número grande pero finito."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un AFN, desde el estado p1 con el símbolo `a` no hay ninguna transición (el conjunto es vacío). ¿Qué significa para esa cadena?",
+              "explain": "Ese camino se corta: no puede seguir leyendo, así que no llega a aceptación por ahí. Pero un AFN acepta si **algún** camino acepta, así que otros caminos de la misma cadena pueden seguir y aceptar. Un AFD no puede tener celdas vacías; un AFN, sí.",
+              "options": [
+                "Ese camino muere, pero otros caminos todavía pueden aceptar",
+                "La cadena se rechaza de inmediato, pase lo que pase",
+                "La cadena se acepta, porque no hubo error",
+                "El autómata está mal definido y no se puede usar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Solo muere ese camino: si otro llega a un estado de aceptación, la cadena se acepta.",
+                "2": "No haber transición no es aceptar: acepta quien termina en un estado de aceptación.",
+                "3": "En un AFN es normal que falten transiciones; la definición lo permite."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué ventaja tiene un AFN sobre un AFD?",
+              "explain": "Los dos reconocen exactamente los mismos lenguajes (los regulares). La ventaja del AFN es de comodidad: a veces se describe con muchos menos estados. El AFD equivalente puede necesitar muchos más.",
+              "options": [
+                "A veces se describe con muchos menos estados, aunque reconoce los mismos lenguajes",
+                "Reconoce lenguajes que ningún AFD puede reconocer",
+                "Siempre se ejecuta más rápido en una máquina real",
+                "No necesita un estado inicial"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Por la construcción de subconjuntos, todo AFN tiene un AFD equivalente.",
+                "2": "Una máquina real tiene que simular los varios caminos, lo que suele ser más trabajo, no menos.",
+                "3": "Todo autómata, determinista o no, parte de un estado inicial."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Este AFN acepta las cadenas sobre `{a, b}` que terminan en `ab` (`->` marca el inicial; `*`, el de aceptación). Empiezas en `{p0}`. ¿Qué conjunto de estados tienes después de leer `abab`?",
+              "explain": "Paso a paso: tras a, {p0, p1}; tras b, {p0, p2} (p0 se queda y p1 pasa a p2); tras a, {p0, p1} (p2 no tiene salida); tras b, {p0, p2}. Contiene p2, así que acepta.",
+              "code": "          a           b\n->  p0   {p0, p1}    {p0}\n    p1   {}          {p2}\n *  p2   {}          {}\n\n{p0} --abab--> ___",
+              "answers": [
+                "{p0, p2}",
+                "{p2, p0}",
+                "p0, p2",
+                "p2, p0",
+                "p0 p2",
+                "p2 p0",
+                "p0 y p2",
+                "p2 y p0"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Un AFN va de p0 con a a {p0, p1}, de p0 con b a {p0} y de p1 con b a {p2}, y acepta si termina con p2 en el conjunto. Ordena su simulación por conjuntos con la cadena `bab`.",
+              "explain": "Se lleva el conjunto de estados en que podrías estar. Con b, de {p0} solo se llega a {p0}; con a aparece p1 además de p0; con b, p0 se queda y p1 pasa a p2. Termina con p2 en el conjunto: acepta.",
+              "lines": [
+                "Al empezar: {p0}",
+                "Lee b: {p0}",
+                "Lee a: {p0, p1}",
+                "Lee b: {p0, p2}, contiene p2: acepta"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Este AFN acepta las cadenas sobre `{0, 1}` que terminan en `10`. ¿Acepta o rechaza la cadena `101`? Responde acepta o rechaza.",
+              "explain": "{s0} con 1 da {s0, s1}; con 0 da {s0, s2}; con 1 da {s0, s1} (s2 no tiene salida). El conjunto final no contiene s2: rechaza. La cadena termina en 1, no en 10; el camino que pasó por s2 se quedó sin salida.",
+              "code": "          0        1\n->  s0   {s0}     {s0, s1}\n    s1   {s2}     {}\n *  s2   {}       {}",
+              "answers": [
+                "rechaza",
+                "rechazada",
+                "la rechaza",
+                "no"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas líneas simulan un AFN con la cadena `aba`. Sus transiciones: p0 con a va a {p0, p1}; p0 con b va a {p0}; p1 con b va a {p2}; las demás no existen. ¿Qué línea tiene el error?",
+              "explain": "Tras leer `a` tienes {p0, p1}. Con b, p0 se queda en p0 y p1 pasa a p2: el conjunto es {p0, p2}, no {p0}. Se perdió el camino de p1, que es justo el que apuesta a que empieza el `ab` final.",
+              "code": [
+                "Al empezar: {p0}",
+                "Lee a: {p0, p1}",
+                "Lee b: {p0}",
+                "Lee a: {p0, p1}",
+                "Contiene p2: no, rechaza"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Se parte del estado inicial: está bien.",
+                "1": "p0 con a va a {p0, p1}: está bien.",
+                "3": "Con a, p0 va a {p0, p1} y p2 no tiene salida: está bien.",
+                "4": "El conjunto final no tiene p2: rechaza. La cadena termina en a."
               }
             }
           ]
@@ -835,6 +1013,86 @@
               "lineFeedback": {
                 "1": "Es el teorema de Kleene: expresiones regulares y autómatas finitos describen los mismos lenguajes.",
                 "3": "Es cierto: `(a*)b\\1` reconoce aⁿbaⁿ, que no es regular."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué cadenas describe la expresión regular `a*b`?",
+              "explain": "`a*` son cero o más a, y después va una b: b, ab, aab, aaab… Siempre termina en una única b, precedida de cualquier cantidad de a.",
+              "options": [
+                "b, ab, aab, aaab…",
+                "ab, aabb, aaabbb…",
+                "a, aa, aaa… sin ninguna b",
+                "b, bb, bbb…"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pide la misma cantidad de a que de b, y la estrella no puede contar.",
+                "2": "Después de las a siempre va una b: sin b no hay cadena.",
+                "3": "La estrella afecta solo a la a que tiene delante, no a la b."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas cadenas distintas describe `a(b|c)d`?",
+              "explain": "La unión `b|c` elige una de las dos letras, y la a y la d son fijas: solo hay `abd` y `acd`. Son 2 cadenas.",
+              "answers": [
+                "2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la expresión describa las cadenas sobre `{a, b}` que **empiezan con b** (después de la b puede ir cualquier cosa).",
+              "explain": "Después de la b, `(a|b)*` permite cero o más letras, cada una a o b: cualquier cola posible. Así aceptas `b`, `ba`, `bab`… y nada que empiece con a.",
+              "code": "b(___)*",
+              "answers": [
+                "a|b",
+                "b|a"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos lenguajes sobre `{a, b}` **es** regular?",
+              "explain": "Las cadenas que terminan en b se reconocen con un autómata de dos estados («lo último fue b» o no): no hay que contar nada. En cambio, igualar cantidades, aⁿbaⁿ o balancear paréntesis exige contar sin límite, y un autómata finito no puede.",
+              "options": [
+                "Las cadenas que terminan en b",
+                "Las cadenas con la misma cantidad de a que de b",
+                "Las cadenas aⁿbaⁿ (n a, una b y otras n a)",
+                "Los paréntesis bien balanceados"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Igualar cantidades pide contar sin límite, y un AFD con k estados solo distingue k situaciones.",
+                "2": "Para comprobar que las a de los dos lados son las mismas hay que contar: no es regular.",
+                "3": "Balancear paréntesis también pide contar sin límite: no es regular."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para armar la expresión de las cadenas sobre `{a, b}` que **contienen** `aa` (en cualquier parte).",
+              "explain": "Se construye de adentro hacia afuera: primero cualquier prefijo `(a|b)*`, después el `aa` que debe aparecer, y al final cualquier sufijo `(a|b)*`.",
+              "lines": [
+                "(a|b)*",
+                "(a|b)*aa",
+                "(a|b)*aa(a|b)*"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre expresiones regulares es falsa?",
+              "explain": "`a|b` es una unión: describe la cadena `a` o la cadena `b`, de a un solo símbolo. La cadena `ab` es una concatenación: se describe con `ab`, no con `a|b`.",
+              "code": [
+                "1. a* acepta la cadena vacía.",
+                "2. a|b acepta la cadena ab.",
+                "3. (a|b)* acepta cualquier cadena sobre {a, b}.",
+                "4. a*b acepta la cadena aab."
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Es cierta: la estrella permite cero repeticiones.",
+                "2": "Es cierta: cualquier cantidad de letras, cada una a o b.",
+                "3": "Es cierta: dos a y luego una b."
               }
             }
           ]
@@ -1382,6 +1640,87 @@
               "lineFeedback": {
                 "4": "ε hace falta para los palíndromos de largo par: S ⇒ aSa ⇒ abSba ⇒ abba."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con la gramática `S → 0S1 | 01`, ¿cuántos pasos (⇒) tiene la derivación de `000111`?",
+              "explain": "S ⇒ 0S1 ⇒ 00S11 ⇒ 000111. Dos pasos usan `S → 0S1` y el último usa `S → 01`, que cierra la derivación sin dejar ninguna S.",
+              "hint": "Cuenta cada producción aplicada, también la última.",
+              "answers": [
+                "3",
+                "tres"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas cadenas **no** puede derivar `S → aSb | ε`?",
+              "explain": "Cada paso pone una a a la izquierda y una b a la derecha de la S, así que todas las a van antes que todas las b y hay igual cantidad. `abab` tiene una a después de una b.",
+              "options": [
+                "abab",
+                "aabb",
+                "ab",
+                "ε (la cadena vacía)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`aabb` sale con dos pasos de `S → aSb` y uno de `S → ε`.",
+                "2": "`ab` sale con un paso de `S → aSb` y luego `S → ε`.",
+                "3": "`S → ε` borra la S de inmediato: la cadena vacía sí se deriva."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Esta gramática debería generar aⁿbⁿ con n ≥ 1 (`ab`, `aabb`, `aaabbb`…). Completa la producción final:",
+              "explain": "Con `S → aSb | ab`, la última vuelta de la recursión escribe `ab` en vez de borrar la S, así que nunca se genera la cadena vacía. Con `ε` ahí, n = 0 también valdría.",
+              "hint": "La salida de la recursión tiene que dejar al menos una a y una b.",
+              "code": "S → aSb | ___",
+              "answers": [
+                "ab"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la derivación por la izquierda de `x,x,x` con la gramática `L → x,L | x`.",
+              "explain": "Cada paso reemplaza la única L que queda. Las dos primeras veces se usa `L → x,L`, que alarga la lista; la última, `L → x`, la cierra.",
+              "hint": "La recursión alarga la lista; la alternativa sin L la termina.",
+              "lines": [
+                "L",
+                "⇒ x,L",
+                "⇒ x,x,L",
+                "⇒ x,x,x"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas gramáticas genera las cadenas con cualquier cantidad de a seguidas de cualquier cantidad de b (ε, a, bb, aabbb…)?",
+              "explain": "`A` produce cero o más a y `B` cero o más b, y `S → AB` las pone en ese orden. Es el lenguaje de `a*b*`.",
+              "options": [
+                "S → AB, A → aA | ε, B → bB | ε",
+                "S → aSb | ε",
+                "S → aS | bS | ε",
+                "S → ab | ε"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa produce aⁿbⁿ: obliga a que haya igual cantidad de a y de b.",
+                "2": "Esa deja mezclarlas en cualquier orden: genera `ba`, que no es a* seguida de b*.",
+                "3": "Esa solo genera ε y `ab`: no puede repetir letras."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta gramática debería generar solo paréntesis y corchetes bien anidados (`()`, `[()]`, `()[]`…). ¿Qué producción deja pasar una cadena mal anidada?",
+              "explain": "Con `S → (S]S`, la gramática genera `(]`, que abre un paréntesis y cierra un corchete. Cada símbolo que abre tiene que cerrarse con su pareja: `(S)S` y `[S]S`.",
+              "code": [
+                "S → (S)S",
+                "S → [S]S",
+                "S → (S]S",
+                "S → ε"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "ε hace falta como caso base: sin ella nunca terminaría la derivación."
+              }
             }
           ]
         },
@@ -1768,6 +2107,86 @@
                 "0": "La recursión a la izquierda en E da la asociatividad de la suma. Está bien.",
                 "1": "Poner `*` en un nivel más abajo que `+` es lo que le da más precedencia. Está bien."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con `S → aSb | ε`, el árbol de derivación de `aabb` tiene nodos etiquetados `S`. ¿Cuántos son?",
+              "explain": "La raíz S tiene hijos a, S, b; esa S tiene hijos a, S, b; y la S de más adentro tiene como hijo ε. Son tres nodos S, uno por cada producción aplicada.",
+              "hint": "Hay un nodo no terminal por cada paso de la derivación.",
+              "answers": [
+                "3",
+                "tres"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas gramáticas es ambigua?",
+              "explain": "`aaa` tiene dos árboles con `S → SS | a`: (aa)a y a(aa). Hasta la cadena aaaa tiene cinco. Las otras tres tienen un solo árbol por cadena.",
+              "options": [
+                "S → SS | a",
+                "S → aS | a",
+                "S → aSb | ε",
+                "S → (S)S | ε"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Aquí cada paso pone una a a la izquierda y sigue por la derecha: un solo árbol por cadena.",
+                "2": "Cada cadena aⁿbⁿ se deriva de una sola forma, anidando de afuera hacia adentro.",
+                "3": "Cada paréntesis que abre se empareja con uno solo que cierra: el árbol es único."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con `E → E + T | T`, `T → T * F | F` y `F → n | ( E )`, ¿cuánto vale `2 + 3 * 4 * 2`, si cada n es el número que ves?",
+              "explain": "El árbol agrupa primero los `*`, que están en el nivel T: 3 · 4 · 2 = 24, y después la suma: 2 + 24 = 26. Con la gramática ambigua también podría salir (2 + 3) · 4 · 2 = 40.",
+              "hint": "Lo que queda más abajo en el árbol se calcula antes.",
+              "answers": [
+                "26"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la derivación por la izquierda de `n + n` con `E → E + T | T`, `T → T * F | F`, `F → n | ( E )`.",
+              "explain": "Primero se reemplaza la E de la izquierda: `E → E + T`, luego `E → T`. Después T baja hasta n pasando por F. Solo entonces se toca la T de la derecha, que también baja con `T → F` y `F → n`.",
+              "hint": "Siempre se reemplaza el no terminal que está más a la izquierda.",
+              "lines": [
+                "E",
+                "⇒ E + T",
+                "⇒ T + T",
+                "⇒ F + T",
+                "⇒ n + T",
+                "⇒ n + F",
+                "⇒ n + n"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Quieres que `2 ^ 3 ^ 2` agrupe a la derecha, como 2 ^ (3 ^ 2). Completa la producción:",
+              "explain": "Si la recursión está en el lado derecho (`P → n ^ P`), el árbol crece hacia la derecha y la última potencia queda más abajo, así que se calcula primero. Con la recursión a la izquierda sería (2 ^ 3) ^ 2.",
+              "hint": "En la resta la recursión iba a la izquierda; aquí tiene que ir al lado contrario.",
+              "code": "P → n ^ ___ | n",
+              "answers": [
+                "P",
+                "p"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuándo se ejecuta `z()` en este código C?",
+              "explain": "El primer `else` se une al `if (b)`, el más cercano. El segundo `else` ya no tiene un `if` cercano libre y se une a `if (a)`. Por eso `z()` corre siempre que a es falso, sea cual sea b.",
+              "code": "if (a)\n    if (b)\n        x();\n    else\n        y();\nelse\n    z();",
+              "options": [
+                "Cuando a es falso",
+                "Cuando a es verdadero y b es falso",
+                "Cuando a y b son falsos, y solo entonces",
+                "Nunca: el código no compila"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es el caso de `y()`: el `else` interno va con `if (b)`.",
+                "2": "b no importa: cuando a es falso, el `if (b)` ni se evalúa.",
+                "3": "Compila: cada `else` tiene un `if` al cual unirse."
+              }
             }
           ]
         },
@@ -2059,6 +2478,94 @@
                 "automata finito"
               ],
               "placeholder": "Una palabra"
+            },
+            {
+              "kind": "input",
+              "prompt": "Un autómata de pila apila una X por cada `(` y saca una por cada `)`; si debe sacar con la pila vacía, rechaza. Lee `(()))`. ¿En qué posición de la cadena (contando desde 1) rechaza?",
+              "explain": "Las pilas quedan: 1, 2, 1, 0 y, al leer el quinto carácter (`)`), no hay X que sacar. La cadena tiene un cierre de más.",
+              "hint": "Anota cuántas X hay en la pila después de cada carácter.",
+              "answers": [
+                "5",
+                "quinta",
+                "la quinta",
+                "quinto",
+                "el quinto",
+                "5.ª",
+                "5ª"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos lenguajes sobre {a, b} es regular?",
+              "explain": "Para saber si termina en b basta recordar la última letra leída: dos estados alcanzan. Los otros tres exigen contar o comparar sin límite, y eso necesita una pila.",
+              "options": [
+                "Las cadenas que terminan en b",
+                "aⁿbⁿ (igual cantidad de a y de b, las a primero)",
+                "Los palíndromos",
+                "Las cadenas con la misma cantidad de a que de b, en cualquier orden"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Hay que recordar cuántas a llegaron, un número sin tope: un autómata finito no alcanza.",
+                "2": "Para comparar el final con el principio hay que recordar la mitad de la cadena, sin límite de largo.",
+                "3": "Hay que llevar la diferencia entre a y b, que puede crecer tanto como la cadena."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En la jerarquía de Chomsky, ¿qué número de tipo (0, 1, 2 o 3) tienen los lenguajes libres de contexto?",
+              "explain": "La numeración va del más general al más restringido: tipo 0 (recursivamente enumerables), 1 (sensibles al contexto), 2 (libres de contexto) y 3 (regulares).",
+              "hint": "El tipo 3 es el más chico.",
+              "answers": [
+                "2",
+                "tipo 2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el camino que sigue el texto `x1 = 42 + y` dentro de un compilador.",
+              "explain": "El léxico trabaja con caracteres y usa expresiones regulares para formar palabras; el sintáctico trabaja con esas palabras y usa una gramática libre de contexto para armar la estructura.",
+              "hint": "Antes de armar la estructura hay que tener las palabras.",
+              "lines": [
+                "Texto fuente: x1 = 42 + y",
+                "Analizador léxico: separa las palabras x1, =, 42, +, y",
+                "Analizador sintáctico: arma el árbol de derivación con esas palabras"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas líneas describen un autómata de pila para aⁿbⁿ. ¿Cuál hace que acepte `aab`?",
+              "explain": "Con `aab` la pila termina con una X: falta una b. Aceptar así sería aceptar cualquier a de más. Hay que aceptar solo si la pila quedó vacía.",
+              "code": [
+                "Con cada a, apila una X",
+                "Con cada b, saca una X; si la pila está vacía, rechaza",
+                "Si llega una a después de una b, rechaza",
+                "Al terminar la cadena, acepta aunque queden X en la pila"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Apilar una X por cada a es lo que cuenta las a. Está bien.",
+                "1": "Sacar con la pila vacía sería una b de más: rechazar es correcto.",
+                "2": "Una a después de una b rompería el orden (`abab`): rechazar es correcto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos lenguajes es libre de contexto pero **no** regular?",
+              "explain": "Un autómata de pila apila dos X por cada a y saca una por cada b. No es regular porque hay que contar sin límite. Las otras opciones son regular (a*b*, cantidad par de a) o ni siquiera libre de contexto (aⁿbⁿcⁿ).",
+              "options": [
+                "aⁿb²ⁿ (el doble de b que de a, las a primero)",
+                "aⁿbⁿcⁿ",
+                "a*b*",
+                "Cadenas con una cantidad par de a"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Tras emparejar las b con las a, la pila queda vacía y no sirve para contar las c: no es libre de contexto.",
+                "2": "Es regular: un autómata finito con dos estados la reconoce, sin pila.",
+                "3": "Es regular: dos estados (par e impar) bastan."
+              }
             }
           ]
         },
@@ -2649,6 +3156,92 @@
                 "2": "Si sobra una b, hay más b que a: tiene que rechazar.",
                 "3": "Llegar al blanco no dice nada todavía: hay que ver que todo esté tachado."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con la máquina que suma 1 a un número binario, ¿qué queda en la cinta al procesar `1001`?",
+              "explain": "Corre a la derecha hasta el blanco y vuelve: el último bit es 1, que pasa a 0 con acarreo, y el siguiente es 0, que pasa a 1 y detiene la máquina. Queda `1010`: 9 + 1 = 10.",
+              "hint": "Desde la derecha, cambia 1 por 0 hasta encontrar el primer 0.",
+              "code": "estado  lee  escribe  mueve  pasa a\nir      0    0        D      ir\nir      1    1        D      ir\nir      _    _        I      sumar\nsumar   1    0        I      sumar\nsumar   0    1        I      fin\nsumar   _    1        I      fin\n\nal empezar:   1001\nal terminar:  ___",
+              "answers": [
+                "1010"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Esta máquina empieza en `q0` sobre la primera celda de `ab`. ¿Qué pasa?",
+              "explain": "Lee la a, la deja igual y avanza. Luego lee la b en `q0`, y no existe una regla para ese estado y ese símbolo: una máquina de Turing se detiene justo cuando no hay regla aplicable.",
+              "code": "estado  lee  escribe  mueve  pasa a\nq0      a    a        D      q0\nq0      _    _        I      q1",
+              "options": [
+                "Se detiene en `q0` leyendo la b, porque no hay regla para ese caso",
+                "Pasa al estado `q1` al terminar la cadena",
+                "Sigue a la derecha y lee blancos para siempre",
+                "Da un error y borra la cinta"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para llegar a `q1` tendría que leer un blanco, pero antes se topa con la b y no puede avanzar.",
+                "2": "No llega a los blancos: se detiene antes, en la b.",
+                "3": "Una máquina de Turing no tiene «errores»: simplemente no tener regla significa detenerse, y la cinta queda como está."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Esta máquina empieza en `q` sobre la primera celda de `000`. ¿Qué hace?",
+              "explain": "Los ceros los deja igual y avanza. Al llegar al blanco tiene una regla que la manda a la derecha otra vez, y así con cada blanco: siempre hay una regla aplicable, así que nunca se detiene.",
+              "code": "estado  lee  escribe  mueve  pasa a\nq       0    0        D      q\nq       _    _        D      q",
+              "options": [
+                "Nunca se detiene: avanza a la derecha para siempre",
+                "Se detiene al llegar al primer blanco",
+                "Se detiene después de leer el último 0",
+                "Cambia los ceros por unos y termina"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al llegar al blanco sí hay regla (`q _ _ D q`), de modo que sigue en lugar de detenerse.",
+                "2": "Para detenerse faltaría una regla; pero el blanco tiene la suya, y la máquina sigue.",
+                "3": "Ninguna regla escribe un 1: todas escriben el mismo símbolo que leyeron."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Esta máquina cambia cada `a` por `b` y se detiene al final de la cadena. ¿Qué símbolo va en el hueco de la columna «escribe»?",
+              "explain": "Con `aaa`, cada paso cambia una a por b y avanza: queda `bbb`. Al llegar al blanco retrocede a `fin`, que no tiene reglas, y se detiene.",
+              "code": "estado  lee  escribe  mueve  pasa a\nq       a    ___      D      q\nq       _    _        I      fin",
+              "answers": [
+                "b"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las configuraciones de la máquina que suma 1 con la entrada `101`. Los corchetes marcan el cabezal.",
+              "explain": "Corre a la derecha hasta el blanco y vuelve. El último 1 pasa a 0 (acarreo); luego el 0 del medio pasa a 1 y la máquina termina: `110`, el 6 (5 + 1).",
+              "hint": "Primero recorre la entrada de izquierda a derecha; después vuelve.",
+              "lines": [
+                "ir     [1]01",
+                "ir     1[0]1",
+                "ir     10[1]",
+                "ir     101[_]",
+                "sumar  10[1]",
+                "sumar  1[0]0",
+                "fin    [1]10"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta máquina debería escribir un `1` después del último símbolo de una cadena de 0 y 1 (de `0110` a `01101`) y detenerse. ¿Qué regla está mal?",
+              "explain": "Con `01`, la máquina lee el 1, retrocede al 0, lo cruza hacia la derecha, vuelve a leer el 1 y retrocede otra vez: oscila para siempre. Al leer un 1 tiene que seguir hacia la derecha (D), como con el 0.",
+              "code": [
+                "estado  lee  escribe  mueve  pasa a",
+                "ir      0    0        D      ir",
+                "ir      1    1        I      ir",
+                "ir      _    1        D      fin"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es el encabezado de la tabla: dice qué significa cada columna.",
+                "3": "Al llegar al blanco escribe el 1 nuevo y pasa a `fin`, que no tiene reglas: se detiene como debe."
+              }
             }
           ]
         },
@@ -2964,6 +3557,91 @@
               "lineFeedback": {
                 "2": "Es la conclusión que sí se sigue: la tesis permite hablar de «algoritmo» con precisión."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos sistemas es Turing completo (suponiendo memoria sin límite)?",
+              "explain": "Con variables sin límite, condiciones y bucles se puede simular una máquina de Turing. Los otros tres tienen una memoria mucho más limitada y reconocen menos lenguajes: no pueden, por ejemplo, reconocer aⁿbⁿcⁿ.",
+              "options": [
+                "Un lenguaje con enteros sin límite, `if` y `while`",
+                "Una expresión regular",
+                "Un autómata de pila",
+                "Un autómata finito"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una expresión regular describe un lenguaje regular, el nivel más bajo: no cuenta sin límite.",
+                "2": "Una pila no alcanza para aⁿbⁿcⁿ, que una máquina de Turing sí reconoce.",
+                "3": "Un autómata finito no tiene más memoria que sus estados: no puede ni reconocer aⁿbⁿ."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Gracias a la máquina universal U, ¿cuántas máquinas de Turing basta tener para poder ejecutar cualquier otra, dándole su descripción en la cinta?",
+              "explain": "U recibe en la cinta la descripción de M y la entrada w, y hace lo mismo que M. Una sola máquina fija cumple el papel de un computador: los programas cambian, el hardware no.",
+              "hint": "Una máquina fija que lee programas como datos.",
+              "answers": [
+                "1",
+                "una",
+                "uno"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "En la cinta de U, la descripción de M está escrita igual que cualquier otro texto. Esa es la idea del computador con programa almacenado: un programa es información que otro programa lee, copia o ejecuta.",
+              "code": "Para la máquina universal, la descripción de otra máquina no es parte de su hardware: es ___ que lee en la cinta.",
+              "answers": [
+                "datos",
+                "dato",
+                "entrada",
+                "datos de entrada"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para argumentar que un modelo nuevo de cómputo, X, no calcula más que una máquina de Turing.",
+              "explain": "Se demuestra por simulación: se fija qué es una configuración de X, se codifica en la cinta y se imita un paso. Repetido paso a paso, la máquina de Turing hace todo lo que hace X.",
+              "hint": "Primero hay que saber qué se quiere imitar; después, imitarlo un paso y repetir.",
+              "lines": [
+                "Fija las reglas del modelo X: qué es una configuración y cómo avanza",
+                "Describe cómo una máquina de Turing guarda una configuración de X en su cinta",
+                "Muestra que la máquina de Turing puede imitar un paso de X con una cantidad finita de pasos",
+                "Repite ese paso las veces necesarias: la máquina de Turing calcula lo mismo que X"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este razonamiento sobre Turing completitud tiene un paso falso. ¿Cuál?",
+              "explain": "Los dos son Turing completos: calculan exactamente las mismas funciones. C puede ser más rápido o más cercano al hardware, pero no puede calcular más. Si fuera de otro modo, uno de los dos no sería Turing completo.",
+              "code": [
+                "1. Python y C son Turing completos.",
+                "2. Por la tesis de Church-Turing, ningún modelo razonable calcula más que una máquina de Turing.",
+                "3. Entonces C puede calcular funciones que Python no puede, porque es de más bajo nivel.",
+                "4. Con memoria suficiente, cada uno puede simular al otro."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Es la tesis tal como se enuncia: ningún modelo razonable pasa de ahí.",
+                "3": "Es cierto: cada uno puede escribir un intérprete del otro."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El Juego de la vida de Conway es Turing completo. ¿Qué implica?",
+              "explain": "Turing completo significa que puede simular cualquier máquina de Turing: con un patrón inicial bien armado, el tablero calcula lo mismo que un programa. Es sorprendente porque sus reglas no se pensaron para programar.",
+              "options": [
+                "Que cualquier algoritmo se puede codificar como un patrón inicial, en un tablero lo bastante grande",
+                "Que el juego resuelve problemas que ningún computador resuelve",
+                "Que fue diseñado como lenguaje de programación",
+                "Que todos sus patrones acaban estabilizándose"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Turing completo es «tanto como» una máquina de Turing, no más: no resuelve nada que un computador no resuelva.",
+                "2": "Conway lo ideó como un juego de simulación de células; que sea Turing completo se descubrió después.",
+                "3": "Al contrario: ser Turing completo permite patrones que crecen sin parar o nunca llegan a estabilizarse."
+              }
             }
           ]
         },
@@ -3100,6 +3778,95 @@
                 "0": "Es posible: es una regla sobre cómo está escrito el código. Puede fallar si el bucle sale con una excepción, pero es una revisión aproximada válida.",
                 "2": "Es posible: un límite de tiempo no decide si el test termina, solo corta los lentos.",
                 "4": "Es posible porque admite avisar de más: es una aproximación, como hacen los compiladores."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas propiedades de un programa cualquiera es indecidible según el teorema de Rice?",
+              "explain": "«Devuelve siempre un número par» habla de lo que **hace** el programa con todas sus entradas posibles. Las otras tres se responden leyendo el código, sin ejecutarlo.",
+              "options": [
+                "Si devuelve siempre un número par",
+                "Si el archivo tiene más de 200 líneas",
+                "Si importa el módulo `os`",
+                "Si su código fuente pesa menos de 1 MB"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Contar líneas es una propiedad de cómo está escrito: basta leer el archivo.",
+                "2": "Buscar un `import` es revisar el texto: es decidible.",
+                "3": "El tamaño del archivo se mide sin ejecutar nada."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "`prog()` es un generador: cada `yield` es un paso del programa. `termina_en(prog, limite)` debe devolver `True` si el programa termina en menos de `limite` pasos, y `False` si no. ¿Qué va en el hueco?",
+              "explain": "Si llegas a `limite` pasos y el programa sigue corriendo, no terminó a tiempo: `False`. La función siempre responde, incluso con un programa que nunca termina, porque deja de mirar en el paso `limite`. Por eso esta pregunta sí es decidible.",
+              "hint": "La función tiene que terminar siempre, aunque `prog` no lo haga.",
+              "code": "def termina_en(prog, limite):\n    pasos = 0\n    for _ in prog():\n        pasos += 1\n        if pasos >= limite:\n            return ___\n    return True",
+              "answers": [
+                "False",
+                "false"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un compañero propone: «Para saber si `p` termina con `x`, ejecútalo y espera. Si termina, ya sabes que sí». ¿Qué falla?",
+              "explain": "Si termina, el método acierta; pero si no termina, tú sigues esperando sin poder decir «no termina». Un algoritmo decide solo si responde siempre, en tiempo finito.",
+              "options": [
+                "Si `p` no termina, nunca sabrás cuándo dejar de esperar: el método no siempre responde",
+                "Si `p` termina, el método da la respuesta equivocada",
+                "Ejecutar un programa es imposible en general",
+                "Solo funciona con programas de menos de 100 líneas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si el programa termina, el método acierta sin problema.",
+                "2": "Ejecutar un programa es lo más normal; lo imposible es responder siempre.",
+                "3": "El largo del código no cambia el problema: un programa de tres líneas puede tener un bucle infinito."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos de un verificador que responde si un programa termina en menos de 1000 pasos con una entrada dada.",
+              "explain": "Siempre se detiene a lo sumo en el paso 1000, y entonces responde: es un algoritmo. Distinto es preguntar «¿termina alguna vez?», donde no hay un paso en que puedas rendirte con seguridad.",
+              "hint": "El verificador tiene que detenerse siempre.",
+              "lines": [
+                "Empieza a ejecutar el programa con esa entrada",
+                "En cada paso, cuenta uno y revisa si el programa ya terminó",
+                "Si terminó antes del paso 1000, responde «termina»",
+                "Si llegas al paso 1000 sin que termine, corta y responde «no termina a tiempo»"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Para cuál de estas familias de programas la pregunta «¿termina?» sí es decidible?",
+              "explain": "Sin bucles ni recursión, el programa ejecuta cada línea a lo sumo una vez: siempre termina, y la respuesta es «sí» sin ejecutarlo. La indecidibilidad aparece cuando se permiten bucles o recursión sin límite.",
+              "options": [
+                "Los que no tienen bucles ni recursión",
+                "Los programas en Python en general",
+                "Los que tienen un solo `while`",
+                "Los que usan recursión pero no bucles"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En Python en general, la detención es indecidible: hay bucles que se pueden escribir arbitrariamente.",
+                "2": "Un solo `while` ya alcanza para escribir un bucle cuya terminación nadie sabe decidir en general.",
+                "3": "La recursión sin límite da la misma potencia que los bucles: tampoco se puede decidir."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Se quiere un decididor `imprime_hola(p, x)`: debe responder siempre, `True` si `p` con la entrada `x` imprime «hola» y `False` si no. ¿Qué línea impide que siempre responda?",
+              "explain": "`ejecutar(p, x)` no vuelve si `p` no termina, así que la función se queda colgada y no responde. Y no hay arreglo general: saber si un programa imprime «hola» es una propiedad de lo que hace, indecidible por el teorema de Rice.",
+              "code": [
+                "def imprime_hola(p, x):",
+                "    salida = ejecutar(p, x)",
+                "    return 'hola' in salida"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Es la firma de la función: no hace nada que se pueda colgar.",
+                "2": "Buscar un texto dentro de una cadena ya calculada siempre termina."
               }
             }
           ]
@@ -3684,6 +4451,94 @@
                 "2": "a es V, así que «no a» es F, y c es F: F o F da F. Está bien calculado.",
                 "3": "b es V y c es F: «no b» es F y «no c» es V, y F o V da V."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un algoritmo hace n² pasos para una entrada de tamaño n. ¿Cuántos pasos hace cuando n = 1000?",
+              "explain": "1000² = 1 000 000: un millón de pasos, que un computador hace en una milésima de segundo. Es el crecimiento polinomial: al multiplicar n por 10, los pasos se multiplican por 100, y no se disparan como 2ⁿ.",
+              "answers": [
+                "1000000",
+                "1 000 000",
+                "1.000.000",
+                "1,000,000",
+                "10^6",
+                "10⁶",
+                "un millón",
+                "1e6"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Todo problema de P está también en NP. ¿Por qué?",
+              "explain": "Un verificador puede ignorar el certificado, resolver el caso por su cuenta en tiempo polinomial y comparar. Lo que no se sabe es si ocurre al revés (si P = NP).",
+              "options": [
+                "Porque si puedes resolverlo en tiempo polinomial, puedes verificar una propuesta resolviéndolo tú y comparando",
+                "Porque se demostró que P y NP son la misma clase",
+                "Porque NP significa «no polinomial»",
+                "Porque los problemas de P no tienen certificados"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es justo lo que nadie ha demostrado: que P ⊆ NP se sabe, que NP ⊆ P, no.",
+                "2": "NP quiere decir «polinomial no determinista», no «no polinomial».",
+                "3": "Todo problema de NP tiene certificados; en P, simplemente no hace falta usarlos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas propuestas es un certificado válido para «¿hay un subconjunto de {2, 8, 5, 10} que sume 13?»",
+              "explain": "8 + 5 = 13, y comprobarlo es una suma. Las otras no valen: 2 + 10 = 12; 2 + 8 + 5 = 15; 10 + 5 = 15. Verificar un certificado es rápido, aunque encontrarlo exija probar subconjuntos.",
+              "options": [
+                "{8, 5}",
+                "{2, 10}",
+                "{2, 8, 5}",
+                "{10, 5}"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "2 + 10 = 12, no 13.",
+                "2": "2 + 8 + 5 = 15, se pasa de 13.",
+                "3": "10 + 5 = 15, se pasa de 13."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Para verificar un certificado de la fórmula `(a o b) y (no a o c)`, completa la función. ¿Qué va en el hueco?",
+              "explain": "La segunda cláusula es «no a o c», es decir `not a or c`. Se evalúa con los valores del certificado, sin probar combinaciones: verificar toma una cantidad de pasos proporcional al tamaño de la fórmula.",
+              "code": "def verifica(a, b, c):\n    return (a or b) and (___ or c)",
+              "answers": [
+                "not a",
+                "not(a)",
+                "!a",
+                "no a"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace una máquina no determinista para decidir un problema de NP.",
+              "explain": "La parte no determinista es solo la adivinanza. Lo demás es una verificación común y rápida: por eso NP es la clase de los problemas cuya solución se puede comprobar en tiempo polinomial.",
+              "hint": "Primero se propone algo; después se comprueba.",
+              "lines": [
+                "Adivina un certificado",
+                "Verifica en tiempo polinomial que el certificado sirve",
+                "Responde «sí» si la verificación acepta"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este razonamiento sobre el sudoku generalizado tiene un paso que no se sigue. ¿Cuál?",
+              "explain": "Que una solución se verifique rápido pone al problema en NP, no en P. Si bastara con verificar, todo NP estaría en P, y esa es la pregunta abierta.",
+              "code": [
+                "1. Dado un sudoku lleno, revisar filas, columnas y cajas toma tiempo polinomial.",
+                "2. Entonces el sudoku generalizado está en NP.",
+                "3. Como se verifica rápido, también se resuelve rápido: está en P.",
+                "4. No se conoce un algoritmo polinomial que lo resuelva."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Es la definición de NP: se verifica en tiempo polinomial.",
+                "3": "Es cierto: no se conoce un algoritmo polinomial para el sudoku generalizado."
+              }
             }
           ]
         },
@@ -3978,6 +4833,89 @@
                 "2": "Un NP-difícil fuera de NP puede ser mucho peor: la detención es NP-difícil y sigue siendo indecidible.",
                 "3": "Están conectados por reducciones: uno fácil los vuelve fáciles a todos."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué distingue a un problema **NP-completo** de uno que solo es NP-difícil?",
+              "explain": "NP-difícil dice que todo problema de NP se reduce a él; NP-completo agrega que él mismo está en NP. Un problema NP-difícil puede ser aún más difícil que los de NP.",
+              "options": [
+                "Que además está en NP: una solución propuesta se verifica en tiempo polinomial",
+                "Que es más fácil de resolver",
+                "Que no se reduce a ningún otro problema",
+                "Que tiene un algoritmo polinomial conocido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al contrario: NP-completo es una condición más fuerte, no más fácil.",
+                "2": "Todo problema de NP se reduce a él: precisamente eso lo define.",
+                "3": "Si lo tuviera, resolverías todo NP en tiempo polinomial (P = NP), lo que nadie sabe."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Sabes que A ≤ B y que B ≤ C, y que C se resuelve en tiempo polinomial. ¿Qué concluyes?",
+              "explain": "Transformas A en B y B en C, cada paso en tiempo polinomial, y resuelves C. Componer dos transformaciones polinomiales sigue siendo polinomial, así que A queda en P.",
+              "options": [
+                "A también se resuelve en tiempo polinomial",
+                "Solo B se resuelve rápido, A no",
+                "A es NP-completo",
+                "No puedes concluir nada sobre A"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La cadena de reducciones llega hasta A: si C es rápido, B es rápido, y por lo tanto A también.",
+                "2": "Nada indica que A sea difícil: A ≤ B dice que A no es más difícil que B.",
+                "3": "Sí se puede: una cadena de reducciones transmite la facilidad hasta A."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con la reducción del ciclo hamiltoniano al viajante (distancia 1 si hay carretera, 2 si no, k = n), tienes 4 ciudades A, B, C, D y solo las carreteras A–B, B–C y C–D. ¿Qué responde el viajante, «sí» o «no»?",
+              "explain": "El mejor recorrido es A-B-C-D-A, que mide 1 + 1 + 1 + 2 = 5 (el tramo D-A no tiene carretera), y k = 4. Como 5 > 4, responde «no», y tiene razón: ese mapa no tiene ciclo hamiltoniano.",
+              "hint": "Calcula el largo del mejor recorrido: ¿llega a k = 4?",
+              "answers": [
+                "no",
+                "No"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la reducción: ¿qué distancia se asigna a un par de ciudades sin carretera?",
+              "explain": "Con 2, un recorrido que use una sola carretera inexistente mide más que n, y el viajante responde «no» como debe. Si valiera 1, todo recorrido mediría n y la respuesta sería siempre «sí».",
+              "code": "def reducir(n, carreteras):\n    dist = {}\n    for i in range(n):\n        for j in range(i + 1, n):\n            dist[(i, j)] = 1 if (i, j) in carreteras else ___\n    return dist, n",
+              "answers": [
+                "2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo se usa una reducción A ≤ B para resolver A con un solucionador de B.",
+              "explain": "La reducción conserva la respuesta, así que lo que contesta B sirve tal cual para A. Si el solucionador de B es rápido y la transformación también, A queda resuelto rápido.",
+              "hint": "La transformación va antes de preguntarle a B.",
+              "lines": [
+                "Recibes un caso de A",
+                "Lo transformas, en tiempo polinomial, en un caso de B",
+                "Se lo das al solucionador de B",
+                "Respondes a A lo mismo que respondió el solucionador"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este intento de demostrar que X es NP-completo tiene un paso inválido. ¿Cuál?",
+              "explain": "Una reducción tiene que tardar tiempo polinomial. Si la transformación ya es exponencial, no se puede transmitir la dificultad: la demostración no vale aunque las respuestas coincidan.",
+              "code": [
+                "1. X está en NP porque su certificado se verifica en tiempo polinomial.",
+                "2. Transformamos cada fórmula de 3-SAT en un caso de X.",
+                "3. La transformación tarda tiempo exponencial en el tamaño de la fórmula.",
+                "4. Las respuestas de ambos casos coinciden, así que X es NP-completo."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es la primera mitad de NP-completo: estar en NP.",
+                "1": "Reducir 3-SAT a X va en la dirección correcta para mostrar que X es difícil.",
+                "3": "Ese paso estaría bien si la transformación fuera polinomial."
+              }
             }
           ]
         },
@@ -4223,6 +5161,96 @@
               "lineFeedback": {
                 "0": "Razonable: con pocas combinaciones, la fuerza bruta es exacta y rápida.",
                 "2": "Razonable: los solucionadores de SAT suelen resolver casos industriales enormes."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un conjunto tiene 25 elementos y quieres probar todos sus subconjuntos. ¿Cuántos hay?",
+              "explain": "Cada elemento está o no está: 2²⁵ = 33 554 432. Un computador lo hace en una fracción de segundo, así que por fuerza bruta es viable; con 60 elementos ya no lo sería.",
+              "hint": "Cada elemento tiene dos opciones.",
+              "answers": [
+                "33554432",
+                "33 554 432",
+                "33.554.432",
+                "33,554,432",
+                "2^25",
+                "2**25",
+                "2²⁵"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres saber si un mapa se puede colorear con solo **2** colores. ¿Qué esperas?",
+              "explain": "Con 2 colores, al pintar una región queda forzado el color de sus vecinas, y se puede recorrer el mapa una sola vez. Es un caso especial fácil dentro de un problema difícil en general.",
+              "options": [
+                "Un algoritmo rápido: con 2 colores el problema está en P",
+                "Que sea NP-completo, igual que con 3 colores",
+                "Que sea imposible de resolver",
+                "Que haya que probar las 2ⁿ asignaciones de colores"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con 3 colores sí es NP-completo; con 2 es un caso especial que está en P.",
+                "2": "Se resuelve, y rápido: pintar una región fuerza el color de sus vecinas.",
+                "3": "No hace falta probar todo: cada color queda decidido por el de una región vecina."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un repartidor sale del depósito (posición 0 en una calle recta) hacia los clientes en las posiciones 1, −2, 5 y −6 (en metros). Usa «ve siempre al cliente más cercano que falte» y al final vuelve al depósito. ¿Cuántos metros recorre en total?",
+              "explain": "Va 0 → 1 (1), → −2 (3), → −6 (4), → 5 (11) y vuelve a 0 (5): 1 + 3 + 4 + 11 + 5 = 24. La mejor ruta mide 22, así que la heurística no es óptima, pero es rápida y razonable.",
+              "hint": "Desde cada posición, mira cuál de los clientes que faltan está más cerca.",
+              "answers": [
+                "24",
+                "24 m",
+                "24 metros"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el recorrido que hace la heurística del cliente más cercano, con el depósito en 0 y los clientes en 3, 5, 9 y −4.",
+              "explain": "Desde 0, el más cercano es 3 (distancia 3, contra 4 de −4); desde 3, el 5; desde 5, el 9; y el −4 queda para el final, cuando es el único que falta.",
+              "hint": "En cada punto, elige el cliente pendiente que queda a menor distancia.",
+              "lines": [
+                "Sale del depósito (0)",
+                "Cliente en 3",
+                "Cliente en 5",
+                "Cliente en 9",
+                "Cliente en −4",
+                "Vuelve al depósito (0)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Alguien prueba que P = NP con un algoritmo polinomial práctico. ¿Qué pasa con la criptografía actual?",
+              "explain": "Mucha criptografía se apoya en problemas fáciles de verificar y que se creen difíciles de resolver. Si todo NP se resolviera rápido, quien intercepta un mensaje podría encontrar la clave en tiempo polinomial.",
+              "options": [
+                "Buena parte dejaría de ser segura",
+                "Se vuelve más segura",
+                "No cambia: la criptografía no depende de la dificultad de ningún problema",
+                "Solo se rompen las contraseñas cortas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al contrario: el supuesto de dificultad que la protege desaparecería.",
+                "2": "Depende, y mucho: la seguridad de varios sistemas se apoya en que cierto problema sea difícil.",
+                "3": "Ninguna distinción por el largo de la contraseña: un algoritmo polinomial práctico serviría para claves de cualquier tamaño razonable."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un equipo quiere saber si una fórmula de 200 variables es satisfacible. ¿Qué paso está mal razonado?",
+              "explain": "El caso especial fácil es 2-SAT, no 3-SAT. Con 3 variables por cláusula el problema vuelve a ser NP-completo, así que esa regla no aplica.",
+              "code": [
+                "1. Cada cláusula de nuestra fórmula tiene 3 variables.",
+                "2. 2-SAT, con cláusulas de 2 variables, se resuelve en tiempo polinomial.",
+                "3. Por lo tanto, nuestro problema está en P y se resuelve rápido.",
+                "4. Probaremos, además, un solucionador de SAT con heurísticas."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Es verdad: 2-SAT está en P.",
+                "3": "Es una buena estrategia: los solucionadores de SAT resuelven muchos casos grandes en la práctica."
               }
             }
           ]
@@ -4840,6 +5868,94 @@
                 "2": "Medir da un solo resultado al azar: la idea de «leer la correcta» es justo el error.",
                 "3": "n qubits juntos están en superposición de 2ⁿ combinaciones, no de dos."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Mides 12 qubits a la vez. ¿Cuántos bits de información obtienes?",
+              "explain": "Cada qubit medido da un bit, así que obtienes 12 bits: una de las 4096 combinaciones posibles, elegida al azar según las amplitudes. Que el estado tenga 4096 amplitudes no significa que puedas leerlas.",
+              "options": [
+                "12",
+                "4096",
+                "144",
+                "24"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "4096 es la cantidad de amplitudes (2¹²), pero la medición solo entrega una combinación de 12 bits.",
+                "2": "No se multiplica nada: es un bit por cada qubit.",
+                "3": "Un qubit no da dos bits al medirlo: sale 0 o 1."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un qubit está en el estado 0,5|0⟩ + (√3/2)|1⟩. Al medirlo, ¿con qué probabilidad, en porcentaje, sale 0?",
+              "explain": "La probabilidad es el cuadrado de la amplitud: 0,5² = 0,25, es decir 25 %. Para 1 queda (√3/2)² = 0,75, y 25 % + 75 % = 100 %.",
+              "hint": "La probabilidad es la amplitud elevada al cuadrado.",
+              "answers": [
+                "25",
+                "25 %",
+                "25%",
+                "0,25",
+                "0.25",
+                "1/4"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un qubit está en el estado 0,28|0⟩ + β|1⟩, con β positivo. ¿Cuánto vale β?",
+              "explain": "Tiene que cumplirse α² + β² = 1: 0,28² = 0,0784, así que β² = 0,9216 y β = 0,96. Así las probabilidades suman 100 %: 7,84 % de medir 0 y 92,16 % de medir 1.",
+              "hint": "La suma de los cuadrados de las amplitudes es 1.",
+              "answers": [
+                "0,96",
+                "0.96",
+                "24/25"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que le pasa a un qubit en superposición α|0⟩ + β|1⟩ cuando se mide dos veces seguidas.",
+              "explain": "La primera medición es aleatoria y deja el qubit en el estado que salió. Por eso la segunda ya no tiene sorpresa: la superposición se perdió al medir.",
+              "hint": "La superposición desaparece con la primera medición.",
+              "lines": [
+                "El qubit está en superposición de |0⟩ y |1⟩",
+                "Lo mides: sale 0 o 1, con probabilidades |α|² y |β|²",
+                "El estado colapsa al valor que salió",
+                "Lo mides otra vez: sale el mismo valor"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué es la **interferencia** en un computador cuántico?",
+              "explain": "Las amplitudes pueden ser negativas, así que dos caminos hacia el mismo resultado pueden restarse hasta anularse, o reforzarse. Los algoritmos cuánticos preparan eso para que las respuestas incorrectas se cancelen.",
+              "options": [
+                "Que las amplitudes de distintos caminos se suman y pueden cancelarse si tienen signos opuestos",
+                "Que el ruido del ambiente altera el resultado",
+                "Que medir un qubit cambia el estado de otro",
+                "Que las probabilidades de cada camino se suman siempre"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es decoherencia o ruido: un problema práctico, no la interferencia que usan los algoritmos.",
+                "2": "Eso se parece al entrelazamiento, que es otra cosa.",
+                "3": "Si fueran probabilidades, nunca se cancelarían: las probabilidades no son negativas. Las amplitudes sí."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este cálculo de probabilidades del estado (|0⟩ − |1⟩)/√2 tiene un paso falso. ¿Cuál?",
+              "explain": "La probabilidad es el cuadrado del módulo de la amplitud: (−1/√2)² = 1/2, nunca negativa. El signo importa para la interferencia, pero no cambia la probabilidad de medir ese estado.",
+              "code": [
+                "1. Las amplitudes son 1/√2 y −1/√2.",
+                "2. La probabilidad de medir 0 es (1/√2)² = 1/2.",
+                "3. La probabilidad de medir 1 es −1/2, porque su amplitud es negativa.",
+                "4. Medir 0 o 1 es igual de probable: 50 % cada uno."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es la lectura correcta del estado.",
+                "1": "(1/√2)² = 1/2: está bien calculada.",
+                "3": "Es la conclusión correcta: 1/2 para cada valor."
+              }
             }
           ]
         },
@@ -5135,6 +6251,92 @@
                 "2": "Eso es lo que ve Bruno si no sabe qué obtuvo Ana. Sabiéndolo, el resultado es seguro: en este estado solo hay 00 y 11.",
                 "3": "Medir no destruye el otro qubit: lo deja en un estado definido, |1⟩."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Parte de |0⟩, aplica X y después H, y mide. ¿Con qué probabilidad, en porcentaje, sale 1?",
+              "explain": "X lleva |0⟩ a |1⟩, y H|1⟩ = (|0⟩ − |1⟩)/√2: las dos amplitudes tienen módulo 1/√2, así que al medir sale 0 o 1 con 50 % cada uno. El signo menos no cambia las probabilidades.",
+              "answers": [
+                "50",
+                "50 %",
+                "50%",
+                "0,5",
+                "0.5",
+                "1/2"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Parte de |10⟩ (control a la izquierda), aplica CNOT y después X al segundo qubit. ¿Qué estado queda?",
+              "explain": "El control vale 1, así que CNOT invierte el objetivo: |10⟩ pasa a |11⟩. Después X invierte el segundo qubit otra vez: |11⟩ pasa a |10⟩. Las dos inversiones se compensan.",
+              "options": [
+                "|10⟩",
+                "|11⟩",
+                "|01⟩",
+                "|00⟩"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es el estado después de CNOT; falta aplicar X al segundo qubit.",
+                "2": "Ninguna de las dos compuertas cambia el primer qubit.",
+                "3": "El primer qubit sigue en 1: ni CNOT ni X sobre el segundo lo tocan."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Parte de |00⟩, aplica X al primer qubit y después CNOT con el primero como control. ¿Qué estado queda? Escribe los dos bits.",
+              "explain": "X convierte |00⟩ en |10⟩. Con el control en 1, CNOT invierte el objetivo: |10⟩ pasa a |11⟩.",
+              "hint": "Primero X al primero; luego mira si el control vale 1.",
+              "answers": [
+                "11",
+                "|11⟩",
+                "|11>"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas operaciones **no** puede ser una compuerta cuántica?",
+              "explain": "Las compuertas son reversibles: del resultado se puede volver al estado inicial. Si |0⟩ y |1⟩ terminan igual en |0⟩, no hay forma de saber de cuál se partió: se borró información.",
+              "options": [
+                "Una que lleva tanto |0⟩ como |1⟩ a |0⟩",
+                "X, que cambia |0⟩ por |1⟩ y |1⟩ por |0⟩",
+                "H, que crea una superposición pareja",
+                "CNOT, que invierte el objetivo si el control es 1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "X es reversible: aplicarla otra vez devuelve el estado.",
+                "2": "H es reversible: aplicarla dos veces devuelve el estado inicial.",
+                "3": "CNOT es reversible: aplicarla dos veces devuelve los dos qubits como estaban."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el cálculo de H aplicada dos veces a |1⟩.",
+              "explain": "La primera H da (|0⟩ − |1⟩)/√2. La segunda convierte |0⟩ en (|0⟩ + |1⟩)/√2 y |1⟩ en (|0⟩ − |1⟩)/√2, y las resta: |0⟩ se cancela y |1⟩ queda con amplitud 1.",
+              "hint": "Con la segunda H, las dos contribuciones a |0⟩ llegan con signos opuestos.",
+              "lines": [
+                "|1⟩",
+                "(|0⟩ − |1⟩)/√2",
+                "((|0⟩ + |1⟩) − (|0⟩ − |1⟩))/2",
+                "|1⟩ otra vez, porque las contribuciones a |0⟩ se cancelan"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta traza parte de |10⟩ y busca un estado entrelazado. ¿Qué paso tiene un error de signo?",
+              "explain": "La CNOT cambia |10⟩ por |11⟩ pero no toca el signo: queda (|00⟩ − |11⟩)/√2. Las probabilidades de medir 00 y 11 siguen siendo 50 %, pero es otro estado, y distinto al de la traza.",
+              "code": [
+                "Inicio: |10⟩",
+                "H en el primer qubit: (|00⟩ − |10⟩)/√2",
+                "CNOT (control: el primero): (|00⟩ + |11⟩)/√2",
+                "Medir: sale 00 o 11, con 50 % cada uno"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "H|1⟩ = (|0⟩ − |1⟩)/√2, así que el signo menos del segundo término es correcto.",
+                "3": "Las probabilidades son los cuadrados de las amplitudes: 1/2 para 00 y 1/2 para 11, aunque una amplitud sea negativa."
+              }
             }
           ]
         },
@@ -5372,6 +6574,91 @@
               "answer": 3,
               "lineFeedback": {
                 "2": "Cierto, con un costo exponencial en general: por eso un cuántico calcula las mismas cosas, no más."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos problemas resuelve el algoritmo de Shor en tiempo polinomial?",
+              "explain": "Shor factoriza enteros en tiempo polinomial en un computador cuántico. Los demás no están a su alcance: SAT y el viajante son NP-completos, y la detención es indecidible.",
+              "options": [
+                "Factorizar un número entero",
+                "SAT",
+                "El viajante",
+                "El problema de la detención"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "SAT es NP-completo y no se conoce ningún algoritmo cuántico polinomial para él.",
+                "2": "El viajante es NP-completo: la misma situación que SAT.",
+                "3": "La detención es indecidible: ningún computador, cuántico o clásico, puede resolverla."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Grover necesita del orden de √N consultas. Si la lista se hace 100 veces más grande, ¿por cuántas veces se multiplican las consultas de Grover?",
+              "explain": "√(100·N) = 10·√N: las consultas se multiplican por 10. Una búsqueda clásica, que revisa del orden de N elementos, se multiplicaría por 100.",
+              "hint": "Saca la raíz cuadrada del factor.",
+              "answers": [
+                "10",
+                "diez",
+                "x10",
+                "×10"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Con Grover, atacar una clave de n bits por fuerza bruta cuesta unas 2^(n/2) consultas. ¿De cuántos bits tiene que ser la clave para que Grover siga necesitando unas 2¹²⁸ consultas?",
+              "explain": "Con n = 256, 2^(n/2) = 2¹²⁸. Por eso se recomienda duplicar el largo de las claves simétricas ante un atacante cuántico: Grover solo saca la raíz, y duplicar n lo compensa.",
+              "hint": "Despeja n en n/2 = 128.",
+              "answers": [
+                "256",
+                "256 bits"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el ataque «guarda ahora, descifra después» contra datos cifrados con RSA.",
+              "explain": "Aunque hoy nadie pueda romper RSA, los datos que deben seguir secretos mucho tiempo ya están en riesgo. Por eso se está migrando a criptografía poscuántica antes de que exista esa máquina.",
+              "hint": "Primero se guarda; la parte cuántica llega después.",
+              "lines": [
+                "Hoy se intercepta y se guarda el tráfico cifrado con RSA",
+                "Años después, aparece un computador cuántico grande y con corrección de errores",
+                "Con Shor se factoriza la clave pública y se calcula la privada",
+                "Se descifran los mensajes guardados"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué busca la criptografía poscuántica?",
+              "explain": "Son cifrados y firmas hechos para computadores de hoy, basados en problemas distintos de la factorización que no se conocen vulnerables a Shor ni a Grover.",
+              "options": [
+                "Algoritmos que corren en computadores comunes y se cree que resisten también a uno cuántico",
+                "Algoritmos que solo funcionan en un computador cuántico",
+                "Usar RSA con claves mucho más largas, que Shor ya no puede factorizar",
+                "Impedir que los qubits se midan"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Lo que se busca es seguridad en máquinas comunes; no se pide un computador cuántico para usarlos.",
+                "2": "Shor factoriza en tiempo polinomial: alargar la clave solo retrasa un poco el ataque, no lo evita.",
+                "3": "La medición no tiene nada que ver con la seguridad de un cifrado."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un artículo sobre computadores cuánticos afirma lo siguiente. ¿Qué línea es falsa?",
+              "explain": "Tomar la raíz de un crecimiento exponencial lo deja exponencial: 2^(n/2) = (√2)ⁿ. Grover ayuda con la fuerza bruta, pero no vuelve polinomial a ningún NP-completo.",
+              "code": [
+                "1. Grover reduce 2ⁿ pasos de fuerza bruta a unos 2^(n/2).",
+                "2. 2^(n/2) sigue siendo una cantidad exponencial de pasos.",
+                "3. Por eso Grover resuelve en tiempo polinomial los problemas NP-completos.",
+                "4. Shor, en cambio, factoriza en tiempo polinomial."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es la aceleración cuadrática de Grover aplicada a la fuerza bruta.",
+                "1": "(√2)ⁿ crece exponencialmente con n.",
+                "3": "Es cierto, y es la razón por la que Shor amenaza a RSA."
               }
             }
           ]

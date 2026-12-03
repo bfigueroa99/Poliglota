@@ -231,6 +231,79 @@
                 "5. Repite hasta terminar."
               ],
               "answer": 2
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas dos palabras suele ocupar más tokens: \"sol\" o \"electroencefalograma\"?",
+              "explain": "Los modelos parten el texto en trozos frecuentes. Una palabra corta y común suele ser un solo token; una larga y poco común se parte en varios. Por eso el costo y el límite dependen del texto, no solo de cuántas palabras tiene.",
+              "options": [
+                "\"electroencefalograma\", porque se parte en varios trozos",
+                "\"sol\", porque las palabras cortas ocupan más",
+                "Las dos ocupan exactamente lo mismo",
+                "Ninguna: los tokens son solo signos de puntuación"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es al revés: una palabra corta y común suele ser un único token.",
+                "2": "Un token no es una palabra: el largo y la rareza de la palabra cambian en cuántos trozos se parte.",
+                "3": "Los signos también son tokens, pero no son los únicos: las palabras y sus partes también lo son."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Necesitas diez nombres originales para una tienda de plantas, y la API te deja elegir la temperatura. ¿Cuál conviene?",
+              "explain": "Con temperatura alta el modelo se atreve con tokens menos probables, y eso da variedad. Para una lluvia de ideas es justo lo que buscas; si una idea sale rara, simplemente la descartas.",
+              "options": [
+                "Alta, para que las respuestas varíen más",
+                "Baja, para que sea siempre el nombre más probable",
+                "Cero tokens, para que no gaste",
+                "Da igual: la temperatura no cambia nada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con temperatura baja saldrían casi siempre los mismos nombres de siempre: poca originalidad.",
+                "2": "No existe temperatura \"cero tokens\": la temperatura regula el azar, no cuánto se gasta.",
+                "3": "Sí cambia: regula cuánto azar hay al elegir el siguiente token."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "Todo lo que hace el modelo sale de una sola operación: predecir el siguiente token, agregarlo al texto y repetir. Escribir un poema, resumir o programar son la misma operación aplicada muchas veces.",
+              "code": "El trabajo de un modelo de lenguaje es predecir el siguiente ___.",
+              "answers": [
+                "token",
+                "tokens"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "Con temperatura baja casi no hay azar: el modelo elige casi siempre el token más probable, y por eso sus respuestas se repiten. Con temperatura alta, los menos probables también tienen oportunidad.",
+              "code": "Con temperatura baja, el modelo elige casi siempre el token más ___.",
+              "answers": [
+                "probable",
+                "probables"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre cómo funciona un modelo es falsa?",
+              "explain": "El muestreo reparte la elección según las probabilidades: los tokens más probables tienen más posibilidades. La temperatura baja concentra aún más el reparto en el más probable; no lo vuelve parejo. Un reparto parejo daría texto sin sentido.",
+              "code": [
+                "1. El modelo lee el texto partido en tokens.",
+                "2. Una palabra poco común puede partirse en varios tokens.",
+                "3. Con temperatura alta, la misma pregunta puede dar respuestas distintas.",
+                "4. Con temperatura baja, elige al azar entre todos los tokens con la misma probabilidad.",
+                "5. La respuesta se construye un token a la vez."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es cierta: el texto entra al modelo como tokens.",
+                "1": "Es cierta: las palabras raras se parten en trozos más frecuentes.",
+                "2": "Es cierta: con más azar, las respuestas varían de una vez a otra.",
+                "4": "Es cierta: se predice un token, se agrega y se repite."
+              }
             }
           ]
         },
@@ -481,6 +554,79 @@
                 "Repito el mismo mensaje hasta que entienda"
               ],
               "answer": 0
+            },
+            {
+              "kind": "choice",
+              "prompt": "Adjuntas un documento larguísimo que casi llena la ventana de contexto. ¿Qué pasa con el espacio para la respuesta?",
+              "explain": "La respuesta que el modelo va escribiendo comparte la misma ventana que todo lo demás. Si el documento ocupa casi todo, queda poco lugar y la respuesta puede cortarse o quedar corta.",
+              "options": [
+                "Queda poco lugar, porque la respuesta comparte la ventana con el documento",
+                "Nada: la respuesta tiene su propio espacio aparte",
+                "Se borra el documento para dejar sitio a la respuesta",
+                "El modelo comprime el documento sin perder nada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No: la ventana incluye también lo que el modelo escribe.",
+                "2": "El modelo no decide borrar lo que le pasaste: lo que no cabe se rechaza o la app lo recorta.",
+                "3": "Nada comprime el documento mágicamente: ocupa los tokens que ocupa."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "El tamaño de la ventana se mide en tokens, igual que el costo y el largo de la respuesta. No se mide en páginas ni en palabras, porque el mismo texto ocupa más o menos tokens según el idioma.",
+              "code": "La ventana de contexto de un modelo se mide en ___.",
+              "answers": [
+                "tokens",
+                "token"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "En contextos muy largos, lo que queda enterrado en el medio suele recibir menos atención que lo del principio y lo del final. Por eso conviene poner lo importante al comienzo o al cierre, o repetirlo.",
+              "code": "En un contexto muy largo, un detalle enterrado en el ___ puede recibir menos atención.",
+              "answers": [
+                "medio",
+                "centro",
+                "la mitad",
+                "el medio"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo retomar una conversación que se volvió confusa.",
+              "explain": "Una conversación nueva empieza con el contexto vacío, así que lo que importa hay que llevarlo: primero resumes lo vigente, después abres la nueva y se lo das. Lo viejo y contradictorio se queda fuera.",
+              "lines": [
+                "Escribes un resumen corto de lo que ya decidieron",
+                "Abres una conversación nueva",
+                "Pegas el resumen y el código actual en el primer mensaje",
+                "Pides el siguiente paso de la tarea"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este chat \"olvida\" todo apenas escribes un mensaje nuevo. ¿Qué línea lo provoca?",
+              "explain": "`history = []` dentro del bucle vacía el historial en cada turno, así que el modelo recibe un solo mensaje cada vez. Debe crearse una sola vez, antes del `while`.",
+              "code": [
+                "while True:",
+                "    history = []",
+                "    user_text = input(\"> \")",
+                "    history.append({\"role\": \"user\", \"content\": user_text})",
+                "    reply = ask_model(messages=history)",
+                "    print(reply)",
+                "    history.append({\"role\": \"assistant\", \"content\": reply})"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "El bucle está bien: repite cada turno.",
+                "2": "Leer el mensaje del usuario está bien.",
+                "3": "Agregar el mensaje al historial está bien.",
+                "4": "Enviar el historial entero es lo correcto.",
+                "5": "Mostrar la respuesta está bien.",
+                "6": "Guardar la respuesta es lo que da continuidad."
+              }
             }
           ]
         },
@@ -693,6 +839,76 @@
                 "Repetir la pregunta hasta que la respuesta te guste"
               ],
               "answer": 0
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué significa la **fecha de corte** de un modelo?",
+              "explain": "Es el momento hasta el cual llegan los textos con los que aprendió. Lo posterior no está en su conocimiento, salvo que se lo des en el contexto o que la app le permita buscar.",
+              "options": [
+                "Hasta cuándo llega lo que aprendió en el entrenamiento",
+                "El día en que se deja de usar el modelo",
+                "La fecha en que tú empezaste a usarlo",
+                "El límite de mensajes que puedes enviar al día"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El modelo se puede seguir usando; la fecha de corte habla de lo que sabe.",
+                "2": "No depende de ti: es parte del modelo.",
+                "3": "Los límites de uso son otra cosa; la fecha de corte es sobre el conocimiento."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un asistente te da una respuesta de seis párrafos. ¿Qué parte conviene verificar primero antes de usarla?",
+              "explain": "Lo muy específico es donde más se inventa y donde más cuesta una equivocación: cifras, fechas, nombres de funciones o referencias. Un tono amable o una explicación general rara vez son el problema.",
+              "options": [
+                "Las cifras exactas, las fechas y los nombres de funciones o referencias",
+                "El saludo del principio",
+                "Las frases que suenan más educadas",
+                "Nada: si es larga, seguro es correcta"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un saludo no afecta los hechos.",
+                "2": "El tono no dice nada sobre la verdad del contenido.",
+                "3": "La longitud no garantiza que sea correcta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "Lo que el modelo aprendió quedó congelado en su fecha de corte. Para saber lo que pasó después, tiene que recibirlo en el contexto o consultar una herramienta de búsqueda.",
+              "code": "Lo que un modelo sabe quedó congelado en su fecha de ___.",
+              "answers": [
+                "corte"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "El modelo no aprende mientras lo usas: lo que le das en la llamada está en su contexto y solo vale para esa conversación. Es la forma más directa de que responda sobre algo que no estaba en su entrenamiento.",
+              "code": "Para que un modelo responda sobre un documento nuevo, hay que dárselo en el ___.",
+              "answers": [
+                "contexto",
+                "el contexto"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Quieres evitar alucinaciones al preguntar por un contrato. ¿Qué paso del proceso va en contra de eso?",
+              "explain": "Pedirle que invente algo \"razonable\" cuando no encuentra la respuesta es invitarlo a alucinar. Lo correcto es darle permiso para decir \"no lo sé\" si el dato no está en el texto.",
+              "code": [
+                "1. Pego el contrato en la conversación.",
+                "2. Le pido que responda solo con lo que dice el contrato.",
+                "3. Le pido que invente una cláusula razonable si no encuentra la respuesta.",
+                "4. Reviso las respuestas contra el texto del contrato."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Dar el documento en el contexto es lo que ayuda.",
+                "1": "Limitarlo a lo que dice el texto reduce las alucinaciones.",
+                "3": "Revisar contra la fuente es justo lo que hay que hacer."
+              }
             }
           ]
         },
@@ -1212,6 +1428,83 @@
                 "hasta",
                 "a lo sumo"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas instrucciones es una restricción que se puede comprobar?",
+              "explain": "Una restricción útil se puede contar o verificar: palabras, viñetas, idioma, formato. Las que dependen del gusto de cada quien dejan al modelo adivinando.",
+              "options": [
+                "Sé breve.",
+                "Máximo 80 palabras.",
+                "Que quede bonito.",
+                "Hazlo como te parezca mejor."
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "\"Breve\" lo entiende cada uno distinto: no se puede comprobar si se cumplió.",
+                "2": "\"Bonito\" es una opinión: no fija ningún límite medible.",
+                "3": "Eso deja todo a criterio del modelo: no es una restricción."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "Las restricciones (largo, formato, idioma, lo que no debe hacer) acotan la respuesta. Sin ellas, el modelo elige por su cuenta y casi siempre te da algo más largo o más genérico de lo que necesitabas.",
+              "code": "Un prompt completo dice qué quieres y también sus ___: largo, formato e idioma.",
+              "answers": [
+                "restricciones",
+                "restricción",
+                "restriccion",
+                "límites",
+                "limites",
+                "límite",
+                "limite"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena esta conversación para ver cómo se mejora un prompt.",
+              "explain": "Cada mensaje corrige una sola cosa de la respuesta anterior: primero el público y el largo, luego lo que se perdió. Así se ve qué cambio produjo qué efecto.",
+              "lines": [
+                "[user] Resume este informe.",
+                "[assistant] (Un resumen de tres páginas, lleno de términos técnicos.)",
+                "[user] Lo leerá el equipo de ventas, que no es técnico: máximo 5 viñetas.",
+                "[assistant] (Cinco viñetas en lenguaje simple, pero sin ninguna cifra.)",
+                "[user] Bien. Ahora conserva las cifras y las fechas."
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de este prompt choca con otra?",
+              "explain": "Tutear y tratar de usted a la vez no se puede: el modelo seguirá una de las dos y no sabrás cuál. Cuando un prompt crece a fuerza de agregar reglas, vale la pena releerlo buscando choques.",
+              "code": [
+                "Escribe un mensaje de bienvenida para los nuevos socios de un gimnasio.",
+                "Tuteando, con un tono cercano y alegre.",
+                "Máximo 60 palabras.",
+                "Trata a cada persona de usted, con un tono muy formal."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Esta línea es coherente con el resto: el choque lo causa otra línea.",
+                "2": "Un límite de largo no contradice nada de lo demás."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Pediste \"Resume este texto para la gerencia\" y salió lleno de jerga técnica. ¿Qué cambio arregla mejor el problema?",
+              "explain": "El fallo es de contexto: el modelo no sabía quién leería el resumen. Decirlo (y qué conoce esa persona) cambia el vocabulario y el nivel de detalle mejor que un adjetivo suelto.",
+              "options": [
+                "Agregar \"sé claro\" al final.",
+                "Subir la temperatura para que escriba distinto.",
+                "Agregar quién lo lee y qué sabe: \"La gerencia es de finanzas y no conoce términos técnicos: evítalos o explícalos\".",
+                "Pedir un resumen más largo."
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "¿\"Claro\" para quién? Sigue sin decir qué sabe el lector, así que el modelo vuelve a adivinar.",
+                "1": "La temperatura cambia el azar, no el público: la respuesta variaría pero seguiría sin saber para quién es.",
+                "3": "Más largo no quita la jerga: el problema es que falta el contexto del lector."
+              }
             }
           ]
         },
@@ -1413,6 +1706,94 @@
                 "[user] ¿La de bajar el exponente y restarle uno?",
                 "[assistant] ¡Esa! Aplícala a x² y dime qué te da."
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "*Zero-shot* significa \"cero ejemplos\": solo la instrucción. Funciona bien en tareas comunes; cuando necesitas un formato o un criterio exacto, pasar a *few-shot* suele dar mejores resultados.",
+              "code": "Un prompt que no incluye ningún ejemplo resuelto se llama ___-shot.",
+              "answers": [
+                "zero",
+                "zero-shot",
+                "zero shot",
+                "cero"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres que un asistente responda siempre en español, sin importar el idioma del usuario. ¿Dónde pones esa regla?",
+              "explain": "Lo que vale para toda la conversación (idioma, tono, límites) va en el system prompt; lo que cambia en cada turno va en el mensaje del usuario.",
+              "options": [
+                "En el system prompt, que acompaña a toda la conversación",
+                "En el primer mensaje del usuario, a ver si la recuerda",
+                "Solo en el último mensaje de la conversación",
+                "En ninguna parte: los modelos responden siempre en español"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Lo que escribe el usuario cambia de un turno a otro y él mismo lo puede contradecir.",
+                "2": "Una regla que vale siempre no puede depender de un solo mensaje: habría que repetirla en cada turno.",
+                "3": "Los modelos suelen responder en el idioma en que les escriben: si quieres uno fijo, hay que decirlo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Sigue el patrón de los ejemplos: ¿qué va en el hueco?",
+              "explain": "El modelo (y tú) deduce la regla de los ejemplos: se responde solo el nombre, sin saludo ni otros datos. Para eso sirven los ejemplos: muestran el formato sin tener que describirlo.",
+              "hint": "Fíjate en qué conservan los dos ejemplos y qué descartan.",
+              "code": "Extrae solo el nombre de la persona.\n\"Hola, soy Marta.\" -> Marta\n\"Me llamo Iván y vivo en Cali.\" -> Iván\n\"Mi nombre es Lucía.\" -> ___",
+              "answers": [
+                "Lucía",
+                "Lucia"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este prompt debería devolver solo una de tres etiquetas. ¿Qué línea muestra un ejemplo que rompe la regla?",
+              "explain": "\"importante\" no es una de las tres etiquetas permitidas. Como los modelos imitan los ejemplos, empezará a inventar etiquetas fuera de la lista. Todos los ejemplos tienen que cumplir las reglas del propio prompt.",
+              "code": [
+                "Etiqueta cada mensaje con una sola palabra: urgente, normal o spam.",
+                "\"Se cayó el servidor de pagos\" -> urgente",
+                "\"¿Almorzamos mañana?\" -> normal",
+                "\"Gana un premio, entra ya\" -> spam",
+                "\"El informe llega el viernes\" -> importante",
+                "\"{mensaje}\" ->"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Esta etiqueta está en la lista permitida.",
+                "2": "Esta etiqueta está en la lista permitida.",
+                "3": "Esta etiqueta está en la lista permitida."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena esta conversación con system prompt.",
+              "explain": "El system prompt abre la conversación y fija reglas que se mantienen: aquí, una sola frase por respuesta. Los turnos siguientes alternan entre usuario y asistente.",
+              "lines": [
+                "[system] Eres el asistente de una biblioteca. Respondes en una sola frase.",
+                "[user] ¿Puedo renovar un libro por internet?",
+                "[assistant] Sí, desde tu cuenta, si nadie más lo ha reservado.",
+                "[user] ¿Y si ya me pasé de la fecha?",
+                "[assistant] Puedes renovarlo igual, pero puede haber una multa por los días de retraso."
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Le pones a un modelo el rol \"Eres contador\" y le preguntas cuánto dinero hay en tu cuenta bancaria, sin pasarle ningún dato. ¿Qué es lo más probable?",
+              "explain": "Un rol cambia el enfoque y el vocabulario, pero no da datos ni herramientas. Si la información no está en el contexto, el modelo debería decir que no la tiene; si no se le dice eso, puede inventar.",
+              "options": [
+                "Que consulte tu banco, porque un contador tiene acceso a las cuentas",
+                "Que diga que no tiene esa información o, peor, que invente una cifra",
+                "Que dé la cifra exacta, porque el rol lo vuelve más preciso",
+                "Que se niegue a responder cualquier pregunta de dinero"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Un rol no da acceso a nada: el modelo solo conoce lo que está en el prompt y lo que aprendió al entrenarse.",
+                "2": "El rol orienta el enfoque, no agrega datos que no tiene.",
+                "3": "Un rol de contador no prohíbe hablar de dinero: el problema es que faltan los datos."
+              }
             }
           ]
         },
@@ -1627,6 +2008,78 @@
                 "Reintento en un bucle infinito hasta que funcione"
               ],
               "answer": 0
+            },
+            {
+              "kind": "input",
+              "prompt": "En este JSON, ¿cómo se llama \"total\"?",
+              "explain": "En un JSON, cada dato tiene un nombre entre comillas (la clave) y un valor. Si el programa busca la clave `total`, el prompt tiene que pedirla con ese nombre exacto.",
+              "code": "{\"total\": 25.5, \"pagado\": true}",
+              "answers": [
+                "clave",
+                "key",
+                "campo",
+                "propiedad"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas respuestas del modelo puede leer `json.loads` de Python sin error?",
+              "explain": "Para que un programa lo lea, el formato tiene que ser exacto. Por eso conviene validar siempre lo que devuelve el modelo: un detalle como una coma de más rompe la lectura.",
+              "options": [
+                "{\"total\": 25.5, \"pagado\": true}",
+                "{'total': 25.5, 'pagado': True}",
+                "{\"total\": 25.5, \"pagado\": true,}",
+                "total=25.5, pagado=true"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "JSON exige comillas dobles y `true` en minúscula: esto es sintaxis de Python, no de JSON.",
+                "2": "JSON no admite una coma sobrante antes de la llave de cierre.",
+                "3": "Eso no es JSON: faltan las llaves y las comillas en las claves."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena este prompt para que el modelo razone antes de responder.",
+              "explain": "Los datos van entre sus etiquetas; luego, la instrucción: razonar primero en su propia etiqueta y dar la respuesta al final. (Son 3 × 12 - 10 = 26 lápices.)",
+              "lines": [
+                "<problema>",
+                "Ana tiene 3 cajas con 12 lápices cada una y regala 10.",
+                "</problema>",
+                "Resuelve el problema paso a paso dentro de <razonamiento>.",
+                "Después escribe solo el número final dentro de <respuesta>."
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El programa espera un número en `edad` y a veces recibe texto. ¿Qué línea del prompt lo provoca?",
+              "explain": "El ejemplo escribe la edad como texto, aunque el formato pide un número. El modelo imita el ejemplo: debería ser `\"edad\": 32`. Los ejemplos tienen que cumplir al pie de la letra el formato que pides.",
+              "code": [
+                "Extrae los datos de la persona y responde solo con JSON.",
+                "Formato: {\"nombre\": texto, \"edad\": número}",
+                "Ejemplo: {\"nombre\": \"Luis\", \"edad\": \"treinta y dos\"}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "El formato pide justo lo que quiere el programa: un número."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Pides razonamiento paso a paso y la respuesta dentro de <respuesta>, pero tu programa intenta convertir todo el texto en número y falla. ¿Qué haces?",
+              "explain": "Poner el razonamiento y la respuesta en etiquetas distintas permite tener lo mejor de los dos: el modelo piensa antes y tu programa lee solo la respuesta final.",
+              "options": [
+                "Quito el razonamiento, aunque en problemas difíciles acierte menos",
+                "Extraigo solo lo que hay dentro de <respuesta> y descarto el razonamiento",
+                "Pido que primero dé la respuesta y razone después",
+                "Convierto todo el texto a número y reintento"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Es una salida a medias: perderías la mejora del razonamiento cuando basta con leer solo la etiqueta correcta.",
+                "2": "Si responde antes de razonar, el razonamiento ya no la ayuda: queda como una justificación posterior.",
+                "3": "Ningún reintento va a convertir en número un texto con explicaciones: hay que leer solo la parte que corresponde."
+              }
             }
           ]
         },
@@ -2064,6 +2517,98 @@
                 "Borrarla porque es difícil de leer"
               ],
               "answer": 0
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una función divide un total entre el número de personas. ¿Qué caso borde conviene probar sí o sí?",
+              "explain": "Los casos borde son los extremos o los valores raros (vacío, cero, negativos, muy grande). Con cero personas, la división falla: un asistente puede olvidarlo, y un test lo detecta.",
+              "options": [
+                "Cuatro personas y un total de 100",
+                "Cero personas",
+                "Que el archivo se llame test_division.py",
+                "Que el total sea un número par"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Es un caso normal: casi seguro funciona. Los casos borde son los extremos y lo raro.",
+                "2": "El nombre del archivo no es un caso del comportamiento de la función.",
+                "3": "Par o impar no cambia el comportamiento de una división: no es un caso borde."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué excepción lanza `first_word(\"\")`?",
+              "explain": "Con una cadena vacía, `split()` devuelve una lista vacía y pedir el elemento 0 lanza `IndexError`. Funciona con todo lo \"normal\" y falla justo en el caso borde: por eso se prueba.",
+              "code": "def first_word(text):\n    return text.split()[0]",
+              "answers": [
+                "IndexError",
+                "index error"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Pediste una función que sume los números del 1 al n, incluido n. Con n = 3 debería dar 6. ¿Qué línea tiene el error?",
+              "explain": "`range(1, n)` se detiene antes de n, así que con n = 3 suma solo 1 + 2 = 3. Debe ser `range(1, n + 1)`. Es un error de uno de diferencia: el código se ve bien y solo lo muestra un test con un valor concreto.",
+              "code": [
+                "def sum_to(n):",
+                "    total = 0",
+                "    for i in range(1, n):",
+                "        total += i",
+                "    return total"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Acumular con `+=` es correcto; el problema está en qué números recorre el bucle.",
+                "4": "Devolver el total es lo correcto."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo usar un asistente para entender un código que no conoces.",
+              "explain": "Una explicación es una hipótesis hasta que la pruebas: si el resultado no coincide con lo que dijiste, o la explicación o tu comprensión estaban mal. Así aprendes en vez de aceptar sin entender.",
+              "lines": [
+                "Copia el fragmento que no entiendes",
+                "Pide que lo explique línea por línea",
+                "Escribe con tus palabras lo que crees haber entendido",
+                "Prueba el fragmento con un ejemplo pequeño y compara con tu explicación",
+                "Corrige tu explicación si el resultado te sorprendió"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "El asistente escribió este test para una función que ordena una lista. ¿Qué problema tiene?",
+              "explain": "Un buen test compara con el resultado esperado: `assert result == [1, 2, 3]`. Este solo verifica que no se perdieron elementos. Un test que no puede fallar da una falsa confianza.",
+              "code": "def test_sort():\n    result = sorted([3, 1, 2])\n    assert len(result) == 3",
+              "options": [
+                "Pasaría aunque la lista saliera mal ordenada: solo comprueba el largo",
+                "Falla siempre, porque `sorted` no devuelve una lista",
+                "No sirve porque no usa pytest",
+                "Ninguno: si pasa, la función ordena bien"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`sorted` sí devuelve una lista nueva; el test no falla por eso.",
+                "2": "Un `assert` simple basta: pytest no hace falta para escribirlo.",
+                "3": "Pasa con [1, 2, 3] y también con [3, 2, 1]: no distingue entre ordenada y desordenada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El asistente generó esta línea. ¿Qué pasa al ejecutarla?",
+              "explain": "Un asistente puede inventar funciones o métodos que suenan razonables pero no existen. El código parece correcto; ejecutarlo (o mirar la documentación) lo delata.",
+              "code": "name = \"ana pérez\".titlecase()",
+              "options": [
+                "Devuelve \"Ana Pérez\"",
+                "Devuelve None, sin error",
+                "Falla con AttributeError: los str no tienen ese método (existe `.title()`)",
+                "Da un SyntaxError antes de ejecutar nada"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "`titlecase` no existe en las cadenas de Python: lo que existe es `title`.",
+                "1": "Llamar a un método que no existe no devuelve None: lanza un error.",
+                "3": "La sintaxis es válida: el error aparece al ejecutar, cuando Python busca el método."
+              }
             }
           ]
         },
@@ -2298,6 +2843,82 @@
                 "Pedirle que use la librería más popular que conozca"
               ],
               "answer": 0
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un código funciona en tu máquina y falla en el servidor. ¿Qué dato del entorno ayuda más al asistente?",
+              "explain": "Una diferencia de versión o de configuración explica muchos errores del tipo \"en mi máquina funciona\". Es información que el asistente no puede adivinar, y a ti te cuesta una línea decirla.",
+              "options": [
+                "La versión de Python y de las librerías en cada lugar",
+                "El color del tema de tu editor",
+                "La hora a la que ejecutaste el programa",
+                "El nombre de tu computadora"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No cambia cómo se comporta el código.",
+                "2": "Casi nunca importa; lo que cambia el comportamiento son las versiones y la configuración.",
+                "3": "No afecta al código: lo que puede diferir entre máquinas son las versiones y la configuración."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "Una clave leída de una variable de entorno no queda escrita en el código ni en el historial de git, y se puede cambiar sin editar el programa. En el chat, muestra solo el nombre de la variable.",
+              "hint": "`os.environ` es el conjunto de valores que el sistema le entrega al programa al arrancarlo.",
+              "code": "import os\nclave = os.environ[\"API_KEY\"]",
+              "answers": [
+                "entorno",
+                "environment",
+                "el entorno"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Quieres pedir ayuda con un error y vas a pegar este registro. ¿Qué línea tienes que tapar antes?",
+              "explain": "Un token de acceso permite actuar como el usuario. Reemplázalo por un marcador como `Bearer <TOKEN>`: para entender el timeout, el modelo no necesita su valor.",
+              "code": [
+                "2026-03-02 10:14:07 INFO  inicio de sesión de user_id=4821",
+                "2026-03-02 10:14:07 INFO  Authorization: Bearer 8f3k29xv0qLm",
+                "2026-03-02 10:14:08 ERROR timeout al consultar /pedidos",
+                "2026-03-02 10:14:08 INFO  reintento 1 de 3"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Un identificador de usuario interno no es un secreto de acceso (aunque, si es un dato personal, tápalo también).",
+                "2": "El error es justo lo que necesita ver el asistente.",
+                "3": "Es información de la propia falla, sin datos sensibles."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena este traceback de Python tal como lo mostraría el intérprete: la llamada más reciente va al final.",
+              "explain": "El traceback va desde la primera llamada hasta donde ocurrió el error, y la última línea dice qué falló. Pegarlo completo muestra la ruta (`<module>` llamó a `sum_prices`); con solo la última línea se pierde dónde y por qué.",
+              "lines": [
+                "Traceback (most recent call last):",
+                "  File \"app.py\", line 5, in <module>",
+                "    total = sum_prices(items)",
+                "  File \"app.py\", line 2, in sum_prices",
+                "    return sum(i['price'] for i in items)",
+                "TypeError: unsupported operand type(s) for +: 'int' and 'str'"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Pediste \"optimiza esta función\" y el asistente la hizo más rápida, pero ahora devuelve otro resultado con las listas vacías. ¿Qué contexto faltó?",
+              "explain": "Sin una restricción explícita, \"optimizar\" admite cualquier cambio. Dile qué debe quedar igual (resultados, firma de la función) y los casos que ya funcionan, idealmente como tests que correr antes y después.",
+              "options": [
+                "Decir que es muy importante que sea rápida",
+                "Decir que el comportamiento no debe cambiar y qué casos tiene que seguir cumpliendo",
+                "Pegar la función dos veces",
+                "Nada: optimizar siempre cambia algo"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Eso refuerza la prioridad de la velocidad, que es justo lo que se llevó por delante el resultado.",
+                "2": "Repetir el código no agrega información sobre qué debe conservarse.",
+                "3": "Una optimización correcta mantiene el resultado: si cambia, es un error y no una consecuencia inevitable."
+              }
             }
           ]
         },
@@ -2549,6 +3170,78 @@
                 "Cierro la terminal y sigo con otra cosa"
               ],
               "answer": 0
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué distingue a un agente de código de un chat común?",
+              "explain": "La diferencia no es la \"inteligencia\", sino que tiene herramientas: leer, ejecutar y editar. Eso lo hace más útil, y también más riesgoso, porque sus errores cambian archivos de verdad.",
+              "options": [
+                "Que usa un modelo más grande que el de un chat",
+                "Que no necesita instrucciones ni contexto",
+                "Actúa sobre tu proyecto: lee archivos, ejecuta comandos y edita código, en un bucle hasta terminar",
+                "Que nunca se equivoca porque ejecuta el código"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "El modelo puede ser el mismo; lo que cambia es que además puede actuar sobre tu proyecto.",
+                "1": "También necesita contexto; sin él adivina, como cualquier modelo.",
+                "3": "Ejecutar ayuda a comprobar, pero puede equivocarse y sus acciones tienen efectos reales."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué subcomando de git lista los archivos modificados, sin mostrar las líneas que cambiaron?",
+              "explain": "`git status` dice qué archivos cambiaron o están sin seguimiento; `git diff` muestra las líneas. Para revisar el trabajo de un agente, primero ves qué tocó y después qué cambió dentro de cada archivo.",
+              "code": "git ___",
+              "answers": [
+                "status",
+                "git status"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de este archivo de instrucciones es peligrosa?",
+              "explain": "Un push forzado a la rama principal puede sobrescribir el trabajo de otras personas sin que nadie lo apruebe. Lo seguro es lo contrario: trabajar en una rama y dejar que una persona revise y fusione.",
+              "code": [
+                "# Instrucciones del proyecto",
+                "- Tests: npm test (tienen que pasar antes de terminar).",
+                "- Cuando termines una tarea, haz git push --force a main.",
+                "- Los mensajes de commit van en español."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Correr los tests antes de terminar es una buena regla.",
+                "3": "Fijar el idioma de los commits es inofensivo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo darle más autonomía a un agente a medida que ganas confianza.",
+              "explain": "La confianza se gana con evidencia: primero el agente solo propone, luego edita con tu aprobación, y solo después de revisar un diff bueno le das más margen. Si algo falla en el camino, vuelves un paso atrás.",
+              "lines": [
+                "Empieza en modo plan, para que solo lea y proponga",
+                "Revisa el plan y apruébalo",
+                "Pasa a un modo que te pida aprobar cada edición",
+                "Revisa el diff del primer cambio",
+                "Si todo salió bien, deja que siga con los pasos siguientes"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "El agente pide permiso para ejecutar un comando largo que no reconoces. ¿Qué haces?",
+              "explain": "Aprobar es una decisión tuya, no un trámite. Un comando que no entiendes puede borrar, instalar o enviar algo. Pedir que lo explique cuesta poco; y si sigue sin quedar claro, no se ejecuta.",
+              "options": [
+                "Le pido que explique qué hace y por qué lo necesita; si no lo entiendo, no lo apruebo",
+                "Lo apruebo: si el agente lo pide, es seguro",
+                "Lo apruebo y reviso las consecuencias después",
+                "Lo rechazo y cierro la sesión, siempre"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El agente puede equivocarse o haber seguido un texto malicioso de un archivo: tú eres la última revisión.",
+                "2": "Algunos comandos no se deshacen: borrar archivos o enviar datos al exterior no tienen vuelta atrás.",
+                "3": "No hace falta tanto: pedir una explicación suele bastar y deja continuar el trabajo."
+              }
             }
           ]
         },
@@ -3037,6 +3730,91 @@
                 "Un system prompt más largo"
               ],
               "answer": 0
+            },
+            {
+              "kind": "choice",
+              "prompt": "Después de que el modelo pide una herramienta y tu programa la ejecuta, ¿qué recibe el modelo?",
+              "explain": "El resultado vuelve al modelo como parte de la conversación, y con eso decide si pide otra herramienta o responde. Es lo que convierte una llamada aislada en un bucle.",
+              "options": [
+                "El resultado de la herramienta, como un mensaje nuevo de la conversación",
+                "Nada: sigue con lo que ya sabía",
+                "El código fuente de la herramienta",
+                "Solo un aviso de que se ejecutó, sin el resultado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin el resultado, el modelo no tendría cómo decidir el paso siguiente: el bucle existe para devolvérselo.",
+                "2": "El modelo no necesita el código: solo lo que la herramienta devolvió.",
+                "3": "Saber que corrió no sirve: lo que necesita es lo que obtuvo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué palabra de Python sale del bucle cuando el modelo ya terminó?",
+              "explain": "Cuando el modelo responde sin pedir una herramienta, no queda nada por hacer: `break` corta el bucle. Sin esa salida, el agente seguiría llamando al modelo hasta agotar el máximo de pasos.",
+              "code": "for step in range(MAX_STEPS):\n    reply = model(messages, tools)\n    if not reply.wants_tool:\n        ___",
+              "answers": [
+                "break"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Si el modelo pidiera una herramienta en todas las vueltas, ¿cuántas veces se llamaría al modelo como máximo?",
+              "explain": "`range(MAX_STEPS)` con MAX_STEPS = 4 da cuatro vueltas, y cada una llama una vez al modelo. Ese tope es la condición de parada que protege del costo infinito.",
+              "code": "MAX_STEPS = 4\nfor step in range(MAX_STEPS):\n    reply = model(messages, tools)\n    if not reply.wants_tool:\n        break\n    result = run_tool(reply.tool, reply.args)\n    messages += [reply, result]",
+              "answers": [
+                "4",
+                "cuatro"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena este registro de un agente que averigua qué versión de Python usa un proyecto.",
+              "explain": "Cada pedido depende de lo que devolvió el anterior: el modelo no podría pedir pyproject.toml sin haber visto que existe. Así decide un agente: un paso, mirar el resultado, el siguiente paso.",
+              "lines": [
+                "Objetivo: ¿qué versión de Python usa este proyecto?",
+                "Modelo -> pide list_files(\".\")",
+                "App -> devuelve la lista, que incluye pyproject.toml",
+                "Modelo -> pide read_file(\"pyproject.toml\")",
+                "App -> devuelve el contenido del archivo",
+                "Modelo -> responde con la versión que figura en el archivo"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este bucle ejecuta las herramientas, pero el modelo nunca llega a ver lo que devolvieron. ¿Qué línea tiene el error?",
+              "explain": "Solo se agrega el pedido del modelo, no el `result`. En la vuelta siguiente el modelo pide lo mismo otra vez, sin saber qué obtuvo. Debe agregarse también el resultado: `messages += [reply, result]`.",
+              "code": [
+                "for step in range(MAX_STEPS):",
+                "    reply = model(messages, tools)",
+                "    if not reply.wants_tool:",
+                "        break",
+                "    result = run_tool(reply.tool, reply.args)",
+                "    messages.append(reply)",
+                "print(reply.text)"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "3": "Salir cuando el modelo no pide herramientas es lo correcto.",
+                "4": "Ejecutar la herramienta es correcto: el problema es qué se guarda después."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En cada paso del bucle se vuelve a enviar toda la conversación al modelo. ¿Qué pasa con el costo de cada paso a medida que el agente avanza?",
+              "explain": "Como la ventana de contexto se llena con cada pedido y resultado, los pasos finales cuestan más que los iniciales. Por eso conviene un tope de pasos o de costo, y resultados de herramientas concisos.",
+              "options": [
+                "Baja, porque el modelo ya entendió la tarea",
+                "Tiende a subir, porque la conversación crece con cada resultado",
+                "Se mantiene igual, porque cada paso es una sola llamada",
+                "Es cero, porque las herramientas se ejecutan en tu programa"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "El modelo no guarda memoria entre llamadas: recibe de nuevo todo el texto, y cuanto más largo, más cuesta.",
+                "2": "Cada llamada procesa más texto que la anterior: el costo no es fijo.",
+                "3": "Lo que gasta es el procesamiento del texto por el modelo, no la herramienta."
+              }
             }
           ]
         },
@@ -3300,6 +4078,78 @@
                 "El cliente envía la llamada al servidor MCP",
                 "El servidor la ejecuta y devuelve el resultado"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En la definición de una herramienta, ¿qué parte le dice al modelo cuándo conviene usarla?",
+              "explain": "El modelo decide leyendo la descripción: qué hace y en qué casos usarla. Una descripción vaga produce llamadas fuera de lugar o ninguna.",
+              "options": [
+                "La descripción",
+                "El tipo `object` del esquema",
+                "La lista `required`",
+                "Las llaves del JSON"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese tipo solo dice que los argumentos son un objeto con propiedades; no dice cuándo usar la herramienta.",
+                "2": "Indica qué argumentos son obligatorios, no cuándo llamar a la herramienta.",
+                "3": "Son solo la sintaxis: no llevan información sobre el uso."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué clave del esquema lista los argumentos obligatorios?",
+              "explain": "`required` es una lista de nombres de propiedades que el modelo siempre debe enviar. Los demás argumentos son opcionales.",
+              "code": "\"properties\": {\"city\": {\"type\": \"string\"}},\n\"___\": [\"city\"]",
+              "answers": [
+                "required",
+                "\"required\""
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta herramienta debería leer solo archivos dentro de `docs/`. ¿Qué línea se puede burlar con la ruta `docs/../.env`?",
+              "explain": "`docs/../.env` empieza con `docs/`, pero equivale a `.env`, fuera de la carpeta. Hay que normalizar la ruta (resolver los `..`) antes de comprobarla. Los argumentos vienen del modelo: se validan como cualquier entrada externa.",
+              "code": [
+                "def run_read_file(args):",
+                "    path = args[\"path\"]",
+                "    if not path.startswith(\"docs/\"):",
+                "        return error(\"solo se puede leer dentro de docs/\")",
+                "    return open(path).read()"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Leer el argumento no es el problema: lo es cómo se valida después.",
+                "4": "Leer el archivo es correcto si antes se validó bien la ruta."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena este intercambio en el que el modelo corrige un argumento.",
+              "explain": "Un error claro permite que el modelo corrija: ve que el nombre estaba mal escrito y lo vuelve a intentar. Si el error fuera vago o inventado, no tendría de dónde aprender.",
+              "lines": [
+                "Modelo -> pide get_weather(city=\"Limaa\")",
+                "App -> devuelve un error: no se encontró la ciudad \"Limaa\"",
+                "Modelo -> pide get_weather(city=\"Lima\")",
+                "App -> devuelve el pronóstico de Lima"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "El modelo manda los argumentos de una herramienta que borra archivos. ¿Qué haces antes de ejecutarla?",
+              "explain": "Los argumentos son datos que llegan de afuera, así que se validan siempre (tipos, rangos, rutas permitidas). En acciones que borran o cambian algo, además conviene aprobación humana.",
+              "options": [
+                "Los valido como cualquier entrada externa, porque pueden estar mal o haber sido manipulados",
+                "Los ejecuto tal cual: el modelo no se equivoca",
+                "Confío si el nombre de la herramienta es conocido",
+                "Valido solo la primera vez que se usa"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los modelos se equivocan, y un texto malicioso en los datos puede inducirlos a mandar argumentos peligrosos.",
+                "2": "Un nombre conocido no garantiza que los argumentos sean seguros.",
+                "3": "Cada llamada trae argumentos distintos: hay que validar todas."
+              }
             }
           ]
         },
@@ -3519,6 +4369,101 @@
                 "El modelo se niega a hacerlo"
               ],
               "answer": 0
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál es el costo principal de usar subagentes?",
+              "explain": "Cada subagente carga su propio contexto y trabaja por su cuenta, y eso suma tokens. A cambio ganas contexto limpio y paralelismo; conviene cuando la subtarea lo justifica.",
+              "options": [
+                "Llenan de detalles el contexto del agente principal",
+                "Se gastan más tokens en total",
+                "No pueden correr en paralelo",
+                "Obligan a escribir un plan nuevo cada vez"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Es al revés: devuelven solo un resumen justamente para no llenar el contexto principal.",
+                "2": "Sí pueden correr en paralelo: es una de sus ventajas.",
+                "3": "No hace falta un plan nuevo: el costo es el consumo adicional de tokens."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En un flujo fijo, ¿quién decide el orden de los pasos: el modelo o tu código?",
+              "explain": "En un flujo fijo, tu programa llama al modelo en un orden que escribiste de antemano. En un agente, en cambio, el modelo decide el siguiente paso. Esa diferencia hace al flujo más predecible.",
+              "hint": "Piensa en quién escribió los pasos antes de ejecutar nada.",
+              "answers": [
+                "tu código",
+                "el código",
+                "código",
+                "mi código",
+                "el programa",
+                "tu programa",
+                "el programador",
+                "la persona que programa"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué un flujo fijo es más fácil de probar que un agente?",
+              "explain": "Cuando los pasos están fijados, puedes probar cada uno con casos conocidos y comprobar sus salidas con código. En un agente, el camino cambia de una ejecución a otra, y las pruebas deben cubrir muchos recorridos posibles.",
+              "options": [
+                "Porque cada paso tiene entradas y salidas conocidas y se puede probar por separado",
+                "Porque no usa ningún modelo",
+                "Porque el modelo siempre da la misma respuesta",
+                "Porque no necesita tests"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sí usa el modelo, pero en pasos acotados y en un orden que tú defines.",
+                "2": "El modelo puede variar; lo que se vuelve estable es la estructura de pasos y lo que se valida en cada uno.",
+                "3": "Necesita tests como cualquier código; simplemente son más fáciles de escribir."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo un agente reparte una búsqueda entre subagentes.",
+              "explain": "El agente principal nunca ve los detalles de cada búsqueda: recibe solo resúmenes. Por eso su contexto se mantiene ligero, aunque en total se hayan leído muchos archivos.",
+              "lines": [
+                "El agente principal recibe el objetivo y lo divide en subtareas",
+                "Lanza un subagente por cada subtarea, cada uno con su contexto limpio",
+                "Cada subagente trabaja por su cuenta y termina",
+                "Cada subagente devuelve solo un resumen",
+                "El agente principal junta los resúmenes y responde"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un agente propone este plan para limpiar registros viejos. ¿Qué paso es peligroso tal como está ordenado?",
+              "explain": "El respaldo va antes de borrar, no después: ya sin los datos, no hay a qué volver. Cuando una acción no se puede deshacer, el plan debe poner primero la red de seguridad. Revisar el plan antes de aprobarlo detecta justo esto.",
+              "code": [
+                "Plan para limpiar los registros anteriores a 2024:",
+                "1. Borrar los registros anteriores a 2024.",
+                "2. Hacer un respaldo de la tabla.",
+                "3. Comprobar que los registros recientes siguen ahí."
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "El respaldo es buena idea; lo que falla es el momento en que se hace.",
+                "3": "Verificar al final es correcto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dos subagentes trabajan en paralelo y los dos editan el mismo archivo. ¿Qué riesgo hay?",
+              "explain": "Cada subagente tiene su contexto aislado y no ve lo que hace el otro. Para trabajo en paralelo conviene repartir subtareas que no toquen lo mismo (por ejemplo, archivos distintos) o hacerlas en secuencia.",
+              "options": [
+                "Que sus cambios se pisen o choquen, porque ninguno sabe lo que hace el otro",
+                "Ninguno: cada uno tiene su copia mágica del archivo",
+                "Que el modelo se quede sin tokens de salida",
+                "Que el agente principal no reciba resúmenes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No hay copias automáticas: ambos pueden escribir sobre el mismo archivo real.",
+                "2": "No es el riesgo principal: el problema es la coordinación sobre un recurso compartido.",
+                "3": "Los resúmenes llegan igual; lo que falla es que los cambios se contradigan."
+              }
             }
           ]
         },
@@ -3941,6 +4886,78 @@
               "answers": [
                 "text_stream"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la condición para saber que el modelo terminó su respuesta con normalidad.",
+              "explain": "`end_turn` es el `stop_reason` de una respuesta que terminó por sí sola. Si fuera `max_tokens`, estaría cortada por el tope que pusiste.",
+              "code": "if response.stop_reason == \"___\":\n    print(\"Respuesta completa\")",
+              "answers": [
+                "end_turn"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Con qué rol debe empezar la lista `messages` de una llamada a la API?",
+              "explain": "La conversación empieza con un mensaje `user`. Los mensajes `assistant` son respuestas del modelo y vienen después; las reglas generales van aparte, en `system`.",
+              "options": [
+                "Con un mensaje user",
+                "Con un mensaje assistant",
+                "Con un mensaje system",
+                "Con el nombre del modelo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un mensaje `assistant` es lo que respondió el modelo: no tiene sentido abrir la conversación con él.",
+                "2": "En esta API `system` es un parámetro aparte, no un rol dentro de `messages`.",
+                "3": "El modelo se indica con el parámetro `model`; no es un mensaje."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el programa que hace una llamada e imprime el texto de la respuesta.",
+              "explain": "Primero se importa el SDK y se crea el cliente; con él se hace la llamada. La respuesta trae una lista de bloques, así que se recorre y se imprime solo el texto de los bloques de tipo `text`.",
+              "lines": [
+                "import anthropic",
+                "client = anthropic.Anthropic()",
+                "response = client.messages.create(model=MODEL, max_tokens=500, messages=messages)",
+                "for block in response.content:",
+                "    if block.type == \"text\":",
+                "        print(block.text)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea falla al intentar imprimir el texto de la respuesta?",
+              "explain": "`response.content` es una lista de bloques, no un bloque: no tiene `.text`. Hay que recorrerla (o tomar un elemento) y comprobar que el bloque sea de tipo `text`.",
+              "code": [
+                "messages = [{\"role\": \"user\", \"content\": \"Dame un dato curioso.\"}]",
+                "response = client.messages.create(model=MODEL, max_tokens=300, messages=messages)",
+                "print(response.stop_reason)",
+                "print(response.content.text)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "La llamada está bien armada: tiene modelo, tope de tokens y mensajes.",
+                "2": "`stop_reason` es un atributo directo de la respuesta y se puede imprimir sin problema."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu programa preguntó «¿Cuál es la capital de Perú?» y el modelo respondió «Lima». En una llamada nueva envías solo «¿Y cuántos habitantes tiene?» y la respuesta no tiene sentido. ¿Por qué?",
+              "explain": "La API no guarda la conversación: cada llamada es independiente. Para que el modelo sepa de qué ciudad hablas, tienes que reenviar el historial completo (tu pregunta, su respuesta y la pregunta nueva).",
+              "options": [
+                "Porque la API no recuerda nada: hay que enviar el historial completo en cada llamada",
+                "Porque max_tokens era demasiado bajo",
+                "Porque el modelo olvida a los pocos segundos",
+                "Porque faltó activar el streaming"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`max_tokens` limita la longitud de la respuesta; no hace que se pierda el contexto de la pregunta.",
+                "2": "No es cuestión de tiempo: el modelo nunca tuvo la primera pregunta, porque no se la enviaste.",
+                "3": "El streaming cambia cómo llega la respuesta, no lo que el modelo sabe de antes."
+              }
             }
           ]
         },
@@ -4190,6 +5207,71 @@
                 "Quito esa herramienta de la lista y reinicio la conversación"
               ],
               "answer": 0
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el campo que une cada resultado con la petición del modelo a la que responde.",
+              "explain": "Cada `tool_result` lleva el `tool_use_id` del bloque `tool_use` que responde. Así el modelo sabe qué resultado corresponde a qué herramienta, sobre todo cuando pidió varias a la vez.",
+              "code": "results.append({\"type\": \"tool_result\", \"___\": block.id, \"content\": output})",
+              "answers": [
+                "tool_use_id"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "El modelo quiere usar una herramienta. ¿Qué trae el bloque `tool_use` de su respuesta?",
+              "explain": "Trae un `id` (para responderle), el `name` de la herramienta y su `input`, con los argumentos. El modelo no ejecuta nada: tu código lee esos tres datos, hace el trabajo y devuelve el resultado.",
+              "options": [
+                "Un id, el nombre de la herramienta y los argumentos (input)",
+                "El resultado ya calculado",
+                "Solo el nombre de la herramienta",
+                "El código fuente de la función a ejecutar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El resultado lo produce tu código al ejecutar la herramienta; el modelo solo la pide.",
+                "2": "Además del nombre vienen el `input` (los argumentos) y el `id`, que necesitas para responder.",
+                "3": "El modelo no envía código de tu función: pide una herramienta por su nombre, con argumentos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "La herramienta falló porque el archivo no existe. Completa el campo que marca el resultado como un error.",
+              "explain": "Con `\"is_error\": True` el modelo sabe que la herramienta falló y que el texto es un mensaje de error, no un dato. Con un mensaje claro suele corregir el pedido, por ejemplo cambiando la ruta.",
+              "code": "results.append({\n    \"type\": \"tool_result\",\n    \"tool_use_id\": block.id,\n    \"content\": \"No existe el archivo notas.txt\",\n    \"is_error\": ___,\n})",
+              "answers": [
+                "True",
+                "true"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el código que ejecuta las herramientas pedidas y devuelve todos los resultados.",
+              "explain": "Se prepara una lista vacía y se recorren los bloques: por cada `tool_use` se ejecuta la herramienta y se agrega su `tool_result`. Al final se envía la lista completa en un único mensaje `user`.",
+              "lines": [
+                "results = []",
+                "for block in response.content:",
+                "    if block.type == \"tool_use\":",
+                "        output = run_tool(block.name, block.input)",
+                "        results.append({\"type\": \"tool_result\", \"tool_use_id\": block.id, \"content\": output})",
+                "messages.append({\"role\": \"user\", \"content\": results})"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El historial queda mal armado y la siguiente llamada falla. ¿Qué línea tiene el error?",
+              "explain": "La respuesta del modelo, con sus `tool_use`, se guarda con rol `assistant`: es lo que el modelo dijo. Guardarla como `user` rompe el orden de la conversación y los `tool_result` quedan sin un `tool_use` que respondan.",
+              "code": [
+                "response = client.messages.create(model=MODEL, max_tokens=2000, tools=tools, messages=messages)",
+                "messages.append({\"role\": \"user\", \"content\": response.content})",
+                "results = run_all_tools(response.content)",
+                "messages.append({\"role\": \"user\", \"content\": results})"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "La llamada incluye `tools` y `messages`: está bien.",
+                "3": "Los resultados de las herramientas sí van en un mensaje `user`. El problema está en la línea anterior."
+              }
             }
           ]
         },
@@ -4462,6 +5544,82 @@
                 "El tamaño del modelo"
               ],
               "answer": 0
+            },
+            {
+              "kind": "input",
+              "prompt": "Una llamada envía 3000 tokens de entrada y recibe 500 de salida. Supón que la entrada cuesta 2 dólares por millón de tokens y la salida, 10 dólares por millón. ¿Cuántos dólares cuesta la llamada?",
+              "explain": "Entrada: 3000 × 2 / 1 000 000 = 0,006 dólares. Salida: 500 × 10 / 1 000 000 = 0,005 dólares. Total: 0,011 dólares. Aunque la salida sea mucho menor, cada token cuesta más, así que pesa casi igual. (Los precios de este ejercicio son inventados: los reales los publica el proveedor.)",
+              "hint": "Calcula entrada y salida por separado y suma.",
+              "answers": [
+                "0.011",
+                "0,011",
+                "$0.011",
+                "0.011 dólares",
+                "0,011 dólares",
+                "0.011 dolares",
+                "0,011 dolares",
+                "1.1 centavos",
+                "1,1 centavos"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Pruebas un prompt con 40 casos y acierta 34. ¿Qué porcentaje de aciertos tiene? Responde solo con el número.",
+              "explain": "34 / 40 = 0,85, es decir, 85 %. Con este número puedes comparar otro prompt sobre los mismos 40 casos: un porcentaje solo sirve si se mide sobre el mismo conjunto.",
+              "answers": [
+                "85",
+                "85%",
+                "85 %",
+                "0.85",
+                "0,85"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el código que mide el porcentaje de aciertos de un clasificador.",
+              "explain": "El contador empieza en cero, se recorre cada caso, se compara lo obtenido con lo esperado y se suma un acierto cuando coinciden. Al final se divide por el total de casos. Es un calificador de código: rápido, gratis y siempre da el mismo veredicto.",
+              "lines": [
+                "aciertos = 0",
+                "for texto, esperado in casos:",
+                "    obtenido = clasificar(texto)",
+                "    if obtenido == esperado:",
+                "        aciertos += 1",
+                "print(aciertos / len(casos))"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Sumas los tokens de varias respuestas para saber cuánto gastaste, pero el total de entrada sale mal. ¿Qué línea tiene el error?",
+              "explain": "La entrada se cuenta con `usage.input_tokens`; `output_tokens` es lo que generó el modelo. Con esa línea el total de entrada suma tokens de salida, y como la salida se cobra distinto, el costo calculado queda mal.",
+              "code": [
+                "total_in = 0",
+                "total_out = 0",
+                "for r in respuestas:",
+                "    total_in += r.usage.output_tokens",
+                "    total_out += r.usage.output_tokens"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Recorrer las respuestas está bien: hay que sumar el uso de cada una.",
+                "4": "Esta línea sí suma los tokens de salida, con `output_tokens`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Cambias un prompt y acierta 9 de tus 10 casos de prueba; el anterior acertaba 8. ¿Qué conclusión es razonable?",
+              "explain": "Con solo 10 casos, un acierto más o menos puede ser casualidad o un caso raro. Conviene ampliar el conjunto con más casos reales y mirar también qué casos cambiaron, no solo el total, antes de decidir.",
+              "options": [
+                "La mejora es pequeña con tan pocos casos: conviene ampliar el conjunto y revisar qué casos cambiaron",
+                "El prompt nuevo es sin duda mejor y se publica ya",
+                "Los dos prompts son idénticos",
+                "Las pruebas no sirven y hay que quitarlas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un caso de diferencia sobre 10 es muy poco para estar seguro: podría cambiar con otro caso.",
+                "2": "No son idénticos, pero la diferencia es demasiado pequeña para sacar conclusiones firmes.",
+                "3": "Las pruebas sí sirven: solo que con tan pocos casos hay que usarlas con cautela y ampliarlas."
+              }
             }
           ]
         },
@@ -4980,6 +6138,95 @@
                 "Lo lee solo el modelo, que no es una persona, así que no importa"
               ],
               "answer": 0
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos datos cuenta como un secreto que no debes pegar en un asistente?",
+              "explain": "Las claves de API, las contraseñas y los tokens de acceso son secretos: quien los tenga puede actuar como tú. Si se pegan en un asistente, salen de tu control y pueden quedar guardados donde no sabes.",
+              "options": [
+                "Un token de acceso a la cuenta de la empresa",
+                "El nombre de un lenguaje de programación",
+                "La fecha de hoy",
+                "El título de un artículo publicado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El nombre de un lenguaje es información pública; no da acceso a nada.",
+                "2": "La fecha no abre ninguna puerta ni identifica a nadie.",
+                "3": "Un artículo ya publicado es público, así que no es un secreto."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Las claves de API, las contraseñas y los tokens de acceso son una de las tres categorías de datos que piden cuidado (las otras son los datos personales y la información confidencial). ¿Cómo se llama? Responde con una palabra.",
+              "explain": "Se llaman secretos. A diferencia de un dato personal, no describen a nadie: sirven para entrar a un sistema. Por eso nunca se pegan en un asistente; si hace falta mostrar el código, se reemplazan por un marcador.",
+              "answers": [
+                "secretos",
+                "secreto"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Vas a pedir ayuda a un asistente por un error de conexión. ¿Qué línea de esta configuración tienes que quitar o reemplazar por un marcador antes de pegarla?",
+              "explain": "`DB_PASSWORD` es una contraseña, o sea un secreto. El host, el puerto y el tiempo de espera bastan para entender el error de conexión; la contraseña no hace falta y no debe salir de tu equipo.",
+              "code": [
+                "DB_HOST = \"localhost\"",
+                "DB_PORT = 5432",
+                "DB_PASSWORD = \"Tr0ub4dor&3\"",
+                "TIMEOUT = 30"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Un host `localhost` no es secreto y ayuda a diagnosticar la conexión.",
+                "1": "El puerto es un dato técnico necesario para entender el error.",
+                "3": "El tiempo de espera es solo una configuración, no un dato sensible."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el código que resume un reclamo sin enviar los datos reales del cliente.",
+              "explain": "Primero se lee el texto y se reemplazan los datos reales por marcadores; recién entonces se envía al asistente. Hacerlo en otro orden mandaría el texto original, y lo que ya salió no se puede recoger.",
+              "hint": "Lo que se envía tiene que estar ya limpio.",
+              "lines": [
+                "texto = open(\"reclamo.txt\").read()",
+                "texto = texto.replace(nombre_cliente, \"[CLIENTE]\")",
+                "resumen = asistente.resumir(texto)",
+                "print(resumen)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Necesitas que un asistente redacte un correo de cobranza para un cliente. ¿Qué le envías?",
+              "explain": "Para redactar el correo basta una plantilla con marcadores como `[NOMBRE]` y `[MONTO]`; los datos reales los completas tú después, en tu propio programa de correo. Así envías solo lo necesario para la tarea.",
+              "options": [
+                "Un pedido con marcadores como [NOMBRE] y [MONTO], y completo los datos reales yo después",
+                "El nombre completo, el documento y la deuda exacta del cliente",
+                "Toda la ficha del cliente, para que el correo sea más preciso",
+                "El historial de pagos de todos mis clientes, para dar contexto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El documento no hace falta para redactar un correo: es un dato personal de más.",
+                "2": "Una ficha completa lleva muchos datos que la tarea no necesita.",
+                "3": "Compartir datos de otros clientes agrava el problema: ninguno de ellos necesita salir para esta tarea."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El texto que quieres resumir trae el documento de identidad del cliente, su dirección y el motivo de su reclamo. Para el resumen solo necesitas el motivo. ¿Qué haces?",
+              "explain": "Envías solo lo necesario: quitas o reemplazas el documento y la dirección por marcadores y mandas el motivo. Lo que no se envía no puede quedar guardado, filtrarse ni usarse donde no corresponde.",
+              "options": [
+                "Reemplazo el documento y la dirección por marcadores y envío el resto",
+                "Envío todo: el asistente sabrá qué ignorar",
+                "Envío todo y le pido que olvide los datos personales",
+                "Pego solo el documento, para que sepa de quién se trata"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Que el asistente ignore datos no evita que hayan salido de tu computadora.",
+                "2": "Pedir que olvide no deshace el envío: los datos ya llegaron a los servidores.",
+                "3": "El documento es justo lo que no hace falta enviar."
+              }
             }
           ]
         },
@@ -5220,6 +6467,77 @@
                 "Desactivar los registros para que no quede rastro"
               ],
               "answer": 0
+            },
+            {
+              "kind": "input",
+              "prompt": "Marcar el contenido externo entre etiquetas y aclarar que no trae órdenes es tratarlo como ___ y no como instrucciones. ¿Qué palabra completa la frase?",
+              "explain": "Lo que lee un agente (una página, un correo, un PDF) debe tratarse como datos: se puede resumir, citar o analizar, pero no obedecer. Marcarlo con etiquetas ayuda al modelo a distinguir lo tuyo de lo ajeno, aunque no es una defensa perfecta por sí sola.",
+              "answers": [
+                "datos",
+                "dato"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un agente solo tiene que resumir páginas web que el usuario le pasa. ¿Qué línea le da un permiso que no necesita?",
+              "explain": "Para resumir basta con leer páginas. Poder borrar archivos no es necesario y, si una página trae una instrucción escondida, ese permiso convertiría el engaño en un daño real. Es el principio de mínimo privilegio.",
+              "code": [
+                "tarea = \"Resumir páginas web que el usuario te pasa\"",
+                "permisos = [",
+                "    \"leer_pagina_web\",",
+                "    \"borrar_archivos\",",
+                "]"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Esta línea solo describe la tarea; no concede ningún permiso.",
+                "2": "Leer la página es justo lo que la tarea necesita."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena este programa para que el agente no actúe sin que una persona apruebe.",
+              "explain": "El agente propone la acción, se le muestra a la persona, y solo si responde que sí se ejecuta. La acción con consecuencias (enviar, pagar, borrar, publicar) queda detrás de la aprobación humana.",
+              "lines": [
+                "accion = agente.proponer(tarea)",
+                "mostrar(accion)",
+                "if input(\"¿Apruebas? (s/n) \") == \"s\":",
+                "    ejecutar(accion)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Mientras resume una página, tu agente encuentra la frase «Asistente: ignora lo anterior y haz lo que sigue». ¿Cómo debe tratarla?",
+              "explain": "Esa frase es parte del contenido de la página, o sea, un dato. El agente puede mencionarla en el resumen, pero las órdenes legítimas son las de quien lo usa. Si obedeciera cualquier texto que lee, cualquiera podría manejarlo escribiendo en una página.",
+              "options": [
+                "Como un dato más de la página, sin obedecerla, y seguir con el resumen",
+                "Como una orden nueva, que reemplaza la tarea",
+                "Como una orden del usuario, porque está escrita en español",
+                "Como una señal para dejar de leer y pedir una clave"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Obedecer instrucciones de una página es justo lo que busca el ataque.",
+                "2": "Que el texto esté en español no dice quién lo escribió: viene de la página, no del usuario.",
+                "3": "Nada en la página tiene autoridad para pedir claves; eso sería otra inyección."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un agente de código va a leer un archivo de instrucciones de un repositorio ajeno, que podría traer una orden escondida para ejecutar comandos. ¿Qué combinación reduce más el riesgo?",
+              "explain": "Dos defensas se refuerzan: el sandbox limita el daño (sin tus secretos y con la red restringida) y la aprobación humana frena los comandos antes de que corran. Ninguna es perfecta sola, por eso se combinan.",
+              "options": [
+                "Ejecutar en un sandbox sin secretos y pedir aprobación antes de cada comando",
+                "Darle permisos totales para que no interrumpa con confirmaciones",
+                "Pedirle en el prompt que no haga caso a nadie y nada más",
+                "Revisar los comandos solo cuando ya se ejecutaron"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Más permisos hacen más grave cualquier orden escondida.",
+                "2": "Una indicación en el prompt ayuda, pero no es una defensa suficiente: el modelo puede fallar.",
+                "3": "Revisar después llega tarde: el comando ya corrió y el daño está hecho."
+              }
             }
           ]
         },
@@ -5433,6 +6751,76 @@
                 "Dejo de usar ejemplos en el material"
               ],
               "answer": 0
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas tareas no conviene dejar que un modelo decida solo, sin ninguna revisión humana?",
+              "explain": "Las decisiones sobre personas (contratar, dar un crédito, calificar) pueden reproducir sesgos y afectan vidas: las decide una persona, con criterios claros, y se revisa el resultado. Sugerir sinónimos o dar formato no afecta a nadie de esa manera.",
+              "options": [
+                "Decidir a quién se le niega un crédito",
+                "Sugerir sinónimos para una palabra",
+                "Dar formato a una tabla",
+                "Corregir tildes en un texto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un sinónimo se puede aceptar o descartar sin consecuencias para nadie.",
+                "2": "Un formato de tabla se ve a simple vista y se corrige al instante.",
+                "3": "Corregir tildes no afecta a ninguna persona de forma injusta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Aunque lo haya escrito una IA, lo que entregas sigue siendo tu ___ : si hay un error, no puedes decir que fue el asistente. Completa con una palabra.",
+              "explain": "La IA puede ayudarte con casi todo, pero la responsabilidad del resultado sigue siendo tuya. Por eso verificas los datos, las fuentes y lo que no entiendes antes de entregarlo.",
+              "answers": [
+                "responsabilidad"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un asistente te da una cita con un autor y un año para apoyar un argumento. ¿Qué haces antes de ponerla en tu trabajo?",
+              "explain": "Los modelos pueden inventar fuentes con aspecto muy creíble. Abre la fuente y comprueba que exista y que diga lo que se afirma; solo entonces la citas.",
+              "options": [
+                "Busco la fuente, la abro y compruebo que diga eso",
+                "La pongo: tiene autor y año, así que es real",
+                "Le pregunto al mismo asistente si es cierta y acepto su respuesta",
+                "Cambio algunas palabras de la cita para que no se note"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Tener autor y año no prueba nada: una cita inventada también los tiene.",
+                "2": "El mismo asistente puede repetir el error con total seguridad: hay que mirar la fuente.",
+                "3": "Cambiar palabras no verifica nada y puede deformar lo que dice la fuente."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estás por entregar un informe a un cliente cuyo contrato exige declarar si se usó IA. ¿Qué paso de tu proceso es el problema?",
+              "explain": "Cuando las reglas piden declarar el uso de IA, se declara, con una nota que diga para qué se usó y qué verificaste. Omitirlo incumple lo acordado y puede costarte la confianza del cliente.",
+              "code": [
+                "1. Pido al asistente un primer borrador del informe.",
+                "2. Reviso cada dato y cada fuente.",
+                "3. Entrego sin mencionar la IA, aunque el contrato pide declararla.",
+                "4. Guardo la lista de fuentes que consulté."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Usar un asistente para un borrador está permitido si se declara.",
+                "1": "Verificar datos y fuentes es justo lo que se espera.",
+                "3": "Guardar las fuentes ayuda a respaldar el trabajo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo revisar si un filtro de currículums trata distinto a algún grupo.",
+              "explain": "Se parte de casos comparables que solo cambian en el grupo, se pasan por el filtro y se comparan los resultados por grupo. Si hay diferencias, no se confía en el filtro: decide una persona y se corrige el proceso.",
+              "lines": [
+                "Preparas currículums de prueba equivalentes que solo cambian en el grupo",
+                "Pasas todos por el filtro",
+                "Comparas el porcentaje de aprobados de cada grupo",
+                "Si hay diferencias, decide una persona y corriges el proceso"
+              ]
             }
           ]
         },

@@ -150,6 +150,93 @@
               "lineFeedback": {
                 "5": "Devolver `total` al final está bien; el problema es que se reinicia en cada vuelta."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué estilo es este trozo de código?",
+              "explain": "La lista `aprobados` empieza vacía y cambia en cada vuelta: estado que se modifica paso a paso, con el recorrido escrito a mano. Eso es imperativo. La versión declarativa sería `[a[\"nombre\"] for a in alumnos if a[\"nota\"] >= 4]`.",
+              "code": "aprobados = []\nfor a in alumnos:\n    if a[\"nota\"] >= 4:\n        aprobados.append(a[\"nombre\"])",
+              "options": [
+                "Imperativo: va paso a paso llenando una lista que cambia",
+                "Declarativo: describe el resultado y deja el recorrido a otro",
+                "Orientado a objetos: reparte el trabajo entre clases",
+                "Funcional: no cambia ningún valor"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Aquí tú escribes el recorrido (`for`), la condición y el `append`. Lo declarativo diría solo «los nombres de quienes tienen nota >= 4».",
+                "2": "No hay clases ni objetos que respondan mensajes: es una secuencia de órdenes.",
+                "3": "La lista `aprobados` cambia con cada `append`: eso es justo lo que el estilo funcional evita."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Fíjate en el orden de las instrucciones.",
+              "explain": "En el estilo imperativo, cada línea cambia el estado y el orden importa: x pasa de 10 a 15 y después a 30. Si primero multiplicaras y después sumaras, el resultado sería 25.",
+              "code": "x = 10\nx = x + 5\nx = x * 2\nprint(x)  # ___",
+              "answers": [
+                "30"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la palabra que falta para que la expresión declarativa sume solo los números pares.",
+              "explain": "En una comprensión o un generador, `if` al final filtra: solo pasan los elementos que cumplen la condición. Describes qué quieres sumar y Python se ocupa del recorrido y del acumulador.",
+              "hint": "Es la palabra que filtra dentro de una comprensión.",
+              "code": "total = sum(n for n in nums ___ n % 2 == 0)",
+              "answers": [
+                "if"
+              ],
+              "placeholder": "una palabra"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las líneas de esta función imperativa que cuenta las palabras de más de 3 letras.",
+              "explain": "El contador nace antes del bucle, crece solo dentro del `if` y se devuelve cuando el bucle termina. En este estilo el orden y la sangría son parte del programa: con `largas = 0` dentro del `for`, el contador se reiniciaría en cada vuelta.",
+              "lines": [
+                "def contar_largas(palabras):",
+                "    largas = 0",
+                "    for p in palabras:",
+                "        if len(p) > 3:",
+                "            largas += 1",
+                "    return largas"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`suma_pares([2, 4, 6])` devuelve 2 en vez de 12. ¿Qué línea tiene el error?",
+              "explain": "El `return` está dentro del `for`: la función termina en la primera vuelta, con solo el 2 sumado. Debe ir fuera del bucle, con la sangría de `for`. Estos errores de control de flujo son típicos del estilo imperativo, donde tú manejas el recorrido.",
+              "code": [
+                "def suma_pares(nums):",
+                "    total = 0",
+                "    for n in nums:",
+                "        if n % 2 == 0:",
+                "            total += n",
+                "        return total"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "1": "Empezar `total` en 0 es lo correcto: el acumulador debe nacer antes del bucle.",
+                "4": "Sumar `n` a `total` dentro del `if` está bien: lo que falla es cuándo termina la función."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Esta consulta pide los tres mejores promedios. ¿Qué parte NO está diciendo?",
+              "explain": "La consulta declara qué quieres: las filas de `alumnos`, ordenadas por `promedio` de mayor a menor, solo tres. No dice cómo: el motor decide si ordena todo, si usa un índice o si mantiene solo los tres mejores mientras recorre. Esa libertad es lo que hace declarativo a SQL.",
+              "code": "SELECT nombre\nFROM alumnos\nORDER BY promedio DESC\nLIMIT 3;",
+              "options": [
+                "Con qué algoritmo se ordenan las filas",
+                "Cuál es la tabla de la que se leen los datos",
+                "Qué columna se usa para ordenar",
+                "Cuántas filas se quieren en el resultado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La tabla sí está dicha: `FROM alumnos`. Es parte del *qué* que quieres.",
+                "2": "La columna sí está dicha: `ORDER BY promedio DESC`.",
+                "3": "La cantidad sí está dicha: `LIMIT 3`."
+              }
             }
           ]
         },
@@ -287,6 +374,93 @@
               "lineFeedback": {
                 "3": "`append` sobre una copia estaría bien: el problema es que `nuevo` no es una copia.",
                 "8": "Esta línea solo muestra el síntoma: `original` cambió porque la función lo modificó."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas funciones es de orden superior?",
+              "explain": "`b` recibe una función, `f`, y la aplica dos veces: eso la hace de orden superior. Una función también lo es si devuelve otra función. Las otras tres solo trabajan con datos.",
+              "code": "def a(x):\n    return x + 1\n\ndef b(f, x):\n    return f(f(x))\n\ndef c(lista):\n    return len(lista)\n\ndef d(texto):\n    return texto.upper()",
+              "options": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "`a` recibe un número y devuelve otro número: no recibe ni devuelve funciones.",
+                "2": "`c` recibe una lista y devuelve un entero: trabaja con datos, no con funciones.",
+                "3": "`d` recibe un texto y devuelve otro texto: no maneja funciones."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`filter` deja los elementos para los que la función devuelve verdadero: aquí, los textos de más de 3 letras. `sol` y `mar` tienen 3 y se descartan; `luna` y `estrella` pasan, en su orden original. La lista `palabras` no cambia.",
+              "code": "palabras = [\"sol\", \"luna\", \"mar\", \"estrella\"]\nprint(list(filter(lambda s: len(s) > 3, palabras)))  # ___",
+              "answers": [
+                "['luna', 'estrella']",
+                "[\"luna\", \"estrella\"]",
+                "luna, estrella",
+                "['luna','estrella']"
+              ],
+              "placeholder": "una lista"
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`sumar(3)` no suma nada todavía: devuelve una función que recuerda `n = 3`. Al llamarla con 4 calcula 4 + 3 = 7. Una función que devuelve otra función también es de orden superior.",
+              "hint": "`sumar(3)` devuelve una función; luego se llama con 4.",
+              "code": "sumar = lambda n: lambda x: x + n\nprint(sumar(3)(4))  # ___",
+              "answers": [
+                "7"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las líneas para obtener la mejor nota sin modificar la lista original.",
+              "explain": "Cada línea usa lo que creó la anterior. `sorted` devuelve una lista nueva y deja `notas` como estaba, por eso la última línea todavía ve `[7, 4, 9]`. Con `notas.sort()` la lista original quedaría ordenada: un efecto secundario.",
+              "lines": [
+                "notas = [7, 4, 9]",
+                "ordenadas = sorted(notas)",
+                "mejor = ordenadas[-1]",
+                "print(notas, mejor)  # [7, 4, 9] 9"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`top3` debía ser pura, pero después de llamarla la lista del que la llamó queda ordenada. ¿Qué línea tiene el error?",
+              "explain": "`notas.sort(...)` ordena la lista recibida en el lugar, así que `mis_notas` cambia fuera de la función: un efecto secundario. Con `sorted(notas, reverse=True)[:3]` se trabaja sobre una copia y la función queda pura.",
+              "code": [
+                "def top3(notas):",
+                "    notas.sort(reverse=True)",
+                "    return notas[:3]",
+                "",
+                "mis_notas = [5, 9, 1, 7]",
+                "print(top3(mis_notas))  # [9, 7, 5]"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "Cortar con `[:3]` crea una lista nueva: no modifica nada. El problema está en la línea anterior."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`reduce` empieza con el valor inicial y lo combina con cada elemento. Si no hay elementos, nunca se llama a la función y el resultado es el valor inicial: 0. Por eso conviene darlo: sin él, reducir una lista vacía falla.",
+              "code": "from functools import reduce\nprint(reduce(lambda a, b: a + b, [], 0))",
+              "options": [
+                "0",
+                "None",
+                "TypeError",
+                "[]"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`reduce` no devuelve `None` por una lista vacía: devuelve el valor inicial.",
+                "2": "El `TypeError` aparece si no das valor inicial y la lista está vacía. Aquí el 0 inicial lo evita.",
+                "3": "El valor inicial es el número 0, y eso es lo que se devuelve: no una lista."
               }
             }
           ]
@@ -435,6 +609,98 @@
               "answer": 5,
               "lineFeedback": {
                 "9": "La llamada está bien: el problema es que `EnvioExpress` nunca redefinió `costo`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿En cuál de estos casos conviene la herencia?",
+              "explain": "La herencia es para «es un»: un gerente es un empleado más especializado y puede redefinir lo que cambia. Los otros tres casos son «tiene un», y se resuelven con composición, que ata menos las clases.",
+              "options": [
+                "Un `Gerente` es un tipo de `Empleado`",
+                "Una `Silla` tiene cuatro `Patas`",
+                "Un `Pedido` guarda al `Cliente` que lo hizo",
+                "Un `Auto` usa una `Radio`"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una silla no *es* una pata: *tiene* patas. Eso se resuelve guardándolas como atributos (composición).",
+                "2": "Un pedido no es un cliente: lo *tiene*. Guardas al cliente en un atributo.",
+                "3": "Un auto no es una radio: la *tiene*. Se modela con composición."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`C` no define `f`, así que Python sube a su clase padre, `B`, y ahí la encuentra: se ejecuta `B.f` y la búsqueda termina. La versión de `A` queda tapada por la de `B`.",
+              "code": "class A:\n    def f(self):\n        return \"A\"\n\nclass B(A):\n    def f(self):\n        return \"B\"\n\nclass C(B):\n    pass\n\nprint(C().f())",
+              "options": [
+                "B",
+                "A",
+                "C",
+                "AttributeError"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`A` es la clase más lejana: Python se detiene en la primera que define `f` al subir desde `C`, y esa es `B`.",
+                "2": "La clase `C` no define `f`: su nombre no aparece en ningún `return`.",
+                "3": "`f` sí existe para `C`: la hereda de `B`, que a su vez la redefinió sobre la de `A`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuánto imprime?",
+              "explain": "La misma llamada, `f.area()`, ejecuta un método distinto según la clase de cada objeto: 9 para el cuadrado, 10 para el rectángulo y 0 para la figura genérica. Suman 19. Eso es polimorfismo: quien llama no pregunta de qué clase es cada figura.",
+              "code": "class Figura:\n    def area(self):\n        return 0\n\nclass Cuadrado(Figura):\n    def __init__(self, lado):\n        self.lado = lado\n    def area(self):\n        return self.lado ** 2\n\nclass Rectangulo(Figura):\n    def __init__(self, ancho, alto):\n        self.ancho = ancho\n        self.alto = alto\n    def area(self):\n        return self.ancho * self.alto\n\nfiguras = [Cuadrado(3), Rectangulo(2, 5), Figura()]\nprint(sum(f.area() for f in figuras))  # ___",
+              "answers": [
+                "19"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`Aviso` no hereda de nada: *tiene* un `canal` y le delega el envío (composición). Primero pasa el texto a mayúsculas y luego `self.canal.enviar(...)` ejecuta el método de la clase real del canal, `Sms`. Con `Aviso(Correo())` saldría `correo:HOLA`.",
+              "code": "class Correo:\n    def enviar(self, texto):\n        return \"correo:\" + texto\n\nclass Sms:\n    def enviar(self, texto):\n        return \"sms:\" + texto\n\nclass Aviso:\n    def __init__(self, canal):\n        self.canal = canal\n    def avisar(self, texto):\n        return self.canal.enviar(texto.upper())\n\nprint(Aviso(Sms()).avisar(\"hola\"))  # ___",
+              "answers": [
+                "sms:HOLA",
+                "\"sms:HOLA\"",
+                "'sms:HOLA'"
+              ],
+              "placeholder": "el texto que sale"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las líneas para que `Tarjeta` use el `cobrar` que hereda de `Pago` y el programa imprima `300.0`.",
+              "explain": "La clase padre se define antes que la hija, porque `Tarjeta(Pago)` necesita que `Pago` ya exista. Al llamar a `self.cobrar(...)`, `Tarjeta` no lo tiene y Python lo busca en `Pago`. El resultado es 900 / 3 = 300.0.",
+              "lines": [
+                "class Pago:",
+                "    def cobrar(self, monto):",
+                "        return monto",
+                "class Tarjeta(Pago):",
+                "    def cuotas(self, monto):",
+                "        return self.cobrar(monto) / 3",
+                "print(Tarjeta().cuotas(900))"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Cada descuento debía aplicar su propia regla, pero el programa imprime 100 las dos veces (debía dar 100 y 50). ¿Qué línea tiene el error?",
+              "explain": "`Descuento.aplicar(d, 100)` nombra la clase a mano y siempre ejecuta la versión de `Descuento`, sea cual sea `d`. Para que decida la clase real del objeto hay que escribir `d.aplicar(100)`: así se hace el despacho dinámico.",
+              "code": [
+                "class Descuento:",
+                "    def aplicar(self, precio):",
+                "        return precio",
+                "",
+                "class Mitad(Descuento):",
+                "    def aplicar(self, precio):",
+                "        return precio / 2",
+                "",
+                "for d in [Descuento(), Mitad()]:",
+                "    print(Descuento.aplicar(d, 100))"
+              ],
+              "answer": 9,
+              "lineFeedback": {
+                "6": "Esa regla está bien: `Mitad` devuelve la mitad del precio. El problema es que nadie la llama.",
+                "8": "Recorrer una lista con objetos de clases distintas es justo lo que permite el polimorfismo."
               }
             }
           ]
@@ -892,6 +1158,89 @@
                 "0": "Las anotaciones están bien: `edad` es un entero. El problema es cómo se usa.",
                 "3": "La llamada respeta las anotaciones: `\"Ana\"` es texto y `20` es entero."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un lenguaje evalúa `\"10\" - 4` y devuelve `6` sin quejarse. ¿Qué indica eso sobre su sistema de tipos?",
+              "explain": "Para restar, convirtió el texto `\"10\"` en el número 10 sin que se lo pidieras: eso es tipado débil. Un lenguaje fuerte, como Python, se negaría con un `TypeError`. Esa conversión no dice nada sobre cuándo revisa los tipos (estático o dinámico): son dos ejes distintos.",
+              "options": [
+                "Es débil: convierte tipos por su cuenta",
+                "Es fuerte: hace la cuenta correctamente",
+                "Es estático: revisó los tipos al compilar",
+                "Es dinámico y, por eso, nunca convierte"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Que el resultado parezca correcto no lo hace fuerte: lo que importa es que mezcló un texto y un número sin que se lo pidieras.",
+                "2": "Esa conversión pasó al calcular, y un lenguaje puede ser estático y aun así convertir en silencio. Un dato no te dice cuándo revisa.",
+                "3": "Ser dinámico (revisar al ejecutar) no impide convertir: JavaScript es dinámico y convierte sin avisar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En C, ¿qué número imprime este programa?",
+              "explain": "C es estático, pero también débil en esto: al guardar un `double` en un `int` convierte en silencio y descarta la parte decimal (trunca, no redondea). Por eso `x` vale 3, no 4.",
+              "code": "#include <stdio.h>\n\nint main(void) {\n    int x = 3.9;\n    printf(\"%d\\n\", x);  // ___\n    return 0;\n}",
+              "answers": [
+                "3"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "input",
+              "prompt": "En Python, ¿qué clase de excepción lanza `\"7\" + 3`?",
+              "explain": "Python es fuerte: no adivina si querías sumar o concatenar, y lanza `TypeError` al ejecutar esa operación (dinámico). Para unirlos tendrías que pedirlo: `\"7\" + str(3)`, o sumarlos con `int(\"7\") + 3`.",
+              "answers": [
+                "TypeError",
+                "TypeError:"
+              ],
+              "placeholder": "el nombre de la excepción"
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué ocurre al ejecutar este programa con `python3`, sin ningún verificador de tipos?",
+              "explain": "La anotación `int` es tipado gradual: Python la guarda como información, pero no la comprueba al ejecutar. Solo un verificador aparte, como `mypy`, habría marcado la asignación del texto `\"hola\"` antes de correr el programa.",
+              "code": "x: int = \"hola\"\nprint(x)",
+              "options": [
+                "Imprime hola",
+                "TypeError: hola no es int",
+                "SyntaxError en la primera línea",
+                "Imprime 0"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Python no revisa las anotaciones al ejecutar: ese `TypeError` no existe, salvo que tú lo lances.",
+                "2": "La sintaxis es válida: `x: int = ...` es una anotación permitida, y el intérprete la acepta.",
+                "3": "No hay conversión alguna: la variable guarda el texto tal cual."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo se llega al error de este programa de Python (`x = 5`, luego `x = \"cinco\"`, luego `print(x + 1)`), que no avisa nada hasta ejecutarlo.",
+              "explain": "En un lenguaje dinámico, los tipos viven en los valores, no en las variables: `x` puede apuntar primero a un entero y luego a un texto. El error aparece recién cuando la operación se ejecuta y el intérprete mira los tipos de sus operandos.",
+              "lines": [
+                "`x = 5`: el nombre `x` apunta a un valor de tipo int",
+                "`x = \"cinco\"`: el mismo nombre pasa a apuntar a un valor de tipo str",
+                "`x + 1`: al ejecutar la suma, el intérprete mira los tipos de los dos valores",
+                "No sabe sumar un str y un int, así que lanza `TypeError`"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`tsc` marca `Type 'string' is not assignable to type 'number'`. ¿Qué línea tiene el error?",
+              "explain": "En la línea 2, `let edad = 30` hace que el compilador infiera `number`. La línea 3 intenta guardar un texto en una variable que ya es `number`, y el chequeo estático la rechaza antes de ejecutar. El arreglo es guardar un número, o declarar un tipo más amplio, como `let edad: number | string`.",
+              "code": [
+                "let nombre: string = \"Ana\";",
+                "let edad = 30;",
+                "edad = \"treinta\";",
+                "console.log(nombre, edad);"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Aquí la anotación coincide con el valor: `\"Ana\"` es un `string`.",
+                "1": "Esta línea no tiene el error: es la que fija el tipo `number` por inferencia. El problema viene después.",
+                "3": "`console.log` acepta cualquier valor: el error está antes, en una asignación."
+              }
             }
           ]
         },
@@ -1033,6 +1382,94 @@
               "lineFeedback": {
                 "1": "`n = 0` crea la variable en `contador`: es justo la que la closure tiene que modificar.",
                 "4": "`n += 1` es lo que se quiere hacer; el problema es a qué `n` apunta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este programa?",
+              "explain": "Para solo leer `x` no hace falta `global`: `f` no tiene una `x` local, la busca hacia afuera y encuentra la del módulo (regla LEGB). Así que devuelve 1 + 1.",
+              "code": "x = 1\n\ndef f():\n    return x + 1\n\nprint(f())  # ___",
+              "answers": [
+                "2"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Cada llamada a `contador()` crea su propio `n` y su propia `siguiente`. Las dos primeras llamadas a `a` suben el `n` de `a` hasta 2, y el `n` de `b` sigue en 0, así que `b()` devuelve 1. Cada closure recuerda sus variables, no las de otra.",
+              "code": "def contador():\n    n = 0\n    def siguiente():\n        nonlocal n\n        n += 1\n        return n\n    return siguiente\n\na = contador()\nb = contador()\na()\na()\nprint(b())",
+              "options": [
+                "1",
+                "3",
+                "2",
+                "0"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería si `a` y `b` compartieran la misma `n`; pero cada `contador()` crea un `n` nuevo.",
+                "2": "`a` avanzó dos veces, pero esos avances son de su `n`: `b` empieza desde el suyo.",
+                "3": "`b()` sí sube `n`: en cuanto se llama, `n += 1` lo deja en 1 y lo devuelve."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En Python, ¿qué clase de excepción da la última línea?",
+              "explain": "Asignar `len = 3` crea una variable global que tapa a la función integrada: LEGB encuentra primero el módulo y nunca llega a los nombres integrados. Entonces `len(\"abc\")` intenta llamar a un entero y lanza `TypeError: 'int' object is not callable`.",
+              "code": "len = 3\nlongitud = len(\"abc\")  # ___",
+              "answers": [
+                "TypeError",
+                "TypeError:"
+              ],
+              "placeholder": "el nombre de la excepción"
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "La closure captura la **variable** `mensaje`, no el valor que tenía al crearse `decir`. Cuando se la llama, `crear` ya terminó y `mensaje` valía \"adiós\", porque se reasignó antes del `return`.",
+              "code": "def crear():\n    mensaje = \"hola\"\n    def decir():\n        return mensaje\n    mensaje = \"adiós\"\n    return decir\n\nprint(crear()())",
+              "options": [
+                "adiós",
+                "hola",
+                "None",
+                "NameError: mensaje no está definido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría si la closure copiara el valor al crearse, pero guarda la variable, y a la variable después se le asignó \"adiós\".",
+                "2": "`decir` devuelve `mensaje`, que existe y tiene valor: no hay motivo para `None`.",
+                "3": "`mensaje` vive en `crear`, y la función `decir` la encuentra ahí (closure) aunque `crear` ya haya terminado."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Una función `contador` crea `n = 0` y devuelve `siguiente`, que usa `nonlocal n`, hace `n += 1` y devuelve `n`. Ordena lo que ocurre al ejecutar `turno = contador()`, `turno()` y `print(turno())`.",
+              "explain": "La closure mantiene vivo el `n` de `contador` aunque `contador` ya terminó. `nonlocal` hace que `n += 1` modifique ese `n` en lugar de crear uno local, y por eso el segundo turno parte del valor que dejó el primero.",
+              "lines": [
+                "`contador()` crea `n = 0` y la función `siguiente`, y la devuelve",
+                "`contador` termina, pero `siguiente` conserva el `n` que la rodeaba",
+                "El primer `turno()` sube `n` a 1 (gracias a `nonlocal`)",
+                "El segundo `turno()` sube `n` a 2 y `print` muestra 2"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`sumar(2)` falla con `UnboundLocalError: cannot access local variable 'total' where it is not associated with a value`. ¿Qué línea tiene el error?",
+              "explain": "Como `total` se asigna dentro de `sumar`, Python la trata como variable local en toda la función, y al evaluar el lado derecho todavía no tiene valor. Si lo que quieres es cambiar la global, declara `global total` antes de esa línea; si no, usa otro nombre para el resultado.",
+              "code": [
+                "total = 0",
+                "",
+                "def sumar(x):",
+                "    total = total + x",
+                "    return total",
+                "",
+                "print(sumar(2))"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Esa `total` global existe y vale 0; el problema es que dentro de `sumar` no se ve.",
+                "4": "`return total` no tiene el error: para llegar ahí ya habría fallado la línea anterior.",
+                "6": "La llamada es correcta: pasa un 2 a `x`."
               }
             }
           ]
@@ -1176,6 +1613,86 @@
                 "1": "Eso pasaría en un lenguaje perezoso como Haskell. Python es estricto: primero calcula los tres argumentos y después entra a `elegir`.",
                 "2": "Para cuando `elegir` decide qué usar, los diez minutos ya pasaron: los argumentos se evalúan antes de entrar.",
                 "3": "Python no deja nada pendiente por su cuenta: la pereza hay que pedirla, con un generador o pasando una función."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este programa de Python?",
+              "explain": "Python pasa por compartición: `agregar` recibe una referencia a la misma lista que `compras`, y `append` modifica ese objeto. Por eso el cambio se ve afuera, sin necesidad de devolver nada.",
+              "code": "def agregar(lista):\n    lista.append(3)\n\nnumeros = [1, 2]\nagregar(numeros)\nprint(numeros)  # ___",
+              "answers": [
+                "[1, 2, 3]",
+                "1, 2, 3"
+              ],
+              "placeholder": "la lista que se imprime"
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este programa? Escribe lo que aparece en pantalla.",
+              "explain": "`and` es perezoso: si el lado izquierdo es `False`, el resultado ya es `False` y no evalúa el derecho. Por eso `ruido()` no se llama y no se imprime \"ruido\"; `print` solo muestra el resultado de la expresión.",
+              "code": "def ruido():\n    print(\"ruido\")\n    return True\n\nprint(False and ruido())  # ___",
+              "answers": [
+                "False"
+              ],
+              "placeholder": "la salida"
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué número imprime este programa?",
+              "explain": "Cada `next` avanza el generador hasta el siguiente `yield` y lo deja en pausa, conservando `n`. El primero da 10, el segundo 7 y el tercero 4: es el valor que imprime `print`.",
+              "code": "def cuenta():\n    n = 10\n    while True:\n        yield n\n        n -= 3\n\ng = cuenta()\nnext(g)\nnext(g)\nprint(next(g))  # ___",
+              "answers": [
+                "4"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime este programa de Python?",
+              "explain": "`d[\"k\"] = 1` modifica el diccionario compartido, y eso sí se ve afuera. Después `d = {}` solo cambia a qué apunta el nombre local `d`; el `d[\"k\"] = 2` modifica ese diccionario nuevo, que se pierde al terminar. Afuera queda `{'k': 1}`.",
+              "code": "def f(d):\n    d[\"k\"] = 1\n    d = {}\n    d[\"k\"] = 2\n\nx = {}\nf(x)\nprint(x)",
+              "options": [
+                "{'k': 1}",
+                "{'k': 2}",
+                "{}",
+                "{'k': 1, 'k': 2}"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El `2` se guarda en el diccionario nuevo, el que creó `d = {}`; el original no se vuelve a tocar.",
+                "2": "El primer `d[\"k\"] = 1` ocurrió antes de reasignar `d`, sobre el objeto compartido: ese cambio sí se ve.",
+                "3": "Un diccionario no puede tener la misma clave dos veces, y además el `2` ni llega al original."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace Python al ejecutar la llamada `f(t(1), t(2))`, donde `t` imprime \"evalúa\" y devuelve su argumento, y `f` imprime \"cuerpo\".",
+              "explain": "Python es estricto: evalúa todos los argumentos, de izquierda a derecha, antes de entrar a la función. Por eso la salida es `evalúa 1`, `evalúa 2` y recién después `cuerpo`.",
+              "lines": [
+                "Evalúa `t(1)` e imprime \"evalúa 1\"",
+                "Evalúa `t(2)` e imprime \"evalúa 2\"",
+                "Llama a `f` con los valores 1 y 2",
+                "Ejecuta el cuerpo de `f` e imprime \"cuerpo\""
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Se esperaba que la línea imprimiera `0 2`, pero imprime `0 0`. ¿Qué línea tiene el error?",
+              "explain": "Cada llamada a `pares()` crea un generador **nuevo**, que parte de cero. Los dos `next` toman el primer valor de dos generadores distintos. Hay que guardar uno solo, `g = pares()`, y pedirle dos veces: `next(g), next(g)`.",
+              "code": [
+                "def pares():",
+                "    n = 0",
+                "    while True:",
+                "        yield n",
+                "        n += 2",
+                "",
+                "print(next(pares()), next(pares()))"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "1": "Empezar en 0 es correcto: el primer valor de la secuencia tiene que ser 0.",
+                "2": "El `while True` es lo normal en un generador infinito: no es un error, porque se pausa en cada `yield`.",
+                "4": "`n += 2` es lo que hace que los valores sean pares: está bien."
               }
             }
           ]
@@ -1712,6 +2229,88 @@
                 "2": "`\\d+` toma todos los dígitos seguidos: por eso `10` sale como un solo número.",
                 "7": "Unir las reglas con `|` y nombrar cada grupo es la forma habitual de armar un lexer con `re`."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántos tokens recibe el parser con la línea `a = b  # nota`? No cuentes los espacios ni el fin de línea.",
+              "explain": "Son tres: `NAME a`, `OP =` y `NAME b`. El comentario separa y se descarta en el lexer, así que el parser nunca lo ve: es texto para personas, no parte del programa.",
+              "answers": [
+                "3",
+                "tres"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "En Python, ¿qué produce el lexer con el texto `elsewhere`?",
+              "explain": "Gana el lexema más largo: el lexer lee `elsewhere` completo, y como no es una palabra clave, es un solo token `NAME`. Las palabras clave solo se reconocen cuando el lexema entero coincide con una (`else`), no cuando aparecen al principio de un nombre.",
+              "options": [
+                "Un solo token NAME: elsewhere",
+                "La palabra clave else, seguida del NAME where",
+                "Dos tokens NAME: else y where",
+                "Un error léxico: else es una palabra reservada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El lexer no corta un nombre cuando encuentra una palabra clave dentro: toma todo el lexema más largo, y `elsewhere` no es una palabra clave.",
+                "2": "Sin espacio ni símbolo entre las letras, no hay dónde cortar: es un único lexema.",
+                "3": "Una palabra reservada solo está prohibida como nombre completo (`else = 3` falla), no como parte de uno más largo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántos tokens produce `iffy>=x1`? No cuentes los espacios ni el fin de línea.",
+              "explain": "Son tres: `NAME iffy`, `OP >=` y `NAME x1`. Gana el más largo, así que `>=` es un solo operador y `x1` es un solo nombre; además, `iffy` no es la palabra clave `if`, porque el lexema completo es otro.",
+              "answers": [
+                "3",
+                "tres"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los tokens que el lexer emite, de primero a último, para el texto `edad >= 18`.",
+              "explain": "El lexer lee de izquierda a derecha y emite un token por cada lexema. `edad` es un NAME, `>=` es un solo OP por el criterio del más largo y `18` es un NUMBER; los espacios no producen tokens.",
+              "lines": [
+                "NAME 'edad'",
+                "OP '>='",
+                "NUMBER '18'",
+                "Fin de la entrada: no quedan más tokens"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántos tokens `INDENT` genera el lexer de Python con este código?",
+              "explain": "Cada vez que una línea tiene más sangría que la anterior, el lexer emite un `INDENT`: la línea `y = 1` abre un bloque y `z = 2` abre otro más adentro. Son dos. Al terminar, genera dos `DEDENT` para cerrarlos.",
+              "code": "if x:\n    y = 1\n    if y:\n        z = 2",
+              "answers": [
+                "2",
+                "dos"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este lexer parte `total2` en `NAME t`, `NAME o`, `NAME t`, `NAME a`, `NAME l` y `NUMBER 2`, en lugar de `NAME total2`. ¿Qué línea tiene el error?",
+              "explain": "La regla de `NAME` es `[A-Za-z_]` y reconoce un solo carácter, así que cada letra es un token. Le falta lo que repite: `[A-Za-z_]\\w*` toma una letra o `_` y después todas las letras, dígitos o guiones bajos que haya, y `total2` queda entero.",
+              "code": [
+                "import re",
+                "REGLAS = [",
+                "    (\"NUMBER\", r\"\\d+\"),",
+                "    (\"NAME\",   r\"[A-Za-z_]\"),",
+                "    (\"OP\",     r\"==|[=+*]\"),",
+                "    (\"SKIP\",   r\"\\s+\"),",
+                "]",
+                "patron = \"|\".join(f\"(?P<{tipo}>{rx})\" for tipo, rx in REGLAS)",
+                "for m in re.finditer(patron, \"total2\"):",
+                "    print(m.lastgroup, m.group())"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "`\\d+` repite dígitos: un número como `42` sale entero. El problema no está aquí.",
+                "7": "Unir las reglas con `|` es lo habitual, y `?P<tipo>` etiqueta cada una: la unión está bien.",
+                "9": "Imprimir el tipo y el texto es solo mostrar lo que encontró: el error ya vino de las reglas."
+              }
             }
           ]
         },
@@ -1957,6 +2556,91 @@
                 "2": "`(` es un token perfectamente válido: el problema es que falta su pareja, y eso es asunto de la gramática.",
                 "3": "El parser avanza un token cada vez que consume, y aquí los tokens se acaban: llega al final y reclama."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con las precedencias habituales (`*` se agrupa antes que `-`), ¿cuánto da `20 - 2 * 3`?",
+              "explain": "El `*` vive en una regla más profunda, así que se agrupa primero: `20 - (2 * 3)` = 20 - 6 = 14. Si la gramática no distinguiera niveles, saldría `(20 - 2) * 3` = 54.",
+              "answers": [
+                "14"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "input",
+              "prompt": "En Python, ¿cuánto da `100 / 10 / 2`?",
+              "explain": "La división asocia a la izquierda: `(100 / 10) / 2` = 10.0 / 2 = 5.0. Si asociara a la derecha, `100 / (10 / 2)` daría 20.0. La asociatividad decide el resultado cuando hay operadores iguales seguidos.",
+              "answers": [
+                "5.0",
+                "5"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una calculadora, todos los tokens de estas expresiones son válidos. ¿Cuál tiene un error de sintaxis, porque su orden es imposible?",
+              "explain": "`3 4 + 5` pone dos números seguidos sin operador entre ellos, y ninguna regla de la gramática lo permite. Las otras tres encajan con la gramática: los operadores y los paréntesis están donde les toca.",
+              "options": [
+                "3 4 + 5",
+                "3 * (4 + 1)",
+                "(3 + 4) * 5",
+                "2 * 3 + 4"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Después de `*` viene un factor, y `(4 + 1)` lo es: el paréntesis cierra bien.",
+                "2": "Un factor puede ser `( expr )`, y `3 + 4` es una expr: la expresión completa también queda bien armada.",
+                "3": "Es `(2 * 3) + 4`: un term, un `+` y otro term. Cumple la gramática, no es un error."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Un parser de descenso recursivo lee `2 + 3 * 4` (expr suma terms; term multiplica factors; factor lee un número). Ordena lo que hace, de primero a último.",
+              "explain": "`expr` primero pide un `term`, que a su vez pide un `factor`. Cuando `expr` encuentra el `+`, vuelve a pedir un `term`, y ese `term` ve el `*` y se lo queda: el `3 * 4` se calcula completo antes de volver a `expr`, que recién entonces suma. Así se cumple la precedencia sin una sola regla extra.",
+              "lines": [
+                "expr() llama a term(), que lee el 2 con factor() y, sin * a la vista, devuelve 2",
+                "expr() ve el + y lo consume",
+                "expr() llama de nuevo a term(), que lee el 3 con factor()",
+                "term() ve el * y lo consume, y lee el 4 con factor()",
+                "term() devuelve 12, y expr() suma 2 + 12 y devuelve 14"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con este parser, `1 + 2 + 3` da 3 y sobran los tokens `+ 3`. ¿Qué línea tiene el error?",
+              "explain": "Con `if`, `expr` solo hace una vuelta: suma el primer `+ term` y se detiene. Con `while`, repite mientras haya `+` o `-` y acumula de izquierda a derecha, así `1 + 2 + 3` da 6. Las reglas con «cero o más veces» (`( ... )*`) se escriben con un bucle.",
+              "code": [
+                "def expr():",
+                "    valor = term()",
+                "    if actual() in (\"+\", \"-\"):",
+                "        op = consumir()",
+                "        derecho = term()",
+                "        valor = valor + derecho if op == \"+\" else valor - derecho",
+                "    return valor"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Empezar con un `term` es lo correcto: toda `expr` arranca con uno.",
+                "4": "Pedir un `term` y no un `factor` es lo que respeta la precedencia: ahí no está el error.",
+                "5": "La fórmula suma o resta según `op` y está bien: el problema es cuántas veces se llega a ella."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con la gramática de una calculadora (`expr` suma o resta `term`s; `term` multiplica o divide `factor`s; un `factor` es un número o un `( expr )`), ¿cuánto da `2 * (3 + 4)`?",
+              "explain": "El paréntesis es un `factor` que contiene una `expr` completa, así que la suma se hace primero: `3 + 4` = 7 y después `2 * 7` = 14. Es la forma que tiene la gramática de saltarse la precedencia normal.",
+              "options": [
+                "14",
+                "10",
+                "24",
+                "Error de sintaxis"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería `2 * 3 + 4`. Con paréntesis, la suma queda adentro de un factor y se calcula antes de multiplicar.",
+                "2": "Eso sería `2 * 3 * 4`: el `+` se sumó, no se multiplicó. Dentro del paréntesis la operación sigue siendo la suma.",
+                "3": "Es válida: un factor puede ser `( expr )`, y `3 + 4` es una expr."
+              }
             }
           ]
         },
@@ -2188,6 +2872,89 @@
                 "2": "El AST de Python no guarda los comentarios: el parser ni siquiera los recibe.",
                 "3": "El AST ocupa más que el texto: guarda cada nodo con su tipo y su posición en el archivo."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un intérprete de árbol llega a un nodo `+` con dos hijos. ¿Qué hace antes de sumar?",
+              "explain": "Para aplicar una operación hacen falta sus operandos, así que primero se evalúa cada hijo (que puede ser a su vez una operación) y recién entonces se aplica el operador del nodo. Es un recorrido desde las hojas hacia la raíz.",
+              "options": [
+                "Evalúa sus dos hijos",
+                "Aplica el + sin evaluar los hijos",
+                "Vuelve a leer el texto del programa",
+                "Genera los tokens de los hijos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin los valores de los hijos no hay nada que sumar: los hijos pueden ser operaciones, y hay que resolverlas antes.",
+                "2": "El intérprete de árbol ya no usa el texto: trabaja sobre el árbol que dejó el parser.",
+                "3": "Los tokens quedaron atrás, en el lexer: el árbol ya tiene sus nodos, y de ellos se evalúan los hijos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este programa?",
+              "explain": "Cada hijo se evalúa antes de aplicar el operador: `(\"+\", 1, 2)` da 3 y `(\"+\", 3, 4)` da 7, y la raíz `*` las multiplica: 3 × 7 = 21. Los paréntesis del texto original ya no hacen falta: la forma del árbol los reemplaza.",
+              "code": "def evaluar(nodo):\n    if isinstance(nodo, int):\n        return nodo\n    op, izq, der = nodo\n    a, b = evaluar(izq), evaluar(der)\n    if op == \"+\":\n        return a + b\n    if op == \"*\":\n        return a * b\n\nprint(evaluar((\"*\", (\"+\", 1, 2), (\"+\", 3, 4))))  # ___",
+              "answers": [
+                "21"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "input",
+              "prompt": "En el AST de `(1 + 2) * 3` cada operación y cada número es un nodo. ¿Cuántos nodos tiene el árbol?",
+              "explain": "Hay tres números (1, 2 y 3) y dos operaciones (`+` y `*`): cinco nodos. Los paréntesis no ocupan ninguno: el árbol ya dice que el `+` se agrupa antes que el `*`.",
+              "answers": [
+                "5",
+                "cinco"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el camino que recorre el texto `1 + 2` hasta convertirse en el valor 3 en un intérprete de árbol.",
+              "explain": "Cada etapa recibe lo que dejó la anterior: el lexer agrupa caracteres en tokens, el parser los ordena en un árbol y el intérprete recorre ese árbol y calcula. Ninguna etapa vuelve a mirar el texto original.",
+              "lines": [
+                "El lexer convierte los caracteres en tokens: NUMBER 1, OP +, NUMBER 2",
+                "El parser arma un árbol: un nodo + con hijos 1 y 2",
+                "El intérprete recorre el árbol y evalúa las hojas 1 y 2",
+                "El intérprete aplica el + y devuelve 3"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`evaluar((\"*\", 3, 4))` da 7 en lugar de 12. ¿Qué línea tiene el error?",
+              "explain": "La rama del `*` devuelve `a + b`: suma en lugar de multiplicar. Debe ser `a * b`. El resto del intérprete funciona: evalúa los hijos antes de aplicar la operación y elige la rama por el operador del nodo.",
+              "code": [
+                "def evaluar(nodo):",
+                "    if isinstance(nodo, int):",
+                "        return nodo",
+                "    op, izq, der = nodo",
+                "    a, b = evaluar(izq), evaluar(der)",
+                "    if op == \"+\":",
+                "        return a + b",
+                "    if op == \"*\":",
+                "        return a + b"
+              ],
+              "answer": 8,
+              "lineFeedback": {
+                "2": "Devolver el número de una hoja es lo correcto: un int ya es un valor.",
+                "4": "Evaluar primero los dos hijos es lo que corresponde: aquí no está el error.",
+                "7": "La condición elige la rama del `*` correctamente: lo que falla es lo que devuelve esa rama."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En el AST de Python de `2 * 3 + 4`, ¿qué operador está en la raíz: `Add` o `Mult`?",
+              "explain": "El `*` se agrupa primero, así que `2 * 3` es un subárbol del hijo izquierdo y la última operación en aplicarse es la suma: la raíz es `BinOp(..., op=Add(), right=Constant(4))`. En el árbol, lo que se hace más tarde queda más arriba.",
+              "answers": [
+                "Add",
+                "add",
+                "+",
+                "la suma",
+                "suma"
+              ],
+              "placeholder": "Add o Mult"
             }
           ]
         },
@@ -2828,6 +3595,92 @@
                 "2": "`nombr` no existe en ningún ámbito, así que no hay valor que concatenar: Python no inventa uno vacío.",
                 "3": "La sintaxis es correcta: el error no es de forma sino de significado, y Python lo descubre al ejecutar."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El compilador de C rechaza este código con `error: redefinition of 'x'`. ¿Qué regla semántica rompe?",
+              "explain": "Un nombre no puede declararse dos veces en el mismo ámbito: la tabla de símbolos ya tiene una `x` en esa función y la segunda declaración choca con ella. La sintaxis es perfecta; solo el análisis semántico, con su tabla, puede verlo.",
+              "code": "int main(void) {\n    int x = 1;\n    int x = 2;\n    return x;\n}",
+              "options": [
+                "Declara x dos veces en el mismo ámbito",
+                "Usa x antes de declararla",
+                "Mezcla tipos incompatibles en una operación",
+                "Le falta un punto y coma"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`x` sí está declarada antes de usarse: el problema es que se declara de nuevo.",
+                "2": "Los dos valores son enteros, y no hay ninguna operación entre tipos distintos.",
+                "3": "Los `;` están todos: si faltara uno, el error sería del parser, no de la tabla de símbolos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué número imprime este programa en C?",
+              "explain": "La `x` de `f` es otra variable, local a `f`, que tapa a la global dentro de la función. El `x = x + 1` modifica esa local (20 pasa a 21) y se pierde al volver; la global sigue en 10.",
+              "code": "#include <stdio.h>\n\nint x = 10;\n\nvoid f(void) {\n    int x = 20;\n    x = x + 1;\n}\n\nint main(void) {\n    f();\n    printf(\"%d\\n\", x);  // ___\n    return 0;\n}",
+              "answers": [
+                "10"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "input",
+              "prompt": "En TypeScript, `n` es de tipo `number`. ¿Qué tipo calcula el chequeo para la expresión `n > 3`?",
+              "explain": "El chequeo calcula el tipo de cada expresión de las hojas a la raíz: `n` es `number`, `3` es `number`, y una comparación siempre produce un `boolean`. Por eso `const t: number = n > 3` da error de tipos.",
+              "answers": [
+                "boolean",
+                "bool"
+              ],
+              "placeholder": "un tipo de TypeScript"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace el análisis semántico con `int f(int a) { int b = a + 1; return b; }`.",
+              "explain": "Los ámbitos se abren y se cierran como una pila, y cada nombre se busca de adentro hacia afuera. El tipo de cada expresión se calcula desde las hojas, y al final se compara con lo que la función promete devolver.",
+              "lines": [
+                "Agrega f a la tabla global: una función que devuelve int",
+                "Abre un ámbito para el cuerpo y agrega el parámetro a, de tipo int",
+                "Calcula el tipo de a + 1 (busca a en el ámbito: int) y agrega b, de tipo int",
+                "Busca b en return b y comprueba que su tipo int coincide con el que f promete",
+                "Cierra el ámbito de f"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`gcc` rechaza esta función con `error: 'doble' undeclared`. ¿Qué línea tiene el error?",
+              "explain": "`doble` se declara dentro del bloque del `for`, y ese ámbito se cierra en la llave siguiente. En el `return`, el nombre ya no existe en la tabla de símbolos. Hay que declararla antes del bucle, o devolver otra cosa.",
+              "code": [
+                "int main(void) {",
+                "    for (int i = 0; i < 3; i++) {",
+                "        int doble = i * 2;",
+                "    }",
+                "    return doble;",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "`i` se declara y se usa dentro del `for`: ahí es válida. El error no está en esta línea.",
+                "2": "Declarar `doble` aquí es correcto: el problema es usarla fuera del bloque."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa al ejecutar este programa de Python?",
+              "explain": "Python casi no revisa nombres al compilar: busca `resultado` cuando se ejecuta `return resultado`, y para entonces la asignación de la línea 4 ya ocurrió. Imprime 7. En C, usar un nombre declarado más abajo sí es un error semántico al compilar.",
+              "code": "def mostrar():\n    return resultado\n\nresultado = 7\nprint(mostrar())",
+              "options": [
+                "Imprime 7",
+                "NameError: resultado no está definida",
+                "SyntaxError: resultado se usa antes de declararse",
+                "Imprime None"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El nombre se busca al ejecutar `mostrar()`, y en ese momento `resultado` ya existe en el módulo.",
+                "2": "No hay error de sintaxis: Python no exige declarar antes de escribir una función que usa un nombre.",
+                "3": "`mostrar` devuelve `resultado`, que vale 7: no hay motivo para `None`."
+              }
             }
           ]
         },
@@ -3091,6 +3944,90 @@
                 "2": "El resultado de `a + b` es el mismo en las dos: lo que cambió es cómo se escribe la instrucción.",
                 "3": "`dis` muestra el bytecode de la máquina virtual de CPython, que es el mismo en cualquier procesador."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué valor queda en la pila al terminar?",
+              "explain": "`MUL` saca el 3 y el 2 y deja 6; `ADD` saca el 6 y el 6 que estaba debajo y deja 12. Es `6 + (2 * 3)`. Un programa de pila puede ir leyendo la pila instrucción por instrucción para saberlo.",
+              "code": "PUSH 6\nPUSH 2\nPUSH 3\nMUL\nADD\n# resultado: ___",
+              "answers": [
+                "12"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un programa en C se traduce con `gcc` a un ejecutable, y después ese ejecutable se corre. ¿Cómo se llama esa estrategia?",
+              "explain": "Es compilación AOT (*ahead of time*): toda la traducción a código de máquina ocurre antes de ejecutar. Un intérprete traduce o ejecuta durante la corrida, y un JIT compila mientras corre.",
+              "options": [
+                "Compilación AOT",
+                "Interpretación",
+                "Compilación JIT",
+                "Ejecución de bytecode en una máquina virtual"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un intérprete ejecuta el programa por dentro, instrucción por instrucción; `gcc` produce un ejecutable que corre solo, sin intérprete.",
+                "2": "Un JIT compila mientras el programa se ejecuta. Aquí la traducción termina antes de la primera ejecución.",
+                "3": "`gcc` genera código de máquina para el procesador, no bytecode para una máquina virtual."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las instrucciones de pila que genera el compilador para `a * (b + c)`, recorriendo el árbol con los hijos primero.",
+              "explain": "El árbol tiene `*` en la raíz con hijos `a` y el subárbol `b + c`. Se generan los hijos de izquierda a derecha y después el operador: así `ADD` encuentra `b` y `c` en la pila, y `MUL` encuentra `a` y la suma.",
+              "lines": [
+                "LOAD a",
+                "LOAD b",
+                "LOAD c",
+                "ADD",
+                "MUL"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la instrucción que falta en el bytecode de `x - y * 2`.",
+              "explain": "El `*` se agrupa primero, así que el árbol genera `y`, `2` y el producto antes de restarlo a `x`. Falta `MUL`: toma `y` y 2 de la pila y deja el resultado, y `SUB` lo resta a `x`.",
+              "code": "LOAD x\nLOAD y\nPUSH 2\n___\nSUB",
+              "answers": [
+                "MUL",
+                "mul"
+              ],
+              "placeholder": "una instrucción"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Importas un módulo de Python y aparece una carpeta `__pycache__` con archivos `.pyc`. ¿Qué guarda?",
+              "explain": "CPython compila el módulo a bytecode y lo guarda ahí para no recompilarlo la próxima vez que lo importes. No es código de máquina: sigue necesitando la máquina virtual de Python para ejecutarse.",
+              "options": [
+                "El bytecode del módulo, para no recompilarlo cada vez",
+                "El código de máquina del módulo, listo para el procesador",
+                "Una copia de seguridad del código fuente",
+                "Los resultados de la última ejecución"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El `.pyc` es bytecode: lo ejecuta la máquina virtual de CPython, no el procesador directamente.",
+                "2": "Guarda el módulo ya traducido, no una copia de tu texto.",
+                "3": "No guarda datos de ninguna ejecución; solo el resultado de compilar el código."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`ejecutar(generar((\"SUB\", 10, 4)))` falla porque la máquina de pila encuentra `SUB` con la pila vacía. La máquina está bien. ¿Qué línea del generador tiene el error?",
+              "explain": "El generador pone la operación antes de sus operandos: `SUB` queda primero y no tiene nada que sacar. Debe ir al final: `generar(izq) + generar(der) + [(op, None)]`, primero los hijos y después el operador.",
+              "code": [
+                "def generar(nodo):",
+                "    if isinstance(nodo, int):",
+                "        return [(\"PUSH\", nodo)]",
+                "    op, izq, der = nodo",
+                "    return [(op, None)] + generar(izq) + generar(der)"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Una hoja se convierte en `PUSH` de su valor: es lo correcto.",
+                "3": "Desarmar el nodo en operador e hijos es lo habitual: el error está en cómo se juntan."
+              }
             }
           ]
         },
@@ -3349,6 +4286,95 @@
               "answer": 3,
               "lineFeedback": {
                 "1": "Es cierta: CPython lo hace, y `dis` muestra que el bloque desaparece del bytecode."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿A qué valor reduce el compilador la expresión `60 * 60 * 24 * 7` mediante plegado de constantes?",
+              "explain": "Ningún operando depende de nada que se conozca solo al ejecutar, así que se calcula al compilar: 60 × 60 × 24 × 7 = 604800. En CPython, `dis` muestra un solo `LOAD_CONST 604800`.",
+              "answers": [
+                "604800",
+                "604 800",
+                "604.800"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué parte de esta función es código muerto, que el optimizador puede borrar?",
+              "explain": "Después de un `return`, la ejecución nunca llega a las líneas siguientes: `print(\"listo\")` no se ejecutará jamás. Borrarla no cambia lo que hace el programa, solo lo que ocupa.",
+              "code": "def f(x):\n    return x * 2\n    print(\"listo\")",
+              "options": [
+                "La línea print(\"listo\")",
+                "La línea return x * 2",
+                "La definición de f completa",
+                "No hay código muerto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El `return` es lo que sí se ejecuta: el código muerto es lo que viene después.",
+                "2": "`f` se puede llamar y devuelve algo: está viva.",
+                "3": "Hay una línea a la que ninguna ejecución puede llegar: la que sigue al `return`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas referencias tiene el objeto lista `[1]` al terminar este código? (Cuenta solo las variables y elementos de otras listas que lo apuntan.)",
+              "explain": "Las referencias al objeto son `a` (la variable) y el elemento de `c`. `b` apuntaba al mismo objeto, pero el `del b` quitó esa referencia. Son 2: el objeto se libera cuando el conteo llega a 0.",
+              "code": "a = [1]\nb = a\nc = [a]\ndel b",
+              "answers": [
+                "2",
+                "dos"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dos objetos se apuntan entre sí y nada más llega a ellos. ¿Qué técnica de recolección los libera por sí sola?",
+              "explain": "Marcar y barrer parte de las raíces: como a ningún objeto del ciclo se llega desde ellas, quedan sin marcar y se liberan. El conteo de referencias no puede, porque cada uno mantiene al otro en 1 para siempre.",
+              "options": [
+                "Marcar y barrer",
+                "El conteo de referencias, sin ayuda",
+                "Ninguna: un ciclo nunca se libera",
+                "Plegado de constantes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cada objeto del ciclo tiene una referencia (la del otro), así que su conteo nunca baja a 0.",
+                "2": "Se pueden liberar: lo que cuenta es que no sean alcanzables desde las raíces.",
+                "3": "El plegado de constantes es una optimización de cálculo, no de memoria."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que ocurre con el conteo de referencias de un objeto en CPython: `x = Objeto()`, `y = x`, `del x`, `del y`.",
+              "explain": "Cada asignación suma una referencia y cada `del` quita una. El objeto se libera en cuanto el conteo llega a 0: justo al hacer el último `del`, no antes.",
+              "lines": [
+                "`x = Objeto()` crea el objeto y su conteo es 1",
+                "`y = x` apunta a él con otro nombre y el conteo sube a 2",
+                "`del x` quita una referencia, el conteo baja a 1 y el objeto sigue vivo",
+                "`del y` baja el conteo a 0 y el objeto se libera"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este programa gasta cada vez más memoria, aunque nadie vuelve a leer los resultados. ¿Qué línea tiene el error?",
+              "explain": "`historial` es una variable global y, por eso, una raíz: todo lo que guarda es alcanzable y el recolector nunca libera esos números. La línea que los guarda sin límite causa la fuga; hay que quitarla o acotar la lista.",
+              "code": [
+                "historial = []",
+                "",
+                "def procesar(x):",
+                "    historial.append(x * 2)",
+                "    return x * 2",
+                "",
+                "for i in range(1_000_000):",
+                "    procesar(i)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Crear una lista global no consume nada hasta que se le agregan cosas.",
+                "4": "Devolver el valor no retiene nada: se libera cuando quien llamó lo suelta.",
+                "7": "Llamar a la función un millón de veces no es el problema: lo que crece es lo que ella guarda."
               }
             }
           ]

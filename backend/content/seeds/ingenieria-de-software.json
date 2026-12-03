@@ -230,6 +230,96 @@
                 "2": "El «para qué» es lo más valioso: dice el objetivo. Aquí sobra el detalle técnico, no el objetivo.",
                 "3": "La estimación se agrega después, cuando el equipo la evalúa: no es parte del texto de la historia."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En esta historia, ¿qué parte responde al *para qué*?",
+              "explain": "Una historia tiene tres partes: quién (Como…), qué (quiero…) y para qué (para…). El *para qué* es el objetivo: si hay una forma mejor de lograrlo, el equipo puede proponerla.",
+              "code": "Como bibliotecaria,\nquiero ver los libros con la devolución vencida,\npara llamar a quienes todavía los tienen.",
+              "options": [
+                "para llamar a quienes todavía los tienen",
+                "Como bibliotecaria",
+                "quiero ver los libros con la devolución vencida",
+                "Ninguna: la historia no dice para qué"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa parte dice *quién* lo necesita: el rol que usa el sistema.",
+                "2": "Esa parte dice *qué* quiere hacer: la función que pide.",
+                "3": "Sí lo dice: la última línea explica el objetivo, que es lo que permite proponer alternativas."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "«El sistema soporta 500 personas conectadas a la vez». ¿Es un requisito funcional o no funcional?",
+              "explain": "No dice qué hace el sistema, sino con qué capacidad lo hace: cuánta carga aguanta. Eso es un requisito no funcional (rendimiento o capacidad). Es medible: se comprueba con una prueba de carga de 500 conexiones.",
+              "answers": [
+                "no funcional",
+                "no-funcional",
+                "nofuncional",
+                "es no funcional",
+                "no funcional (rendimiento)",
+                "rendimiento",
+                "capacidad"
+              ],
+              "placeholder": "funcional o no funcional"
+            },
+            {
+              "kind": "input",
+              "prompt": "Un contrato exige 99,5 % de disponibilidad. En un mes de 30 días, ¿cuántos minutos puede estar caído el sistema, como máximo?",
+              "explain": "Un mes de 30 días tiene 30 × 24 × 60 = 43 200 minutos. Lo que se puede perder es el 0,5 %: 43 200 × 0,005 = 216 minutos, o sea 3,6 horas. Un requisito con cifras permite calcular el margen y comprobarlo.",
+              "hint": "Un mes de 30 días tiene 30 × 24 × 60 minutos; busca el 0,5 %.",
+              "answers": [
+                "216",
+                "216 minutos",
+                "216 min"
+              ],
+              "placeholder": "minutos"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena esta historia con su criterio de aceptación.",
+              "explain": "Primero va la historia: el objetivo. Después el criterio, que la vuelve comprobable: *Dado* fija el punto de partida, *Cuando* la acción y *Entonces* el resultado que se verifica. 20 % de 10.000 son 2.000, y quedan 8.000.",
+              "lines": [
+                "Historia: como cliente, quiero aplicar un cupón, para pagar menos",
+                "Dado que mi carrito suma $10.000 y tengo un cupón del 20 %",
+                "Cuando aplico el cupón en el carrito",
+                "Entonces el total del carrito queda en $8.000"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estos son los criterios de aceptación de la historia «Como paciente, quiero cancelar mi cita, para liberar la hora». ¿Cuál no se puede comprobar tal como está escrito?",
+              "explain": "«Razonablemente cómodo» no se puede comprobar: cada persona lo entiende distinto. Un criterio útil dice qué se observa, por ejemplo «cancelar toma 3 toques o menos desde la pantalla de la cita».",
+              "code": [
+                "Al cancelar una cita de mañana, la hora queda libre para otros pacientes.",
+                "Al cancelar, el paciente recibe un correo de confirmación en menos de 1 minuto.",
+                "Solo se pueden cancelar citas que empiezan en más de 2 horas.",
+                "El proceso de cancelación debe ser razonablemente cómodo.",
+                "Un paciente no puede cancelar la cita de otro."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Tiene una cifra clara (1 minuto) y un resultado que se puede observar: se comprueba con un reloj.",
+                "2": "Es una regla concreta: se prueba cancelando una cita a 1 hora y otra a 3 horas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Historia: «Como usuario, quiero recuperar mi contraseña, para volver a entrar si la olvido». ¿Qué criterio de aceptación está mejor escrito?",
+              "explain": "Un buen criterio fija el punto de partida, la acción y un resultado que se puede observar, y puede tener un dato medible: aquí, un enlace que vence en 30 minutos. Las frases como «seguro» o «sencillo» necesitan convertirse en algo comprobable.",
+              "options": [
+                "Dado que olvidé mi contraseña, cuando pido recuperarla con mi correo, entonces recibo un enlace que vence en 30 minutos",
+                "El sistema permite recuperar la contraseña de forma segura y sencilla",
+                "El usuario debe poder recuperar su contraseña sin problemas",
+                "Se envía un correo con una contraseña nueva escrita en texto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "«Segura y sencilla» no se puede medir: dos personas verían el mismo sistema y no se pondrían de acuerdo.",
+                "2": "«Sin problemas» no dice qué se observa ni en qué condiciones: no hay prueba posible.",
+                "3": "Es concreto, pero mezcla una solución insegura con el criterio. Un criterio dice qué resultado se comprueba, no cómo construirlo."
+              }
             }
           ]
         },
@@ -479,6 +569,79 @@
                 "1": "Si los requisitos van a cambiar, congelarlos al principio asegura construir algo que ya no sirve.",
                 "2": "Más diseño no adivina lo que van a necesitar los vecinos: eso se descubre mostrándoles algo que funcione.",
                 "3": "Ágil no es improvisar: tiene ciclos, prioridades y revisiones. Sin plan, nadie sabe qué está terminado."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una desarrolladora cuenta en la Daily que no puede avanzar porque su cuenta no tiene permisos en el servidor de pruebas. ¿Qué rol de Scrum ayuda a quitar ese obstáculo?",
+              "explain": "El Scrum Master ayuda al equipo a aplicar Scrum y quita obstáculos, como un permiso que falta. No manda ni reparte tareas: se asegura de que el equipo pueda trabajar sin trabas.",
+              "options": [
+                "El Scrum Master",
+                "El Product Owner",
+                "Los demás Developers, siempre",
+                "Nadie: el sprint no se puede tocar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El Product Owner decide qué se construye y en qué orden; los permisos de un servidor no son de su responsabilidad.",
+                "2": "Los Developers pueden ayudar, pero quitar obstáculos del equipo es la tarea propia del Scrum Master.",
+                "3": "Los obstáculos se atienden durante el sprint: lo que no cambia es el largo del sprint, no el trabajo de quitar bloqueos."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las fases de un proyecto en cascada, de la primera a la última.",
+              "explain": "En cascada cada fase termina antes de empezar la siguiente, como el agua que baja de un escalón a otro. Por eso un requisito mal entendido se descubre recién en las pruebas o en la entrega, cuando arreglarlo cuesta más.",
+              "lines": [
+                "Requisitos",
+                "Diseño",
+                "Construcción",
+                "Pruebas",
+                "Entrega"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un equipo hace sprints de 2 semanas con 10 días de trabajo y una Daily Scrum de 15 minutos cada uno de esos días. ¿Cuántos minutos, como máximo, dedica a la Daily en un sprint?",
+              "explain": "10 días × 15 minutos = 150 minutos, o sea 2 horas y media en todo el sprint. Es poco tiempo a propósito: la Daily sirve para ajustar el plan, no para largas reuniones.",
+              "answers": [
+                "150",
+                "150 minutos",
+                "150 min",
+                "2,5 horas",
+                "2.5 horas",
+                "2,5 h",
+                "2.5 h"
+              ],
+              "placeholder": "minutos"
+            },
+            {
+              "kind": "input",
+              "prompt": "En un tablero Kanban, una tarjeta tarda en promedio 4 semanas desde que se empieza hasta que se termina, y el equipo termina 3 por semana. ¿Cuántas tarjetas hay en curso, en promedio?",
+              "explain": "La fórmula es semanas = tarjetas en curso ÷ tarjetas terminadas por semana. Despejando: tarjetas en curso = 4 × 3 = 12. Si quieres bajar de 4 semanas, la palanca es tener menos trabajo a medias.",
+              "hint": "Semanas = tarjetas en curso ÷ terminadas por semana: despeja las tarjetas en curso.",
+              "answers": [
+                "12",
+                "12 tarjetas",
+                "doce"
+              ],
+              "placeholder": "tarjetas"
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea describe mal cómo funciona Kanban?",
+              "explain": "Kanban no usa sprints: el trabajo fluye de forma continua y el tablero no se reinicia. Los sprints de largo fijo son de Scrum. Lo que regula el flujo en Kanban son los límites de trabajo en curso de cada columna.",
+              "code": [
+                "El trabajo fluye por un tablero dividido en columnas.",
+                "Cada columna puede tener un límite de trabajo en curso.",
+                "Si una columna está llena, se ayuda a vaciarla antes de empezar algo nuevo.",
+                "El tablero se vacía y se arma de nuevo al terminar cada sprint de dos semanas.",
+                "Tener menos trabajo a medias suele hacer que las tarjetas terminen antes."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Es cierta: el límite sirve justo para eso, para que nadie empiece trabajo nuevo con la columna llena.",
+                "4": "Es cierta: con el mismo ritmo de salida, menos tarjetas en curso significan menos espera para cada una."
               }
             }
           ]
@@ -755,6 +918,92 @@
                 "1": "40 ÷ 25 = 1,6, pero comparar puntos de dos equipos es como comparar precios en dos monedas sin saber el tipo de cambio.",
                 "2": "Inflar los números subiría la velocidad sin que se entregue nada más. Por eso usarla como meta la vuelve inútil.",
                 "3": "Los números no dicen eso: el equipo A podría simplemente usar una escala más generosa."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un equipo, la historia A vale 3 puntos y la historia B vale 6. ¿Qué quiere decir eso?",
+              "explain": "Los puntos son un tamaño relativo que junta esfuerzo, complejidad e incertidumbre. Decir que B es el doble que A compara historias entre sí, sin prometer horas.",
+              "options": [
+                "B es más o menos el doble de grande que A, sumando esfuerzo, complejidad e incertidumbre",
+                "B va a tardar exactamente el doble de horas que A",
+                "B la hará una persona más experta que A",
+                "B es el doble de importante para el cliente que A"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los puntos no son horas: dos historias de 6 puntos pueden tardar distinto. Son un tamaño relativo.",
+                "2": "Los puntos miden el tamaño de la historia, no quién la hace ni su experiencia.",
+                "3": "La importancia para el cliente se decide al ordenar el backlog; los puntos hablan del tamaño, no del valor."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un equipo terminó 14, 16 y 15 puntos en sus últimos tres sprints. Si mantiene ese ritmo, ¿cuántos puntos puede esperar terminar en los próximos 4 sprints?",
+              "explain": "La velocidad promedio es (14 + 16 + 15) ÷ 3 = 15 puntos por sprint, y 15 × 4 = 60. Es una proyección basada en lo que el equipo hizo antes, no una promesa.",
+              "answers": [
+                "60",
+                "60 puntos"
+              ],
+              "placeholder": "puntos"
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama la práctica de mejorar la estructura del código sin cambiar lo que hace, que sirve para pagar la deuda técnica?",
+              "explain": "Refactorizar es reordenar el código (nombres, estructura, duplicados) sin cambiar su comportamiento. Así el código vuelve a ser fácil de cambiar y deja de cobrar intereses.",
+              "answers": [
+                "refactorizar",
+                "refactorización",
+                "refactorizacion",
+                "refactoring",
+                "refactor",
+                "el refactor",
+                "refactorizando"
+              ],
+              "placeholder": "una palabra"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo crece y se paga una deuda técnica.",
+              "explain": "El atajo es el préstamo: hoy entregas antes, mañana cambiar ese código cuesta más. Los intereses se pagan en cada cambio, hasta que alguien refactoriza y paga la deuda.",
+              "lines": [
+                "El equipo toma un atajo para entregar antes",
+                "El código queda más difícil de cambiar",
+                "Cada cambio posterior tarda más y falla más: son los intereses",
+                "El equipo refactoriza ese código y la deuda baja"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre la deuda técnica es falsa?",
+              "explain": "Mientras el código siga cambiándose, los intereses se siguen cobrando en cada cambio, y suelen crecer porque se apilan atajos. La deuda no desaparece por esperar: solo se paga refactorizando.",
+              "code": [
+                "Nace cuando se toma un atajo para entregar antes.",
+                "Sus intereses son el costo extra de cada cambio posterior en ese código.",
+                "Se paga refactorizando el código para que sea más fácil de cambiar.",
+                "Si nunca se paga, con el tiempo deja de cobrar intereses.",
+                "Un atajo puede ser razonable si se anota y se planea pagarlo."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "4": "Es cierta: tomar un atajo a conciencia, anotándolo, es una decisión; lo grave es olvidarlo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El equipo tiene tiempo en el sprint para refactorizar un solo módulo. El módulo de facturas cambia cada semana y tiene código duplicado. El de importación antigua tiene más deuda, pero nadie lo toca desde hace un año. ¿Cuál conviene elegir?",
+              "explain": "La deuda cobra intereses cuando se toca el código. Las facturas se cambian cada semana, así que cada cambio se vuelve más lento por el código duplicado: refactorizar ahí rinde enseguida. La importación antigua puede esperar.",
+              "options": [
+                "El de facturas: es donde los intereses se pagan cada semana",
+                "El de importación antigua: tiene más deuda en total",
+                "Cualquiera: la deuda es igual en los dos",
+                "Ninguno: la deuda técnica no se refactoriza"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Tiene más deuda, pero si nadie lo toca no cobra intereses: refactorizarlo gasta tiempo y arriesga romper algo que funciona.",
+                "2": "No es igual: la deuda cuesta donde se cambia el código, y los dos módulos se cambian con frecuencias muy distintas.",
+                "3": "La deuda se paga justamente refactorizando; lo que importa es elegir dónde rinde más."
               }
             }
           ]
@@ -1346,6 +1595,99 @@
                 "Marcar items como private: el compilador avisa si alguien más lo usa",
                 "Con items ya privado, cambiarlo de arreglo a Map sin tocar ningún otro archivo"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuándo se dice que dos módulos están **muy acoplados**?",
+              "explain": "El acoplamiento mide cuánto sabe un módulo de las entrañas de otro. Llamar a lo que el otro ofrece públicamente es normal; lo que duele es apoyarse en cómo está hecho por dentro, porque cualquier cambio ahí rompe a quien lo mira.",
+              "options": [
+                "Cuando uno depende de detalles internos del otro y se rompe si el otro cambia por dentro",
+                "Cuando uno llama alguna vez a una función exportada del otro",
+                "Cuando los dos archivos están en la misma carpeta",
+                "Cuando los dos módulos tienen muchas líneas de código"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Llamar a la interfaz pública de otro módulo es lo normal y no es el problema: lo que cuenta es depender de sus detalles internos.",
+                "2": "Vivir en la misma carpeta no crea dependencia alguna: el acoplamiento está en lo que el código sabe del otro, no en dónde está guardado.",
+                "3": "El tamaño no mide acoplamiento: dos módulos enormes pueden ser independientes, y dos diminutos pueden estar atados entre sí."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un archivo `utilidades.ts` mezcla funciones de correo, de fechas, de pagos y de colores, sin relación entre sí. ¿Qué cohesión tiene: alta o baja?",
+              "explain": "La cohesión es alta cuando todo lo del módulo trabaja para lo mismo. Aquí cada función tiene su propio tema, así que el módulo es un cajón de sastre: cualquier cambio de uno de esos temas obliga a abrirlo, y es difícil saber qué contiene.",
+              "answers": [
+                "baja",
+                "baja cohesión",
+                "poca",
+                "muy baja"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este módulo gestiona un carrito de compras. ¿Qué línea le baja la cohesión porque no tiene nada que ver con el carrito?",
+              "explain": "Agregar, quitar, calcular el total y vaciar trabajan sobre el carrito. Enviar un correo promocional es otro tema, con otras razones para cambiar (el proveedor de correo, el texto de la campaña): su lugar es un módulo de correos.",
+              "hint": "Cuatro funciones giran alrededor del mismo objeto; una habla de otra cosa.",
+              "code": [
+                "// carrito.ts",
+                "export function agregar(c: Carrito, p: Producto): void { /* ... */ }",
+                "export function quitar(c: Carrito, id: number): void { /* ... */ }",
+                "export function total(c: Carrito): number { /* ... */ }",
+                "export function enviarCorreoPromocional(email: string): void { /* ... */ }",
+                "export function vaciar(c: Carrito): void { /* ... */ }"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Agregar un producto es justo lo que hace un carrito.",
+                "3": "Calcular el total del carrito es parte natural de su trabajo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Hoy `pagos.ts` guarda las transacciones en un arreglo interno que no exporta. El mes próximo las guardará en una base de datos, y `cobrar` seguirá devolviendo el mismo id. Otros 20 archivos solo llaman a `cobrar`. ¿Cuántos de esos 20 hay que cambiar?",
+              "explain": "Como `transacciones` no se exporta, nadie fuera de `pagos.ts` depende de ella. La interfaz (`cobrar`) es lo único que los demás conocen, y no cambia: el almacenamiento se reemplaza por dentro sin avisar a nadie. Eso es lo que compra una interfaz pequeña.",
+              "code": "// pagos.ts\nconst transacciones: Transaccion[] = [];\n\nexport function cobrar(monto: number): string {\n  const id = `T${transacciones.length + 1}`;\n  transacciones.push({ id, monto });\n  return id;\n}",
+              "options": [
+                "Los 20: todos dependen de dónde se guardan los datos",
+                "Ninguno: el arreglo es un detalle interno y la interfaz no cambia",
+                "Solo los que llaman a cobrar más de una vez",
+                "Todos, porque cambia el tipo de la variable `transacciones`"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Si esos archivos solo llaman a `cobrar`, no saben dónde se guardan los datos: no tienen nada que cambiar.",
+                "2": "Cuántas veces llamen a `cobrar` no importa: lo que importa es qué detalles conocen, y aquí solo conocen la función.",
+                "3": "Esa variable no se exporta, así que su tipo es un secreto del módulo: ningún otro archivo la ve."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para dividir `utils.ts`, que mezcla fechas, correos e impuestos, en módulos cohesivos.",
+              "explain": "Primero se decide qué va con qué (los grupos cohesivos), después se mueve, luego se arreglan los que dependían del lugar viejo y solo al final se borra el original: borrarlo antes dejaría el proyecto roto a mitad de camino.",
+              "lines": [
+                "Agrupar las funciones de utils.ts por tema: fechas, correos e impuestos",
+                "Crear un módulo por cada tema y mover ahí sus funciones",
+                "Cambiar los imports de los archivos que usaban utils.ts",
+                "Borrar utils.ts, que ya quedó vacío"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un equipo parte `Pedido` en 12 clases de tres líneas cada una, que se llaman unas a otras en cadena. Cada clase hace una sola cosa, pero para cambiar la regla de un descuento hay que tocar siete de ellas. ¿Qué pasó?",
+              "explain": "Cohesión y acoplamiento se miden juntos. Partir de más deja piezas muy cohesivas pero tan dependientes entre sí que un cambio local ya no es local. La señal es la de la lección: ¿cuántos archivos tengo que tocar? Si son siete, la frontera está mal puesta.",
+              "options": [
+                "Se subió el acoplamiento entre las clases: se partió tanto que el cambio sigue disperso",
+                "Se subió la cohesión de cada clase, y eso siempre es mejor: no hay problema",
+                "Faltan comentarios que expliquen cada clase",
+                "Falta partir todavía más, hasta una clase por método"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una clase cohesiva no basta: si cambiar un descuento exige tocar siete, el diseño no logró que los cambios sean locales.",
+                "2": "Los comentarios no acortan el cambio: seguirían siendo siete clases que editar.",
+                "3": "Partir más aumentaría las llamadas en cadena y el acoplamiento: empeoraría el problema."
+              }
             }
           ]
         },
@@ -1615,6 +1957,93 @@
                 "const confirmar = new ConfirmarPedido(notificador);",
                 "await confirmar.ejecutar(pedido);"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "En SOLID, ¿qué letra corresponde al principio que dice que un subtipo debe poder usarse donde se espera su tipo base, sin sorpresas?",
+              "explain": "La **L** es la sustitución de Liskov: si una función funciona con el tipo base, tiene que seguir funcionando con cualquier subtipo. Un subtipo que lanza errores donde el base no los lanzaba rompe esa promesa.",
+              "answers": [
+                "L",
+                "Liskov",
+                "sustitución de Liskov",
+                "sustitucion de liskov"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Cada vez que marketing inventa un tipo de cliente nuevo, hay que editar esta función. ¿Qué principio ayuda a evitarlo?",
+              "explain": "La función crece con un `if` por cada tipo y se edita cada vez, con el riesgo de romper los anteriores. Con una abstracción (un descuento por tipo de cliente) el tipo nuevo es una pieza nueva y `calcularDescuento` no se toca: abierta a la extensión, cerrada a la modificación.",
+              "code": "function calcularDescuento(cliente: Cliente): number {\n  if (cliente.tipo === \"oro\") return 0.2;\n  if (cliente.tipo === \"plata\") return 0.1;\n  return 0;\n}",
+              "options": [
+                "Abierto/cerrado (O): extender con piezas nuevas sin editar lo que ya funciona",
+                "Responsabilidad única (S): la función hace dos cosas",
+                "Sustitución de Liskov (L): faltan subclases de Cliente",
+                "Segregación de interfaces (I): la función recibe demasiados parámetros"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La función hace una sola cosa, calcular el descuento: lo que le falla es que cada caso nuevo obliga a editarla.",
+                "2": "Aquí no hay herencia ni subtipos que no se puedan sustituir: el problema es que cada tipo nuevo exige modificar el código existente.",
+                "3": "Recibe un solo parámetro: el problema no es el tamaño de lo que recibe, sino que cada tipo nuevo obliga a abrirla y editarla."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Para que `Informe` dependa de una abstracción y no de la clase concreta `RepoPostgres`, ¿qué tipo va en el hueco?",
+              "explain": "`Informe` solo necesita poder pedir las ventas del mes, y eso lo promete `RepoDeVentas`. Si el parámetro se declara con ese tipo, funciona con Postgres, con un repositorio en memoria para los tests o con el que venga mañana: es la inversión de dependencias.",
+              "hint": "Es el nombre de la interfaz, no el de la clase.",
+              "code": "interface RepoDeVentas {\n  ventasDelMes(mes: number): number[];\n}\n\nclass RepoPostgres implements RepoDeVentas {\n  ventasDelMes(mes: number): number[] { return []; }\n}\n\nclass Informe {\n  constructor(private repo: ___) {}\n}",
+              "answers": [
+                "RepoDeVentas"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`cobrar` recibe una interfaz `Descuento`, pero ¿qué línea lo hace depender de una clase concreta?",
+              "explain": "La interfaz promete `aplicar`, y `cobrar` debería limitarse a llamarla. Al preguntar por `DescuentoOro` y repetir su cuenta, `cobrar` queda atada a esa clase concreta, y repite una regla que ya vive en `aplicar`. Basta con `return d.aplicar(monto)`.",
+              "hint": "Busca dónde la función pregunta por un tipo específico en vez de confiar en la interfaz.",
+              "code": [
+                "interface Descuento { aplicar(monto: number): number; }",
+                "class SinDescuento implements Descuento { aplicar(m: number) { return m; } }",
+                "class DescuentoOro implements Descuento { aplicar(m: number) { return m * 0.8; } }",
+                "",
+                "function cobrar(monto: number, d: Descuento): number {",
+                "  if (d instanceof DescuentoOro) return monto * 0.8;",
+                "  return d.aplicar(monto);",
+                "}"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "6": "Esta es la línea correcta: delega en la abstracción sin saber qué clase hay detrás."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para poder probar `Sesion`, que hoy llama a `new Date()` por dentro, sin esperar a que pase el tiempo real.",
+              "explain": "Primero se define la abstracción, luego `Sesion` pasa a depender de ella en lugar de `new Date()` y recién entonces la prueba puede inyectar un reloj controlado. Es la misma jugada que con el notificador: lo que cambia o molesta queda detrás de una interfaz.",
+              "lines": [
+                "Definir una interfaz Reloj con el método ahora(): Date",
+                "Hacer que Sesion reciba un Reloj en su constructor y use reloj.ahora()",
+                "En la prueba, crear Sesion con un RelojFalso que implementa Reloj y devuelve fechas elegidas",
+                "Comprobar que la sesión expira cuando el reloj falso avanza, sin esperar"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un compañero crea una interfaz por cada clase del proyecto, y cada una tiene una sola implementación, que nunca se sustituye ni se simula en pruebas. Dice que así cumple «inversión de dependencias». ¿Qué le respondes?",
+              "explain": "Los principios son guías para decidir, no reglas que aplicar a ciegas. Una interfaz con una sola implementación que nadie sustituye no aísla nada: añade un salto más para entender el código. Vale la pena donde hay un cambio probable o una frontera (base de datos, red, reloj).",
+              "options": [
+                "Que una abstracción se justifica cuando hay un segundo uso o hay que aislar algo, como una prueba o un servicio externo; si no, solo suma archivos",
+                "Que está perfecto: cuantas más interfaces, más SOLID es el código",
+                "Que debería usar clases abstractas en lugar de interfaces",
+                "Que debería borrar todas las interfaces, porque los principios no sirven"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "SOLID no se mide por cantidad de interfaces: una que no aísla nada es solo ruido que hay que leer.",
+                "2": "Cambiar interfaz por clase abstracta no resuelve nada: el problema es que no hay una necesidad real que justifique la abstracción.",
+                "3": "Los principios sirven; lo que falla es aplicarlos sin un problema concreto. Donde hay una frontera real, la abstracción sí ayuda."
+              }
             }
           ]
         },
@@ -1755,6 +2184,90 @@
                 "El pedido avisa a todos sus suscriptores",
                 "Facturación recibe el aviso y emite la factura"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una función `crearExportador(formato)` devuelve un exportador CSV o uno JSON según el texto que recibe. Quien la llama solo usa `.exportar(datos)`. ¿Qué patrón es?",
+              "explain": "Una función que decide qué clase u objeto concreto crear, y esconde esa decisión de quien lo usa, es una fábrica. Quien la llama pide «un exportador para este formato» y recibe algo que sabe exportar.",
+              "options": [
+                "Observador",
+                "Adaptador",
+                "Fábrica",
+                "Estrategia"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Un observador avisa de eventos a suscriptores; aquí nadie se suscribe a nada, solo se pide un objeto.",
+                "1": "Un adaptador envuelve algo con interfaz distinta para que encaje; aquí la función elige y crea el objeto.",
+                "3": "La estrategia sería cada forma de exportar; lo que decide cuál crear a partir del texto es la fábrica."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con estas funciones, ¿cuánto devuelve la última llamada?",
+              "explain": "Primero `aplicar(8000, mitad)` da 4000. Luego `aplicar(4000, resta)` le resta 500 y da 3500. Las dos funciones son estrategias intercambiables con la misma forma: `aplicar` no sabe cuál recibe.",
+              "code": "type Rebaja = (monto: number) => number;\nconst mitad: Rebaja = (m) => m / 2;\nconst resta: Rebaja = (m) => m - 500;\n\nfunction aplicar(monto: number, r: Rebaja): number {\n  return r(monto);\n}\n\naplicar(aplicar(8000, mitad), resta); // devuelve ___",
+              "answers": [
+                "3500",
+                "3.500",
+                "3 500"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Una tienda ofrece tres formas de ordenar sus productos (por precio, por nombre o por popularidad) y el usuario elige cuál. Cada forma es una función intercambiable con la misma firma. ¿Qué patrón es?",
+              "explain": "Varias formas intercambiables de hacer lo mismo (ordenar), detrás de una misma firma, y quien ordena recibe la que se eligió: eso es una estrategia. Una forma nueva de ordenar es una función más, sin tocar el resto.",
+              "hint": "Piensa en varias maneras de hacer lo mismo, que se eligen en el momento.",
+              "answers": [
+                "estrategia",
+                "patrón estrategia",
+                "strategy"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta fábrica promete devolver siempre un `Exportador`. ¿Qué línea hace que, con un formato desconocido, el error aparezca lejos y con un mensaje confuso?",
+              "explain": "Con un formato desconocido la fábrica entrega `undefined` disfrazado de `Exportador`, y la falla ocurre más tarde, en quien lo usa: «Cannot read properties of undefined». Es mejor fallar ahí mismo con un error claro, lanzando un `Error` que diga qué formato no se reconoce.",
+              "hint": "Mira qué pasa cuando ninguna de las dos condiciones se cumple.",
+              "code": [
+                "type Exportador = { exportar(datos: string[]): string };",
+                "",
+                "function crearExportador(formato: string): Exportador {",
+                "  if (formato === \"csv\") return { exportar: (d) => d.join(\",\") };",
+                "  if (formato === \"lineas\") return { exportar: (d) => d.join(\"\\n\") };",
+                "  return undefined as unknown as Exportador;",
+                "}"
+              ],
+              "answer": 5
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que ocurre cuando la tienda cobra 1500 usando un adaptador sobre una pasarela externa que cobra en centavos con `pay(centavos)`.",
+              "explain": "La tienda solo conoce `MedioDePago.cobrar`. El adaptador traduce: recibe el monto, lo convierte a lo que la pasarela entiende (1500 × 100 = 150000) y llama a su método. Así la tienda no cambia aunque la pasarela tenga otra interfaz.",
+              "lines": [
+                "La tienda llama a medio.cobrar(1500) sobre la interfaz MedioDePago",
+                "El adaptador recibe la llamada de cobrar",
+                "El adaptador convierte 1500 a centavos: 150000",
+                "El adaptador llama a la pasarela con pay(150000)",
+                "La pasarela externa cobra y responde al adaptador"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Estrategia y adaptador parecen iguales: los dos son una interfaz con una clase que la implementa por detrás. ¿Qué los distingue?",
+              "explain": "El propósito es lo que los separa. El adaptador existe por una incompatibilidad: ya tienes un componente (casi siempre ajeno) y su interfaz no es la tuya. La estrategia existe por una variación: tienes varias maneras de resolver lo mismo y quieres elegir entre ellas.",
+              "options": [
+                "El adaptador hace encajar algo que ya existe con otra interfaz; la estrategia ofrece varias formas intercambiables de hacer lo mismo",
+                "La estrategia solo existe en lenguajes con clases; el adaptador, solo en lenguajes sin ellas",
+                "El adaptador siempre es más lento que la estrategia",
+                "No hay diferencia: son dos nombres para lo mismo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los dos pueden hacerse con clases o con funciones; no depende del lenguaje, sino del problema que resuelven.",
+                "2": "La velocidad no tiene que ver: lo que cambia es el motivo de usarlos, no su costo.",
+                "3": "Se parecen por fuera, pero resuelven problemas distintos: uno salva una incompatibilidad y el otro permite elegir entre alternativas."
+              }
             }
           ]
         },
@@ -2247,6 +2760,94 @@
                 "2": "Se pueden escribir apenas existe un flujo que funcione, y conviene ir sumándolas con el proyecto.",
                 "3": "Es al revés: una E2E ejecuta muchísimo código, de todas las capas. Por eso, cuando falla, cuesta saber dónde."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una prueba llama a `calcularIva(1000)` y comprueba que devuelve 190. No usa base de datos, red ni navegador. ¿Qué tipo de prueba es?",
+              "explain": "Prueba una pieza pequeña (una función) aislada, y por eso corre en milisegundos y, si falla, señala el lugar exacto: es una prueba unitaria. Las de integración usan algo real de por medio, y las E2E recorren el sistema entero.",
+              "options": [
+                "De integración",
+                "Unitaria",
+                "De extremo a extremo",
+                "De regresión"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Una de integración necesitaría algo real de por medio, como una base de datos o una API; esta solo llama a una función.",
+                "2": "Una E2E recorre el sistema como lo haría una persona, por ejemplo con un navegador; aquí no hay nada de eso.",
+                "3": "La regresión no es un tamaño de prueba sino un propósito: vigilar que algo que funcionaba no se rompa. Esta prueba es por su tamaño una unitaria."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una prueba guarda un pedido en una base de datos de prueba real y lo vuelve a leer para comprobar que quedó igual. No abre ningún navegador. ¿Qué tipo de prueba es?",
+              "explain": "Junta varias piezas (el código del repositorio y la base de datos) con algo real de por medio. No es unitaria, porque hay una base de datos de verdad, ni E2E, porque no recorre el sistema entero como una persona.",
+              "answers": [
+                "integración",
+                "de integración",
+                "prueba de integración",
+                "una prueba de integración",
+                "una de integración",
+                "integracion"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Una suite tiene 250 pruebas unitarias de 4 ms cada una, 8 de integración de 2 s cada una y 3 E2E de 45 s cada una. Si corren una tras otra, ¿cuántos segundos tarda en total?",
+              "explain": "Unitarias: 250 × 0,004 s = 1 s. Integración: 8 × 2 s = 16 s. E2E: 3 × 45 s = 135 s. Suma: 152 s. Las 3 E2E, que son una fracción mínima de las pruebas, consumen casi el 90 % del tiempo: por eso se tienen pocas.",
+              "hint": "Convierte los milisegundos a segundos antes de sumar.",
+              "answers": [
+                "152",
+                "152 s",
+                "152 segundos"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para cubrir con una prueba de regresión un bug reportado en `calcularEnvio`.",
+              "explain": "La prueba va antes que la corrección: si no la ves fallar, no sabes si de verdad reproduce el bug. Después de arreglarlo, esa prueba se queda para siempre: es la red que atrapa la regresión antes que el cliente.",
+              "lines": [
+                "Escribir una prueba que reproduce el bug reportado",
+                "Correrla y comprobar que falla por el motivo reportado",
+                "Corregir el código de calcularEnvio",
+                "Correr la prueba de nuevo y comprobar que ahora pasa",
+                "Dejar la prueba en la suite, para que avise si el bug vuelve"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este es el plan de pruebas de un equipo, que corre en cada cambio. ¿Qué línea va contra la pirámide?",
+              "explain": "Las unitarias son la base: rápidas, baratas y precisas. Si se reemplazan por E2E, la suite se vuelve lenta, frágil y dice «algo falló» sin decir dónde: es el cono de helado, la pirámide al revés.",
+              "hint": "Busca la decisión que invierte la forma de la pirámide.",
+              "code": [
+                "- En cada commit corren las pruebas unitarias, que tardan dos minutos.",
+                "- En cada pull request corren además las de integración.",
+                "- Antes de publicar corren las pocas E2E del flujo de compra.",
+                "- Para ahorrar tiempo, se borran las unitarias y todo se prueba con E2E.",
+                "- Cada bug corregido deja su prueba de regresión."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Muchas pruebas rápidas en la base es justo lo que pide la pirámide.",
+                "2": "Pocas E2E y solo para el camino que más importa: así deben usarse."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un equipo tiene casi todas sus pruebas en E2E: la suite tarda dos horas y la gente ya no la corre antes de entregar. ¿Cuál es el mejor primer paso?",
+              "explain": "El problema es la forma de la suite: demasiado arriba. Casi todas las reglas (precios, validaciones) se prueban mejor y en milisegundos abajo; las E2E quedan para los pocos recorridos críticos. Más máquinas disimulan el costo sin corregirlo.",
+              "options": [
+                "Pagar más máquinas para correr las mismas pruebas en paralelo y dejar todo como está",
+                "Agregar todavía más E2E, para estar más seguros",
+                "Mover las comprobaciones de reglas a pruebas unitarias y de integración, y dejar pocas E2E en los caminos clave",
+                "Dejar de correr la suite completa y confiar en la revisión manual"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Paralelizar acorta el reloj, pero deja una suite frágil y que no señala dónde falla. Conviene bajar las pruebas de nivel.",
+                "1": "Más E2E agrandan el problema: más lentitud y más fallas por motivos ajenos al código.",
+                "3": "Sin correr las pruebas se pierde la red de seguridad: lo sano es que sean rápidas para que de verdad se corran."
+              }
             }
           ]
         },
@@ -2375,6 +2976,99 @@
                 "1": "El carrito es lo que se prueba: no se reemplaza por un doble. Los dobles son para sus dependencias.",
                 "2": "Usar una clase entera en memoria sigue siendo una prueba unitaria; E2E es recorrer el sistema completo.",
                 "3": "Solo hay un caso borde, el total en 0, y está bien probarlo. El problema es mezclarlo con otro comportamiento."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos es el mejor nombre para una prueba?",
+              "explain": "El nombre de una buena prueba dice el comportamiento que comprueba. Si falla, el nombre ya cuenta qué dejó de cumplirse, sin abrir el código.",
+              "options": [
+                "prueba1",
+                "carrito",
+                "funciona",
+                "rechaza un cupón vencido"
+              ],
+              "answer": 3,
+              "feedback": {
+                "0": "No dice nada del comportamiento: si falla, habrá que leer el código para saber qué se rompió.",
+                "1": "Dice el tema, no el comportamiento: ¿qué del carrito se comprueba?",
+                "2": "Es tan vago que cualquier prueba podría llamarse así."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En el patrón *arrange-act-assert* (preparar, actuar, comprobar), ¿cómo se llama el bloque donde se ejecuta la acción que se está probando?",
+              "explain": "Primero se prepara el escenario, luego se **actúa** (una sola llamada a lo que se prueba) y al final se comprueba el resultado. Separar los bloques hace que cualquiera entienda de un vistazo qué hace la prueba.",
+              "answers": [
+                "actuar",
+                "act",
+                "actúa",
+                "el bloque actuar"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las líneas de esta prueba, que comprueba que `Despacho` avisa al correo del cliente.",
+              "explain": "Se prepara primero lo que la prueba necesita: la lista donde se anotan las llamadas, el notificador falso que las anota y el `Despacho` que lo recibe. Luego se actúa (`salir`) y al final se comprueba lo que quedó anotado. Cada línea usa lo que la anterior creó.",
+              "lines": [
+                "test(\"avisa al cliente cuando el pedido sale\", () => {",
+                "  const llamadas: string[] = [];",
+                "  const notificador = { enviar: (destino: string) => llamadas.push(destino) };",
+                "  const despacho = new Despacho(notificador);",
+                "  despacho.salir({ email: \"ana@ejemplo.com\" });",
+                "  expect(llamadas).toEqual([\"ana@ejemplo.com\"]);",
+                "});"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta prueba falla hoy, pero el cupón sí vale 7 días desde el 1 de marzo de 2024. ¿Qué línea hace que el resultado dependa del día en que se corre?",
+              "explain": "`new Date()` es la fecha de hoy: la prueba daría `true` solo durante esa semana y falla después. Una buena prueba da siempre el mismo resultado, así que la fecha se fija al preparar, por ejemplo `new Date(\"2024-03-06\")`.",
+              "hint": "Algo en la prueba cambia cada día.",
+              "code": [
+                "test(\"un cupón emitido el 1 de marzo vale 7 días\", () => {",
+                "  const cupon = new Cupon(new Date(\"2024-03-01\"), 7);",
+                "  const consulta = new Date();",
+                "  expect(cupon.vigente(consulta)).toBe(true);",
+                "});"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "La fecha de emisión está fija: eso es lo correcto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Para probar el cálculo de impuestos, reemplazas el servicio de tipo de cambio por un objeto que devuelve siempre 950. La prueba solo revisa el monto calculado, no cómo se llamó al servicio. ¿Qué doble de prueba es?",
+              "explain": "Un stub devuelve respuestas fijas para que la prueba sea predecible. No comprueba cómo lo llamaron (eso sería un mock) ni tiene un funcionamiento propio simplificado (eso sería un fake).",
+              "options": [
+                "Mock",
+                "Fake",
+                "Stub",
+                "Ninguno: es el servicio real"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Un mock además verifica cómo lo llamaron; aquí la prueba solo mira el monto calculado.",
+                "1": "Un fake funciona de verdad, aunque simplificado (como un repositorio en un `Map`); este solo devuelve siempre 950.",
+                "3": "Es un reemplazo: el servicio real quedó fuera, y por eso la prueba es predecible."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Para probar `Checkout` hay que crear nueve dobles de prueba, uno por cada colaborador. ¿Qué indica eso?",
+              "explain": "Cuando una prueba pide mucha preparación, suele ser una señal sobre el diseño, no sobre la prueba: la clase hace o conoce demasiado (baja cohesión, alto acoplamiento). Dividirla deja piezas que se prueban con uno o dos dobles.",
+              "options": [
+                "Que `Checkout` depende de demasiadas cosas y conviene repartir su trabajo",
+                "Que faltan dobles: hay que crear uno más por cada método",
+                "Que la prueba es excelente, porque aísla todo",
+                "Que hay que usar los servicios reales en lugar de dobles"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Más dobles empeoran la preparación: el problema es la cantidad de dependencias, no que falten dobles.",
+                "2": "Aislar mucho tiene un costo: si cuesta tanto armar la prueba, el código está pidiendo un rediseño.",
+                "3": "Usar todo real haría la prueba lenta y frágil, y no soluciona que `Checkout` dependa de nueve cosas."
               }
             }
           ]
@@ -2594,6 +3288,91 @@
                 "1": "Las dos fallan; `[-1]` es la versión más simple de la falla, y es mucho más fácil de depurar.",
                 "2": "Probó muchas: el informe muestra la que falló, ya achicada.",
                 "3": "Solo muestra la entrada más simple que falla; la lista de seis números también fallaba."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué en TDD se **ve fallar** la prueba antes de escribir el código?",
+              "explain": "Una prueba que nunca falló podría estar comprobando nada: pasaría igual con el código roto. Verla fallar por la razón esperada demuestra que está conectada con el comportamiento que quieres.",
+              "options": [
+                "Porque así se comprueba que la prueba sí puede detectar el error",
+                "Porque el código solo se puede escribir cuando todo está en rojo",
+                "Porque las pruebas que fallan cuentan para la cobertura",
+                "Porque así se ahorra el paso de refactorizar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Lo que obliga es la disciplina de la prueba primero, pero la razón de ver el rojo es confiar en la prueba, no una restricción del código.",
+                "2": "La cobertura mide el código ejecutado, no si las pruebas fallaron.",
+                "3": "Refactorizar sigue siendo el tercer paso del ciclo: rojo, verde, refactorizar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "La suite solo tiene estas dos pruebas: `etiqueta(10)` y `etiqueta(40)`. ¿Qué porcentaje de las ramas cubre? (Los dos `if` tienen cada uno su rama verdadera y su rama falsa.)",
+              "explain": "Hay 4 ramas. `etiqueta(10)` cubre la falsa del primer `if` y la verdadera del segundo; `etiqueta(40)` cubre la falsa del primero y la falsa del segundo. Queda sin cubrir la verdadera del primero (`edad < 0`). 3 de 4 son un 75 %.",
+              "hint": "Cuenta las ramas verdaderas y falsas de cada if, y cuáles pisaron las dos llamadas.",
+              "code": "function etiqueta(edad: number): string {\n  if (edad < 0) return \"inválida\";\n  if (edad < 18) return \"menor\";\n  return \"mayor\";\n}\n\n// Cobertura de ramas: ___ %",
+              "answers": [
+                "75",
+                "75%",
+                "75 %"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para mejorar una suite usando el informe de cobertura.",
+              "explain": "La cobertura señala dónde no hay pruebas, no qué probar: se corre, se lee qué falta y se escribe la prueba (con una comprobación real, no solo ejecutando el código) y se confirma en el informe. El informe es la brújula, no el objetivo.",
+              "lines": [
+                "Correr las pruebas con el informe de cobertura",
+                "Mirar qué ramas quedaron sin ejecutarse",
+                "Escribir una prueba que recorra una de esas ramas y compruebe el resultado esperado",
+                "Volver a correr el informe y ver que esa rama ya aparece cubierta"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta prueba sube la cobertura de `calcularDescuento`, pero casi no protege nada. ¿Qué línea es la responsable?",
+              "explain": "Ejecuta la función, y la cobertura sube, pero solo comprueba que el resultado es un número: pasaría con 0, con 0,5 o con cualquier valor equivocado. La comprobación tiene que decir cuál debe ser el valor, por ejemplo `expect(descuento).toBe(0.1)`.",
+              "hint": "Pregúntate si esta comprobación fallaría con un descuento incorrecto.",
+              "code": [
+                "test(\"descuento desde 50 000\", () => {",
+                "  const descuento = calcularDescuento(60000);",
+                "  expect(typeof descuento).toBe(\"number\");",
+                "});"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Llamar a la función es lo correcto; el problema es qué se comprueba después."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una propiedad para probar con cientos de enteros al azar dice que el valor absoluto nunca es negativo. ¿Qué operador de comparación va en el hueco?",
+              "explain": "«Nunca negativo» significa mayor o igual que cero: `Math.abs(n) >= 0`. Con `>` fallaría en n = 0. Una propiedad no elige ejemplos: afirma algo que debe cumplirse para toda entrada, y la herramienta busca contraejemplos.",
+              "hint": "El cero no es negativo.",
+              "code": "fc.assert(\n  fc.property(fc.integer(), (n) => Math.abs(n) ___ 0),\n);",
+              "answers": [
+                ">=",
+                "≥",
+                "mayor o igual"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una prueba nueva, escrita para un comportamiento que ya existe, pasa en verde en cuanto se corre. Al ver que nunca falló, ¿qué conviene hacer?",
+              "explain": "Una prueba que no ha fallado nunca puede estar mal conectada (comprueba otra cosa, o nada) y dar una falsa tranquilidad. Cambiar el valor esperado o romper el código un instante demuestra que sí detecta el problema; luego se deshace el cambio.",
+              "options": [
+                "Confiar en ella: el verde es justo lo que se busca",
+                "Borrarla: una prueba que pasa a la primera sobra",
+                "Comprobar que puede fallar, rompiendo a propósito el código o el valor esperado, antes de fiarse de ella",
+                "Convertirla en una prueba E2E para estar seguros"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "El verde solo tiene valor si la prueba puede ponerse en rojo: sin eso podría estar comprobando nada.",
+                "1": "Que pase a la primera no la hace sobrante: protege un comportamiento. Lo que hay que averiguar es si de verdad lo detecta.",
+                "3": "Subirla de nivel la haría más lenta, pero no responde a si detecta o no el error."
               }
             }
           ]
@@ -3204,6 +3983,90 @@
                 "2": "Borrar la rama tira los commits de las dos: es perder trabajo para evitar un merge.",
                 "3": "Copiar archivos a mano pierde la historia, y es fácil pisar cambios de Marta sin darte cuenta."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Estás en la rama `cupon-navidad` y terminaste. ¿Qué comando te cambia de vuelta a la rama `main`?",
+              "explain": "`git switch` cambia de rama y, sin `-c`, solo se mueve a una que ya existe. Los cambios de `cupon-navidad` quedan guardados en su rama, listos para unirlos a `main` con un merge.",
+              "answers": [
+                "git switch main",
+                "git checkout main"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los comandos para trabajar un cambio en su propia rama y devolverlo a `main`.",
+              "explain": "Primero se crea la rama y se trabaja en ella; después se vuelve a `main`, y desde ahí se une la rama: `git merge` trae a la rama en la que estás lo que hay en la otra. Hacerlo al revés dejaría el cambio en la rama equivocada.",
+              "lines": [
+                "git switch -c descuento-estudiantes",
+                "git commit -am \"Agrega el descuento para estudiantes\"",
+                "git switch main",
+                "git merge descuento-estudiantes"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un conflicto dejó estas marcas en el archivo. ¿Qué línea de marcas va en el hueco, entre las dos versiones?",
+              "explain": "Las marcas delimitan las dos versiones: `<<<<<<< HEAD` abre la de tu rama, `=======` las separa y `>>>>>>> nombre` cierra la de la otra. Antes de hacer `git add`, hay que dejar la versión correcta y borrar las tres líneas de marcas.",
+              "hint": "Es la línea que reparte el espacio entre las dos versiones: son signos de igual.",
+              "code": "<<<<<<< HEAD\nconst propina = 0.10;\n___\nconst propina = 0.12;\n>>>>>>> propina-nueva",
+              "answers": [
+                "=======",
+                "======",
+                "=========",
+                "=== ==="
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Quieres traer a `main` lo que hiciste en la rama `rebajas`. ¿Qué línea está mal?",
+              "explain": "`git merge` trae a la rama actual los cambios de la rama que nombras. Estando en `main`, `git merge main` la une consigo misma y Git responde «Already up to date». Hay que nombrar la rama que tiene el trabajo: `git merge rebajas`.",
+              "hint": "Fíjate en qué rama nombra el merge.",
+              "code": [
+                "git switch -c rebajas",
+                "git commit -am \"Agrega las rebajas de enero\"",
+                "git switch main",
+                "git merge main"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Hay que estar en la rama que recibe los cambios, así que volver a `main` es correcto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Cambiaste en un mismo archivo el redondeo de la propina (un arreglo) y, de paso, el formato de otras líneas (puro estilo). Quieres dos commits separados. ¿Qué haces?",
+              "explain": "Un buen commit hace una cosa y lo dice. Con `git add -p` Git te muestra cada trozo y tú decides si entra al próximo commit: primero el arreglo, luego el estilo. Así cada uno se revisa, o se revierte, por separado.",
+              "options": [
+                "git commit -a, y explicas en el mensaje que hay dos cosas",
+                "git add . y un solo commit llamado «Cambios»",
+                "git add -p, eliges solo los trozos del redondeo, haces commit y repites con el estilo",
+                "git merge para que Git separe los cambios solo"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "`git commit -a` mete todos los cambios en un solo commit: justo lo que se quiere evitar.",
+                "1": "Eso mezcla las dos cosas en un commit sin descripción útil: se revisa mal y no se puede revertir una sola.",
+                "3": "`git merge` une ramas, no separa cambios de un archivo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Haces merge de `main` en tu rama y queda este conflicto. En tu rama (HEAD) la propina es 0,10, y en `main` es 0,12. Contabilidad confirma que el valor vigente es 0,12. ¿Cómo lo resuelves?",
+              "explain": "Un conflicto lo resuelve una persona con el criterio del proyecto: aquí, el valor vigente es 0,12, aunque venga del otro lado. Se deja esa línea, se quitan las marcas, se marca el archivo como resuelto con `git add` y el merge termina con `git commit`.",
+              "code": "<<<<<<< HEAD\nconst propina = 0.10;\n=======\nconst propina = 0.12;\n>>>>>>> main",
+              "options": [
+                "Dejo siempre la de HEAD, porque es la mía",
+                "Dejo ambas líneas y las marcas, y que Git decida",
+                "Dejo solo const propina = 0.12;, borro las tres líneas de marcas, hago git add y termino el merge con git commit",
+                "Borro el archivo y lo vuelvo a escribir desde cero sin avisar"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Que sea tu versión no la hace la correcta: aquí el valor vigente viene de `main`.",
+                "1": "Con las marcas en el código, el archivo no compila ni funciona: Git no decide por ti, justo por eso se detuvo.",
+                "3": "Reescribir sin avisar pierde el contexto de lo que cambió cada lado y no hace falta: basta con dejar la versión correcta."
+              }
             }
           ]
         },
@@ -3348,6 +4211,103 @@
                 "1": "Ataca a la persona en vez de explicar el problema: genera defensa, no mejoras.",
                 "2": "No dice qué está mal ni cómo arreglarlo: quien lo recibe no puede hacer nada con eso.",
                 "3": "Aprobar algo que viste mal no ahorra tiempo: el problema llega a producción, donde cuesta más arreglarlo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué olor tiene esta función?",
+              "explain": "El cuerpo de las dos funciones es idéntico: la misma cuenta en dos lugares. El día que cambie la regla (por ejemplo, un descuento por cantidad), alguien corregirá una y olvidará la otra. Se extrae una función `subtotal(items)` y las dos la usan.",
+              "code": "function subtotalPedido(items: Item[]): number {\n  let total = 0;\n  for (const item of items) total += item.precio * item.cantidad;\n  return total;\n}\n\nfunction subtotalCotizacion(items: Item[]): number {\n  let total = 0;\n  for (const item of items) total += item.precio * item.cantidad;\n  return total;\n}",
+              "options": [
+                "Código duplicado",
+                "Números mágicos",
+                "Lista larga de parámetros",
+                "Función larga"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No hay valores sueltos sin nombre en la cuenta: lo que se repite es el cuerpo entero.",
+                "2": "Cada función recibe un solo parámetro: lo que se repite es el trabajo que hacen, no su firma.",
+                "3": "Son cortas: tienen cuatro líneas, y el problema es que se repiten."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En una revisión de código, el formato (espacios, comas, comillas) lo revisa una herramienta y no una persona. Nombra un tipo de herramienta que lo hace.",
+              "explain": "Un *linter* o un formateador revisa lo mecánico en segundos y siempre igual. Así la revisión humana se dedica a lo que una herramienta no ve: si el diseño es claro, si falta un caso, si el nombre dice lo que hace.",
+              "answers": [
+                "linter",
+                "un linter",
+                "formateador",
+                "un formateador",
+                "formatter",
+                "un formatter"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Te piden revisar un cambio de 2 500 líneas que mezcla renombrar muchas variables con una función nueva. ¿Qué le propones a quien lo escribió?",
+              "explain": "Los cambios pequeños se revisan con cuidado; los enormes, no. Separar el renombrado (que no cambia el comportamiento) de la función nueva hace cada revisión más fácil y deja un historial claro, y si algo falla, se revierte solo lo que corresponde.",
+              "options": [
+                "Aprobarlo mirando solo el resumen, porque ya tuvo mucho trabajo",
+                "Dividirlo: un cambio solo con los renombres y otro con la función nueva, cada uno pequeño",
+                "Leer solo las primeras 100 líneas y aprobar el resto",
+                "Que lo publique sin revisión, porque nadie puede leer tanto"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Si no se lee, no hay revisión: justo en un cambio enorme es donde se cuelan los errores.",
+                "2": "Aprobar lo que no se leyó da una falsa seguridad: el error puede estar en cualquiera de las demás líneas.",
+                "3": "Sin revisión se pierde la segunda mirada: lo sano es hacer el cambio más pequeño, no saltarse el paso."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Se refactoriza `totalConPropina` para darle un nombre al IVA. Antes era `(neto + propina) * 1.19`. ¿Qué línea cambió el comportamiento?",
+              "explain": "Antes el IVA se aplicaba a la suma de neto y propina; ahora solo al neto. Con neto 1000 y propina 100, daba 1309 y ahora da 1290. Refactorizar es cambiar la forma, no el resultado: la línea correcta es `return base * IVA;`.",
+              "hint": "Compara el resultado con neto 1000 y propina 100 antes y después.",
+              "code": [
+                "const IVA = 1.19;",
+                "",
+                "// Antes: return (neto + propina) * 1.19;",
+                "function totalConPropina(neto: number, propina: number): number {",
+                "  const base = neto + propina;",
+                "  return neto * IVA + propina;",
+                "}"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "0": "Dar nombre a un número mágico es justo lo que se quería, y el valor es el mismo.",
+                "4": "Calcular la base de la suma es correcto: lo que falla es cómo se usa después."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el recorrido de un cambio, desde que se hace hasta que entra a la rama principal.",
+              "explain": "El cambio es pequeño para que se pueda revisar bien. Quien revisa comenta sobre el código, no sobre la persona; el autor responde y ajusta, y solo con la aprobación entra a la rama principal.",
+              "lines": [
+                "Hacer un cambio pequeño en una rama propia",
+                "Pedir que otra persona revise el cambio",
+                "La revisora lee el cambio y comenta sobre el código",
+                "El autor responde a los comentarios y ajusta el código",
+                "La revisora aprueba y el cambio entra a la rama principal"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Estás refactorizando en pasos pequeños y, justo después de uno, una prueba que estaba en verde se pone en rojo. ¿Qué haces?",
+              "explain": "Si el refactor rompe una prueba, cambiaste algo más que la forma: se modificó el comportamiento. Deshacer ese último paso (con pasos pequeños, es poco trabajo) devuelve el verde y deja ver qué cambió. Cambiar la prueba para que pase sería esconder el cambio.",
+              "options": [
+                "Cambio la prueba para que pase con el código nuevo",
+                "Sigo con el siguiente paso y lo arreglo todo al final",
+                "Deshago ese paso y lo intento de nuevo en un paso más pequeño",
+                "Borro la prueba, porque ya no sirve"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "La prueba describe lo que el código debe seguir haciendo: si falla tras un refactor, el que cambió es el código.",
+                "1": "Acumular pasos sobre un rojo dificulta saber cuál lo causó: con el rojo, se vuelve al último verde.",
+                "3": "Borrar la prueba elimina la red de seguridad justo cuando avisa de un cambio de comportamiento."
               }
             }
           ]
@@ -3615,6 +4575,82 @@
                 "2": "1.4.1 es anterior a la 1.4.2, el mínimo que pide `^1.4.2`.",
                 "3": "0.9.9 es anterior: `^` nunca baja de la versión indicada."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu `package.json` pide `\"formato\": \"~2.3.1\"`. ¿Cuál de estas versiones puede instalar npm?",
+              "explain": "`~2.3.1` acepta solo las `2.3.x` desde la 2.3.1, es decir, parches. La 2.3.8 cumple. La 2.4.0 y la 3.0.0 se pasan de la versión menor, y la 2.3.0 es anterior a la 2.3.1.",
+              "options": [
+                "2.4.0",
+                "2.3.8",
+                "3.0.0",
+                "2.3.0"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Esa es una versión MINOR distinta: `~` solo acepta cambios de PATCH, es decir, `2.3.x`.",
+                "2": "Eso sería un cambio MAJOR: `~` deja pasar solo los parches.",
+                "3": "Es anterior a la 2.3.1: el rango pide como mínimo la 2.3.1."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una librería está en la versión 0.8.2 y pasa a la 0.9.0. ¿Qué se puede asumir?",
+              "explain": "Las `0.x.y` son de desarrollo inicial: el versionado semántico no promete nada en ellas, y un salto de 0.8 a 0.9 puede traer cambios incompatibles. Las reglas de MAJOR, MINOR y PATCH se empiezan a cumplir desde la 1.0.0.",
+              "options": [
+                "Nada con certeza: en las versiones 0.x cualquier cosa puede cambiar, incluso de forma incompatible",
+                "Solo se corrigieron errores, porque cambió el segundo número",
+                "Solo se agregaron funciones, y lo anterior sigue funcionando",
+                "Es una versión estable, lista para producción"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los errores corregidos serían un cambio de PATCH, el tercer número, y en 0.x ni siquiera esa regla está garantizada.",
+                "2": "Esa es la regla de MINOR a partir de la 1.0.0; en 0.x no hay esa promesa.",
+                "3": "Un número 0.x significa justamente lo contrario: desarrollo inicial, todavía sin garantía de estabilidad."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Tu librería está en la 2.9.1. En un mismo lanzamiento corriges un error y agregas una función nueva que no rompe nada. ¿Qué versión publicas?",
+              "explain": "El cambio más grande es una función nueva compatible: sube MINOR, de 9 a 10 (los números no se acaban en 9), y el PATCH vuelve a 0. Queda 2.10.0.",
+              "hint": "Cuenta con números enteros, no con decimales.",
+              "answers": [
+                "2.10.0"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Tu librería está en la 5.3.2. En un mismo lanzamiento agregas una función nueva y, además, cambias de forma incompatible el nombre de otra función pública. ¿Qué versión publicas?",
+              "explain": "Manda el cambio más grande: uno incompatible sube MAJOR (5 a 6), y los números de su derecha vuelven a 0. La función nueva viaja en la misma versión sin sumar otro número. Queda 6.0.0.",
+              "answers": [
+                "6.0.0"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estas versiones de la más antigua a la más nueva.",
+              "explain": "Cada número se compara como número y de izquierda a derecha: 1.9.3 y 1.10.0 tienen el mismo MAJOR, y 9 es menor que 10, así que la 1.10.0 es posterior. Luego 2.0.0 y, al final, su parche 2.0.1.",
+              "lines": [
+                "1.9.3",
+                "1.10.0",
+                "2.0.0",
+                "2.0.1"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas son las reglas de integración de un equipo. ¿Cuál va contra la integración continua?",
+              "explain": "Un pipeline en rojo se arregla antes de seguir con otra cosa. Si todos siguen integrando sobre un rojo, cada cambio nuevo se mezcla con una falla que nadie atiende, y deja de ser posible saber qué lo rompió.",
+              "hint": "Piensa en qué debe pasar apenas el pipeline se pone en rojo.",
+              "code": [
+                "1. Cada persona integra a la rama principal al menos una vez al día.",
+                "2. Cada push dispara el pipeline de forma automática.",
+                "3. Si una etapa falla, el pipeline se detiene.",
+                "4. Con el pipeline en rojo, todos siguen integrando y el rojo se arregla el viernes.",
+                "5. Lo que pasa el pipeline queda listo para desplegar."
+              ],
+              "answer": 3
             }
           ]
         },

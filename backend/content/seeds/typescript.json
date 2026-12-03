@@ -153,6 +153,67 @@
                 "const total: number = qty * 2;",
                 "console.log(`${total} ${fruit}`);"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué dice `tsc`?",
+              "explain": "El parámetro `n` está anotado como `number`, y `'4'` es un `string`. TypeScript lo rechaza antes de ejecutar nada, aunque en JavaScript `'4' * 2` habría dado 8. Ese es el punto de anotar los parámetros.",
+              "hint": "Compara el tipo anotado del parámetro con el valor que se pasa.",
+              "code": "function double(n: number): number {\n  return n * 2;\n}\ndouble('4');",
+              "options": [
+                "Nada: devuelve 8",
+                "Error: 'string' no es asignable a 'number'",
+                "Nada: devuelve '44'",
+                "Error: falta anotar qué devuelve"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "TypeScript no convierte tipos: revisa el argumento contra el tipo del parámetro y lo rechaza.",
+                "2": "Pasar un `string` donde se pide `number` es un error de tipos; el código ni siquiera llega a correr.",
+                "3": "El tipo de retorno `: number` está escrito. Lo que falla es el argumento."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`names` está anotado como `string[]`: solo admite textos. `names.push(42)` intenta meter un `number`, y `tsc` lo rechaza. Las otras líneas agregan textos o solo leen el largo.",
+              "code": [
+                "const names: string[] = ['Ada', 'Alan'];",
+                "names.push('Grace');",
+                "names.push(42);",
+                "console.log(names.length);"
+              ],
+              "answer": 2
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con el símbolo que hace opcional la propiedad `age`.",
+              "explain": "`age?: number` marca la propiedad como opcional: se puede omitir, y entonces su tipo es `number | undefined`. Sin el `?`, el objeto de abajo no compilaría por faltar `age`.",
+              "code": "type Pet = { name: string; age___: number };\nconst rex: Pet = { name: 'Rex' };",
+              "answers": [
+                "?"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el tipo que devuelve la función.",
+              "explain": "`age >= 18` es una comparación y produce `true` o `false`: el tipo es `boolean`. Anotar el retorno documenta la función y hace que `tsc` avise si algún día devuelve otra cosa.",
+              "hint": "¿Qué valores puede producir una comparación?",
+              "code": "function isAdult(age: number): ___ {\n  return age >= 18;\n}",
+              "answers": [
+                "boolean"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que compile e imprima `Total: 22`.",
+              "explain": "Cada línea usa lo anterior: `tax` necesita `base`, y `total` necesita las dos. `base` está anotado como `number`, y los demás tipos (`tax`, `total`) los infiere TypeScript solo; el `console.log` va al final, cuando ya existe `total`.",
+              "lines": [
+                "const base: number = 20;",
+                "const tax = base * 0.1;",
+                "const total: number = base + tax;",
+                "console.log(`Total: ${total}`);"
+              ]
             }
           ]
         },
@@ -289,6 +350,67 @@
                 "let id: number | string = 42;",
                 "id = 'A-42';",
                 "const label: string = id.toLowerCase();",
+                "console.log(label);"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas llamadas no compila?",
+              "explain": "El parámetro es `number | string`: acepta números y textos, nada más. `true` es un `boolean`, que no es ninguno de los dos miembros de la unión.",
+              "code": "function show(v: number | string): void {\n  console.log(v);\n}",
+              "options": [
+                "show(3)",
+                "show('tres')",
+                "show(true)",
+                "show(3.5)"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "`3` es un `number`, uno de los miembros de la unión: compila.",
+                "1": "`'tres'` es un `string`, uno de los miembros de la unión: compila.",
+                "3": "`3.5` también es un `number`: en TypeScript no hay un tipo aparte para decimales."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`Mode` solo admite `'light'` o `'dark'`. Asignar `'dark'` está bien, pero `'auto'` no pertenece a la unión, así que `tsc` lo rechaza. Con un `string` suelto, ese error de tipeo pasaría sin aviso.",
+              "code": [
+                "type Mode = 'light' | 'dark';",
+                "let mode: Mode = 'light';",
+                "mode = 'dark';",
+                "mode = 'auto';"
+              ],
+              "answer": 3
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el tipo de `id` para que acepte un número o un texto.",
+              "explain": "`number | string` es una unión: `id` puede guardar cualquiera de los dos tipos. El orden de los miembros no importa: `string | number` significa lo mismo.",
+              "code": "let id: ___ = 7;\nid = 'A-7';",
+              "answers": [
+                "number | string",
+                "string | number"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `sizes` conserve los literales `'s'` y `'m'` y sea de solo lectura.",
+              "explain": "Sin `as const`, el array se infiere como `string[]` y los literales se pierden. Con `as const`, el tipo pasa a ser `readonly ['s', 'm']`: cada posición guarda su valor exacto.",
+              "hint": "Es lo que se escribe después del valor para fijar los literales.",
+              "code": "const sizes = ['s', 'm'] ___;",
+              "answers": [
+                "as const"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que compile e imprima `asc`.",
+              "explain": "`as const` fija el array como `readonly ['asc', 'desc']`, así que `dirs[0]` tiene el tipo literal `'asc'`. Por eso se puede asignar a `label`, que solo acepta `'asc'` o `'desc'`. Sin `as const`, sería un `string` y `tsc` fallaría en esa línea.",
+              "lines": [
+                "const dirs = ['asc', 'desc'] as const;",
+                "const first = dirs[0];",
+                "const label: 'asc' | 'desc' = first;",
                 "console.log(label);"
               ]
             }
@@ -618,6 +740,70 @@
                 "};",
                 "console.log(lastOr([], 'vacío'));"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué líneas dan error de tipos?",
+              "explain": "Un `Admin` tiene todo lo de `User` y además `permissions`, así que se puede usar donde se pida un `User` (`const u`). Al revés no: un `User` no trae `permissions`, y `tsc` dice `Property 'permissions' is missing in type 'User' but required in type 'Admin'`. `extends` agrega requisitos: el hijo cumple al padre, el padre no cumple al hijo.",
+              "code": "interface User {\n  id: number;\n  name: string;\n}\ninterface Admin extends User {\n  permissions: string[];\n}\nconst a: Admin = { id: 1, name: 'Ada', permissions: ['borrar'] };\nconst u: User = a;\nconst b: Admin = u;",
+              "options": [
+                "Solo `const b`",
+                "Solo `const u`",
+                "`const u` y `const b`",
+                "Ninguna"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un `Admin` es un `User` con algo más: asignarlo a una variable `User` compila.",
+                "2": "`const u` compila: `Admin` tiene `id` y `name`, que es lo que pide `User`.",
+                "3": "`const b` no compila: un `User` no tiene `permissions`, que `Admin` exige."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el nombre del parámetro de tipo para que `T[]` y `T` hablen del mismo tipo.",
+              "explain": "El genérico se declara entre `<>` justo después del nombre de la función, y ese nombre es el que se usa después en los parámetros y el retorno: `<T>` declara `T`, y `T[]` y `T | undefined` lo reutilizan. Si en la firma usas un nombre que no declaraste, `tsc` dice `Cannot find name`.",
+              "hint": "Es la letra que usan los demás tipos de la firma.",
+              "code": "function last<___>(items: T[]): T | undefined {\n  return items[items.length - 1];\n}\nconst n = last([4, 9]);  // number | undefined",
+              "answers": [
+                "T"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`swap` recibe una tupla `[A, B]` y devuelve `[B, A]`. Con `['x', 7]`, `A` es `string` y `B` es `number`, y el resultado es `[7, 'x']`. `join('-')` pega los elementos con un guion: `7-x`. El genérico solo describe los tipos: en ejecución, lo único que corre es el intercambio.",
+              "code": "function swap<A, B>(pair: [A, B]): [B, A] {\n  return [pair[1], pair[0]];\n}\nconsole.log(swap(['x', 7]).join('-'));",
+              "answers": [
+                "7-x"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`T` es un tipo cualquiera: puede ser un número, un objeto, `null`… y no todos tienen `length`. `tsc` dice `Property 'length' does not exist on type 'T'`. Para pedir ese mínimo hay que ponerle una condición al genérico: `<T extends { length: number }>`.",
+              "hint": "¿Qué sabe TypeScript de `T` dentro de la función?",
+              "code": [
+                "function countItems<T>(items: T): number {",
+                "  return items.length;",
+                "}",
+                "countItems('hola');"
+              ],
+              "answer": 1
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que compile e imprima `a+b`.",
+              "explain": "`wrapInArray<T>` devuelve un `T[]`, así que con `'a'` el resultado es un `string[]` y `push('b')` compila. La variable `letters` se crea antes de usarla, y el `console.log` va al final, cuando el arreglo ya tiene los dos elementos.",
+              "lines": [
+                "function wrapInArray<T>(value: T): T[] {",
+                "  return [value];",
+                "}",
+                "const letters = wrapInArray('a');",
+                "letters.push('b');",
+                "console.log(letters.join('+'));"
+              ]
             }
           ]
         },
@@ -767,6 +953,63 @@
                 "  }",
                 "  return 'valor: ' + r.value;",
                 "}"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué tipo tiene `x` en el `return x` final?",
+              "explain": "`Array.isArray(x)` es una comprobación que TypeScript entiende: dentro del `if`, `x` es `number[]`, y como ese caso sale con un `return`, en la última línea solo queda `number`. Por eso `total(4)` es válido y devuelve 4.",
+              "code": "function total(x: number | number[]): number {\n  if (Array.isArray(x)) {\n    return x.reduce((a, b) => a + b, 0);\n  }\n  return x;\n}",
+              "options": [
+                "number",
+                "number[]",
+                "number | number[]",
+                "never"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese es el tipo **dentro** del `if`; ese caso ya salió con su `return`.",
+                "2": "Después del `if` con `return`, TypeScript descartó la variante `number[]`.",
+                "3": "Todavía queda un caso posible: `number`. `never` sería si no quedara ninguno."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe la salida exacta.",
+              "explain": "Cada llamada sigue su propio camino: con `null`, la primera comprobación responde `nada`. Con `2`, que es un número, el resultado es `n` seguido de `2.0` (`toFixed(1)` fija un decimal): `n2.0`. Con `'hola'`, queda solo el string, y su `length` es 4: `s4`. `console.log` con varios valores los separa con un espacio.",
+              "hint": "`toFixed(1)` deja un decimal.",
+              "code": "function f(v: number | string | null): string {\n  if (v === null) return 'nada';\n  if (typeof v === 'number') return 'n' + v.toFixed(1);\n  return 's' + v.length;\n}\nconsole.log(f(null), f(2), f('hola'));",
+              "answers": [
+                "nada n2.0 s4"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "Cuando el `if` con `return` descarta los números, `id` queda como `string`, y los strings no tienen `toFixed`: `Property 'toFixed' does not exist on type 'string'`. La línea correcta sería `return id;` o algo propio de un string; `toFixed` era para el caso del número, que ya salió.",
+              "hint": "¿Qué tipo le queda a `id` después del `if`?",
+              "code": [
+                "function normalize(id: string | number): string {",
+                "  if (typeof id === 'number') {",
+                "    return id.toString();",
+                "  }",
+                "  return id.toFixed(2);",
+                "}"
+              ],
+              "answer": 4
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que compile e imprima `1970-01-01`.",
+              "explain": "`toISOString` solo existe en `Date`, así que va dentro del `if` con `instanceof`. Ese caso termina con `return`; después, `d` solo puede ser `string` y se devuelve tal cual. `new Date(0)` es el instante cero de JavaScript, y `slice(0, 10)` se queda con la parte de la fecha.",
+              "lines": [
+                "function toText(d: Date | string): string {",
+                "  if (d instanceof Date) {",
+                "    return d.toISOString().slice(0, 10);",
+                "  }",
+                "  return d;",
+                "}",
+                "console.log(toText(new Date(0)));"
               ]
             },
             {
@@ -1242,6 +1485,72 @@
                 "const settings = { ...defaults, ...custom };",
                 "console.log(settings.fontSize);"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con `NewTask` y `Pick<Task, 'id' | 'title'>`, ¿qué líneas no compilan?",
+              "explain": "`Omit<Task, 'id'>` quita `id`: la línea `b` trae un `id` que el tipo ya no tiene (`Object literal may only specify known properties`). `Pick<Task, 'id' | 'title'>` se queda solo con esas dos, y las dos son obligatorias: a `c` le falta `title`. La línea `a` tiene exactamente `title` y `done`: compila.",
+              "code": "interface Task {\n  id: number;\n  title: string;\n  done: boolean;\n}\ntype NewTask = Omit<Task, 'id'>;\nconst a: NewTask = { title: 'Leer', done: false };\nconst b: NewTask = { id: 1, title: 'Leer', done: false };\nconst c: Pick<Task, 'id' | 'title'> = { id: 2 };",
+              "options": [
+                "b y c",
+                "Solo b",
+                "Solo c",
+                "a, b y c"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`c` también falla: `Pick` conserva `title` como propiedad obligatoria, y falta.",
+                "2": "`b` también falla: después de `Omit<Task, 'id'>`, un `id` sobra.",
+                "3": "`a` compila: tiene justo las dos propiedades que quedan en `NewTask`, `title` y `done`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `Card` tenga solo `name` y `email`.",
+              "explain": "`Pick<T, K>` se queda solo con las propiedades de `T` cuyas claves están en `K`. Es lo contrario de `Omit`, que las quita. Aquí `Card` es `{ name: string; email: string }`, y los dos nombres de las claves van como unión de literales.",
+              "hint": "Elige ciertas propiedades de un tipo.",
+              "code": "interface User {\n  id: number;\n  name: string;\n  email: string;\n}\ntype Card = ___<User, 'name' | 'email'>;",
+              "answers": [
+                "Pick"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "¿A qué tipo equivale `A`?",
+              "explain": "`User['tags']` es un tipo indexado: el tipo de la propiedad `tags` de `User`, o sea `string[]`. Es la misma idea de `T[K]` con una clave concreta, y se queda sincronizado: si cambias `tags` en `User`, `A` cambia con él.",
+              "code": "interface User {\n  id: number;\n  name: string;\n  tags: string[];\n}\ntype A = User['tags'];",
+              "answers": [
+                "string[]",
+                "Array<string>"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea no compila?",
+              "explain": "`value` es de tipo `Config[K]`, y con `K` igual a `'port'` ese tipo es `number`: `'8080'` es un string. `tsc` dice `Argument of type 'string' is not assignable to parameter of type 'number'`. Lo bueno de `T[K]` es justo eso: el valor tiene que ser el de la clave que pasaste.",
+              "hint": "¿Qué tipo tiene la propiedad `port`?",
+              "code": [
+                "interface Config { host: string; port: number }",
+                "const config: Config = { host: 'localhost', port: 80 };",
+                "function setOption<K extends keyof Config>(key: K, value: Config[K]): void {",
+                "  config[key] = value;",
+                "}",
+                "setOption('host', 'example.org');",
+                "setOption('port', '8080');"
+              ],
+              "answer": 6
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena para que compile e imprima `100`.",
+              "explain": "Cada línea usa lo que declara la anterior: `wide` lee `base` para copiar su forma (`typeof base`) y sus valores; `area` multiplica las dos medidas de `wide`, y el `console.log` va al final. `typeof base` en una posición de tipo evita escribir `{ width: number; height: number }` a mano.",
+              "lines": [
+                "const base = { width: 10, height: 5 };",
+                "const wide: typeof base = { width: base.width * 2, height: base.height };",
+                "const area = wide.width * wide.height;",
+                "console.log(area);"
+              ]
             }
           ]
         },
@@ -1390,6 +1699,62 @@
                 "  return port;",
                 "}"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`stock.get('pan')` es `number | undefined`, y el `!` le dice a TypeScript «confía en mí»: por eso compila. Pero el `!` solo existe en el compilador; no cambia nada al ejecutar. El mapa está vacío, así que `get` devuelve `undefined`, y `undefined + 1` es `NaN`. No hay error ni excepción: el problema se esconde.",
+              "code": "const stock = new Map<string, number>();\nconst total = stock.get('pan')! + 1;\nconsole.log(total);",
+              "options": [
+                "NaN",
+                "1",
+                "undefined",
+                "Un TypeError"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`!` no pone un valor por omisión: `get` devuelve `undefined`, y `undefined + 1` es `NaN`, no 1.",
+                "2": "La suma de `undefined` y 1 da `NaN`; `undefined` no sobrevive a la suma.",
+                "3": "JavaScript no lanza error al sumar `undefined` y un número: da `NaN`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `v` quede estrechado a `string` y `v.length` compile.",
+              "explain": "`v` es `unknown`: no se puede usar hasta comprobar qué es. `typeof v === 'string'` estrecha a `string` dentro del `if`, y recién ahí existe `length`. El texto que devuelve `typeof` va entre comillas y es exactamente el nombre del tipo primitivo: `'string'`.",
+              "hint": "`typeof` devuelve el nombre del tipo primitivo, como texto.",
+              "code": "function len(v: unknown): number {\n  if (typeof v === '___') {\n    return v.length;\n  }\n  return 0;\n}",
+              "answers": [
+                "string"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "El primer usuario tiene dirección y `u.address?.city` es `'Lima'`. El segundo no tiene `address`: `?.` corta la cadena y devuelve `undefined`, sin lanzar error. `String(undefined)` es el texto `'undefined'`, y `join(',')` une los dos con una coma.",
+              "hint": "¿Qué devuelve `?.` cuando lo de la izquierda no existe?",
+              "code": "type User = { name: string; address?: { city: string } };\nconst users: User[] = [{ name: 'Ada', address: { city: 'Lima' } }, { name: 'Alan' }];\nconsole.log(users.map((u) => String(u.address?.city)).join(','));",
+              "answers": [
+                "Lima,undefined"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`tsc` marca `n / 2` como posible `undefined`, pero la causa está en otra línea. ¿Cuál hay que cambiar?",
+              "explain": "Después de `fail('falta n')`, el compilador solo sabe que la función **termina**, porque `void` no dice lo contrario, y sigue pensando que `n` puede ser `undefined`. Con `: never` sabe que `fail` nunca vuelve, descarta ese caso y `n / 2` compila. La línea que se cambia es la de la firma de `fail`.",
+              "hint": "¿Qué tipo de retorno dice «nunca termina»?",
+              "code": [
+                "function fail(message: string): void {",
+                "  throw new Error(message);",
+                "}",
+                "function half(n: number | undefined): number {",
+                "  if (n === undefined) {",
+                "    fail('falta n');",
+                "  }",
+                "  return n / 2;",
+                "}"
+              ],
+              "answer": 0
             },
             {
               "kind": "trap",

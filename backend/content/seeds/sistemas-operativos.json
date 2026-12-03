@@ -240,6 +240,84 @@
                 "2": "Es cierto: el kernel guarda en RAM lo leído hace poco (la *page cache*), así que no siempre va al disco.",
                 "5": "Es cierto, y pueden ser menos de 100: por ejemplo, si al archivo le quedaban menos bytes."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un programa debe escribir 1000 bytes en un archivo. ¿Qué es más rápido: llamar a `write` una vez con los 1000 bytes o 1000 veces con 1 byte cada vez?",
+              "explain": "Cada syscall obliga a pasar a modo kernel y volver, y ese cambio tiene un costo fijo, sea cual sea la cantidad de bytes. Con una sola llamada se paga una vez; con mil, mil veces. Por eso la biblioteca de C junta el texto antes de llamar a `write`.",
+              "options": [
+                "Una sola llamada con los 1000 bytes: se cambia de modo una vez",
+                "Mil llamadas de 1 byte: así el kernel trabaja menos en cada una",
+                "Es igual: lo que cuesta es copiar los bytes, no la llamada",
+                "Mil llamadas: se reparten entre varios núcleos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cada llamada, por pequeña que sea, paga el cambio de modo completo: mil llamadas lo pagan mil veces.",
+                "2": "Copiar 1000 bytes es barato. Lo que domina con llamadas muy pequeñas es el cambio de modo, que se repite en cada una.",
+                "3": "Las llamadas de un mismo programa, una tras otra, no se reparten solas entre núcleos: el programa espera el resultado de cada una."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un programa llama a `write(99, \"hola\\n\", 5)` y el programa nunca abrió ningún descriptor 99. ¿Qué pasa?",
+              "explain": "El kernel revisa cada pedido antes de cumplirlo, y el descriptor 99 no existe. No escribe nada y devuelve -1, con un código de error (`EBADF`, descriptor inválido) que el programa puede consultar. El kernel no se cae por el error de un programa: justamente por eso revisa.",
+              "options": [
+                "`write` devuelve -1 y no se escribe nada",
+                "Se escribe en la pantalla, que es el destino por omisión",
+                "El kernel se detiene porque recibió un dato inválido",
+                "El kernel crea el descriptor 99 y escribe en él"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La pantalla es el descriptor 1 (`stdout`), no un destino por omisión: con otro número, el kernel busca ese descriptor y, si no existe, falla.",
+                "2": "Un programa en modo usuario no puede tumbar al kernel con un argumento malo: el kernel valida lo que recibe y devuelve un error.",
+                "3": "Los descriptores los crea el kernel al abrir algo (con `open`, por ejemplo), no al usarlos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Esta salida de `strace` muestra una lectura del teclado. ¿Cuántos bytes leyó el programa?",
+              "explain": "El número después del `=` es lo que devuelve la syscall: aquí, `read` leyó 3 bytes. Son las letras `h` e `i` más el salto de línea. El 1024 era solo el máximo que el programa estaba dispuesto a recibir.",
+              "hint": "Mira el valor que va después del signo `=`.",
+              "code": "read(0, \"hi\\n\", 1024)                  = 3",
+              "answers": [
+                "3",
+                "3 bytes"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con el número de bytes para escribir «gracias» y un salto de línea.",
+              "explain": "`write` no busca el fin del texto: escribe exactamente los bytes que le pides. `gracias` tiene 7 letras y el `\\n` es 1 byte más: 8. Con un 7, el salto de línea no saldría.",
+              "code": "write(1, \"gracias\\n\", ___);",
+              "answers": [
+                "8"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el camino de una orden de impresión, desde tu código hasta el kernel.",
+              "explain": "Tu código solo conoce `printf`; la biblioteca de C junta el texto y llama a `write`, y esa syscall es la puerta hacia el kernel, que es quien por fin entrega los bytes a la pantalla o al archivo.",
+              "lines": [
+                "Tu código llama a printf",
+                "printf arma el texto y llama a write",
+                "write ejecuta la instrucción de syscall y la CPU pasa a modo kernel",
+                "El kernel entrega los bytes al destino y devuelve el resultado"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas afirmaciones dicen cuándo un programa necesita una llamada al sistema. ¿Cuál es falsa?",
+              "explain": "Un `for` sobre un arreglo del propio programa solo lee y escribe su memoria y hace cuentas: eso lo hace la CPU en modo usuario, sin molestar al kernel. Las syscalls hacen falta para lo que no es del programa: archivos, red, teclado, pantalla.",
+              "code": [
+                "Sumar dos variables enteras: no hace falta el kernel.",
+                "Abrir un archivo del disco: hace falta una syscall.",
+                "Leer lo que el usuario escribe en el teclado: hace falta una syscall.",
+                "Recorrer un arreglo propio con un for: hace falta una syscall en cada vuelta.",
+                "Mandar bytes por la red: hace falta una syscall."
+              ],
+              "answer": 3
             }
           ]
         },
@@ -496,6 +574,75 @@
               "lineFeedback": {
                 "1": "Revisar `pid < 0` está bien: es el caso en que fork falló y no hay hijo.",
                 "10": "Que el padre espere con el PID del hijo es correcto; el problema es quién llega a esta línea."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un proceso está ejecutándose y el kernel lo interrumpe porque se acabó su turno de CPU, aunque todavía le queda trabajo. ¿A qué estado pasa?",
+              "explain": "No está esperando nada lento: solo le toca ceder la CPU a otro. Por eso pasa a listo, a la fila de quienes pueden correr en cuanto haya CPU. Bloqueado sería si esperara el disco o la red.",
+              "options": [
+                "Listo",
+                "Bloqueado",
+                "Terminado",
+                "Zombi"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Bloqueado es esperar un evento lento (disco, red, teclado). Aquí no espera nada: puede seguir en cuanto tenga CPU.",
+                "2": "Le queda trabajo: terminado es cuando ya acabó.",
+                "3": "Un zombi es un proceso que ya terminó y espera que su padre recoja su estado: este sigue vivo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas líneas imprime este programa, sumando las de todos los procesos?",
+              "explain": "El primer `fork` crea al hijo. Solo el hijo entra al `if` y hace otro `fork`, que crea un nieto. Al final hay 3 procesos (el padre, el hijo y el nieto) y cada uno imprime una x. Si los dos procesos hicieran el segundo fork, serían 4.",
+              "hint": "Ojo con quién entra al `if`.",
+              "code": "if (fork() == 0) {\n    fork();\n}\nprintf(\"x\\n\");\n// líneas impresas: ___",
+              "answers": [
+                "3",
+                "tres"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "El hijo termina con `exit(3)` y el padre lo espera. ¿Qué imprime el padre?",
+              "explain": "`exit(3)` deja el código de salida 3. `waitpid` lo guarda dentro de `status`, y `WEXITSTATUS` lo extrae. Por convención, 0 es éxito y cualquier otro número, un error.",
+              "code": "pid_t pid = fork();\nif (pid == 0) {\n    exit(3);\n}\nint status;\nwaitpid(pid, &status, 0);\nprintf(\"%d\\n\", WEXITSTATUS(status));\n// imprime: ___",
+              "answers": [
+                "3"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estas líneas para que el hijo ejecute `date` y el padre lo espere.",
+              "explain": "Primero `fork`, para tener dos procesos. Solo el hijo (`pid == 0`) entra al `if` y llama a `execlp`; el `exit(1)` queda para cuando exec falla. Fuera del `if`, el padre espera al hijo con `waitpid`.",
+              "lines": [
+                "pid_t pid = fork();",
+                "if (pid == 0) {",
+                "    execlp(\"date\", \"date\", NULL);",
+                "    exit(1);",
+                "}",
+                "waitpid(pid, NULL, 0);"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El hijo debería correr `ls -l`, pero lista sin el detalle largo, como si no hubiera pasado la opción. ¿Qué línea tiene el error?",
+              "explain": "En `execlp`, el primer argumento es el programa que se busca y los siguientes son la lista `argv` que recibe ese programa. El primero de esa lista es el nombre del programa (`argv[0]`); aquí `ls` recibió `-l` como su nombre y se quedó sin opciones. Lo correcto es `execlp(\"ls\", \"ls\", \"-l\", NULL)`.",
+              "hint": "Cuenta cuántas veces debería aparecer `ls` en la llamada a `execlp`.",
+              "code": [
+                "pid_t pid = fork();",
+                "if (pid == 0) {",
+                "    execlp(\"ls\", \"-l\", NULL);",
+                "    perror(\"exec\");",
+                "    exit(1);",
+                "}",
+                "waitpid(pid, NULL, 0);"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "6": "Esperar al hijo con su PID es correcto."
               }
             }
           ]
@@ -783,6 +930,82 @@
                 "9": "Recoger lo que devolvió el hilo con `pthread_join` es correcto; el problema es qué devolvió.",
                 "10": "Aquí se nota el problema, pero el error está antes: lo que apunta `r` ya no existe."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tres hilos ejecutan la misma función, y esta empieza con `int cuenta = 0;` como variable local. ¿Cuántas variables `cuenta` existen en el proceso?",
+              "explain": "Una variable local vive en la pila del hilo que ejecuta la función, y cada hilo tiene su pila. Hay tres `cuenta` distintas, una por hilo: aunque se llamen igual, no se pisan. Solo una variable global sería una sola para todos.",
+              "options": [
+                "Tres, una por hilo",
+                "Una, compartida por los tres",
+                "Una por cada núcleo de la CPU",
+                "Ninguna: las variables locales no existen en un hilo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría con una variable global. Las locales viven en la pila, y cada hilo tiene la suya.",
+                "2": "Los núcleos no tienen que ver: lo que decide es cuántos hilos ejecutan la función.",
+                "3": "Un hilo tiene su pila justamente para guardar sus variables locales y sus llamadas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un hilo hace `malloc` y deja el puntero en una variable global. Después otro hilo lee la memoria a la que apunta. ¿Qué pasa?",
+              "explain": "El heap, la memoria que se pide con `malloc`, es uno solo para todo el proceso. Lo que reservó un hilo lo puede ver otro con solo tener el puntero. Esa facilidad es la ventaja de los hilos, y también el riesgo: nadie protege esa memoria de los demás.",
+              "options": [
+                "Funciona: el heap es compartido y ve los mismos datos",
+                "Falla: cada hilo tiene su propio heap",
+                "Falla: solo el hilo que hizo malloc puede leer esa memoria",
+                "Funciona solo si el segundo hilo es hijo del primero"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Lo que cada hilo tiene aparte es la pila, no el heap.",
+                "2": "Ninguna regla del sistema ata un bloque de `malloc` al hilo que lo pidió: es del proceso.",
+                "3": "Los hilos de un proceso son iguales entre sí; no hace falta ninguna relación de padre a hijo para compartir memoria."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el hilo ejecute la función `trabajo`.",
+              "explain": "El tercer argumento de `pthread_create` es la función que va a correr el hilo, pasada por su nombre y sin paréntesis: con paréntesis se llamaría ahí mismo, en el hilo actual. El cuarto es el argumento que recibirá.",
+              "code": "pthread_t t;\npthread_create(&t, NULL, ___, NULL);",
+              "answers": [
+                "trabajo",
+                "&trabajo"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un proceso arranca con su hilo principal (el que corre `main`) y crea 3 hilos más con `pthread_create`. ¿Cuántas pilas tiene en total?",
+              "explain": "Cada hilo tiene su propia pila, y el principal también es un hilo: 1 + 3 = 4 pilas. Lo que sigue siendo uno solo para todo el proceso es el código, las globales y el heap.",
+              "answers": [
+                "4",
+                "cuatro"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este programa?",
+              "explain": "`total` es una variable global y los hilos comparten la memoria. El primer hilo la deja en 10; el `join` espera a que termine; el segundo hilo suma otros 10 sobre ese mismo valor: 20. Con `fork`, cada hijo habría sumado en su propia copia y el padre seguiría viendo 0.",
+              "code": "int total = 0;\n\nvoid *sumar(void *arg) {\n    total += 10;\n    return NULL;\n}\n\nint main(void) {\n    pthread_t t;\n    pthread_create(&t, NULL, sumar, NULL);\n    pthread_join(t, NULL);\n    pthread_create(&t, NULL, sumar, NULL);\n    pthread_join(t, NULL);\n    printf(\"total = %d\\n\", total);\n    return 0;\n}",
+              "answers": [
+                "total = 20",
+                "20"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas afirmaciones describen los hilos de un mismo proceso. ¿Cuál es falsa?",
+              "explain": "Las variables locales viven en la pila de cada hilo, y cada hilo tiene la suya: las de uno no son las de otro. Los demás datos, el código, las globales, el heap y los archivos abiertos, son del proceso.",
+              "code": [
+                "Todos los hilos ven las mismas variables globales.",
+                "Cada hilo tiene su propia pila.",
+                "Cada hilo ve las variables locales de los demás como si fueran suyas.",
+                "Un archivo abierto por un hilo puede usarlo otro hilo.",
+                "El heap, lo pedido con malloc, es uno solo para todo el proceso."
+              ],
+              "answer": 2
             }
           ]
         },
@@ -1367,6 +1590,91 @@
                 "la inanicion",
                 "starvation"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Llegan juntos, en este orden: A (6 ms), B (2 ms) y C (4 ms). Con FIFO, ¿cuántos ms espera C antes de empezar?",
+              "explain": "C espera a que terminen A y B: 6 + 2 = 8 ms. Con FIFO cada uno espera la suma de los que llegaron antes, sin importar cuánto dure él.",
+              "answers": [
+                "8",
+                "8 ms",
+                "8ms"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Round robin con quantum de 2 ms. Llegan juntos A (5 ms) y luego B (2 ms). ¿En qué instante, contado desde 0, termina B?",
+              "explain": "A corre de 0 a 2 y vuelve al final de la fila. B corre de 2 a 4 y, como le bastaba un quantum, termina en 4. Con FIFO habría terminado en 7.",
+              "hint": "Cada uno corre a lo más un quantum antes de ceder el turno.",
+              "answers": [
+                "4",
+                "4 ms",
+                "4ms",
+                "t = 4",
+                "t=4"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué SJF (el más corto primero) no se puede aplicar tal cual en un sistema real?",
+              "explain": "Para ordenar por duración hay que conocerla de antemano, y el kernel no sabe cuánto va a tardar un proceso en terminar. Se la estima, por ejemplo, con lo que tardaron sus turnos anteriores, pero es una apuesta.",
+              "options": [
+                "Porque exige saber de antemano cuánto va a durar cada proceso",
+                "Porque con SJF los procesos cortos esperan más que los largos",
+                "Porque SJF solo funciona con un único proceso",
+                "Porque SJF obliga a un quantum de 1 ms"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al revés: SJF es el que más favorece a los cortos, y por eso minimiza la espera promedio.",
+                "2": "Funciona con cualquier cantidad de procesos listos; su límite es otro: hay que saber cuánto dura cada uno.",
+                "3": "El quantum es de round robin. SJF no divide el tiempo en turnos: cada trabajo corre hasta terminar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Llegan juntos cuatro trabajos: A (7 ms), B (1 ms), C (3 ms) y D (5 ms). Con SJF, ¿cuál es la espera promedio en ms?",
+              "explain": "SJF los corre en orden B, C, D, A. Empiezan en 0, 1, 4 y 9, que son sus esperas. Suma: 14, y 14 / 4 = 3,5 ms.",
+              "hint": "Primero ordénalos de menor a mayor duración y suma cuándo empieza cada uno.",
+              "answers": [
+                "3,5",
+                "3.5",
+                "3,5 ms",
+                "3.5 ms",
+                "7/2",
+                "14/4"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Round robin con quantum de 3 ms. Llegan juntos P (7 ms), Q (4 ms) y R (2 ms), en ese orden. Ordena los turnos.",
+              "explain": "P y Q agotan su quantum y vuelven al final de la fila; R termina antes de agotarlo (a los 8 ms). Después P corre de 8 a 11 y Q termina en su turno de 1 ms (de 11 a 12). P queda solo y usa su último ms de 12 a 13.",
+              "lines": [
+                "P corre 3 ms (le quedan 4)",
+                "Q corre 3 ms (le queda 1)",
+                "R corre 2 ms y termina",
+                "P corre 3 ms (le queda 1)",
+                "Q corre 1 ms y termina",
+                "P corre su último 1 ms y termina"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta traza de round robin tiene un error. ¿En qué línea?",
+              "explain": "B dura 3 ms, justo un quantum: al terminar su turno ya no le queda nada, así que termina en 6 y no vuelve a la fila. Solo vuelve el proceso al que todavía le falta trabajo.",
+              "code": [
+                "Quantum de 3 ms. Llegan juntos A (5 ms), B (3 ms) y C (7 ms).",
+                "A corre de 0 a 3 y vuelve al final de la fila con 2 ms pendientes.",
+                "B corre de 3 a 6; le quedan 3 ms y vuelve al final de la fila.",
+                "C corre de 6 a 9 y vuelve a la fila con 4 ms pendientes.",
+                "A corre de 9 a 11 y termina.",
+                "C corre de 11 a 14, después de 14 a 15, y termina."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Es correcto: a A le quedan 5 - 3 = 2 ms.",
+                "4": "Es correcto: a A le faltaban 2 ms, menos que un quantum, y termina en 11."
+              }
             }
           ]
         },
@@ -1642,6 +1950,90 @@
                 "1": "El mutex agrega trabajo (tomarlo y soltarlo) y esperas: da un resultado correcto, no uno más rápido.",
                 "2": "Con el mutex, ningún `++` puede intercalarse con otro: el resultado ya no depende del planificador.",
                 "3": "Cada `lock` tiene su `unlock`, así que el candado siempre vuelve a quedar libre."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama el trozo de código que toca un dato compartido y que solo un hilo a la vez debe ejecutar?",
+              "explain": "Es la **sección crítica**. El mutex es la herramienta que hace cumplir esa regla: quien toma el candado entra y los demás esperan afuera.",
+              "answers": [
+                "sección crítica",
+                "seccion critica",
+                "la sección crítica",
+                "la seccion critica",
+                "región crítica",
+                "region critica"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Declara un mutex global con su valor inicial estático.",
+              "explain": "`PTHREAD_MUTEX_INITIALIZER` deja el mutex listo para usar, sin llamar a ninguna función. Sin inicializarlo, su contenido es basura y `pthread_mutex_lock` tendría un comportamiento impredecible.",
+              "code": "pthread_mutex_t candado = ___;",
+              "answers": [
+                "PTHREAD_MUTEX_INITIALIZER"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un hilo incrementa `visitas` siempre dentro de un mutex. Otro hilo solo lee `visitas` para mostrarla, sin tomar el mutex. ¿Es correcto?",
+              "explain": "Leer mientras otro escribe sin sincronizar también es una carrera: el lector puede ver un valor viejo o, en variables más grandes que una palabra, uno a medias. El estándar de C lo deja como comportamiento indefinido. El lector también tiene que tomar el mismo mutex.",
+              "options": [
+                "No: el lector también debe tomar el mismo mutex",
+                "Sí: leer nunca puede dañar nada",
+                "Sí: basta con que el lector espere un instante antes de leer",
+                "No: lo correcto es que el lector use un mutex distinto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Leer no daña el dato, pero sí puede devolver un valor viejo o inconsistente si otro hilo lo está cambiando a la vez.",
+                "2": "Esperar cambia los tiempos, no el orden garantizado: la carrera sigue ahí y solo se esconde mejor.",
+                "3": "Con mutex distintos no se excluyen entre sí: el lector y el escritor volverían a entrar a la vez."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Tres hilos ejecutan, cada uno, `for (int i = 0; i < 1000; i++) c++;` sobre la misma variable global `c`, que empieza en 0, sin mutex. ¿Cuál es el mayor valor que `c` puede tener al final?",
+              "explain": "Se ejecutan 3 × 1000 = 3000 incrementos y cada uno suma a lo más 1. Si ninguno se pisa, sale 3000; con la carrera, las sumas perdidas dejan un valor menor, que cambia de una ejecución a otra.",
+              "hint": "Cuenta cuántas sumas se ejecutan en total.",
+              "answers": [
+                "3000",
+                "3.000",
+                "3 000"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena esta función, que reparte números de turno sin que dos clientes reciban el mismo.",
+              "explain": "El turno se lee y se incrementa dentro de la sección crítica; si no, dos hilos podrían leer el mismo valor. El resultado se guarda en una variable local (`mio`), así `return` va después del `unlock`: devolver antes dejaría el mutex tomado para siempre.",
+              "lines": [
+                "int tomar_turno(void) {",
+                "    pthread_mutex_lock(&m);",
+                "    int mio = siguiente;",
+                "    siguiente = siguiente + 1;",
+                "    pthread_mutex_unlock(&m);",
+                "    return mio;",
+                "}"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Después de que un cliente intenta retirar más de lo que tiene, todos los retiros siguientes se quedan esperando. ¿Qué línea tiene el error?",
+              "explain": "El `return -1` sale de la función con el mutex todavía tomado: nadie lo suelta, y el siguiente `lock` espera para siempre. Cada camino de salida de la sección crítica tiene que hacer `unlock`. En una prueba, el segundo retiro quedó colgado.",
+              "code": [
+                "int retirar(int monto) {",
+                "    pthread_mutex_lock(&m);",
+                "    if (saldo < monto)",
+                "        return -1;",
+                "    saldo = saldo - monto;",
+                "    pthread_mutex_unlock(&m);",
+                "    return 0;",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Comprobar el saldo dentro del candado es lo correcto; el problema es cómo se sale cuando no alcanza.",
+                "4": "La resta dentro de la sección crítica está bien."
               }
             }
           ]
@@ -2004,6 +2396,80 @@
               "lineFeedback": {
                 "3": "Pedir un lugar al llegar es correcto: si no hay, el auto espera.",
                 "10": "3 es el valor correcto: hay 3 lugares."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Quieres usar un semáforo como candado: que entre un solo hilo a la vez. Completa su valor inicial.",
+              "explain": "Con valor 1 pasa el primer `sem_wait` (baja a 0) y los demás esperan hasta que alguien haga `sem_post`. Con 0, nadie entraría nunca.",
+              "code": "sem_t candado;\nsem_init(&candado, 0, ___);",
+              "answers": [
+                "1"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un semáforo vale 3 y cinco hilos llaman a `sem_wait`, sin que nadie llame a `sem_post`. ¿Cuántos hilos quedan bloqueados?",
+              "explain": "Los tres primeros bajan el contador a 0 y pasan. Los otros dos lo encuentran en 0 y esperan. Con cinco hilos de prueba, pasaron exactamente 3.",
+              "answers": [
+                "2",
+                "2 hilos",
+                "dos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Cada hilo de un programa toma como mucho un mutex a la vez: lo suelta antes de pedir otro. ¿Puede haber un interbloqueo entre mutex?",
+              "explain": "No hay retener y esperar: quien espera un mutex no retiene ningún otro, así que el ciclo de espera no se puede cerrar. Romper una de las cuatro condiciones basta.",
+              "options": [
+                "No: no se cumple retener y esperar",
+                "Sí: siempre que haya dos hilos",
+                "Sí: la exclusión mutua basta para que ocurra",
+                "Solo si los hilos tienen la misma prioridad"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Dos hilos no bastan: hace falta que cada uno retenga un recurso mientras pide otro.",
+                "2": "La exclusión mutua es solo una de las cuatro condiciones; sin las otras tres no hay interbloqueo.",
+                "3": "La prioridad no interviene: el interbloqueo depende de qué retiene y qué pide cada hilo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el uso de un semáforo que reparte 2 licencias de un programa entre varios hilos.",
+              "explain": "Se inicializa una vez, antes de que los hilos lo usen. Cada hilo hace `sem_wait` para tomar una licencia, la usa y la devuelve con `sem_post`. `sem_destroy` va al final, cuando ya nadie lo usa.",
+              "lines": [
+                "sem_init(&licencias, 0, 2);",
+                "sem_wait(&licencias);",
+                "usar_programa();",
+                "sem_post(&licencias);",
+                "sem_destroy(&licencias);"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Los hilos incrementan `contador` protegidos por un semáforo, pero ninguno llega a hacerlo: todos se quedan esperando. ¿Qué línea está mal?",
+              "explain": "El semáforo arranca en 0, así que el primer `sem_wait` ya se bloquea y nadie hace `sem_post` para despertarlo. Como candado tiene que arrancar en 1. En una prueba, `contador` seguía en 0 con el hilo bloqueado.",
+              "code": [
+                "sem_t candado;",
+                "int contador = 0;",
+                "",
+                "void *sumar(void *arg) {",
+                "    sem_wait(&candado);",
+                "    contador++;",
+                "    sem_post(&candado);",
+                "    return NULL;",
+                "}",
+                "",
+                "int main(void) {",
+                "    sem_init(&candado, 0, 0);",
+                "    // ... crea los hilos y los espera",
+                "}"
+              ],
+              "answer": 11,
+              "lineFeedback": {
+                "4": "Tomar el semáforo antes del `++` es lo correcto; lo que falla es con qué valor arrancó.",
+                "6": "Devolver el lugar con `sem_post` después de la sección crítica está bien."
               }
             }
           ]
@@ -2633,6 +3099,95 @@
                 "2": "Todavía no hace falta quitarle nada a nadie: mientras el programa no use esa memoria, no ocupa RAM.",
                 "3": "En Linux, por omisión, no: el kernel acepta el pedido y asigna la RAM cuando se usa. Otros sistemas, o Linux configurado de otra forma, sí pueden negarse."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un programa declara, fuera de toda función, `int contador = 0;`. Elige la zona de su espacio de direcciones donde vive: código, datos globales, heap o pila.",
+              "explain": "Las variables globales tienen un lugar fijo desde que el programa arranca hasta que termina, en la zona de datos globales. No están en la pila (no pertenecen a ninguna llamada) ni en el heap (nadie las pidió con `malloc`).",
+              "answers": [
+                "datos globales",
+                "los datos globales",
+                "datos",
+                "zona de datos",
+                "data"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una función `f` llama a `g`, y ambas tienen una variable local. En el esquema típico de x86-64 en Linux, ¿cómo queda la dirección de la variable de `g` respecto de la de `f`?",
+              "explain": "Cada llamada reserva su trozo de pila debajo del anterior, porque la pila crece hacia las direcciones bajas. Al compilar y correr un programa así sin optimizar, la variable de `g` quedó en una dirección menor.",
+              "options": [
+                "Más baja: la pila crece hacia las direcciones bajas",
+                "Más alta: cada llamada se apila encima y sube",
+                "La misma: las dos usan el mismo trozo de pila",
+                "No se puede saber: las locales van al azar en el heap"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La pila de x86-64 va al revés de lo que sugiere «apilar»: cada llamada nueva se aloja en direcciones menores.",
+                "2": "Cada llamada activa tiene su propio marco en la pila: si compartieran trozo, `g` pisaría las variables de `f`.",
+                "3": "Las variables locales van siempre en la pila, y su orden es predecible; al heap solo va lo que pides con `malloc`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Este programa corre en Linux. ¿Qué número imprime el padre?",
+              "explain": "Después de `fork`, padre e hijo tienen espacios de direcciones separados, heap incluido: cada uno traduce `v` con su propia tabla. El hijo cambia su copia a 77, pero el padre sigue viendo 10. Al correrlo, el hijo imprimió 77 y el padre 10.",
+              "code": "int *v = malloc(3 * sizeof(int));\nv[0] = 10;\nif (fork() == 0) {\n    v[0] = 77;\n    return 0;\n}\nwait(NULL);\nprintf(\"%d\\n\", v[0]);",
+              "answers": [
+                "10"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el ciclo de vida de un trozo de memoria del heap.",
+              "explain": "Se pide con `malloc`, se usa, y se devuelve con `free` cuando ya no hace falta. Dejar el puntero en NULL después evita usarlo por error: un `free` repetido sobre NULL no hace nada, y leerlo falla de inmediato en vez de dar datos viejos.",
+              "lines": [
+                "char *p = malloc(10);",
+                "strcpy(p, \"hola\");",
+                "printf(\"%s\\n\", p);",
+                "free(p);",
+                "p = NULL;"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un programa escribe en la dirección virtual 0x7ffd1000, que en otro proceso en ejecución guarda datos importantes. ¿Puede dañarlos?",
+              "explain": "La dirección se traduce con la tabla del propio proceso que la usa. O cae en una página suya, o en ninguna, y entonces el kernel lo detiene. La RAM del otro proceso no tiene ninguna entrada en esa tabla.",
+              "options": [
+                "No: la dirección se traduce con su propia tabla y nunca llega a la RAM del otro",
+                "Sí: la RAM es una sola y esa dirección apunta al mismo lugar para todos",
+                "Sí, pero solo si los dos procesos son del mismo usuario",
+                "No, porque el kernel guarda los datos importantes en el disco"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La RAM es una sola, pero las direcciones virtuales no: cada proceso tiene su propio mapa hacia ella.",
+                "2": "El usuario no cambia nada: el aislamiento lo da la traducción, para cualquier par de procesos.",
+                "3": "Los datos de un proceso en ejecución están en la RAM, no guardados aparte en el disco."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función debería devolver un nombre, pero el programa imprime basura. ¿Qué línea tiene el error?",
+              "explain": "`buf` es una variable local: vive en la pila, en el trozo de `nombre`, que se libera al volver. Devolver su dirección deja un puntero a memoria que ya no es tuya. Para devolverla, pídela al heap con `malloc` (y que quien llama haga `free`) o recibe el buffer como parámetro. `gcc -Wall` lo advierte.",
+              "code": [
+                "#include <stdio.h>",
+                "",
+                "char *nombre(void) {",
+                "    char buf[20] = \"Ana\";",
+                "    return buf;",
+                "}",
+                "",
+                "int main(void) {",
+                "    puts(nombre());",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "3": "Un arreglo local con \"Ana\" es válido mientras la función corre; el problema es lo que se hace con él al salir.",
+                "8": "Imprimir el texto que se recibe está bien: lo malo es que ese texto ya no existe."
+              }
             }
           ]
         },
@@ -2898,6 +3453,69 @@
               "answer": 3,
               "lineFeedback": {
                 "0": "Es correcto: con 4 KiB, el desplazamiento son los 12 bits bajos, los tres últimos dígitos hex."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con páginas de 4 KiB, ¿cuál es el número de página de la dirección virtual 0x4A10? Responde en hexadecimal.",
+              "explain": "Los tres últimos dígitos, A10, son el desplazamiento (12 bits). Lo que queda a la izquierda, 0x4, es el número de página.",
+              "answers": [
+                "0x4",
+                "4"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "La página 0x3 está en el marco 0xC (páginas de 4 KiB). Traduce la dirección virtual.",
+              "explain": "El desplazamiento 0xE08 pasa tal cual. El número de página 0x3 se cambia por el marco 0xC, y queda 0xCE08.",
+              "code": "virtual 0x3E08  ->  física ___",
+              "answers": [
+                "0xCE08",
+                "CE08"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con páginas de 4096 bytes, ¿en qué página y con qué desplazamiento cae la dirección 20000?",
+              "explain": "20000 / 4096 = 4 (división entera, se descarta el resto) y 20000 − 4 × 4096 = 20000 − 16384 = 3616. La página 4 cubre de 16384 a 20479.",
+              "options": [
+                "Página 4, desplazamiento 3616",
+                "Página 5, desplazamiento 480",
+                "Página 19, desplazamiento 544",
+                "Página 4, desplazamiento 4"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Redondeaste hacia arriba. La página es el cociente entero (4); el resto de la división es el desplazamiento.",
+                "2": "Dividiste entre 1024, y la página es de 4096 bytes: 20000 / 4096 da 4.",
+                "3": "El 4 es el número de página, no el desplazamiento. El desplazamiento es el resto: 20000 − 4 × 4096."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un sistema usa páginas de 2 MiB. ¿Cuántos bits de la dirección son el desplazamiento?",
+              "explain": "2 MiB = 2 × 2²⁰ = 2²¹ bytes, así que hacen falta 21 bits para nombrar cada byte dentro de la página. Con páginas más grandes, quedan menos bits para el número de página y la tabla necesita menos entradas.",
+              "hint": "Cuántos bits hacen falta para contar 2 MiB de bytes.",
+              "answers": [
+                "21",
+                "21 bits"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un programa lee un arreglo de enteros de 4 bytes, uno tras otro, desde el inicio de una página de 4 KiB. ¿Qué línea del razonamiento tiene el error?",
+              "explain": "En 4096 bytes caben 4096 / 4 = 1024 enteros. La lectura 1 falla en la TLB y las 1023 siguientes aciertan; la lectura 1025 ya cae en la página siguiente y vuelve a fallar. No hay que esperar a la 2048.",
+              "code": [
+                "El arreglo empieza justo al principio de una página de 4 KiB.",
+                "La primera lectura no encuentra la página en la TLB: se consulta la tabla de páginas.",
+                "La traducción queda guardada en la TLB.",
+                "Las lecturas siguientes de esa página aciertan en la TLB.",
+                "Como caben 1024 enteros por página, la lectura 2048 es la que vuelve a fallar en la TLB."
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Es correcto: la TLB guarda la traducción que acaba de calcular.",
+                "3": "Es correcto: mientras el programa siga en la misma página, usa la misma traducción."
               }
             }
           ]
@@ -3226,6 +3844,90 @@
                 "1": "Parece lógico, pero FIFO lo rompe: con `1 2 3 4 1 2 5 1 2 3 4 5` da 9 fallos con 3 marcos y 10 con 4.",
                 "2": "Con LRU, las páginas que hay en memoria con 3 marcos también están con 4: más marcos nunca suman fallos.",
                 "3": "Si no se repite ninguna página, todas fallan una vez, con 3 marcos o con 40."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con 3 marcos, vacíos al principio, ¿cuántos fallos de página produce esta secuencia de referencias?",
+              "explain": "El 4 falla y se carga. Los otros dos 4 aciertan. El 7 falla y entra en un marco libre. El 7 y el 4 siguientes ya están en memoria. En total, 2 fallos: solo hay dos páginas distintas y los 3 marcos las alojan.",
+              "code": "4 4 4 7 7 4\n// fallos: ___",
+              "answers": [
+                "2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un programa tiene una tasa de fallos de página de 1 cada 1000 accesos. ¿Por qué eso ya lo hace mucho más lento?",
+              "explain": "Un acceso a la RAM tarda decenas de nanosegundos; traer una página del disco, de decenas de microsegundos (SSD) a milisegundos (disco duro): miles de veces o más. Un fallo cada 1000 accesos suma un costo que puede igualar o superar al de los otros 999.",
+              "options": [
+                "Porque un fallo cuesta miles de veces más que un acceso a la RAM",
+                "Porque cada fallo hace que el proceso se reinicie",
+                "Porque los fallos se acumulan hasta bloquear la RAM",
+                "Porque con fallos el kernel desactiva la TLB"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Después de un fallo el proceso sigue desde la misma instrucción: solo tarda más mientras el kernel trae la página.",
+                "2": "Los fallos no se acumulan en la RAM: cada uno se resuelve (con una lectura del disco) y el programa continúa.",
+                "3": "La TLB sigue funcionando; el costo está en esperar al disco, no en la traducción."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con 3 marcos, vacíos al principio, y reemplazo FIFO, ¿cuántos fallos de página produce esta secuencia?",
+              "explain": "Fallan 1, 2 y 3. El 2 acierta. El 4 saca al 1 (el más antiguo) y falla; el 1 vuelve a fallar y saca al 2; el 5 falla y saca al 3; el 2 falla y saca al 4. El 1 acierta. El 3 falla y saca al 1. Total: 8 fallos en 10 referencias.",
+              "hint": "Anota en cada paso qué hay en memoria y en qué orden llegó cada página.",
+              "code": "1 2 3 2 4 1 5 2 1 3\n// fallos: ___",
+              "answers": [
+                "8",
+                "ocho"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con 3 marcos, en memoria están las páginas 1, 2 y 3, y las próximas referencias son 4, 2, 3, 1 (en ese orden). Llega el 4 y hay que sacar una. ¿A cuál saca el algoritmo óptimo?",
+              "explain": "El óptimo mira el futuro y saca la que se va a usar más tarde: después del 4, el 2 se usa en la siguiente referencia y el 3 en la tercera; el 1 en la cuarta. Por eso saca el 1. Ningún algoritmo real puede hacerlo, porque no conoce las referencias que vienen.",
+              "options": [
+                "La 1",
+                "La 2",
+                "La 3",
+                "Cualquiera: da lo mismo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El 2 es justo la referencia que viene después del 4: sacarlo causaría un fallo inmediato.",
+                "2": "El 3 se usa en la tercera referencia, antes que el 1: hay otra que se necesita más tarde.",
+                "3": "Sí importa: sacar la que se usa más tarde retrasa el próximo fallo lo más posible."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con 3 marcos, vacíos al principio, y reemplazo LRU, ¿cuántos fallos produce esta secuencia?",
+              "explain": "Fallan 3, 1 y 2. El 3 acierta y pasa a ser el más reciente, así que el menos usado es el 1. El 4 falla y saca al 1. El 1 falla de nuevo y saca al 2. Total: 5 fallos. Con FIFO serían 4: LRU suele ganar, pero no en toda secuencia.",
+              "hint": "Cuando una página acierta, pasa a ser la más recientemente usada.",
+              "code": "3 1 2 3 4 1\n// fallos: ___",
+              "answers": [
+                "5",
+                "cinco"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta traza de reemplazo LRU con 3 marcos tiene un error. ¿En qué línea?",
+              "explain": "Al llegar el 4, la memoria tiene 1, 5 y 2, y el 2 se acaba de usar. LRU saca la página que lleva más tiempo sin usarse: el 1. Es la que se usó antes que las demás. Después del 4, la memoria queda {5, 2, 4}.",
+              "code": [
+                "Referencias: 2 3 2 1 5 2 4. Los 3 marcos están vacíos al principio.",
+                "Fallan el 2 y el 3, y se cargan. El segundo 2 acierta, y entonces el 3 pasa a ser el menos reciente.",
+                "El 1 falla y entra en el marco libre: memoria {2, 3, 1}.",
+                "El 5 falla y LRU saca al 3, que lleva más tiempo sin usarse: memoria {2, 1, 5}.",
+                "El 2 acierta: ya está en memoria, y pasa a ser el más reciente.",
+                "El 4 falla y LRU saca al 2, la que se usó más recientemente: memoria {1, 5, 4}."
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "3": "Es correcto: en ese momento el orden de uso es 3, 2, 1, y el 3 es el menos reciente.",
+                "4": "Es correcto: acertar no cambia lo que hay en memoria, solo el orden de uso."
               }
             }
           ]
@@ -3831,6 +4533,79 @@
                 "2": "Ser el dueño del archivo no basta si no puedes escribir en el directorio.",
                 "3": "El permiso `x` de un archivo es para ejecutarlo; para borrar importan los permisos del directorio."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué número octal le das a `chmod` para dejar un archivo con permisos `rw-rw-r--`?",
+              "explain": "Dueño `rw-` = 4 + 2 = 6; grupo `rw-` = 4 + 2 = 6; otros `r--` = 4. Queda `chmod 664 archivo`; con `stat -c %A` se ve `-rw-rw-r--`.",
+              "answers": [
+                "664",
+                "0664"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "`datos.txt` tiene 1 enlace duro. Ejecutas `ln datos.txt a.txt` y luego `ln datos.txt b.txt`. ¿Qué número de enlaces muestra `ls -l datos.txt`?",
+              "explain": "Los tres nombres (`datos.txt`, `a.txt` y `b.txt`) apuntan al mismo inodo, y el contador cuenta los nombres: 3. Se comprobó con `ls -l`.",
+              "answers": [
+                "3",
+                "tres"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Creas un enlace simbólico con `ln -s informe-final.txt atajo`. ¿Cuántos bytes de tamaño muestra `ls -l atajo`?",
+              "explain": "Un enlace simbólico es un archivo cuyo contenido es una ruta, y su tamaño es el largo de esa ruta: `informe-final.txt` tiene 17 caracteres. No importa lo grande que sea el archivo al que apunta.",
+              "hint": "Cuenta los caracteres de la ruta, incluidos el guion y el punto.",
+              "answers": [
+                "17",
+                "17 bytes"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Sobre un directorio `fotos` tienes permiso `r` pero no `x`. ¿Qué puedes hacer?",
+              "explain": "`r` deja leer la lista de nombres, así que `ls fotos` los muestra. Pero sin `x` no puedes pasar a través del directorio: ni abrir `fotos/a.jpg` ni consultar sus inodos (`ls -l` muestra signos de interrogación). Se probó con un usuario sin permisos de más.",
+              "options": [
+                "Ver los nombres con ls, pero no abrir los archivos de adentro",
+                "Abrir los archivos de adentro, pero no ver los nombres",
+                "Crear y borrar archivos dentro",
+                "Nada: sin x ni siquiera se puede listar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al revés: abrir un archivo por su ruta exige `x` en cada directorio del camino, y listar los nombres exige `r`.",
+                "2": "Crear y borrar nombres pide `w` (y también `x` para poder entrar).",
+                "3": "Listar los nombres depende de `r`, no de `x`: con `r` sí aparecen."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estos comandos, que comprueban que dos enlaces duros son el mismo archivo.",
+              "explain": "`b.txt` es otro nombre del mismo inodo, así que lo que se agrega por `b.txt` se ve por `a.txt`: el último comando imprime `hola` y `adios`. Con un `cp` serían dos archivos y `a.txt` solo mostraría `hola`.",
+              "lines": [
+                "echo hola > a.txt",
+                "ln a.txt b.txt",
+                "echo adios >> b.txt",
+                "cat a.txt"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un script tiene permisos `644`. ¿Qué afirmación es falsa?",
+              "explain": "`644` es `rw-r--r--`: ningún grupo tiene `x`, así que nadie puede ejecutarlo como programa. Al intentar `./script.sh` el sistema responde *Permission denied*. Hay que agregar `x`, por ejemplo con `chmod 755`; también se puede correr con `sh script.sh`, que solo necesita leerlo.",
+              "code": [
+                "El archivo tiene permisos 644, es decir, rw-r--r--.",
+                "El dueño puede leerlo y modificarlo.",
+                "Los demás usuarios pueden leerlo, pero no modificarlo.",
+                "El dueño puede ejecutarlo como programa con ./script.sh.",
+                "Con chmod 755 el dueño y los demás podrían ejecutarlo."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Es correcto: el primer 6 es rw-.",
+                "4": "Es correcto: 755 es rwxr-xr-x, con x para los tres."
+              }
             }
           ]
         },
@@ -4067,6 +4842,81 @@
               "answer": 1,
               "lineFeedback": {
                 "2": "Es cierto: ahí quedan hasta que el kernel los escriba por su cuenta, un rato después, o hasta un fsync."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama la técnica en que la CPU pregunta una y otra vez a un dispositivo si ya terminó?",
+              "explain": "Es el **sondeo** (*polling*). Gasta CPU mientras espera, porque cada pregunta es trabajo; con interrupciones, el dispositivo avisa solo cuando termina.",
+              "answers": [
+                "sondeo",
+                "polling",
+                "el sondeo",
+                "encuesta"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la llamada que vacía el búfer de la biblioteca de C hacia el kernel.",
+              "explain": "`fflush(f)` pasa lo que `fprintf` dejó en el búfer de tu proceso al kernel con un `write`. Todavía puede estar solo en la page cache: para asegurarlo en el disco hace falta `fsync(fileno(f))` después.",
+              "code": "FILE *f = fopen(\"log.txt\", \"w\");\nfprintf(f, \"listo\\n\");\n___(f);",
+              "answers": [
+                "fflush"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un programa lee 64 KiB de un disco usando DMA. ¿Cuántas veces interrumpe el controlador a la CPU para esa lectura?",
+              "explain": "Con DMA el controlador copia los datos a la RAM por su cuenta y avisa una sola vez, al terminar. Sin DMA, la CPU tendría que mover los datos o atender muchas interrupciones durante la transferencia.",
+              "options": [
+                "Una sola, cuando termina de copiar todo",
+                "Una por cada byte copiado",
+                "Ninguna: la CPU sondea hasta que termina",
+                "Una por cada 4 KiB, para que la CPU copie esa parte"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una interrupción por byte sería carísimo: es justo lo que DMA evita.",
+                "2": "Con DMA el controlador avisa; la CPU no necesita estar preguntando.",
+                "3": "La CPU no copia nada: el controlador mueve los datos a la RAM. Solo interviene al atender la interrupción final."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Cada lectura en una posición al azar de un disco duro tarda 4 ms (brazo y giro). Como máximo, ¿cuántas de esas lecturas puede hacer por segundo, una tras otra?",
+              "explain": "Un segundo son 1000 ms y cada lectura toma 4 ms: 1000 / 4 = 250 lecturas. Un SSD, sin partes móviles, hace decenas de miles.",
+              "answers": [
+                "250",
+                "250 lecturas"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando un proceso espera que pulses una tecla.",
+              "explain": "El proceso queda bloqueado sin gastar CPU hasta la interrupción del teclado. El kernel se encarga de leer el código y de dejarlo en un búfer antes de despertar al proceso, que lo recibe con `read`.",
+              "lines": [
+                "El proceso llama a read sobre el teclado y queda bloqueado",
+                "Pulsas una tecla y el controlador del teclado lanza una interrupción",
+                "El kernel atiende la interrupción y lee el código de la tecla",
+                "El kernel deja el carácter en un búfer y marca al proceso como listo",
+                "El proceso vuelve a correr y read le entrega el carácter"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta descripción de una lectura de disco con DMA tiene un paso falso. ¿Cuál?",
+              "explain": "Con DMA la CPU no copia los datos: el controlador los lleva a la RAM por su cuenta. Si la CPU copiara byte por byte, no podría correr otros procesos (paso 4) ni sería necesaria una interrupción al terminar.",
+              "code": [
+                "1. El proceso pide leer 64 KiB del disco y queda bloqueado.",
+                "2. El kernel le indica al controlador qué leer y en qué dirección de la RAM dejarlo.",
+                "3. La CPU copia los datos, byte por byte, desde el controlador a la RAM.",
+                "4. Mientras tanto, la CPU corre otros procesos.",
+                "5. Al terminar, el controlador interrumpe y el kernel pasa al proceso a listo."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Es correcto: el kernel solo configura la transferencia.",
+                "4": "Es correcto: la interrupción final es lo único que vuelve a ocupar a la CPU."
               }
             }
           ]
@@ -4359,6 +5209,91 @@
                 "1": "Un contenedor usa el kernel del anfitrión, y sobre un kernel Linux no corre un contenedor de Windows.",
                 "2": "Los namespaces son de Linux y deciden qué ve un proceso; no cambian el kernel sobre el que corre.",
                 "3": "Los cgroups limitan recursos; no hacen que un kernel Linux entienda programas de Windows."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama el programa que reparte una máquina física entre varias máquinas virtuales?",
+              "explain": "El **hipervisor**. Puede correr directo sobre el hardware (tipo 1) o como un programa dentro de un sistema operativo (tipo 2).",
+              "answers": [
+                "hipervisor",
+                "el hipervisor",
+                "hypervisor",
+                "monitor de máquinas virtuales",
+                "vmm"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "En un contenedor, ¿qué mecanismo de Linux decide qué ve el proceso: su lista de procesos, su red y sus puntos de montaje?",
+              "explain": "Los **namespaces** dan a cada contenedor su propia vista del sistema. No limitan cuánto usa: eso lo hacen los cgroups.",
+              "answers": [
+                "namespaces",
+                "namespace",
+                "los namespaces",
+                "espacios de nombres"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un Mac, `docker run` corre un contenedor basado en Linux sin problemas. ¿Cómo es posible, si un contenedor necesita un kernel Linux?",
+              "explain": "macOS no tiene kernel Linux. Docker arranca por debajo una máquina virtual pequeña con Linux, y los contenedores corren dentro de ella, usando el kernel de esa VM.",
+              "options": [
+                "Docker corre por debajo una VM con un kernel Linux, y los contenedores usan ese kernel",
+                "macOS ejecuta los programas de Linux directamente porque son parecidos",
+                "El contenedor trae su propio kernel Linux en la imagen",
+                "Docker traduce cada programa de Linux a código de macOS al iniciarlo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Que se parezcan no basta: los contenedores dependen de namespaces y cgroups, funciones del kernel Linux que macOS no tiene.",
+                "2": "Las imágenes traen programas y bibliotecas, pero ningún kernel: los procesos usan el del anfitrión.",
+                "3": "Docker no recompila los programas: lo que hace es darles el kernel Linux que necesitan, dentro de una VM."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Alguien explota una falla del kernel desde dentro de un contenedor. ¿Por qué eso es más grave que explotar el kernel dentro de una máquina virtual?",
+              "explain": "Los contenedores comparten el kernel del anfitrión: una falla ahí alcanza al anfitrión y a los demás contenedores. Una VM tiene su propio kernel, así que el atacante necesitaría una falla adicional para pasar al hipervisor.",
+              "options": [
+                "Porque ese kernel es el del anfitrión, el mismo que usan los demás contenedores",
+                "Porque los contenedores no tienen cgroups",
+                "Porque en un contenedor no hay procesos aislados",
+                "Porque el contenedor reinicia al anfitrión cada vez"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los cgroups limitan recursos y existen en los contenedores; la diferencia es otra: el kernel compartido.",
+                "2": "Los procesos están aislados por namespaces; el problema es que ese aislamiento lo hace un único kernel para todos.",
+                "3": "Reiniciarse no tiene que ver: lo grave es que la falla está en un kernel que comparten muchos."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa al arrancar una máquina virtual en un servidor con hipervisor de tipo 1.",
+              "explain": "El hipervisor corre directo sobre el hardware y crea las VM. Cada VM carga su propio kernel (el invitado), que a su vez arranca los programas. Por eso arrancar una VM cuesta más que arrancar un contenedor.",
+              "lines": [
+                "El servidor físico arranca",
+                "El hipervisor toma el control del hardware",
+                "El hipervisor crea una VM y la arranca",
+                "La VM carga su propio kernel",
+                "El kernel de la VM arranca los programas"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta descripción compara contenedores y máquinas virtuales. ¿Qué línea es falsa?",
+              "explain": "Un contenedor de Linux necesita un kernel Linux. En Windows (o en Mac), Docker arranca por debajo una VM con Linux, así que sí hay una VM de por medio.",
+              "code": [
+                "Un contenedor arranca más rápido que una VM porque no carga un kernel propio.",
+                "Los procesos de un contenedor son procesos del kernel anfitrión, aislados con namespaces y cgroups.",
+                "Un contenedor de Linux puede correr directo sobre un anfitrión Windows, sin ninguna VM de por medio.",
+                "Dos contenedores en el mismo anfitrión comparten el mismo kernel."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es correcto: no hay kernel que arrancar, solo procesos nuevos.",
+                "3": "Es correcto: ese es el costo de no tener kernel propio."
               }
             }
           ]

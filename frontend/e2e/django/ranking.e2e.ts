@@ -21,7 +21,7 @@ async function jugarConCuenta(page: Page, usuario: string, errores: number[]): P
   await new App(page).abrir(`#nivel-vim--${vim.nivel.id}`);
   const jugador = new Nivel(page);
   await jugador.empezar(vim.nivel.title);
-  await jugador.jugar(vim.nivel, { errores });
+  await jugador.jugar(vim, { errores });
   const xp = await jugador.xpGanada();
   await expect.poll(async () => (await progresoEnElServidor(page))?.xp).toBe(xp);
   return xp;

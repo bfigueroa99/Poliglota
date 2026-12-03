@@ -23,7 +23,7 @@ test('con la cuenta abierta, jugar un nivel lo deja guardado en el servidor', as
   await pistaDelServidor;
   const jugador = new Nivel(page);
   await jugador.empezar(vim.nivel.title);
-  await jugador.jugar(vim.nivel);
+  await jugador.jugar(vim);
   await expect(jugador.estrellas).toHaveAccessibleName('3 de 3 estrellas');
   const xp = await jugador.xpGanada();
 
