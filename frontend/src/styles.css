@@ -951,6 +951,64 @@ html:has(.topbar) {
   margin: 0;
 }
 
+/* Las tarjetas de recuerdo (exercises/RecallCards.tsx): la pregunta sin opciones y, al darla vuelta, la respuesta en su
+   recuadro, con los dos botones para decir si se sabía. Ocupan el lugar de la tarjeta del resultado. */
+.recall {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 520px;
+  padding: 24px;
+  background: var(--panel);
+}
+
+.recall h1 {
+  margin: 0;
+}
+
+.recall h1.eyebrow {
+  font-size: 0.75rem;
+}
+
+.recall .prompt {
+  margin: 0;
+}
+
+.recall-answer {
+  padding: 12px 14px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+}
+
+.recall-answer .eyebrow {
+  margin: 0 0 4px;
+}
+
+.recall-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.recall-missed {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recall-missed li {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
 /* Un aviso: una franja del panel con su tono, borde fino y el ícono que brilla. */
 .banner {
   display: flex;

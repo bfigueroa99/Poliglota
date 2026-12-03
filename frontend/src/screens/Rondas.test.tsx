@@ -2,8 +2,8 @@
 // Las rondas de un nivel desde el lado del jugador (docs/superpowers/specs/2026-12-02-dominio-design.md): una ronda con
 // errores no abre el siguiente y ofrece la ronda 2; una limpia vale por dos y lo abre; el mapa dice el dominio y por
 // qué un nivel sigue cerrado; la ronda 2 tiene su portada; desde el cuarto nivel, la ronda trae repaso; un ejercicio
-// difícil o de repaso lo dice; una racha de aciertos devuelve una vida; y una ronda limpia ofrece el desafío. En cada
-// pantalla, axe.
+// difícil o de repaso lo dice; una racha de aciertos devuelve una vida; una ronda limpia ofrece el desafío; y el
+// cierre ofrece las tarjetas de recuerdo. En cada pantalla, axe.
 
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -199,6 +199,77 @@ const python = BUNDLED_TRACKS.find((t) => t.id === 'python')!;
 const levels = python.worlds.flatMap((w) => w.levels);
 const at = '2026-11-01T12:00:00.000Z';
 const rec = (mastery: number): LevelRecord => ({ stars: 2, completions: 1, firstAt: at, lastAt: at, mastery });
+
+describe('las tarjetas de recuerdo', () => {
+  const resta: ChoiceExercise = { kind: 'choice', prompt: '¿Cuánto es 5 − 3?', options: ['1', '2', '8'], answer: 1, explain: 'Cinco menos tres son dos.' };
+  const conTarjetas = () =>
+    spec({
+      items: [suma, resta, guardar].map((exercise, i) => ({ exercise, key: `vim/prueba/${i}`, trackId: 'vim', levelId: 'prueba', syntax: 'plain' as const, difficulty: 0 })),
+    });
+
+  it('al cerrar la ronda se ofrecen; la que no sabías vuelve, y al final se muestra con su respuesta', async () => {
+    seedProgress();
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={conTarjetas()} />);
+    await user.click(screen.getByRole('button', { name: /^Empezar/ }));
+    for (const answer of ['4', '2']) {
+      await user.click(screen.getByRole('button', { name: answer }));
+      await user.keyboard('{Enter}');
+      await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    }
+    await user.type(screen.getByRole('textbox', { name: 'Tu respuesta' }), ':w{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    // Las preguntas de opciones de la ronda: dos (la de escribir ya es de recordar).
+    expect(screen.getByText(/2 preguntas de esta ronda, sin opciones/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Repasar con tarjetas' }));
+
+    // La primera, sin sus opciones: se piensa y se da vuelta con Enter.
+    expect(screen.getByRole('heading', { level: 1, name: 'Tarjetas de recuerdo' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: '¿Cuánto es 2 + 2?' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '4' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mostrar la respuesta' })).toHaveFocus();
+    expect(await axeViolations()).toEqual([]);
+    await user.keyboard('{Enter}');
+    expect(screen.getByText('Respuesta')).toBeInTheDocument();
+    expect(screen.getByText('4')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'La sabía' })).toHaveFocus();
+    expect(await axeViolations()).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'No la sabía' }));
+
+    // La segunda, sabida.
+    expect(screen.getByRole('heading', { level: 2, name: '¿Cuánto es 5 − 3?' })).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    await user.keyboard('{Enter}');
+
+    // La que costó vuelve al final, y lo dice.
+    expect(screen.getByRole('heading', { level: 2, name: '¿Cuánto es 2 + 2?' })).toBeInTheDocument();
+    expect(screen.getByText(/Vuelve una que te costó/)).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    await user.keyboard('{Enter}');
+
+    // El cierre: la que costó, con su respuesta.
+    const done = screen.getByRole('heading', { level: 1, name: 'Te costó una' });
+    expect(done).toHaveFocus();
+    const missed = screen.getByRole('listitem');
+    expect(missed).toHaveTextContent('¿Cuánto es 2 + 2?');
+    expect(missed).toHaveTextContent('4');
+    expect(await axeViolations()).toEqual([]);
+
+    // Y de vuelta al resultado, sin volver a ofrecerlas.
+    await user.click(screen.getByRole('button', { name: 'Volver al resultado' }));
+    expect(screen.getByText('Ronda 1 de 3 terminada')).toBeInTheDocument();
+    expect(screen.getByText('Tarjetas de recuerdo hechas.')).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Repasar con tarjetas' })).not.toBeInTheDocument();
+  });
+
+  it('con una sola pregunta que sirva, no se ofrecen', async () => {
+    seedProgress();
+    await play(spec(), false);
+    expect(screen.getByText('Ronda 1 de 3 terminada')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Repasar con tarjetas' })).not.toBeInTheDocument();
+  });
+});
 
 describe('las rondas en la app', () => {
   it('el mapa dice el dominio, y el nivel que pide otra ronda es el que sigue', async () => {

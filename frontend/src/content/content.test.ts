@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { RENAMED_KEYS } from '../core/renamedKeys';
+import { exerciseKey } from '../core/review';
 import type { Demo, Exercise, Track, TrapScene } from '../core/types';
 import { BUNDLED_TRACKS } from './index';
 import { toSummary } from './summary';
@@ -26,6 +28,13 @@ describe('contenido', () => {
     const files = readdirSync(SEEDS).filter((f) => f.endsWith('.json') && f !== 'order.json').map((f) => f.replace(/\.json$/, ''));
     expect([...order].sort()).toEqual(files.sort());
     expect(new Set(order).size).toBe(order.length);
+  });
+
+  it('cada clave renombrada del repaso lleva a un ejercicio que existe, y ninguna vieja es de uno que exista', () => {
+    const keys = new Set(order.flatMap((id) => read(id).worlds.flatMap((w) => w.levels.flatMap((l) => l.exercises.map((ex) => exerciseKey(id, l.id, ex))))));
+    const missing = Object.values(RENAMED_KEYS).filter((k) => !keys.has(k));
+    const alive = Object.keys(RENAMED_KEYS).filter((k) => keys.has(k));
+    expect({ missing, alive }).toEqual({ missing: [], alive: [] });
   });
 
   it('el índice empaquetado coincide con las semillas', () => {

@@ -950,10 +950,10 @@
             },
             {
               "kind": "choice",
-              "prompt": "¿Qué imprime este programa? Usa la función `minimax` de la lección.",
+              "prompt": "¿Qué imprime este programa? `minimax` alterna turnos: MAX en la raíz, luego MIN, luego MAX.",
               "explain": "Hay tres niveles: MAX, MIN y MAX otra vez. Abajo, cada MAX toma su hoja mayor: 4, 6, 8 y 5. Cada MIN toma el menor de su par: min(4, 6) = 4 y min(8, 5) = 5. Arriba, MAX elige 5.",
               "hint": "Los turnos se alternan en cada nivel: MAX, MIN, MAX.",
-              "code": "tree = [[[1, 4], [6, 2]], [[3, 8], [5, 0]]]\nprint(minimax(tree, True))",
+              "code": "def minimax(node, is_max):\n    if isinstance(node, int):\n        return node\n    values = [minimax(child, not is_max) for child in node]\n    return max(values) if is_max else min(values)\n\ntree = [[[1, 4], [6, 2]], [[3, 8], [5, 0]]]\nprint(minimax(tree, True))",
               "options": [
                 "5",
                 "4",
@@ -986,7 +986,7 @@
             },
             {
               "kind": "input",
-              "prompt": "Aplica alfa-beta al árbol de la lección, `[[3, 5], [2, 9], [6, 4]]`, revisando los hijos de izquierda a derecha. ¿Qué hoja no hace falta mirar?",
+              "prompt": "Un árbol minimax tiene MAX en la raíz y tres ramas MIN con las hojas `[[3, 5], [2, 9], [6, 4]]`. Aplica alfa-beta revisando los hijos de izquierda a derecha: ¿qué hoja no hace falta mirar?",
               "explain": "La primera rama MIN vale 3, así que MAX ya tiene asegurado un 3 (α = 3). En la segunda, MIN ve un 2: esa rama valdrá 2 o menos, peor que el 3 que MAX ya tiene, así que el 9 no puede cambiar nada. En la tercera hay que mirar las dos hojas: el 6 no basta para descartarla, porque supera al 3, y el 4 todavía podía bajar su valor.",
               "hint": "Después de la primera rama, MAX tiene asegurado un 3.",
               "answers": [
@@ -997,7 +997,7 @@
             },
             {
               "kind": "bug",
-              "prompt": "Este minimax devuelve 9 para el árbol de la lección, en vez de 4. ¿Qué línea tiene el error?",
+              "prompt": "Este minimax devuelve 9 para el árbol `[[3, 5], [2, 9], [6, 4]]` (MAX en la raíz, MIN en el nivel de abajo), en vez de 4. ¿Qué línea tiene el error?",
               "explain": "Los turnos se alternan: los hijos de un nodo MAX son nodos MIN. Sin `not is_max`, todos los niveles quedan como MAX y el programa supone que el rival te ayuda, así que apunta al 9.",
               "code": [
                 "def minimax(node, is_max):",
@@ -2230,7 +2230,7 @@
             },
             {
               "kind": "input",
-              "prompt": "Con un solo ejemplo, x = 2 e y = 5, el modelo tiene w = 1 y b = 0. Con el código de la lección y lr = 0,05, ¿cuánto vale `w` después de un paso?",
+              "prompt": "Una recta ŷ = w · x + b se entrena con error = ŷ − y, grad_w = 2 · promedio(error · x) y w = w − lr · grad_w. Con un solo ejemplo, x = 2 e y = 5, w = 1, b = 0 y lr = 0,05, ¿cuánto vale `w` después de un paso?",
               "explain": "La predicción es 1 · 2 + 0 = 2 y el error, 2 − 5 = −3. Entonces grad_w = 2 · (−3) · 2 = −12 y w = 1 − 0,05 · (−12) = 1,6. Un gradiente negativo dice que la pérdida baja si `w` crece: la recta sube hacia el ejemplo.",
               "hint": "Primero el error (predicción menos real); después grad_w = 2 · error · x.",
               "answers": [
@@ -2240,7 +2240,7 @@
             },
             {
               "kind": "choice",
-              "prompt": "Con los datos de la lección entrenas con `lr = 0.2`, y la pérdida de las primeras épocas es esta. ¿Qué pasa?",
+              "prompt": "Entrenas una recta con descenso de gradiente sobre x = [1, 2, 3], y = [2, 4, 6], partiendo de w = 0 y b = 0, con `lr = 0.2`. La pérdida (MSE) de las primeras épocas es esta. ¿Qué pasa?",
               "explain": "Con `lr = 0.1` la pérdida bajaba de 18,67 a 0,30 en una sola época. Con 0,2, cada paso se pasa del mínimo y cae más lejos del otro lado, así que la pérdida crece sin control (el entrenamiento *diverge*). La solución es bajar la tasa.",
               "code": "época  pérdida\n1      18.67\n2      27.67\n3      41.05\n4      60.93\n5      90.44",
               "options": [
@@ -2270,7 +2270,7 @@
               ],
               "answer": 4,
               "lineFeedback": {
-                "1": "Predicción menos real es la convención de la lección; con ella, los gradientes de las líneas siguientes tienen el signo correcto.",
+                "1": "Calcular el error como predicción menos real es la convención correcta: con ella, los gradientes de las líneas siguientes tienen el signo correcto.",
                 "3": "El gradiente de `b` no se multiplica por `x`: `b` suma lo mismo a todas las predicciones."
               }
             },
@@ -2624,9 +2624,10 @@
             },
             {
               "kind": "choice",
-              "prompt": "Con dos ejemplos, x = [1, 2] e y = [3, 5], el modelo parte en w = 0 y b = 0. Con el código de la lección y lr = 0,1, ¿cuánto valen `w` y `b` después del primer paso?",
+              "prompt": "Con dos ejemplos, x = [1, 2] e y = [3, 5], el modelo parte en w = 0 y b = 0. Con este paso de descenso de gradiente (MSE, lr = 0,1), ¿cuánto valen `w` y `b` después del primer paso?",
               "explain": "Los errores son 0 − 3 = −3 y 0 − 5 = −5. Entonces grad_w = 2 · promedio(−3 · 1, −5 · 2) = 2 · (−6,5) = −13 y grad_b = 2 · promedio(−3, −5) = −8. Así, w = 0 − 0,1 · (−13) = 1,3 y b = 0 − 0,1 · (−8) = 0,8.",
               "hint": "error = predicción − real; los gradientes promedian sobre los dos ejemplos.",
+              "code": "import numpy as np\n\nx = np.array([1.0, 2.0])\ny = np.array([3.0, 5.0])\nw, b, lr = 0.0, 0.0, 0.1\n\nerror = (w * x + b) - y\ngrad_w = 2 * np.mean(error * x)\ngrad_b = 2 * np.mean(error)\nw -= lr * grad_w\nb -= lr * grad_b",
               "options": [
                 "w = 1,3 y b = 0,8",
                 "w = −1,3 y b = −0,8",
@@ -4111,7 +4112,7 @@
             {
               "kind": "choice",
               "prompt": "¿Qué compuerta lógica calcula este perceptrón?",
-              "explain": "(0, 0) da −0,5 → 0; (0, 1) y (1, 0) dan 0,5 → 1; (1, 1) da 1,5 → 1. Es OR. Con b = −1,5, como en la lección, hace falta que se enciendan las dos entradas: AND. El sesgo mueve el umbral.",
+              "explain": "(0, 0) da −0,5 → 0; (0, 1) y (1, 0) dan 0,5 → 1; (1, 1) da 1,5 → 1. Es OR. Con b = −1,5 hace falta que se enciendan las dos entradas: AND. El sesgo mueve el umbral.",
               "code": "w = [1, 1]\nb = -0.5\n# salida: 1 si w1·x1 + w2·x2 + b > 0; si no, 0",
               "options": [
                 "OR",

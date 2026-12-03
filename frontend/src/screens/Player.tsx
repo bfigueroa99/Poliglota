@@ -24,12 +24,14 @@ import {
   playerLevel,
   type AppliedResult,
 } from '../core/game';
+import { pickRecallCards } from '../core/recall';
 import { CHALLENGE_SIZE, ROUND_NAMES } from '../core/rounds';
 import type { MedalGrade } from '../core/medals';
 import { BOOST_SESSIONS, boostsLeft, monthName, questText, sessionSeconds } from '../core/quests';
 import { recordKeyStats, saveDailyShare } from '../core/storage';
 import type { Demo, Exercise, SyntaxId, TrackLike } from '../core/types';
 import { DEFAULT_MIN_ACCURACY, typingVerdict, type KeyStats, type TypingStats } from '../core/typing';
+import { RecallCards } from '../exercises/RecallCards';
 import { TrapView, trapReport } from '../exercises/TrapView';
 import { TypingChallenge } from '../exercises/TypingChallenge';
 import { VimChallenge, vimVerdict, type VimSolved } from '../exercises/VimChallenge';
@@ -946,6 +948,15 @@ function Results({ spec, result, stats, onRetry }: {
   onRetry: () => void;
 }) {
   const legendary = spec.mode === 'legendary';
+  // Las tarjetas de recuerdo (core/recall.ts): preguntas de esta ronda, del nivel, sin sus opciones. Se ofrecen al
+  // cerrar la ronda; abiertas, ocupan el lugar del resultado, y al terminar se vuelve a él.
+  const ownItems = spec.items.filter((it) => !legendary && spec.round && it.levelId === spec.level?.levelId);
+  const [cards] = useState(() => pickRecallCards(ownItems));
+  const [recall, setRecall] = useState<'closed' | 'open' | 'done'>('closed');
+  const recallDoneRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (recall === 'done') recallDoneRef.current?.focus();
+  }, [recall]);
   // Por qué esas estrellas: 3 menos un error, un reto de Vim sobre el par o un texto bajo la meta cada uno.
   const overVim = stats.overPar - stats.belowGoal;
   const lost = listOf([
@@ -986,9 +997,16 @@ function Results({ spec, result, stats, onRetry }: {
   // La mascota celebra lo impecable y anima lo demás; en el legendario fallido, se sorprende con quien juega.
   const great = legendary ? !!result.passed : result.stars === 3;
   const line = useMascotLine(great ? 'celebra' : legendary ? 'legendarioFallido' : 'anima', `${spec.title}|${result.progress.xp}`);
+  if (recall === 'open') {
+    return (
+      <main className="page narrow center-page">
+        <RecallCards cards={cards} syntax={ownItems[0]?.syntax ?? 'plain'} onClose={() => setRecall('done')} />
+      </main>
+    );
+  }
   return (
     <main className="page narrow center-page">
-      {!reduced && (!legendary || result.passed) && <Confetti />}
+      {!reduced && recall === 'closed' && (!legendary || result.passed) && <Confetti />}
       <div className="card result-card">
         {!wonMedal(result) && <MascotSays mood={great ? 'celebrando' : legendary ? 'sorprendido' : 'contento'} line={line} />}
         <p className="eyebrow">{eyebrow}</p>
@@ -1028,6 +1046,19 @@ function Results({ spec, result, stats, onRetry }: {
         <DayChips result={result} />
         <NewMedals result={result} />
         <NewAchievements result={result} />
+        {/* Como Duolingo desde octubre de 2026: al final de la lección, recordar sin opciones. */}
+        {cards.length > 0 && recall === 'closed' && (
+          <div className="challenge-offer">
+            <p>
+              <strong>Tarjetas de recuerdo:</strong> {cards.length} preguntas de esta ronda, sin opciones. Recordar sin
+              ayuda es lo que más fija.
+            </p>
+            <button className="btn" type="button" onClick={() => setRecall('open')}>Repasar con tarjetas</button>
+          </div>
+        )}
+        {recall === 'done' && (
+          <p className="muted small" tabIndex={-1} ref={recallDoneRef}>Tarjetas de recuerdo hechas.</p>
+        )}
         {/* Como Duolingo desde 2025: después de una lección perfecta, unos ejercicios difíciles, con quien te anima. */}
         {round && perfectRound && spec.onChallenge && (
           <div className="challenge-offer">

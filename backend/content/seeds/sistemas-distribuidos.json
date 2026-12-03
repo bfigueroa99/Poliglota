@@ -1119,7 +1119,7 @@
             {
               "kind": "choice",
               "prompt": "Varias goroutines envían su resultado por el canal `resultados`, y main lo recorre con `for range`. ¿Quién cierra el canal y cuándo?",
-              "explain": "Cerrar el canal es decir «ya no llegan más mensajes», y solo lo sabe quien conoce el final: una goroutine que espera con `wg.Wait()` a que todas las emisoras terminen y entonces hace `close(resultados)`, como en la lección.",
+              "explain": "Cerrar el canal es decir «ya no llegan más mensajes», y solo lo sabe quien conoce el final: una goroutine que espera con `wg.Wait()` a que todas las emisoras terminen y entonces hace `close(resultados)`.",
               "options": [
                 "Una goroutine aparte, después de `wg.Wait()`, cuando todas las que envían ya terminaron",
                 "Main, antes de empezar a recibir, para avisar que ya no hay más",
@@ -1325,7 +1325,7 @@
             {
               "kind": "choice",
               "prompt": "¿Qué pasa con este programa?",
-              "explain": "El canal no tiene buffer: cada envío espera a que alguien reciba. Pero main está en `wg.Wait()`, esperando a goroutines que no pueden terminar, y nadie avanza. Se arregla con un buffer (`make(chan int, 3)`) o moviendo `wg.Wait(); close(ch)` a una goroutine aparte, como en la lección del nivel 3.",
+              "explain": "El canal no tiene buffer: cada envío espera a que alguien reciba. Pero main está en `wg.Wait()`, esperando a goroutines que no pueden terminar, y nadie avanza. Se arregla con un buffer (`make(chan int, 3)`) o moviendo `wg.Wait(); close(ch)` a una goroutine aparte: `go func() { wg.Wait(); close(ch) }()`.",
               "code": "ch := make(chan int)\nvar wg sync.WaitGroup\nfor _, n := range []int{2, 3, 4} {\n    wg.Add(1)\n    go func() {\n        defer wg.Done()\n        ch <- n * n\n    }()\n}\nwg.Wait()\nclose(ch)\ntotal := 0\nfor v := range ch {\n    total += v\n}\nfmt.Println(total)",
               "options": [
                 "Se queda bloqueado: Go lo detecta y termina con «all goroutines are asleep - deadlock!»",

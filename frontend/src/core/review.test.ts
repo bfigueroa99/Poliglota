@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exerciseKey, fnv1a, upcomingExercises, type ReviewItem } from './review';
+import { exerciseKey, fnv1a, renameReviewKeys, upcomingExercises, type ReviewItem } from './review';
 import type { Exercise, Track } from './types';
 
 const choice = (prompt: string): Exercise => ({ kind: 'choice', prompt, explain: '.', options: ['a', 'b'], answer: 0 });
@@ -56,5 +56,35 @@ describe('repasar por adelantado', () => {
     expect(upcomingExercises(undefined, [track], '2026-11-30', 10)).toEqual([]);
     expect(upcomingExercises(review, [track], '2026-12-09', 10)).toEqual([]);
     expect(upcomingExercises(review, [track], '2026-11-30', 0)).toEqual([]);
+  });
+});
+
+describe('claves renombradas (un ejercicio reescrito)', () => {
+  const renames = { 't/a/viejo0001': k1, 't/a/viejo0002': k2 };
+
+  it('lo que estaba bajo la clave vieja pasa a la nueva, y el resto queda igual', () => {
+    const review: Record<string, ReviewItem> = {
+      't/a/viejo0001': { box: 2, due: '2026-12-05', misses: 1 },
+      [k4]: { box: 3, due: '2026-12-10', misses: 0 },
+    };
+    expect(renameReviewKeys(review, renames)).toEqual({
+      [k1]: { box: 2, due: '2026-12-05', misses: 1 },
+      [k4]: { box: 3, due: '2026-12-10', misses: 0 },
+    });
+  });
+
+  it('si la nueva ya estaba, quedan juntas como al fusionar dos dispositivos: la programada después y los errores mayores', () => {
+    const review: Record<string, ReviewItem> = {
+      // Programada el 2026-12-02 (caja 1, un día)…
+      't/a/viejo0002': { box: 1, due: '2026-12-03', misses: 3 },
+      // …y esta, el 2026-11-28 (caja 2, tres días): queda la de la vieja, con sus 3 errores.
+      [k2]: { box: 2, due: '2026-12-01', misses: 1 },
+    };
+    expect(renameReviewKeys(review, renames)).toEqual({ [k2]: { box: 1, due: '2026-12-03', misses: 3 } });
+  });
+
+  it('sin claves viejas devuelve el mismo repaso', () => {
+    const review: Record<string, ReviewItem> = { [k1]: { box: 1, due: '2026-12-01', misses: 1 } };
+    expect(renameReviewKeys(review, renames)).toBe(review);
   });
 });

@@ -238,10 +238,19 @@ Cada nivel se juega en hasta tres rondas (`frontend/src/core/rounds.ts`), y eso 
   los que Aprender no mostró. Por eso un banco rinde más con ejercicios de producir: con 12 en total, Practicar trae
   al menos 4 que no se vieron. Los ejercicios nuevos de un nivel ya publicado van después de los que tenía (y antes
   de la trampa); la clave del repaso es el contenido del ejercicio, no su lugar, así que sumar no mueve nada.
+- Al cerrar una ronda se ofrecen **tarjetas de recuerdo**: sus preguntas de opciones, sin las opciones. Sirve la que se
+  responde sin mirarlas, con una respuesta corta (hasta 60 caracteres, de una línea): «¿Qué imprime?», «¿Qué tecla
+  vuelve al modo normal?». No sirven «¿cuál de estas…?», «¿cuál es falsa?», «¿qué línea no compila?» ni una respuesta
+  como «Sí» o «Ninguna» (`core/recall.ts`). No hace falta escribir para las tarjetas: basta con que las consignas de
+  opciones pregunten algo que se pueda recordar.
 - Al cerrar una ronda sin errores se ofrece un **desafío**: 3 ejercicios difíciles del banco del nivel o de los
   anteriores. Un banco con ejercicios exigentes (los que piden escribir) le da de dónde sacar.
 - Desde el cuarto nivel, las rondas traen ejercicios de **niveles anteriores** como repaso, igual que el repaso
   espaciado. Cada ejercicio tiene que entenderse solo, sin la lección de al lado: si nombra algo, que lo diga.
+- **Reescribir un ejercicio publicado** (su consigna o su material: `code`, `options`, `lines`, `start`, `text`)
+  le cambia la clave del repaso. Para que nadie pierda lo que tenía, la clave vieja va a la nueva en
+  `frontend/src/core/renamedKeys.ts`, y la prueba de contenido revisa que cada clave nueva sea de un ejercicio que
+  existe. `hint`, `explain`, `feedback` y `lineFeedback` no son parte de la clave: se corrigen sin más.
 
 ## Los talleres
 
