@@ -89,6 +89,8 @@ describe('rutas', () => {
       { name: 'dojo' },
       { name: 'review' },
       { name: 'practice', trackId: 'rust' },
+      { name: 'practice', trackId: 'rust', worldIndex: 0 },
+      { name: 'practice', trackId: 'teoria-de-la-computacion', worldIndex: 3 },
       { name: 'placement', trackId: 'vim', worldIndex: 2 },
       { name: 'daily' },
       { name: 'ahead' },

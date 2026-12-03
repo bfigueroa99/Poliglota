@@ -117,7 +117,7 @@ export function App() {
       {route.name === 'ranking' && <Ranking />}
       {route.name === 'dojo' && <Dojo />}
       {route.name === 'review' && <ReviewSession />}
-      {route.name === 'practice' && <PracticeSession trackId={route.trackId} />}
+      {route.name === 'practice' && <PracticeSession key={`${route.trackId}--${route.worldIndex ?? ''}`} trackId={route.trackId} worldIndex={route.worldIndex} />}
       {route.name === 'placement' && <PlacementSession trackId={route.trackId} worldIndex={route.worldIndex} />}
       {route.name === 'daily' && <DailySession />}
       {route.name === 'ahead' && <AheadSession />}

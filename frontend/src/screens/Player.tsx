@@ -565,7 +565,12 @@ export function Player({ spec }: { spec: PlaySpec }) {
           <p>{r.index === 2 ? 'Lo mismo de la lección, para que se quede:' : 'Para dominar el nivel:'}</p>
           <ul className="round-rules">
             <li>{r.index === 2 ? 'Los ejercicios de este nivel, en otro orden.' : 'Los ejercicios más difíciles de este nivel, de menor a mayor.'}</li>
-            {r.reviews > 0 && <li>{r.reviews === 1 ? 'Uno de repaso' : `${r.reviews} de repaso`} de niveles anteriores, elegidos a tu medida.</li>}
+            {r.reviews > 0 &&
+              (spec.level?.boss ? (
+                <li>Uno de cada nivel de este mundo, elegido a tu medida: el jefe repasa el mundo entero.</li>
+              ) : (
+                <li>{r.reviews === 1 ? 'Uno de repaso' : `${r.reviews} de repaso`} de niveles anteriores, elegidos a tu medida.</li>
+              ))}
             <li>La lección queda a un botón, arriba, mientras juegas.</li>
           </ul>
           {opens && <p>Al terminar esta ronda se abre «{r.nextTitle}».</p>}
@@ -597,6 +602,10 @@ export function Player({ spec }: { spec: PlaySpec }) {
           {spec.lesson.demo && <LessonDemo demo={spec.lesson.demo} syntax={spec.lesson.syntax} />}
           <Markdown source={spec.lesson.markdown} syntax={spec.lesson.syntax} />
         </article>
+        {/* El jefe es el repaso de la unidad (core/rounds.ts): se dice antes de empezar, no al encontrarse los ejercicios. */}
+        {spec.level?.boss && spec.round && spec.round.reviews > 0 && (
+          <p className="muted">Repasa el mundo entero: además de lo suyo, trae uno de cada nivel de este mundo.</p>
+        )}
         <div className="lesson-actions">
           <span className="muted">{plural(total, 'ejercicio')}{withHearts ? ` · ${plural(maxHearts, 'vida')}` : ''}</span>
           <button ref={startButton} className="btn primary big" type="button" onClick={() => setPhase('play')}>

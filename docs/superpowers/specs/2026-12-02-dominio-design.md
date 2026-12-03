@@ -27,7 +27,8 @@ elegir los que están en el borde de lo que sabe.
    hace perfecto avanza con una ronda; quien se equivoca juega una más antes de seguir, con lo que le costó.
 3. **Repaso intercalado.** Desde el cuarto nivel de la pista, cada ronda trae ejercicios de niveles ya jugados: 1 en
    Aprender, 2 en Practicar y 3 en Dominar. Nunca entre los dos primeros ni los dos últimos (como en Duolingo), y se
-   eligen a la medida (meta 4).
+   eligen a la medida (meta 4). El jefe es la excepción (2026-12-03): repasa su mundo, con uno de cada nivel ya jugado
+   del mundo en cada ronda, como el repaso que cierra cada unidad de Duolingo.
 4. **Dificultad a tu medida.** Una **habilidad por pista** (Elo) que se corrige con cada respuesta, y una
    **dificultad estimada** por ejercicio. Con las dos se predice la probabilidad de acertar, y los repasos de las
    rondas y la práctica libre eligen los ejercicios que quedan más cerca de **0,7**.
@@ -79,7 +80,8 @@ elegir los que están en el borde de lo que sabe.
 - Dominar: los más difíciles del nivel (al menos 4, o el 70 %), de menor a mayor dificultad.
 - Repaso: candidatos de los niveles anteriores **ya jugados** de la misma pista. Puntaje: distancia de su
   probabilidad a 0,7, menos 0,3 si está vencido en el repaso espaciado y 0,1 si está en él; a igual puntaje decide
-  un hash con la semilla. Se reparten entre las posiciones del medio.
+  un hash con la semilla. Se reparten entre las posiciones del medio. En un jefe, los candidatos son los niveles ya
+  jugados de su mundo y se elige uno de cada uno, con el mismo puntaje.
 - La semilla sale de la pista, el nivel, la ronda y las veces jugado: cada ronda trae otra mezcla, y la misma ronda
   armada dos veces trae la misma (las pruebas no dependen del azar).
 

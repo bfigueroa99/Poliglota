@@ -130,6 +130,11 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Repaso dentro de la ronda*: desde el cuarto nivel, 1, 2 o 3 ejercicios de niveles ya jugados, nunca entre los dos
     primeros ni los dos últimos (como los «review exercises» de Duolingo), con su clave del repaso de origen: lo que
     sale mal vuelve al repaso de ese nivel.
+  - *El jefe repasa su mundo* (como el repaso con que Duolingo cierra cada unidad, antes el «checkpoint»): en cada
+    ronda, además de lo suyo, el jefe trae uno de cada nivel ya jugado de su mundo, a la medida y en el orden del mundo
+    (2 a 4: cada mundo tiene de 2 a 4 niveles antes del jefe). No espera al cuarto nivel ni saca de otros mundos. Así,
+    para cerrar un mundo hay que volver a todo lo que enseñó. La portada lo dice antes de empezar y el mapa lo anuncia
+    («Jefe · repasa el mundo»). La prueba para saltar un mundo sigue siendo el jefe solo, con sus ejercicios.
   - *Un banco por nivel* (revisión del 2026-12-02 contra Duolingo 2025-2026): Duolingo acortó sus unidades en 2026
     porque repetir lo mismo aburría. Aprender muestra los primeros 8 ejercicios (10 en un jefe) y lo que pasa de eso es
     el banco: Practicar saca de ahí primero y Dominar lo prefiere entre los más difíciles. Con 12 por nivel, Practicar
@@ -154,6 +159,12 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   de 45 % se marca «Ejercicio difícil». La habilidad viaja con el progreso (`ability`); el reto del día, el examen y la
   prueba de saltar no la mueven, porque tienen sus propias reglas. No hay una red que aprenda de todos (la v2): la app
   funciona sin servidor.
+- **Práctica en el camino** (como los nodos de práctica personalizada del camino de Duolingo): al final de cada mundo
+  del mapa, después del jefe, un nodo abre la práctica de ese mundo (`#practica-<pista>--<mundo>`): 10 ejercicios de
+  sus niveles ya jugados, elegidos como en la práctica libre (`pickPractice` con `only`: lo que vence en el repaso
+  primero, y cerca del 70 %), sin vidas y con la XP de la práctica. Se abre en cuanto se juega uno de sus niveles: antes
+  no hay nada que practicar. No es un nivel: no da estrellas, no abre nada y no cuenta en el avance de la pista. Va al
+  final y no entre los niveles para no cortar el trazo del camino, y vuelve al mapa.
 - **Repasar por adelantado** (como la práctica personalizada de Codecademy): si el repaso de hoy está vacío, se
   ofrecen los 10 ejercicios que vencen antes (`upcomingExercises`), jugados como práctica: un acierto no los sube de
   caja, porque adelantar no debe estirar los intervalos de Leitner; un error los devuelve a la caja 1. Es lo que

@@ -114,6 +114,33 @@ describe('las rondas de un nivel', () => {
   it('un nivel que no existe no arma nada', () => {
     expect(buildRound(track, 'zz', 1, ctx()).items).toEqual([]);
   });
+
+  it('el jefe repasa su mundo: en cada ronda, uno de cada nivel del mundo, en su orden y nunca de otro mundo', () => {
+    for (const round of [1, 2, 3] as const) {
+      const r = buildRound(track, 'f', round, ctx({ levels: played('a', 'b', 'c', 'd', 'e') }));
+      const reviews = r.items.filter((it) => it.review);
+      expect(reviews.map((it) => it.levelId)).toEqual(['d', 'e']);
+      expect(r.items.filter((it) => !it.review).every((it) => it.levelId === 'f')).toBe(true);
+      const at = r.items.flatMap((it, i) => (it.review ? [i] : []));
+      expect(Math.min(...at)).toBeGreaterThanOrEqual(2);
+      expect(Math.max(...at)).toBeLessThanOrEqual(r.items.length - 3);
+    }
+    // Lo que no se jugó del mundo no entra.
+    expect(buildRound(track, 'f', 1, ctx({ levels: played('a', 'b', 'c', 'd') })).items.filter((it) => it.review).map((it) => it.levelId)).toEqual(['d']);
+  });
+
+  it(`un jefe antes del nivel ${REVIEW_FROM_LEVEL + 1} también repasa su mundo`, () => {
+    const short: Track = { ...track, worlds: [{ id: 'w1', title: 'W1', description: '', levels: [level('a'), level('b'), level('c', true)] }] };
+    const r = buildRound(short, 'c', 1, ctx({ levels: played('a', 'b') }));
+    expect(r.items.filter((it) => it.review).map((it) => it.levelId)).toEqual(['a', 'b']);
+  });
+
+  it('el repaso del jefe elige a la medida dentro de cada nivel', () => {
+    const levels = played('d', 'e');
+    const kinds = (rating: number) => buildRound(track, 'f', 3, ctx({ levels, ability: { t: { rating, answers: 100 } } })).items.filter((it) => it.review).map((it) => it.exercise.kind);
+    expect(kinds(-3)).toEqual(['choice', 'choice']);
+    expect(kinds(3)).toEqual(['input', 'input']);
+  });
 });
 
 describe('repartir y elegir', () => {
@@ -146,6 +173,15 @@ describe('repartir y elegir', () => {
     expect(items.every((it) => it.levelId === 'a' || it.levelId === 'b')).toBe(true);
     expect(items.every((it) => it.exercise.kind === 'choice')).toBe(true);
     expect(pickPractice(track, { levels: {} }, 6, 'p')).toEqual([]);
+  });
+
+  it('la práctica de un mundo elige solo de sus niveles ya jugados', () => {
+    const levels = played('a', 'b', 'c', 'd');
+    const items = pickPractice(track, { levels, only: ['d', 'e', 'f'] }, 6, 'p');
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every((it) => it.levelId === 'd')).toBe(true);
+    // Sin nada jugado en el mundo, ninguno.
+    expect(pickPractice(track, { levels: played('a'), only: ['d', 'e', 'f'] }, 6, 'p')).toEqual([]);
   });
 });
 

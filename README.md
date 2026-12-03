@@ -44,7 +44,8 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   Duolingo) que se corrige con cada respuesta, y cada ejercicio una dificultad estimada (por su tipo, su lugar en la
   pista y si es de un jefe). Desde el cuarto nivel, cada ronda trae ejercicios de **repaso** de niveles ya jugados (1,
   2 o 3 según la ronda, nunca al principio ni al final), elegidos para que tengas cerca de un 70 % de probabilidad de
-  acertarlos; la práctica libre elige igual. Un ejercicio que te va a costar dice «Ejercicio difícil».
+  acertarlos; la práctica libre elige igual. El **jefe** de cada mundo es su repaso: en cada ronda trae, además de lo
+  suyo, uno de cada nivel del mundo. Un ejercicio que te va a costar dice «Ejercicio difícil».
 - **Vidas**: 3 por nivel (4 en los jefes). Un error cuesta una vida y el ejercicio vuelve al final de la cola.
 - **Estrellas**: 3 sin errores; cada error, cada reto de Vim sobre el par o cada texto de mecanografía bajo la meta
   quita una.
@@ -63,6 +64,8 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
 - **Modo legendario**: un nivel con 3 estrellas se puede jugar de memoria, sin lección ni ayudas, en otro orden y sin
   errores (en Vim, dentro del par). Superarlo lo marca en el mapa y da XP extra la primera vez.
 - **Guía**: cada mundo tiene una guía con todas sus lecciones, para releerlas sin jugar.
+- **Práctica en el camino**: al final de cada mundo del mapa, después del jefe, su práctica: lo que ya jugaste en ese
+  mundo, a tu medida y sin vidas. Se abre en cuanto juegas uno de sus niveles.
 - **Práctica**: el reto del día, el repaso del día (y, si está vacío, repasar por adelantado los 10 que vencen antes:
   acertar no cambia su fecha y fallar los trae mañana), práctica libre de cada pista (sin vidas, a tu medida), un editor Vim libre
   con guía rápida y retos al azar, mecanografía libre (con tus propios textos y con tus teclas débiles: las que más
