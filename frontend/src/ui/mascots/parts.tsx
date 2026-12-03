@@ -1,5 +1,5 @@
-// Las piezas de la cara y de lo que va alrededor: los ojos, las mejillas, las chispas de festejo, las burbujas de
-// pensar, las «z» y las líneas de sorpresa. La mascota pone su cuerpo y dónde va cada pieza; una mascota nueva puede
+// Las piezas de la cara y de lo que va alrededor: los ojos, las chispas de festejo, las burbujas de pensar, las «z» y
+// las líneas de sorpresa. La mascota pone su cuerpo y dónde va cada pieza; una mascota nueva puede
 // hablar el mismo idioma de dibujo sin repetirlo. Los estilos son los `.mz-*` de styles.css: la cara siempre en su
 // tinta oscura, el contorno y las líneas que quedan sobre el fondo en el trazo del tema (--mascot-stroke).
 
@@ -24,15 +24,6 @@ export function BigEyes({ l, r, size = 6.2 }: { l: [number, number]; r: [number,
         </g>
       ))}
     </>
-  );
-}
-
-export function Cheeks({ l, r, y }: { l: number; r: number; y: number }) {
-  return (
-    <g className="mz-cheek">
-      <ellipse cx={l} cy={y} rx="4" ry="2.5" />
-      <ellipse cx={r} cy={y} rx="4" ry="2.5" />
-    </g>
   );
 }
 

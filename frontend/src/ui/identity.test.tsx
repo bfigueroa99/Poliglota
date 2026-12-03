@@ -193,14 +193,33 @@ describe('las mascotas', () => {
   });
 
   it('Peuco abre las alas al celebrar, las abre un poco de sorpresa y las pliega contento', () => {
-    expect(figure('peuco', 'celebrando')).toMatch(/rotate\(125 /);
-    expect(figure('peuco', 'sorprendido')).toMatch(/rotate\(32 /);
+    expect(figure('peuco', 'celebrando')).toMatch(/rotate\(130 /);
+    expect(figure('peuco', 'sorprendido')).toMatch(/rotate\(35 /);
     expect(figure('peuco', 'contento')).not.toMatch(/rotate\(/);
   });
 
-  it('Peuco cierra los ojos al dormir y al celebrar: sin el blanco, un arco claro', () => {
-    for (const mood of ['durmiendo', 'celebrando'] as const) expect(figure('peuco', mood)).not.toContain('mz-eye');
-    expect(figure('peuco', 'contento')).toContain('mz-eye');
+  it('Peuco cierra los ojos al dormir y al celebrar: sin pupilas, un arco claro', () => {
+    const pupils = (mood: MascotMood) => {
+      const { container, unmount } = render(<Mascot mascot="peuco" mood={mood} />);
+      const n = container.querySelectorAll('ellipse.mz-ink, circle.mz-ink').length;
+      unmount();
+      return n;
+    };
+    expect(pupils('durmiendo')).toBe(0);
+    expect(pupils('celebrando')).toBe(0);
+    expect(pupils('contento')).toBe(2);
+  });
+
+  // El contorno del tema va una sola vez, por fuera: una pieza con su propio trazo dejaría líneas del tema cruzando el
+  // cuerpo donde tapa a otra (el ala sobre el pecho, la cabeza sobre el cuerpo), que era lo que lo hacía ver como sticker.
+  it.each(MOODS)('Peuco tiene un solo contorno, el de la silueta, también %s', (mood) => {
+    const { container } = render(<Mascot mascot="peuco" mood={mood} />);
+    const figureEl = container.querySelector('.mascot-figure')!;
+    expect(figureEl.querySelectorAll('.mz-outline')).toHaveLength(1);
+    expect(figureEl.firstElementChild).toHaveClass('mz-outline');
+    // Lo demás que lleva el trazo del tema dentro de la figura (el borde de las patas) va en esa silueta, al fondo.
+    const themed = [...figureEl.querySelectorAll('.mz-edge, .mz-line')];
+    expect(themed.filter((el) => !el.closest('.mz-outline'))).toEqual([]);
   });
 
   it.each([

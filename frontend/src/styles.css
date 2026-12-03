@@ -6186,17 +6186,17 @@ h2[tabindex='-1']:focus {
 /* Las piezas de la mascota (mascots/parts.tsx y lo que dibuja cada una). La mascota pone sus colores en su archivo, en
    el atributo `fill` (o `stroke`, en los tubos) de cada forma: estas reglas no los tocan. El contorno y las líneas que
    quedan sobre el fondo van en el trazo del tema; la cara, siempre en su tinta. */
-.mz-shape {
+
+/* La silueta de la mascota en el trazo del tema, por debajo de sus rellenos: el doble de ancha que el contorno que se
+   ve, porque los rellenos de encima tapan la mitad de adentro. Deja una sola línea por fuera de la figura. */
+.mz-outline {
+  fill: var(--mascot-stroke);
   stroke: var(--mascot-stroke);
-  stroke-width: 3.5;
+  stroke-width: 4.4;
   stroke-linejoin: round;
 }
 
-.mz-shape.is-thin {
-  stroke-width: 2.2;
-}
-
-/* Un tubo (un tentáculo, una branquia, un asa): el borde del tema debajo, ancho, y el color encima, más angosto. */
+/* Un tubo (las patas): el borde del tema debajo, ancho, y el color encima, más angosto. */
 .mz-edge,
 .mz-tube {
   fill: none;
@@ -6224,12 +6224,6 @@ h2[tabindex='-1']:focus {
   fill: #221f2e;
 }
 
-.mz-mouth {
-  stroke: #221f2e;
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
 .mz-white {
   fill: #ffffff;
 }
@@ -6239,23 +6233,6 @@ h2[tabindex='-1']:focus {
   fill: #ffffff;
   stroke: #221f2e;
   stroke-width: 3;
-}
-
-.mz-tongue,
-.mz-cheek {
-  fill: #f58fb8;
-}
-
-.mz-cheek {
-  opacity: 0.85;
-}
-
-.mz-shine {
-  fill: none;
-  stroke: #ffffff;
-  stroke-width: 3.2;
-  stroke-linecap: round;
-  opacity: 0.7;
 }
 
 .mz-spark {
