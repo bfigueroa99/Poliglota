@@ -4533,6 +4533,79 @@
                 "2": "Ser el dueño del archivo no basta si no puedes escribir en el directorio.",
                 "3": "El permiso `x` de un archivo es para ejecutarlo; para borrar importan los permisos del directorio."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué número octal le das a `chmod` para dejar un archivo con permisos `rw-rw-r--`?",
+              "explain": "Dueño `rw-` = 4 + 2 = 6; grupo `rw-` = 4 + 2 = 6; otros `r--` = 4. Queda `chmod 664 archivo`; con `stat -c %A` se ve `-rw-rw-r--`.",
+              "answers": [
+                "664",
+                "0664"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "`datos.txt` tiene 1 enlace duro. Ejecutas `ln datos.txt a.txt` y luego `ln datos.txt b.txt`. ¿Qué número de enlaces muestra `ls -l datos.txt`?",
+              "explain": "Los tres nombres (`datos.txt`, `a.txt` y `b.txt`) apuntan al mismo inodo, y el contador cuenta los nombres: 3. Se comprobó con `ls -l`.",
+              "answers": [
+                "3",
+                "tres"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Creas un enlace simbólico con `ln -s informe-final.txt atajo`. ¿Cuántos bytes de tamaño muestra `ls -l atajo`?",
+              "explain": "Un enlace simbólico es un archivo cuyo contenido es una ruta, y su tamaño es el largo de esa ruta: `informe-final.txt` tiene 17 caracteres. No importa lo grande que sea el archivo al que apunta.",
+              "hint": "Cuenta los caracteres de la ruta, incluidos el guion y el punto.",
+              "answers": [
+                "17",
+                "17 bytes"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Sobre un directorio `fotos` tienes permiso `r` pero no `x`. ¿Qué puedes hacer?",
+              "explain": "`r` deja leer la lista de nombres, así que `ls fotos` los muestra. Pero sin `x` no puedes pasar a través del directorio: ni abrir `fotos/a.jpg` ni consultar sus inodos (`ls -l` muestra signos de interrogación). Se probó con un usuario sin permisos de más.",
+              "options": [
+                "Ver los nombres con ls, pero no abrir los archivos de adentro",
+                "Abrir los archivos de adentro, pero no ver los nombres",
+                "Crear y borrar archivos dentro",
+                "Nada: sin x ni siquiera se puede listar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al revés: abrir un archivo por su ruta exige `x` en cada directorio del camino, y listar los nombres exige `r`.",
+                "2": "Crear y borrar nombres pide `w` (y también `x` para poder entrar).",
+                "3": "Listar los nombres depende de `r`, no de `x`: con `r` sí aparecen."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estos comandos, que comprueban que dos enlaces duros son el mismo archivo.",
+              "explain": "`b.txt` es otro nombre del mismo inodo, así que lo que se agrega por `b.txt` se ve por `a.txt`: el último comando imprime `hola` y `adios`. Con un `cp` serían dos archivos y `a.txt` solo mostraría `hola`.",
+              "lines": [
+                "echo hola > a.txt",
+                "ln a.txt b.txt",
+                "echo adios >> b.txt",
+                "cat a.txt"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un script tiene permisos `644`. ¿Qué afirmación es falsa?",
+              "explain": "`644` es `rw-r--r--`: ningún grupo tiene `x`, así que nadie puede ejecutarlo como programa. Al intentar `./script.sh` el sistema responde *Permission denied*. Hay que agregar `x`, por ejemplo con `chmod 755`; también se puede correr con `sh script.sh`, que solo necesita leerlo.",
+              "code": [
+                "El archivo tiene permisos 644, es decir, rw-r--r--.",
+                "El dueño puede leerlo y modificarlo.",
+                "Los demás usuarios pueden leerlo, pero no modificarlo.",
+                "El dueño puede ejecutarlo como programa con ./script.sh.",
+                "Con chmod 755 el dueño y los demás podrían ejecutarlo."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Es correcto: el primer 6 es rw-.",
+                "4": "Es correcto: 755 es rwxr-xr-x, con x para los tres."
+              }
             }
           ]
         },
@@ -4769,6 +4842,81 @@
               "answer": 1,
               "lineFeedback": {
                 "2": "Es cierto: ahí quedan hasta que el kernel los escriba por su cuenta, un rato después, o hasta un fsync."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama la técnica en que la CPU pregunta una y otra vez a un dispositivo si ya terminó?",
+              "explain": "Es el **sondeo** (*polling*). Gasta CPU mientras espera, porque cada pregunta es trabajo; con interrupciones, el dispositivo avisa solo cuando termina.",
+              "answers": [
+                "sondeo",
+                "polling",
+                "el sondeo",
+                "encuesta"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la llamada que vacía el búfer de la biblioteca de C hacia el kernel.",
+              "explain": "`fflush(f)` pasa lo que `fprintf` dejó en el búfer de tu proceso al kernel con un `write`. Todavía puede estar solo en la page cache: para asegurarlo en el disco hace falta `fsync(fileno(f))` después.",
+              "code": "FILE *f = fopen(\"log.txt\", \"w\");\nfprintf(f, \"listo\\n\");\n___(f);",
+              "answers": [
+                "fflush"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un programa lee 64 KiB de un disco usando DMA. ¿Cuántas veces interrumpe el controlador a la CPU para esa lectura?",
+              "explain": "Con DMA el controlador copia los datos a la RAM por su cuenta y avisa una sola vez, al terminar. Sin DMA, la CPU tendría que mover los datos o atender muchas interrupciones durante la transferencia.",
+              "options": [
+                "Una sola, cuando termina de copiar todo",
+                "Una por cada byte copiado",
+                "Ninguna: la CPU sondea hasta que termina",
+                "Una por cada 4 KiB, para que la CPU copie esa parte"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una interrupción por byte sería carísimo: es justo lo que DMA evita.",
+                "2": "Con DMA el controlador avisa; la CPU no necesita estar preguntando.",
+                "3": "La CPU no copia nada: el controlador mueve los datos a la RAM. Solo interviene al atender la interrupción final."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Cada lectura en una posición al azar de un disco duro tarda 4 ms (brazo y giro). Como máximo, ¿cuántas de esas lecturas puede hacer por segundo, una tras otra?",
+              "explain": "Un segundo son 1000 ms y cada lectura toma 4 ms: 1000 / 4 = 250 lecturas. Un SSD, sin partes móviles, hace decenas de miles.",
+              "answers": [
+                "250",
+                "250 lecturas"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando un proceso espera que pulses una tecla.",
+              "explain": "El proceso queda bloqueado sin gastar CPU hasta la interrupción del teclado. El kernel se encarga de leer el código y de dejarlo en un búfer antes de despertar al proceso, que lo recibe con `read`.",
+              "lines": [
+                "El proceso llama a read sobre el teclado y queda bloqueado",
+                "Pulsas una tecla y el controlador del teclado lanza una interrupción",
+                "El kernel atiende la interrupción y lee el código de la tecla",
+                "El kernel deja el carácter en un búfer y marca al proceso como listo",
+                "El proceso vuelve a correr y read le entrega el carácter"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta descripción de una lectura de disco con DMA tiene un paso falso. ¿Cuál?",
+              "explain": "Con DMA la CPU no copia los datos: el controlador los lleva a la RAM por su cuenta. Si la CPU copiara byte por byte, no podría correr otros procesos (paso 4) ni sería necesaria una interrupción al terminar.",
+              "code": [
+                "1. El proceso pide leer 64 KiB del disco y queda bloqueado.",
+                "2. El kernel le indica al controlador qué leer y en qué dirección de la RAM dejarlo.",
+                "3. La CPU copia los datos, byte por byte, desde el controlador a la RAM.",
+                "4. Mientras tanto, la CPU corre otros procesos.",
+                "5. Al terminar, el controlador interrumpe y el kernel pasa al proceso a listo."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Es correcto: el kernel solo configura la transferencia.",
+                "4": "Es correcto: la interrupción final es lo único que vuelve a ocupar a la CPU."
               }
             }
           ]
@@ -5061,6 +5209,91 @@
                 "1": "Un contenedor usa el kernel del anfitrión, y sobre un kernel Linux no corre un contenedor de Windows.",
                 "2": "Los namespaces son de Linux y deciden qué ve un proceso; no cambian el kernel sobre el que corre.",
                 "3": "Los cgroups limitan recursos; no hacen que un kernel Linux entienda programas de Windows."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama el programa que reparte una máquina física entre varias máquinas virtuales?",
+              "explain": "El **hipervisor**. Puede correr directo sobre el hardware (tipo 1) o como un programa dentro de un sistema operativo (tipo 2).",
+              "answers": [
+                "hipervisor",
+                "el hipervisor",
+                "hypervisor",
+                "monitor de máquinas virtuales",
+                "vmm"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "En un contenedor, ¿qué mecanismo de Linux decide qué ve el proceso: su lista de procesos, su red y sus puntos de montaje?",
+              "explain": "Los **namespaces** dan a cada contenedor su propia vista del sistema. No limitan cuánto usa: eso lo hacen los cgroups.",
+              "answers": [
+                "namespaces",
+                "namespace",
+                "los namespaces",
+                "espacios de nombres"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un Mac, `docker run` corre un contenedor basado en Linux sin problemas. ¿Cómo es posible, si un contenedor necesita un kernel Linux?",
+              "explain": "macOS no tiene kernel Linux. Docker arranca por debajo una máquina virtual pequeña con Linux, y los contenedores corren dentro de ella, usando el kernel de esa VM.",
+              "options": [
+                "Docker corre por debajo una VM con un kernel Linux, y los contenedores usan ese kernel",
+                "macOS ejecuta los programas de Linux directamente porque son parecidos",
+                "El contenedor trae su propio kernel Linux en la imagen",
+                "Docker traduce cada programa de Linux a código de macOS al iniciarlo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Que se parezcan no basta: los contenedores dependen de namespaces y cgroups, funciones del kernel Linux que macOS no tiene.",
+                "2": "Las imágenes traen programas y bibliotecas, pero ningún kernel: los procesos usan el del anfitrión.",
+                "3": "Docker no recompila los programas: lo que hace es darles el kernel Linux que necesitan, dentro de una VM."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Alguien explota una falla del kernel desde dentro de un contenedor. ¿Por qué eso es más grave que explotar el kernel dentro de una máquina virtual?",
+              "explain": "Los contenedores comparten el kernel del anfitrión: una falla ahí alcanza al anfitrión y a los demás contenedores. Una VM tiene su propio kernel, así que el atacante necesitaría una falla adicional para pasar al hipervisor.",
+              "options": [
+                "Porque ese kernel es el del anfitrión, el mismo que usan los demás contenedores",
+                "Porque los contenedores no tienen cgroups",
+                "Porque en un contenedor no hay procesos aislados",
+                "Porque el contenedor reinicia al anfitrión cada vez"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los cgroups limitan recursos y existen en los contenedores; la diferencia es otra: el kernel compartido.",
+                "2": "Los procesos están aislados por namespaces; el problema es que ese aislamiento lo hace un único kernel para todos.",
+                "3": "Reiniciarse no tiene que ver: lo grave es que la falla está en un kernel que comparten muchos."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa al arrancar una máquina virtual en un servidor con hipervisor de tipo 1.",
+              "explain": "El hipervisor corre directo sobre el hardware y crea las VM. Cada VM carga su propio kernel (el invitado), que a su vez arranca los programas. Por eso arrancar una VM cuesta más que arrancar un contenedor.",
+              "lines": [
+                "El servidor físico arranca",
+                "El hipervisor toma el control del hardware",
+                "El hipervisor crea una VM y la arranca",
+                "La VM carga su propio kernel",
+                "El kernel de la VM arranca los programas"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta descripción compara contenedores y máquinas virtuales. ¿Qué línea es falsa?",
+              "explain": "Un contenedor de Linux necesita un kernel Linux. En Windows (o en Mac), Docker arranca por debajo una VM con Linux, así que sí hay una VM de por medio.",
+              "code": [
+                "Un contenedor arranca más rápido que una VM porque no carga un kernel propio.",
+                "Los procesos de un contenedor son procesos del kernel anfitrión, aislados con namespaces y cgroups.",
+                "Un contenedor de Linux puede correr directo sobre un anfitrión Windows, sin ninguna VM de por medio.",
+                "Dos contenedores en el mismo anfitrión comparten el mismo kernel."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es correcto: no hay kernel que arrancar, solo procesos nuevos.",
+                "3": "Es correcto: ese es el costo de no tener kernel propio."
               }
             }
           ]
