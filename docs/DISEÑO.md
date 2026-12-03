@@ -380,13 +380,24 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     Patito, Bichi, Michi, Rulo, Pulpi, Moka, Axo y Semi) y Peuco quedó de entrada para todos, sin nada que ganar. Los
     logros que abrían una mascota («Gato en el teclado», «Fontanero», «Pato de goma»…) siguen siendo logros, con sus
     ids y su ícono, pero ya no abren nada; Misión espacial es lo único que abre un logro.
-  - *Cómo se dibuja* (`ui/mascots/peuco.tsx`): de frente, café oscuro con el hombro castaño, el pecho más claro con
-    escamas, la cera y las patas amarillas, el pico ganchudo gris pizarra y la cola negra con la punta blanca. Para que
-    se lea como rapaz y no como búho, los ojos son chicos y las cejas oscuras los cortan desde arriba; las cejas son lo
-    que más cambia entre una cara y otra (arqueadas contento, levantadas de sorpresa, una sola al pensar). Abre las
-    alas al celebrar y un poco de sorpresa, y cierra los ojos en un arco claro al celebrar y al dormir. Su voz habla de
-    mirar desde lo alto y de cazar en equipo, y sus frases pasan las mismas pruebas que las de cualquier mascota. El
-    ícono de la pestaña es su cabeza.
+  - *Cómo se dibuja* (`ui/mascots/peuco.tsx`), rehecho el mismo día: del primer dibujo, el dueño dijo «se ve muy
+    mal». La crítica (con `design-critique` de skillsf99, sobre las cinco caras a 64 px en los ocho fondos):
+    de frente y con ojos blancos grandes se leía como búho o pollito; el contorno blanco grueso de cada pieza lo volvía
+    un sticker y dejaba líneas cruzando el cuerpo; y a ese tamaño competían doce piezas (mejillas, escamas, lores,
+    muslos, una pluma en la nuca…). Lo que quedó:
+    - *De tres cuartos, mirando a la derecha*: el pico ganchudo de perfil es lo que dice «rapaz» a cualquier tamaño, y
+      de frente no se puede mostrar. Los ojos son oscuros con su brillo, el lejano más chico, bajo una ceja gruesa que
+      es lo que más cambia entre las caras (arqueada contento, levantada de sorpresa, una sola al pensar).
+    - *Silueta de rapaz, no de huevo*: hombros anchos con el castaño del peuco, alas plegadas que se angostan hacia la
+      cola larga con la punta blanca, y las patas amarillas a la vista. Se probó primero de frente con ojos de anillo
+      amarillo: eran los de un búho.
+    - *Un solo contorno*: la silueta se dibuja primero en el trazo del tema y más ancha (`.mz-outline`), y encima van
+      los rellenos sin trazo; así queda una línea por fuera y ninguna por dentro. `identity.test.tsx` lo cuida.
+    - *Solo sus marcas*: café oscuro, hombros castaños, la cola con la punta blanca y el amarillo de la cera y las
+      patas. Se quitaron las mejillas y sus estilos (`.mz-cheek`, `.mz-shape` y los que solo usaban las de antes).
+    Abre las alas al celebrar y un poco de sorpresa, y cierra los ojos en un arco claro al celebrar y al dormir. Su voz
+    habla de mirar desde lo alto y de cazar en equipo, y sus frases pasan las mismas pruebas que las de cualquier
+    mascota. El ícono de la pestaña es su cabeza de tres cuartos, con el pico.
   - *Lo guardado sigue valiendo*: un look con una mascota de antes se lee como Peuco en el navegador (`parseProgress`)
     y el servidor lo acepta y lo guarda como Peuco (`RETIRED_MASCOTS` en `progress/validation.py` y `wearable_look`).
     Así nadie pierde su progreso por un look viejo, y el resto del look (tema, medalla, accesorio) se conserva.
