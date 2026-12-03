@@ -1,7 +1,7 @@
 // El camino recomendado del inicio: un orden para hacer todas las pistas, en etapas. Cada pista va después de lo que
 // supone: sus ejemplos están escritos en un lenguaje (Algoritmos y Matemáticas en Python, Sistemas operativos en C,
-// Redes en Bash, Sistemas distribuidos en Go), o se apoya en otra pista (Bases de datos en SQL, Seguridad en Redes y
-// en Desarrollo web). Es una recomendación: todas las pistas siguen abiertas. El orden de la app (`order.json`) no
+// Redes en Bash, Sistemas distribuidos en Go, React en JavaScript), o se apoya en otra pista (Bases de datos en SQL,
+// Seguridad en Redes y en Desarrollo web, React en el DOM y los eventos de Desarrollo web). Es una recomendación: todas las pistas siguen abiertas. El orden de la app (`order.json`) no
 // cambia, porque también lo usan el backend y el turno de la pista del reto del día.
 // Una pista nueva se suma aquí también: una prueba (path.test.ts) revisa que el camino nombre todas.
 //
@@ -62,8 +62,8 @@ export const PATH: readonly PathStage[] = [
   {
     id: 'construir',
     title: 'Construir software',
-    why: 'La web, pantallas que se entienden, el trabajo en equipo, llevarlo a producción y protegerlo.',
-    tracks: ['desarrollo-web', 'ihc', 'ingenieria-de-software', 'nube-y-devops', 'seguridad'],
+    why: 'La web y sus interfaces con React, pantallas que se entienden, el trabajo en equipo, llevarlo a producción y protegerlo.',
+    tracks: ['desarrollo-web', 'react', 'ihc', 'ingenieria-de-software', 'nube-y-devops', 'seguridad'],
   },
   {
     id: 'especialidades',

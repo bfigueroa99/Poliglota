@@ -29,6 +29,8 @@ describe('el camino recomendado', () => {
       ['python', 'aprendizaje-automatico'],
       ['typescript', 'ingenieria-de-software'],
       ['javascript', 'desarrollo-web'],
+      ['javascript', 'react'],
+      ['desarrollo-web', 'react'],
       ['sql', 'bases-de-datos'],
       ['c', 'sistemas-operativos'],
       ['c', 'sistemas-embebidos'],
