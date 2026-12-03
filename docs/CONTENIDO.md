@@ -59,7 +59,7 @@ con un ejemplo y deja algo para que el jugador descubra en los ejercicios. Usa e
 | `**negrita**`, `*cursiva*` | énfasis |
 | `[[Esc]]`, `[[d]][[w]]` | teclas dibujadas como teclas |
 | `> Consejo…` | un recuadro de consejo |
-| bloque con ```` ```rust ```` … ```` ``` ```` | un bloque de código resaltado |
+| bloque con ```` ```rust ```` … ```` ``` ```` | un bloque de código resaltado (```` ```jsx ```` y ```` ```tsx ````, como JavaScript y TypeScript con sus etiquetas) |
 
 ## La animación (`demo`)
 

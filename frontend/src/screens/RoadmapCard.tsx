@@ -3,7 +3,7 @@
 // demás etapas, aunque haya otras empezadas más adelante, con la herramienta que va más atrás para calentar en
 // paralelo. Es una recomendación: las pistas siguen todas abiertas.
 // Se ven siempre todas las etapas, pero solo la que va en curso trae sus fichas: las demás dicen los nombres de sus
-// pistas en una línea, y un botón las abre todas. Con las 29 fichas a la vista, en el celular la tarjeta medía unos
+// pistas en una línea, y un botón las abre todas. Con todas las fichas a la vista, en el celular la tarjeta medía unos
 // 2700 px y dejaba la lista de pistas muy abajo.
 
 import { useId, useState, type CSSProperties } from 'react';
