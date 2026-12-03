@@ -18,7 +18,7 @@ test('juega sin cuenta, la crea y entra desde otro dispositivo: el nivel aparece
   await new App(page).abrir(`#nivel-vim--${vim.nivel.id}`);
   const jugador = new Nivel(page);
   await jugador.empezar(vim.nivel.title);
-  await jugador.jugar(vim.nivel);
+  await jugador.jugar(vim);
   const xp = await jugador.xpGanada();
   const perfil = new Perfil(page);
   await perfil.abrir();
@@ -39,7 +39,7 @@ test('juega sin cuenta, la crea y entra desde otro dispositivo: el nivel aparece
 
   await mapa.abrir('vim');
   await expect(mapa.nivel(vim.nivel.title, 'terminado')).toBeVisible();
-  await expect(mapa.nivel(vim.nivel.title, 'terminado').getByRole('img')).toHaveAccessibleName('3 de 3 estrellas');
+  await expect(mapa.estrellas(vim.nivel.title, 'terminado')).toHaveAccessibleName('3 de 3 estrellas');
   await expect(mapa.nivel(vim.siguiente!.title, 'siguiente')).toBeVisible();
   // Y queda también en ese navegador.
   expect((await new App(otro).progreso())?.levels[`vim/${vim.nivel.id}`]?.stars).toBe(3);

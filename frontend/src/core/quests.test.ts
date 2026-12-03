@@ -125,12 +125,14 @@ describe('misiones al cerrar una partida', () => {
     expect(r.newAchievements.map((a) => a.id)).toContain('mision');
   });
 
-  it('repetir un nivel ya jugado hoy no cuenta como nivel (no da XP)', () => {
+  it('repetir un nivel ya dominado hoy no cuenta como nivel (no da XP)', () => {
     let p: Progress = { ...emptyProgress(), quests: fixed('2026-11-30') };
+    // Dos rondas limpias: cada una subió el dominio, así que las dos cuentan.
+    p = applyOutcome(p, outcome(), [track], at('2026-11-30')).progress;
     p = applyOutcome(p, outcome(), [track], at('2026-11-30')).progress;
     const r = applyOutcome(p, outcome(), [track], at('2026-11-30'));
     expect(r.xp).toBe(0);
-    expect(r.progress.quests?.counts.levels).toBe(1);
+    expect(r.progress.quests?.counts.levels).toBe(2);
   });
 
   it('las tres cumplidas dan XP doble en las 3 partidas siguientes que den XP, sin reloj', () => {
@@ -151,8 +153,10 @@ describe('misiones al cerrar una partida', () => {
     expect(doubled.xp).toBe(plain.xp * 2);
     expect(boostsLeft(doubled.progress)).toBe(BOOST_SESSIONS - 1);
 
-    // Una partida que no da XP (repetir lo de hoy) no la gasta.
-    const repeat = applyOutcome(doubled.progress, outcome({ levelId: 'b' }), [track], later);
+    // Una partida que no da XP (repetir lo de hoy, ya dominado) no la gasta.
+    const b = doubled.progress.levels['t/b'];
+    const dominated: Progress = { ...doubled.progress, levels: { ...doubled.progress.levels, 't/b': { ...b, mastery: 3 } } };
+    const repeat = applyOutcome(dominated, outcome({ levelId: 'b' }), [track], later);
     expect(repeat.xp).toBe(0);
     expect(repeat.boosted).toBe(false);
     expect(boostsLeft(repeat.progress)).toBe(BOOST_SESSIONS - 1);

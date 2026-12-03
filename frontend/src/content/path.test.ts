@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BUNDLED_TRACKS } from './index';
-import { EXTRA_STAGE, PATH, pathStages } from './path';
+import { EXTRA_STAGE, PATH, pathStages, recommendOnPath, type PathTrackState } from './path';
 
 const t = (id: string) => ({ id });
 
@@ -61,5 +61,30 @@ describe('pathStages', () => {
       ['herramientas', ['vim']],
       [EXTRA_STAGE.id, ['nueva', 'otra']],
     ]);
+  });
+});
+
+describe('qué sigue en el camino', () => {
+  const st = (id: string, share: number, basesDone = share > 0): PathTrackState => ({ id, share, basesDone, finished: share >= 1 });
+  const stages = (tools: PathTrackState[], ...rest: PathTrackState[][]) => [{ habit: true, tracks: tools }, ...rest.map((tracks) => ({ tracks }))];
+
+  it('la herramienta de hábito es solo la primera etapa', () => {
+    expect(PATH[0].habit).toBe(true);
+    expect(PATH.slice(1).every((s) => !s.habit)).toBe(true);
+  });
+
+  it('primero las bases de cada herramienta, en orden, sin calentamiento', () => {
+    expect(recommendOnPath(stages([st('a', 0), st('b', 0)], [st('p', 0)]))).toEqual({ main: 'a' });
+    expect(recommendOnPath(stages([st('a', 0.3), st('b', 0, false)], [st('p', 0)]))).toEqual({ main: 'b' });
+  });
+
+  it('con las bases hechas, sigue en orden con las demás y la herramienta más atrás queda para calentar', () => {
+    expect(recommendOnPath(stages([st('a', 0.5), st('b', 0.2)], [st('p', 1), st('q', 0.1)], [st('r', 0)]))).toEqual({ main: 'q', warmup: 'b' });
+  });
+
+  it('una herramienta terminada no se propone; sin nada más, la que queda es lo que toca', () => {
+    expect(recommendOnPath(stages([st('a', 1), st('b', 1)], [st('p', 0.4)]))).toEqual({ main: 'p' });
+    expect(recommendOnPath(stages([st('a', 1), st('b', 0.6)], [st('p', 1)]))).toEqual({ main: 'b' });
+    expect(recommendOnPath(stages([st('a', 1)], [st('p', 1)]))).toEqual({});
   });
 });

@@ -108,6 +108,6 @@ test('el primer nivel de Mecanografía se juega entero con el teclado', async ({
   await new App(page).abrir(`#nivel-mecanografia--${meca.nivel.id}`);
   const jugador = new Nivel(page);
   await jugador.empezar(meca.nivel.title);
-  await jugador.jugar(meca.nivel);
+  await jugador.jugar(meca);
   await expect(jugador.estrellas).toHaveAccessibleName('3 de 3 estrellas');
 });

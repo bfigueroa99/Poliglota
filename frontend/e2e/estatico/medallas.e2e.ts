@@ -34,7 +34,7 @@ test('el jefe que da la medalla la festeja, y «Probarlo» lleva a la vitrina', 
   );
   await new App(page).abrir(`#nivel-mecanografia--${JEFE.nivel.id}`);
   await page.getByRole('button', { name: 'Enfrentar al jefe' }).click();
-  await new Nivel(page).jugar(JEFE.nivel);
+  await new Nivel(page).jugar(JEFE);
 
   const festejo = page.getByRole('region', { name: '¡Medalla de bronce en Mecanografía!' });
   await expect(festejo).toBeVisible();

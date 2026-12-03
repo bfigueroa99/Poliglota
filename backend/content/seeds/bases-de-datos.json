@@ -212,6 +212,86 @@
                 "2": "Un 7 que ya no existe rompería la integridad referencial: el motor nunca deja eso así.",
                 "3": "Fallaría con la acción por omisión (`NO ACTION`); aquí la clave dice qué hacer: `SET NULL`."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En la tabla `matriculas(id, alumno_id, curso_id)`, la columna `alumno_id` guarda el `id` de un alumno de la tabla `alumnos`. ¿Cómo se llama esa columna?",
+              "explain": "Una columna que guarda la clave de otra relación y apunta a ella es una **clave foránea**. Es lo que une las tablas: con `alumno_id` sabes de qué alumno es cada matrícula.",
+              "options": [
+                "Clave foránea",
+                "Clave primaria",
+                "Clave candidata",
+                "Superclave mínima"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La primaria es la que identifica a cada fila de `matriculas`: aquí sería `id`. `alumno_id` no identifica la matrícula, porque un alumno puede tener varias.",
+                "2": "Una candidata es una superclave mínima de la propia tabla. Esta columna se refiere a otra tabla, y se repite cuando un alumno tiene varias matrículas.",
+                "3": "Una superclave identifica cada fila sin repetirse. `alumno_id` se repite (un alumno, varias matrículas), así que ni siquiera lo es."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con las claves foráneas activas, alguien inserta un pedido con `cliente_id = 99`, y no existe ningún cliente con `id = 99`. ¿Qué regla se rompe?",
+              "explain": "La integridad referencial exige que el valor de una clave foránea exista en la relación a la que apunta (o sea `NULL`, si se permite). Un pedido de un cliente que no existe no tendría sentido, y el motor rechaza el `INSERT`.",
+              "options": [
+                "La integridad referencial",
+                "La unicidad de la clave primaria",
+                "El orden de las tuplas",
+                "La minimalidad de la clave candidata"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La primaria se rompería si repitieras el `id` del pedido. Aquí el problema es el 99 del cliente, que no apunta a nada.",
+                "2": "El orden de las tuplas no significa nada en una relación: no se puede romper.",
+                "3": "La minimalidad es una propiedad de las claves candidatas, no de lo que valen las filas."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que, al borrar un curso, las inscripciones que apuntan a él queden con `curso_id` vacío en vez de borrarse.",
+              "explain": "`ON DELETE SET NULL` conserva las filas que apuntan a lo borrado y les pone `NULL` en la referencia. Funciona solo si la columna admite `NULL`: con `NOT NULL`, el borrado fallaría.",
+              "code": "curso_id integer REFERENCES cursos (id) ON DELETE ___ NULL",
+              "answers": [
+                "SET",
+                "set"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "En `cursos(sigla, semestre, nombre, cupos)`, la sigla se repite entre semestres y el semestre entre cursos; `nombre` y `cupos` también se repiten. Solo la pareja `{sigla, semestre}` identifica a cada fila, y ningún otro conjunto lo hace. ¿Cuántos atributos tiene esa clave candidata?",
+              "explain": "Es una clave candidata compuesta: ni `sigla` ni `semestre` bastan por separado, pero juntos nunca se repiten, y sin ninguno de los dos dejan de identificar. Se declara como `PRIMARY KEY (sigla, semestre)`.",
+              "answers": [
+                "2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "En PostgreSQL, ordena los `CREATE TABLE` para que ninguno falle por apuntar a una tabla que no existe.",
+              "explain": "Una clave foránea solo puede apuntar a una tabla que ya exista: `libros` necesita a `editoriales`, y `ejemplares` necesita a `libros`. Se crean de la apuntada hacia las que apuntan.",
+              "lines": [
+                "CREATE TABLE editoriales (id integer PRIMARY KEY, nombre text NOT NULL);",
+                "CREATE TABLE libros (id integer PRIMARY KEY, editorial_id integer REFERENCES editoriales (id));",
+                "CREATE TABLE ejemplares (id integer PRIMARY KEY, libro_id integer REFERENCES libros (id));"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta tabla de préstamos debe impedir que un mismo socio se lleve dos veces el mismo libro, pero deben poder prestarse varios libros el mismo día. ¿Qué línea hace que no funcione?",
+              "explain": "Con `PRIMARY KEY (fecha)`, no pueden existir dos préstamos el mismo día: el segundo préstamo del día se rechaza, aunque sea de otro socio y otro libro. Y nada impide repetir la pareja socio-libro en otra fecha. La clave correcta es `PRIMARY KEY (socio_id, libro_id)`.",
+              "code": [
+                "CREATE TABLE prestamos (",
+                "  socio_id integer NOT NULL REFERENCES socios (id),",
+                "  libro_id integer NOT NULL REFERENCES libros (id),",
+                "  fecha    date NOT NULL,",
+                "  PRIMARY KEY (fecha)",
+                ");"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Bien: la clave foránea a `socios` es la que une el préstamo con su socio."
+              }
             }
           ]
         },
@@ -469,6 +549,84 @@
                 "playlist_id, cancion_id",
                 "cancion_id, playlist_id"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una biblioteca, un autor escribe muchos libros, y en este modelo cada libro tiene un solo autor. ¿Qué cardinalidad tiene la relación autor-libro?",
+              "explain": "Del lado del autor hay «muchos» libros y del lado del libro hay «uno» solo: es 1:N. La clave foránea va en el lado N: `libros.autor_id`.",
+              "options": [
+                "1:N",
+                "N:M",
+                "1:1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "N:M sería si un libro pudiera tener varios autores. Aquí cada libro tiene uno solo.",
+                "2": "1:1 diría que cada autor escribe un único libro, y no es el caso."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una empresa, cada empleado tiene a lo más un jefe, y el jefe también es un empleado. ¿Cómo se guarda esa relación?",
+              "explain": "Es una relación de una entidad consigo misma, y es 1:N: un jefe tiene muchos empleados y cada empleado tiene un jefe. La clave foránea va en el lado N y apunta a la misma tabla: `empleados.jefe_id REFERENCES empleados (id)`. Puede ser `NULL` para quien no tiene jefe.",
+              "options": [
+                "Una columna jefe_id en empleados que apunta a empleados (id)",
+                "Una tabla aparte jefes con todos los datos de cada jefe",
+                "Una columna empleados_a_cargo en la fila de cada jefe, con una lista",
+                "Una tabla intermedia jefe_empleado con las dos claves y sin restricciones"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un jefe también es un empleado: duplicarlo en otra tabla copia sus datos, y las dos copias pueden diferir.",
+                "2": "Una lista dentro de una columna no se puede proteger con una clave foránea ni consultar bien.",
+                "3": "Una intermedia sin restricciones permitiría dos jefes para el mismo empleado: modela una N:M, no una 1:N."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una relación N:M se resuelve con una tabla intermedia. ¿Cuántas claves foráneas tiene esa tabla, como mínimo?",
+              "explain": "Una por cada lado de la relación: una a cada entidad. Así cada fila de la intermedia une un par, como una inscripción une un alumno con un curso.",
+              "answers": [
+                "2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la palabra que hace que `profesor_id` sea una clave foránea de la relación 1:N entre profesores y cursos.",
+              "explain": "`REFERENCES profesores (id)` dice que `profesor_id` apunta a la clave de `profesores`: con eso el motor revisa que cada curso tenga un profesor que existe. En una 1:N, esta columna va en el lado N, la tabla `cursos`.",
+              "code": "CREATE TABLE cursos (\n  id          integer PRIMARY KEY,\n  nombre      text NOT NULL,\n  profesor_id integer ___ profesores (id)\n);",
+              "answers": [
+                "REFERENCES",
+                "references"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para llevar a tablas un diagrama ER con una relación N:M.",
+              "explain": "Primero se identifican las entidades; después, cómo se relacionan y con qué cardinalidad. Con eso se crea una tabla por entidad y, al final, la intermedia de la N:M, que necesita que las tablas a las que apunta ya existan.",
+              "lines": [
+                "Identifica las entidades y sus atributos",
+                "Define las relaciones y su cardinalidad",
+                "Crea una tabla por entidad, cada una con su clave primaria",
+                "Crea la tabla intermedia de la N:M, con una clave foránea a cada entidad"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un alumno puede estar en varios cursos, y cada curso tiene varios alumnos. Esta tabla no lo permite. ¿Qué línea lo impide?",
+              "explain": "`alumnos.curso_id` solo guarda un curso por alumno, así que modela una 1:N y no una N:M. Los cursos de cada alumno van en una tabla intermedia, `inscripciones(alumno_id, curso_id)`, y `curso_id` sale de `alumnos`.",
+              "code": [
+                "CREATE TABLE alumnos (",
+                "  id       integer PRIMARY KEY,",
+                "  nombre   text NOT NULL,",
+                "  curso_id integer REFERENCES cursos (id)",
+                ");"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Bien: `id` identifica a cada alumno."
+              }
             }
           ]
         },
@@ -660,6 +818,79 @@
               "answers": [
                 "12"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué devuelve `π nombre, correo (alumnos)`?",
+              "explain": "La proyección elige **columnas**: deja solo `nombre` y `correo` de cada tupla, y quita las que queden repetidas. No elige filas: eso lo hace la selección.",
+              "options": [
+                "Solo las columnas nombre y correo de alumnos",
+                "Solo los alumnos cuyo nombre y correo son iguales",
+                "Los alumnos que tienen nombre y correo vacíos",
+                "Todas las columnas de alumnos, ordenadas por nombre y correo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería una selección con una condición. La proyección no mira los valores: solo elige qué columnas quedan.",
+                "2": "La proyección no filtra por vacío ni por nada: deja todas las filas (sin repetidos) y las columnas que pides.",
+                "3": "El álgebra no ordena. Las columnas que no nombras se descartan."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "`alumnos(id, ciudad)` tiene estas 6 tuplas. ¿Cuántas tuplas devuelve `π ciudad (alumnos)` en el álgebra relacional?",
+              "explain": "La proyección deja solo `ciudad`, y como una relación es un conjunto, los repetidos desaparecen: quedan Lima, Cusco y Piura, o sea 3. En SQL, `SELECT ciudad` devolvería 6 filas; con `SELECT DISTINCT ciudad`, 3.",
+              "code": "id  ciudad\n1   Lima\n2   Cusco\n3   Lima\n4   Piura\n5   Lima\n6   Cusco",
+              "answers": [
+                "3",
+                "tres"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el SQL para que equivalga a `π nombre (alumnos)` del álgebra.",
+              "explain": "La proyección del álgebra devuelve un conjunto, sin repetidos. En SQL, el `SELECT` conserva los repetidos; para igualar al álgebra hace falta `DISTINCT`.",
+              "code": "SELECT ___ nombre FROM alumnos;",
+              "answers": [
+                "DISTINCT",
+                "distinct"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "`R` tiene 4 atributos y `S` tiene 3. ¿Cuántos atributos tiene cada tupla de `R × S`?",
+              "explain": "Cada tupla del producto junta una tupla de `R` con una de `S`, y trae los atributos de las dos: 4 + 3 = 7. (Las tuplas, en cambio, se multiplican.)",
+              "answers": [
+                "7",
+                "siete"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "`clientes` tiene 10 tuplas, 4 de ellas de Lima, y `platos` tiene 3. Ordena estas expresiones de la que devuelve menos tuplas a la que devuelve más.",
+              "explain": "`platos` tiene 3; `σ ciudad = 'Lima' (clientes)`, 4; `clientes`, 10; `σ ciudad = 'Lima' (clientes × platos)`, 4 × 3 = 12 (cada uno de los 4 clientes de Lima con los 3 platos); y `clientes × platos`, 10 × 3 = 30.",
+              "hint": "El producto multiplica las tuplas; la selección las reduce.",
+              "lines": [
+                "platos",
+                "σ ciudad = 'Lima' (clientes)",
+                "clientes",
+                "σ ciudad = 'Lima' (clientes × platos)",
+                "clientes × platos"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con `clientes(id, nombre)` y `pedidos(id, cliente_id, total)`, esta consulta quiere cada cliente con sus pedidos, pero empareja mal. ¿Qué línea tiene el error?",
+              "explain": "La condición del join tiene que igualar la clave foránea con la clave a la que apunta: `p.cliente_id = c.id`. Con `c.id = p.id` se emparejan el cliente 1 con el pedido 1, el 2 con el 2…, y cada cliente queda con un pedido que no es suyo.",
+              "code": [
+                "SELECT c.nombre, p.total",
+                "FROM clientes c",
+                "JOIN pedidos p ON c.id = p.id;"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "La proyección está bien: nombre del cliente y total del pedido."
+              }
             }
           ]
         },
@@ -1291,6 +1522,91 @@
                 "La fila de Bruno, también de Redes, sigue diciendo Rojas",
                 "Preguntar quién dicta Redes devuelve dos respuestas"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "En `libros(isbn, titulo, autor)` se cumple `isbn → titulo`. Si dos filas tienen el mismo `isbn`, ¿pueden tener títulos distintos? Responde sí o no.",
+              "explain": "`isbn → titulo` significa que el isbn determina el título: dos filas con el mismo isbn siempre coinciden en el título. Si aparecieran dos títulos para un mismo isbn, la dependencia no se cumpliría.",
+              "answers": [
+                "no",
+                "No"
+              ],
+              "placeholder": "sí o no"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con estos datos, ¿cuál de las dependencias se cumple?",
+              "explain": "Cada cliente aparece siempre con la misma ciudad (Lía con Quito, Omar y Eva con Lima), así que `cliente → ciudad` se cumple en estos datos. En Lima hay dos clientes, en Quito dos transportistas y Rápido sirve a las dos ciudades: las demás fallan.",
+              "code": "-- envios\n-- envio | cliente | ciudad | transportista\n-- 1      | Lía     | Quito  | Rápido\n-- 2      | Lía     | Quito  | Veloz\n-- 3      | Omar    | Lima   | Rápido\n-- 4      | Eva     | Lima   | Rápido",
+              "options": [
+                "cliente → ciudad",
+                "ciudad → cliente",
+                "transportista → ciudad",
+                "ciudad → transportista"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En Lima hay dos clientes distintos, Omar y Eva: una misma ciudad no determina al cliente.",
+                "2": "Rápido aparece con Quito (envío 1) y con Lima (envío 3): un transportista no determina la ciudad.",
+                "3": "Quito aparece con Rápido y con Veloz: una ciudad no determina el transportista."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En `vuelos(vuelo, fecha, avion, modelo_avion)`, la clave es `(vuelo, fecha)` y `avion → modelo_avion`. No puedes registrar un avión nuevo hasta que se le asigne un vuelo. ¿Qué tipo de anomalía es? Responde con una palabra: inserción, actualización o borrado.",
+              "explain": "Los datos del avión solo caben en una fila de vuelo, y esa fila necesita `vuelo` y `fecha` para completar la clave. Es una anomalía de inserción; la solución es una tabla `aviones(avion, modelo_avion)`.",
+              "answers": [
+                "inserción",
+                "insercion",
+                "de inserción",
+                "de insercion"
+              ],
+              "placeholder": "una palabra"
+            },
+            {
+              "kind": "order",
+              "prompt": "En la tabla única del colegio la clave es `(alumno_id, curso_id)`. Ordena cómo se manifiesta la anomalía de inserción al querer registrar un curso nuevo.",
+              "explain": "Como la clave incluye `alumno_id`, no hay fila posible sin alumno. Quien inserta tiene que inventar un alumno o esperar a la primera inscripción: los datos del curso quedan atrapados. Con una tabla `cursos` aparte, el curso existe por sí solo.",
+              "lines": [
+                "Llega un curso nuevo, Criptografía, sin ningún inscrito",
+                "La clave exige un alumno_id y un curso_id en cada fila",
+                "No se puede insertar la fila sin inventar un alumno",
+                "El curso queda sin registrar hasta que alguien se inscriba"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas frases describen las dependencias funcionales. ¿Cuál es falsa?",
+              "explain": "Una dependencia `A → B` no se invierte sola: `isbn → titulo` es cierta, pero un mismo título puede tener muchos isbn (ediciones distintas). Cada flecha es una regla aparte y hay que revisarla en cada sentido.",
+              "code": [
+                "Si A → B, dos filas con el mismo A tienen el mismo B.",
+                "Si A → B y A → C, entonces A determina tanto B como C.",
+                "Si A → B, entonces también se cumple B → A.",
+                "Una dependencia sale de una regla del negocio, no solo de los datos de hoy."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es la definición de dependencia funcional.",
+                "1": "Si A fija B y fija C, fija ambos a la vez: se escribe `A → B, C`.",
+                "3": "Los datos de hoy pueden refutar una dependencia, pero solo la regla del negocio la sostiene."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En `inscripciones` se cumple `(alumno_id, curso_id) → nota`. Dos filas tienen el mismo `alumno_id` pero distinto `curso_id`. ¿Qué dice la dependencia sobre sus notas?",
+              "explain": "El determinante es la pareja completa: solo dos filas que coinciden en ambos atributos están obligadas a coincidir en la nota. Si el curso cambia, la nota puede ser la misma o no; la dependencia no dice nada.",
+              "options": [
+                "Nada: la dependencia solo obliga cuando coinciden en los dos atributos",
+                "Que tienen la misma nota, porque coinciden en alumno_id",
+                "Que tienen notas distintas, porque cambia el curso",
+                "Que la tabla está mal diseñada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería `alumno_id → nota`, que no es la regla: un alumno tiene notas distintas en cursos distintos.",
+                "2": "Tampoco: dos cursos distintos pueden dar la misma nota. Simplemente no hay obligación.",
+                "3": "Una clave compuesta con una nota que depende de la pareja es un diseño normal y correcto."
+              }
             }
           ]
         },
@@ -1579,6 +1895,90 @@
                 "2": "Todos los atributos son parte de alguna clave candidata, así que la 3FN no tiene de qué quejarse.",
                 "3": "Cada celda tiene un solo valor: la 1FN se cumple."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "`clientes(id, nombre, emails)` guarda en `emails` el texto `ana@x.com; ana@y.org`. ¿Qué forma normal incumple? Escribe 1FN, 2FN, 3FN o BCNF.",
+              "explain": "Una celda con dos correos rompe la 1FN: cada celda debe tener un solo valor. Se arregla con `emails(cliente_id, email)`, una fila por correo.",
+              "answers": [
+                "1FN",
+                "1 FN",
+                "1NF",
+                "primera",
+                "primera forma normal"
+              ],
+              "placeholder": "1FN, 2FN, 3FN o BCNF"
+            },
+            {
+              "kind": "choice",
+              "prompt": "`matriculas(alumno_id, curso_id, nombre_alumno, nota)` tiene clave `(alumno_id, curso_id)`. ¿Qué columna hace que no esté en 2FN?",
+              "explain": "`nombre_alumno` depende solo de `alumno_id`, una parte de la clave, y se repite en cada curso del alumno. `nota` depende de la clave entera, así que está bien donde está.",
+              "options": [
+                "nombre_alumno",
+                "nota",
+                "alumno_id",
+                "curso_id"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`nota` necesita ambos atributos: es la nota de ese alumno en ese curso.",
+                "2": "`alumno_id` es parte de la clave, no un atributo que dependa de ella.",
+                "3": "`curso_id` también es parte de la clave; los atributos que fallan son los que no están en ella."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "`partidos(partido_id, local, estadio, ciudad_estadio)` tiene clave `partido_id` y `estadio → ciudad_estadio`. Para cumplir la 3FN se crea la tabla `estadios(estadio, ___)`. Completa el hueco.",
+              "explain": "`partido_id → estadio → ciudad_estadio` es transitiva. La ciudad se muda a `estadios`, con `estadio` como clave, y `partidos` conserva solo la referencia al estadio.",
+              "code": "estadios(estadio, ___)",
+              "answers": [
+                "ciudad_estadio"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Para llevar a 2FN `lineas(pedido_id, producto_id, cantidad, nombre_producto)`, con clave `(pedido_id, producto_id)`, ordena los pasos.",
+              "explain": "La 2FN se arregla separando lo que depende de una parte de la clave. Primero se identifica la clave, luego qué atributo falla, y entonces se mueve con su determinante. La cantidad se queda: depende de la clave entera.",
+              "lines": [
+                "Identificar la clave compuesta (pedido_id, producto_id)",
+                "Ver que nombre_producto depende solo de producto_id",
+                "Crear productos(producto_id, nombre_producto)",
+                "Dejar en lineas(pedido_id, producto_id, cantidad)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas frases explican las formas normales. ¿Cuál es incorrecta?",
+              "explain": "Una dependencia parcial es la de un atributo sobre una parte de la clave, y una clave de un solo atributo no tiene partes. Por eso la 2FN solo puede fallar con claves compuestas.",
+              "code": [
+                "La 1FN exige un solo valor en cada celda.",
+                "La 2FN puede fallar aunque la clave tenga un solo atributo.",
+                "La 3FN prohíbe que un atributo no clave dependa de otro no clave.",
+                "En BCNF, el determinante de toda dependencia es una superclave."
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Correcto: nada de listas dentro de una celda.",
+                "2": "Correcto: es la dependencia transitiva.",
+                "3": "Correcto: es la regla de la BCNF, sin excepciones."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`pedidos(pedido_id, fecha, cliente_id)` tiene clave `pedido_id`, y solo `pedido_id` determina a los demás atributos. ¿Qué es lo más alto que cumple?",
+              "explain": "Todas las dependencias tienen a `pedido_id` como determinante, y es clave. Cumple la BCNF: no hay dependencias parciales, ni transitivas, ni determinantes que no sean superclave.",
+              "options": [
+                "BCNF",
+                "Solo 2FN",
+                "Solo 1FN",
+                "No cumple ninguna"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cumple también la 3FN y la BCNF: `cliente_id` no determina nada más.",
+                "2": "Cada celda tiene un solo valor y no hay redundancia: llega mucho más arriba.",
+                "3": "Está bien diseñada: cada dato depende de la clave y nada más."
+              }
             }
           ]
         },
@@ -1817,6 +2217,87 @@
                 "Una consulta a la vista devuelve los totales sin los pedidos nuevos",
                 "REFRESH MATERIALIZED VIEW: se vuelve a ejecutar la consulta",
                 "La siguiente consulta a la vista ya incluye los pedidos nuevos"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para crear una vista que guarda las filas de la consulta.",
+              "explain": "`CREATE MATERIALIZED VIEW` ejecuta la consulta y guarda el resultado: se lee rápido, pero queda desfasada hasta el siguiente `REFRESH`. Una vista común, sin esa palabra, no guarda filas.",
+              "code": "CREATE ___ VIEW resumen AS\nSELECT cliente_id, sum(total) AS gastado\nFROM pedidos\nGROUP BY cliente_id;",
+              "answers": [
+                "MATERIALIZED"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "El pedido 7 tiene tres líneas: 3 unidades a 4.50, 2 unidades a 10 y 1 unidad a 6.25. Si guardas `pedidos.total` desnormalizado, ¿qué valor debe tener?",
+              "explain": "3 × 4.50 + 2 × 10 + 1 × 6.25 = 13.50 + 20 + 6.25 = 39.75. Si alguien cambia una línea y no actualiza el total, el valor guardado y la suma real se contradicen.",
+              "answers": [
+                "39.75",
+                "39,75",
+                "39.750"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un tablero de control necesita mostrar las ventas al segundo, sin desfase. ¿Qué te sirve?",
+              "explain": "Una vista común ejecuta la consulta en cada lectura, así que siempre muestra los datos actuales. Una materializada solo está al día en el momento de su último `REFRESH`.",
+              "options": [
+                "Una vista común, que se recalcula en cada lectura",
+                "Una vista materializada refrescada cada noche",
+                "Una tabla de reportes que se llena cada semana",
+                "Una copia del total que nadie mantiene"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Entre refrescos, la vista queda vieja: se vería el estado de ayer, no el de ahora.",
+                "2": "Con una semana de desfase, los datos no sirven para ver el presente.",
+                "3": "Una copia sin mantener se contradice con el original en cuanto cambia algún dato."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un equipo copia datos de varias tablas en una tabla aplanada de reportes y la rellena cada noche. ¿Qué compra y qué paga?",
+              "explain": "Las consultas de análisis leen una sola tabla, sin joins, y a cambio la copia llega con hasta un día de retraso y hay que mantener el proceso que la rellena. Se lee más rápido, pero se escribe y se mantiene más.",
+              "options": [
+                "Lecturas rápidas, a cambio de datos con retraso y un proceso que mantener",
+                "Escrituras más rápidas, a cambio de lecturas más lentas",
+                "Datos siempre al día, a cambio de más espacio",
+                "Menos duplicación, a cambio de más joins"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Al revés: la tabla aplanada acelera la lectura; no cambia la velocidad de las escrituras originales.",
+                "2": "Se rellena de noche, así que durante el día queda desfasada.",
+                "3": "Es lo contrario: duplica datos y evita joins."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código agrega el comentario 910 a la publicación 42 y mantiene el contador desnormalizado. ¿Qué línea está mal?",
+              "explain": "Poner el contador en 1 lo sobrescribe: si la publicación ya tenía 5 comentarios, queda en 1 y la copia deja de coincidir con la realidad. Hay que sumar sobre el valor actual: `num_comentarios + 1`.",
+              "code": [
+                "BEGIN;",
+                "INSERT INTO comentarios(id, post_id, texto) VALUES (910, 42, 'Gracias');",
+                "UPDATE posts SET num_comentarios = 1 WHERE id = 42;",
+                "COMMIT;"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Abrir la transacción es lo correcto: inserción y contador deben ir juntos.",
+                "1": "El insert está bien; el fallo es cómo se actualiza el contador."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el camino prudente para decidir desnormalizar una lectura lenta.",
+              "explain": "Se normaliza primero, se mide para saber qué lectura duele de verdad, y solo entonces se añade la copia. Dejar por escrito quién la mantiene y cuándo evita que se desfase sin que nadie se entere.",
+              "lines": [
+                "Diseñar las tablas normalizadas",
+                "Medir y encontrar la lectura que es lenta de verdad",
+                "Añadir la copia, como una columna derivada o una vista materializada",
+                "Dejar escrito quién la mantiene y cuándo"
               ]
             }
           ]
@@ -2440,6 +2921,87 @@
                 "250s",
                 "250 segundos"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Las páginas son de 8 KB (8.192 bytes) y cada fila ocupa 100 bytes. Sin contar las cabeceras, ¿cuántas filas completas caben en una página?",
+              "explain": "8.192 / 100 = 81,92: caben 81 filas completas, porque una fila no se parte entre dos páginas. En la práctica caben algo menos, por las cabeceras de la página y de cada fila.",
+              "answers": [
+                "81",
+                "ochenta y uno"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Una tabla tiene 1.050 filas y en cada página caben 100. ¿Cuántas páginas ocupa?",
+              "explain": "1.050 / 100 = 10,5, y como una página incompleta también se guarda entera, hacen falta 11 páginas. Recorrer la tabla completa cuesta entonces 11 páginas leídas.",
+              "answers": [
+                "11",
+                "once"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Para qué sirve el *buffer* del motor?",
+              "explain": "Es una zona de memoria compartida donde quedan las páginas ya leídas. Si la siguiente consulta necesita una fila de esa página, se atiende desde la RAM y no hay que ir al disco.",
+              "options": [
+                "Guarda en memoria las páginas leídas, para no volver al disco",
+                "Guarda una copia de seguridad de la base",
+                "Ordena las filas antes de devolverlas",
+                "Comprime las columnas en el disco"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las copias de seguridad se hacen aparte; el buffer es memoria y se pierde al apagar el motor.",
+                "2": "Ordenar es trabajo de otros nodos del plan; el buffer solo guarda páginas.",
+                "3": "La compresión es una técnica del almacenamiento, no la función del buffer."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app de tienda muestra un pedido completo y lo actualiza fila por fila, miles de veces por minuto. ¿Qué almacenamiento le conviene?",
+              "explain": "Leer y escribir una fila entera toca una sola página cuando se guarda por filas. En un almacén columnar, cada fila se reparte en tantas columnas como tenga, y eso encarece las escrituras sueltas.",
+              "options": [
+                "Por filas, el habitual en OLTP",
+                "Por columnas, que comprime mejor",
+                "Por columnas, porque las lecturas son siempre más rápidas",
+                "Da igual: los dos escriben una fila en un solo lugar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Comprime mejor y suma rápido, pero cada escritura suelta se reparte entre muchas columnas.",
+                "2": "Solo ayuda cuando se leen pocas columnas de muchísimas filas, como en un reporte.",
+                "3": "En el almacén columnar una fila nueva se reparte por columnas: no queda en un solo lugar."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre el costo de leer datos es falsa?",
+              "explain": "En un disco duro, saltar de un sitio a otro obliga a mover el cabezal, y eso cuesta unos 10 ms por salto. Leer seguido, página tras página, es mucho más rápido que saltar.",
+              "code": [
+                "Leer de la RAM tarda unos 100 nanosegundos.",
+                "Una lectura al azar de un SSD tarda decenas a cientos de microsegundos.",
+                "Una lectura al azar de un disco duro tarda unos 10 milisegundos.",
+                "En un disco duro, leer seguido es más lento que leer páginas al azar."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es el orden de magnitud correcto.",
+                "1": "Es mucho más rápido que un disco duro, pero más lento que la RAM.",
+                "2": "Es el orden de magnitud correcto: por eso se intenta leer pocas páginas."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando dos consultas seguidas piden filas de la misma página, y nada estaba en memoria.",
+              "explain": "La primera consulta paga la lectura de la página y la deja en el buffer. La segunda la encuentra ya en memoria y evita el disco. Por eso lo que se lee seguido sale tan barato.",
+              "lines": [
+                "La primera consulta pide una fila y su página no está en memoria",
+                "El motor lee la página entera del disco",
+                "La página queda guardada en el buffer",
+                "La segunda consulta pide otra fila de la misma página",
+                "El motor la encuentra en el buffer y no vuelve al disco"
+              ]
             }
           ]
         },
@@ -2690,6 +3252,88 @@
                 "Encontrar el 57 en la hoja, junto con la ubicación de su fila",
                 "Leer la página de la tabla donde está la fila"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el índice para acelerar `SELECT * FROM pedidos WHERE cliente_id = 31;`.",
+              "explain": "El índice se crea sobre la columna que aparece en la condición. Con él, el motor baja por el árbol hasta `cliente_id = 31` en lugar de leer toda la tabla.",
+              "code": "CREATE INDEX idx_pedidos_cliente ON pedidos (___);",
+              "answers": [
+                "cliente_id",
+                "(cliente_id)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres acelerar `WHERE fecha BETWEEN '2026-01-01' AND '2026-01-31'`. ¿Qué índice sirve?",
+              "explain": "Un rango necesita valores ordenados: el árbol B+ encuentra el comienzo del rango y avanza por las hojas enlazadas. Un hash solo responde a igualdades.",
+              "options": [
+                "Un árbol B+ sobre fecha",
+                "Un hash sobre fecha",
+                "Ninguno: un índice no puede ayudar con rangos",
+                "Un índice sobre la expresión lower(fecha)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El hash no guarda el orden, así que no sabe qué fechas están entre dos valores.",
+                "2": "Sí puede, si es un árbol B+: las hojas ordenadas permiten recorrer un rango.",
+                "3": "No hay nada que transformar: indexar `lower(fecha)` no ayuda a una condición sobre `fecha`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Quieres un índice compuesto que sirva para `WHERE pais = ... AND ciudad = ...` y también para `WHERE pais = ...` solo. Completa la segunda columna.",
+              "explain": "En un índice compuesto, las columnas se ordenan en el orden en que se declaran: primero `pais` y, dentro de cada país, `ciudad`. Sirve para buscar por país o por país y ciudad, pero no solo por ciudad.",
+              "code": "CREATE INDEX idx_direcciones ON direcciones (pais, ___);",
+              "answers": [
+                "ciudad"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un árbol B+ de 3 niveles tiene 200 hijos por nodo (raíz e intermedios) y 200 claves por hoja. ¿Cuántas claves caben en total?",
+              "explain": "200 × 200 × 200 = 8.000.000. Encontrar cualquiera de esas claves cuesta solo 3 páginas leídas, un orden de magnitud menor que recorrer una tabla de ese tamaño.",
+              "answers": [
+                "8000000",
+                "8.000.000",
+                "8 000 000",
+                "8 millones",
+                "8000000 claves"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Crear un índice tiene ventajas y costos. ¿Qué afirmación es falsa?",
+              "explain": "Cada `INSERT`, `UPDATE` o `DELETE` que toca una columna indexada también tiene que actualizar el índice. Por eso demasiados índices frenan las escrituras, además de ocupar espacio.",
+              "code": [
+                "Un índice ocupa espacio en disco.",
+                "Un índice puede acelerar las lecturas por la columna indexada.",
+                "Un índice sobre una columna no cambia el costo de los INSERT.",
+                "Cada índice adicional encarece las escrituras sobre la tabla."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es una estructura aparte que guarda valores y ubicaciones: ocupa espacio.",
+                "1": "Para eso se crea.",
+                "3": "Cada INSERT debe actualizar todos los índices de la tabla."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En `socios` se consulta siempre por país (`WHERE pais = 'Chile'`) y, a veces, por país y ciudad. Nunca solo por ciudad. ¿Qué índice conviene?",
+              "explain": "Con `(pais, ciudad)`, las dos consultas pueden usar el índice: la primera por el prefijo `pais`, la segunda por las dos columnas. Con `(ciudad, pais)`, la búsqueda solo por país no tendría por dónde entrar.",
+              "options": [
+                "Uno compuesto sobre (pais, ciudad)",
+                "Uno compuesto sobre (ciudad, pais)",
+                "Uno hash sobre ciudad",
+                "Ninguno: dos columnas no se pueden indexar juntas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Está ordenado primero por ciudad: las consultas solo por país no pueden aprovecharlo.",
+                "2": "El hash sobre ciudad no ayuda con `pais`, y la consulta frecuente es por país.",
+                "3": "Los índices compuestos existen justo para eso."
+              }
             }
           ]
         },
@@ -2898,6 +3542,86 @@
                 "Estima el costo de cada plan con las estadísticas",
                 "Elige el plan más barato",
                 "Ejecuta el plan y devuelve las filas"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para ver el plan de la consulta sin ejecutarla.",
+              "explain": "`EXPLAIN` muestra el plan que el optimizador eligió y se detiene ahí. `EXPLAIN ANALYZE` sí ejecuta la consulta y agrega los tiempos reales.",
+              "code": "___ SELECT * FROM pedidos WHERE id = 57;",
+              "answers": [
+                "EXPLAIN"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Las estadísticas de `pedidos` están viejas. Completa la sentencia que las actualiza.",
+              "explain": "`ANALYZE pedidos;` recorre la tabla (o una muestra) y actualiza las estadísticas que usa el optimizador: cuántas filas hay y qué valores son comunes. Con ellas al día, las estimaciones mejoran.",
+              "code": "___ pedidos;",
+              "answers": [
+                "ANALYZE"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un plan estimaba `rows=100`, pero la ejecución real devolvió 500.000 filas. ¿Qué sospechas primero?",
+              "explain": "Una diferencia tan grande entre lo estimado y lo real suele indicar estadísticas desactualizadas. El optimizador eligió el plan creyendo que serían pocas filas; conviene ejecutar `ANALYZE` y volver a mirar el plan.",
+              "options": [
+                "Que las estadísticas están viejas",
+                "Que falta un `COMMIT`",
+                "Que la consulta tiene un error de sintaxis",
+                "Que el servidor no tiene memoria"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un `COMMIT` no cambia las estimaciones: afecta a las transacciones, no al plan.",
+                "2": "Si hubiera error de sintaxis, la consulta no se ejecutaría.",
+                "3": "La falta de memoria no explica por qué el optimizador estimó mal el número de filas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Juntas dos tablas de decenas de millones de filas con `ON a.id = b.a_id` y sin índices útiles. ¿Qué join suele ganar?",
+              "explain": "El hash join arma la tabla hash con el lado más pequeño y recorre el otro una sola vez. Un nested loop haría millones de búsquedas sin índice, y cada una recorrería una tabla entera.",
+              "options": [
+                "Hash join",
+                "Nested loop sin índice",
+                "Un Index Scan sobre la tabla de afuera",
+                "Ninguno: SQL no permite juntar tablas tan grandes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin índice, cada fila de afuera obligaría a recorrer toda la tabla de adentro.",
+                "2": "Un Index Scan es una forma de leer una tabla, no de juntar dos.",
+                "3": "Sí se puede: el optimizador elige el algoritmo adecuado."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas frases interpretan un plan de ejecución. ¿Cuál es falsa?",
+              "explain": "`cost` está en una unidad propia del optimizador, pensada para comparar planes entre sí, no para medir tiempo. Los milisegundos reales los da `EXPLAIN ANALYZE`.",
+              "code": [
+                "`rows` en un `EXPLAIN` es una estimación del optimizador.",
+                "`Seq Scan` recorre la tabla entera, página por página.",
+                "`cost` está en milisegundos de ejecución.",
+                "`EXPLAIN ANALYZE` ejecuta la consulta y muestra tiempos reales."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Se calcula con las estadísticas, sin ejecutar la consulta.",
+                "1": "Es su definición.",
+                "3": "Por eso con un `DELETE` hay que protegerse con una transacción."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Este plan junta clientes y pedidos con un hash join:\n\n```text\nHash Join\n  Hash Cond: (p.cliente_id = c.id)\n  ->  Seq Scan on pedidos p\n  ->  Hash\n        ->  Seq Scan on clientes c\n              Filter: (ciudad = 'Lima')\n```\n\nOrdena cómo se ejecuta, de adentro hacia afuera.",
+              "explain": "El plan se lee de adentro hacia afuera: primero se lee `clientes` y se arma la tabla hash con ellos, luego se recorre `pedidos` buscando cada cliente en el hash, y el nodo `Hash Join` entrega las parejas encontradas.",
+              "lines": [
+                "Seq Scan on clientes: lee los clientes de Lima",
+                "Hash: arma la tabla hash con esos clientes",
+                "Seq Scan on pedidos: recorre cada pedido y busca su cliente en el hash",
+                "Hash Join: entrega las parejas pedido-cliente que coinciden"
               ]
             }
           ]
@@ -3460,6 +4184,90 @@
                 "2": "Una clave duplicada es un error de verdad: el INSERT no se aplica.",
                 "3": "El motor no espera correcciones: una transacción abortada solo puede terminar deshaciéndose."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama la propiedad de ACID que garantiza «todo o nada» en una transacción? Escribe una palabra.",
+              "explain": "La atomicidad hace que la transacción sea indivisible: o se aplican todos sus cambios o no se aplica ninguno. Por eso, si algo falla a mitad de una transferencia, no se pierde dinero.",
+              "answers": [
+                "atomicidad",
+                "atomicity",
+                "la atomicidad"
+              ],
+              "placeholder": "una palabra"
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para deshacer todos los cambios de la transacción en curso.",
+              "explain": "`ROLLBACK` termina la transacción descartando todo lo que hizo. Los saldos quedan como antes del `BEGIN`, igual que si nunca hubiera empezado.",
+              "code": "BEGIN;\nUPDATE cuentas SET saldo = saldo - 100 WHERE id = 1;\n___;",
+              "answers": [
+                "ROLLBACK",
+                "ROLLBACK;"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un `COMMIT` terminó con éxito y un segundo después se corta la luz. Al reiniciar, ¿qué pasa con esos cambios?",
+              "explain": "Es la durabilidad: antes de responder al `COMMIT`, el motor dejó el registro (el WAL) en disco. Al reiniciar lo relee y rehace lo que faltara, así que lo confirmado sobrevive.",
+              "options": [
+                "Siguen ahí: el motor los rehace desde el WAL",
+                "Se pierden, porque estaban en memoria",
+                "Depende de si el usuario volvió a conectarse",
+                "Quedan a medias y hay que revisarlos a mano"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Estaban en memoria, pero el registro del WAL ya estaba en disco: por eso se pueden rehacer.",
+                "2": "La durabilidad no depende de ningún cliente: se cumple antes de responder al `COMMIT`.",
+                "3": "Una transacción confirmada queda completa; a medias solo queda lo que no llegó al `COMMIT`, y eso se descarta."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con una clave foránea definida, un `INSERT` de un pedido para el cliente 77 falla porque ese cliente no existe. ¿Qué propiedad de ACID actúa?",
+              "explain": "La consistencia mantiene la base en un estado válido: la sentencia que viola una restricción (clave foránea, `CHECK`, clave única) se rechaza. La base no queda con pedidos de clientes inexistentes.",
+              "options": [
+                "Consistencia",
+                "Aislamiento",
+                "Durabilidad",
+                "Ninguna: eso lo hace el optimizador"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El aislamiento trata de transacciones simultáneas, y aquí no hay ninguna otra.",
+                "2": "La durabilidad cuida lo ya confirmado; este `INSERT` ni se aceptó.",
+                "3": "El optimizador elige planes; no decide qué datos son válidos."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Se quiere descontar una unidad del inventario y registrar la venta **como una sola operación**. ¿Qué línea rompe esa idea?",
+              "explain": "Con el `COMMIT` antes del `INSERT`, el descuento queda confirmado por separado. Si el servidor se cae entre los dos pasos, el inventario baja y la venta no queda registrada. El `COMMIT` va después de la última sentencia.",
+              "code": [
+                "BEGIN;",
+                "UPDATE inventario SET stock = stock - 1 WHERE producto_id = 5;",
+                "COMMIT;",
+                "INSERT INTO ventas(producto_id, cantidad) VALUES (5, 1);"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Abrir la transacción es lo correcto.",
+                "1": "Descontar el stock está bien; el problema es cuándo se confirma.",
+                "3": "El `INSERT` es correcto, pero quedó fuera de la transacción."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Una transferencia de 150 desde una cuenta con 100 de saldo y `CHECK (saldo >= 0)`. Ordena lo que pasa.",
+              "explain": "El primer `UPDATE` funciona, pero el segundo viola el `CHECK`. La aplicación responde con `ROLLBACK`, y la atomicidad deshace también el primero: los saldos quedan como al principio.",
+              "lines": [
+                "BEGIN abre la transacción",
+                "El primer UPDATE suma 150 a la cuenta de destino",
+                "El segundo UPDATE resta 150 al origen y falla: dejaría el saldo en −50",
+                "La aplicación ejecuta ROLLBACK",
+                "Los dos saldos vuelven a su valor original"
+              ]
             }
           ]
         },
@@ -3701,6 +4509,88 @@
                 "2": "En PostgreSQL funciona igual que `READ COMMITTED`, y tampoco alcanzaría.",
                 "3": "También sirve, pero no es el mínimo: en PostgreSQL, `REPEATABLE READ` ya usa una sola foto, y para un reporte que solo lee no hace falta más."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuál es el nivel de aislamiento del estándar SQL que impide las tres anomalías: lectura sucia, no repetible y fantasma?",
+              "explain": "`SERIALIZABLE` es el más estricto: el resultado equivale a ejecutar las transacciones una tras otra. A cambio, hay más esperas o más transacciones que fallan y hay que reintentar.",
+              "answers": [
+                "SERIALIZABLE",
+                "serializable"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "T1 cuenta los pedidos de hoy (20); T2 borra uno y confirma; T1 vuelve a contar en la misma transacción y obtiene 19. ¿Qué anomalía es?",
+              "explain": "Es un fantasma: la consulta con `WHERE` devuelve ahora una fila menos por un borrado ya confirmado. Los fantasmas también incluyen filas que desaparecen, no solo las que aparecen.",
+              "options": [
+                "Fantasma",
+                "Lectura sucia",
+                "Lectura no repetible de una fila concreta",
+                "Ninguna: es el comportamiento normal de toda transacción"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "T2 ya había confirmado, así que no es un cambio sin confirmar.",
+                "2": "Ninguna fila leída antes cambió de valor: lo que cambió fue el conjunto de filas que cumplen el `WHERE`.",
+                "3": "En `SERIALIZABLE` no ocurriría: es una anomalía que algunos niveles permiten, no la norma."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué nivel de aislamiento usa MySQL (InnoDB) por omisión?",
+              "explain": "MySQL usa `REPEATABLE READ`, mientras que PostgreSQL, Oracle y SQL Server usan `READ COMMITTED`. Al llevar una aplicación de un motor a otro, conviene revisar este valor.",
+              "answers": [
+                "REPEATABLE READ",
+                "repeatable read",
+                "RR"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Según el estándar SQL, ¿qué anomalías puede permitir `READ COMMITTED`?",
+              "explain": "`READ COMMITTED` impide las lecturas sucias, pero cada sentencia ve lo confirmado hasta su propio inicio, así que entre dos lecturas pueden cambiar filas (no repetible) o aparecer filas nuevas (fantasma).",
+              "options": [
+                "Lectura no repetible y fantasma",
+                "Solo lectura sucia",
+                "Solo fantasma",
+                "Ninguna"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La lectura sucia es justo lo que `READ COMMITTED` impide: solo se ven cambios confirmados.",
+                "2": "También permite la no repetible: la misma fila puede cambiar de valor entre dos lecturas.",
+                "3": "Solo `SERIALIZABLE` impide las tres según el estándar."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre MVCC es falsa?",
+              "explain": "MVCC evita que lectores y escritores se esperen, pero dos transacciones que quieren modificar la misma fila sí tienen que esperarse: una debe terminar antes de que la otra pueda escribirla.",
+              "code": [
+                "Cada fila puede guardar varias versiones.",
+                "Quien lee ve una foto de lo confirmado.",
+                "Una lectura no espera a una escritura en curso.",
+                "Dos escrituras sobre la misma fila nunca se esperan."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es la base de MVCC: versiones de cada fila.",
+                "1": "Por eso la lectura no necesita bloquear.",
+                "2": "Es la gran ventaja de MVCC frente a los locks."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo ocurre una lectura sucia en un nivel que la permite, con un precio de 100.",
+              "explain": "T1 decidió con un precio de 80 que nunca llegó a existir de forma oficial, porque T2 lo deshizo. Por eso los niveles desde `READ COMMITTED` impiden leer cambios sin confirmar.",
+              "lines": [
+                "T2 cambia el precio de 100 a 80 sin confirmar",
+                "T1 lee el precio y ve 80",
+                "T2 hace ROLLBACK",
+                "El precio vuelve a ser 100",
+                "T1 siguió trabajando con un valor que nunca se confirmó"
+              ]
             }
           ]
         },
@@ -4099,6 +4989,93 @@
                 "Un cliente actualiza su dirección en Norte",
                 "Otro cliente lee esa dirección en Sur y recibe la vieja",
                 "Vuelve la red y Sur recibe el cambio"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Redis guarda un valor por cada clave, como un diccionario enorme. ¿A qué familia NoSQL pertenece?",
+              "explain": "Es una base de clave-valor: `get(clave)` y `set(clave, valor)`. Es rapidísima para cachés y sesiones, pero no sabe buscar por el contenido del valor.",
+              "answers": [
+                "clave-valor",
+                "clave valor",
+                "clave–valor",
+                "key-value",
+                "clave/valor"
+              ],
+              "placeholder": "familia"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un catálogo guarda productos muy distintos: unos tienen talla y color, otros voltaje y garantía, y se leen y escriben enteros. ¿Qué familia encaja mejor?",
+              "explain": "Cada producto es un documento con sus propios campos, sin necesidad de columnas vacías ni tablas por tipo. Es el caso de MongoDB y similares: formas variables, lectura y escritura del objeto entero.",
+              "options": [
+                "Documentos",
+                "Grafos",
+                "Clave-valor",
+                "Columnas anchas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No hay relaciones que recorrer entre productos.",
+                "2": "Un clave-valor guardaría el producto, pero sin entender sus campos para consultarlos.",
+                "3": "Las columnas anchas piden conocer las consultas de antemano y sirven a escrituras masivas, no a formas variables."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Durante un corte de red entre servidores, un sistema responde igual, aunque sea con datos viejos. Según CAP, ¿qué letra eligió: C o A?",
+              "explain": "Responder siempre es la disponibilidad (A). Si prefiriera no dar datos viejos, se negaría a responder hasta reconectar y estaría eligiendo la consistencia (C).",
+              "answers": [
+                "A",
+                "disponibilidad",
+                "la A"
+              ],
+              "placeholder": "C o A"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Millones de sensores mandan lecturas cada segundo. Se consulta siempre por sensor y rango de fechas, y hay que repartir las escrituras entre muchos servidores. ¿Qué familia encaja mejor?",
+              "explain": "Las columnas anchas agrupan las filas por una clave de partición (aquí, el sensor) y las reparten entre servidores. Aguantan escrituras masivas, y sus consultas se diseñan de antemano según esa clave.",
+              "options": [
+                "Columnas anchas",
+                "Grafos",
+                "Documentos",
+                "Una sola base relacional sin particionar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los sensores no forman una red de relaciones que haya que recorrer.",
+                "2": "Un documento por lectura sería posible, pero no está pensado para repartir escrituras masivas.",
+                "3": "Una sola máquina tendría dificultades con ese volumen de escrituras."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre el teorema CAP es falsa?",
+              "explain": "En una base repartida, la red se corta tarde o temprano, así que la tolerancia a particiones no es opcional. Lo que se elige es qué hacer durante el corte: seguir respondiendo (A) o negarse hasta reconectar (C).",
+              "code": [
+                "Un sistema que elige C puede negarse a responder durante un corte.",
+                "Un sistema que elige A puede responder con datos viejos durante un corte.",
+                "Si la red es muy buena, se puede prescindir de P.",
+                "La elección entre C y A se presenta cuando hay una partición."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es lo que significa elegir consistencia.",
+                "1": "Es lo que significa elegir disponibilidad.",
+                "3": "Sin corte, un sistema bien hecho puede dar ambas."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Una base repartida en Norte y Sur elige consistencia. Ordena lo que pasa.",
+              "explain": "Elegir consistencia es no dar un dato que podría estar viejo. Sur prefiere callar hasta recibir el cambio. Por eso, durante la partición, el sistema pierde disponibilidad pero nunca entrega un valor desactualizado.",
+              "lines": [
+                "Un cliente actualiza su dirección en Norte",
+                "Se corta la red antes de que Norte copie el cambio a Sur",
+                "Otro cliente pide esa dirección a Sur",
+                "Sur no puede garantizar que tiene el último valor y se niega a responder",
+                "Vuelve la red, Sur recibe el cambio y vuelve a responder"
               ]
             }
           ]

@@ -144,6 +144,76 @@
                 "pwd"
               ],
               "answer": 2
+            },
+            {
+              "kind": "choice",
+              "prompt": "Escribes `cd` solo, sin ninguna ruta. ¿Qué pasa?",
+              "explain": "`cd` sin argumentos te lleva a tu carpeta personal (`~`), esté donde esté. Es la forma más corta de volver a casa cuando te perdiste entre carpetas.",
+              "options": [
+                "Vas a tu carpeta personal",
+                "Subes una carpeta",
+                "Vas a la raíz, /",
+                "Te quedas donde estás y no pasa nada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Subir una carpeta es `cd ..`; `cd` solo te lleva a casa.",
+                "2": "La raíz es `/`: para ir ahí tendrías que escribir `cd /`.",
+                "3": "`cd` sin nada sí te mueve: te lleva a tu carpeta personal."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que lista lo que hay en la carpeta actual, incluidos los archivos ocultos.",
+              "explain": "`ls -a` (*all*) muestra también los archivos y carpetas cuyo nombre empieza con un punto. Sin esa opción, `ls` los esconde.",
+              "hint": "Es `ls` con una opción de una sola letra.",
+              "answers": [
+                "ls -a",
+                "ls -la",
+                "ls -al",
+                "ls --all",
+                "ls -a ."
+              ],
+              "placeholder": "Escribe el comando"
+            },
+            {
+              "kind": "input",
+              "prompt": "Estás en `/var/log/nginx`. ¿Qué imprime `pwd` después de `cd ../..`?",
+              "explain": "Cada `..` sube un nivel: el primero lleva a `/var/log` y el segundo a `/var`. La ruta de `pwd` siempre es absoluta.",
+              "answers": [
+                "/var",
+                "/var/"
+              ],
+              "placeholder": "Escribe la ruta"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Querías subir a `/home/ana/fotos`. ¿Qué línea falla?",
+              "explain": "Falta el espacio entre `cd` y `..`: Bash lee `cd..` como un solo comando, que no existe, y responde `command not found`. Lo correcto es `cd ..`.",
+              "hint": "Fíjate en cómo está escrita cada línea, carácter a carácter.",
+              "code": [
+                "cd /home/ana/fotos/viaje",
+                "pwd",
+                "cd..",
+                "ls"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "`cd` con una ruta absoluta funciona desde cualquier carpeta.",
+                "1": "`pwd` solo imprime dónde estás: no puede fallar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con una ruta que use `~` para ir a `/home/ana/documentos` desde cualquier carpeta.",
+              "explain": "`~` equivale a tu carpeta personal, así que `~/documentos` es una ruta que no depende de dónde estés. También vale la ruta absoluta completa, pero `~` es más corta.",
+              "code": "cd ___",
+              "answers": [
+                "~/documentos",
+                "~/documentos/",
+                "/home/ana/documentos",
+                "/home/ana/documentos/"
+              ]
             }
           ]
         },
@@ -280,6 +350,70 @@
                 "2": "Que el destino exista no es un error: si es una carpeta, el archivo va adentro.",
                 "3": "`mv` no reemplaza una carpeta por un archivo: lo deja adentro."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué le pasa a `notas.txt` después de `cp notas.txt copia.txt`?",
+              "explain": "`cp` copia: el original sigue donde estaba y aparece `copia.txt` con el mismo contenido. Lo que mueve el archivo (y deja de existir el original) es `mv`.",
+              "options": [
+                "Se queda donde está y se crea copia.txt",
+                "Desaparece, y queda solo copia.txt",
+                "Se renombra como copia.txt",
+                "Se borra y se crea un archivo vacío"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso haría `mv`. `cp` deja el original intacto.",
+                "2": "Renombrar es `mv`; con `cp` quedan los dos archivos.",
+                "3": "`cp` no borra nada: copia el contenido tal cual."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `rm` te pregunte antes de borrar `viejo.txt`.",
+              "explain": "`-i` (*interactive*) hace que `rm` pregunte antes de borrar cada archivo: respondes `y` para confirmar o `n` para cancelar. Es un freno útil porque `rm` no tiene papelera.",
+              "code": "rm ___ viejo.txt",
+              "answers": [
+                "-i",
+                "--interactive"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el comando que copia la carpeta `fotos`, con todo lo que tiene adentro, a una carpeta nueva llamada `respaldo`.",
+              "explain": "`cp` por sí solo no copia carpetas; con `-r` (*recursive*) copia la carpeta y todo su contenido. El orden es origen primero y destino después.",
+              "hint": "`cp` necesita una opción para copiar carpetas.",
+              "answers": [
+                "cp -r fotos respaldo",
+                "cp -R fotos respaldo",
+                "cp -r fotos respaldo/",
+                "cp -R fotos respaldo/",
+                "cp --recursive fotos respaldo"
+              ],
+              "placeholder": "Escribe el comando"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Querías renombrar la copia como `enero.txt`. ¿Qué línea falla?",
+              "explain": "`mv` necesita origen y destino. Con un solo argumento responde `missing destination file operand`: no sabe a dónde mover. Lo correcto es `mv datos/2024/reporte.txt datos/2024/enero.txt`.",
+              "hint": "¿Cuántos argumentos recibe `mv`?",
+              "code": [
+                "mkdir -p datos/2024",
+                "cp reporte.txt datos/2024/",
+                "mv datos/2024/reporte.txt",
+                "ls datos/2024"
+              ],
+              "answer": 2
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena: crea la carpeta `archivo`, mueve `acta.txt` adentro y muestra con `cat` su contenido en su nueva ubicación.",
+              "explain": "La carpeta tiene que existir antes del `mv`; si no, `mv acta.txt archivo/` falla. Y el `cat` va al final, con la ruta nueva, porque el archivo ya no está en la carpeta actual.",
+              "lines": [
+                "mkdir archivo",
+                "mv acta.txt archivo/",
+                "cat archivo/acta.txt"
+              ]
             }
           ]
         },
@@ -586,6 +720,58 @@
               ]
             },
             {
+              "kind": "choice",
+              "prompt": "¿Qué ves en pantalla al ejecutar estas dos líneas?",
+              "explain": "`echo` escribe `hola` por la salida estándar, que `2>` no toca, así que aparece en pantalla. Como no hubo errores, `errores.txt` quedó creado pero vacío, y `cat` no imprime nada.",
+              "code": "echo \"hola\" 2> errores.txt\ncat errores.txt",
+              "options": [
+                "hola, una sola vez",
+                "hola, dos veces",
+                "Nada: `2>` se lleva todo al archivo",
+                "Un error: `errores.txt` no existe"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`cat errores.txt` no muestra nada: el archivo solo recibió los errores, y `echo` no produjo ninguno.",
+                "2": "`2>` solo desvía el canal de errores. La salida normal de `echo` sigue yendo a la pantalla.",
+                "3": "La redirección crea `errores.txt`, aunque quede vacío: `cat` lo encuentra y no muestra nada."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Querías guardar en `errores.log` el mensaje de error de `ls /noexiste`, pero el mensaje sigue saliendo en pantalla y el archivo queda vacío. ¿Qué línea falla?",
+              "explain": "`>` redirige solo la salida estándar. El mensaje de error viaja por otro canal, el 2, y sigue yendo a la pantalla. Para guardarlo hay que escribir `2> errores.log`.",
+              "hint": "Piensa por qué canal sale un mensaje de error.",
+              "code": [
+                "cd /tmp",
+                "ls /noexiste > errores.log",
+                "wc -l < errores.log"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "`cd /tmp` solo cambia de carpeta y no puede fallar aquí.",
+                "2": "`wc -l < errores.log` está bien: lee el archivo por la entrada estándar. Cuenta 0 líneas porque nunca llegó nada."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "El primer `>>` crea el archivo con `rojo`. El `>` lo reemplaza entero por `verde`, y el último `>>` agrega `azul` debajo. `head -n 1` muestra la primera línea: `verde`.",
+              "code": "echo \"rojo\" >> colores.txt\necho \"verde\" > colores.txt\necho \"azul\" >> colores.txt\nhead -n 1 colores.txt",
+              "answers": [
+                "verde"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe solo el número.",
+              "explain": "`a.txt` queda con dos líneas. `wc -l < a.txt` las cuenta leyendo el archivo por la entrada, y `> n.txt` guarda ese número en otro archivo en vez de mostrarlo. `cat n.txt` lo muestra: 2.",
+              "code": "echo \"uno\" > a.txt\necho \"dos\" >> a.txt\nwc -l < a.txt > n.txt\ncat n.txt",
+              "answers": [
+                "2"
+              ]
+            },
+            {
               "kind": "trap",
               "prompt": "`reactor.conf` ya tiene `modo=seguro` y `limite=900`. ¿Qué va en el hueco para sumar la orden de enfriar sin borrar las otras?",
               "explain": "`>>` agrega al final del archivo; `>` lo vacía y escribe desde cero, sin preguntar. Para sumar una línea a una configuración, `>>`.",
@@ -731,6 +917,70 @@
                 "    uniq -c |",
                 "    sort -rn |",
                 "    head -n 1"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "`sort -n` ordena como números: 3, 20 y 100. `tail -n 1` se queda con la última línea, el 100. Sin `-n` el orden sería de texto (100, 20, 3) y saldría el 3.",
+              "code": "printf \"3\\n20\\n100\\n\" | sort -n | tail -n 1",
+              "options": [
+                "100",
+                "3",
+                "20",
+                "1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El 3 quedaría último con `sort` a secas, que ordena como texto. Con `-n` ordena como números.",
+                "2": "Con `sort -n` el orden es 3, 20, 100: el 20 queda en medio.",
+                "3": "`tail -n 1` muestra la última línea completa, que es `100`, no su primer carácter."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para ver solo las líneas que **no** contienen `debug`.",
+              "explain": "`-v` invierte la búsqueda: muestra las líneas que no contienen el patrón. Sirve para quitar el ruido de un registro.",
+              "code": "grep ___ debug app.log",
+              "answers": [
+                "-v"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe solo el número.",
+              "explain": "`wc -w` cuenta palabras, separadas por espacios: dos en la primera línea y tres en la segunda, 5 en total. Con `wc -l` habría contado 2 líneas.",
+              "code": "printf \"uno dos\\ntres cuatro cinco\\n\" | wc -w",
+              "answers": [
+                "5"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Quieres la palabra que más se repite en `palabras.txt`, pero sale la que menos. ¿Qué línea falla?",
+              "explain": "`sort -n` ordena de menor a mayor, así que `head -n 1` se queda con la palabra de menos repeticiones. Para que la más repetida quede primero hace falta orden inverso: `sort -rn`.",
+              "hint": "Fíjate en el sentido en que ordena `sort -n` y qué línea queda arriba.",
+              "code": [
+                "sort palabras.txt |",
+                "    uniq -c |",
+                "    sort -n |",
+                "    head -n 1"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Ordenar primero es lo correcto: `uniq` solo junta líneas repetidas que estén consecutivas.",
+                "1": "`uniq -c` cuenta cada grupo de líneas repetidas: es justo lo que se necesita.",
+                "3": "`head -n 1` toma la primera línea: está bien si el orden es el adecuado."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe solo la última línea, sin los espacios del principio.",
+              "explain": "`cut -d, -f2` se queda con la nota de cada línea: 9, 7 y 9. `sort` deja 7, 9, 9 y `uniq -c` cuenta los grupos: `1 7` y `2 9`. La última línea es `2 9`.",
+              "hint": "Resuelve la tubería comando por comando.",
+              "code": "printf \"ana,9\\nbeto,7\\ncarla,9\\n\" | cut -d, -f2 | sort | uniq -c",
+              "answers": [
+                "2 9"
               ]
             }
           ]
@@ -1204,6 +1454,58 @@
               ]
             },
             {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "Las comillas dobles de afuera reemplazan `$fruta` en las dos apariciones. Las comillas simples de adentro no tienen efecto especial dentro de ellas: se imprimen como cualquier otro carácter.",
+              "code": "fruta=\"mango\"\necho \"Una $fruta y 'otra $fruta'\"",
+              "options": [
+                "Una mango y 'otra mango'",
+                "Una mango y 'otra $fruta'",
+                "Una $fruta y 'otra $fruta'",
+                "Una mango y otra mango"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las comillas simples de adentro no protegen nada: están dentro de unas comillas dobles, que son las que mandan, y reemplazan todas las variables.",
+                "2": "Con comillas dobles, `$fruta` se reemplaza siempre. Para dejarlo literal tendrías que usar comillas simples por fuera.",
+                "3": "Las comillas simples de adentro, al estar entre comillas dobles, son caracteres normales y se imprimen."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Este es `saludar.sh`. ¿Qué imprime `./saludar.sh Luis Ana Eva`? Escribe la línea completa.",
+              "explain": "`$1` es el primer argumento, `Luis`, y `$#` cuenta cuántos se pasaron: 3. El resto del texto sale tal cual.",
+              "code": "#!/usr/bin/env bash\necho \"Hola $1, recibí $# nombres\"",
+              "answers": [
+                "Hola Luis, recibí 3 nombres"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Quieres que el script imprima la fecha de hoy, pero muestra `Hoy es $hoy` tal cual. ¿Qué línea falla?",
+              "explain": "Entre comillas simples todo queda literal: Bash no reemplaza `$hoy` y lo imprime con el signo. Con comillas dobles, `echo \"Hoy es $hoy\"`, sale la fecha.",
+              "hint": "Fíjate en qué tipo de comillas reemplaza variables.",
+              "code": [
+                "#!/usr/bin/env bash",
+                "hoy=$(date +%F)",
+                "echo 'Hoy es $hoy'"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "El shebang está bien: indica con qué programa se interpreta el script.",
+                "1": "`hoy=$(date +%F)` es correcta: guarda la salida de `date` en la variable, sin espacios alrededor del `=`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "`datos.txt` tiene 3 líneas. Este es `contar.sh`. ¿Qué imprime `./contar.sh datos.txt`?",
+              "explain": "`$1` vale `datos.txt` y se guarda en `archivo`. `$(wc -l < \"$archivo\")` pone en `lineas` el resultado de contar las líneas del archivo: 3. El `echo` junta las dos variables en la frase.",
+              "code": "#!/usr/bin/env bash\narchivo=\"$1\"\nlineas=$(wc -l < \"$archivo\")\necho \"$archivo tiene $lineas líneas\"",
+              "answers": [
+                "datos.txt tiene 3 líneas"
+              ]
+            },
+            {
               "kind": "trap",
               "prompt": "El destino tiene un espacio: `plataforma norte`. ¿Qué va en el hueco para que `teletransportar` reciba el nombre completo?",
               "explain": "Una variable sin comillas se parte en los espacios, y cada pedazo es un argumento aparte. Entre comillas **dobles**, Bash la reemplaza y la deja entera: `\"$destino\"` es un solo argumento.",
@@ -1371,6 +1673,59 @@
                 "2": "Eso haría `\"$*\"`, que junta todo en un solo texto. `\"$@\"` los entrega por separado.",
                 "3": "Entre comillas dobles, `$@` se expande: no queda literal."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el script avise cuando **no** recibe exactamente 2 argumentos.",
+              "explain": "`-ne` significa «distinto de» para números: la condición se cumple cuando `$#` no vale 2. Entonces el script escribe el mensaje de uso en la salida de errores y termina con código 1.",
+              "code": "if [[ $# ___ 2 ]]; then\n    echo \"uso: $0 origen destino\" >&2\n    exit 1\nfi",
+              "answers": [
+                "-ne",
+                "!="
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué imprime?",
+              "explain": "La comparación de textos distingue mayúsculas: `\"ana\"` no es `\"Ana\"`. La condición falla y se ejecuta el `else`.",
+              "code": "usuario=\"ana\"\nif [[ $usuario == \"Ana\" ]]; then\n    echo \"igual\"\nelse\n    echo \"distinto\"\nfi",
+              "options": [
+                "distinto",
+                "igual",
+                "Un error de sintaxis",
+                "Nada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`==` distingue mayúsculas de minúsculas: `ana` y `Ana` son textos distintos.",
+                "2": "La sintaxis es correcta: `==` compara textos dentro de `[[ ]]`, con espacios a ambos lados.",
+                "3": "Como la condición es falsa, se ejecuta el `else`: siempre se imprime una de las dos ramas."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea da el error de sintaxis «near unexpected token `fi'»?",
+              "explain": "Un bucle `for` se abre con `do` y se cierra con `done`, no con `fi`: `fi` cierra un `if`. Bash encuentra un `fi` sin ningún `if` abierto y marca ese token como inesperado.",
+              "hint": "Cada estructura tiene su propia palabra de cierre.",
+              "code": [
+                "for n in 1 2 3; do",
+                "    echo \"vuelta $n\"",
+                "fi"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "`for n in 1 2 3; do` está bien: es la apertura correcta de un bucle.",
+                "1": "Dentro del bucle, `echo` con `$n` es válido: lo que falla es cómo se cierra."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime? Escribe solo el número.",
+              "explain": "`n % 2` es el resto de dividir entre 2: vale 0 en los números pares. Solo para 2, 4 y 6 se cumple `-eq 0`, y se suman: 2 + 4 + 6 = 12.",
+              "code": "suma=0\nfor n in 1 2 3 4 5 6; do\n    if [[ $((n % 2)) -eq 0 ]]; then\n        suma=$((suma + n))\n    fi\ndone\necho \"$suma\"",
+              "answers": [
+                "12"
+              ]
             },
             {
               "kind": "trap",

@@ -342,6 +342,91 @@
                 "0": "Es cierta: lo que es fácil para un experto puede no serlo para un turista.",
                 "4": "Es cierta: puede hacer lo que necesitas y aun así costar mucho encontrarlo."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un cajero automático todas las personas logran retirar dinero y lo hacen rápido, pero al terminar dicen sentirse nerviosas e inseguras y la encuesta da 2 de 5. ¿Qué medida de usabilidad es la débil?",
+              "explain": "Eficacia y eficiencia están bien: lo logran y sin perder tiempo. Lo que falla es la satisfacción, cómo se siente la persona al usar el sistema y si lo volvería a usar.",
+              "options": [
+                "Satisfacción",
+                "Eficacia",
+                "Eficiencia",
+                "Memorabilidad"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La eficacia es lograr la tarea: aquí todas la logran.",
+                "2": "La eficiencia mide cuánto cuesta lograrlo (tiempo, pasos): aquí es rápido.",
+                "3": "La memorabilidad habla de volver después de meses y recordar cómo se hacía; el problema aquí es cómo se sienten al usarlo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app de reservas de hotel tiene un diseño precioso, pero casi nadie logra cambiar las fechas de una reserva. ¿Qué conclusión es correcta?",
+              "explain": "Usable no es lo mismo que bonito: la usabilidad se mide por si las personas logran su objetivo sin perder tiempo y sin frustrarse. Una app puede lucir muy bien y tener mala eficacia.",
+              "options": [
+                "Es bonita, pero tiene mala usabilidad porque falla la eficacia",
+                "Es usable, porque lo bonito hace que la gente se esfuerce más",
+                "Es usable: si nadie se queja, no hay problema",
+                "No se puede decir nada sin saber cuánto costó el diseño"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un diseño atractivo no sustituye lograr la tarea; si casi nadie lo consigue, la eficacia es mala.",
+                "2": "Que nadie se queje no es una medida: se mide con tareas reales (cuántos lo logran, cuánto les cuesta, cómo se sienten).",
+                "3": "El costo de diseñarla no entra en las medidas de usabilidad."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En una prueba, 17 de 20 personas completan la tarea de reservar una mesa. ¿Qué porcentaje de eficacia mide esa prueba?",
+              "explain": "La eficacia es cuántas personas logran la tarea: 17 de 20 es 17 ÷ 20 = 0,85, o sea 85 %. No dice nada del tiempo que tardaron: eso sería eficiencia.",
+              "answers": [
+                "85",
+                "85%",
+                "85 %",
+                "85 por ciento"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "La norma ISO 9241-11 resume la usabilidad en tres medidas. Completa la que falta.",
+              "explain": "Las tres medidas son eficacia (¿lo logra?), eficiencia (¿cuánto le cuesta?) y satisfacción (¿cómo se siente al usarla?), siempre para usuarios, objetivos y contextos concretos.",
+              "code": "eficacia, eficiencia y ___",
+              "answers": [
+                "satisfacción",
+                "satisfaccion",
+                "la satisfacción",
+                "la satisfaccion"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Cuatro apps de taxi permiten pedir un viaje y en todas las personas lo logran. Ordénalas de la más eficiente a la menos eficiente según el tiempo promedio que tardan.",
+              "explain": "Si todos logran la tarea, la eficiencia se compara por lo que cuesta lograrla. Aquí es el tiempo: 25 s, 40 s, 55 s y 70 s (1 minuto y 10 segundos).",
+              "hint": "Pasa todo a segundos antes de comparar.",
+              "lines": [
+                "App B: 25 segundos",
+                "App A: 40 segundos",
+                "App D: 55 segundos",
+                "App C: 1 minuto y 10 segundos"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta lista resume la usabilidad. ¿Qué afirmación es falsa?",
+              "explain": "La usabilidad siempre es para alguien y en un contexto: lo que a un experto le resulta rápido puede ser imposible para una persona que la usa por primera vez.",
+              "code": [
+                "La memorabilidad se nota cuando vuelves a una app tras meses sin usarla.",
+                "Entre los errores cuentan cuántos se cometen y qué tan fácil es salir de ellos.",
+                "La satisfacción se puede medir con una encuesta al terminar la tarea.",
+                "Si una app es muy usable para expertos, también lo es para quien la usa por primera vez.",
+                "Una app puede hacer justo lo que necesitas y aun así ser difícil de usar."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "4": "Es verdadera: que sea útil no la hace usable si la funcionalidad queda escondida."
+              }
             }
           ]
         },
@@ -539,6 +624,91 @@
                 "2": "Justamente porque no permite tocarla y parece que sí, confunde: la señal y la affordance no coinciden.",
                 "3": "Le pasa también a quien la usa por primera vez: no es olvido, es una señal engañosa."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una puerta de oficina tiene una placa plana de metal a la altura de la mano, y todos la empujan sin pensarlo. ¿Qué papel cumple la placa?",
+              "explain": "La placa es un significante: la señal perceptible que indica qué hacer y dónde. La affordance es otra cosa: la posibilidad de empujar la puerta, que existe lo veas o no.",
+              "options": [
+                "Es el significante: indica que hay que empujar",
+                "Es la affordance: la posibilidad de empujar la puerta",
+                "Es el modelo mental de quien diseñó la puerta",
+                "Es un error de diseño: toda puerta debería tener un cartel"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La affordance es lo que la puerta permite (empujarla). La placa es la señal que lo hace evidente.",
+                "2": "El modelo mental es lo que la persona cree que pasa por dentro; la placa es algo que se ve, no una creencia.",
+                "3": "Al contrario: una puerta bien diseñada no necesita cartel, porque la placa ya indica qué hacer."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una app de noticias, la mayoría de las personas toca una foto que no es un botón y se queda esperando que pase algo. ¿Qué conclusión es la correcta?",
+              "explain": "Cuando muchas personas se equivocan de la misma forma, el problema suele estar en el diseño: la foto manda una señal de que se puede tocar. Hay que cambiar la señal o hacer que responda.",
+              "options": [
+                "El diseño manda una señal equivocada y hay que corregirlo",
+                "Las personas deberían leer el manual de la app",
+                "Son usuarios distraídos y no hace falta cambiar nada",
+                "La foto es demasiado pequeña: basta con agrandarla"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un buen diseño no depende de que alguien lea instrucciones: sus señales se entienden solas.",
+                "2": "Si pasa a muchos, no es distracción: es un patrón del diseño.",
+                "3": "El tamaño no cambia lo que la foto sugiere; hay que ajustar la señal, no el tamaño."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa con la palabra que falta.",
+              "explain": "El modelo mental se arma con todo lo que la persona usó antes. Si no coincide con el del sistema, aparecen los problemas, como esperar poder sacar de la papelera algo que se borró para siempre.",
+              "code": "Lo que una persona cree que pasa por dentro de un sistema es su ___ mental.",
+              "answers": [
+                "modelo",
+                "un modelo",
+                "su modelo"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un botón en la pantalla permite que lo toques. Esa posibilidad de acción que ofrece un objeto, ¿cómo se llama?",
+              "explain": "La affordance es lo que un objeto permite hacer: la puerta, empujarla o tirar; el botón, tocarlo. Es distinta del significante, que es la señal que muestra esa posibilidad.",
+              "answers": [
+                "affordance",
+                "una affordance",
+                "la affordance",
+                "affordances"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo una manija mal puesta termina en un rediseño.",
+              "explain": "El error nace del significante (la manija sugiere tirar), se repite en muchas personas y por eso se entiende como un problema de diseño, no de los usuarios.",
+              "lines": [
+                "Instalan una manija vertical en una puerta que solo se abre empujando",
+                "La manija indica que hay que tirar",
+                "Las personas tiran y la puerta no se abre",
+                "Muchas se equivocan de la misma manera",
+                "El equipo concluye que falla el diseño y la cambia por una placa plana"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "En una app de música, ¿qué elemento manda una señal equivocada?",
+              "explain": "Un borde y una sombra de botón dicen «tócame». Si la portada no responde, el significante promete una affordance que no existe y la persona se queda esperando.",
+              "code": [
+                "La barra de progreso tiene un círculo que se puede arrastrar.",
+                "El corazón se llena de color cuando marcas una canción como favorita.",
+                "La portada del álbum tiene borde y sombra de botón, pero al tocarla no pasa nada.",
+                "El botón de reproducir es un triángulo dentro de un círculo.",
+                "Los tres puntos verticales abren un menú de opciones."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Esa señal es coherente: el círculo invita a arrastrar y se puede arrastrar.",
+                "4": "Esa señal es coherente: los tres puntos abren un menú."
+              }
             }
           ]
         },
@@ -728,6 +898,91 @@
                 "Se juntan las listas y se quitan los repetidos",
                 "Se le asigna una gravedad a cada problema",
                 "Se decide qué arreglar primero"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Para borrar su cuenta, una app pide escribir la palabra BORRAR y deja el botón desactivado hasta que coincide. ¿Qué heurística aplica?",
+              "explain": "Pedir una confirmación que no se escribe sin querer evita el error antes de que ocurra. La prevención de errores es mejor que explicarlo después.",
+              "options": [
+                "Prevención de errores",
+                "Control y libertad del usuario",
+                "Visibilidad del estado del sistema",
+                "Ayuda y documentación"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa trata de las salidas claras (cancelar, deshacer, volver); aquí el botón desactivado evita el error en sí.",
+                "2": "Esa heurística es mostrar qué está pasando, como una barra de progreso; no es el caso.",
+                "3": "Esa trata de manuales y ayudas; aquí el diseño evita el error sin que haya que leer nada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Al intentar pagar, aparece el mensaje «Error 0x80070057». No dice qué pasó ni cómo seguir. ¿Qué heurística rompe?",
+              "explain": "Un buen mensaje de error usa lenguaje simple, dice qué pasó y propone cómo continuar. Un código técnico sin explicación no ayuda a reconocer, diagnosticar ni recuperarse del error.",
+              "options": [
+                "Ayudar a reconocer, diagnosticar y recuperarse de errores",
+                "Control y libertad del usuario",
+                "Diseño estético y minimalista",
+                "Flexibilidad y eficiencia de uso"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa trata de ofrecer salidas claras (cancelar, deshacer, volver); aquí el problema es que el mensaje no explica nada.",
+                "2": "El problema no es que haya mucha información en pantalla, sino que la información no ayuda.",
+                "3": "Esa heurística son los atajos para quien ya sabe; no tiene que ver con un mensaje de error."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una app de pedidos de comida, los clientes frecuentes piden siempre lo mismo y cada vez deben rellenar los mismos 6 campos. Piden un atajo del tipo «Repetir mi último pedido». ¿Qué heurística se rompe?",
+              "explain": "La flexibilidad y eficiencia de uso pide atajos para quienes ya conocen el sistema, sin quitar el camino normal para quienes recién empiezan.",
+              "options": [
+                "Flexibilidad y eficiencia de uso",
+                "Prevención de errores",
+                "Consistencia y estándares",
+                "Ayuda y documentación"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El problema no es que se cometan errores, sino que a quien repite siempre lo mismo le cuesta demasiados pasos.",
+                "2": "Nada indica que lo mismo se llame o se vea distinto en la app.",
+                "3": "Un manual no resuelve que repetir el pedido cueste seis campos cada vez."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un equipo revisa una app con las heurísticas de Nielsen. ¿Cuántas heurísticas son?",
+              "explain": "Son diez, de visibilidad del estado del sistema a ayuda y documentación. Se usan para revisar una interfaz sin usuarios, anotando qué regla rompe cada problema.",
+              "answers": [
+                "10",
+                "diez"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta lista describe una evaluación heurística. ¿Qué afirmación es falsa?",
+              "explain": "Son heurísticas, no leyes: un mismo problema puede romper más de una. Lo correcto es anotar la que mejor lo explica y por qué.",
+              "code": [
+                "Cada evaluador recorre la interfaz por su cuenta antes de juntar las listas.",
+                "Se pueden revisar las pantallas sin necesidad de usuarios.",
+                "Cada problema rompe exactamente una heurística, nunca dos.",
+                "A cada problema se le da una gravedad.",
+                "Al juntar las listas se quitan los problemas repetidos."
+              ],
+              "answer": 2
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo un problema de visibilidad termina en un cobro doble.",
+              "explain": "Sin ninguna señal del estado del sistema, la persona no puede saber qué pasó y repite la acción. Un indicador de «procesando» y el botón desactivado habrían evitado el segundo cobro.",
+              "lines": [
+                "La persona toca «Pagar»",
+                "La app no muestra ninguna señal de que está procesando el pago",
+                "La persona no sabe si el pago se hizo",
+                "Vuelve a tocar «Pagar»",
+                "Se cobra dos veces"
               ]
             }
           ]
@@ -1165,6 +1420,92 @@
                 "Ancho 20 px, a 140 px de distancia",
                 "Ancho 10 px, a 150 px de distancia"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "La app de reservas de un cine pide al final un código de confirmación de 12 caracteres, que la persona debe copiar a mano en otra pantalla. ¿Cómo se muestra para cargar menos la memoria de trabajo?",
+              "explain": "Agrupar convierte doce elementos sueltos en tres bloques, que caben mejor en una memoria de trabajo que sostiene pocos elementos. Aun así, lo ideal sería no tener que copiarlo: un botón «Copiar» elimina la carga por completo.",
+              "options": [
+                "En tres bloques de cuatro: K7QM-2XP9-D4TA",
+                "Todo junto, sin separaciones: K7QM2XP9D4TA",
+                "En una sola línea con un tipo de letra más grande",
+                "Primero las seis primeras letras y, tras una pausa, las otras seis"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Doce caracteres seguidos son doce elementos para sostener a la vez: es lo que más cuesta recordar.",
+                "2": "Con letra más grande se lee mejor, pero siguen siendo doce elementos sueltos.",
+                "3": "Mostrarlo por partes obliga a recordar la primera mitad mientras se espera la segunda: más carga, no menos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un computador de escritorio, la barra de menús de una aplicación está pegada al borde superior de la pantalla y se alcanza con rapidez aunque el puntero se pase de largo. ¿Qué dice la ley de Fitts de ese borde?",
+              "explain": "El puntero se detiene en el borde de la pantalla, así que en la dirección del movimiento el objetivo es como si midiera mucho más de lo que se ve. Un `W` efectivamente enorme baja el índice `log2(D / W + 1)`.",
+              "options": [
+                "Se comporta como un objetivo de ancho muy grande, y por eso su índice de dificultad es bajo",
+                "Reduce la distancia D a cero para cualquier punto de la pantalla",
+                "Aumenta el número de opciones, y con eso el tiempo de decisión",
+                "Obliga a recordar dónde está, y eso carga la memoria de trabajo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La distancia sigue siendo la que hay entre el puntero y el borde. Lo que cambia es que ahí el objetivo no se acaba: el puntero se frena.",
+                "2": "Eso es otra ley, la de Hick, y el borde no agrega opciones: cambia qué tan fácil es llegar a una ya elegida.",
+                "3": "El borde de la pantalla no es algo que haya que recordar: es una ayuda física para alcanzar el objetivo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un botón de 40 px de ancho está a 280 px del puntero. ¿Cuál es su índice de dificultad, `log2(D / W + 1)`, en bits?",
+              "explain": "280 / 40 = 7, más 1 da 8, y log2(8) = 3 bits (2 × 2 × 2 = 8). Con 80 px de ancho, D / W sería 3,5 y el índice bajaría a log2(4,5), poco más de 2 bits.",
+              "hint": "Primero divide la distancia entre el ancho y suma 1.",
+              "answers": [
+                "3",
+                "3 bits",
+                "tres"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "input",
+              "prompt": "Con `T = a + b · log2(n + 1)`, un menú pasa de 7 a 63 opciones igual de probables. ¿Cuántos `b` se suman al tiempo de decisión?",
+              "explain": "Con 7 opciones, log2(8) = 3; con 63, log2(64) = 6. La diferencia es 3b: nueve veces más opciones suman solo tres `b`. Aun así, un menú de 63 opciones sin agrupar sigue siendo difícil de recorrer.",
+              "answers": [
+                "3",
+                "3b",
+                "3 b",
+                "tres"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estos botones del más fácil al más difícil de alcanzar, según su índice de dificultad `log2(D / W + 1)`.",
+              "explain": "Los índices son log2(100/100 + 1) = 1, log2(200/40 + 1) ≈ 2,58, log2(450/50 + 1) ≈ 3,32 y log2(360/20 + 1) ≈ 4,25. El segundo y el tercero se parecen en tamaño, pero el tercero está más lejos en proporción a su ancho.",
+              "hint": "Calcula D / W en cada uno: te dará 1, 5, 9 y 18 antes de sumar 1.",
+              "lines": [
+                "Ancho 100 px, a 100 px de distancia",
+                "Ancho 40 px, a 200 px de distancia",
+                "Ancho 50 px, a 450 px de distancia",
+                "Ancho 20 px, a 360 px de distancia"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Alguien comparó tres botones de una app con la ley de Fitts y se equivocó en una cuenta. ¿En qué línea?",
+              "explain": "Con 60 px de ancho y 240 px de distancia, D / W = 4 y el índice es log2(4 + 1) = log2(5) ≈ 2,32 bits. La línea tomó log2(4) = 2, olvidando sumar 1 dentro del logaritmo.",
+              "code": [
+                "Botón A: 30 px de ancho, a 240 px: D / W = 8, índice log2(9) ≈ 3,17 bits.",
+                "Botón B: 60 px de ancho, a 240 px: D / W = 4, índice log2(4) = 2 bits.",
+                "Botón C: 120 px de ancho, a 240 px: D / W = 2, índice log2(3) ≈ 1,58 bits.",
+                "Orden de más fácil a más difícil: C, B, A."
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Está bien: 240 / 30 = 8, más 1 da 9, y log2(9) ≈ 3,17.",
+                "2": "Está bien: 240 / 120 = 2, más 1 da 3, y log2(3) ≈ 1,58."
+              }
             }
           ]
         },
@@ -1360,6 +1701,92 @@
                 "2": "Está bien: la acción secundaria sigue visible, pero no compite con la principal.",
                 "4": "El espacio en blanco agrupa por proximidad: ayuda a leer la pantalla."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El ícono de una app de delivery es un círculo dibujado con una línea discontinua, con varios huecos, y aun así todo el mundo lo ve como un círculo completo. ¿Qué principio de la Gestalt lo explica?",
+              "explain": "Por cierre, el ojo completa las formas incompletas y percibe un círculo donde solo hay trazos sueltos. Por eso un logo puede insinuar una forma sin dibujarla entera.",
+              "options": [
+                "Cierre",
+                "Proximidad",
+                "Semejanza",
+                "Región común"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los trazos sí están cerca, pero lo que se percibe es una forma completa que no está dibujada: eso es cierre.",
+                "2": "Todos los trazos se parecen, pero eso agruparía los trazos; lo que sorprende es que se vea el círculo entero.",
+                "3": "No hay un fondo ni un borde que encierre los trazos: lo que los une es la forma que el ojo completa."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una app, al abrir el aviso «¿Cerrar sesión?» el resto de la pantalla se oscurece y el aviso se ve claramente por delante. ¿Qué principio de la Gestalt se está aprovechando?",
+              "explain": "Al oscurecer lo de atrás se separa lo que está delante (el aviso, la figura) de lo que queda detrás (la pantalla, el fondo), y la atención va a la figura. Es figura y fondo.",
+              "options": [
+                "Figura y fondo",
+                "Cierre",
+                "Semejanza",
+                "Proximidad"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Aquí no hay formas incompletas que el ojo deba completar: hay un elemento que se separa de lo demás.",
+                "2": "No se agrupan elementos parecidos: se separa un elemento del resto.",
+                "3": "El aviso no se agrupa con nada por cercanía: lo que lo destaca es el contraste con lo de atrás."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el nombre del principio de la Gestalt.",
+              "explain": "Por semejanza, lo que tiene el mismo color o la misma forma se percibe como un grupo con la misma función. Por eso conviene usar un mismo estilo para todos los botones de acción y otro distinto para los de cancelar.",
+              "code": "Dos botones con el mismo color y la misma forma parecen cumplir la misma función: es el principio de ___.",
+              "answers": [
+                "semejanza",
+                "la semejanza",
+                "similitud",
+                "similaridad"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Si cerca de 1 de cada 12 hombres distingue mal el rojo del verde, ¿cuántos son, aproximadamente, entre 2.400 hombres que usan una app?",
+              "explain": "2.400 / 12 = 200. Son muchas personas para dejar fuera: una información que viaja solo en rojo o verde no le llega a unos 200 de cada 2.400.",
+              "hint": "Divide 2.400 entre 12.",
+              "answers": [
+                "200",
+                "unos 200",
+                "200 hombres"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estos botones del que más peso visual tiene al que menos tiene.",
+              "explain": "El botón relleno con el color de acción es el más destacado, y es el lugar de la acción principal. El botón con solo borde queda a un nivel intermedio, el enlace de texto es más discreto y el texto gris claro y chico casi se pierde.",
+              "lines": [
+                "Botón relleno con el color de acción, grande",
+                "Botón solo con borde, del mismo tamaño",
+                "Enlace de texto subrayado, en el color de la página",
+                "Texto en gris claro de 12 px, sin subrayado"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué decisión de esta lista de productos de una tienda hace que cada botón se lea como parte de otro producto?",
+              "explain": "Si dentro de la tarjeta hay 24 px entre la foto y el botón, y entre tarjetas solo 8 px, el botón queda más cerca del producto de abajo que del suyo. Por proximidad, el espacio entre grupos debe ser mayor que el espacio dentro de ellos.",
+              "code": [
+                "Cada tarjeta tiene un borde que agrupa la foto, el nombre y el precio.",
+                "Dentro de la tarjeta, el precio va pegado al nombre del producto.",
+                "Entre dos tarjetas hay 8 px de espacio, y dentro de cada tarjeta hay 24 px entre la foto y el botón.",
+                "Todos los botones «Agregar» tienen el mismo color y la misma forma.",
+                "El botón «Agregar» queda siempre en la parte inferior de su tarjeta."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "El borde común agrupa los elementos de cada producto: buena práctica.",
+                "3": "Con la semejanza, todos los botones se leen como la misma acción: bien."
+              }
             }
           ]
         },
@@ -1525,6 +1952,91 @@
                 "1": "En una acción que se repite mucho, la gente aprende a confirmar sin leer: el diálogo molesta y no protege.",
                 "2": "Esconderlo hace más lento lo que se hace a menudo, y el desliz igual puede pasar dentro del menú.",
                 "3": "El problema no es no saber cómo hacerlo: es tocar sin querer, y eso no se arregla con un tutorial."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una app de entregas, Marta toca «Cancelar pedido» pensando que solo detiene el envío, pero también anula el pago y pierde el descuento. ¿Qué tipo de error cometió?",
+              "explain": "Marta ejecutó bien lo que quería, pero su idea de lo que hacía el botón era incorrecta: es una equivocación. Se previene con textos que digan las consecuencias antes de actuar («Cancelar y perder el descuento»).",
+              "options": [
+                "Una equivocación",
+                "Un desliz",
+                "Un error del sistema"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En un desliz la intención es correcta y falla la ejecución, como tocar el botón de al lado. Aquí tocó el botón que quería: lo que estaba mal era su idea de qué hacía.",
+                "2": "El sistema hizo exactamente lo que el botón prometía en su diseño. Lo que falló fue que el texto no avisaba de las consecuencias."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El último botón de un formulario de inscripción a un gimnasio dice «Aceptar». ¿Qué texto es mejor?",
+              "explain": "Un botón con verbo y objeto dice qué va a pasar al tocarlo. «Aceptar» obliga a recordar qué se está aceptando, y «Enviar» o «Siguiente» tampoco dicen el resultado.",
+              "options": [
+                "Inscribirme al gimnasio",
+                "Aceptar",
+                "Enviar",
+                "OK"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No dice qué se acepta ni qué pasa después: la persona tiene que deducirlo.",
+                "2": "Describe una acción técnica, no el resultado que la persona busca.",
+                "3": "Es la opción más vaga: no dice nada de lo que va a ocurrir."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la regla para las acciones destructivas.",
+              "explain": "Si se puede deshacer, no hace falta que la persona esté segura antes de actuar: el error deja de ser grave. Es más cómodo que un diálogo de confirmación, que se acepta sin leer.",
+              "code": "Mejor que pedir confirmación en cada acción es dejar ___ la acción unos segundos.",
+              "answers": [
+                "deshacer",
+                "poder deshacer",
+                "que se pueda deshacer",
+                "revertir"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "En el formulario de una aerolínea, el calendario de «Fecha de regreso» no deja elegir días anteriores a la fecha de ida. ¿Cómo se llama este recurso de diseño que previene el error antes de que ocurra?",
+              "explain": "Es una restricción: el diseño hace imposible elegir una combinación inválida, así que el error no llega a ocurrir y no hace falta un mensaje.",
+              "answers": [
+                "restricción",
+                "restriccion",
+                "una restricción",
+                "una restriccion",
+                "restricciones"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando alguien elimina una nota en una app con «Deshacer».",
+              "explain": "La nota se quita al instante, sin diálogo que frene. Un aviso breve ofrece deshacer unos segundos: si la persona fue víctima de un desliz, lo revierte con un toque. La acción frecuente sigue siendo rápida y el error sigue siendo reversible.",
+              "lines": [
+                "Tocas «Eliminar» en una nota",
+                "La nota desaparece de la lista al instante",
+                "Aparece «Nota eliminada · Deshacer» por unos segundos",
+                "Tocas «Deshacer»",
+                "La nota vuelve a su lugar en la lista"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué decisión de este formulario de registro va contra lo visto sobre microcopy?",
+              "explain": "El formato se explica antes del error: «Con 9 dígitos, sin espacios» junto al campo evita el error. Esperar a que la persona se equivoque para mostrarlo la hace perder tiempo y la hace sentir que falló ella.",
+              "code": [
+                "Cada campo tiene su etiqueta visible encima.",
+                "La fecha de nacimiento muestra «dd/mm/aaaa» como ejemplo antes de escribir.",
+                "El formato del teléfono solo se explica después de escribirlo mal, en un mensaje rojo.",
+                "El botón final dice «Crear mi cuenta».",
+                "Los errores aparecen junto a su campo, cuando la persona sale de él."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Mostrar el formato antes previene el error: buena práctica.",
+                "4": "El mensaje junto al campo y al salir de él no interrumpe a quien escribe: correcto."
               }
             }
           ]
@@ -2061,6 +2573,88 @@
                 "Alguien con otitis durante una semana",
                 "Un pasajero en un andén ruidoso del metro"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Daniela tiene la mano derecha enyesada durante seis semanas y usa la app del banco solo con la izquierda. ¿Qué tipo de limitación tiene?",
+              "explain": "Es temporal: viene de su cuerpo, pero dura unas semanas. Lo que se diseñe para una sola mano le sirve a ella, a quien tiene una limitación permanente y a quien lleva algo en la otra mano.",
+              "options": [
+                "Temporal",
+                "Permanente",
+                "Situacional"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Permanente sería, por ejemplo, vivir sin esa mano. El yeso se quita en semanas.",
+                "2": "Situacional viene del entorno o del momento, como cargar un bebé. Aquí la causa es una lesión que dura semanas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La página de inicio de una tienda tiene un banner animado que destella seis veces por segundo. ¿Qué principio de POUR rompe?",
+              "explain": "Los destellos rápidos pueden provocar crisis en personas con epilepsia fotosensible y hacen incómoda la página para muchas más. Pedir que nada destelle más de tres veces por segundo es parte del principio operable: la página tiene que poder usarse con seguridad.",
+              "options": [
+                "Operable",
+                "Perceptible",
+                "Comprensible",
+                "Robusto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El banner se percibe de sobra: el problema es que no se puede usar la página con seguridad.",
+                "2": "No hay nada que no se entienda en el banner; el riesgo viene de su parpadeo.",
+                "3": "Robusto trata de que las tecnologías de apoyo interpreten bien los controles, no de las animaciones."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa los cuatro principios de POUR.",
+              "explain": "Robusto: el contenido funciona con distintas tecnologías, como los lectores de pantalla, porque cada control declara su nombre, su rol y su estado. Es el cuarto principio, junto a perceptible, operable y comprensible.",
+              "code": "Perceptible, operable, comprensible y ___.",
+              "answers": [
+                "robusto",
+                "robusta",
+                "el robusto"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Una animación de una página parpadea 12 veces en 2 segundos. ¿Cuántos destellos por segundo son? (El límite que piden las WCAG es de 3 por segundo.)",
+              "explain": "12 destellos / 2 segundos = 6 por segundo, el doble del límite de tres. Habría que quitar la animación, bajarle el ritmo o dejar que la persona la detenga.",
+              "answers": [
+                "6",
+                "6 por segundo",
+                "seis"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estas situaciones con la misma dificultad para usar un teléfono con las dos manos, de permanente a situacional.",
+              "explain": "En las tres, la persona maneja el teléfono con un solo brazo. Por eso, un diseño pensado para una mano ayuda a quien no tiene un brazo y también a quien se lastimó o va cargando algo.",
+              "lines": [
+                "Una persona que nació sin un brazo",
+                "Alguien con el brazo enyesado durante un mes",
+                "Alguien que carga a un bebé en brazos"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este resumen de las WCAG tiene una afirmación falsa. ¿En qué línea?",
+              "explain": "Lo que suelen exigir leyes y contratos es el nivel AA, no el AAA. AAA es más estricto y no siempre se puede cumplir en un sitio completo.",
+              "code": [
+                "Las WCAG son las pautas de accesibilidad para contenido web que publica el W3C.",
+                "Los criterios se reparten en tres niveles: A, AA y AAA.",
+                "Cumplir el nivel AAA es lo que casi siempre piden leyes y contratos.",
+                "Los subtítulos ayudan a personas sordas y también a quien ve un video sin audífonos.",
+                "Un control que no le dice su nombre al lector de pantalla incumple el principio robusto."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es correcto: las publica el W3C, el consorcio que hace los estándares de la web.",
+                "3": "Correcto: una ayuda pensada para un caso extremo sirve a muchos más.",
+                "4": "Correcto: que las tecnologías de apoyo entiendan los controles es lo que pide robusto."
+              }
             }
           ]
         },
@@ -2284,6 +2878,96 @@
               "answer": 2,
               "lineFeedback": {
                 "4": "Ese enlace permite saltarse el menú con un solo `Tab` + `Enter`: ayuda mucho al que navega con teclado."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Estás en un formulario y llegas con `Tab` a una casilla «Acepto recibir ofertas». ¿Qué tecla la marca?",
+              "explain": "Con el teclado, la barra espaciadora marca y desmarca las casillas. `Enter` activa enlaces y botones, `Tab` avanza al siguiente elemento y `Esc` cierra diálogos.",
+              "options": [
+                "Espacio",
+                "Enter",
+                "Tab",
+                "Esc"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Enter activa enlaces y botones; una casilla se marca con la barra espaciadora.",
+                "2": "Tab solo mueve el foco al siguiente elemento: no cambia el estado de la casilla.",
+                "3": "Esc cierra diálogos y menús; no marca nada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El título de una sección de la tienda mide 20 px, no va en negrita y tiene un contraste de 3,8:1 con su fondo. ¿Cumple el nivel AA?",
+              "explain": "El texto grande empieza en 24 px, o en 18,7 px si va en negrita. Con 20 px normal es texto normal y pide 4,5:1, así que 3,8:1 no cumple. Subir el título a 24 px o ponerlo en negrita lo dejaría en el umbral de 3:1.",
+              "options": [
+                "No: con 20 px normal es texto normal y pide 4,5:1",
+                "Sí: por ser un título le basta con 3:1",
+                "Sí: cualquier contraste sobre 3:1 cumple",
+                "No: los títulos piden 7:1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Lo que cuenta es el tamaño y el peso, no que sea un título: 20 px sin negrita no es texto grande.",
+                "2": "3:1 solo vale para texto grande y para elementos de interfaz; el texto normal pide 4,5:1.",
+                "3": "7:1 corresponde a un nivel más estricto (AAA), no a lo que pide AA para los títulos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué contraste mínimo pide el nivel AA para el borde de un campo de texto, que es lo que permite reconocerlo? Escríbelo como razón.",
+              "explain": "Los elementos que permiten reconocer un control, como el borde de un campo, piden 3:1. Si el borde es muy tenue, quien tenga baja visión no ve dónde escribir.",
+              "answers": [
+                "3:1",
+                "3 a 1",
+                "3"
+              ],
+              "placeholder": "x:1"
+            },
+            {
+              "kind": "input",
+              "prompt": "El contraste se calcula como `(L1 + 0,05) / (L2 + 0,05)`, donde L1 es la luminancia del color más claro y L2 la del más oscuro. Un texto de luminancia 0,2 va sobre un fondo blanco (luminancia 1). ¿Qué contraste da? Escribe la razón.",
+              "explain": "(1 + 0,05) / (0,2 + 0,05) = 1,05 / 0,25 = 4,2, es decir 4,2:1. No llega a 4,5:1, así que ese texto no cumple AA como texto normal; haría falta oscurecerlo un poco.",
+              "hint": "Suma 0,05 a cada luminancia antes de dividir.",
+              "answers": [
+                "4,2:1",
+                "4.2:1",
+                "4,2",
+                "4.2",
+                "4,2 a 1",
+                "4.2 a 1"
+              ],
+              "placeholder": "x:1"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estos textos sobre fondo blanco del que tiene más contraste al que tiene menos.",
+              "explain": "Sobre blanco, cuanto más oscuro el gris, más contraste: negro 21:1, #595959 unos 7:1, #767676 unos 4,5:1 y #AAAAAA solo 2,3:1. Este último no cumple AA ni siquiera para texto grande.",
+              "hint": "Cuanto más lejos del blanco, más contraste.",
+              "lines": [
+                "Texto negro, #000000",
+                "Texto gris oscuro, #595959",
+                "Texto gris medio, #767676",
+                "Texto gris claro, #AAAAAA"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta es la revisión de contraste de una pantalla de la app del metro, con el nivel AA como meta. ¿Qué línea describe un incumplimiento?",
+              "explain": "Un botón de 16 px sin negrita es texto normal y pide 4,5:1; con 3,9:1 no cumple. Los demás sí: 32 px es texto grande (basta 3:1), el borde pide 3:1 y 14 px en negrita con 4,6:1 supera el 4,5:1 que pediría el texto normal.",
+              "code": [
+                "Párrafos de 16 px: contraste de 7,2:1.",
+                "Título de 32 px: contraste de 3,4:1.",
+                "Texto del botón principal, de 16 px normal: contraste de 3,9:1.",
+                "Borde de los campos de texto: contraste de 3,1:1.",
+                "Etiquetas de 14 px en negrita: contraste de 4,6:1."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Con 32 px es texto grande y le basta con 3:1: cumple.",
+                "3": "El borde que identifica un campo pide 3:1: cumple.",
+                "4": "14 px en negrita no llega a texto grande, pero 4,6:1 supera 4,5:1: cumple."
               }
             }
           ]
@@ -2515,6 +3199,93 @@
                 "Ampliar esa solución para que les sirva también a otras personas",
                 "Probar la versión ampliada con personas diversas antes de lanzarla"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app de reservas envía el código para verificar la cuenta solo por SMS. Hay personas sin cobertura en ese momento, con el chip en otro teléfono o con el teléfono sin batería. ¿Qué cambio aplica mejor «ofrece más de un camino»?",
+              "explain": "Dar otra vía, como el correo o una llamada con el código, evita que una sola condición deje a alguien fuera. Es la idea de ofrecer más de un camino hacia el mismo resultado.",
+              "options": [
+                "Permitir recibir el código por correo o por llamada, a elección",
+                "Mandar el SMS tres veces seguidas",
+                "Alargar el código a 8 dígitos",
+                "Pedir que la persona llame al banco"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Tres SMS siguen dependiendo de lo mismo: de que el SMS llegue.",
+                "2": "Un código más largo no cambia que dependa del SMS, y es más difícil de escribir.",
+                "3": "Obligar a llamar suma pasos y deja fuera a quien no puede hacerlo: no es otro camino, es un obstáculo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Al empezar a diseñar el nuevo formulario de inscripción de un gimnasio, el equipo quiere aplicar la primera idea del diseño inclusivo, reconocer la exclusión. ¿Qué pregunta se hace?",
+              "explain": "Reconocer la exclusión es mirar cada decisión y preguntarse a quién deja fuera y por qué, antes de que el producto exista. Las otras preguntas son útiles, pero no buscan a quién estamos excluyendo.",
+              "options": [
+                "¿A quién deja fuera cada una de estas decisiones, y por qué?",
+                "¿Cuántas personas se van a inscribir este mes?",
+                "¿Cumple todos los criterios de nivel AAA?",
+                "¿Cuál es el color de la marca?"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es una pregunta de negocio. No ayuda a descubrir quién no podría usar el formulario.",
+                "2": "Revisar contra una norma sirve, pero no es la pregunta que abre el diseño inclusivo: quién queda fuera y por qué.",
+                "3": "El color de marca no dice nada de quién puede o no usar el formulario."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la frase.",
+              "explain": "No existe una persona «promedio»: cada una tiene un cuerpo, un idioma, una edad y una conexión distintos. Quien diseña para el promedio deja fuera a quienes más se alejan de él.",
+              "code": "El «usuario ___» no existe: quien diseña para él no diseña para nadie en particular.",
+              "answers": [
+                "promedio",
+                "el promedio"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la recomendación.",
+              "explain": "Un solo camino deja fuera a quien no puede recorrerlo. Con varias maneras de pagar, de recibir un código o de interactuar, cada persona usa la que le sirve.",
+              "code": "Ofrece más de un ___: pagar con tarjeta o con el celular, tocar o dictar.",
+              "answers": [
+                "camino",
+                "caminos",
+                "medio",
+                "forma",
+                "manera"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo un equipo aplica el diseño inclusivo a una app de entradas para conciertos.",
+              "explain": "Se parte de reconocer a quién deja fuera hoy, se aprende de esas personas, se resuelve un caso concreto y se extiende la solución. Se termina probando con personas diversas, porque ahí aparece lo que el equipo no vio.",
+              "lines": [
+                "Notar que la compra tiene un tiempo límite que no se puede extender",
+                "Escuchar a una persona que lee despacio y a otra que usa lector de pantalla",
+                "Diseñar un aviso que ofrezca más tiempo a quien lo pida",
+                "Extender la opción para que cualquiera pueda pedir más tiempo",
+                "Probar el nuevo flujo con personas distintas antes de lanzarlo"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué decisión de esta app de transporte excluye a gente sin necesidad?",
+              "explain": "Exigir un gesto de dos dedos como única forma de verificar la identidad deja fuera a quien usa una sola mano, un lector de pantalla o tiene problemas de movilidad. Una alternativa, como un botón, evita la exclusión sin quitarle nada a nadie.",
+              "code": [
+                "El video explicativo tiene subtítulos y una transcripción.",
+                "Se puede pagar con tarjeta, con el celular o en efectivo.",
+                "Para verificar la identidad hay que hacer un gesto de dos dedos, y no existe otra forma de hacerlo.",
+                "El código de verificación llega por SMS o por correo, a elección.",
+                "El texto se puede agrandar sin que se rompa la pantalla."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Subtítulos y transcripción son más de un camino hacia el mismo contenido: buena práctica.",
+                "3": "Dos vías para recibir el código: buena práctica.",
+                "4": "Poder agrandar el texto sin romper la pantalla ayuda a mucha gente: buena práctica."
+              }
             }
           ]
         },
@@ -3021,6 +3792,93 @@
                 "2": "Las entrevistas sirven mucho para entender lo que ya pasó; lo débil es pedir predicciones.",
                 "3": "Más respuestas a una pregunta hipotética siguen siendo predicciones, no hechos."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Vas a entrevistar a personas que usan una app para reservar clases en un gimnasio. ¿Cuál es la mejor pregunta para empezar?",
+              "explain": "Pedir que cuenten un hecho pasado y concreto trae lo que de verdad hicieron, con sus atajos y sus tropiezos. Las otras son cerradas, hipotéticas o inductoras y dan información menos fiable.",
+              "options": [
+                "Cuéntame cómo fue la última vez que reservaste una clase.",
+                "¿Reservarías más clases si hubiera más horarios?",
+                "¿No te parece incómodo reservar por teléfono?",
+                "¿Reservas clases con frecuencia?"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es hipotética: la gente predice mal lo que haría. Pregunta por lo que ya hizo.",
+                "2": "«¿No te parece…?» sugiere la respuesta que esperas: es inductora.",
+                "3": "Es cerrada: se responde con un sí o un no y no dice cómo ni por qué."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una entrevista, haces una pregunta y la persona se queda 5 segundos en silencio, pensando. ¿Qué haces?",
+              "explain": "Lo mejor suele llegar después de una pausa. Si llenas el silencio, la persona responde lo más fácil o lo que le sugeriste, y pierdes lo que estaba por contar.",
+              "options": [
+                "Esperas sin hablar y dejas que siga cuando quiera",
+                "Rellenas el silencio con ejemplos de posibles respuestas",
+                "Pasas enseguida a la pregunta siguiente",
+                "Le ofreces opciones: «¿Fue fácil o difícil?»"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con los ejemplos le das la respuesta: lo que diga después quizás sea lo que le sugeriste.",
+                "2": "Cortar la pausa pierde justo lo que la persona estaba ordenando para contar.",
+                "3": "Una pregunta cerrada con opciones reemplaza lo que ella pensaba por tus palabras."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: una pregunta como «¿No crees que sería útil pagar con QR?» sugiere la respuesta que quieres oír.",
+              "explain": "Una pregunta inductora trae la respuesta incluida, y la gente, por amabilidad, suele estar de acuerdo. Mejor preguntar por lo que hizo la última vez que pagó.",
+              "code": "Es una pregunta ___.",
+              "answers": [
+                "inductora",
+                "inductiva",
+                "una inductora"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Para armar una persona sobre quienes pagan con el celular, un equipo hizo 20 entrevistas. En 13 de ellas dijeron que les frustran las claves largas. ¿Qué porcentaje es?",
+              "explain": "13 / 20 = 0,65, o sea 65 %. Un patrón que se repite en más de la mitad de las entrevistas merece aparecer entre las frustraciones de la persona.",
+              "hint": "Divide 13 entre 20 y pasa el resultado a porcentaje.",
+              "answers": [
+                "65",
+                "65%",
+                "65 %"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena una entrevista de investigación bien llevada.",
+              "explain": "Se parte por aclarar que no hay respuestas correctas, se pide un caso concreto y reciente, se profundiza con preguntas abiertas sobre ese caso y se deja un espacio final para lo que no se preguntó. Así la persona habla con confianza y de hechos.",
+              "lines": [
+                "Te presentas y explicas que no hay respuestas correctas",
+                "Pides que cuente la última vez que usó la app",
+                "Profundizas con «¿Y qué pasó después?»",
+                "Preguntas si hay algo más que quiera contar",
+                "Agradeces y cierras la sesión"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este es el borrador de una persona para un banco. ¿Qué línea no está respaldada por la investigación?",
+              "explain": "Una persona se arma con patrones que aparecieron en entrevistas y datos reales. Una función que nadie mencionó, y que solo «suena bien», refleja lo que el equipo quiere, no lo que la gente necesita.",
+              "code": [
+                "Nombre: Marcos, 52 años, cobra su pensión y la revisa desde la app.",
+                "Objetivo (en 7 de 7 entrevistas): ver su saldo sin pedir ayuda.",
+                "Frustración (en 6 de 7 entrevistas): olvida la clave porque cambia cada 60 días.",
+                "Cita real de una entrevista: «Me da miedo tocar algo y perder la plata».",
+                "Le encantaría un asistente con inteligencia artificial (nadie lo mencionó, pero suena bien)."
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Está respaldada: aparece en las siete entrevistas.",
+                "2": "Está respaldada por seis de siete entrevistas.",
+                "3": "Una cita textual es un dato de la investigación: bien."
+              }
             }
           ]
         },
@@ -3259,6 +4117,93 @@
                 "1": "Después de las primeras 5, las otras 10 repiten casi todo lo ya visto, y no puedes probar los arreglos.",
                 "2": "Una ronda encuentra mucho, pero sin una segunda no sabes si tus arreglos funcionaron."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una prueba de usabilidad, la participante pregunta: «¿Aquí toco «Siguiente»?». ¿Qué le respondes?",
+              "explain": "Devolver la pregunta («¿qué harías tú?») la deja decidir y te muestra qué esperaba que pasara. Contestarle le quita lo que querías observar: si encuentra sola el camino.",
+              "options": [
+                "«¿Qué harías tú si estuvieras sola?»",
+                "«Sí, toca Siguiente.»",
+                "«No puedo decirte nada, sigue.»",
+                "Detienes la prueba y le explicas la pantalla"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con eso ya no sabes si lo habría encontrado sola: justo lo que querías observar.",
+                "2": "No la ayudas, pero cortas la conversación; devolver la pregunta, en cambio, le muestra qué esperaba.",
+                "3": "Explicar la pantalla arruina la prueba: ya no mides si se entiende."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app la usan estudiantes y adultos mayores, con hábitos muy distintos. Tienes 10 participantes. ¿Cómo los repartes?",
+              "explain": "El modelo de las 5 personas supone usuarios parecidos entre sí. Con grupos muy distintos, se prueba con algunas personas de cada grupo; si no, los problemas de uno pasan desapercibidos.",
+              "options": [
+                "Cinco estudiantes y cinco adultos mayores",
+                "Diez estudiantes, que son más fáciles de convocar",
+                "Diez personas del equipo de diseño",
+                "Un solo adulto mayor y nueve estudiantes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los adultos mayores quedarían sin representar y sus problemas no aparecerían.",
+                "2": "El equipo conoce la app y no se atasca como quien la usa por primera vez.",
+                "3": "Un solo adulto mayor no alcanza para ver los problemas de ese grupo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con `1 − (1 − L)^n` y L = 0,31, ¿qué porcentaje de los problemas encuentran 2 personas? Redondea al entero.",
+              "explain": "0,69² = 0,4761, y 1 − 0,4761 = 0,5239: cerca del 52 %. Con una persona se ve el 31 %; la segunda suma solo 21 puntos, porque repite parte de lo ya visto.",
+              "hint": "Calcula 0,69 × 0,69 y réstaselo a 1.",
+              "answers": [
+                "52",
+                "52%",
+                "52 %"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "input",
+              "prompt": "En una app de recetas, cada persona de prueba encuentra en promedio el 40 % de los problemas (L = 0,4). Con `1 − (1 − L)^n`, ¿qué porcentaje encuentran 3 personas? Redondea al entero.",
+              "explain": "(1 − 0,4)³ = 0,6³ = 0,216, y 1 − 0,216 = 0,784: cerca del 78 %. Cuanto mayor es L, menos personas hacen falta para ver la mayoría de los problemas.",
+              "hint": "Calcula 0,6 × 0,6 × 0,6.",
+              "answers": [
+                "78",
+                "78%",
+                "78 %"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena un ciclo de diseño de dos vueltas para el pago de una app.",
+              "explain": "Se empieza barato (bocetos) y se prueba con pocas personas. Se corrige lo que apareció antes de subir la fidelidad, y la segunda ronda prueba el arreglo con otras personas, que ven cosas nuevas.",
+              "lines": [
+                "Dibujar bocetos de dos ideas de pago",
+                "Probar los bocetos con 5 personas",
+                "Corregir el flujo según lo observado",
+                "Construir un prototipo de alta fidelidad",
+                "Probar ese prototipo con otras 5 personas"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de este protocolo para el moderador de una prueba va contra lo que se espera de su papel?",
+              "explain": "Si el moderador confirma dónde tocar, deja de observar si la persona lo encuentra sola. La respuesta correcta a «¿lo toco aquí?» es devolver la pregunta («¿qué harías tú?»).",
+              "code": [
+                "Lee a cada participante el mismo guion de bienvenida.",
+                "Pide que piense en voz alta mientras hace cada tarea.",
+                "Si pregunta «¿lo toco aquí?», responde «sí, ahí».",
+                "Anota dónde duda la persona, no solo si lo logra.",
+                "Entre una ronda y otra, se corrigen los problemas encontrados."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Pensar en voz alta es la base de la prueba: correcto.",
+                "3": "Dudar muestra un problema aunque al final lo logre: buena práctica."
+              }
             }
           ]
         },
@@ -3463,6 +4408,90 @@
                 "Esperar hasta juntar esas visitas",
                 "Comparar la métrica y decidir"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una prueba con 10 personas, 8 logran pedir un taxi en la app y 2 abandonan la tarea. ¿Con quiénes se calcula normalmente el tiempo medio en la tarea?",
+              "explain": "El tiempo en la tarea se mide normalmente solo en quienes la logran. Quien abandonó no terminó, y su tiempo (corto o largo) no dice cuánto cuesta completarla.",
+              "options": [
+                "Con las 8 que la lograron",
+                "Con las 10 personas",
+                "Con las 2 que abandonaron",
+                "Con las 8 que la lograron más la mitad de las que abandonaron"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si cuentas a quienes abandonaron, mezclas tiempos de tareas terminadas y de tareas no terminadas.",
+                "2": "Esas personas no completaron la tarea: su tiempo no dice cuánto cuesta lograrla.",
+                "3": "No hay razón para contar a medias a quien no terminó: se informa aparte la tasa de éxito."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un equipo muestra la versión A a todos sus usuarios en abril y la versión B a todos en mayo, y compara las compras. ¿Por qué no es una buena prueba A/B?",
+              "explain": "En una A/B, las dos versiones corren al mismo tiempo y se asignan al azar. Así, lo único distinto entre los grupos es la versión. Entre abril y mayo cambian feriados, ofertas y hábitos, y la diferencia puede no venir de B.",
+              "options": [
+                "Las versiones no corrieron al mismo tiempo ni se asignaron al azar",
+                "Dos meses es demasiado poco tiempo",
+                "Hay que probar con una sola persona por versión",
+                "Una A/B no sirve para medir compras"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El problema no es la duración, sino que el período y el público de cada versión son distintos.",
+                "2": "Al contrario: una A/B necesita muchas personas en cada versión.",
+                "3": "Medir compras es un uso típico de las A/B: lo que falla es cómo se asignaron los grupos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En una prueba con 25 personas, 21 logran completar la tarea. ¿Cuál es la tasa de éxito, en porcentaje?",
+              "explain": "21 / 25 = 0,84, o sea 84 %. La tasa de éxito es tareas logradas sobre intentos.",
+              "answers": [
+                "84",
+                "84%",
+                "84 %"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "input",
+              "prompt": "Un participante responde el SUS, de la frase 1 a la 10: 5, 2, 4, 1, 4, 1, 5, 2, 4, 1. ¿Qué puntaje SUS obtiene?",
+              "explain": "Impares (5, 4, 4, 5, 4): restas 1 y da 4 + 3 + 3 + 4 + 3 = 17. Pares (2, 1, 1, 2, 1): 5 menos cada una da 3 + 4 + 4 + 3 + 4 = 18. La suma es 35, y 35 × 2,5 = 87,5.",
+              "hint": "Impares: respuesta − 1; pares: 5 − respuesta; al final, × 2,5.",
+              "answers": [
+                "87,5",
+                "87.5"
+              ],
+              "placeholder": "de 0 a 100"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estos métodos de menos a más personas, según lo que suele hacer falta en cada uno.",
+              "explain": "Una prueba cualitativa se hace con unas 5 personas por ronda. Para medir con números, como la tasa de éxito, hacen falta decenas. Una prueba A/B compara versiones con muchas más visitas, a menudo miles.",
+              "lines": [
+                "Prueba de usabilidad cualitativa: unas 5 personas",
+                "Medir la tasa de éxito con números: decenas de personas",
+                "Prueba A/B: a menudo miles de visitantes"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué paso de este plan de una prueba A/B de la tienda rompe la regla de decidir antes la métrica?",
+              "explain": "Elegir la métrica después de mirar los datos permite quedarse con la que mejor le queda a B, aunque el cambio no haya mejorado lo que importaba. La métrica principal se fija antes de empezar.",
+              "code": [
+                "Antes de empezar, se fija la métrica principal (compras terminadas) y las visitas necesarias.",
+                "Cada visitante se asigna al azar a A o B.",
+                "A y B corren a la vez, durante las mismas semanas.",
+                "Al terminar, como las compras no mejoraron, se elige «clics en el botón» como métrica porque ahí sí ganó B.",
+                "Se observan personas usando B para entender por qué se comportó así."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Fijar métrica y tamaño antes es justo lo que se pide: bien.",
+                "2": "Mismo período para las dos versiones: bien.",
+                "4": "Una A/B dice qué versión rinde mejor; el porqué se ve observando: bien."
+              }
             }
           ]
         },

@@ -4,6 +4,12 @@
 // en Desarrollo web). Es una recomendación: todas las pistas siguen abiertas. El orden de la app (`order.json`) no
 // cambia, porque también lo usan el backend y el turno de la pista del reto del día.
 // Una pista nueva se suma aquí también: una prueba (path.test.ts) revisa que el camino nombre todas.
+//
+// Las herramientas (mecanografía, Vim, la terminal) son destrezas: rinden más en ratos cortos repartidos en los días
+// que todas de una vez, y no son lo que suponen las demás pistas. Por eso su etapa es de **hábito**: se hacen sus bases
+// (el primer mundo de cada una) y después el camino sigue con Programar, y la herramienta que va más atrás queda como
+// calentamiento en paralelo. El resto de las etapas va en orden, porque cada una supone las anteriores. Dentro de un
+// nivel no se mezclan pistas: eso lo hacen el repaso espaciado y el reto del día, con lo ya aprendido.
 
 export interface PathStage {
   id: string;
@@ -11,14 +17,17 @@ export interface PathStage {
   /** Por qué va en ese lugar, en una frase. */
   why: string;
   tracks: readonly string[];
+  /** Destrezas que se practican en paralelo después de sus bases (ver arriba). Solo la primera etapa. */
+  habit?: boolean;
 }
 
 export const PATH: readonly PathStage[] = [
   {
     id: 'herramientas',
     title: 'Herramientas',
-    why: 'Escribir sin mirar el teclado, editar con Vim y moverte por la terminal: lo vas a usar en todas las demás.',
+    why: 'Escribir sin mirar el teclado, editar con Vim y moverte por la terminal: haz sus bases y sigue practicándolas un rato cada día.',
     tracks: ['mecanografia', 'vim', 'bash'],
+    habit: true,
   },
   {
     id: 'programar',
@@ -91,4 +100,31 @@ export function pathStages<T extends { id: string }>(tracks: readonly T[]): Path
   }));
   stages.push({ ...EXTRA_STAGE, tracks: tracks.filter((t) => !named.has(t.id)) });
   return stages.filter((s) => s.tracks.length > 0);
+}
+
+/** Lo que el camino necesita saber de cada pista para recomendar. */
+export interface PathTrackState {
+  id: string;
+  finished: boolean;
+  /** Su primer mundo está terminado. */
+  basesDone: boolean;
+  /** La parte hecha, de 0 a 1. */
+  share: number;
+}
+
+/**
+ * Qué sigue en el camino: `main`, la pista que toca, y `warmup`, la herramienta para calentar en paralelo. Primero las
+ * bases de cada herramienta, en orden; después, la primera pista sin terminar de las demás etapas, con la herramienta
+ * que va más atrás como calentamiento. Sin nada más que hacer, la herramienta que queda pasa a ser lo que toca.
+ */
+export function recommendOnPath(stages: readonly { habit?: boolean; tracks: readonly PathTrackState[] }[]): { main?: string; warmup?: string } {
+  const habits = stages.filter((s) => s.habit).flatMap((s) => s.tracks);
+  const rest = stages.filter((s) => !s.habit).flatMap((s) => s.tracks);
+  const bases = habits.find((t) => !t.finished && !t.basesDone);
+  if (bases) return { main: bases.id };
+  const pending = habits.filter((t) => !t.finished);
+  const behind = pending.reduce<PathTrackState | undefined>((a, t) => (a === undefined || t.share < a.share ? t : a), undefined);
+  const main = rest.find((t) => !t.finished);
+  if (!main) return behind ? { main: behind.id } : {};
+  return behind ? { main: main.id, warmup: behind.id } : { main: main.id };
 }

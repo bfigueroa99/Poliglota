@@ -291,7 +291,8 @@ describe('el resultado de un nivel', () => {
 
   it('repetir el mismo día sin mejorar da 0 XP y explica por qué', async () => {
     const lastAt = `${dayOf(new Date())}T12:00:00.000Z`;
-    await playClean({ levels: { 'vim/prueba': { stars: 3, completions: 1, firstAt: lastAt, lastAt } } });
+    // Ya dominado (las tres rondas): repetirlo no sube nada.
+    await playClean({ levels: { 'vim/prueba': { stars: 3, completions: 1, firstAt: lastAt, lastAt, mastery: 3 } } });
     expect(screen.getByText('Hoy ya lo jugaste: mejora tus estrellas para volver a ganar XP.')).toBeInTheDocument();
   });
 });
