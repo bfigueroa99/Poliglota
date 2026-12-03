@@ -45,7 +45,7 @@ cambió bastante en 2025 y 2026.
 | D6 | mayo de 2022 | **vigente como estructura**: cada círculo del camino equivale a un nivel de corona. En 2026 las unidades intermedias se acortaron (D11) |
 | D7 | octubre de 2026 | **vigente**: lo terminado se repasa cuando uno quiere |
 
-Lo nuevo, con su fuente (todas del blog de Duolingo menos D15, que es prensa):
+Lo nuevo, con su fuente (todas del blog de Duolingo menos D15, que es prensa, y D16, una reseña):
 
 | # | fecha | URL | qué cambió |
 | --- | --- | --- | --- |
@@ -57,6 +57,7 @@ Lo nuevo, con su fuente (todas del blog de Duolingo menos D15, que es prensa):
 | D13 | 2026-10-19 | https://blog.duolingo.com/october-2026-update/ | tarjetas al final de la lección: decir la palabra sin opciones; la que se falla vuelve más tarde y al cierre se muestran las que costaron |
 | D14 | 2025-04-10 | https://blog.duolingo.com/duolingo-updates/ | cursos rehechos según el MCER, con más escuchar y hablar en el camino, y el Duolingo Score |
 | D15 | 2026-04-01 | https://www.itechguides.com/duolingo-app-update-with-path-ui-facing-backlash-from-users-but-the-2026-controversy-is-bigger-than-the-redesign/ | al migrar a los cursos nuevos, hubo quejas de palabras nunca vistas; Duolingo anunció «catch-up lessons» y pausó la migración (confianza media) |
+| D16 | sin fecha (vista el 2026-12-03) | https://theatlasheart.com/duolingo-review/ | al final de cada unidad, un repaso de todo lo aprendido en ella, que hay que hacer para pasar a la siguiente; en el camino reemplaza al «checkpoint» del árbol (D1). Lo confirma a medias el blog (D6: los desafíos legendarios van al final de cada unidad). Confianza media |
 
 Qué significa para Políglota:
 

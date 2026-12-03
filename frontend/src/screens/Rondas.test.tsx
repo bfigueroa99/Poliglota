@@ -309,6 +309,36 @@ describe('las rondas en la app', () => {
     expect(screen.getByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuetext', `0 de ${roundLength(levels[3].exerciseCount, false) + 1} ejercicios`);
   });
 
+  it('el jefe repasa su mundo: lo dice antes de empezar y trae uno de cada nivel, además de lo suyo', async () => {
+    const boss = levels[2];
+    expect(boss.boss).toBe(true);
+    seedProgress({ levels: { [`python/${levels[0].id}`]: rec(2), [`python/${levels[1].id}`]: rec(2) } });
+    const user = userEvent.setup();
+    renderApp(`#nivel-python--${boss.id}`);
+    expect(await screen.findByText('Repasa el mundo entero: además de lo suyo, trae uno de cada nivel de este mundo.')).toBeInTheDocument();
+    const size = roundLength(boss.exerciseCount, true) + 2;
+    expect(screen.getByText(`${size} ejercicios · 4 vidas`)).toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Enfrentar al jefe' }));
+    expect(screen.getByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuetext', `0 de ${size} ejercicios`);
+  });
+
+  it('la portada de la ronda 2 del jefe dice que repasa el mundo, y el mapa también', async () => {
+    const boss = levels[2];
+    seedProgress({ levels: { [`python/${levels[0].id}`]: rec(2), [`python/${levels[1].id}`]: rec(2), [`python/${boss.id}`]: rec(1) } });
+    renderApp(`#nivel-python--${boss.id}`);
+    expect(await screen.findByText('Uno de cada nivel de este mundo, elegido a tu medida: el jefe repasa el mundo entero.')).toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+    window.location.hash = '#pista-python';
+    expect(await screen.findByRole('heading', { level: 1, name: 'Python' })).toBeInTheDocument();
+    // El jefe del mundo 2, cerrado todavía: en vez de cuántos ejercicios trae, dice que repasa el mundo.
+    const [before, nextBoss] = python.worlds[1].levels.slice(-2);
+    expect(nextBoss.boss).toBe(true);
+    const locked = document.querySelector(`[title="Termina «${before.title}» para abrirlo"]`);
+    expect(locked).toHaveTextContent(nextBoss.title);
+    expect(locked).toHaveTextContent('Jefe · repasa el mundo');
+  });
+
   it('lo jugado antes de las rondas sigue abierto', async () => {
     const old: LevelRecord = { stars: 1, completions: 1, firstAt: at, lastAt: at };
     seedProgress({ levels: { [`python/${levels[0].id}`]: old } });

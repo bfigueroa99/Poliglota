@@ -1,6 +1,7 @@
 // El mapa de una pista: sus mundos y, en cada uno, la guía y el camino de niveles con su estado, sus estrellas y su
 // dominio (las rondas jugadas: el siguiente se abre con MASTERY_TO_UNLOCK). Un nivel con 3 estrellas abre su modo
-// legendario; uno superado así se ve distinto.
+// legendario; uno superado así se ve distinto. Al final de cada mundo, después del jefe, su práctica: la «práctica en el
+// camino» de Duolingo, a la medida y sin vidas, con lo ya jugado en ese mundo.
 
 import { useEffect, type CSSProperties } from 'react';
 import { certificationStatus } from '../core/certification';
@@ -25,6 +26,10 @@ import { Inline } from '../ui/Markdown';
 import { plural } from '../ui/plural';
 import { hrefFor, useGame, useTrack } from '../state';
 import { MasteryMeter, ProgressBar, Stars, TrackBadge } from '../ui/common';
+
+// Un zigzag suave: cada nodo se corre a un lado según su posición en la pista. El trazo del mapa une cada nodo con el
+// anterior del mismo mundo, así que la fila también sabe dónde quedó ese.
+const zigzag = (k: number) => Math.round(Math.sin(k * 1.1) * 28);
 
 export function TrackMap({ trackId }: { trackId: string }) {
   const { progress } = useGame();
@@ -66,6 +71,8 @@ export function TrackMap({ trackId }: { trackId: string }) {
         const worldCurrent = world.levels.some((l) => l.id === current.id) && !worldDone;
         const worldLocked = !worldDone && !world.levels.some((l) => isUnlocked(progress, track, l.id));
         const worldState = worldDone ? 'is-done' : worldCurrent ? 'is-current' : worldLocked ? 'is-locked' : '';
+        // La práctica va en la posición que sigue al jefe, sin contar como nivel.
+        const practiceAt = n + world.levels.length;
         return (
           <section key={world.id} className={`world ${worldState}`}>
             <div className="world-head">
@@ -94,9 +101,6 @@ export function TrackMap({ trackId }: { trackId: string }) {
                 const mastery = masteryOf(rec);
                 // El que sigue: sin jugar, o jugado con una ronda que todavía no abre el siguiente.
                 const isCurrent = level.id === current.id && mastery < MASTERY_TO_UNLOCK;
-                // Un zigzag suave: cada nodo se corre a un lado según su posición en la pista. El trazo del mapa une
-                // cada nodo con el anterior del mismo mundo, así que la fila también sabe dónde quedó ese.
-                const zigzag = (k: number) => Math.round(Math.sin(k * 1.1) * 28);
                 const offset = zigzag(i);
                 const route = { '--zz': `${offset}%`, '--zz-prev': `${zigzag(i - 1)}%` } as CSSProperties;
                 const legend = rec?.legendary === true;
@@ -118,7 +122,7 @@ export function TrackMap({ trackId }: { trackId: string }) {
                           <MasteryMeter value={mastery} max={MASTERY_MAX} />
                         </span>
                       ) : (
-                        <span className="muted small">{level.boss ? `Jefe · ${plural(roundLength(level.exerciseCount, true), 'ejercicio')}` : plural(roundLength(level.exerciseCount, false), 'ejercicio')}</span>
+                        <span className="muted small">{level.boss ? 'Jefe · repasa el mundo' : plural(roundLength(level.exerciseCount, false), 'ejercicio')}</span>
                       )}
                     </span>
                   </>
@@ -155,11 +159,49 @@ export function TrackMap({ trackId }: { trackId: string }) {
                   </li>
                 );
               })}
+              <PracticeNode trackId={track.id} worldIndex={wi} world={world} at={practiceAt} />
             </ol>
           </section>
         );
       })}
     </main>
+  );
+}
+
+/**
+ * El nodo de práctica de un mundo: se abre en cuanto se juega uno de sus niveles (antes no hay nada que practicar) y
+ * lleva a la práctica de ese mundo, que vuelve al mapa.
+ */
+function PracticeNode({ trackId, worldIndex, world, at }: { trackId: string; worldIndex: number; world: { title: string; levels: { id: string }[] }; at: number }) {
+  const { progress } = useGame();
+  const open = world.levels.some((l) => levelKey(trackId, l.id) in progress.levels);
+  const offset = zigzag(at);
+  const route = { '--zz': `${offset}%`, '--zz-prev': `${zigzag(at - 1)}%` } as CSSProperties;
+  const body = (
+    <>
+      <span className={`node practice ${open ? 'open' : 'locked'}`} aria-hidden>
+        <Glyph name={open ? 'loop' : 'lock'} size={open ? 28 : 22} />
+      </span>
+      <span className="node-label">
+        <span className="node-title">
+          Práctica<span className="sr-only"> de «{world.title}» ({open ? 'abierta' : 'bloqueada'})</span>
+        </span>
+        <span className="muted small">A tu medida · sin vidas</span>
+      </span>
+    </>
+  );
+  return (
+    <li className={offset > 0 ? 'path-item practice-item is-right' : 'path-item practice-item'} style={route}>
+      {open ? (
+        <a className="path-link" href={hrefFor({ name: 'practice', trackId, worldIndex })}>
+          {body}
+        </a>
+      ) : (
+        <span className="path-link locked" aria-disabled title="Juega un nivel de este mundo para abrirla">
+          {body}
+        </span>
+      )}
+    </li>
   );
 }
 
