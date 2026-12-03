@@ -71,6 +71,10 @@ function screenTitle(route: Route, tracks: TrackSummary[]): string {
     return level ? `${level.title} · ${track.name}` : track.name;
   }
   if (route.name === 'practice') return `Práctica de ${track.name}`;
+  if (route.name === 'quick') {
+    const level = track.worlds.flatMap((w) => w.levels).find((l) => l.id === route.levelId);
+    return level ? `Repaso rápido: ${level.title} · ${track.name}` : track.name;
+  }
   if (route.name === 'placement') return `Prueba · ${track.name}`;
   if (route.name === 'legendary') {
     const level = track.worlds.flatMap((w) => w.levels).find((l) => l.id === route.levelId);
@@ -89,7 +93,7 @@ function screenTitle(route: Route, tracks: TrackSummary[]): string {
 export function App() {
   const route = useRoute();
   const { tracks } = useGame();
-  const playing = ['level', 'legendary', 'review', 'practice', 'placement', 'daily', 'ahead', 'puzzle', 'workshop', 'exam'].includes(route.name);
+  const playing = ['level', 'legendary', 'review', 'practice', 'quick', 'placement', 'daily', 'ahead', 'puzzle', 'workshop', 'exam'].includes(route.name);
 
   // El título de la pestaña nombra la pantalla. Va aparte del foco: cuando llega el índice de pistas del servidor
   // el título se actualiza, pero el foco no debe volver a saltar al encabezado.
@@ -118,6 +122,7 @@ export function App() {
       {route.name === 'dojo' && <Dojo />}
       {route.name === 'review' && <ReviewSession />}
       {route.name === 'practice' && <PracticeSession key={`${route.trackId}--${route.worldIndex ?? ''}`} trackId={route.trackId} worldIndex={route.worldIndex} />}
+      {route.name === 'quick' && <PracticeSession key={`repaso-rapido--${route.trackId}--${route.levelId}`} trackId={route.trackId} levelId={route.levelId} />}
       {route.name === 'placement' && <PlacementSession trackId={route.trackId} worldIndex={route.worldIndex} />}
       {route.name === 'daily' && <DailySession />}
       {route.name === 'ahead' && <AheadSession />}

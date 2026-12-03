@@ -57,7 +57,13 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   Mecanografía: 41 PPM, 98 % · Rust ✓». Si un día no lo juegas, no pierdes nada.
 - **Racha**: avanza con algo nuevo (un nivel, mejores estrellas, un repaso o una práctica de 5 ejercicios, o el reto
   del día). Cada 7 días seguidos se gana un protector, que cubre un día sin jugar. El perfil muestra la XP de la
-  semana y el calendario de la racha, con los días que cubrió un protector.
+  semana y el calendario de la racha, con los días que cubrió un protector y los que recuperaste jugando.
+- **Recuperar la racha**: si se corta una racha de 3 días o más (faltaste más días de los que cubren tus protectores,
+  hasta 3), el día que vuelves el inicio te la ofrece: con 3 partidas que sumen a la racha ese mismo día, vuelve a
+  contar como si no la hubieras cortado. Se gana jugando; nunca se compra.
+- **Meta de racha**: en el inicio te pones una meta de 7, 14 o 30 días con un toque (en el perfil, también 50, 100 o
+  365, o ninguna) y ves cuánto llevas. Al cumplirla se celebra y se ofrecen las siguientes. Si la racha se corta, la
+  meta sigue: se vuelve a juntar.
 - **Misiones del día**: tres metas chicas que cambian cada día (ganar XP, terminar niveles, acertar seguidos…). Cada
   una da 10 XP; las tres, **XP doble en tus 3 próximas partidas**, sin reloj. Con 30 misiones en un mes se gana la
   insignia de ese mes.
@@ -66,6 +72,8 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
 - **Guía**: cada mundo tiene una guía con todas sus lecciones, para releerlas sin jugar.
 - **Práctica en el camino**: al final de cada mundo del mapa, después del jefe, su práctica: lo que ya jugaste en ese
   mundo, a tu medida y sin vidas. Se abre en cuanto juegas uno de sus niveles.
+- **Repaso rápido**: cada nivel terminado tiene en el mapa, junto a su nodo, un repaso de 5 de sus ejercicios, a tu
+  medida y sin vidas (lo justo para sumar a la racha). Repetir el nivel entero sigue estando ahí.
 - **Práctica**: el reto del día, el repaso del día (y, si está vacío, repasar por adelantado los 10 que vencen antes:
   acertar no cambia su fecha y fallar los trae mañana), práctica libre de cada pista (sin vidas, a tu medida), un editor Vim libre
   con guía rápida y retos al azar, mecanografía libre (con tus propios textos y con tus teclas débiles: las que más

@@ -307,6 +307,8 @@ export type Route =
   | { name: 'dojo' }
   | { name: 'review' }
   | { name: 'practice'; trackId: string; worldIndex?: number }
+  /** El repaso rápido de un nivel terminado, desde su nodo en el mapa. */
+  | { name: 'quick'; trackId: string; levelId: string }
   | { name: 'placement'; trackId: string; worldIndex: number }
   | { name: 'daily' }
   | { name: 'ahead' }
@@ -323,7 +325,7 @@ export type Route =
 
 // Las rutas son nombres simples (letras, dígitos y guiones), que también viajan en el enlace de un artefacto:
 // `#pista-rust`, `#nivel-rust--hola-mundo`, `#perfil`, `#ranking`, `#practica`, `#repaso`, `#practica-rust`,
-// `#prueba-rust--2`, `#reto`, `#repaso-adelantado`, `#leyenda-rust--hola-mundo`, `#guia-rust--2`, `#puzzles`,
+// `#prueba-rust--2`, `#reto`, `#repaso-adelantado`, `#repaso-rapido-rust--hola-mundo`, `#leyenda-rust--hola-mundo`, `#guia-rust--2`, `#puzzles`,
 // `#puzzle-laberinto--primeros-pasos`, `#perfil-estilo`, `#perfil-tienda`, `#talleres`, `#taller-bitacora-de-a-bordo`,
 // `#certificacion-rust`, `#examen-rust`, `#certificado-rust`, `#verificar-<código>`. Los ids no llevan `--` (lo revisan
 // el validador y las pruebas de los puzzles y de los talleres).
@@ -348,6 +350,11 @@ export function parseRoute(hash: string): Route {
   if (h.startsWith('guia-')) {
     const m = /^guia-(.+)--(\d+)$/.exec(h);
     if (m) return { name: 'guide', trackId: m[1], worldIndex: Number(m[2]) };
+  }
+  if (h.startsWith('repaso-rapido-')) {
+    const rest = h.slice(14);
+    const sep = rest.indexOf('--');
+    if (sep > 0 && sep + 2 < rest.length) return { name: 'quick', trackId: rest.slice(0, sep), levelId: rest.slice(sep + 2) };
   }
   if (h.startsWith('leyenda-')) {
     const rest = h.slice(8);
@@ -392,6 +399,8 @@ export function hrefFor(r: Route): string {
       return r.worldIndex === undefined ? `#practica-${r.trackId}` : `#practica-${r.trackId}--${r.worldIndex}`;
     case 'placement':
       return `#prueba-${r.trackId}--${r.worldIndex}`;
+    case 'quick':
+      return `#repaso-rapido-${r.trackId}--${r.levelId}`;
     case 'legendary':
       return `#leyenda-${r.trackId}--${r.levelId}`;
     case 'guide':
