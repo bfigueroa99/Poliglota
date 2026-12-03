@@ -42,6 +42,24 @@ describe('resaltado', () => {
     ]);
   });
 
+  it('JSX en JavaScript y TypeScript: etiquetas HTML como palabras clave y componentes como tipos', () => {
+    expect(classes('return <div className="x">{n}</div>;', 'javascript')).toEqual([
+      ['return', 'kw'],
+      ['div', 'kw'],
+      ['"x"', 'str'],
+      ['div', 'kw'],
+    ]);
+    expect(classes('<Saludo name="Ada" />', 'jsx' as never)).toEqual([
+      ['Saludo', 'type'],
+      ['"Ada"', 'str'],
+    ]);
+    // Pegado a un nombre es un genérico o una comparación, no una etiqueta.
+    expect(classes('useState<number>(0); a<b', 'typescript')).toEqual([
+      ['number', 'type'],
+      ['0', 'num'],
+    ]);
+  });
+
   it('marca el hueco ___ de los ejercicios de completar', () => {
     expect(classes('let ___ x = 5;', 'rust')).toContainEqual(['___', 'blank']);
   });
