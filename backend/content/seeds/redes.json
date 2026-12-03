@@ -2867,6 +2867,91 @@
                 "3": "Es cierto: cada datagrama viaja por su cuenta, y UDP no los reordena.",
                 "4": "Es cierto: una pregunta DNS cabe en un datagrama, y si no hay respuesta, se pregunta de nuevo."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué número de puerto usa SSH por omisión?",
+              "explain": "SSH escucha en el 22. Es un puerto conocido, como el 53 de DNS, el 80 de HTTP y el 443 de HTTPS: el cliente sabe adónde llamar sin preguntar.",
+              "answers": [
+                "22",
+                "puerto 22"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Mira esta salida. ¿Cuáles de estos servicios se pueden alcanzar desde otro equipo de la red?",
+              "explain": "Los que escuchan en 0.0.0.0, o sea en todas las interfaces: el 8080 (TCP) y el 5353 (UDP). El 6379 escucha en 127.0.0.1, que es el propio equipo: solo aceptan a programas de ese mismo equipo.",
+              "code": "$ ss -tuln    # columnas resumidas\nNetid State   Local Address:Port\ntcp   LISTEN        0.0.0.0:8080\ntcp   LISTEN      127.0.0.1:6379\nudp   UNCONN        0.0.0.0:5353",
+              "options": [
+                "Solo el 6379",
+                "Solo el 8080",
+                "El 8080 y el 5353",
+                "Los tres"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Es justo el único que no se alcanza: 127.0.0.1 es el propio equipo.",
+                "1": "También escucha en 0.0.0.0 el 5353, aunque sea UDP.",
+                "3": "El 6379 escucha en 127.0.0.1: desde afuera no se llega."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántos bytes ocupa la cabecera de un datagrama UDP?",
+              "explain": "Son 8 bytes, 4 campos de 2 bytes cada uno: puerto de origen, puerto de destino, largo y suma de verificación. Es la cabecera más corta de la capa de transporte.",
+              "answers": [
+                "8",
+                "8 bytes",
+                "ocho"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando tu navegador pide una página a un servidor que escucha en el puerto 80.",
+              "explain": "El servidor siempre está en un puerto conocido; el cliente, en uno efímero que elige el sistema. La respuesta vuelve a ese puerto efímero, y es lo que permite al sistema entregársela al programa correcto.",
+              "lines": [
+                "Un servidor web arranca y escucha en el puerto 80",
+                "Tu navegador recibe del sistema un puerto efímero, por ejemplo el 49230",
+                "La petición sale desde el puerto 49230 hacia el puerto 80 del servidor",
+                "El servidor responde desde su puerto 80 hacia el puerto 49230",
+                "El sistema le entrega esa respuesta al navegador, que es quien usa el 49230"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre los puertos es falsa?",
+              "explain": "El cliente es el que recibe un puerto efímero del sistema; el servidor, en cambio, escucha en un puerto conocido que el cliente ya sabe de antemano. Si el servidor eligiera uno al azar, nadie sabría dónde llamar.",
+              "code": [
+                "Un puerto es un número de 16 bits, de 0 a 65535.",
+                "Un servidor escucha en un puerto conocido, como el 443 para HTTPS.",
+                "El puerto 53 de UDP y el puerto 53 de TCP son espacios distintos.",
+                "El servidor elige un puerto efímero al azar en cada respuesta, y el cliente lo averigua después.",
+                "Una conversación se identifica por el protocolo y la IP y el puerto de cada lado."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Es cierto: el cliente tiene que saber adónde llamar.",
+                "4": "Es cierto: son cinco datos, y bastan para separar todas tus conexiones."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app envía por UDP tres datagramas, A, B y C, en ese orden. B se pierde en el camino. ¿Qué pasa?",
+              "explain": "UDP no confirma ni reenvía. El receptor recibe A y C y nadie le avisa de que faltó B; si a la app le importa, tiene que detectarlo ella (por ejemplo, numerando sus mensajes).",
+              "options": [
+                "UDP detecta el hueco y reenvía B antes de entregar C",
+                "El receptor recibe A y C, sin ningún aviso de que faltó B",
+                "El receptor no entrega ni A ni C, hasta que llegue B",
+                "UDP cierra la conexión y avisa del error al emisor"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Eso lo hace TCP; UDP no guarda lo enviado ni lleva cuenta de lo que se perdió.",
+                "2": "Esperar el hueco para entregar en orden es de TCP; UDP entrega lo que llega.",
+                "3": "UDP no tiene conexión que cerrar: cada datagrama va por su cuenta."
+              }
             }
           ]
         },
@@ -3090,6 +3175,85 @@
                 "1": "Está bien: el SYN cuenta como un byte, así que se confirma con 3001.",
                 "3": "Está bien: el ACK de la línea anterior no llevaba datos y no gastó números, así que los datos también empiezan en 3001."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "El cliente abre una conexión con `SYN seq=8000`. Completa el `ack` del SYN-ACK que responde el servidor.",
+              "explain": "El SYN gasta un número de secuencia aunque no lleve datos. El servidor, al confirmarlo, dice el próximo que espera: 8001.",
+              "code": "Cliente  -> SYN      seq=8000\nServidor -> SYN-ACK  seq=2500 ack=___",
+              "answers": [
+                "8001"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "input",
+              "prompt": "Llega un segmento con `seq=4001` y 500 bytes de datos, en orden. ¿Qué `ack` responde el receptor?",
+              "explain": "Los bytes son del 4001 al 4500, así que el siguiente que espera es 4501.",
+              "code": "seq=4001, 500 bytes  ->  ack=___",
+              "answers": [
+                "4501"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "El receptor responde `ack=6001`. ¿Qué le está diciendo al emisor?",
+              "explain": "El ACK es acumulativo y dice el próximo byte que espera: recibió bien todo hasta el 6000 y espera el 6001. No dice nada del 6001 en adelante.",
+              "options": [
+                "Que recibió todo hasta el byte 6000 y espera el 6001",
+                "Que recibió solo el byte 6001",
+                "Que recibió 6001 segmentos",
+                "Que el byte 6001 se perdió y hay que reenviar solo ese"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El ACK no habla de un solo byte: confirma todo lo anterior.",
+                "2": "TCP cuenta bytes, no segmentos.",
+                "3": "El ACK solo dice qué byte espera; que algo se perdió se nota cuando el receptor repite el mismo ack varias veces."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando se pierde un segmento y el emisor lo detecta por ACK repetidos.",
+              "explain": "El receptor no puede confirmar más allá del hueco, así que repite el mismo ack. Varios ACK repetidos le dicen al emisor qué falta, sin esperar al temporizador. Cuando llega el segmento que faltaba, el ACK acumulativo salta de golpe.",
+              "lines": [
+                "El emisor envía cuatro segmentos de 1000 bytes: seq=1, 1001, 2001 y 3001",
+                "El segmento seq=1001 se pierde y los otros tres llegan",
+                "El receptor confirma el primero con ack=1001 y repite ack=1001 por cada segmento siguiente",
+                "El emisor ve los ACK repetidos pidiendo el 1001 y reenvía ese segmento",
+                "El receptor ya tiene todo y confirma con ack=4001"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "En este saludo y primer envío hay un número equivocado. ¿En qué línea?",
+              "explain": "El SYN del cliente gasta el número 100, así que el SYN-ACK tiene que confirmar el 101: `ack=101`. Es lo mismo que pasa con cualquier ACK: dice el siguiente número esperado.",
+              "code": [
+                "Cliente  -> SYN      seq=100",
+                "Servidor -> SYN-ACK  seq=900 ack=100",
+                "Cliente  -> ACK      seq=101 ack=901",
+                "Cliente  -> datos    seq=101 ack=901 (300 bytes)",
+                "Servidor -> ACK      seq=901 ack=401"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "Está bien: el cliente confirma el 900 del servidor pidiendo el 901.",
+                "4": "Está bien: 101 + 300 = 401 es el próximo byte que espera el servidor."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una conexión tiene una ventana de un solo segmento de 1500 bytes y un RTT de 30 ms. ¿Cuál es el throughput máximo, en kbps?",
+              "explain": "Con esa ventana solo viaja un segmento por RTT: 1500 bytes son 12 000 bits, y en un segundo caben unos 33,3 RTT de 30 ms. 12 000 bits / 0,03 s = 400 000 bps = 400 kbps. Con una ventana mayor, pasarían más segmentos por RTT.",
+              "hint": "Pasa los bytes a bits y divide por el RTT en segundos.",
+              "answers": [
+                "400",
+                "400 kbps",
+                "400kbps",
+                "400 kb/s"
+              ],
+              "placeholder": "kbps"
             }
           ]
         },
@@ -3441,6 +3605,89 @@
               "lineFeedback": {
                 "3": "Esta está bien: Reno sigue desde el umbral nuevo en vez de volver a 1. El problema es qué umbral se calculó justo antes.",
                 "5": "Está bien: en el arranque lento la ventana se duplica en cada RTT."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El receptor anuncia una ventana de 20 KB y la ventana de congestión del emisor es de 50 KB. ¿Cuánto puede tener el emisor en camino sin confirmar?",
+              "explain": "Se envía lo que permite la más pequeña de las dos ventanas: 20 KB. El receptor no tiene espacio para más, aunque la red aguantaría 50 KB.",
+              "options": [
+                "70 KB",
+                "50 KB",
+                "30 KB",
+                "20 KB"
+              ],
+              "answer": 3,
+              "feedback": {
+                "0": "Las ventanas no se suman: cada una pone un tope, y vale el más bajo.",
+                "1": "Esa es la ventana de congestión, pero el receptor no tiene espacio para tanto.",
+                "2": "No se restan: vale la más pequeña de las dos, tal cual."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un receptor anuncia una ventana de 150 000 bytes y el RTT es de 80 ms. ¿Cuál es el throughput máximo, en Mbps?",
+              "explain": "En cada RTT viajan a lo más 150 000 bytes = 1 200 000 bits. Cada segundo caben 12,5 RTT de 80 ms: 1 200 000 / 0,08 = 15 000 000 bps = 15 Mbps.",
+              "hint": "Pasa la ventana a bits y divide por el RTT en segundos.",
+              "answers": [
+                "15",
+                "15 Mbps",
+                "15Mbps",
+                "15 Mb/s"
+              ],
+              "placeholder": "Mbps"
+            },
+            {
+              "kind": "input",
+              "prompt": "Una conexión empieza con una ventana de congestión de 2 segmentos y el umbral está en 64. En el arranque lento se duplica en cada RTT. ¿Cuántos segmentos tendrá la ventana después de 4 RTT sin pérdidas?",
+              "explain": "Cada RTT la duplica: 2, 4, 8, 16 y 32 tras el cuarto. Todavía no pasó el umbral de 64, así que sigue duplicándose.",
+              "answers": [
+                "32",
+                "32 segmentos"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando el receptor se llena y después se libera.",
+              "explain": "El control de flujo protege al receptor: con ventana 0, el emisor espera. Cuando la app lee y libera espacio, el siguiente ACK reabre la ventana y el envío sigue.",
+              "lines": [
+                "El espacio del receptor se llena y su ACK anuncia una ventana de 0",
+                "El emisor deja de enviar datos",
+                "La app del receptor lee datos y libera espacio",
+                "Un ACK del receptor anuncia una ventana mayor que 0",
+                "El emisor retoma el envío"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función calcula cuánto más puede enviar el emisor. ¿Qué línea está mal?",
+              "explain": "Se envía lo que permite la más pequeña de las dos ventanas, así que debe ser `min(cwnd, rwnd)`. Con `max`, el emisor ignoraría el límite más estricto y desbordaría al receptor o a la red.",
+              "code": [
+                "def puede_enviar(cwnd, rwnd, en_vuelo):",
+                "    limite = max(cwnd, rwnd)",
+                "    return max(0, limite - en_vuelo)"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "Está bien: lo que se puede enviar es el límite menos lo que ya va en camino, y nunca negativo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Descargas un archivo por HTTP/3 y, a mitad, tu celular pasa del Wi-Fi a los datos móviles, con otra IP. ¿Qué pasa con la conexión?",
+              "explain": "Una conexión TCP se identifica por las IP y los puertos de ambos lados: al cambiar tu IP, la conexión se rompe y hay que abrir otra. QUIC fue diseñado para seguir la conexión cuando cambia la red.",
+              "options": [
+                "Se corta siempre: toda conexión depende de la IP",
+                "QUIC puede seguirla, sin tener que empezar de cero",
+                "Se acelera, porque los datos móviles tienen un RTT menor",
+                "Tienes que repetir el saludo de tres pasos de TCP"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Con TCP sí pasaría eso, pero QUIC no depende solo de la IP para reconocer la conexión.",
+                "2": "Nada garantiza un RTT menor: y no tiene que ver con que la conexión siga o no.",
+                "3": "HTTP/3 no usa TCP: no hay saludo de tres pasos."
               }
             }
           ]

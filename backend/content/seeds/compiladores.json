@@ -2229,6 +2229,88 @@
                 "2": "`\\d+` toma todos los dígitos seguidos: por eso `10` sale como un solo número.",
                 "7": "Unir las reglas con `|` y nombrar cada grupo es la forma habitual de armar un lexer con `re`."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántos tokens recibe el parser con la línea `a = b  # nota`? No cuentes los espacios ni el fin de línea.",
+              "explain": "Son tres: `NAME a`, `OP =` y `NAME b`. El comentario separa y se descarta en el lexer, así que el parser nunca lo ve: es texto para personas, no parte del programa.",
+              "answers": [
+                "3",
+                "tres"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "En Python, ¿qué produce el lexer con el texto `elsewhere`?",
+              "explain": "Gana el lexema más largo: el lexer lee `elsewhere` completo, y como no es una palabra clave, es un solo token `NAME`. Las palabras clave solo se reconocen cuando el lexema entero coincide con una (`else`), no cuando aparecen al principio de un nombre.",
+              "options": [
+                "Un solo token NAME: elsewhere",
+                "La palabra clave else, seguida del NAME where",
+                "Dos tokens NAME: else y where",
+                "Un error léxico: else es una palabra reservada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El lexer no corta un nombre cuando encuentra una palabra clave dentro: toma todo el lexema más largo, y `elsewhere` no es una palabra clave.",
+                "2": "Sin espacio ni símbolo entre las letras, no hay dónde cortar: es un único lexema.",
+                "3": "Una palabra reservada solo está prohibida como nombre completo (`else = 3` falla), no como parte de uno más largo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántos tokens produce `iffy>=x1`? No cuentes los espacios ni el fin de línea.",
+              "explain": "Son tres: `NAME iffy`, `OP >=` y `NAME x1`. Gana el más largo, así que `>=` es un solo operador y `x1` es un solo nombre; además, `iffy` no es la palabra clave `if`, porque el lexema completo es otro.",
+              "answers": [
+                "3",
+                "tres"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los tokens que el lexer emite, de primero a último, para el texto `edad >= 18`.",
+              "explain": "El lexer lee de izquierda a derecha y emite un token por cada lexema. `edad` es un NAME, `>=` es un solo OP por el criterio del más largo y `18` es un NUMBER; los espacios no producen tokens.",
+              "lines": [
+                "NAME 'edad'",
+                "OP '>='",
+                "NUMBER '18'",
+                "Fin de la entrada: no quedan más tokens"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántos tokens `INDENT` genera el lexer de Python con este código?",
+              "explain": "Cada vez que una línea tiene más sangría que la anterior, el lexer emite un `INDENT`: la línea `y = 1` abre un bloque y `z = 2` abre otro más adentro. Son dos. Al terminar, genera dos `DEDENT` para cerrarlos.",
+              "code": "if x:\n    y = 1\n    if y:\n        z = 2",
+              "answers": [
+                "2",
+                "dos"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este lexer parte `total2` en `NAME t`, `NAME o`, `NAME t`, `NAME a`, `NAME l` y `NUMBER 2`, en lugar de `NAME total2`. ¿Qué línea tiene el error?",
+              "explain": "La regla de `NAME` es `[A-Za-z_]` y reconoce un solo carácter, así que cada letra es un token. Le falta lo que repite: `[A-Za-z_]\\w*` toma una letra o `_` y después todas las letras, dígitos o guiones bajos que haya, y `total2` queda entero.",
+              "code": [
+                "import re",
+                "REGLAS = [",
+                "    (\"NUMBER\", r\"\\d+\"),",
+                "    (\"NAME\",   r\"[A-Za-z_]\"),",
+                "    (\"OP\",     r\"==|[=+*]\"),",
+                "    (\"SKIP\",   r\"\\s+\"),",
+                "]",
+                "patron = \"|\".join(f\"(?P<{tipo}>{rx})\" for tipo, rx in REGLAS)",
+                "for m in re.finditer(patron, \"total2\"):",
+                "    print(m.lastgroup, m.group())"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "`\\d+` repite dígitos: un número como `42` sale entero. El problema no está aquí.",
+                "7": "Unir las reglas con `|` es lo habitual, y `?P<tipo>` etiqueta cada una: la unión está bien.",
+                "9": "Imprimir el tipo y el texto es solo mostrar lo que encontró: el error ya vino de las reglas."
+              }
             }
           ]
         },
@@ -2474,6 +2556,91 @@
                 "2": "`(` es un token perfectamente válido: el problema es que falta su pareja, y eso es asunto de la gramática.",
                 "3": "El parser avanza un token cada vez que consume, y aquí los tokens se acaban: llega al final y reclama."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con las precedencias habituales (`*` se agrupa antes que `-`), ¿cuánto da `20 - 2 * 3`?",
+              "explain": "El `*` vive en una regla más profunda, así que se agrupa primero: `20 - (2 * 3)` = 20 - 6 = 14. Si la gramática no distinguiera niveles, saldría `(20 - 2) * 3` = 54.",
+              "answers": [
+                "14"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "input",
+              "prompt": "En Python, ¿cuánto da `100 / 10 / 2`?",
+              "explain": "La división asocia a la izquierda: `(100 / 10) / 2` = 10.0 / 2 = 5.0. Si asociara a la derecha, `100 / (10 / 2)` daría 20.0. La asociatividad decide el resultado cuando hay operadores iguales seguidos.",
+              "answers": [
+                "5.0",
+                "5"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una calculadora, todos los tokens de estas expresiones son válidos. ¿Cuál tiene un error de sintaxis, porque su orden es imposible?",
+              "explain": "`3 4 + 5` pone dos números seguidos sin operador entre ellos, y ninguna regla de la gramática lo permite. Las otras tres encajan con la gramática: los operadores y los paréntesis están donde les toca.",
+              "options": [
+                "3 4 + 5",
+                "3 * (4 + 1)",
+                "(3 + 4) * 5",
+                "2 * 3 + 4"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Después de `*` viene un factor, y `(4 + 1)` lo es: el paréntesis cierra bien.",
+                "2": "Un factor puede ser `( expr )`, y `3 + 4` es una expr: la expresión completa también queda bien armada.",
+                "3": "Es `(2 * 3) + 4`: un term, un `+` y otro term. Cumple la gramática, no es un error."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Un parser de descenso recursivo lee `2 + 3 * 4` (expr suma terms; term multiplica factors; factor lee un número). Ordena lo que hace, de primero a último.",
+              "explain": "`expr` primero pide un `term`, que a su vez pide un `factor`. Cuando `expr` encuentra el `+`, vuelve a pedir un `term`, y ese `term` ve el `*` y se lo queda: el `3 * 4` se calcula completo antes de volver a `expr`, que recién entonces suma. Así se cumple la precedencia sin una sola regla extra.",
+              "lines": [
+                "expr() llama a term(), que lee el 2 con factor() y, sin * a la vista, devuelve 2",
+                "expr() ve el + y lo consume",
+                "expr() llama de nuevo a term(), que lee el 3 con factor()",
+                "term() ve el * y lo consume, y lee el 4 con factor()",
+                "term() devuelve 12, y expr() suma 2 + 12 y devuelve 14"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con este parser, `1 + 2 + 3` da 3 y sobran los tokens `+ 3`. ¿Qué línea tiene el error?",
+              "explain": "Con `if`, `expr` solo hace una vuelta: suma el primer `+ term` y se detiene. Con `while`, repite mientras haya `+` o `-` y acumula de izquierda a derecha, así `1 + 2 + 3` da 6. Las reglas con «cero o más veces» (`( ... )*`) se escriben con un bucle.",
+              "code": [
+                "def expr():",
+                "    valor = term()",
+                "    if actual() in (\"+\", \"-\"):",
+                "        op = consumir()",
+                "        derecho = term()",
+                "        valor = valor + derecho if op == \"+\" else valor - derecho",
+                "    return valor"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Empezar con un `term` es lo correcto: toda `expr` arranca con uno.",
+                "4": "Pedir un `term` y no un `factor` es lo que respeta la precedencia: ahí no está el error.",
+                "5": "La fórmula suma o resta según `op` y está bien: el problema es cuántas veces se llega a ella."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con la gramática de una calculadora (`expr` suma o resta `term`s; `term` multiplica o divide `factor`s; un `factor` es un número o un `( expr )`), ¿cuánto da `2 * (3 + 4)`?",
+              "explain": "El paréntesis es un `factor` que contiene una `expr` completa, así que la suma se hace primero: `3 + 4` = 7 y después `2 * 7` = 14. Es la forma que tiene la gramática de saltarse la precedencia normal.",
+              "options": [
+                "14",
+                "10",
+                "24",
+                "Error de sintaxis"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería `2 * 3 + 4`. Con paréntesis, la suma queda adentro de un factor y se calcula antes de multiplicar.",
+                "2": "Eso sería `2 * 3 * 4`: el `+` se sumó, no se multiplicó. Dentro del paréntesis la operación sigue siendo la suma.",
+                "3": "Es válida: un factor puede ser `( expr )`, y `3 + 4` es una expr."
+              }
             }
           ]
         },
@@ -2705,6 +2872,89 @@
                 "2": "El AST de Python no guarda los comentarios: el parser ni siquiera los recibe.",
                 "3": "El AST ocupa más que el texto: guarda cada nodo con su tipo y su posición en el archivo."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un intérprete de árbol llega a un nodo `+` con dos hijos. ¿Qué hace antes de sumar?",
+              "explain": "Para aplicar una operación hacen falta sus operandos, así que primero se evalúa cada hijo (que puede ser a su vez una operación) y recién entonces se aplica el operador del nodo. Es un recorrido desde las hojas hacia la raíz.",
+              "options": [
+                "Evalúa sus dos hijos",
+                "Aplica el + sin evaluar los hijos",
+                "Vuelve a leer el texto del programa",
+                "Genera los tokens de los hijos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin los valores de los hijos no hay nada que sumar: los hijos pueden ser operaciones, y hay que resolverlas antes.",
+                "2": "El intérprete de árbol ya no usa el texto: trabaja sobre el árbol que dejó el parser.",
+                "3": "Los tokens quedaron atrás, en el lexer: el árbol ya tiene sus nodos, y de ellos se evalúan los hijos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime este programa?",
+              "explain": "Cada hijo se evalúa antes de aplicar el operador: `(\"+\", 1, 2)` da 3 y `(\"+\", 3, 4)` da 7, y la raíz `*` las multiplica: 3 × 7 = 21. Los paréntesis del texto original ya no hacen falta: la forma del árbol los reemplaza.",
+              "code": "def evaluar(nodo):\n    if isinstance(nodo, int):\n        return nodo\n    op, izq, der = nodo\n    a, b = evaluar(izq), evaluar(der)\n    if op == \"+\":\n        return a + b\n    if op == \"*\":\n        return a * b\n\nprint(evaluar((\"*\", (\"+\", 1, 2), (\"+\", 3, 4))))  # ___",
+              "answers": [
+                "21"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "input",
+              "prompt": "En el AST de `(1 + 2) * 3` cada operación y cada número es un nodo. ¿Cuántos nodos tiene el árbol?",
+              "explain": "Hay tres números (1, 2 y 3) y dos operaciones (`+` y `*`): cinco nodos. Los paréntesis no ocupan ninguno: el árbol ya dice que el `+` se agrupa antes que el `*`.",
+              "answers": [
+                "5",
+                "cinco"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el camino que recorre el texto `1 + 2` hasta convertirse en el valor 3 en un intérprete de árbol.",
+              "explain": "Cada etapa recibe lo que dejó la anterior: el lexer agrupa caracteres en tokens, el parser los ordena en un árbol y el intérprete recorre ese árbol y calcula. Ninguna etapa vuelve a mirar el texto original.",
+              "lines": [
+                "El lexer convierte los caracteres en tokens: NUMBER 1, OP +, NUMBER 2",
+                "El parser arma un árbol: un nodo + con hijos 1 y 2",
+                "El intérprete recorre el árbol y evalúa las hojas 1 y 2",
+                "El intérprete aplica el + y devuelve 3"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`evaluar((\"*\", 3, 4))` da 7 en lugar de 12. ¿Qué línea tiene el error?",
+              "explain": "La rama del `*` devuelve `a + b`: suma en lugar de multiplicar. Debe ser `a * b`. El resto del intérprete funciona: evalúa los hijos antes de aplicar la operación y elige la rama por el operador del nodo.",
+              "code": [
+                "def evaluar(nodo):",
+                "    if isinstance(nodo, int):",
+                "        return nodo",
+                "    op, izq, der = nodo",
+                "    a, b = evaluar(izq), evaluar(der)",
+                "    if op == \"+\":",
+                "        return a + b",
+                "    if op == \"*\":",
+                "        return a + b"
+              ],
+              "answer": 8,
+              "lineFeedback": {
+                "2": "Devolver el número de una hoja es lo correcto: un int ya es un valor.",
+                "4": "Evaluar primero los dos hijos es lo que corresponde: aquí no está el error.",
+                "7": "La condición elige la rama del `*` correctamente: lo que falla es lo que devuelve esa rama."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En el AST de Python de `2 * 3 + 4`, ¿qué operador está en la raíz: `Add` o `Mult`?",
+              "explain": "El `*` se agrupa primero, así que `2 * 3` es un subárbol del hijo izquierdo y la última operación en aplicarse es la suma: la raíz es `BinOp(..., op=Add(), right=Constant(4))`. En el árbol, lo que se hace más tarde queda más arriba.",
+              "answers": [
+                "Add",
+                "add",
+                "+",
+                "la suma",
+                "suma"
+              ],
+              "placeholder": "Add o Mult"
             }
           ]
         },

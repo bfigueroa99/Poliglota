@@ -3099,6 +3099,95 @@
                 "2": "Todavía no hace falta quitarle nada a nadie: mientras el programa no use esa memoria, no ocupa RAM.",
                 "3": "En Linux, por omisión, no: el kernel acepta el pedido y asigna la RAM cuando se usa. Otros sistemas, o Linux configurado de otra forma, sí pueden negarse."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un programa declara, fuera de toda función, `int contador = 0;`. Elige la zona de su espacio de direcciones donde vive: código, datos globales, heap o pila.",
+              "explain": "Las variables globales tienen un lugar fijo desde que el programa arranca hasta que termina, en la zona de datos globales. No están en la pila (no pertenecen a ninguna llamada) ni en el heap (nadie las pidió con `malloc`).",
+              "answers": [
+                "datos globales",
+                "los datos globales",
+                "datos",
+                "zona de datos",
+                "data"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una función `f` llama a `g`, y ambas tienen una variable local. En el esquema típico de x86-64 en Linux, ¿cómo queda la dirección de la variable de `g` respecto de la de `f`?",
+              "explain": "Cada llamada reserva su trozo de pila debajo del anterior, porque la pila crece hacia las direcciones bajas. Al compilar y correr un programa así sin optimizar, la variable de `g` quedó en una dirección menor.",
+              "options": [
+                "Más baja: la pila crece hacia las direcciones bajas",
+                "Más alta: cada llamada se apila encima y sube",
+                "La misma: las dos usan el mismo trozo de pila",
+                "No se puede saber: las locales van al azar en el heap"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La pila de x86-64 va al revés de lo que sugiere «apilar»: cada llamada nueva se aloja en direcciones menores.",
+                "2": "Cada llamada activa tiene su propio marco en la pila: si compartieran trozo, `g` pisaría las variables de `f`.",
+                "3": "Las variables locales van siempre en la pila, y su orden es predecible; al heap solo va lo que pides con `malloc`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Este programa corre en Linux. ¿Qué número imprime el padre?",
+              "explain": "Después de `fork`, padre e hijo tienen espacios de direcciones separados, heap incluido: cada uno traduce `v` con su propia tabla. El hijo cambia su copia a 77, pero el padre sigue viendo 10. Al correrlo, el hijo imprimió 77 y el padre 10.",
+              "code": "int *v = malloc(3 * sizeof(int));\nv[0] = 10;\nif (fork() == 0) {\n    v[0] = 77;\n    return 0;\n}\nwait(NULL);\nprintf(\"%d\\n\", v[0]);",
+              "answers": [
+                "10"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el ciclo de vida de un trozo de memoria del heap.",
+              "explain": "Se pide con `malloc`, se usa, y se devuelve con `free` cuando ya no hace falta. Dejar el puntero en NULL después evita usarlo por error: un `free` repetido sobre NULL no hace nada, y leerlo falla de inmediato en vez de dar datos viejos.",
+              "lines": [
+                "char *p = malloc(10);",
+                "strcpy(p, \"hola\");",
+                "printf(\"%s\\n\", p);",
+                "free(p);",
+                "p = NULL;"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un programa escribe en la dirección virtual 0x7ffd1000, que en otro proceso en ejecución guarda datos importantes. ¿Puede dañarlos?",
+              "explain": "La dirección se traduce con la tabla del propio proceso que la usa. O cae en una página suya, o en ninguna, y entonces el kernel lo detiene. La RAM del otro proceso no tiene ninguna entrada en esa tabla.",
+              "options": [
+                "No: la dirección se traduce con su propia tabla y nunca llega a la RAM del otro",
+                "Sí: la RAM es una sola y esa dirección apunta al mismo lugar para todos",
+                "Sí, pero solo si los dos procesos son del mismo usuario",
+                "No, porque el kernel guarda los datos importantes en el disco"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La RAM es una sola, pero las direcciones virtuales no: cada proceso tiene su propio mapa hacia ella.",
+                "2": "El usuario no cambia nada: el aislamiento lo da la traducción, para cualquier par de procesos.",
+                "3": "Los datos de un proceso en ejecución están en la RAM, no guardados aparte en el disco."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función debería devolver un nombre, pero el programa imprime basura. ¿Qué línea tiene el error?",
+              "explain": "`buf` es una variable local: vive en la pila, en el trozo de `nombre`, que se libera al volver. Devolver su dirección deja un puntero a memoria que ya no es tuya. Para devolverla, pídela al heap con `malloc` (y que quien llama haga `free`) o recibe el buffer como parámetro. `gcc -Wall` lo advierte.",
+              "code": [
+                "#include <stdio.h>",
+                "",
+                "char *nombre(void) {",
+                "    char buf[20] = \"Ana\";",
+                "    return buf;",
+                "}",
+                "",
+                "int main(void) {",
+                "    puts(nombre());",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "3": "Un arreglo local con \"Ana\" es válido mientras la función corre; el problema es lo que se hace con él al salir.",
+                "8": "Imprimir el texto que se recibe está bien: lo malo es que ese texto ya no existe."
+              }
             }
           ]
         },
@@ -3364,6 +3453,69 @@
               "answer": 3,
               "lineFeedback": {
                 "0": "Es correcto: con 4 KiB, el desplazamiento son los 12 bits bajos, los tres últimos dígitos hex."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con páginas de 4 KiB, ¿cuál es el número de página de la dirección virtual 0x4A10? Responde en hexadecimal.",
+              "explain": "Los tres últimos dígitos, A10, son el desplazamiento (12 bits). Lo que queda a la izquierda, 0x4, es el número de página.",
+              "answers": [
+                "0x4",
+                "4"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "La página 0x3 está en el marco 0xC (páginas de 4 KiB). Traduce la dirección virtual.",
+              "explain": "El desplazamiento 0xE08 pasa tal cual. El número de página 0x3 se cambia por el marco 0xC, y queda 0xCE08.",
+              "code": "virtual 0x3E08  ->  física ___",
+              "answers": [
+                "0xCE08",
+                "CE08"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con páginas de 4096 bytes, ¿en qué página y con qué desplazamiento cae la dirección 20000?",
+              "explain": "20000 / 4096 = 4 (división entera, se descarta el resto) y 20000 − 4 × 4096 = 20000 − 16384 = 3616. La página 4 cubre de 16384 a 20479.",
+              "options": [
+                "Página 4, desplazamiento 3616",
+                "Página 5, desplazamiento 480",
+                "Página 19, desplazamiento 544",
+                "Página 4, desplazamiento 4"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Redondeaste hacia arriba. La página es el cociente entero (4); el resto de la división es el desplazamiento.",
+                "2": "Dividiste entre 1024, y la página es de 4096 bytes: 20000 / 4096 da 4.",
+                "3": "El 4 es el número de página, no el desplazamiento. El desplazamiento es el resto: 20000 − 4 × 4096."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un sistema usa páginas de 2 MiB. ¿Cuántos bits de la dirección son el desplazamiento?",
+              "explain": "2 MiB = 2 × 2²⁰ = 2²¹ bytes, así que hacen falta 21 bits para nombrar cada byte dentro de la página. Con páginas más grandes, quedan menos bits para el número de página y la tabla necesita menos entradas.",
+              "hint": "Cuántos bits hacen falta para contar 2 MiB de bytes.",
+              "answers": [
+                "21",
+                "21 bits"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un programa lee un arreglo de enteros de 4 bytes, uno tras otro, desde el inicio de una página de 4 KiB. ¿Qué línea del razonamiento tiene el error?",
+              "explain": "En 4096 bytes caben 4096 / 4 = 1024 enteros. La lectura 1 falla en la TLB y las 1023 siguientes aciertan; la lectura 1025 ya cae en la página siguiente y vuelve a fallar. No hay que esperar a la 2048.",
+              "code": [
+                "El arreglo empieza justo al principio de una página de 4 KiB.",
+                "La primera lectura no encuentra la página en la TLB: se consulta la tabla de páginas.",
+                "La traducción queda guardada en la TLB.",
+                "Las lecturas siguientes de esa página aciertan en la TLB.",
+                "Como caben 1024 enteros por página, la lectura 2048 es la que vuelve a fallar en la TLB."
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Es correcto: la TLB guarda la traducción que acaba de calcular.",
+                "3": "Es correcto: mientras el programa siga en la misma página, usa la misma traducción."
               }
             }
           ]
@@ -3692,6 +3844,90 @@
                 "1": "Parece lógico, pero FIFO lo rompe: con `1 2 3 4 1 2 5 1 2 3 4 5` da 9 fallos con 3 marcos y 10 con 4.",
                 "2": "Con LRU, las páginas que hay en memoria con 3 marcos también están con 4: más marcos nunca suman fallos.",
                 "3": "Si no se repite ninguna página, todas fallan una vez, con 3 marcos o con 40."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con 3 marcos, vacíos al principio, ¿cuántos fallos de página produce esta secuencia de referencias?",
+              "explain": "El 4 falla y se carga. Los otros dos 4 aciertan. El 7 falla y entra en un marco libre. El 7 y el 4 siguientes ya están en memoria. En total, 2 fallos: solo hay dos páginas distintas y los 3 marcos las alojan.",
+              "code": "4 4 4 7 7 4\n// fallos: ___",
+              "answers": [
+                "2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un programa tiene una tasa de fallos de página de 1 cada 1000 accesos. ¿Por qué eso ya lo hace mucho más lento?",
+              "explain": "Un acceso a la RAM tarda decenas de nanosegundos; traer una página del disco, de decenas de microsegundos (SSD) a milisegundos (disco duro): miles de veces o más. Un fallo cada 1000 accesos suma un costo que puede igualar o superar al de los otros 999.",
+              "options": [
+                "Porque un fallo cuesta miles de veces más que un acceso a la RAM",
+                "Porque cada fallo hace que el proceso se reinicie",
+                "Porque los fallos se acumulan hasta bloquear la RAM",
+                "Porque con fallos el kernel desactiva la TLB"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Después de un fallo el proceso sigue desde la misma instrucción: solo tarda más mientras el kernel trae la página.",
+                "2": "Los fallos no se acumulan en la RAM: cada uno se resuelve (con una lectura del disco) y el programa continúa.",
+                "3": "La TLB sigue funcionando; el costo está en esperar al disco, no en la traducción."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con 3 marcos, vacíos al principio, y reemplazo FIFO, ¿cuántos fallos de página produce esta secuencia?",
+              "explain": "Fallan 1, 2 y 3. El 2 acierta. El 4 saca al 1 (el más antiguo) y falla; el 1 vuelve a fallar y saca al 2; el 5 falla y saca al 3; el 2 falla y saca al 4. El 1 acierta. El 3 falla y saca al 1. Total: 8 fallos en 10 referencias.",
+              "hint": "Anota en cada paso qué hay en memoria y en qué orden llegó cada página.",
+              "code": "1 2 3 2 4 1 5 2 1 3\n// fallos: ___",
+              "answers": [
+                "8",
+                "ocho"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con 3 marcos, en memoria están las páginas 1, 2 y 3, y las próximas referencias son 4, 2, 3, 1 (en ese orden). Llega el 4 y hay que sacar una. ¿A cuál saca el algoritmo óptimo?",
+              "explain": "El óptimo mira el futuro y saca la que se va a usar más tarde: después del 4, el 2 se usa en la siguiente referencia y el 3 en la tercera; el 1 en la cuarta. Por eso saca el 1. Ningún algoritmo real puede hacerlo, porque no conoce las referencias que vienen.",
+              "options": [
+                "La 1",
+                "La 2",
+                "La 3",
+                "Cualquiera: da lo mismo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El 2 es justo la referencia que viene después del 4: sacarlo causaría un fallo inmediato.",
+                "2": "El 3 se usa en la tercera referencia, antes que el 1: hay otra que se necesita más tarde.",
+                "3": "Sí importa: sacar la que se usa más tarde retrasa el próximo fallo lo más posible."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con 3 marcos, vacíos al principio, y reemplazo LRU, ¿cuántos fallos produce esta secuencia?",
+              "explain": "Fallan 3, 1 y 2. El 3 acierta y pasa a ser el más reciente, así que el menos usado es el 1. El 4 falla y saca al 1. El 1 falla de nuevo y saca al 2. Total: 5 fallos. Con FIFO serían 4: LRU suele ganar, pero no en toda secuencia.",
+              "hint": "Cuando una página acierta, pasa a ser la más recientemente usada.",
+              "code": "3 1 2 3 4 1\n// fallos: ___",
+              "answers": [
+                "5",
+                "cinco"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta traza de reemplazo LRU con 3 marcos tiene un error. ¿En qué línea?",
+              "explain": "Al llegar el 4, la memoria tiene 1, 5 y 2, y el 2 se acaba de usar. LRU saca la página que lleva más tiempo sin usarse: el 1. Es la que se usó antes que las demás. Después del 4, la memoria queda {5, 2, 4}.",
+              "code": [
+                "Referencias: 2 3 2 1 5 2 4. Los 3 marcos están vacíos al principio.",
+                "Fallan el 2 y el 3, y se cargan. El segundo 2 acierta, y entonces el 3 pasa a ser el menos reciente.",
+                "El 1 falla y entra en el marco libre: memoria {2, 3, 1}.",
+                "El 5 falla y LRU saca al 3, que lleva más tiempo sin usarse: memoria {2, 1, 5}.",
+                "El 2 acierta: ya está en memoria, y pasa a ser el más reciente.",
+                "El 4 falla y LRU saca al 2, la que se usó más recientemente: memoria {1, 5, 4}."
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "3": "Es correcto: en ese momento el orden de uso es 3, 2, 1, y el 3 es el menos reciente.",
+                "4": "Es correcto: acertar no cambia lo que hay en memoria, solo el orden de uso."
               }
             }
           ]

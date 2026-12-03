@@ -1920,6 +1920,87 @@
               "lineFeedback": {
                 "5": "Correcta: A AND B es 0 (porque B es 0) y C es 0, así que S = 0."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una máquina de café solo sirve cuando hay una moneda (M) y hay un vaso (V). ¿Qué compuerta combina las dos señales?",
+              "explain": "La máquina necesita que las dos condiciones sean ciertas a la vez: eso es AND, que da 1 solo si todas sus entradas son 1. Con OR, serviría café con solo una moneda y sin vaso.",
+              "options": [
+                "AND",
+                "OR",
+                "XOR",
+                "NAND"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con OR, el café saldría con solo una de las dos cosas: la máquina derramaría el café sin vaso.",
+                "2": "XOR serviría cuando hay una cosa o la otra, pero no las dos: justo cuando todo está listo, no serviría nada.",
+                "3": "NAND da 0 solo cuando las dos entradas son 1: haría lo contrario de lo que se quiere."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un circuito tiene 4 entradas. ¿Cuántas filas tiene su tabla de verdad completa?",
+              "explain": "Cada entrada duplica las combinaciones: 2 · 2 · 2 · 2 = 2⁴ = 16. Por eso las tablas de verdad solo sirven con pocas entradas: con 20 serían más de un millón de filas.",
+              "hint": "Con 1 entrada hay 2 filas; con 2, hay 4.",
+              "answers": [
+                "16",
+                "16 filas"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un filtro de correo marca un mensaje como sospechoso cuando `NOT (conocido AND firmado)`. ¿Cuál es una fórmula equivalente?",
+              "explain": "De Morgan: al repartir el NOT sobre un AND, cada entrada se niega y el AND se vuelve OR. Es sospechoso si el remitente no es conocido o el mensaje no está firmado, aunque tenga una de las dos cosas.",
+              "options": [
+                "(NOT conocido) OR (NOT firmado)",
+                "(NOT conocido) AND (NOT firmado)",
+                "conocido OR firmado",
+                "conocido AND firmado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso solo marcaría los mensajes que no son conocidos y tampoco están firmados; uno conocido pero sin firma pasaría. Al repartir el NOT, el AND se vuelve OR.",
+                "2": "Eso es 1 cuando alguno de los dos es cierto: marcaría justo los mensajes buenos.",
+                "3": "Es la fórmula sin el NOT: marcaría los mensajes que cumplen las dos condiciones, al revés."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime?",
+              "explain": "`0x0F` es `00001111` y `0xFF` es `11111111`. XOR da 1 donde los bits son distintos: `11110000`, que es `0xF0` = 240. XOR con 1 invierte un bit y XOR con 0 lo deja igual: aquí se invirtieron los 4 bits de la derecha.",
+              "hint": "Escribe los dos números en binario, de 8 bits, y compara columna por columna.",
+              "code": "printf(\"%d\\n\", 0x0F ^ 0xFF);\n// imprime: ___",
+              "answers": [
+                "240"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para simplificar la fórmula.",
+              "explain": "Es la regla distributiva: `A OR (B AND C)`. Después, `B AND (NOT B)` siempre es 0, porque B no puede ser 1 y 0 a la vez, y `A OR 0` es A. De nuevo, un circuito con cuatro compuertas era un cable.",
+              "hint": "A está en las dos mitades del AND: sácala como factor común.",
+              "lines": [
+                "(A OR B) AND (A OR (NOT B))",
+                "A OR (B AND (NOT B))",
+                "A OR 0",
+                "A"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función debería devolver distinto de 0 solo si el bit de valor 8 de `x` está encendido, pero devuelve distinto de 0 siempre. ¿Qué línea tiene el error?",
+              "explain": "Para ver un bit hay que usar AND con una máscara: `x & 8` es 0 si ese bit está apagado y 8 si está encendido. Con OR, el resultado siempre tiene ese bit encendido, así que nunca es 0.",
+              "code": [
+                "int bit_8_encendido(unsigned x) {",
+                "    unsigned mascara = 8;",
+                "    return x | mascara;",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "La máscara está bien: 8 es `1000` en binario, con solo ese bit encendido."
+              }
             }
           ]
         },
@@ -2265,6 +2346,83 @@
               "lineFeedback": {
                 "4": "Verdadera: 200 + 100 = 300 no cabe en 8 bits, y el acarreo que sobra lo avisa."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuántas entradas y cuántas salidas tiene un sumador completo?",
+              "explain": "Suma tres bits, A, B y el acarreo que llega de la columna anterior, y entrega el bit de suma y el acarreo hacia la columna siguiente. Con dos entradas y dos salidas sería un medio sumador.",
+              "options": [
+                "3 entradas (A, B y Cin) y 2 salidas (S y Cout)",
+                "2 entradas (A y B) y 2 salidas (S y C)",
+                "3 entradas (A, B y Cin) y 1 salida (S)",
+                "2 entradas (A y B) y 1 salida (S)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es un medio sumador, que no sabe recibir el acarreo de la columna anterior.",
+                "2": "Falta la salida Cout: sin ella, el acarreo se perdería y no se podrían encadenar sumadores.",
+                "3": "Un solo bit de salida no alcanza: 1 + 1 da 10 en binario, y hacen falta dos bits."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un sumador completo recibe A = 0, B = 1 y Cin = 1. ¿Cuánto vale la salida S?",
+              "explain": "0 + 1 + 1 = 2, que en binario es 10: S = 0 y Cout = 1. Con la fórmula, `A XOR B XOR Cin` = 0 XOR 1 XOR 1 = 0.",
+              "hint": "Suma los tres bits como números y escribe el resultado en binario.",
+              "answers": [
+                "0"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un multiplexor de 4 a 1 recibe D0 = 7, D1 = 3, D2 = 9 y D3 = 5. Su selección `s1 s0` vale `01`. ¿Qué valor sale?",
+              "explain": "La selección es un número en binario: `01` es 1, y pasa D1, que vale 3. D0 es `00`, D2 es `10` y D3 es `11`.",
+              "hint": "Pasa a decimal el número `s1 s0`.",
+              "answers": [
+                "3",
+                "D1"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Cuatro sumadores completos encadenados suman `0110 + 0111` (6 + 7), con Cin = 0 en el primero. ¿Qué cuatro bits salen?",
+              "explain": "De derecha a izquierda: 0 + 1 = 1; 1 + 1 = 0 y acarreo 1; 1 + 1 + 1 = 1 y acarreo 1; 0 + 0 + 1 = 1. Queda `1101`, que es 13. No hay acarreo final, así que 13 cabe en 4 bits.",
+              "hint": "Empieza por la columna de la derecha y lleva el acarreo.",
+              "answers": [
+                "1101",
+                "0b1101"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Cuatro sumadores completos encadenados suman `0101 + 0011` (5 + 3). Ordena lo que pasa, bit por bit.",
+              "explain": "Cada columna espera el acarreo de la anterior: el bit 3 no puede terminar antes que el 0, el 1 y el 2. Aquí el acarreo cruza tres sumadores seguidos, y ese es el peor caso del sumador de acarreo propagado.",
+              "lines": [
+                "Bit 0: 1 + 1 + 0 → S0 = 0, acarreo 1",
+                "Bit 1: 0 + 1 + 1 → S1 = 0, acarreo 1",
+                "Bit 2: 1 + 0 + 1 → S2 = 0, acarreo 1",
+                "Bit 3: 0 + 0 + 1 → S3 = 1, sin acarreo",
+                "Resultado: `1000`, que es 8"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función simula la suma de dos números de 4 bits, con el bit 0 primero en cada arreglo, pero siempre da un resultado una unidad más grande. ¿Qué línea tiene el error?",
+              "explain": "Al sumar dos números, el primer sumador no recibe acarreo de ninguna parte: su Cin tiene que ser 0. Con `cin = 1`, es como si se sumara un 1 extra a la columna del bit 0.",
+              "code": [
+                "void suma4(int a[4], int b[4], int s[4]) {",
+                "    int cin = 1;",
+                "    for (int i = 0; i < 4; i++) {",
+                "        s[i] = a[i] ^ b[i] ^ cin;",
+                "        cin = (a[i] & b[i]) | (cin & (a[i] ^ b[i]));",
+                "    }",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "3": "La suma de cada bit está bien: es el XOR de A, B y el acarreo de entrada.",
+                "4": "El acarreo está bien: es la fórmula del sumador completo."
+              }
             }
           ]
         },
@@ -2477,6 +2635,89 @@
                 "El periodo del reloj es el inverso de su frecuencia."
               ],
               "answer": 3
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un latch SR guarda un 1. Llegan S = 0 y R = 1. ¿Qué pasa con Q?",
+              "explain": "R (*reset*) es la entrada que pone el bit en 0, y gana sobre lo guardado. Después de eso, con S = 0 y R = 0, el latch recuerda el 0.",
+              "options": [
+                "Pasa a 0",
+                "Se queda en 1",
+                "Pasa a 1 y a 0 alternadamente",
+                "Queda sin definir"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasaría con S = 0 y R = 0. Con R = 1, el latch recibe la orden de borrar.",
+                "2": "Un latch SR no oscila: se queda en 0 o en 1.",
+                "3": "Lo que no se usa es S = 1 y R = 1 a la vez. Con S = 0 y R = 1 el resultado es claro: 0."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un reloj funciona a 500 MHz. ¿Cuántos nanosegundos dura su periodo?",
+              "explain": "Periodo = 1 / frecuencia = 1 / (5 · 10⁸ Hz) = 2 · 10⁻⁹ s = 2 ns. A 500 MHz caben 500 millones de ciclos en cada segundo.",
+              "hint": "500 MHz son 500 · 10⁶ ciclos por segundo.",
+              "answers": [
+                "2",
+                "2 ns",
+                "2ns"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un flip-flop D tiene Q = 0. Justo antes de un flanco de subida, D vale 1; justo después del flanco, D baja a 0 y se queda ahí. ¿Cuánto vale Q después del flanco?",
+              "explain": "El flip-flop copió el 1 que había en D en el instante del flanco. Hasta el flanco siguiente no mira D otra vez, así que Q se queda en 1 aunque D ya haya vuelto a 0.",
+              "options": [
+                "1, hasta el flanco siguiente",
+                "0, porque D ya bajó",
+                "Cambia a 1 y vuelve a 0 con D",
+                "Queda sin definir"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Q no sigue a D: solo copia en el flanco de subida, y en ese instante D valía 1.",
+                "2": "Eso lo haría un latch D habilitado, que deja pasar lo que entra. El flip-flop solo mira D en el flanco.",
+                "3": "D estaba estable cuando llegó el flanco, así que el resultado está bien definido: 1."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un procesador funciona a 3 GHz. ¿Cuántos ciclos de reloj ocurren en un microsegundo (1 µs)?",
+              "explain": "3 GHz son 3 · 10⁹ ciclos por segundo, y 1 µs es 10⁻⁶ s: 3 · 10⁹ × 10⁻⁶ = 3000. Un ciclo dura unos 0.33 ns, y 3000 de esos suman 1 µs.",
+              "hint": "Multiplica ciclos por segundo por los segundos que pasan.",
+              "answers": [
+                "3000",
+                "3.000",
+                "3 000"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Un contador de 2 bits suma 1 en cada flanco de subida y vuelve a `00` después de `11`. Ahora vale `01`. Ordena sus valores en los cuatro flancos siguientes.",
+              "explain": "En binario, 01 + 1 = 10, 10 + 1 = 11 y 11 + 1 = 100, pero con 2 bits solo caben los dos de la derecha: `00`. El contador da la vuelta, igual que el odómetro de un auto cuando pasa del 99 999 al 00 000.",
+              "lines": [
+                "Flanco 1: Q = 10",
+                "Flanco 2: Q = 11",
+                "Flanco 3: Q = 00",
+                "Flanco 4: Q = 01"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas frases sobre latches y flip-flops tienen una falsa. ¿Cuál?",
+              "explain": "Con el reloj detenido no hay flancos, y sin flancos el flip-flop no copia nada: ignora a D. Esa insensibilidad entre flancos es lo que lo distingue de un latch.",
+              "code": [
+                "Un latch SR con S = 0 y R = 0 conserva el bit que guardaba.",
+                "Un latch D habilitado copia D todo el tiempo y la guarda al deshabilitarse.",
+                "Un flip-flop D copia D en el flanco de subida del reloj.",
+                "Un flip-flop D con el reloj detenido cambia su salida cada vez que cambia D.",
+                "Un registro de 32 bits son 32 flip-flops que comparten el reloj."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Verdadera: mientras está habilitado deja pasar D, y al deshabilitarse se queda con el último valor."
+              }
             }
           ]
         },
@@ -3066,6 +3307,92 @@
               "lineFeedback": {
                 "2": "Correcto: en la búsqueda el PC avanza a la instrucción siguiente; el salto lo cambiará después."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué guarda el registro PC (*program counter*)?",
+              "explain": "El PC es un puntero a la memoria de programa: la búsqueda lee lo que hay en esa dirección y lo avanza. Es la pieza que un salto modifica para cambiar el rumbo del programa.",
+              "options": [
+                "La dirección de la próxima instrucción a buscar",
+                "La instrucción que se está ejecutando",
+                "El resultado de la última cuenta de la ALU",
+                "La cantidad de instrucciones ejecutadas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esa está en el IR. El PC solo dice dónde buscar la siguiente.",
+                "2": "El resultado de la ALU va a un registro de datos o a la memoria, no al PC (salvo en un salto).",
+                "3": "El PC guarda una dirección, no un conteo: en un salto cambia de golpe, sin pasar por las direcciones del medio."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Las instrucciones ocupan 4 bytes. La CPU acaba de buscar la instrucción de `0x0FFC`, que no es un salto. ¿Cuánto vale ahora el PC?",
+              "explain": "0x0FFC + 4: en hex, `C` + 4 = 16, que es 0 con acarreo 1; el acarreo sube por la `F` y la otra `F` hasta dar 0x1000. En decimal, 4092 + 4 = 4096.",
+              "hint": "Suma 4 a 0x0FFC y lleva el acarreo.",
+              "answers": [
+                "0x1000",
+                "1000",
+                "4096"
+              ],
+              "placeholder": "0x..."
+            },
+            {
+              "kind": "choice",
+              "prompt": "La instrucción en `0x0500` es un salto condicional que iría a `0x0480` si se cumple la condición. No se cumple. Después de ejecutarla, ¿cuánto vale el PC?",
+              "explain": "En la búsqueda, el PC ya pasó a 0x0504. Si el salto no se toma, nadie lo cambia, y el programa sigue con la instrucción siguiente. Solo si se toma, el PC se reemplaza por 0x0480.",
+              "options": [
+                "0x0504",
+                "0x0480",
+                "0x0500",
+                "0x04FC"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese sería el PC si el salto se tomara. Aquí la condición no se cumple.",
+                "2": "El PC avanza 4 en la búsqueda, antes de saber qué instrucción es.",
+                "3": "El PC no retrocede por su cuenta: solo un salto tomado lo manda hacia atrás."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un programa empieza en `0x2000` y tiene 10 instrucciones de 4 bytes, sin saltos. Cuando la CPU acaba de buscar la décima, ¿cuánto vale el PC?",
+              "explain": "La décima instrucción está en 0x2000 + 9 · 4 = 0x2024, y al buscarla el PC pasa a 0x2028. Diez instrucciones ocupan 40 bytes, que son 0x28 en hex.",
+              "hint": "Cada búsqueda suma 4 al PC, y ya hiciste 10.",
+              "answers": [
+                "0x2028",
+                "2028",
+                "8232"
+              ],
+              "placeholder": "0x..."
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa al ejecutar una instrucción que guarda en memoria el valor de un registro, en la dirección que tiene otro registro.",
+              "explain": "El orden es el de siempre: buscar, decodificar y ejecutar. No se puede escribir en la memoria sin saber dónde ni qué, y eso solo se sabe después de decodificar y leer los registros. Esta instrucción no escribe en ningún registro.",
+              "hint": "Antes de escribir hay que saber qué instrucción es y de dónde sale cada dato.",
+              "lines": [
+                "Se lee la memoria en la dirección del PC, la instrucción va al IR y el PC avanza 4",
+                "La unidad de control decodifica: es un guardado, con un registro de valor y otro de dirección",
+                "Se leen los dos registros",
+                "Se escribe el valor en esa dirección de la memoria"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas frases sobre el modelo de von Neumann tienen una falsa. ¿Cuál?",
+              "explain": "Al compartir la memoria, instrucciones y datos pasan por el mismo bus y se estorban: es el cuello de botella de von Neumann. Los procesadores lo alivian con cachés, y con una caché L1 separada en instrucciones y datos.",
+              "code": [
+                "Instrucciones y datos están en la misma memoria.",
+                "Un bus lleva direcciones y datos entre la CPU y la memoria.",
+                "El programa y los datos viajan por caminos separados, así que nunca compiten por el bus.",
+                "Para la CPU, una instrucción es un número que lee en la dirección del PC.",
+                "Un salto escribe una dirección nueva en el PC."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "4": "Verdadera: así se hacen los `if` y los bucles."
+              }
             }
           ]
         },
@@ -3199,6 +3526,87 @@
                 "1": "Ese es `x0`, de RISC-V. En x86 ningún registro vale siempre 0.",
                 "2": "Esa es la regla de RISC (*load/store*). En x86, `add [rbx], eax` suma directo en la memoria.",
                 "3": "Eso es RISC-V básico. En x86 una instrucción puede ocupar desde 1 hasta 15 bytes."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En RISC-V, ¿qué instrucción copia el valor de `x6` en `x5`?",
+              "explain": "El destino va primero: `add x5, x6, x0` hace x5 ← x6 + 0. Como x0 vale siempre 0, sumarlo no cambia el valor, y esa es la forma de copiar entre registros.",
+              "options": [
+                "add x5, x6, x0",
+                "add x6, x5, x0",
+                "lw x5, 0(x6)",
+                "sw x6, 0(x5)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso copia x5 en x6: el destino va primero.",
+                "2": "`lw` no copia entre registros: lee la memoria en la dirección que tiene x6.",
+                "3": "`sw` guarda en la memoria, en la dirección que tiene x5. No copia entre registros."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Este código usa ensamblador RISC-V. ¿Cuánto vale `x7` al terminar?",
+              "explain": "x5 = 7, x6 = 7 + 3 = 10 y x7 = x6 + x5 = 10 + 7 = 17. Cada instrucción usa lo que dejaron las anteriores.",
+              "hint": "Sigue los registros uno por uno, empezando por x5.",
+              "code": "addi x5, x0, 7\naddi x6, x5, 3\nadd  x7, x6, x5\n# x7 = ___",
+              "answers": [
+                "17"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En RISC-V, `x5` y `x6` valen 3. ¿Qué hace `bne x5, x6, otro`?",
+              "explain": "`bne` salta si los registros son distintos (*branch if not equal*). Aquí son iguales, así que no salta y el PC sigue con la instrucción que viene después.",
+              "options": [
+                "No salta: sigue con la instrucción siguiente",
+                "Salta a la etiqueta `otro`",
+                "Resta x6 a x5 y guarda el resultado",
+                "Da un error, porque los dos registros valen lo mismo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso lo haría `beq`, que salta si son iguales. `bne` salta si son distintos.",
+                "2": "Las instrucciones de salto no guardan ningún resultado: solo cambian (o no) el PC.",
+                "3": "Es una instrucción válida con cualquier valor: solo decide si se salta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En RISC-V, `x10` tiene la dirección de un arreglo `v` de `int` de 4 bytes. Completa para guardar `x5` en `v[4]`.",
+              "explain": "Cada `int` ocupa 4 bytes, así que `v[4]` está 4 · 4 = 16 bytes después del inicio. `sw x5, 16(x10)` escribe en la dirección x10 + 16.",
+              "hint": "¿Cuántos bytes hay antes del elemento 4?",
+              "code": "sw x5, ___(x10)",
+              "answers": [
+                "16"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "En RISC-V, con la dirección de `v` en `x10`, ordena las instrucciones para hacer `v[1] = 3 * v[0];`",
+              "explain": "Se carga v[0] en x5, se duplica (x6 = x5 + x5), se le suma x5 otra vez (3 · v[0]) y se guarda en la dirección x10 + 4, que es v[1]. La segunda suma necesita el resultado de la primera, y el `sw` necesita el de las dos.",
+              "lines": [
+                "lw   x5, 0(x10)",
+                "add  x6, x5, x5",
+                "add  x6, x6, x5",
+                "sw   x6, 4(x10)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código RISC-V debería guardar en `v[0]` la suma de `v[1]` y `v[2]` (`int` de 4 bytes, con la base en `x10`), pero guarda el doble de `v[1]`. ¿Qué línea tiene el error?",
+              "explain": "v[2] está 2 · 4 = 8 bytes después del inicio: la segunda carga tiene que ser `lw x6, 8(x10)`. Con 4(x10) se carga v[1] dos veces, y la suma da 2 · v[1].",
+              "code": [
+                "lw   x5, 4(x10)",
+                "lw   x6, 4(x10)",
+                "add  x7, x5, x6",
+                "sw   x7, 0(x10)"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Bien: v[1] está 4 bytes después del inicio.",
+                "3": "Bien: v[0] está en la dirección de x10, sin desplazamiento."
               }
             }
           ]
@@ -3497,6 +3905,90 @@
               "answer": 3,
               "lineFeedback": {
                 "4": "Verdadera: con adelantamiento, una instrucción aritmética seguida de otra que usa su resultado no pierde ciclos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un pipeline de 5 etapas lleno y sin detenciones, ¿cuántas instrucciones hay en curso en un mismo ciclo?",
+              "explain": "Cada etapa trabaja en una instrucción distinta: una busca, otra decodifica, otra calcula, otra accede a la memoria y otra escribe. Cada una ocupa 5 ciclos, pero salen a razón de una por ciclo.",
+              "options": [
+                "5, una en cada etapa",
+                "1, la que está en EX",
+                "2, una que busca y otra que ejecuta",
+                "10, dos por etapa"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Así trabajaría un procesador sin segmentación. El pipeline mantiene ocupadas todas las etapas.",
+                "2": "Hay una instrucción en cada una de las 5 etapas, no solo en dos.",
+                "3": "Cada etapa atiende una sola instrucción por ciclo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un pipeline de 5 etapas, sin detenciones, ejecuta 100 instrucciones. ¿Cuántos ciclos tarda?",
+              "explain": "La primera termina en el ciclo 5 y las otras 99 terminan una por ciclo: 5 + 99 = 104. Sin segmentación serían 500 ciclos.",
+              "hint": "Pon la primera aparte: las demás agregan un ciclo cada una.",
+              "answers": [
+                "104",
+                "104 ciclos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un pipeline de 5 etapas con adelantamiento, ¿cuántas burbujas hay entre estas dos instrucciones?",
+              "explain": "La burbuja después de un `lw` aparece solo cuando la instrucción siguiente usa el dato cargado. Aquí `add` usa x7 y x8, no x5, así que no depende de `lw` y avanza sin esperar.",
+              "code": "lw   x5, 0(x10)\nadd  x6, x7, x8",
+              "options": [
+                "Ninguna: la segunda no usa lo que carga la primera",
+                "Una: siempre hay que esperar después de un `lw`",
+                "Dos: el `lw` tarda tres etapas",
+                "Una: las dos usan la ALU"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El problema es una dependencia: la siguiente necesita el valor que aún no llegó. Aquí no lo necesita.",
+                "2": "La espera es de un ciclo, y solo cuando hay dependencia.",
+                "3": "Usan la ALU en ciclos distintos, una detrás de la otra: no es un riesgo estructural."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un pipeline de 5 etapas ejecuta 20 instrucciones y pierde 3 ciclos en burbujas, sin otras detenciones. ¿Cuántos ciclos tarda en total?",
+              "explain": "Sin burbujas serían 5 + 19 = 24 ciclos. Cada burbuja retrasa en un ciclo todo lo que viene detrás: 24 + 3 = 27.",
+              "hint": "Calcula primero los ciclos sin detenciones.",
+              "answers": [
+                "27",
+                "27 ciclos"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando el predictor de saltos se equivoca.",
+              "explain": "La CPU apuesta para no quedarse parada. Cuando se descubre el error, lo buscado de más se tira, sin efectos en los registros, y el pipeline se reinicia en el destino. Cuanto más tarde se sabe el resultado, más ciclos se pierden.",
+              "hint": "Piensa en qué momento se sabe si el salto se toma.",
+              "lines": [
+                "Se busca un salto condicional y el predictor apuesta a que no se toma",
+                "La CPU sigue buscando las instrucciones que vienen después del salto",
+                "El salto llega a EX y resulta que sí se toma",
+                "Se descartan las instrucciones buscadas de más",
+                "Se empieza a buscar en la dirección de destino del salto"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este cálculo de ciclos tiene un error. ¿En qué línea?",
+              "explain": "Solo las 7 instrucciones que siguen a la primera agregan un ciclo cada una: 5 + 7 = 12. En general, con *n* instrucciones son 5 + (*n* - 1) ciclos.",
+              "code": [
+                "Pipeline de 5 etapas, 8 instrucciones, sin detenciones.",
+                "La primera instrucción termina en el ciclo 5.",
+                "Cada una de las otras 7 termina un ciclo después de la anterior.",
+                "La última termina en el ciclo 5 + 8 = 13.",
+                "Sin segmentación serían 8 · 5 = 40 ciclos."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "4": "Correcto: sin segmentación, cada instrucción ocupa sus 5 ciclos, uno tras otro."
               }
             }
           ]

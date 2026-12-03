@@ -2921,6 +2921,87 @@
                 "250s",
                 "250 segundos"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Las páginas son de 8 KB (8.192 bytes) y cada fila ocupa 100 bytes. Sin contar las cabeceras, ¿cuántas filas completas caben en una página?",
+              "explain": "8.192 / 100 = 81,92: caben 81 filas completas, porque una fila no se parte entre dos páginas. En la práctica caben algo menos, por las cabeceras de la página y de cada fila.",
+              "answers": [
+                "81",
+                "ochenta y uno"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Una tabla tiene 1.050 filas y en cada página caben 100. ¿Cuántas páginas ocupa?",
+              "explain": "1.050 / 100 = 10,5, y como una página incompleta también se guarda entera, hacen falta 11 páginas. Recorrer la tabla completa cuesta entonces 11 páginas leídas.",
+              "answers": [
+                "11",
+                "once"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Para qué sirve el *buffer* del motor?",
+              "explain": "Es una zona de memoria compartida donde quedan las páginas ya leídas. Si la siguiente consulta necesita una fila de esa página, se atiende desde la RAM y no hay que ir al disco.",
+              "options": [
+                "Guarda en memoria las páginas leídas, para no volver al disco",
+                "Guarda una copia de seguridad de la base",
+                "Ordena las filas antes de devolverlas",
+                "Comprime las columnas en el disco"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las copias de seguridad se hacen aparte; el buffer es memoria y se pierde al apagar el motor.",
+                "2": "Ordenar es trabajo de otros nodos del plan; el buffer solo guarda páginas.",
+                "3": "La compresión es una técnica del almacenamiento, no la función del buffer."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app de tienda muestra un pedido completo y lo actualiza fila por fila, miles de veces por minuto. ¿Qué almacenamiento le conviene?",
+              "explain": "Leer y escribir una fila entera toca una sola página cuando se guarda por filas. En un almacén columnar, cada fila se reparte en tantas columnas como tenga, y eso encarece las escrituras sueltas.",
+              "options": [
+                "Por filas, el habitual en OLTP",
+                "Por columnas, que comprime mejor",
+                "Por columnas, porque las lecturas son siempre más rápidas",
+                "Da igual: los dos escriben una fila en un solo lugar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Comprime mejor y suma rápido, pero cada escritura suelta se reparte entre muchas columnas.",
+                "2": "Solo ayuda cuando se leen pocas columnas de muchísimas filas, como en un reporte.",
+                "3": "En el almacén columnar una fila nueva se reparte por columnas: no queda en un solo lugar."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre el costo de leer datos es falsa?",
+              "explain": "En un disco duro, saltar de un sitio a otro obliga a mover el cabezal, y eso cuesta unos 10 ms por salto. Leer seguido, página tras página, es mucho más rápido que saltar.",
+              "code": [
+                "Leer de la RAM tarda unos 100 nanosegundos.",
+                "Una lectura al azar de un SSD tarda decenas a cientos de microsegundos.",
+                "Una lectura al azar de un disco duro tarda unos 10 milisegundos.",
+                "En un disco duro, leer seguido es más lento que leer páginas al azar."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es el orden de magnitud correcto.",
+                "1": "Es mucho más rápido que un disco duro, pero más lento que la RAM.",
+                "2": "Es el orden de magnitud correcto: por eso se intenta leer pocas páginas."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando dos consultas seguidas piden filas de la misma página, y nada estaba en memoria.",
+              "explain": "La primera consulta paga la lectura de la página y la deja en el buffer. La segunda la encuentra ya en memoria y evita el disco. Por eso lo que se lee seguido sale tan barato.",
+              "lines": [
+                "La primera consulta pide una fila y su página no está en memoria",
+                "El motor lee la página entera del disco",
+                "La página queda guardada en el buffer",
+                "La segunda consulta pide otra fila de la misma página",
+                "El motor la encuentra en el buffer y no vuelve al disco"
+              ]
             }
           ]
         },
@@ -3171,6 +3252,88 @@
                 "Encontrar el 57 en la hoja, junto con la ubicación de su fila",
                 "Leer la página de la tabla donde está la fila"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el índice para acelerar `SELECT * FROM pedidos WHERE cliente_id = 31;`.",
+              "explain": "El índice se crea sobre la columna que aparece en la condición. Con él, el motor baja por el árbol hasta `cliente_id = 31` en lugar de leer toda la tabla.",
+              "code": "CREATE INDEX idx_pedidos_cliente ON pedidos (___);",
+              "answers": [
+                "cliente_id",
+                "(cliente_id)"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres acelerar `WHERE fecha BETWEEN '2026-01-01' AND '2026-01-31'`. ¿Qué índice sirve?",
+              "explain": "Un rango necesita valores ordenados: el árbol B+ encuentra el comienzo del rango y avanza por las hojas enlazadas. Un hash solo responde a igualdades.",
+              "options": [
+                "Un árbol B+ sobre fecha",
+                "Un hash sobre fecha",
+                "Ninguno: un índice no puede ayudar con rangos",
+                "Un índice sobre la expresión lower(fecha)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El hash no guarda el orden, así que no sabe qué fechas están entre dos valores.",
+                "2": "Sí puede, si es un árbol B+: las hojas ordenadas permiten recorrer un rango.",
+                "3": "No hay nada que transformar: indexar `lower(fecha)` no ayuda a una condición sobre `fecha`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Quieres un índice compuesto que sirva para `WHERE pais = ... AND ciudad = ...` y también para `WHERE pais = ...` solo. Completa la segunda columna.",
+              "explain": "En un índice compuesto, las columnas se ordenan en el orden en que se declaran: primero `pais` y, dentro de cada país, `ciudad`. Sirve para buscar por país o por país y ciudad, pero no solo por ciudad.",
+              "code": "CREATE INDEX idx_direcciones ON direcciones (pais, ___);",
+              "answers": [
+                "ciudad"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un árbol B+ de 3 niveles tiene 200 hijos por nodo (raíz e intermedios) y 200 claves por hoja. ¿Cuántas claves caben en total?",
+              "explain": "200 × 200 × 200 = 8.000.000. Encontrar cualquiera de esas claves cuesta solo 3 páginas leídas, un orden de magnitud menor que recorrer una tabla de ese tamaño.",
+              "answers": [
+                "8000000",
+                "8.000.000",
+                "8 000 000",
+                "8 millones",
+                "8000000 claves"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Crear un índice tiene ventajas y costos. ¿Qué afirmación es falsa?",
+              "explain": "Cada `INSERT`, `UPDATE` o `DELETE` que toca una columna indexada también tiene que actualizar el índice. Por eso demasiados índices frenan las escrituras, además de ocupar espacio.",
+              "code": [
+                "Un índice ocupa espacio en disco.",
+                "Un índice puede acelerar las lecturas por la columna indexada.",
+                "Un índice sobre una columna no cambia el costo de los INSERT.",
+                "Cada índice adicional encarece las escrituras sobre la tabla."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es una estructura aparte que guarda valores y ubicaciones: ocupa espacio.",
+                "1": "Para eso se crea.",
+                "3": "Cada INSERT debe actualizar todos los índices de la tabla."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En `socios` se consulta siempre por país (`WHERE pais = 'Chile'`) y, a veces, por país y ciudad. Nunca solo por ciudad. ¿Qué índice conviene?",
+              "explain": "Con `(pais, ciudad)`, las dos consultas pueden usar el índice: la primera por el prefijo `pais`, la segunda por las dos columnas. Con `(ciudad, pais)`, la búsqueda solo por país no tendría por dónde entrar.",
+              "options": [
+                "Uno compuesto sobre (pais, ciudad)",
+                "Uno compuesto sobre (ciudad, pais)",
+                "Uno hash sobre ciudad",
+                "Ninguno: dos columnas no se pueden indexar juntas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Está ordenado primero por ciudad: las consultas solo por país no pueden aprovecharlo.",
+                "2": "El hash sobre ciudad no ayuda con `pais`, y la consulta frecuente es por país.",
+                "3": "Los índices compuestos existen justo para eso."
+              }
             }
           ]
         },
@@ -3379,6 +3542,86 @@
                 "Estima el costo de cada plan con las estadísticas",
                 "Elige el plan más barato",
                 "Ejecuta el plan y devuelve las filas"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para ver el plan de la consulta sin ejecutarla.",
+              "explain": "`EXPLAIN` muestra el plan que el optimizador eligió y se detiene ahí. `EXPLAIN ANALYZE` sí ejecuta la consulta y agrega los tiempos reales.",
+              "code": "___ SELECT * FROM pedidos WHERE id = 57;",
+              "answers": [
+                "EXPLAIN"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Las estadísticas de `pedidos` están viejas. Completa la sentencia que las actualiza.",
+              "explain": "`ANALYZE pedidos;` recorre la tabla (o una muestra) y actualiza las estadísticas que usa el optimizador: cuántas filas hay y qué valores son comunes. Con ellas al día, las estimaciones mejoran.",
+              "code": "___ pedidos;",
+              "answers": [
+                "ANALYZE"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un plan estimaba `rows=100`, pero la ejecución real devolvió 500.000 filas. ¿Qué sospechas primero?",
+              "explain": "Una diferencia tan grande entre lo estimado y lo real suele indicar estadísticas desactualizadas. El optimizador eligió el plan creyendo que serían pocas filas; conviene ejecutar `ANALYZE` y volver a mirar el plan.",
+              "options": [
+                "Que las estadísticas están viejas",
+                "Que falta un `COMMIT`",
+                "Que la consulta tiene un error de sintaxis",
+                "Que el servidor no tiene memoria"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un `COMMIT` no cambia las estimaciones: afecta a las transacciones, no al plan.",
+                "2": "Si hubiera error de sintaxis, la consulta no se ejecutaría.",
+                "3": "La falta de memoria no explica por qué el optimizador estimó mal el número de filas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Juntas dos tablas de decenas de millones de filas con `ON a.id = b.a_id` y sin índices útiles. ¿Qué join suele ganar?",
+              "explain": "El hash join arma la tabla hash con el lado más pequeño y recorre el otro una sola vez. Un nested loop haría millones de búsquedas sin índice, y cada una recorrería una tabla entera.",
+              "options": [
+                "Hash join",
+                "Nested loop sin índice",
+                "Un Index Scan sobre la tabla de afuera",
+                "Ninguno: SQL no permite juntar tablas tan grandes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin índice, cada fila de afuera obligaría a recorrer toda la tabla de adentro.",
+                "2": "Un Index Scan es una forma de leer una tabla, no de juntar dos.",
+                "3": "Sí se puede: el optimizador elige el algoritmo adecuado."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas frases interpretan un plan de ejecución. ¿Cuál es falsa?",
+              "explain": "`cost` está en una unidad propia del optimizador, pensada para comparar planes entre sí, no para medir tiempo. Los milisegundos reales los da `EXPLAIN ANALYZE`.",
+              "code": [
+                "`rows` en un `EXPLAIN` es una estimación del optimizador.",
+                "`Seq Scan` recorre la tabla entera, página por página.",
+                "`cost` está en milisegundos de ejecución.",
+                "`EXPLAIN ANALYZE` ejecuta la consulta y muestra tiempos reales."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Se calcula con las estadísticas, sin ejecutar la consulta.",
+                "1": "Es su definición.",
+                "3": "Por eso con un `DELETE` hay que protegerse con una transacción."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Este plan junta clientes y pedidos con un hash join:\n\n```text\nHash Join\n  Hash Cond: (p.cliente_id = c.id)\n  ->  Seq Scan on pedidos p\n  ->  Hash\n        ->  Seq Scan on clientes c\n              Filter: (ciudad = 'Lima')\n```\n\nOrdena cómo se ejecuta, de adentro hacia afuera.",
+              "explain": "El plan se lee de adentro hacia afuera: primero se lee `clientes` y se arma la tabla hash con ellos, luego se recorre `pedidos` buscando cada cliente en el hash, y el nodo `Hash Join` entrega las parejas encontradas.",
+              "lines": [
+                "Seq Scan on clientes: lee los clientes de Lima",
+                "Hash: arma la tabla hash con esos clientes",
+                "Seq Scan on pedidos: recorre cada pedido y busca su cliente en el hash",
+                "Hash Join: entrega las parejas pedido-cliente que coinciden"
               ]
             }
           ]
@@ -3941,6 +4184,90 @@
                 "2": "Una clave duplicada es un error de verdad: el INSERT no se aplica.",
                 "3": "El motor no espera correcciones: una transacción abortada solo puede terminar deshaciéndose."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama la propiedad de ACID que garantiza «todo o nada» en una transacción? Escribe una palabra.",
+              "explain": "La atomicidad hace que la transacción sea indivisible: o se aplican todos sus cambios o no se aplica ninguno. Por eso, si algo falla a mitad de una transferencia, no se pierde dinero.",
+              "answers": [
+                "atomicidad",
+                "atomicity",
+                "la atomicidad"
+              ],
+              "placeholder": "una palabra"
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para deshacer todos los cambios de la transacción en curso.",
+              "explain": "`ROLLBACK` termina la transacción descartando todo lo que hizo. Los saldos quedan como antes del `BEGIN`, igual que si nunca hubiera empezado.",
+              "code": "BEGIN;\nUPDATE cuentas SET saldo = saldo - 100 WHERE id = 1;\n___;",
+              "answers": [
+                "ROLLBACK",
+                "ROLLBACK;"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un `COMMIT` terminó con éxito y un segundo después se corta la luz. Al reiniciar, ¿qué pasa con esos cambios?",
+              "explain": "Es la durabilidad: antes de responder al `COMMIT`, el motor dejó el registro (el WAL) en disco. Al reiniciar lo relee y rehace lo que faltara, así que lo confirmado sobrevive.",
+              "options": [
+                "Siguen ahí: el motor los rehace desde el WAL",
+                "Se pierden, porque estaban en memoria",
+                "Depende de si el usuario volvió a conectarse",
+                "Quedan a medias y hay que revisarlos a mano"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Estaban en memoria, pero el registro del WAL ya estaba en disco: por eso se pueden rehacer.",
+                "2": "La durabilidad no depende de ningún cliente: se cumple antes de responder al `COMMIT`.",
+                "3": "Una transacción confirmada queda completa; a medias solo queda lo que no llegó al `COMMIT`, y eso se descarta."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con una clave foránea definida, un `INSERT` de un pedido para el cliente 77 falla porque ese cliente no existe. ¿Qué propiedad de ACID actúa?",
+              "explain": "La consistencia mantiene la base en un estado válido: la sentencia que viola una restricción (clave foránea, `CHECK`, clave única) se rechaza. La base no queda con pedidos de clientes inexistentes.",
+              "options": [
+                "Consistencia",
+                "Aislamiento",
+                "Durabilidad",
+                "Ninguna: eso lo hace el optimizador"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El aislamiento trata de transacciones simultáneas, y aquí no hay ninguna otra.",
+                "2": "La durabilidad cuida lo ya confirmado; este `INSERT` ni se aceptó.",
+                "3": "El optimizador elige planes; no decide qué datos son válidos."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Se quiere descontar una unidad del inventario y registrar la venta **como una sola operación**. ¿Qué línea rompe esa idea?",
+              "explain": "Con el `COMMIT` antes del `INSERT`, el descuento queda confirmado por separado. Si el servidor se cae entre los dos pasos, el inventario baja y la venta no queda registrada. El `COMMIT` va después de la última sentencia.",
+              "code": [
+                "BEGIN;",
+                "UPDATE inventario SET stock = stock - 1 WHERE producto_id = 5;",
+                "COMMIT;",
+                "INSERT INTO ventas(producto_id, cantidad) VALUES (5, 1);"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Abrir la transacción es lo correcto.",
+                "1": "Descontar el stock está bien; el problema es cuándo se confirma.",
+                "3": "El `INSERT` es correcto, pero quedó fuera de la transacción."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Una transferencia de 150 desde una cuenta con 100 de saldo y `CHECK (saldo >= 0)`. Ordena lo que pasa.",
+              "explain": "El primer `UPDATE` funciona, pero el segundo viola el `CHECK`. La aplicación responde con `ROLLBACK`, y la atomicidad deshace también el primero: los saldos quedan como al principio.",
+              "lines": [
+                "BEGIN abre la transacción",
+                "El primer UPDATE suma 150 a la cuenta de destino",
+                "El segundo UPDATE resta 150 al origen y falla: dejaría el saldo en −50",
+                "La aplicación ejecuta ROLLBACK",
+                "Los dos saldos vuelven a su valor original"
+              ]
             }
           ]
         },
@@ -4182,6 +4509,88 @@
                 "2": "En PostgreSQL funciona igual que `READ COMMITTED`, y tampoco alcanzaría.",
                 "3": "También sirve, pero no es el mínimo: en PostgreSQL, `REPEATABLE READ` ya usa una sola foto, y para un reporte que solo lee no hace falta más."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuál es el nivel de aislamiento del estándar SQL que impide las tres anomalías: lectura sucia, no repetible y fantasma?",
+              "explain": "`SERIALIZABLE` es el más estricto: el resultado equivale a ejecutar las transacciones una tras otra. A cambio, hay más esperas o más transacciones que fallan y hay que reintentar.",
+              "answers": [
+                "SERIALIZABLE",
+                "serializable"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "T1 cuenta los pedidos de hoy (20); T2 borra uno y confirma; T1 vuelve a contar en la misma transacción y obtiene 19. ¿Qué anomalía es?",
+              "explain": "Es un fantasma: la consulta con `WHERE` devuelve ahora una fila menos por un borrado ya confirmado. Los fantasmas también incluyen filas que desaparecen, no solo las que aparecen.",
+              "options": [
+                "Fantasma",
+                "Lectura sucia",
+                "Lectura no repetible de una fila concreta",
+                "Ninguna: es el comportamiento normal de toda transacción"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "T2 ya había confirmado, así que no es un cambio sin confirmar.",
+                "2": "Ninguna fila leída antes cambió de valor: lo que cambió fue el conjunto de filas que cumplen el `WHERE`.",
+                "3": "En `SERIALIZABLE` no ocurriría: es una anomalía que algunos niveles permiten, no la norma."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué nivel de aislamiento usa MySQL (InnoDB) por omisión?",
+              "explain": "MySQL usa `REPEATABLE READ`, mientras que PostgreSQL, Oracle y SQL Server usan `READ COMMITTED`. Al llevar una aplicación de un motor a otro, conviene revisar este valor.",
+              "answers": [
+                "REPEATABLE READ",
+                "repeatable read",
+                "RR"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Según el estándar SQL, ¿qué anomalías puede permitir `READ COMMITTED`?",
+              "explain": "`READ COMMITTED` impide las lecturas sucias, pero cada sentencia ve lo confirmado hasta su propio inicio, así que entre dos lecturas pueden cambiar filas (no repetible) o aparecer filas nuevas (fantasma).",
+              "options": [
+                "Lectura no repetible y fantasma",
+                "Solo lectura sucia",
+                "Solo fantasma",
+                "Ninguna"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La lectura sucia es justo lo que `READ COMMITTED` impide: solo se ven cambios confirmados.",
+                "2": "También permite la no repetible: la misma fila puede cambiar de valor entre dos lecturas.",
+                "3": "Solo `SERIALIZABLE` impide las tres según el estándar."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre MVCC es falsa?",
+              "explain": "MVCC evita que lectores y escritores se esperen, pero dos transacciones que quieren modificar la misma fila sí tienen que esperarse: una debe terminar antes de que la otra pueda escribirla.",
+              "code": [
+                "Cada fila puede guardar varias versiones.",
+                "Quien lee ve una foto de lo confirmado.",
+                "Una lectura no espera a una escritura en curso.",
+                "Dos escrituras sobre la misma fila nunca se esperan."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Es la base de MVCC: versiones de cada fila.",
+                "1": "Por eso la lectura no necesita bloquear.",
+                "2": "Es la gran ventaja de MVCC frente a los locks."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo ocurre una lectura sucia en un nivel que la permite, con un precio de 100.",
+              "explain": "T1 decidió con un precio de 80 que nunca llegó a existir de forma oficial, porque T2 lo deshizo. Por eso los niveles desde `READ COMMITTED` impiden leer cambios sin confirmar.",
+              "lines": [
+                "T2 cambia el precio de 100 a 80 sin confirmar",
+                "T1 lee el precio y ve 80",
+                "T2 hace ROLLBACK",
+                "El precio vuelve a ser 100",
+                "T1 siguió trabajando con un valor que nunca se confirmó"
+              ]
             }
           ]
         },
@@ -4580,6 +4989,93 @@
                 "Un cliente actualiza su dirección en Norte",
                 "Otro cliente lee esa dirección en Sur y recibe la vieja",
                 "Vuelve la red y Sur recibe el cambio"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Redis guarda un valor por cada clave, como un diccionario enorme. ¿A qué familia NoSQL pertenece?",
+              "explain": "Es una base de clave-valor: `get(clave)` y `set(clave, valor)`. Es rapidísima para cachés y sesiones, pero no sabe buscar por el contenido del valor.",
+              "answers": [
+                "clave-valor",
+                "clave valor",
+                "clave–valor",
+                "key-value",
+                "clave/valor"
+              ],
+              "placeholder": "familia"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un catálogo guarda productos muy distintos: unos tienen talla y color, otros voltaje y garantía, y se leen y escriben enteros. ¿Qué familia encaja mejor?",
+              "explain": "Cada producto es un documento con sus propios campos, sin necesidad de columnas vacías ni tablas por tipo. Es el caso de MongoDB y similares: formas variables, lectura y escritura del objeto entero.",
+              "options": [
+                "Documentos",
+                "Grafos",
+                "Clave-valor",
+                "Columnas anchas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No hay relaciones que recorrer entre productos.",
+                "2": "Un clave-valor guardaría el producto, pero sin entender sus campos para consultarlos.",
+                "3": "Las columnas anchas piden conocer las consultas de antemano y sirven a escrituras masivas, no a formas variables."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Durante un corte de red entre servidores, un sistema responde igual, aunque sea con datos viejos. Según CAP, ¿qué letra eligió: C o A?",
+              "explain": "Responder siempre es la disponibilidad (A). Si prefiriera no dar datos viejos, se negaría a responder hasta reconectar y estaría eligiendo la consistencia (C).",
+              "answers": [
+                "A",
+                "disponibilidad",
+                "la A"
+              ],
+              "placeholder": "C o A"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Millones de sensores mandan lecturas cada segundo. Se consulta siempre por sensor y rango de fechas, y hay que repartir las escrituras entre muchos servidores. ¿Qué familia encaja mejor?",
+              "explain": "Las columnas anchas agrupan las filas por una clave de partición (aquí, el sensor) y las reparten entre servidores. Aguantan escrituras masivas, y sus consultas se diseñan de antemano según esa clave.",
+              "options": [
+                "Columnas anchas",
+                "Grafos",
+                "Documentos",
+                "Una sola base relacional sin particionar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los sensores no forman una red de relaciones que haya que recorrer.",
+                "2": "Un documento por lectura sería posible, pero no está pensado para repartir escrituras masivas.",
+                "3": "Una sola máquina tendría dificultades con ese volumen de escrituras."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre el teorema CAP es falsa?",
+              "explain": "En una base repartida, la red se corta tarde o temprano, así que la tolerancia a particiones no es opcional. Lo que se elige es qué hacer durante el corte: seguir respondiendo (A) o negarse hasta reconectar (C).",
+              "code": [
+                "Un sistema que elige C puede negarse a responder durante un corte.",
+                "Un sistema que elige A puede responder con datos viejos durante un corte.",
+                "Si la red es muy buena, se puede prescindir de P.",
+                "La elección entre C y A se presenta cuando hay una partición."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es lo que significa elegir consistencia.",
+                "1": "Es lo que significa elegir disponibilidad.",
+                "3": "Sin corte, un sistema bien hecho puede dar ambas."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Una base repartida en Norte y Sur elige consistencia. Ordena lo que pasa.",
+              "explain": "Elegir consistencia es no dar un dato que podría estar viejo. Sur prefiere callar hasta recibir el cambio. Por eso, durante la partición, el sistema pierde disponibilidad pero nunca entrega un valor desactualizado.",
+              "lines": [
+                "Un cliente actualiza su dirección en Norte",
+                "Se corta la red antes de que Norte copie el cambio a Sur",
+                "Otro cliente pide esa dirección a Sur",
+                "Sur no puede garantizar que tiene el último valor y se niega a responder",
+                "Vuelve la red, Sur recibe el cambio y vuelve a responder"
               ]
             }
           ]
