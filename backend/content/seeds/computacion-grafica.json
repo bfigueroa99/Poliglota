@@ -202,7 +202,7 @@
             },
             {
               "kind": "choice",
-              "prompt": "Con la función `mezcla` de la lección, ¿cuánto da esta llamada?",
+              "prompt": "La función `mezcla` pinta un color nuevo sobre el fondo según su alfa `a`, entre 0 y 1. ¿Cuánto da esta llamada?",
               "explain": "0.25 × 200 = 50 de lo nuevo y 0.75 × 40 = 30 del fondo: 80 en total. Con un alfa bajo, el resultado queda más cerca del fondo.",
               "code": "const mezcla = (nuevo, fondo, a) => a * nuevo + (1 - a) * fondo;\nmezcla(200, 40, 0.25);",
               "options": [
@@ -1807,7 +1807,7 @@
           "exercises": [
             {
               "kind": "input",
-              "prompt": "Con la fórmula de la lección, gira el punto (2, 1) en 90° alrededor del origen. ¿Dónde queda?",
+              "prompt": "Una rotación en θ alrededor del origen lleva (x, y) a (x cos θ − y sin θ, x sin θ + y cos θ). Gira el punto (2, 1) en 90°: ¿dónde queda?",
               "explain": "cos 90° = 0 y sin 90° = 1, así que (x, y) pasa a (−y, x): (2, 1) queda en (−1, 2). Sigue a la misma distancia del origen, √5, pero un cuarto de vuelta más allá.",
               "answers": [
                 "(-1, 2)",
@@ -2730,7 +2730,7 @@
             },
             {
               "kind": "choice",
-              "prompt": "Con la función `edge` de la lección, a = (0, 0) y b = (4, 0). ¿Cuánto vale para p = (1, 2) y para q = (1, −2)?",
+              "prompt": "La función de borde `edge(a, b, p) = (b.x − a.x) × (p.y − a.y) − (b.y − a.y) × (p.x − a.x)` dice de qué lado del borde a → b queda p. Con a = (0, 0) y b = (4, 0), ¿cuánto vale para p = (1, 2) y para q = (1, −2)?",
               "explain": "Para p: (4 − 0) × (2 − 0) − (0 − 0) × (1 − 0) = 8. Para q: 4 × (−2) − 0 = −8. El signo dice el lado, y un píxel es del triángulo si los tres bordes le dan el signo de adentro.",
               "options": [
                 "8 y −8: quedan a lados opuestos del borde",
@@ -4298,7 +4298,7 @@
             },
             {
               "kind": "order",
-              "prompt": "Ordena lo que pasa en un cuadro en que el jugador pulsa la tecla de saltar, con el bucle de la lección.",
+              "prompt": "Ordena lo que pasa en un cuadro de un juego (bucle con `requestAnimationFrame`: entrada, actualizar y dibujar) en que el jugador pulsa la tecla de saltar.",
               "explain": "Primero el tiempo, después entrada, actualizar y dibujar. Lo que se ve en pantalla es siempre el resultado de la última actualización.",
               "lines": [
                 "El navegador llama a frame con la hora actual",

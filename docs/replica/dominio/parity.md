@@ -12,7 +12,8 @@ todos, y la app funciona sola.
 entran cinco funciones más y el puntaje bajó de 92,6 a 87,1. Ese mismo día se construyeron el banco por nivel, el
 desafío de una ronda limpia y la vida que devuelve una racha, y el primer mundo de cada pista recibió su banco: sube a
 90,0. Al día siguiente, el 2026-12-03, todos los niveles comunes quedaron con su banco de 12: sube a 92,9 y ya no
-falta nada imprescindible ni importante, solo tres funciones opcionales.
+falta nada imprescindible ni importante, solo tres funciones opcionales. Ese mismo día entraron las tarjetas de
+recuerdo al cerrar la ronda (lo último de Duolingo, de octubre de 2026): sube a 94,3, y quedan dos opcionales.
 
 ## Diferencias de comportamiento
 
@@ -24,25 +25,25 @@ falta nada imprescindible ni importante, solo tres funciones opcionales.
 | Probabilidad buscada | no se publica | 0,7, en `core/ability.ts` | se ajusta jugando |
 | Ejercicios difíciles | desde 2025, una tanda después de una lección perfecta | marcados dentro de la ronda y un desafío de 3 al cerrar una ronda limpia | arreglado |
 | Variedad entre pasadas | lecciones distintas en cada círculo; desde 2026, unidades más cortas | un banco por nivel: Practicar saca lo que Aprender no mostró | arreglado: 12 ejercicios en cada nivel común |
+| Recordar | desde octubre de 2026, tarjetas al final de la lección: decir la palabra sin opciones | tarjetas al cerrar la ronda: sus preguntas de opciones sin las opciones, y uno dice si la sabía | se queda: sin voz, uno mismo juzga si la recordó |
 | Vidas | la Energía (2025): cada lección gasta un poco y una racha de aciertos la devuelve | vidas por nivel; 5 aciertos seguidos devuelven una | se queda sin energía diaria: no hay cobro ni límite por día |
 
 ### Puntaje
 
 ```
-Parity: 92.9 / 100
+Parity: 94.3 / 100
 
-features 92.9  (16 counted, must-haves 7 of 7 done)
+features 94.3  (16 counted, must-haves 7 of 7 done)
 
 By area, weakest first
 - práctica                      50.0  (2 features)
 - camino                        88.9  (4 features)
-- lección                       95.5  (5 features)
+- lección                      100.0  (5 features)
 - dificultad                   100.0  (5 features)
 
 Missing, in build order
 - [could] camino: Examen de la unidad (checkpoint), no  (el jefe de cada mundo ya cierra el mundo; la certificación tiene examen)
 - [could] práctica: Práctica personalizada en el camino, no  (la práctica libre ya elige a la medida; un nodo en el camino queda para después)
-- [could] lección: Recordar sin opciones al final de la lección (tarjetas), partial  (la ronda 3 toma los más difíciles (escribir y producir); no hay tanda de recuerdo al cierre)
 
 Left out on purpose (not scored)
 - Habilidad con una red entrenada con todos (Birdbrain v2): sin servidor que aprenda de todos: la app funciona sola

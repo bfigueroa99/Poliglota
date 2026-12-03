@@ -1937,8 +1937,9 @@
             },
             {
               "kind": "choice",
-              "prompt": "Con el mutex de la lección alrededor de `contador++`, ¿qué pasa al correr el programa?",
+              "prompt": "Dos hilos ejecutan `sumar` a la vez, cada uno con su millón de vueltas, y después se imprime `contador`. ¿Qué pasa al correr el programa?",
               "explain": "El mutex hace que los `++` vayan de a uno, así que ninguno se pierde. Pero tomar y soltar el candado dos millones de veces cuesta, y los hilos se pasan esperando: en una prueba tardó más de diez veces lo que tardaba sin él. Por eso la sección crítica se mantiene lo más corta posible.",
+              "code": "int contador = 0;\npthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;\n\nvoid *sumar(void *arg) {\n    for (int i = 0; i < 1000000; i++) {\n        pthread_mutex_lock(&m);\n        contador++;\n        pthread_mutex_unlock(&m);\n    }\n    return NULL;\n}",
               "options": [
                 "Imprime siempre 2000000, aunque tarda más que sin mutex",
                 "Imprime siempre 2000000 y además es más rápido",

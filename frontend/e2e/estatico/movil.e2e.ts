@@ -5,7 +5,7 @@ import { emptyProgress, type Progress } from '../../src/core/game';
 import { nivel } from '../fixtures/contenido';
 import { expect, test } from '../fixtures/prueba';
 import { App, CLAVE_PROGRESO } from '../paginas/App';
-import { sinScrollHorizontal } from '../paginas/diseno';
+import { revisarConAxe, sinScrollHorizontal } from '../paginas/diseno';
 import { Inicio } from '../paginas/Inicio';
 import { Nivel } from '../paginas/Nivel';
 import { Practica, type Pestana } from '../paginas/Practica';
@@ -36,6 +36,27 @@ test('la primera vez y un nivel entero de Rust (lección, código, cada tipo de 
   }
   await expect(jugador.estrellas).toBeVisible();
   await sinScrollHorizontal(page, 'resultado del nivel (con confeti)');
+
+  // Las tarjetas de recuerdo: la pregunta con su código y sin opciones; se dan vuelta y se responden con el teclado.
+  await page.getByRole('button', { name: 'Repasar con tarjetas' }).click();
+  await expect(page.getByRole('button', { name: 'Mostrar la respuesta' })).toBeFocused();
+  await sinScrollHorizontal(page, 'tarjeta de recuerdo');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'La sabía', exact: true })).toBeFocused();
+  await sinScrollHorizontal(page, 'tarjeta de recuerdo, dada vuelta');
+  expect((await revisarConAxe(page)).faltas, 'tarjeta de recuerdo, dada vuelta').toEqual([]);
+  await page.getByRole('button', { name: 'No la sabía' }).click();
+  // Las otras dos y la que costó, que vuelve al final: dar vuelta y «La sabía», con Enter.
+  for (let i = 0; i < 3; i++) {
+    await expect(page.getByRole('button', { name: 'Mostrar la respuesta' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'La sabía', exact: true })).toBeFocused();
+    await page.keyboard.press('Enter');
+  }
+  await expect(page.getByRole('heading', { level: 1, name: 'Te costó una' })).toBeFocused();
+  await sinScrollHorizontal(page, 'cierre de las tarjetas');
+  await page.getByRole('button', { name: 'Volver al resultado' }).click();
+  await expect(page.getByText('Tarjetas de recuerdo hechas.')).toBeFocused();
 
   await page.getByRole('link', { name: 'Volver al mapa' }).click();
   await expect(page.getByRole('heading', { level: 1, name: rust.pista.name })).toBeVisible();

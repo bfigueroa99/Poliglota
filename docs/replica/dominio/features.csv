@@ -14,5 +14,5 @@ Examen de la unidad (checkpoint),camino,could,yes,no,el jefe de cada mundo ya ci
 Cada pasada trae ejercicios distintos (unidades cortas y no repetitivas),lección,should,yes,yes,banco por nivel: Practicar saca primero lo que Aprender no mostró; todos los niveles comunes de las 29 pistas tienen 12
 Ejercicios difíciles como premio tras una lección perfecta,dificultad,should,yes,yes,el desafío: 3 difíciles al cerrar una ronda limpia; opcional y sin vidas
 Un error no corta el avance (Energía en vez de corazones),lección,should,yes,yes,sin vidas se sigue con lo que falta; 5 aciertos seguidos devuelven una vida; sin vidas globales ni cobro
-Recordar sin opciones al final de la lección (tarjetas),lección,could,yes,partial,la ronda 3 toma los más difíciles (escribir y producir); no hay tanda de recuerdo al cierre
+Recordar sin opciones al final de la lección (tarjetas),lección,could,yes,yes,tarjetas de recuerdo al cerrar la ronda: sus preguntas de opciones sin las opciones; la que no se sabía vuelve al final y al cierre se muestran las que costaron
 Repasar los errores cuando uno quiere y gratis,práctica,could,yes,yes,el repaso de Políglota ya junta lo que costó y no cobra nada

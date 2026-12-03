@@ -880,7 +880,7 @@
             },
             {
               "kind": "input",
-              "prompt": "Con el CSS de la lección, ¿cuántas columnas tiene la lista de productos en una pantalla de 800px de ancho?",
+              "prompt": "Una lista de productos es una grid de 1 columna; desde `min-width: 600px` pasa a 2 columnas y desde `min-width: 1000px` a 4, con las reglas escritas en ese orden. ¿Cuántas columnas tiene en una pantalla de 800px de ancho?",
               "explain": "800px cumple `min-width: 600px`, pero no `min-width: 1000px`, así que manda la regla de 2 columnas. Desde 1000px se cumplen las dos, y gana la de 4 porque está más abajo.",
               "answers": [
                 "2",

@@ -203,7 +203,7 @@
             },
             {
               "kind": "choice",
-              "prompt": "Con el AFD de la lección, ¿qué pasa con la cadena `abba`?",
+              "prompt": "En este AFD sobre `{a, b}`, el estado inicial es q0 (`->`) y el de aceptación, q2 (`*`). ¿Qué pasa con la cadena `abba`?",
               "explain": "q0 --a--> q1 --b--> q2 --b--> q0 --a--> q1. Termina en q1, que no es de aceptación: la rechaza. Tiene sentido: `abba` termina en `ba`, no en `ab`.",
               "code": "         a    b\n->  q0   q1   q0\n    q1   q1   q2\n *  q2   q1   q0",
               "options": [
@@ -221,7 +221,7 @@
             },
             {
               "kind": "order",
-              "prompt": "Ordena la traza del AFD de la lección con la cadena `baab`. Cada línea muestra el estado y lo que falta por leer.",
+              "prompt": "Ordena la traza de un AFD con la cadena `baab`. Empieza en q0 y acepta en q2; con a va q0→q1, q1→q1, q2→q1, y con b va q0→q0, q1→q2, q2→q0. Cada línea muestra el estado y lo que falta por leer.",
               "explain": "Cada paso consume un símbolo: q0 --b--> q0 --a--> q1 --a--> q1 --b--> q2. A esta pareja de estado y resto de la entrada se le llama **configuración**, y una traza es la lista de configuraciones.",
               "lines": [
                 "q0  falta: baab",
@@ -572,7 +572,7 @@
             },
             {
               "kind": "input",
-              "prompt": "Con el AFN de la lección, empiezas en `{p0}`. ¿Qué conjunto de estados tienes después de leer `ba`?",
+              "prompt": "En este AFN, p0 es el estado inicial y p2 el de aceptación. Empiezas en `{p0}`: ¿qué conjunto de estados tienes después de leer `ba`?",
               "explain": "Con b, p0 solo va a p0: `{p0}`. Con a, p0 va a p0 y a p1: `{p0, p1}`. No contiene p2, así que `ba` se rechaza (no termina en `ab`).",
               "code": "          a           b\n->  p0   {p0, p1}    {p0}\n    p1   {}          {p2}\n *  p2   {}          {}\n\n{p0} --b--> {p0} --a--> ___",
               "answers": [
@@ -589,7 +589,7 @@
             },
             {
               "kind": "order",
-              "prompt": "Ordena la simulación por conjuntos del AFN de la lección con la cadena `abb`.",
+              "prompt": "Ordena la simulación por conjuntos de un AFN con la cadena `abb`. Empieza en p0 y acepta en p2; p0 con a va a {p0, p1} y con b a {p0}, p1 con b va a {p2}, y todo lo demás a {}.",
               "explain": "Desde `{p0, p2}`, con b: p0 va a p0 y p2 no tiene salida, así que queda `{p0}`. Un camino que llega a p2 «muere» si después viene otro símbolo: por eso `abb` no se acepta.",
               "lines": [
                 "Al empezar: {p0}",
@@ -2408,7 +2408,7 @@
             },
             {
               "kind": "input",
-              "prompt": "El autómata de pila de la lección (apila una X por cada a y saca una por cada b) lee `aaab`. ¿Cuántas X quedan en la pila?",
+              "prompt": "Un autómata de pila apila una X por cada a y saca una por cada b. Si lee `aaab`, ¿cuántas X quedan en la pila?",
               "explain": "Tres a apilan tres X y la b saca una: quedan 2. Si la cadena terminara ahí, la pila no estaría vacía y la rechazaría: faltan dos b.",
               "answers": [
                 "2",
@@ -3098,7 +3098,7 @@
             },
             {
               "kind": "input",
-              "prompt": "Con la máquina de la lección, ¿qué queda en la cinta después de procesar `111`?",
+              "prompt": "Esta máquina de Turing suma 1 a un número binario; empieza en el estado `ir`, con el cabezal en el primer símbolo. ¿Qué queda en la cinta después de procesar `111`?",
               "explain": "Al volver, cambia los tres 1 por 0 y encuentra el blanco a la izquierda del primero, que pasa a 1: `1000`, el 8 (7 + 1). La cinta crece cuando hace falta: por eso es infinita.",
               "hint": "Después de los tres 1 viene un blanco: mira la última regla.",
               "code": "estado  lee  escribe  mueve  pasa a\nir      0    0        D      ir\nir      1    1        D      ir\nir      _    _        I      sumar\nsumar   1    0        I      sumar\nsumar   0    1        I      fin\nsumar   _    1        I      fin\n\nal empezar:   111\nal terminar:  ___",
@@ -3124,9 +3124,10 @@
             },
             {
               "kind": "choice",
-              "prompt": "¿Cuántos pasos da la máquina de la lección con una entrada de n bits que **termina en 0**?",
+              "prompt": "Esta máquina de Turing suma 1 a un número binario; empieza en el estado `ir`, en el primer símbolo. ¿Cuántos pasos da con una entrada de n bits que **termina en 0**?",
               "explain": "Da n pasos para recorrer la entrada, uno más al leer el blanco y volver, y uno al cambiar el último 0 por 1: n + 2. Lo caro es cuando la entrada termina en muchos 1: con todos 1, son 2n + 2.",
               "hint": "Cuenta cada aplicación de una regla como un paso, incluida la que lee el blanco.",
+              "code": "estado  lee  escribe  mueve  pasa a\nir      0    0        D      ir\nir      1    1        D      ir\nir      _    _        I      sumar\nsumar   1    0        I      sumar\nsumar   0    1        I      fin\nsumar   _    1        I      fin",
               "options": [
                 "n + 2",
                 "n",
@@ -5099,7 +5100,7 @@
             },
             {
               "kind": "input",
-              "prompt": "El método de las cámaras de la lección (elige un pasillo sin vigilar y pon cámara en sus dos extremos) se usa en un centro comercial donde la mejor solución necesita 5 cámaras. ¿Cuántas cámaras, como máximo, puede poner el método?",
+              "prompt": "Un método de aproximación para vigilar todos los pasillos de un centro comercial repite: elige un pasillo sin vigilar y pon una cámara en cada uno de sus dos extremos. Si la mejor solución necesita 5 cámaras, ¿cuántas cámaras, como máximo, puede poner el método?",
               "explain": "El método garantiza a lo más el doble del óptimo: 2 · 5 = 10. La razón: los pasillos que elige no comparten extremos, así que la mejor solución necesita al menos una cámara distinta por cada uno, y el método pone dos.",
               "answers": [
                 "10",

@@ -31,6 +31,7 @@ import {
   type LevelOutcome,
   type Progress,
 } from './game';
+import { RENAMED_KEYS } from './renamedKeys';
 import { parseProgress } from './storage';
 import type { Track, TrackLike } from './types';
 
@@ -333,6 +334,14 @@ describe('guardar y cargar', () => {
 });
 
 describe('fusionar progreso entre dispositivos', () => {
+  it('el repaso del servidor con la clave de un ejercicio reescrito se fusiona en la clave nueva', () => {
+    const [old, now] = Object.entries(RENAMED_KEYS)[0];
+    const local = { ...emptyProgress(), review: { [now]: { box: 2, due: '2026-12-04', misses: 0 } } };
+    const server = { ...emptyProgress(), review: { [old]: { box: 1, due: '2026-12-03', misses: 2 } } };
+    // La del servidor se programó después (el 2026-12-02 contra el 2026-12-01): queda esa, con sus errores.
+    expect(mergeProgress(local, server).review).toEqual({ [now]: { box: 1, due: '2026-12-03', misses: 2 } });
+  });
+
   it('con un progreso vacío no cambia nada', () => {
     const p = applyOutcome(emptyProgress(), outcome(), [track], day('2026-11-30')).progress;
     expect(mergeProgress(p, emptyProgress())).toEqual(p);
