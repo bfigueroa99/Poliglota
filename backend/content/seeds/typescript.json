@@ -771,7 +771,7 @@
             },
             {
               "kind": "trap",
-              "prompt": "`fijarEscudo(0)` apaga los láseres, y sin dato quedan al máximo. ¿Qué condición va en el hueco para que Termi pase?",
+              "prompt": "`fijarEscudo(0)` apaga los láseres, y sin dato quedan al máximo. ¿Qué condición va en el hueco para que Peuco pase?",
               "explain": "Comprobar si un valor es verdadero (`if (nivel)`) estrecha el tipo a `number`, pero se lleva por delante los valores falsy, como `0` y `NaN`. Cuando el `0` es un dato válido, compara con lo que quieres descartar: `nivel !== undefined`, que TypeScript también entiende.",
               "hint": "¿Qué valores de `number` son falsy?",
               "scene": "laser",

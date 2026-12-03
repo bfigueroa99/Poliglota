@@ -189,7 +189,7 @@ describe('main.tsx, antes del primer dibujo', () => {
 
   it('no espera sin plazo a una capa: si no llega, dibuja con el tema por defecto', async () => {
     // Holograma, comprado y puesto: su capa se baja a demanda.
-    const look = { theme: 'holograma', mascot: 'cursi', medal: null };
+    const look = { theme: 'holograma', mascot: 'peuco', medal: null };
     const purchases = { holograma: { at: '2026-12-01T00:00:00.000Z', price: 150 } };
     localStorage.setItem('poliglota:progreso:v1', JSON.stringify({ version: 1, xp: 0, look, purchases }));
     vi.useFakeTimers();

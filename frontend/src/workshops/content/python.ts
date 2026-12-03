@@ -53,7 +53,7 @@ const combustible: WorkshopDef = {
   tagline: 'Cuánto combustible pide cada ruta y a qué destinos se llega con el estanque lleno.',
   topics: ['print', 'variables', 'f-strings', 'funciones', 'diccionarios', 'comprensiones'],
   intro:
-    'Antes de despegar, Termi calcula el combustible de cada ruta. Vas a armar su **calculadora**: unas variables, una ' +
+    'Antes de despegar, Peuco calcula el combustible de cada ruta. Vas a armar su **calculadora**: unas variables, una ' +
     'cuenta, un par de funciones y un recorrido por las rutas de la nave.',
   start: COMB_0,
   steps: [

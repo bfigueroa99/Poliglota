@@ -48,7 +48,7 @@ const bitacora: WorkshopDef = {
   tagline: 'El programa que escribe en la consola el estado de la nave cada mañana.',
   topics: ['console.log', 'const y let', 'plantillas', 'reasignar', 'comparaciones'],
   intro:
-    'Cada mañana, Termi escribe la **bitácora de a bordo**: el nombre de la nave, el día del viaje, cuántos van a ' +
+    'Cada mañana, Peuco escribe la **bitácora de a bordo**: el nombre de la nave, el día del viaje, cuántos van a ' +
     'bordo y si queda combustible. Vas a armar el programa que la escribe, de a una o dos líneas por paso.',
   start: BITACORA_0,
   steps: [

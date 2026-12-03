@@ -2077,7 +2077,7 @@
             },
             {
               "kind": "trap",
-              "prompt": "Termi salta primero a la baliza más cercana. ¿Qué va en el hueco para que el teletransportador la encuentre?",
+              "prompt": "Peuco salta primero a la baliza más cercana. ¿Qué va en el hueco para que el teletransportador la encuentre?",
               "explain": "`sorted` devuelve una lista **nueva** y ordenada: `ruta` la recibe y `ruta[0]` es `7`. `distancias.sort()` también ordena, pero en el lugar, y devuelve `None`; para usarla, primero ordenas y después lees `distancias[0]`.",
               "hint": "Una de las dos formas de ordenar devuelve la lista; la otra la cambia y no devuelve nada.",
               "scene": "teletransporte",

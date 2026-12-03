@@ -306,34 +306,36 @@ class LoPuestoQueNoSeTiene(ApiTestCase):
     respuesta."""
 
     def look(self, **changes):
-        return {"theme": "cristal", "mascot": "prisma", "medal": None, **changes}
+        return {"theme": "cristal", "mascot": "peuco", "medal": None, **changes}
 
     def test_se_guarda_con_lo_de_entrada(self):
-        response = self.put(look=self.look(theme="holograma", mascot="michi", medal="vim", at=NOW))
+        response = self.put(look=self.look(theme="holograma", medal="vim", at=NOW))
         self.assertEqual(response.status_code, 200)
         expected = self.look(medal="vim", at=NOW)
         self.assertEqual(response.json()["progress"]["look"], expected)
         self.assertEqual(Progress.objects.get(user=self.user).data["look"], expected)
 
-    def test_papel_y_cursi_los_de_entrada_de_antes_siguen_abiertos_para_todos(self):
-        look = self.look(theme="papel", mascot="cursi")
+    def test_papel_el_de_entrada_de_antes_sigue_abierto_para_todos(self):
+        look = self.look(theme="papel")
         response = self.put(look=look)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["progress"]["look"], look)
 
-    def test_las_mascotas_que_llegaron_con_prisma_se_abren_con_su_logro(self):
-        for mascot, achievement in (("pulpi", "poliglota"), ("moka", "dia-redondo"), ("axo", "perfeccionista"), ("semi", "taller")):
+    def test_una_mascota_de_antes_de_peuco_se_guarda_como_peuco(self):
+        # Las doce de antes se quitaron. Un navegador que todavía no recargó, o un progreso guardado con una de ellas,
+        # no se rechaza: se guarda con Peuco, y el resto del look igual.
+        for mascot in ("prisma", "cursi", "termi", "michi", "semi"):
             with self.subTest(mascot=mascot):
                 Progress.objects.filter(user=self.user).delete()
-                sin = self.put(look=self.look(mascot=mascot))
-                self.assertEqual(sin.json()["progress"]["look"]["mascot"], "prisma")
-                Progress.objects.filter(user=self.user).delete()
-                con = self.put(achievements={achievement: NOW}, look=self.look(mascot=mascot))
-                self.assertEqual(con.json()["progress"]["look"]["mascot"], mascot)
+                response = self.put(achievements={"mundo": NOW, "michi": NOW}, look=self.look(theme="mision", mascot=mascot, at=NOW))
+                self.assertEqual(response.status_code, 200)
+                expected = self.look(theme="mision", at=NOW)
+                self.assertEqual(response.json()["progress"]["look"], expected)
+                self.assertEqual(Progress.objects.get(user=self.user).data["look"], expected)
 
     def test_lo_que_se_tiene_queda_puesto(self):
-        look = self.look(theme="mision", mascot="michi")
-        response = self.put(achievements={"mundo": NOW, "michi": NOW}, look=look)
+        look = self.look(theme="mision")
+        response = self.put(achievements={"mundo": NOW}, look=look)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["progress"]["look"], look)
 
@@ -410,7 +412,7 @@ class MedallaDelRanking(ApiTestCase):
         return response.json()
 
     def test_la_medalla_destacada_sale_en_el_ranking(self):
-        look = {"theme": "papel", "mascot": "cursi", "medal": "vim"}
+        look = {"theme": "papel", "mascot": "peuco", "medal": "vim"}
         response = self.put(levels={"vim/jefe-primeros-pasos": played(stars=2)}, look=look)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Progress.objects.get(user=self.user).medal, "vim:bronce")
@@ -422,7 +424,7 @@ class MedallaDelRanking(ApiTestCase):
                 self.assertEqual(body["me"], {"rank": 1, "xp": 100, "medal": bronce})
 
     def test_con_la_hora_de_la_eleccion_la_medalla_sale_igual(self):
-        look = {"theme": "papel", "mascot": "cursi", "medal": "vim", "at": NOW}
+        look = {"theme": "papel", "mascot": "peuco", "medal": "vim", "at": NOW}
         response = self.put(levels={"vim/jefe-primeros-pasos": played(stars=2)}, look=look)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["progress"]["look"], look)
@@ -431,13 +433,13 @@ class MedallaDelRanking(ApiTestCase):
 
     def test_una_medalla_sin_respaldo_no_sale(self):
         levels = {"vim/jefe-primeros-pasos": played()}
-        self.put(levels=levels, look={"theme": "papel", "mascot": "cursi", "medal": "vim"})
+        self.put(levels=levels, look={"theme": "papel", "mascot": "peuco", "medal": "vim"})
         self.assertEqual(Progress.objects.get(user=self.user).medal, "vim:bronce")
         # Rust sin jugar no tiene grado, y «python» no es una pista del contenido: se guarda igual, sin medalla.
         for medal in ("rust", "python"):
             with self.subTest(medal=medal):
                 cache.clear()
-                response = self.put(levels=levels, look={"theme": "papel", "mascot": "cursi", "medal": medal})
+                response = self.put(levels=levels, look={"theme": "papel", "mascot": "peuco", "medal": medal})
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(Progress.objects.get(user=self.user).medal, "")
                 for period in ("week", "all"):

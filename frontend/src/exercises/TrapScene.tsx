@@ -1,18 +1,18 @@
-// Las escenas de las trampas: Termi frente a un peligro de la nave, dibujado como una simulación en una pantalla
+// Las escenas de las trampas: Peuco frente a un peligro de la nave, dibujado como una simulación en una pantalla
 // oscura (igual en los dos temas, como el editor Vim). Cada escena tiene tres estados: `idle` (antes de correr el
 // código), `safe` (el código lo salvó) y `fail` (la trampa se activó).
 //
 // Cómo se anima: el estado final de cada pieza está escrito como estilo fijo (`.is-fail .trap-bridge { transform… }`) y
 // la animación solo recorre el camino hasta ahí. Así, con «reducir movimiento» (que apaga toda animación en
-// styles.css) se ve directo cómo terminó, y nada queda a medio camino. Termi siempre termina a la vista.
+// styles.css) se ve directo cómo terminó, y nada queda a medio camino. Peuco siempre termina a la vista.
 //
 // El dibujo es decorativo (aria-hidden): lo que pasó lo dice el texto de la consola (`TRAP_OUTCOME`), que es texto de
 // la página. Los escenarios y sus dibujos son propios de Políglota. Pisos y techos siguen más allá del cuadro (de -200 a
 // 520): en una pantalla ancha la escena queda al centro y los costados muestran su continuación, no bandas vacías.
 //
-// Termi es el personaje de las trampas, no la mascota puesta: el contenido lo nombra en la historia (las consignas,
-// los comentarios del código y lo que imprime la consola, como «Termi avanza sin puente»), así que la escena dibuja
-// siempre a Termi y la interfaz lo llama por su nombre. Con otra mascota puesta, Termi sigue siendo el de la historia.
+// Peuco, la mascota, es también el personaje de las trampas: el contenido lo nombra en la historia (las consignas, los
+// comentarios del código y lo que imprime la consola, como «Peuco avanza sin puente»), así que la escena lo dibuja a
+// él (sin el accesorio del jugador, para que nada tape la escena) y la interfaz lo llama por su nombre.
 
 import type { ReactElement } from 'react';
 import type { TrapScene } from '../core/types';
@@ -20,31 +20,31 @@ import { Mascot, type MascotMood } from '../ui/Mascot';
 
 export type TrapOutcome = 'idle' | 'safe' | 'fail';
 
-/** Qué le pasó a Termi en cada escena, en una frase. Es lo que dice la consola después de correr el código. */
+/** Qué le pasó a Peuco en cada escena, en una frase. Es lo que dice la consola después de correr el código. */
 export const TRAP_OUTCOME: Record<TrapScene, { safe: string; fail: string }> = {
   puente: {
-    safe: 'El puente llegó al otro lado y Termi cruzó.',
-    fail: 'El puente no llegó al otro lado y Termi cayó al fondo.',
+    safe: 'El puente llegó al otro lado y Peuco cruzó.',
+    fail: 'El puente no llegó al otro lado y Peuco cayó al fondo.',
   },
   laser: {
-    safe: 'Los láseres se apagaron y Termi pasó.',
-    fail: 'Los láseres seguían encendidos: Termi recibió la descarga.',
+    safe: 'Los láseres se apagaron y Peuco pasó.',
+    fail: 'Los láseres seguían encendidos: Peuco recibió la descarga.',
   },
   esclusa: {
-    safe: 'Se abrió la puerta de la nave y Termi entró.',
-    fail: 'Se abrió la compuerta exterior: Termi salió flotando al espacio.',
+    safe: 'Se abrió la puerta de la nave y Peuco entró.',
+    fail: 'Se abrió la compuerta exterior: Peuco salió flotando al espacio.',
   },
   reactor: {
     safe: 'El reactor se enfrió a tiempo.',
-    fail: 'El reactor se recalentó y Termi quedó cubierto de hollín.',
+    fail: 'El reactor se recalentó y Peuco quedó cubierto de hollín.',
   },
   compactadora: {
-    safe: 'La escotilla se abrió y Termi salió por arriba.',
-    fail: 'La escotilla no se abrió y las paredes dejaron a Termi delgado como una tarjeta.',
+    safe: 'La escotilla se abrió y Peuco salió por arriba.',
+    fail: 'La escotilla no se abrió y las paredes dejaron a Peuco delgado como una tarjeta.',
   },
   teletransporte: {
-    safe: 'Termi apareció en la plataforma de destino.',
-    fail: 'El salto salió mal: Termi apareció de cabeza en el techo.',
+    safe: 'Peuco apareció en la plataforma de destino.',
+    fail: 'El salto salió mal: Peuco apareció de cabeza en el techo.',
   },
 };
 
@@ -58,23 +58,23 @@ export const TRAP_SCENE_NAME: Record<TrapScene, string> = {
   teletransporte: 'un teletransportador con dos plataformas',
 };
 
-/** El lado de Termi en la escena, en unidades del dibujo (la escena mide 320 × 160). */
+/** El lado de Peuco en la escena, en unidades del dibujo (la escena mide 320 × 160). */
 const SIZE = 44;
-/** Dónde queda la base del disco de Termi dentro de su cuadro (el disco está en y = 114 de 120). */
-const FOOT = Math.round((SIZE * 114.5) / 120);
+/** Dónde quedan las patas de Peuco dentro de su cuadro (los dedos apoyan en y = 109 de 120, sobre su sombra). */
+const FOOT = Math.round((SIZE * 109) / 120);
 
-/** Termi parado con la base en (cx, ground). La clase `trap-actor` es la que mueve cada escena. */
+/** Peuco parado con la base en (cx, ground). La clase `trap-actor` es la que mueve cada escena. */
 function Actor({ cx, ground, mood }: { cx: number; ground: number; mood: MascotMood }) {
   return (
     <g transform={`translate(${cx - SIZE / 2} ${ground - FOOT})`}>
       <g className="trap-actor">
-        <Mascot mascot="termi" mood={mood} size={SIZE} />
+        <Mascot mascot="peuco" mood={mood} size={SIZE} />
       </g>
     </g>
   );
 }
 
-/** Un abismo: Termi en el borde izquierdo, la baliza en el derecho y un puente de luz que sale del emisor. */
+/** Un abismo: Peuco en el borde izquierdo, la baliza en el derecho y un puente de luz que sale del emisor. */
 function Puente({ mood }: { mood: MascotMood }) {
   return (
     <>
@@ -115,7 +115,7 @@ function Laser({ mood }: { mood: MascotMood }) {
   );
 }
 
-/** Una esclusa: la nave a la izquierda, el espacio a la derecha y una compuerta a cada lado de Termi. */
+/** Una esclusa: la nave a la izquierda, el espacio a la derecha y una compuerta a cada lado de Peuco. */
 function Esclusa({ mood }: { mood: MascotMood }) {
   return (
     <>
@@ -169,7 +169,7 @@ function Reactor({ mood }: { mood: MascotMood }) {
   );
 }
 
-/** Una compactadora: Termi al medio, las paredes con franjas a los lados y la escotilla en el techo. */
+/** Una compactadora: Peuco al medio, las paredes con franjas a los lados y la escotilla en el techo. */
 function Compactadora({ mood }: { mood: MascotMood }) {
   const stripes = (x: number) => `M${x} 62l18-10M${x} 82l18-10M${x} 102l18-10M${x} 122l18-10M${x} 142l18-10`;
   return (

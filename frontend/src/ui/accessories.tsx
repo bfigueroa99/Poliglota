@@ -1,11 +1,10 @@
 // Los accesorios de la mascota (core/cosmetics.ts, ACCESSORIES): un dibujo por accesorio, que se apoya en los puntos
-// de cada mascota (MascotAnchors, en su archivo). Así un gorro le queda a Cursi, a Termi y a Rulo sin dibujar siete
-// gorros. Van dentro del <svg> de la mascota, en un grupo con la clase de la figura: saltan, se sacuden y se ladean
-// con ella. Son decorativos, como la mascota.
+// de la mascota (MascotAnchors, en su archivo): dónde tiene la cabeza, los ojos y el cuello con cada cara. Van dentro
+// del <svg> de la mascota, en un grupo con la clase de la figura: saltan, se sacuden y se ladean con ella. Son
+// decorativos, como la mascota.
 //
 // Los colores son de cada accesorio y no cambian con el tema; el contorno es el de la mascota (--mascot-stroke). El
-// marco de los lentes es azul y no de la tinta: tiene que verse sobre la pantalla oscura de Termi y sobre el amarillo
-// de Cursi.
+// marco de los lentes es azul y no de la tinta: tiene que verse sobre el café oscuro de Peuco.
 
 import type { CSSProperties } from 'react';
 import type { AccessoryId } from '../core/cosmetics';
@@ -69,7 +68,7 @@ function Scarf({ neck }: { neck: MascotAnchors['neck'] }) {
 
 function Beanie({ head }: { head: MascotAnchors['head'] }) {
   const { x, y } = head;
-  // Hasta 48 de ancho: sobre el monitor de Termi, un gorro del ancho entero sería un toldo.
+  // Hasta 48 de ancho: sobre una cabeza muy ancha, un gorro del ancho entero sería un toldo.
   const w = Math.min(head.w * 0.92, 48);
   const h = w * 0.45;
   const base = y - 3;

@@ -1,7 +1,7 @@
 """Revisa que un progreso tenga exactamente la forma de `Progress` en `src/core/game.ts` (version 1), con sus campos
 opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), `onboarded`, el día del último reto del
 día terminado (`challengeDay`), las misiones del día (`quests`), el desafío de cada mes (`monthly`), las partidas con XP
-doble (`boosts`), los aciertos del repaso y los errores encontrados que cuentan los retos de las mascotas (`counts`), el
+doble (`boosts`), los aciertos del repaso y los errores encontrados que cuentan sus logros (`counts`), el
 historial (`history` y `frozenDays`), los puzzles resueltos (`puzzles`), `skipped` y `legendary` en cada nivel, lo que
 lleva puesto (`look`: tema, mascota, medalla y cuándo se eligió), las compras de la tienda (`purchases`), los talleres
 empezados (`workshops`), el examen de cada certificación (`exams`) y los certificados reclamados (`certificates`).
@@ -50,7 +50,10 @@ ISO_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:
 # en el navegador, escritos dos veces; progress/tests/fixtures/catalogo.json, que corren las pruebas de los dos lados,
 # los ata. `None` es lo que se tiene desde el principio; ("achievement", id) pide ese logro; ("shop", item), esa compra.
 THEMES = ("cristal", "papel", "holograma", "mision")
-MASCOTS = ("prisma", "cursi", "termi", "tilde", "patito", "bichi", "michi", "rulo", "pulpi", "moka", "axo", "semi")
+MASCOTS = ("peuco",)
+# Las mascotas que hubo antes de Peuco. Un progreso guardado con una de ellas (aquí, o en un navegador que todavía no
+# recargó) no se rechaza por eso: se acepta su forma y, al guardar, se cambia por la de entrada (`wearable_look`).
+RETIRED_MASCOTS = ("prisma", "cursi", "termi", "tilde", "patito", "bichi", "michi", "rulo", "pulpi", "moka", "axo", "semi")
 SHOP_ITEMS = {"holograma": 150, "lentes": 40, "bufanda": 50, "gorro": 60, "corona": 120}
 # Los accesorios de la mascota (`ACCESSORIES` en src/core/cosmetics.ts): cada uno se abre con su compra, del mismo id.
 ACCESSORIES = ("lentes", "bufanda", "gorro", "corona")
@@ -60,22 +63,9 @@ THEME_UNLOCK = {
     "holograma": ("shop", "holograma"),
     "mision": ("achievement", "mundo"),
 }
-MASCOT_UNLOCK = {
-    "prisma": None,
-    "cursi": None,
-    "termi": ("achievement", "termi"),
-    "tilde": ("achievement", "tilde"),
-    "patito": ("achievement", "patito"),
-    "bichi": ("achievement", "bichi"),
-    "michi": ("achievement", "michi"),
-    "rulo": ("achievement", "racha-7"),
-    "pulpi": ("achievement", "poliglota"),
-    "moka": ("achievement", "dia-redondo"),
-    "axo": ("achievement", "perfeccionista"),
-    "semi": ("achievement", "taller"),
-}
+MASCOT_UNLOCK = {"peuco": None}
 # Lo de entrada (`DEFAULT_LOOK` en src/core/cosmetics.ts): lo que se pone en lugar de lo que el jugador no tiene.
-DEFAULT_LOOK = {"theme": "cristal", "mascot": "prisma"}
+DEFAULT_LOOK = {"theme": "cristal", "mascot": "peuco"}
 MAX_PRICE = 100_000
 
 TOP_LEVEL = ("version", "xp", "levels", "streak", "daily", "dailyGoal", "achievements", "stats", "lastTrack")
@@ -441,9 +431,9 @@ def _check_look(c: _Checker, look) -> None:
             c.error(f"«look.at» tiene que ser una fecha y hora ISO de hasta {MAX_INSTANT} caracteres.")
         else:
             c.instant(look["at"], "look.at")
-    for field, ids in (("theme", THEMES), ("mascot", MASCOTS)):
+    for field, ids, retired in (("theme", THEMES, ()), ("mascot", MASCOTS, RETIRED_MASCOTS)):
         value = look[field]
-        if not isinstance(value, str) or value not in ids:
+        if not isinstance(value, str) or value not in ids + retired:
             c.error(f"«look.{field}» tiene que ser uno de: {', '.join(ids)}.")
     medal = look["medal"]
     if medal is not None and not (isinstance(medal, str) and re.fullmatch(KEBAB, medal)):

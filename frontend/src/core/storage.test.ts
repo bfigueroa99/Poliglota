@@ -90,9 +90,9 @@ describe('lo que ya se vio en la vitrina del perfil', () => {
   it('se guarda en su propia clave y vuelve igual', () => {
     const store = memoryStorage();
     expect(loadSeen()).toEqual(new Set());
-    saveSeen(new Set(['theme:cristal', 'mascot:michi']));
+    saveSeen(new Set(['theme:cristal', 'mascot:peuco']));
     expect([...store.keys()]).toEqual(['poliglota:vitrina-vista:v1']);
-    expect(loadSeen()).toEqual(new Set(['theme:cristal', 'mascot:michi']));
+    expect(loadSeen()).toEqual(new Set(['theme:cristal', 'mascot:peuco']));
   });
 
   it('lo que no entiende es como no haber visto nada; de una lista, solo los textos', () => {
@@ -101,8 +101,8 @@ describe('lo que ya se vio en la vitrina del perfil', () => {
       store.set('poliglota:vitrina-vista:v1', raw);
       expect(loadSeen()).toEqual(new Set());
     }
-    store.set('poliglota:vitrina-vista:v1', '["theme:cristal", 5, null, "mascot:michi"]');
-    expect(loadSeen()).toEqual(new Set(['theme:cristal', 'mascot:michi']));
+    store.set('poliglota:vitrina-vista:v1', '["theme:cristal", 5, null, "mascot:peuco"]');
+    expect(loadSeen()).toEqual(new Set(['theme:cristal', 'mascot:peuco']));
   });
 
   it('sin almacenamiento, no se vio nada y guardar no falla', () => {
@@ -118,12 +118,23 @@ describe('lo que ya se vio en la vitrina del perfil', () => {
 describe('el look de un progreso leído', () => {
   it('un accesorio que no es del catálogo se lee como ninguno, y uno que sí, se conserva', () => {
     const leer = (accessory: unknown) =>
-      parseProgress(JSON.stringify({ version: 1, xp: 0, look: { theme: 'cristal', mascot: 'cursi', medal: null, accessory } }))?.look?.accessory;
+      parseProgress(JSON.stringify({ version: 1, xp: 0, look: { theme: 'cristal', mascot: 'peuco', medal: null, accessory } }))?.look?.accessory;
     expect(leer('sombrero')).toBeNull();
     expect(leer(7)).toBeNull();
     expect(leer('gorro')).toBe('gorro');
     expect(leer(null)).toBeNull();
     // Un look de antes de los accesorios queda como estaba: sin el campo.
-    expect(parseProgress(JSON.stringify({ version: 1, xp: 0, look: { theme: 'cristal', mascot: 'cursi', medal: null } }))?.look).not.toHaveProperty('accessory');
+    expect(parseProgress(JSON.stringify({ version: 1, xp: 0, look: { theme: 'cristal', mascot: 'peuco', medal: null } }))?.look).not.toHaveProperty('accessory');
+  });
+
+  it('una mascota de antes de Peuco (o una que no existe) se lee como Peuco, sin tocar el resto del look', () => {
+    // El servidor rechaza un look con una mascota que no conoce: así el progreso guardado con Prisma o Michi se sigue
+    // subiendo entero.
+    const leer = (mascot: unknown) =>
+      parseProgress(JSON.stringify({ version: 1, xp: 0, look: { theme: 'papel', mascot, medal: 'vim', accessory: 'gorro', at: '2026-12-01T12:00:00.000Z' } }))?.look;
+    for (const old of ['prisma', 'cursi', 'termi', 'michi', 'semi', 'perro', 3]) {
+      expect(leer(old)).toEqual({ theme: 'papel', mascot: 'peuco', medal: 'vim', accessory: 'gorro', at: '2026-12-01T12:00:00.000Z' });
+    }
+    expect(leer('peuco')?.mascot).toBe('peuco');
   });
 });

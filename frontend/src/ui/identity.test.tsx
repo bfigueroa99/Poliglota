@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-// La identidad visual: los íconos propios de los logros y las doce mascotas (Prisma, la de por defecto, Cursi, Termi,
-// Tilde, Patito, Bichi, Michi, Rulo, Pulpi, Moka, Axo y Semi) con sus frases y los accesorios que les quedan.
+// La identidad visual: los íconos propios de los logros y la mascota, Peuco (un peuco, la rapaz de Chile), con sus
+// frases y los accesorios que le quedan. Las pruebas de «las mascotas» recorren el catálogo entero: una mascota nueva
+// pasa por las mismas.
 
 import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
@@ -39,8 +40,6 @@ describe('íconos de los logros', () => {
     expect(container.textContent).toBe('');
   });
 });
-
-const NOW = '2026-12-01T12:00:00.000Z';
 
 // Las listas salen de un registro con todas las claves del tipo: si se agrega un estado o un momento, TypeScript lo
 // pide aquí.
@@ -103,7 +102,7 @@ describe('las mascotas', () => {
 
   it.each(DEFS)('$name se presenta con su nombre en la bienvenida y no habla con la voz de otra', (m) => {
     for (const line of m.lines.bienvenida) expect(line).toContain(m.name);
-    // Por palabra: «Terminado» no nombra a Termi.
+    // Por palabra: un nombre dentro de otra palabra no cuenta.
     const others = DEFS.filter((o) => o !== m).map((o) => new RegExp(`\\b${o.name}\\b`));
     expect(Object.values(m.lines).flat().filter((l) => others.some((name) => name.test(l)))).toEqual([]);
   });
@@ -182,41 +181,36 @@ describe('las mascotas', () => {
   });
 
   it('lo que dice es texto de la página', () => {
-    const { getByText } = render(<MascotSays mascot="cursi" line="Hola" />);
+    const { getByText } = render(<MascotSays mascot="peuco" line="Hola" />);
     expect(getByText('Hola').tagName).toBe('P');
   });
 
   it('la misma semilla elige siempre la misma frase, y semillas distintas reparten', () => {
-    const lines = MASCOT_DEFS.cursi.lines.celebra;
+    const lines = MASCOT_DEFS.peuco.lines.celebra;
     expect(pickLine(lines, 'nivel|120')).toBe(pickLine(lines, 'nivel|120'));
     const seen = new Set(Array.from({ length: 40 }, (_, i) => pickLine(lines, `nivel|${i}`)));
     expect(seen.size).toBe(lines.length);
   });
 
-  it('Termi dibuja la cara en la pantalla: el prompt contento, «…» pensando', () => {
-    const face = (mood: MascotMood) => render(<Mascot mascot="termi" mood={mood} />).container.innerHTML;
-    expect(face('contento')).toContain('termi-cursor');
-    expect(face('pensando').match(/<circle/g)?.length).toBeGreaterThanOrEqual(3);
+  it('Peuco abre las alas al celebrar, las abre un poco de sorpresa y las pliega contento', () => {
+    expect(figure('peuco', 'celebrando')).toMatch(/rotate\(125 /);
+    expect(figure('peuco', 'sorprendido')).toMatch(/rotate\(32 /);
+    expect(figure('peuco', 'contento')).not.toMatch(/rotate\(/);
   });
 
-  // Las que se abren con un logro: puesta y con su logro, la bienvenida es suya, con su dibujo y una frase de su banco.
-  const EARNED = MASCOTS.flatMap((m) => (m.unlock.by === 'achievement' ? [{ ...m, achievement: m.unlock.id }] : []));
-
-  it.each(EARNED)('la bienvenida la dice la mascota puesta: $name', (m) => {
-    seedProgress({ onboarded: false, look: { theme: 'papel', mascot: m.id, medal: null }, achievements: { [m.achievement]: NOW } });
-    renderWithGame(<Home />);
-    expect(document.querySelector(`.mascot-${m.id}`)).not.toBeNull();
-    expect(MASCOT_DEFS[m.id].lines.bienvenida).toContain(screen.getByText(new RegExp(`\\b${m.name}\\b`)).textContent);
+  it('Peuco cierra los ojos al dormir y al celebrar: sin el blanco, un arco claro', () => {
+    for (const mood of ['durmiendo', 'celebrando'] as const) expect(figure('peuco', mood)).not.toContain('mz-eye');
+    expect(figure('peuco', 'contento')).toContain('mz-eye');
   });
 
   it.each([
     ['sin nada puesto', {}],
-    ['con Termi puesta sin su logro', { look: { theme: 'papel', mascot: 'termi', medal: null } }],
-  ] as const)('%s, la dice Prisma, la de entrada', (_, patch) => {
+    // Un look guardado antes de que se quitaran las doce de antes: se lee como Peuco.
+    ['con Termi puesta, de antes de Peuco', { look: { theme: 'papel', mascot: 'termi' as unknown as MascotId, medal: null } }],
+  ] as const)('%s, la dice Peuco, la de entrada', (_, patch) => {
     seedProgress({ onboarded: false, ...patch });
     renderWithGame(<Home />);
-    expect(document.querySelector('.mascot-prisma')).not.toBeNull();
-    expect(document.querySelector('.mascot-termi')).toBeNull();
-    expect(MASCOT_DEFS.prisma.lines.bienvenida).toContain(screen.getByText(/Prisma/).textContent);
+    expect(document.querySelector('.mascot-peuco')).not.toBeNull();
+    expect(MASCOT_DEFS.peuco.lines.bienvenida).toContain(screen.getByText(/\bPeuco\b/).textContent);
   });
 });

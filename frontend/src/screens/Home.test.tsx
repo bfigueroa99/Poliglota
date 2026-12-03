@@ -20,13 +20,13 @@ function played(id: string, n: number, lastAt = AT): Record<string, LevelRecord>
 
 describe('el inicio de quien ya juega', () => {
   it('la mascota puesta lo recibe con una frase de saludo y la tarjeta lleva al nivel que sigue', async () => {
-    seedProgress({ xp: 120, lastTrack: 'vim', levels: played('vim', 2), achievements: { michi: AT }, look: { theme: 'cristal', mascot: 'michi', medal: null } });
+    seedProgress({ xp: 120, lastTrack: 'vim', levels: played('vim', 2), look: { theme: 'cristal', mascot: 'peuco', medal: null } });
     renderApp();
     expect(await screen.findByRole('heading', { level: 1, name: '¡Sigamos!' })).toBeInTheDocument();
-    // El saludo es texto de la página, de la mascota puesta (Michi), no la bienvenida de la primera vez.
-    const saludos = MASCOT_DEFS.michi.lines.saludo;
+    // El saludo es texto de la página, de la mascota puesta (Peuco), no la bienvenida de la primera vez.
+    const saludos = MASCOT_DEFS.peuco.lines.saludo;
     expect(screen.getByText((text) => saludos.includes(text))).toBeInTheDocument();
-    for (const line of MASCOT_DEFS.michi.lines.bienvenida) expect(screen.queryByText(line)).not.toBeInTheDocument();
+    for (const line of MASCOT_DEFS.peuco.lines.bienvenida) expect(screen.queryByText(line)).not.toBeInTheDocument();
 
     // Por dónde seguir: la pista y el mundo, el nivel y el botón, que dice con qué nivel sigue.
     const next = levelsOf('vim')[2];

@@ -197,11 +197,11 @@
   /* La letra que sigue y el error en la mecanografía: el texto a tipear es una hoja, no una pantalla. */
   --vim-cur-soft: var(--accent-soft);
   --vim-err-soft: var(--bad-soft);
-  /* Lo que se ve como una pantalla (la cara de la mascota de terminal) es el grafito del editor, en los dos modos; su
+  /* Lo que se ve como una pantalla (la escena de las trampas) es el grafito del editor, en los dos modos; su
      marco y el del editor, el borde de la hoja. */
   --screen: #1d1b17;
   --screen-line: var(--border);
-  /* Los dos colores de fiesta del confeti (y de la cara de la mascota de terminal), iguales en los dos modos. */
+  /* Los dos colores de fiesta del confeti (y de los neones de las pantallas), iguales en los dos modos. */
   --neon-cyan: #38bdf8;
   --neon-magenta: #f58fb8;
   /* La mascota (styles.css, «Las mascotas»): un dibujo a mano en el cuaderno, como en 43238ca. La línea en la tinta,
@@ -932,7 +932,7 @@
 }
 
 /* ── Trampas ──
-   La escena es una pantalla oscura en los dos modos: Termi lleva el trazo claro de la pantalla, no la tinta del
+   La escena es una pantalla oscura en los dos modos: Peuco lleva el trazo claro de la pantalla, no la tinta del
    cuaderno (en el modo claro no se vería). Sin brillos: en Papel nada brilla. */
 :where(:root[data-skin='papel']) .trap-stage {
   --mascot-stroke: var(--vim-fg);

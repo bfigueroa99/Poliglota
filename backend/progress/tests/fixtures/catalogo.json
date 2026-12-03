@@ -8,7 +8,7 @@
   },
   "default": {
     "theme": "cristal",
-    "mascot": "prisma"
+    "mascot": "peuco"
   },
   "themes": [
     {
@@ -40,85 +40,9 @@
   ],
   "mascots": [
     {
-      "id": "prisma",
+      "id": "peuco",
       "unlock": {
         "by": "default"
-      }
-    },
-    {
-      "id": "cursi",
-      "unlock": {
-        "by": "default"
-      }
-    },
-    {
-      "id": "termi",
-      "unlock": {
-        "by": "achievement",
-        "id": "termi"
-      }
-    },
-    {
-      "id": "tilde",
-      "unlock": {
-        "by": "achievement",
-        "id": "tilde"
-      }
-    },
-    {
-      "id": "patito",
-      "unlock": {
-        "by": "achievement",
-        "id": "patito"
-      }
-    },
-    {
-      "id": "bichi",
-      "unlock": {
-        "by": "achievement",
-        "id": "bichi"
-      }
-    },
-    {
-      "id": "michi",
-      "unlock": {
-        "by": "achievement",
-        "id": "michi"
-      }
-    },
-    {
-      "id": "rulo",
-      "unlock": {
-        "by": "achievement",
-        "id": "racha-7"
-      }
-    },
-    {
-      "id": "pulpi",
-      "unlock": {
-        "by": "achievement",
-        "id": "poliglota"
-      }
-    },
-    {
-      "id": "moka",
-      "unlock": {
-        "by": "achievement",
-        "id": "dia-redondo"
-      }
-    },
-    {
-      "id": "axo",
-      "unlock": {
-        "by": "achievement",
-        "id": "perfeccionista"
-      }
-    },
-    {
-      "id": "semi",
-      "unlock": {
-        "by": "achievement",
-        "id": "taller"
       }
     }
   ],

@@ -98,7 +98,7 @@ const KIND_LABEL: Record<Exercise['kind'], string> = {
   bug: 'Encuentra el error',
   vim: 'Reto de Vim',
   typing: 'Mecanografía',
-  trap: 'Salva a Termi',
+  trap: 'Salva a Peuco',
 };
 
 /** Salir a medias: el nombre del botón (y de la pregunta) y qué se pierde, según la sesión. */
@@ -279,7 +279,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
     setElapsed(Math.max(0, Math.round((now.getTime() - started) / 1000)));
     const firstTry = [...firstTryOk.current].filter((i) => !costly.current.has(i));
     const keyOf = (i: number) => items[i].key;
-    // «Encuentra el error» acertado sin ayuda: lo que cuenta el reto de Bichi.
+    // «Encuentra el error» acertado sin ayuda: lo que cuenta el logro «Cazabichos».
     const bugs = firstTry.filter((i) => items[i].exercise.kind === 'bug').length;
     let r: AppliedResult & { passed?: boolean };
     if ((spec.mode === 'level' || spec.mode === 'legendary') && spec.level) {
@@ -577,7 +577,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
   const leaveLabel = LEAVE[spec.mode].label;
   // La mascota acompaña la consigna y reacciona: contenta al llegar, pensando con una respuesta elegida, celebra el
   // acierto y se sorprende con el error. No va en el examen (es una prueba seria, sin compañía) ni en la trampa, donde
-  // la escena ya tiene a Termi.
+  // la escena ya tiene a Peuco.
   const coach = spec.mode !== 'exam' && ex.kind !== 'trap';
   const coachMood: MascotMood = turn.revealed ? (turn.correct ? 'celebrando' : 'sorprendido') : answered ? 'pensando' : 'contento';
   return (
@@ -709,7 +709,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
               {/* La consola de la trampa ya lo dice arriba, junto a la escena: aquí solo lo oye el lector de pantalla. */}
               {ex.kind === 'trap' && turn.value?.kind === 'choice' && turn.value.index !== null && (
                 <p className="sr-only">
-                  Termi corrió tu código: {trapReport(ex, turn.value.index).output}. {trapReport(ex, turn.value.index).outcome}
+                  Peuco corrió tu código: {trapReport(ex, turn.value.index).output}. {trapReport(ex, turn.value.index).outcome}
                 </p>
               )}
               {!turn.correct && chosenFeedback(ex, turn.value) && (

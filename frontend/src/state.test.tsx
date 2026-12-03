@@ -145,7 +145,7 @@ describe('lo que el servidor no guardó', () => {
       xp: 40,
       monthly: { '2026-11': { quests: 30 } },
       purchases: { holograma: { at: '2026-11-30T12:00:00.000Z', price: 150 } },
-      look: { theme: 'holograma', mascot: 'cursi', medal: null },
+      look: { theme: 'holograma', mascot: 'peuco', medal: null },
     });
     const uploads: Progress[] = [];
     network.routes = {
@@ -206,12 +206,12 @@ describe('el tema puesto', () => {
   it('se aplica al abrir y otra vez cuando el progreso cambia (aquí, desde otra pestaña)', async () => {
     // Papel, abierto para todos. Su capa se simula: aquí importa qué tema se pone, no cómo se ve.
     skinLayers.papel = () => Promise.resolve();
-    seedProgress({ look: { theme: 'papel', mascot: 'cursi', medal: null } });
+    seedProgress({ look: { theme: 'papel', mascot: 'peuco', medal: null } });
     renderApp('#perfil');
     await waitFor(() => expect(document.documentElement.dataset.skin).toBe('papel'));
 
     // Otra pestaña vuelve a Cristal: esta lo adopta y el tema cambia con el progreso.
-    const next = JSON.stringify({ ...emptyProgress(), onboarded: true, look: { theme: 'cristal', mascot: 'cursi', medal: null } });
+    const next = JSON.stringify({ ...emptyProgress(), onboarded: true, look: { theme: 'cristal', mascot: 'peuco', medal: null } });
     const before = localStorage.getItem('poliglota:progreso:v1');
     localStorage.setItem('poliglota:progreso:v1', next);
     window.dispatchEvent(new StorageEvent('storage', { key: 'poliglota:progreso:v1', oldValue: before, newValue: next, storageArea: localStorage }));

@@ -112,16 +112,16 @@ const RUTAS: { nombre: string; abrir: (page: Page) => Promise<void> }[] = [
   {
     nombre: 'trampa',
     abrir: async (page) => {
-      // Desde el repaso, la trampa de Bucles de Rust respondida mal: la escena con Termi atrapado y la consola con ✗.
+      // Desde el repaso, la trampa de Bucles de Rust respondida mal: la escena con Peuco atrapado y la consola con ✗.
       await new App(page).abrir('#repaso');
       const jugador = new Nivel(page);
-      await expect(page.getByText('Salva a Termi', { exact: true })).toBeVisible();
+      await expect(page.getByText('Salva a Peuco', { exact: true })).toBeVisible();
       await jugador.responder(TRAMPA.ejercicio, false);
       const consola = page.locator('.trap-console');
       await expect(consola).toContainText('Falló:');
       const equivocada = (TRAMPA.ejercicio.answer + 1) % TRAMPA.ejercicio.options.length;
       await expect(consola).toContainText(TRAMPA.ejercicio.outputs[equivocada]);
-      await expect(page.locator('.trap-svg .mascot-termi')).toBeVisible();
+      await expect(page.locator('.trap-svg .mascot-peuco')).toBeVisible();
       await expect(page.getByRole('main').getByRole('group').getByRole('button', { name: visible(TRAMPA.ejercicio.options[equivocada]) })).toBeDisabled();
     },
   },

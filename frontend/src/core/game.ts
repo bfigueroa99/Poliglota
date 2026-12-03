@@ -66,7 +66,7 @@ export interface Progress {
   monthly?: Record<string, MonthRecord>;
   /** Partidas que quedan con XP doble, por cumplir las tres misiones de un día. */
   boosts?: number;
-  /** Aciertos acumulados del repaso y errores encontrados en «Encuentra el error»: los retos de las mascotas. */
+  /** Aciertos acumulados del repaso y errores encontrados en «Encuentra el error»: lo que cuentan sus logros. */
   counts?: { review: number; bugs: number };
   /** XP de cada día del último año. Clave: `AAAA-MM-DD`. Un día con entrada es un día jugado. */
   history?: Record<string, number>;
