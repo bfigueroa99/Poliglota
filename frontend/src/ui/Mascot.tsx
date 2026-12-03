@@ -1,13 +1,13 @@
-// La mascota de Políglota: la que el jugador tiene puesta (Prisma, si no eligió otra). Cada una vive en ui/mascots/ con
-// su dibujo, sus colores y sus frases; esta es la entrada que usan las pantallas.
+// La mascota de Políglota: Peuco, la que el jugador tiene puesta. Vive en ui/mascots/ con su dibujo, sus colores y sus
+// frases; esta es la entrada que usan las pantallas.
 //
 // Cómo usarla (también desde una sección nueva, como Puzzles):
 //   <Mascot mood="contento" />                              sola, 72 px
 //   <Mascot mood="pensando" size={56} />                    más chica (una pantalla de carga)
 //   <MascotSays mood="celebrando" line={line} />            con un globo de diálogo
 //   useMascotLine('celebra', `nivel:${xp}`)                 una frase de su banco, siempre la misma para una semilla
-//   <Mascot mascot="termi" />                               una en particular, no la puesta (la vitrina del perfil)
-//   <Mascot mascot="rulo" accessory="gorro" />              con un accesorio (la puesta lleva el suyo sola)
+//   <Mascot mascot="peuco" />                               una en particular, no la puesta (la vitrina del perfil)
+//   <Mascot mascot="peuco" accessory="gorro" />             con un accesorio (la puesta lleva el suyo sola)
 //
 // Reglas: es decorativa (aria-hidden), así que lo importante nunca lo dice sola; el texto del globo es texto de la
 // página. Se mueve poco y por poco tiempo, y nada con «reducir movimiento». Habla en español neutro, tuteando y sin
@@ -62,7 +62,7 @@ export function MascotSays({ line, className, ...props }: MascotProps & { line: 
   );
 }
 
-/** La mascota que el jugador tiene puesta: la de su look, o Prisma si ya no la tiene (ver currentLook). */
+/** La mascota que el jugador tiene puesta: la de su look, o Peuco si ya no la tiene (ver currentLook). */
 export function useMascot(): MascotDef {
   const { progress, tracks } = useGame();
   return MASCOT_DEFS[currentLook(progress, tracks).mascot];

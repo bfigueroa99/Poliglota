@@ -108,8 +108,8 @@
    variables que usa la base, van las que solo usan los detalles de esta capa y los puzzles (--glow, --corner,
    --grid-line…). */
 :root[data-skin='holograma'] {
-  /* Pantallas: lo que se ve como una pantalla encendida (el editor Vim, la consola, las insignias de pista, la cara de
-     Termi) es oscuro en los dos modos, con su neón de verdad. Estos cuatro no cambian con el modo. */
+  /* Pantallas: lo que se ve como una pantalla encendida (el editor Vim, la consola, las insignias de pista, la escena
+     de las trampas) es oscuro en los dos modos, con su neón de verdad. Estos cuatro no cambian con el modo. */
   --neon-cyan: #3ee6ff;
   --neon-magenta: #ff5bd6;
   --screen: #061019;
@@ -137,7 +137,7 @@
   /* El brillo, en dos intensidades: en reposo y al apuntar o enfocar. */
   --glow: rgb(62 230 255 / 45%);
   --glow-soft: rgb(62 230 255 / 20%);
-  /* Magenta: lo especial (el reto del día, lo recomendado, el «¡Aquí!» del mapa, el cursor de Termi). */
+  /* Magenta: lo especial (el reto del día, lo recomendado, el «¡Aquí!» del mapa). */
   --special: #ff5bd6;
   --special-ink: #1c0517;
   --special-text: #ff7fe0;
@@ -252,7 +252,7 @@
 
 /* El modo claro, «laboratorio»: superficie clara y fría, tinta azul petróleo profunda, y el cian y el magenta
    oscurecidos hasta cumplir el contraste. No es una inversión: el brillo se vuelve un halo suave y las pantallas
-   (editor, consola, insignias, Termi) siguen oscuras. Se declara dos veces, según el sistema y forzado con
+   (editor, consola, insignias, trampas) siguen oscuras. Se declara dos veces, según el sistema y forzado con
    data-theme="light" (lo pone desde afuera el visor de artefactos donde también se publica la app): CSS no junta un
    @media y un selector en una sola regla. ui/styles.test.ts comprueba que los dos bloques sean idénticos. */
 @media (prefers-color-scheme: light) {
@@ -870,7 +870,7 @@
 }
 
 /* ── Trampas ──
-   La escena es una pantalla oscura en los dos modos: Termi va en el cian del neón, como en el modo oscuro, también en
+   La escena es una pantalla oscura en los dos modos: Peuco va en el cian del neón, como en el modo oscuro, también en
    el claro (donde el acento se oscurece y no se vería). Lo que da luz brilla: el puente, la baliza, los láseres y el
    núcleo del reactor, que cambia de brillo con la temperatura (los dos estados se repiten aquí para que ganen a la
    regla general del núcleo). */
@@ -1073,7 +1073,7 @@
   text-transform: uppercase;
 }
 
-/* ── Medallones y Termi ── */
+/* ── Medallones y el globo de la mascota ── */
 :root[data-skin='holograma'] .medal-frame {
   filter: drop-shadow(0 0 4px color-mix(in srgb, var(--tone) 45%, transparent));
 }

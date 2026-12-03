@@ -63,7 +63,7 @@ const GLYPHS: Record<GlyphName, ReactNode> = {
       {P('M10.5 19c0 1.4.6 2.3 1.5 2.8.9-.5 1.5-1.4 1.5-2.8')}
     </>
   ),
-  // Una terminal con su prompt y su cursor de bloque: la del editor Vim y la de Termi.
+  // Una terminal con su prompt y su cursor de bloque: la del editor Vim.
   terminal: (
     <>
       {P('M4 4.5h16a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 18V6A1.5 1.5 0 0 1 4 4.5z')}

@@ -516,11 +516,11 @@ describe('logros de los retos de las mascotas', () => {
     expect(a.goal!(oneLess(id, p), TRACKS).current).toBeLessThan(g.target);
   });
 
-  it('un nivel saltado con la prueba no cuenta para Michi', () => {
+  it('un nivel saltado con la prueba no cuenta para «Gato en el teclado»', () => {
     expect(byId('michi').check(playedLevels('vim', 9, { skipped: 1 }), TRACKS)).toBe(false);
   });
 
-  it('los puzzles de otro tipo no cuentan para Termi', () => {
+  it('los puzzles de otro tipo no cuentan para «Fontanero»', () => {
     expect(byId('termi').check(solvedPuzzles('regex', 3), TRACKS)).toBe(false);
   });
 

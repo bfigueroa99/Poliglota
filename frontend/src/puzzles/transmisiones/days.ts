@@ -917,7 +917,7 @@ export const TRANSMISIONES: TransmisionDef[] = [
     difficulty: 1,
     part1: md(
       'El tablero de energía dice `TODO OK` en todos los bancos de baterías, que es justo lo que diría un tablero ' +
-        'roto. Termi no le cree y quiere los números de verdad.',
+        'roto. Peuco no le cree y quiere los números de verdad.',
       '',
       'Cada línea de tu entrada es un banco, y los números separados por comas son las cargas de sus celdas. Toma ' +
         'la carga más alta de cada banco y suma esas cargas. Por ejemplo:',
@@ -1037,7 +1037,7 @@ export const TRANSMISIONES: TransmisionDef[] = [
         'entrada es una entrega: el nombre de un objeto y cuántas unidades llegaron. Un mismo objeto aparece en ' +
         'varias líneas.',
       '',
-      'Termi quiere saber de qué objetos hay 100 unidades o más en total. Por ejemplo:',
+      'Peuco quiere saber de qué objetos hay 100 unidades o más en total. Por ejemplo:',
       '',
       block(EXAMPLE_BODEGA),
       '',
@@ -1099,7 +1099,7 @@ export const TRANSMISIONES: TransmisionDef[] = [
       '¿Cuánto suma lo que emite el programa de tu entrada?',
     ),
     part2: md(
-      'Termi encontró los planos de la bodega: no es una pila, es una *cinta transportadora*. Lo que entra queda al ' +
+      'Peuco encontró los planos de la bodega: no es una pila, es una *cinta transportadora*. Lo que entra queda al ' +
         'final de la cinta y todo se toma del frente. Las mismas instrucciones significan:',
       '',
       '- `push N`: pone N al final de la cinta.',

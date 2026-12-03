@@ -57,7 +57,7 @@ export const KATAS: KataDef[] = [
     params: [{ name: 'readings', pyName: 'readings', ts: 'number[]', py: 'list[int]' }],
     returns: { ts: 'number', py: 'int' },
     story: [
-      'La antena de la nave barre el cielo y anota la potencia de cada señal que capta. Termi quiere girar el ' +
+      'La antena de la nave barre el cielo y anota la potencia de cada señal que capta. Peuco quiere girar el ' +
         'receptor hacia la más fuerte antes de que se pierda.',
       '',
       'Tu función recibe `readings`, las potencias en el orden en que llegaron, y devuelve la **posición** de la más ' +
@@ -152,7 +152,7 @@ export const KATAS: KataDef[] = [
       ['aAAa'],
       ['zzzzzzzzzzzz'],
       ['xxyyzzx'],
-      ['Termi'],
+      ['Peuco'],
       ['b'.repeat(100) + 'c'],
     ],
     reference: (log: string) => {
@@ -220,7 +220,7 @@ def compress(log):
     params: [{ name: 'code', pyName: 'code', ts: 'string', py: 'str' }],
     returns: { ts: 'boolean', py: 'bool' },
     story: [
-      'Antes de cargar un programa en la computadora de la nave, Termi revisa que cada escotilla que se abre se ' +
+      'Antes de cargar un programa en la computadora de la nave, Peuco revisa que cada escotilla que se abre se ' +
         'cierre. En el código, las escotillas son los paréntesis `()`, los corchetes `[]` y las llaves `{}`.',
       '',
       'Tu función recibe el texto `code` y devuelve verdadero si está balanceado, y falso si no. Está balanceado si ' +
@@ -433,7 +433,7 @@ def balanced(code):
     returns: { ts: 'number', py: 'int' },
     story: [
       'El sensor de radiación del casco anota una lectura por minuto. El blindaje aguanta bien un golpe corto, pero ' +
-        'no uno largo, y para calibrarlo Termi necesita saber cuál fue el peor tramo de `k` minutos seguidos.',
+        'no uno largo, y para calibrarlo Peuco necesita saber cuál fue el peor tramo de `k` minutos seguidos.',
       '',
       'Tu función recibe las lecturas en `readings` y el largo del tramo en `k`, y devuelve la mayor suma de `k` ' +
         'lecturas **seguidas**.',
@@ -528,7 +528,7 @@ def best_window(readings, k):
     returns: { ts: 'number[][]', py: 'list[list[int]]' },
     story: [
       'Cada tripulante anota su turno en la sala de máquinas como `[inicio, fin]`, en horas desde que zarpó la nave. ' +
-        'Para el informe, Termi solo necesita saber en qué tramos hubo alguien en la sala.',
+        'Para el informe, Peuco solo necesita saber en qué tramos hubo alguien en la sala.',
       '',
       'Tu función recibe la lista `shifts`, en cualquier orden, y devuelve los tramos que resultan de unir los turnos ' +
         'que se pisan, ordenados por inicio. También se unen dos turnos que se tocan: uno que termina a las 3 y otro ' +

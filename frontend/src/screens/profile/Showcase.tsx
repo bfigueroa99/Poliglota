@@ -18,7 +18,7 @@ import { Mascot } from '../../ui/Mascot';
 import { MASCOT_DEFS } from '../../ui/mascots';
 import { plural } from '../../ui/plural';
 
-/** La clave de algo de la vitrina en lo ya visto: `theme:cristal`, `mascot:michi`, `accessory:gorro`. */
+/** La clave de algo de la vitrina en lo ya visto: `theme:cristal`, `mascot:peuco`, `accessory:gorro`. */
 type ItemKey = `${'theme' | 'mascot' | 'accessory'}:${string}`;
 
 /** Lo que no viene de entrada y el jugador ya tiene: lo que puede llevar «Nuevo». */
@@ -144,7 +144,8 @@ export function Showcase() {
       </div>
 
       <div className="look-group" role="group" aria-labelledby={mascotasId}>
-        <h3 id={mascotasId}>Mascotas</h3>
+        {/* Hoy es una sola, Peuco: el título lo dice en singular. */}
+        <h3 id={mascotasId}>{MASCOTS.length === 1 ? 'Mascota' : 'Mascotas'}</h3>
         <div className="look-grid look-mascots">
           {MASCOTS.map((m) => {
             const key: ItemKey = `mascot:${m.id}`;

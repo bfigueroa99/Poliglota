@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
-// La vitrina del perfil («Tu estilo»): elegir tema y mascota, lo que falta y cómo se abre, la marca «Nuevo», el enlace
-// «Probarla» que lleva a ella, la tienda con su confirmación y el modo claro u oscuro de «Ajustes».
+// La vitrina del perfil («Tu estilo»): elegir tema y ver la mascota, lo que falta y cómo se abre, la marca «Nuevo», el
+// enlace «Probarlo» que lleva a ella, la tienda con su confirmación y el modo claro u oscuro de «Ajustes».
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL as NodeURL } from 'node:url';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COINS_PER_QUEST } from '../../core/coins';
-import { THEMES, type ThemeId } from '../../core/cosmetics';
+import { THEMES, type MascotId, type ThemeId } from '../../core/cosmetics';
 import { BUNDLED_TRACKS, loadBundledTrack } from '../../content';
 import { dayOf, emptyProgress, levelKey, type Progress } from '../../core/game';
 import { exerciseKey } from '../../core/review';
@@ -16,6 +16,7 @@ import type { InputExercise, Track } from '../../core/types';
 import { axeViolations, renderApp, renderWithGame, savedProgress, seedProgress } from '../../test/utils';
 import { forgetSkinLoads, skinLayers } from '../../themes';
 import { Profile } from '../Profile';
+import { MASCOT_DEFS } from '../../ui/mascots';
 import { SKIN_ART } from './Showcase';
 
 const DAY = '2026-11-30T12:00:00.000Z';
@@ -50,36 +51,25 @@ describe('temas y mascotas', () => {
     expect(tile('Misión espacial')).toHaveAccessibleDescription(/Se abre con «Explorador»/);
     // Dicho con texto, no solo con el candado.
     expect(screen.getByRole('group', { name: 'Temas' })).toHaveTextContent('Se abre con «Explorador»');
-    expect(tile('Michi')).toBeDisabled();
-    expect(tile('Michi')).toHaveAccessibleDescription(/Se abre con «Gato en el teclado»: 0 de 10/);
-    // Rulo, el caracol, no se gana con una parte de la app sino con constancia: siete días seguidos.
-    expect(tile('Rulo')).toBeDisabled();
-    expect(tile('Rulo')).toHaveAccessibleDescription(/Se abre con «Una semana»/);
     // Holograma no se gana: se compra.
     expect(tile('Holograma')).toBeDisabled();
     expect(tile('Holograma')).toHaveAccessibleDescription(/Se compra en la tienda/);
     // Lo de entrada está abierto y puesto; Papel, el de entrada de antes, abierto.
     expect(tile('Cristal')).toHaveAttribute('aria-pressed', 'true');
     expect(tile('Papel')).toBeEnabled();
-    expect(tile('Prisma')).toHaveAttribute('aria-pressed', 'true');
-    expect(tile('Prisma')).toHaveAccessibleDescription(/En uso/);
-    // Cursi, la de entrada de antes, abierta para todos.
-    expect(tile('Cursi')).toBeEnabled();
+    expect(tile('Peuco')).toHaveAttribute('aria-pressed', 'true');
+    expect(tile('Peuco')).toHaveAccessibleDescription(/En uso/);
   });
 
-  it('elegir una mascota la pone y queda marcada', async () => {
-    seedProgress({ achievements: { michi: DAY } });
-    const user = userEvent.setup();
+  it('la mascota es una sola, Peuco: viene puesta, con su presentación, y se ve con cualquier look de antes', () => {
+    // Un look guardado con Michi, una de las doce de antes, se lee como Peuco.
+    seedProgress({ achievements: { michi: DAY }, look: { theme: 'cristal', mascot: 'michi' as unknown as MascotId, medal: null } });
     renderWithGame(<Profile />);
-    const michi = tile('Michi');
-    expect(michi).toHaveAttribute('aria-pressed', 'false');
-    for (let i = 0; i < 60 && document.activeElement !== michi; i++) await user.tab();
-    expect(michi).toHaveFocus();
-    await user.keyboard('{Enter}');
-    expect(michi).toHaveAttribute('aria-pressed', 'true');
-    expect(michi).toHaveAccessibleDescription(/En uso/);
-    expect(tile('Prisma')).toHaveAttribute('aria-pressed', 'false');
-    expect(savedProgress().look?.mascot).toBe('michi');
+    const group = screen.getByRole('group', { name: 'Mascota' });
+    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Peuco')]);
+    expect(tile('Peuco')).toHaveAttribute('aria-pressed', 'true');
+    expect(group).toHaveTextContent(MASCOT_DEFS.peuco.tagline);
+    expect(group.querySelector('svg.mascot-peuco')).not.toBeNull();
   });
 
   it('elegir un tema lo pone: mientras baja su capa lo dice, y queda marcado', async () => {
@@ -100,7 +90,7 @@ describe('temas y mascotas', () => {
 
   it('un tema cuya capa no bajó no se da por puesto: lo dice y queda marcado el que se ve', async () => {
     skinLayers.papel = () => Promise.reject(new Error('Unable to preload CSS'));
-    seedProgress({ look: { theme: 'papel', mascot: 'cursi', medal: null } });
+    seedProgress({ look: { theme: 'papel', mascot: 'peuco', medal: null } });
     const user = userEvent.setup();
     renderWithGame(<Profile />);
     const failed = 'No se pudo bajar Papel: se ve Cristal hasta que recargues la página.';
@@ -122,17 +112,17 @@ describe('temas y mascotas', () => {
   });
 
   it('lo recién abierto lleva «Nuevo» solo la primera vez', () => {
-    seedProgress({ achievements: { michi: DAY } });
+    seedProgress({ achievements: { mundo: DAY } });
     const first = renderWithGame(<Profile />);
     expect(screen.getAllByText('Nuevo')).toHaveLength(1);
-    expect(tile('Michi')).toHaveAccessibleDescription(/Nuevo/);
+    expect(tile('Misión espacial')).toHaveAccessibleDescription(/Nuevo/);
     first.unmount();
     renderWithGame(<Profile />);
     expect(screen.queryByText('Nuevo')).not.toBeInTheDocument();
   });
 
   it('sin localStorage la vitrina funciona igual (sin recordar lo visto)', async () => {
-    seedProgress({ achievements: { michi: DAY } });
+    seedProgress({ achievements: { mundo: DAY } });
     // Falla solo lo de la vitrina: el progreso se lee, así hay algo recién abierto que mostrar.
     const blocked = (key: string) => {
       if (key === 'poliglota:vitrina-vista:v1') throw new DOMException('El almacenamiento está bloqueado', 'SecurityError');
@@ -149,8 +139,8 @@ describe('temas y mascotas', () => {
     const user = userEvent.setup();
     const first = renderWithGame(<Profile />);
     expect(screen.getByText('Nuevo')).toBeInTheDocument();
-    await user.click(tile('Michi'));
-    expect(tile('Michi')).toHaveAttribute('aria-pressed', 'true');
+    await user.click(tile('Misión espacial'));
+    expect(tile('Misión espacial')).toHaveAttribute('aria-pressed', 'true');
     first.unmount();
     renderWithGame(<Profile />);
     expect(screen.getByText('Nuevo')).toBeInTheDocument();
@@ -177,21 +167,18 @@ describe('quien ya jugaba', () => {
       ...perfect(10),
     });
     renderWithGame(<Profile />);
-    // Diez niveles de Vim completan su primer mundo: «Explorador» abre Misión espacial. Y los diez con 3 estrellas,
-    // «Perfeccionista», abren a Axo.
-    for (const name of ['Michi', 'Tilde', 'Termi', 'Misión espacial', 'Axo']) {
-      expect(tile(name)).toBeEnabled();
-      expect(tile(name)).toHaveAccessibleDescription(/Nuevo/);
-    }
+    // Diez niveles de Vim completan su primer mundo: «Explorador» abre Misión espacial.
+    expect(tile('Misión espacial')).toBeEnabled();
+    expect(tile('Misión espacial')).toHaveAccessibleDescription(/Nuevo/);
     // Lo que sigue cerrado dice cuánto falta: nunca que ya llegó.
     const locked = screen.getAllByRole('button').filter((b) => b.closest('.look-tile') && b.hasAttribute('disabled'));
-    expect(locked.map((b) => b.textContent)).toEqual(['Holograma', 'Patito', 'Bichi', 'Rulo', 'Pulpi', 'Moka', 'Semi', 'Lentes redondos', 'Bufanda', 'Gorro de lana', 'Corona']);
+    expect(locked.map((b) => b.textContent)).toEqual(['Holograma', 'Lentes redondos', 'Bufanda', 'Gorro de lana', 'Corona']);
     for (const b of locked) expect(b).not.toHaveAccessibleDescription(/\b(\d+) de \1\b/);
     expect(savedProgress().achievements).toMatchObject({ michi: expect.any(String), tilde: expect.any(String), termi: expect.any(String), perfeccionista: expect.any(String) });
   });
 });
 
-describe('«Probarla» lleva a la vitrina', () => {
+describe('«Probarlo» lleva a la vitrina', () => {
   /** Un ejercicio de escribir la respuesta, de verdad, con su clave del repaso. */
   async function inputExercise() {
     const rust = (await loadBundledTrack('rust')) as Track;
@@ -200,10 +187,12 @@ describe('«Probarla» lleva a la vitrina', () => {
     return { ex, key: exerciseKey('rust', level.id, ex) };
   }
 
-  it('desde el aviso del logro: abre el perfil en «Tu estilo», con el foco en su título', async () => {
-    // Un acierto más en el repaso abre a Patito («Pato de goma»).
+  it('desde el final de una partida: abre el perfil en «Tu estilo», con el foco en su título', async () => {
+    // «Explorador» recién ganado, que abre Misión espacial. Solo se gana al cerrar un mundo, jugando sus niveles: que el
+    // aviso del logro lleve el enlace a `#perfil-estilo` lo prueba Player.test.tsx; aquí se sigue ese enlace desde el
+    // final de un repaso, otra pantalla de juego, sin la barra de navegación.
     const { ex, key } = await inputExercise();
-    seedProgress({ counts: { review: 19, bugs: 0 }, review: { [key]: { box: 1, due: dayOf(new Date()), misses: 1 } } });
+    seedProgress({ achievements: { mundo: new Date().toISOString() }, review: { [key]: { box: 1, due: dayOf(new Date()), misses: 1 } } });
     const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
     const user = userEvent.setup();
     renderApp('#repaso');
@@ -211,16 +200,17 @@ describe('«Probarla» lleva a la vitrina', () => {
     await user.paste(ex.answers[0]);
     await user.keyboard('{Enter}');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    const logro = screen.getByText('Pato de goma').closest('.achievement') as HTMLElement;
-    expect(logro).toHaveTextContent('Abre la mascota Patito');
+    expect(screen.queryByRole('link', { name: 'Perfil' })).toBeNull();
 
-    await user.click(within(logro).getByRole('link', { name: 'Probarla' }));
+    await act(async () => {
+      window.location.hash = '#perfil-estilo';
+    });
     const showcase = await screen.findByRole('region', { name: 'Tu estilo' });
     const title = within(showcase).getByRole('heading', { level: 2, name: 'Tu estilo' });
     await waitFor(() => expect(title).toHaveFocus());
     // La vitrina sube hasta arriba de la pantalla (no se queda en el comienzo del perfil), y lo nuevo está ahí.
     expect(scrolled.mock.contexts).toContain(showcase);
-    expect(tile('Patito')).toHaveAccessibleDescription(/Nuevo/);
+    expect(tile('Misión espacial')).toHaveAccessibleDescription(/Nuevo/);
     // Sigue siendo el perfil: la navegación lo marca.
     expect(screen.getByRole('link', { name: 'Perfil' })).toHaveAttribute('aria-current', 'page');
     expect(document.title).toBe('Perfil · Políglota');
@@ -304,7 +294,7 @@ describe('la tienda', () => {
 
     const shop = screen.getByRole('group', { name: 'Tienda' });
     // En la tienda, el accesorio se ve puesto en la mascota de quien juega (decorativo).
-    expect(shop.querySelector('.shop-art.is-accessory svg.mascot-prisma .acc-lentes')).not.toBeNull();
+    expect(shop.querySelector('.shop-art.is-accessory svg.mascot-peuco .acc-lentes')).not.toBeNull();
     await user.click(within(shop).getByRole('button', { name: /^40 monedas · Comprar/ }));
     await user.click(within(screen.getByRole('alertdialog', { name: 'Comprar Lentes redondos' })).getByRole('button', { name: 'Comprar' }));
 
@@ -351,7 +341,7 @@ describe('el modo, en Ajustes', () => {
 });
 
 it('sin faltas de axe', async () => {
-  seedProgress({ ...perfect(4), ...withCoins(160), achievements: { michi: DAY } });
+  seedProgress({ ...perfect(4), ...withCoins(160), achievements: { mundo: DAY } });
   const user = userEvent.setup();
   const { container } = renderWithGame(<Profile />);
   expect(await axeViolations(container)).toEqual([]);

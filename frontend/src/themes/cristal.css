@@ -108,11 +108,11 @@
    que va directo sobre la página). Además de las variables que usa la base, van las de los detalles de esta capa (la
    aurora, el canto del vidrio y su desenfoque). */
 :root[data-skin='cristal'] {
-  /* Pantallas: el editor Vim, la consola y la cara de la mascota de terminal son un vidrio ahumado, oscuro en los dos
+  /* Pantallas: el editor Vim, la consola y la escena de las trampas son un vidrio ahumado, oscuro en los dos
      modos. Estos no cambian con el modo. */
   --screen: #0d1a24;
   --screen-line: #2c4152;
-  /* Los dos colores de fiesta (el confeti y la cara de la mascota de terminal): la menta y el durazno de la aurora,
+  /* Los dos colores de fiesta (el confeti y los neones de las pantallas): la menta y el durazno de la aurora,
      con 3:1 o más contra --screen. */
   --neon-cyan: #6fe0d2;
   --neon-magenta: #ff9b7a;
@@ -254,7 +254,7 @@
 
 /* El modo claro, el de la maqueta: vidrio blanco esmerilado sobre la aurora de menta, cielo y durazno (más suave que
    en la maqueta, para que el texto que va directo sobre la página llegue a 4.5:1), tinta azul noche y botones de tinta.
-   Las pantallas (editor, consola, la cara de la mascota) siguen siendo vidrio ahumado. Se declara dos veces, según el
+   Las pantallas (editor, consola, la escena de las trampas) siguen siendo vidrio ahumado. Se declara dos veces, según el
    sistema y forzado con data-theme="light" (lo pone desde afuera el visor de artefactos donde también se publica la
    app): CSS no junta un @media y un selector en una sola regla. ui/styles.test.ts comprueba que los dos bloques sean
    idénticos. */
@@ -714,7 +714,7 @@
 }
 
 /* ── Trampas ──
-   La escena es una pantalla oscura en los dos modos: Termi lleva el trazo claro de la pantalla, no el del texto (en
+   La escena es una pantalla oscura en los dos modos: Peuco lleva el trazo claro de la pantalla, no el del texto (en
    el modo claro no se vería). */
 :root[data-skin='cristal'] .trap-stage {
   --mascot-stroke: var(--vim-fg);

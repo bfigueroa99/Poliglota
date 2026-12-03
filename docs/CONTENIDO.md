@@ -187,9 +187,9 @@ que es el nombre de cada lenguaje o herramienta) y se ve si el jugador la pide; 
   solo orden válido. La indentación se conserva y se muestra.
 - **`bug`**: `code` es una lista de líneas y `answer` el índice (desde 0) de la que tiene el error. Opcional
   **`lineFeedback`**, como `feedback` pero por línea.
-- **`trap`**: una trampa. Termi está en peligro y el código con que va a salir tiene un hueco. `scene` es la escena
+- **`trap`**: una trampa. Peuco está en peligro y el código con que va a salir tiene un hueco. `scene` es la escena
   (`puente`, `laser`, `esclusa`, `reactor`, `compactadora` o `teletransporte`), `code` el código con **un solo**
-  `___`, `options` lo que puede ir en el hueco (fragmentos de una línea), `answer` la que salva a Termi y `outputs` lo
+  `___`, `options` lo que puede ir en el hueco (fragmentos de una línea), `answer` la que salva a Peuco y `outputs` lo
   que imprime la consola con cada opción, en el mismo orden: el valor que salió y por qué («ruta = None → TypeError:
   …»); la app le antepone ✓ o ✗. Opcional `feedback`, como en `choice`. Va **una por nivel, al final**, cuando la
   idea ya se practicó: es el cierre del nivel, no un ejercicio más. Reglas para escribirlas:
