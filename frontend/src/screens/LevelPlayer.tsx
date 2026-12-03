@@ -5,7 +5,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { abilityIn, isHard } from '../core/ability';
 import { allLevels, canGoLegendary, dayOf, isCompleted, isUnlocked, LEGENDARY_HEARTS, levelKey, masteryOf, roundFor } from '../core/game';
-import { buildRound, pickChallenge } from '../core/rounds';
+import { buildRound, pickChallenge, roundSeed } from '../core/rounds';
 import { hrefFor, useFullTrack, useGame, useTrack } from '../state';
 import { Mascot } from '../ui/Mascot';
 import { Player, type PlaySpec, type SessionItem } from './Player';
@@ -46,10 +46,10 @@ export function LevelPlayer({ trackId, levelId, legendary = false }: { trackId: 
       ability: p.ability,
       today: dayOf(new Date()),
       // Otra mezcla cada vez que se juega: las veces jugado y el intento de esta visita.
-      seed: `${track.id}/${level.id}/${rec?.completions ?? 0}/${attempt}`,
+      seed: roundSeed(track.id, level.id, rec?.completions ?? 0, attempt),
     });
     const rating = abilityIn(p.ability, track.id).rating;
-    const challengeSeed = `${track.id}/${level.id}/${rec?.completions ?? 0}/${attempt}`;
+    const challengeSeed = roundSeed(track.id, level.id, rec?.completions ?? 0, attempt);
     const canChallenge = pickChallenge(track, level.id, p, plan.items.map((it) => it.key), challengeSeed).length > 0;
     const toItem = (it: (typeof plan.items)[number]): SessionItem => ({
       exercise: it.exercise,

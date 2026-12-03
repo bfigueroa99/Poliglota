@@ -62,6 +62,14 @@ export interface RoundContext {
   seed: string;
 }
 
+/**
+ * La semilla con que un nivel arma su ronda: otra cada vez que se juega (las veces que se terminó y el intento de esta
+ * visita). Las e2e la usan para saber qué ronda les toca jugar.
+ */
+export function roundSeed(trackId: string, levelId: string, completions: number, attempt: number): string {
+  return `${trackId}/${levelId}/${completions}/${attempt}`;
+}
+
 /** Un número estable para desempatar y barajar: el mismo con la misma semilla. */
 const tiebreak = (seed: string, key: string) => fnv1a(`${seed}|${key}`);
 

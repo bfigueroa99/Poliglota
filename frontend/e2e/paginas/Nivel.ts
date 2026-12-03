@@ -2,11 +2,20 @@
 // de verdad en el editor Vim y en la mecanografía) y la pantalla de resultado.
 
 import { expect, type Page } from '@playwright/test';
-import type { Exercise, Level } from '../../src/core/types';
+import { emptyProgress, levelKey, roundFor } from '../../src/core/game';
+import { buildRound, roundSeed } from '../../src/core/rounds';
+import type { Exercise, Level, Track } from '../../src/core/types';
 import { lineName } from '../../src/exercises/lineName';
 import { trozoDeConsigna } from '../fixtures/contenido';
+import { App } from './App';
 import { teclear } from './teclado';
 import { visible } from './texto';
+
+/** Un nivel con su pista, como lo da `nivel()` de fixtures/contenido.ts. */
+export interface NivelDePista {
+  pista: Track;
+  nivel: Level;
+}
 
 export class Nivel {
   constructor(readonly page: Page) {}
@@ -102,16 +111,37 @@ export class Nivel {
   }
 
   /**
-   * Juega el nivel entero: responde cada ejercicio y sigue. Los de `errores` (índices en el nivel) se responden
-   * mal la primera vez; como en la app, vuelven al final de la cola y se responden bien después.
+   * Lo que trae la ronda que la app arma al abrir el nivel, en su orden: el mismo `buildRound`, con el progreso que
+   * guardó este navegador, su día y la semilla del primer intento de la visita. Aprender muestra los primeros
+   * ejercicios de la semilla (la trampa, al final) y, desde el cuarto nivel de la pista, mete repaso de los ya jugados.
    */
-  async jugar(nivel: Level, { errores = [] }: { errores?: number[] } = {}): Promise<void> {
-    const cola = nivel.exercises.map((_, i) => i);
+  async ronda({ pista, nivel }: NivelDePista): Promise<Exercise[]> {
+    const app = new App(this.page);
+    const p = (await app.progreso()) ?? emptyProgress();
+    const plan = buildRound(pista, nivel.id, roundFor(p, pista.id, nivel.id), {
+      levels: p.levels,
+      review: p.review,
+      ability: p.ability,
+      today: await app.hoy(),
+      seed: roundSeed(pista.id, nivel.id, p.levels[levelKey(pista.id, nivel.id)]?.completions ?? 0, 0),
+    });
+    return plan.items.map((it) => it.exercise);
+  }
+
+  /**
+   * Juega la ronda entera: responde cada ejercicio y sigue. Los de `errores` (índices en `nivel.exercises`) se
+   * responden mal la primera vez; como en la app, vuelven al final de la cola y se responden bien después.
+   */
+  async jugar(cual: NivelDePista, { errores = [] }: { errores?: number[] } = {}): Promise<void> {
+    const ronda = await this.ronda(cual);
+    const enLaRonda = errores.map((e) => ronda.indexOf(cual.nivel.exercises[e]));
+    if (enLaRonda.includes(-1)) throw new Error(`Algún ejercicio de ${JSON.stringify(errores)} no viene en esta ronda`);
+    const cola = ronda.map((_, i) => i);
     const fallados = new Set<number>();
     while (cola.length > 0) {
       const i = cola.shift()!;
-      const mal = errores.includes(i) && !fallados.has(i);
-      await this.responder(nivel.exercises[i], !mal);
+      const mal = enLaRonda.includes(i) && !fallados.has(i);
+      await this.responder(ronda[i], !mal);
       if (mal) {
         fallados.add(i);
         cola.push(i);
