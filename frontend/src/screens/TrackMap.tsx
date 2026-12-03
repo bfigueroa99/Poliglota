@@ -122,7 +122,7 @@ export function TrackMap({ trackId }: { trackId: string }) {
                           <MasteryMeter value={mastery} max={MASTERY_MAX} />
                         </span>
                       ) : (
-                        <span className="muted small">{level.boss ? `Jefe · ${plural(roundLength(level.exerciseCount, true), 'ejercicio')}` : plural(roundLength(level.exerciseCount, false), 'ejercicio')}</span>
+                        <span className="muted small">{level.boss ? 'Jefe · repasa el mundo' : plural(roundLength(level.exerciseCount, false), 'ejercicio')}</span>
                       )}
                     </span>
                   </>

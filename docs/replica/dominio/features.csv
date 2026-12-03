@@ -10,7 +10,7 @@ Aviso de ejercicio difícil,dificultad,should,yes,yes,con probabilidad de acerta
 El nodo muestra cuántas lecciones lleva,camino,should,yes,yes,tres marcas bajo el título del nivel en el mapa
 Práctica personalizada en el camino,práctica,could,yes,yes,un nodo al final de cada mundo abre su práctica: lo jugado ahí; a la medida y sin vidas
 Habilidad con una red entrenada con todos (Birdbrain v2),dificultad,could,yes,skip,sin servidor que aprenda de todos: la app funciona sola
-Examen de la unidad (checkpoint),camino,could,yes,no,el jefe de cada mundo ya cierra el mundo; la certificación tiene examen
+Examen de la unidad (checkpoint),camino,could,yes,yes,el jefe de cada mundo es su repaso: en cada ronda trae uno de cada nivel del mundo
 Cada pasada trae ejercicios distintos (unidades cortas y no repetitivas),lección,should,yes,yes,banco por nivel: Practicar saca primero lo que Aprender no mostró; todos los niveles comunes de las 29 pistas tienen 12
 Ejercicios difíciles como premio tras una lección perfecta,dificultad,should,yes,yes,el desafío: 3 difíciles al cerrar una ronda limpia; opcional y sin vidas
 Un error no corta el avance (Energía en vez de corazones),lección,should,yes,yes,sin vidas se sigue con lo que falta; 5 aciertos seguidos devuelven una vida; sin vidas globales ni cobro

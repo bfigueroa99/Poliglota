@@ -44,7 +44,8 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   Duolingo) que se corrige con cada respuesta, y cada ejercicio una dificultad estimada (por su tipo, su lugar en la
   pista y si es de un jefe). Desde el cuarto nivel, cada ronda trae ejercicios de **repaso** de niveles ya jugados (1,
   2 o 3 según la ronda, nunca al principio ni al final), elegidos para que tengas cerca de un 70 % de probabilidad de
-  acertarlos; la práctica libre elige igual. Un ejercicio que te va a costar dice «Ejercicio difícil».
+  acertarlos; la práctica libre elige igual. El **jefe** de cada mundo es su repaso: en cada ronda trae, además de lo
+  suyo, uno de cada nivel del mundo. Un ejercicio que te va a costar dice «Ejercicio difícil».
 - **Vidas**: 3 por nivel (4 en los jefes). Un error cuesta una vida y el ejercicio vuelve al final de la cola.
 - **Estrellas**: 3 sin errores; cada error, cada reto de Vim sobre el par o cada texto de mecanografía bajo la meta
   quita una.

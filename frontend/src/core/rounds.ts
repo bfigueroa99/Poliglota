@@ -3,7 +3,8 @@
 // los del banco, los que Aprender no mostró) y Dominar (los más difíciles). Duolingo acortó en 2026 sus unidades
 // porque repetir lo mismo aburría; por eso cada nivel puede traer un banco y cada ronda saca de ahí lo no visto. Desde
 // el cuarto nivel de la pista, cada ronda trae ejercicios de repaso de niveles ya jugados, elegidos en el borde de lo
-// que se sabe y nunca al principio ni al final. Al cerrar una ronda limpia, un desafío de difíciles (como Duolingo
+// que se sabe y nunca al principio ni al final. El jefe es el repaso de su mundo, como el de cada unidad de Duolingo:
+// además de lo suyo, trae uno de cada nivel del mundo. Al cerrar una ronda limpia, un desafío de difíciles (como Duolingo
 // desde 2025, después de una lección perfecta). Todo con una semilla: la misma ronda armada dos veces trae lo mismo,
 // así las pruebas no dependen del azar.
 
@@ -160,18 +161,33 @@ export function buildRound(track: Track, levelId: string, round: 1 | 2 | 3, ctx:
       .sort((a, b) => a.difficulty - b.difficulty || tiebreak(seed, a.key) - tiebreak(seed, b.key));
   }
 
-  if (here.index < REVIEW_FROM_LEVEL) return { round, name, items: main };
   const rating = abilityIn(ctx.ability, track.id).rating;
-  const candidates = all
-    .filter((l) => l.index < here.index && l.items.length > 0 && levelKey(track.id, l.items[0].levelId) in ctx.levels)
-    .flatMap((l) => l.items)
-    .map((it) => {
+  const played = (l: (typeof all)[number]) => l.items.length > 0 && levelKey(track.id, l.items[0].levelId) in ctx.levels;
+  const candidates = (levels: typeof all) =>
+    levels.flatMap((l) => l.items).map((it) => {
       const queued = ctx.review?.[it.key];
       const bonus = queued ? QUEUED_BONUS + (queued.due <= ctx.today ? DUE_BONUS : 0) : 0;
       return { item: { ...it, review: true }, key: it.key, difficulty: it.difficulty, bonus };
     });
-  const reviews = pickAtEdge(candidates, rating, ROUND_REVIEWS[round - 1], seed);
+
+  if (here.boss) {
+    // El repaso de la unidad: uno de cada nivel ya jugado de su mundo, en el orden del mundo y a la medida. Cubre todo
+    // el mundo en cada ronda, así que no espera a REVIEW_FROM_LEVEL ni sigue ROUND_REVIEWS.
+    const reviews = worldOf(track, levelId)
+      .map((id) => all.find((l) => l.items[0]?.levelId === id))
+      .filter((l): l is (typeof all)[number] => !!l && !l.boss && l.index < here.index && played(l))
+      .flatMap((l) => pickAtEdge(candidates([l]), rating, 1, `${seed}|${l.index}`));
+    return { round, name, items: interleave(main, reviews) };
+  }
+
+  if (here.index < REVIEW_FROM_LEVEL) return { round, name, items: main };
+  const reviews = pickAtEdge(candidates(all.filter((l) => l.index < here.index && played(l))), rating, ROUND_REVIEWS[round - 1], seed);
   return { round, name, items: interleave(main, reviews) };
+}
+
+/** Los ids de los niveles del mundo de un nivel, en orden. */
+function worldOf(track: Track, levelId: string): string[] {
+  return track.worlds.find((w) => w.levels.some((l) => l.id === levelId))?.levels.map((l) => l.id) ?? [];
 }
 
 /** Lo que muestra Aprender: los primeros `size` en el orden del autor, con la trampa (si la hay) al final. */
