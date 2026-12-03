@@ -4299,6 +4299,92 @@
                 "2": "Hoy lo que está en las cachés es la IP vieja: un TTL más alto la haría durar más.",
                 "3": "No depende de los clientes: importa cuánto tiempo guardan la respuesta los resolvedores."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Quieres que el correo de `tienda.example.com` llegue al servidor `correo.tienda.example.com`. ¿Qué tipo de registro DNS creas?",
+              "explain": "MX (*mail exchange*) dice qué servidores reciben el correo de un dominio. Quien quiere escribirle a alguien@tienda.example.com consulta el MX, no el A, para saber adónde entregarlo.",
+              "answers": [
+                "MX",
+                "un MX",
+                "registro MX"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un dominio publica estos registros MX. ¿A qué servidor intenta entregar primero un remitente?",
+              "explain": "En MX gana el número menor: 5 antes que 15 y que 30. Los otros dos son respaldos, para cuando el principal no responde.",
+              "code": "$ dig +short MX ejemplo-correo.example\n30 mx3.example.net.\n5 mx1.example.net.\n15 mx2.example.net.",
+              "options": [
+                "mx3.example.net, con la preferencia 30",
+                "mx2.example.net, con la preferencia 15",
+                "mx1.example.net, con la preferencia 5",
+                "A los tres a la vez"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Es el último de la fila: en MX, un número mayor significa menos prioridad.",
+                "1": "Es el segundo: el 5 es menor que el 15 y va antes.",
+                "3": "El correo se entrega una sola vez, probando en orden de prioridad hasta que uno lo acepta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un resolvedor guardó hace 4 minutos una respuesta con TTL 600. ¿Cuántos segundos más puede usarla antes de volver a preguntar?",
+              "explain": "4 minutos son 240 segundos, y el TTL es de 600 segundos: quedan 600 − 240 = 360 segundos. Cuando llega a 0, la entrada caduca y el resolvedor consulta de nuevo.",
+              "answers": [
+                "360",
+                "360 segundos",
+                "360 s",
+                "6 minutos"
+              ],
+              "placeholder": "segundos"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa con una respuesta DNS de TTL 300 en la caché de un resolvedor.",
+              "explain": "Mientras el TTL no llegue a 0, el resolvedor responde de memoria, sin molestar a nadie, y el TTL que muestra va bajando. Al caducar, la siguiente pregunta lo obliga a consultar otra vez al autoritativo: así se enteran los cambios.",
+              "lines": [
+                "El resolvedor consulta al autoritativo, que responde con TTL 300, y guarda la respuesta",
+                "Pasan 100 segundos y otro equipo pregunta lo mismo",
+                "El resolvedor responde de memoria, sin consultar a nadie, con el TTL que le queda: 200",
+                "Pasan 200 segundos más y la entrada caduca",
+                "La siguiente pregunta obliga al resolvedor a consultar otra vez al autoritativo"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué registro de esta zona está mal?",
+              "explain": "Un CNAME dice que el nombre es un alias de **otro nombre**, no de una dirección. Una IP va en un registro A: `www.tienda.example.com. 300 IN A 203.0.113.25`, o un CNAME hacia `tienda.example.com.`.",
+              "code": [
+                "tienda.example.com.      300 IN A      203.0.113.25",
+                "www.tienda.example.com.  300 IN CNAME  203.0.113.25",
+                "api.tienda.example.com.  300 IN CNAME  tienda.example.com.",
+                "tienda.example.com.      300 IN AAAA   2001:db8::25",
+                "tienda.example.com.      300 IN MX     10 correo.tienda.example.com."
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "Está bien: api es un alias del nombre tienda.example.com.",
+                "3": "Está bien: es una dirección IPv6, que va en un AAAA."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un resolvedor no tiene nada en caché y pregunta por `tienda.example.com` a un servidor raíz. ¿Qué le responde la raíz?",
+              "explain": "La raíz no conoce la IP de tu tienda: sabe quién lleva cada nombre de primer nivel. Responde con los servidores de `.com`, y el resolvedor les pregunta a ellos, y así hasta llegar a los autoritativos de example.com.",
+              "options": [
+                "La dirección IP de tienda.example.com",
+                "Los servidores que llevan el nombre .com, para que les pregunte a ellos",
+                "Que el nombre no existe, porque la raíz solo guarda nombres de un nivel",
+                "El registro MX de example.com"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Eso solo lo sabe el autoritativo de example.com: la raíz no guarda cada nombre del mundo.",
+                "2": "La raíz sí participa en nombres de cualquier profundidad: solo deriva, no resuelve.",
+                "3": "El MX lo publica el autoritativo del dominio, no la raíz."
+              }
             }
           ]
         },
@@ -4548,6 +4634,90 @@
                 "2": "Está bien: POST es el método para crear algo nuevo.",
                 "3": "Está bien: PUT reemplaza el recurso entero con lo que envías."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Creas un pedido con un `POST` y el servidor responde que se creó bien. ¿Qué código de estado esperas, de la forma `2xx` que significa «creado»?",
+              "explain": "201 Created dice que el recurso se creó. Un 200 OK es más general: «salió bien», sin decir que se creó algo nuevo.",
+              "answers": [
+                "201",
+                "201 Created"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué dice esta respuesta?",
+              "explain": "404 es un 4xx: el error está en la petición, porque esa ruta no existe en el servidor. El servidor funciona y respondió; solo dice que no hay nada ahí. Un servidor caído daría un 5xx o ni siquiera respondería.",
+              "code": "$ curl -I https://tienda.example.com/producto/999\nHTTP/2 404\ncontent-type: text/html",
+              "options": [
+                "El servidor está caído",
+                "Esa ruta no existe en el servidor, que sí funciona",
+                "No tienes permiso para ver esa ruta",
+                "La ruta se movió a otra dirección"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Si estuviera caído, no respondería o daría un 5xx; aquí contestó.",
+                "2": "Eso sería un 403, o un 401 si faltara autenticarte.",
+                "3": "Eso sería una redirección, un 3xx con una cabecera Location."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Has iniciado sesión, pero eres un cliente y entras a `/admin`. El servidor sabe quién eres y no te deja pasar. ¿Qué código devuelve?",
+              "explain": "403 Forbidden: te reconoce, pero no tienes permiso. 401 es cuando falta autenticarse, es decir, cuando el servidor aún no sabe quién eres.",
+              "options": [
+                "401",
+                "403",
+                "404",
+                "500"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "401 es para cuando no te identificaste; aquí sí lo hiciste.",
+                "2": "404 diría que la ruta no existe, y aquí existe: solo que no es para ti.",
+                "3": "500 es un error del servidor; este no falló, decidió bloquearte."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Solo quieres cambiar el precio de un producto, sin reenviarlo entero. Completa el método.",
+              "explain": "PATCH cambia una parte del recurso. PUT lo reemplazaría entero: si no mandas un campo, se perdería.",
+              "code": "___ /productos/42\nContent-Type: application/json\n\n{\"precio\": 1990}",
+              "answers": [
+                "PATCH",
+                "patch"
+              ],
+              "placeholder": "método"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando el navegador pide una ruta que el servidor movió para siempre.",
+              "explain": "Un 3xx no trae el contenido: solo dice adónde ir, con la cabecera Location. El navegador lo sigue solo y repite la petición, así que quien visita ve la página nueva sin enterarse.",
+              "lines": [
+                "El navegador envía GET /tienda a tienda.example.com",
+                "El servidor responde 301 con la cabecera Location: /catalogo",
+                "El navegador lee Location y repite la petición, ahora con GET /catalogo",
+                "El servidor responde 200 OK con la página del catálogo"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de esta lista de códigos de estado explica mal su significado?",
+              "explain": "404 es un 4xx: el error es de la petición, que pide algo que no existe. Los errores del servidor son los 5xx, como el 500 o el 503.",
+              "code": [
+                "200 OK: la petición salió bien.",
+                "201 Created: se creó un recurso nuevo.",
+                "304: usa la copia que ya tienes en tu caché.",
+                "404 Not Found: el servidor falló por un error propio.",
+                "503: el servidor no puede atender por ahora."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Está bien: es lo que suele responder un POST que creó algo.",
+                "4": "Está bien: es un 5xx, y suele ser temporal."
+              }
             }
           ]
         },
@@ -4792,6 +4962,98 @@
                 "1": "La CA solo comprobó que quien pidió el certificado controla pagos-tienda.example.net, no que tenga relación con la tienda.",
                 "2": "Un sitio fraudulento con HTTPS también cifra tu tarjeta… camino al estafador.",
                 "3": "El candado es del sitio, no del correo: no dice nada de quién te lo envió."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué propiedad de TLS te permite saber que hablas con el servidor de verdad y no con un impostor?",
+              "explain": "La autenticación: el certificado, firmado por una CA, une el nombre del dominio con una clave pública, y el servidor prueba que tiene la clave privada. La confidencialidad oculta el contenido y la integridad detecta cambios, pero ninguna dice con quién hablas.",
+              "options": [
+                "La confidencialidad",
+                "La integridad",
+                "La autenticación",
+                "La compresión"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "La confidencialidad hace que nadie lea lo que viaja, pero podrías estar cifrando hacia un impostor.",
+                "1": "La integridad avisa si alguien cambió los datos, no con quién hablas.",
+                "3": "TLS no está para comprimir: sus tres propiedades son confidencialidad, integridad y autenticación."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con un RTT de 40 ms y sin contar DNS, ¿cuántos milisegundos pasan desde que el cliente envía el SYN hasta que envía la primera petición HTTP cifrada, usando TCP y TLS 1.3?",
+              "explain": "El saludo TCP toma un RTT (SYN y SYN-ACK; el ACK del cliente sale junto con el ClientHello) y el de TLS 1.3, otro: 2 × 40 = 80 ms. Esa espera es la razón de reutilizar conexiones.",
+              "hint": "Un RTT para TCP y otro para TLS 1.3.",
+              "answers": [
+                "80",
+                "80 ms",
+                "80ms"
+              ],
+              "placeholder": "ms"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo llega un certificado de la CA al navegador.",
+              "explain": "La CA firma después de comprobar que quien pide el certificado controla el dominio. Esa firma se verifica en tu navegador contra una CA raíz de confianza, que viene con tu sistema.",
+              "lines": [
+                "El dueño de tienda.example.com genera un par de claves y le pide un certificado a una CA",
+                "La CA comprueba que quien lo pide controla ese dominio",
+                "La CA firma un certificado que une el nombre con la clave pública",
+                "El servidor entrega ese certificado a cada cliente que se conecta",
+                "El navegador comprueba la firma contra una CA raíz de confianza que ya trae"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "El certificado del servidor es válido para `tienda.example.com`, y entras a `https://www.tienda.example.com`. El navegador muestra una advertencia. ¿Por qué?",
+              "explain": "El navegador comprueba que el nombre del sitio coincida con uno de los nombres del certificado. Si el certificado no incluye www.tienda.example.com, el nombre no coincide: podría ser un error de configuración o alguien suplantando. Los sitios suelen incluir los dos nombres.",
+              "options": [
+                "El certificado venció",
+                "El nombre del sitio no está entre los nombres del certificado",
+                "La CA no es de confianza",
+                "El puerto 443 no está abierto"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Podría ser, pero aquí el dato clave es otro: el certificado es de otro nombre.",
+                "2": "La CA puede ser de confianza; el problema es que el certificado no es para este nombre.",
+                "3": "Si el puerto estuviera cerrado, no llegarías ni a ver el certificado."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué afirmación sobre TLS 1.3 es falsa?",
+              "explain": "La clave nunca viaja: cada lado manda su parte y ambos calculan la misma clave, de modo que un espía que ve las dos partes no puede reconstruirla. Si la clave se enviara por la red, el cifrado no serviría de nada.",
+              "code": [
+                "HTTPS es HTTP dentro de TLS, normalmente en el puerto 443.",
+                "Cliente y servidor calculan la misma clave a partir de sus dos partes.",
+                "El cliente envía la clave ya calculada al servidor, para que la use también.",
+                "Un certificado une un nombre con una clave pública.",
+                "La CA firma el certificado."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Es cierto: es la idea del intercambio de claves.",
+                "3": "Es cierto: eso es lo que dice un certificado."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un espía en el Wi-Fi de un café logra cambiar un byte de una respuesta HTTPS mientras viaja. ¿Qué pasa?",
+              "explain": "TLS protege la integridad: cada trozo lleva una marca que depende de la clave, y cambiar un byte la rompe. El receptor lo detecta y cierra la conexión con un error, en vez de mostrar datos alterados.",
+              "options": [
+                "El navegador muestra la página alterada, sin avisar",
+                "El navegador detecta la alteración y la conexión falla",
+                "El servidor reenvía el byte original, sin que nadie se entere",
+                "TLS corrige el byte por su cuenta"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Eso pasaría con HTTP sin cifrar, no con HTTPS.",
+                "2": "El servidor ni se entera: la alteración se detecta en tu extremo.",
+                "3": "TLS detecta los cambios, no los corrige."
               }
             }
           ]

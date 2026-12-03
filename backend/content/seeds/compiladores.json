@@ -3595,6 +3595,92 @@
                 "2": "`nombr` no existe en ningún ámbito, así que no hay valor que concatenar: Python no inventa uno vacío.",
                 "3": "La sintaxis es correcta: el error no es de forma sino de significado, y Python lo descubre al ejecutar."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El compilador de C rechaza este código con `error: redefinition of 'x'`. ¿Qué regla semántica rompe?",
+              "explain": "Un nombre no puede declararse dos veces en el mismo ámbito: la tabla de símbolos ya tiene una `x` en esa función y la segunda declaración choca con ella. La sintaxis es perfecta; solo el análisis semántico, con su tabla, puede verlo.",
+              "code": "int main(void) {\n    int x = 1;\n    int x = 2;\n    return x;\n}",
+              "options": [
+                "Declara x dos veces en el mismo ámbito",
+                "Usa x antes de declararla",
+                "Mezcla tipos incompatibles en una operación",
+                "Le falta un punto y coma"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`x` sí está declarada antes de usarse: el problema es que se declara de nuevo.",
+                "2": "Los dos valores son enteros, y no hay ninguna operación entre tipos distintos.",
+                "3": "Los `;` están todos: si faltara uno, el error sería del parser, no de la tabla de símbolos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué número imprime este programa en C?",
+              "explain": "La `x` de `f` es otra variable, local a `f`, que tapa a la global dentro de la función. El `x = x + 1` modifica esa local (20 pasa a 21) y se pierde al volver; la global sigue en 10.",
+              "code": "#include <stdio.h>\n\nint x = 10;\n\nvoid f(void) {\n    int x = 20;\n    x = x + 1;\n}\n\nint main(void) {\n    f();\n    printf(\"%d\\n\", x);  // ___\n    return 0;\n}",
+              "answers": [
+                "10"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "input",
+              "prompt": "En TypeScript, `n` es de tipo `number`. ¿Qué tipo calcula el chequeo para la expresión `n > 3`?",
+              "explain": "El chequeo calcula el tipo de cada expresión de las hojas a la raíz: `n` es `number`, `3` es `number`, y una comparación siempre produce un `boolean`. Por eso `const t: number = n > 3` da error de tipos.",
+              "answers": [
+                "boolean",
+                "bool"
+              ],
+              "placeholder": "un tipo de TypeScript"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace el análisis semántico con `int f(int a) { int b = a + 1; return b; }`.",
+              "explain": "Los ámbitos se abren y se cierran como una pila, y cada nombre se busca de adentro hacia afuera. El tipo de cada expresión se calcula desde las hojas, y al final se compara con lo que la función promete devolver.",
+              "lines": [
+                "Agrega f a la tabla global: una función que devuelve int",
+                "Abre un ámbito para el cuerpo y agrega el parámetro a, de tipo int",
+                "Calcula el tipo de a + 1 (busca a en el ámbito: int) y agrega b, de tipo int",
+                "Busca b en return b y comprueba que su tipo int coincide con el que f promete",
+                "Cierra el ámbito de f"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`gcc` rechaza esta función con `error: 'doble' undeclared`. ¿Qué línea tiene el error?",
+              "explain": "`doble` se declara dentro del bloque del `for`, y ese ámbito se cierra en la llave siguiente. En el `return`, el nombre ya no existe en la tabla de símbolos. Hay que declararla antes del bucle, o devolver otra cosa.",
+              "code": [
+                "int main(void) {",
+                "    for (int i = 0; i < 3; i++) {",
+                "        int doble = i * 2;",
+                "    }",
+                "    return doble;",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "`i` se declara y se usa dentro del `for`: ahí es válida. El error no está en esta línea.",
+                "2": "Declarar `doble` aquí es correcto: el problema es usarla fuera del bloque."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué pasa al ejecutar este programa de Python?",
+              "explain": "Python casi no revisa nombres al compilar: busca `resultado` cuando se ejecuta `return resultado`, y para entonces la asignación de la línea 4 ya ocurrió. Imprime 7. En C, usar un nombre declarado más abajo sí es un error semántico al compilar.",
+              "code": "def mostrar():\n    return resultado\n\nresultado = 7\nprint(mostrar())",
+              "options": [
+                "Imprime 7",
+                "NameError: resultado no está definida",
+                "SyntaxError: resultado se usa antes de declararse",
+                "Imprime None"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El nombre se busca al ejecutar `mostrar()`, y en ese momento `resultado` ya existe en el módulo.",
+                "2": "No hay error de sintaxis: Python no exige declarar antes de escribir una función que usa un nombre.",
+                "3": "`mostrar` devuelve `resultado`, que vale 7: no hay motivo para `None`."
+              }
             }
           ]
         },
@@ -3858,6 +3944,90 @@
                 "2": "El resultado de `a + b` es el mismo en las dos: lo que cambió es cómo se escribe la instrucción.",
                 "3": "`dis` muestra el bytecode de la máquina virtual de CPython, que es el mismo en cualquier procesador."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué valor queda en la pila al terminar?",
+              "explain": "`MUL` saca el 3 y el 2 y deja 6; `ADD` saca el 6 y el 6 que estaba debajo y deja 12. Es `6 + (2 * 3)`. Un programa de pila puede ir leyendo la pila instrucción por instrucción para saberlo.",
+              "code": "PUSH 6\nPUSH 2\nPUSH 3\nMUL\nADD\n# resultado: ___",
+              "answers": [
+                "12"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un programa en C se traduce con `gcc` a un ejecutable, y después ese ejecutable se corre. ¿Cómo se llama esa estrategia?",
+              "explain": "Es compilación AOT (*ahead of time*): toda la traducción a código de máquina ocurre antes de ejecutar. Un intérprete traduce o ejecuta durante la corrida, y un JIT compila mientras corre.",
+              "options": [
+                "Compilación AOT",
+                "Interpretación",
+                "Compilación JIT",
+                "Ejecución de bytecode en una máquina virtual"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un intérprete ejecuta el programa por dentro, instrucción por instrucción; `gcc` produce un ejecutable que corre solo, sin intérprete.",
+                "2": "Un JIT compila mientras el programa se ejecuta. Aquí la traducción termina antes de la primera ejecución.",
+                "3": "`gcc` genera código de máquina para el procesador, no bytecode para una máquina virtual."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena las instrucciones de pila que genera el compilador para `a * (b + c)`, recorriendo el árbol con los hijos primero.",
+              "explain": "El árbol tiene `*` en la raíz con hijos `a` y el subárbol `b + c`. Se generan los hijos de izquierda a derecha y después el operador: así `ADD` encuentra `b` y `c` en la pila, y `MUL` encuentra `a` y la suma.",
+              "lines": [
+                "LOAD a",
+                "LOAD b",
+                "LOAD c",
+                "ADD",
+                "MUL"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la instrucción que falta en el bytecode de `x - y * 2`.",
+              "explain": "El `*` se agrupa primero, así que el árbol genera `y`, `2` y el producto antes de restarlo a `x`. Falta `MUL`: toma `y` y 2 de la pila y deja el resultado, y `SUB` lo resta a `x`.",
+              "code": "LOAD x\nLOAD y\nPUSH 2\n___\nSUB",
+              "answers": [
+                "MUL",
+                "mul"
+              ],
+              "placeholder": "una instrucción"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Importas un módulo de Python y aparece una carpeta `__pycache__` con archivos `.pyc`. ¿Qué guarda?",
+              "explain": "CPython compila el módulo a bytecode y lo guarda ahí para no recompilarlo la próxima vez que lo importes. No es código de máquina: sigue necesitando la máquina virtual de Python para ejecutarse.",
+              "options": [
+                "El bytecode del módulo, para no recompilarlo cada vez",
+                "El código de máquina del módulo, listo para el procesador",
+                "Una copia de seguridad del código fuente",
+                "Los resultados de la última ejecución"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El `.pyc` es bytecode: lo ejecuta la máquina virtual de CPython, no el procesador directamente.",
+                "2": "Guarda el módulo ya traducido, no una copia de tu texto.",
+                "3": "No guarda datos de ninguna ejecución; solo el resultado de compilar el código."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`ejecutar(generar((\"SUB\", 10, 4)))` falla porque la máquina de pila encuentra `SUB` con la pila vacía. La máquina está bien. ¿Qué línea del generador tiene el error?",
+              "explain": "El generador pone la operación antes de sus operandos: `SUB` queda primero y no tiene nada que sacar. Debe ir al final: `generar(izq) + generar(der) + [(op, None)]`, primero los hijos y después el operador.",
+              "code": [
+                "def generar(nodo):",
+                "    if isinstance(nodo, int):",
+                "        return [(\"PUSH\", nodo)]",
+                "    op, izq, der = nodo",
+                "    return [(op, None)] + generar(izq) + generar(der)"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Una hoja se convierte en `PUSH` de su valor: es lo correcto.",
+                "3": "Desarmar el nodo en operador e hijos es lo habitual: el error está en cómo se juntan."
+              }
             }
           ]
         },
@@ -4116,6 +4286,95 @@
               "answer": 3,
               "lineFeedback": {
                 "1": "Es cierta: CPython lo hace, y `dis` muestra que el bloque desaparece del bytecode."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿A qué valor reduce el compilador la expresión `60 * 60 * 24 * 7` mediante plegado de constantes?",
+              "explain": "Ningún operando depende de nada que se conozca solo al ejecutar, así que se calcula al compilar: 60 × 60 × 24 × 7 = 604800. En CPython, `dis` muestra un solo `LOAD_CONST 604800`.",
+              "answers": [
+                "604800",
+                "604 800",
+                "604.800"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué parte de esta función es código muerto, que el optimizador puede borrar?",
+              "explain": "Después de un `return`, la ejecución nunca llega a las líneas siguientes: `print(\"listo\")` no se ejecutará jamás. Borrarla no cambia lo que hace el programa, solo lo que ocupa.",
+              "code": "def f(x):\n    return x * 2\n    print(\"listo\")",
+              "options": [
+                "La línea print(\"listo\")",
+                "La línea return x * 2",
+                "La definición de f completa",
+                "No hay código muerto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El `return` es lo que sí se ejecuta: el código muerto es lo que viene después.",
+                "2": "`f` se puede llamar y devuelve algo: está viva.",
+                "3": "Hay una línea a la que ninguna ejecución puede llegar: la que sigue al `return`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas referencias tiene el objeto lista `[1]` al terminar este código? (Cuenta solo las variables y elementos de otras listas que lo apuntan.)",
+              "explain": "Las referencias al objeto son `a` (la variable) y el elemento de `c`. `b` apuntaba al mismo objeto, pero el `del b` quitó esa referencia. Son 2: el objeto se libera cuando el conteo llega a 0.",
+              "code": "a = [1]\nb = a\nc = [a]\ndel b",
+              "answers": [
+                "2",
+                "dos"
+              ],
+              "placeholder": "un número"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dos objetos se apuntan entre sí y nada más llega a ellos. ¿Qué técnica de recolección los libera por sí sola?",
+              "explain": "Marcar y barrer parte de las raíces: como a ningún objeto del ciclo se llega desde ellas, quedan sin marcar y se liberan. El conteo de referencias no puede, porque cada uno mantiene al otro en 1 para siempre.",
+              "options": [
+                "Marcar y barrer",
+                "El conteo de referencias, sin ayuda",
+                "Ninguna: un ciclo nunca se libera",
+                "Plegado de constantes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cada objeto del ciclo tiene una referencia (la del otro), así que su conteo nunca baja a 0.",
+                "2": "Se pueden liberar: lo que cuenta es que no sean alcanzables desde las raíces.",
+                "3": "El plegado de constantes es una optimización de cálculo, no de memoria."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que ocurre con el conteo de referencias de un objeto en CPython: `x = Objeto()`, `y = x`, `del x`, `del y`.",
+              "explain": "Cada asignación suma una referencia y cada `del` quita una. El objeto se libera en cuanto el conteo llega a 0: justo al hacer el último `del`, no antes.",
+              "lines": [
+                "`x = Objeto()` crea el objeto y su conteo es 1",
+                "`y = x` apunta a él con otro nombre y el conteo sube a 2",
+                "`del x` quita una referencia, el conteo baja a 1 y el objeto sigue vivo",
+                "`del y` baja el conteo a 0 y el objeto se libera"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este programa gasta cada vez más memoria, aunque nadie vuelve a leer los resultados. ¿Qué línea tiene el error?",
+              "explain": "`historial` es una variable global y, por eso, una raíz: todo lo que guarda es alcanzable y el recolector nunca libera esos números. La línea que los guarda sin límite causa la fuga; hay que quitarla o acotar la lista.",
+              "code": [
+                "historial = []",
+                "",
+                "def procesar(x):",
+                "    historial.append(x * 2)",
+                "    return x * 2",
+                "",
+                "for i in range(1_000_000):",
+                "    procesar(i)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Crear una lista global no consume nada hasta que se le agregan cosas.",
+                "4": "Devolver el valor no retiene nada: se libera cuando quien llamó lo suelta.",
+                "7": "Llamar a la función un millón de veces no es el problema: lo que crece es lo que ella guarda."
               }
             }
           ]

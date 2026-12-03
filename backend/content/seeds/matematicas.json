@@ -1407,6 +1407,73 @@
                 "2": "Te falta uno: el vacío, que es subconjunto de cualquier conjunto.",
                 "3": "9 sería 3², pero cada elemento tiene 2 opciones (entra o no), no 3: son 2³."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Con a = {2, 4, 6, 8} y b = {4, 8, 10}, ¿qué devuelve `a & b` en Python? Escríbelo como un conjunto.",
+              "explain": "`&` es la intersección: deja solo los elementos que están en los dos conjuntos. Aquí son el 4 y el 8. El 2 y el 6 están solo en `a`, y el 10 solo en `b`. Como un conjunto no tiene orden, `{8, 4}` es lo mismo.",
+              "answers": [
+                "{4, 8}",
+                "{8, 4}",
+                "{4,8}",
+                "{8,4}",
+                "4, 8",
+                "8, 4"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "|A| = 12, |B| = 9 y |A ∪ B| = 17. ¿Cuántos elementos tiene A ∩ B?",
+              "explain": "De |A ∪ B| = |A| + |B| − |A ∩ B| se despeja |A ∩ B| = 12 + 9 − 17 = 4. La suma 12 + 9 = 21 cuenta dos veces a los que están en ambos; como la unión tiene 17, esos repetidos son 4.",
+              "answers": [
+                "4",
+                "cuatro"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para contar cuántas personas saben Python o SQL, sin contar a nadie dos veces.",
+              "explain": "Sumar los dos grupos cuenta dos veces a quienes saben ambos, así que hay que restarlos una vez. Es la fórmula |A ∪ B| = |A| + |B| − |A ∩ B| dicha en pasos.",
+              "lines": [
+                "Cuentas a los que saben Python",
+                "Sumas a los que saben SQL",
+                "Restas a los que saben los dos, porque quedaron contados dos veces",
+                "El resultado es la cantidad que sabe al menos uno"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código tiene que dar cuántas personas usan la web y también el móvil. ¿Qué línea está mal?",
+              "explain": "«Y también» es una intersección: `&`. La línea 2 usa `|`, que es la unión y junta a todos los que usan al menos una de las dos. Con `&` el resultado es {'beto', 'carla'}, y el programa imprime 2.",
+              "code": [
+                "web = {'ana', 'beto', 'carla'}",
+                "movil = {'beto', 'carla', 'dani'}",
+                "en_ambas = web | movil",
+                "print(len(en_ambas))"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Definir el conjunto de la web está bien.",
+                "1": "Definir el conjunto del móvil está bien.",
+                "3": "`len` cuenta los elementos: está bien. El problema es qué conjunto se le pasa."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un elemento **no** está en A ∩ B. ¿Qué se puede asegurar?",
+              "explain": "Estar en A ∩ B es estar en A y en B. Negar un «y» (De Morgan) da un «o»: no está en A, o no está en B (o en ninguno). No hace falta que falte en los dos.",
+              "options": [
+                "No está en A, o no está en B",
+                "No está en A y tampoco en B",
+                "Está en A pero no en B",
+                "Está en B pero no en A"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es no estar en A ∪ B. Para la intersección basta con que falte en uno de los dos.",
+                "2": "Es una posibilidad, pero también puede faltar en A, o en ambos.",
+                "3": "Es una posibilidad, pero también puede faltar en B, o en ambos."
+              }
             }
           ]
         },
@@ -1658,6 +1725,86 @@
                 "2": "Un dict no repite claves, pero los valores sí se pueden repetir.",
                 "3": "Sí lo es: cada clave tiene exactamente un valor."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La relación {(1, a), (1, b), (2, c)} va de {1, 2} a {a, b, c}. ¿Por qué no es una función?",
+              "explain": "En una función cada elemento de partida tiene exactamente una imagen. Aquí el 1 tiene dos (a y b), así que no es función. Que c o el 2 estén bien no arregla eso.",
+              "options": [
+                "Porque el 1 tiene dos imágenes",
+                "Porque el 2 no tiene imagen",
+                "Porque a, b y c son letras",
+                "Porque no es inyectiva"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El 2 sí tiene imagen: c. El problema está en el 1.",
+                "2": "Los elementos pueden ser de cualquier tipo; lo que importa es cuántas imágenes tiene cada uno.",
+                "3": "Ser inyectiva es otra propiedad y exige antes ser función. Aquí falla algo previo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "f(x) = x + 5 es biyectiva de los enteros en los enteros. Escribe su inversa, solo la expresión en x.",
+              "explain": "La inversa deshace lo que hace f: si f suma 5, f⁻¹ resta 5. Se comprueba: f⁻¹(f(x)) = (x + 5) − 5 = x. Solo las biyecciones tienen inversa.",
+              "answers": [
+                "x - 5",
+                "x-5",
+                "x − 5",
+                "x−5"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cuántas funciones distintas hay de {1, 2} a {a, b, c}?",
+              "explain": "Cada elemento de partida elige su imagen sin depender del otro: 3 opciones para el 1 y 3 para el 2. En total 3 · 3 = 9 funciones.",
+              "hint": "Cada elemento de partida elige una imagen por su cuenta.",
+              "answers": [
+                "9",
+                "nueve"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`es_sobreyectiva` tiene que decir si f cubre todo el codominio. Con `f = lambda x: x % 3`, dominio {0, …, 5} y codominio {0, 1, 2} tendría que dar True, pero da False. ¿Qué línea está mal?",
+              "explain": "Sobreyectiva significa que todo elemento del **codominio** es imagen de alguno. La línea 3 compara las imágenes con el dominio {0, …, 5}, no con el codominio {0, 1, 2}. Con `codominio` da True.",
+              "code": [
+                "def es_sobreyectiva(f, dominio, codominio):",
+                "    imagenes = {f(x) for x in dominio}",
+                "    return imagenes == dominio"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "La firma recibe lo necesario: función, dominio y codominio.",
+                "1": "Calcular el conjunto de imágenes está bien."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el código que construye la inversa de la función `capital` (una biyección dada como dict) y consulta una ciudad.",
+              "explain": "Primero existe `capital`; luego la inversa se arma intercambiando clave y valor; por último se consulta. Solo funciona porque la función es biyectiva: si dos países compartieran ciudad, una clave pisaría a la otra.",
+              "lines": [
+                "capital = {'Perú': 'Lima', 'Chile': 'Santiago', 'Cuba': 'La Habana'}",
+                "inversa = {c: p for p, c in capital.items()}",
+                "print(inversa['Lima'])"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un grupo de personas, la relación «es amigo de» ¿es de equivalencia?",
+              "explain": "Suele cumplir la simétrica, pero no tiene por qué ser transitiva: el amigo de mi amigo puede no ser mi amigo. Sin las tres propiedades no es de equivalencia ni parte al grupo en clases separadas.",
+              "options": [
+                "No: no tiene por qué ser transitiva",
+                "Sí: si a es amigo de b, b es amigo de a, y con eso basta",
+                "Sí: toda relación entre personas lo es",
+                "No: no puede ser simétrica"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La simétrica sola no basta: faltan la reflexiva y la transitiva.",
+                "2": "Muchas relaciones entre personas no cumplen las tres propiedades.",
+                "3": "Sí suele ser simétrica; el fallo está en otra propiedad."
+              }
             }
           ]
         },
@@ -1887,6 +2034,94 @@
                 "1": "Ninguna cantidad de casos demuestra un «para todo», y aquí el caso siguiente lo rompe.",
                 "2": "Que 41 sea primo no hace primo a todo número que lo lleve sumado.",
                 "3": "Basta calcular este caso: 40² + 40 + 41 = 1681."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Alguien afirma: «todo número primo es impar». ¿Qué lo refuta?",
+              "explain": "Para refutar un «para todo» basta un contraejemplo. El 2 es primo y es par. Muchos ejemplos que cumplen la afirmación (3, 5, 7…) no la demuestran.",
+              "options": [
+                "El 2, que es primo y es par",
+                "El 3, que es primo e impar",
+                "El 4, que es par y no es primo",
+                "Probar con 3, 5, 7 y 11 y ver que son impares"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El 3 cumple la afirmación: no la refuta.",
+                "2": "El 4 no es primo, así que no es un caso de la afirmación.",
+                "3": "Probar casos que la cumplen no refuta nada; hace falta uno que la rompa."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Demostración directa de que si n es impar, n² es impar. Con n = 2k + 1: (2k + 1)² = 4k² + 4k + 1 = 2(___) + 1. ¿Qué va en el hueco?",
+              "explain": "4k² + 4k = 2(2k² + 2k), así que n² = 2(2k² + 2k) + 1, que tiene la forma 2m + 1 con m = 2k² + 2k entero: es impar.",
+              "answers": [
+                "2k² + 2k",
+                "2k²+2k",
+                "2k^2 + 2k",
+                "2k^2+2k",
+                "2*k^2 + 2*k",
+                "2*k^2+2*k",
+                "2k(k + 1)",
+                "2k(k+1)",
+                "k(2k + 2)",
+                "k(2k+2)"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Como 1 + 2 + … + n = n(n + 1) / 2, ¿cuánto es 2 + 4 + 6 + … + 40, los pares hasta 40?",
+              "explain": "Cada sumando es el doble de 1, 2, …, 20: la suma es 2 · (20 · 21 / 2) = 20 · 21 = 420.",
+              "hint": "Saca el 2 como factor común.",
+              "answers": [
+                "420"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Demostración directa de que la suma de dos impares es par. ¿Qué línea tiene el error?",
+              "explain": "2m + 2n + 2 factorizado es 2(m + n + 1), sin «+ 1» sobrante. La línea 3 deja un «+ 1» que haría el resultado impar y contradice la conclusión.",
+              "code": [
+                "Sean a = 2m + 1 y b = 2n + 1, dos impares.",
+                "Entonces a + b = 2m + 2n + 2.",
+                "Factorizando, a + b = 2(m + n) + 1.",
+                "Luego a + b es múltiplo de 2, o sea, par."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Escribir los impares con esa forma es correcto.",
+                "1": "La suma 2m + 1 + 2n + 1 sí da 2m + 2n + 2.",
+                "3": "La conclusión es correcta; el fallo está en la factorización previa."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la demostración por contradicción de que no existe un entero mayor que todos.",
+              "explain": "Se supone lo contrario (existe un mayor, M), se busca algo imposible (M + 1 es entero y mayor que M) y se concluye que la suposición era falsa.",
+              "lines": [
+                "Supón que existe un entero M mayor que todos",
+                "M + 1 también es un entero",
+                "Pero M + 1 > M, lo que contradice que M era el mayor",
+                "Por lo tanto, no existe un entero mayor que todos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres probar por inducción que P(n) vale para todo n ≥ 1. Ya demostraste que si vale P(k), vale P(k + 1). ¿Qué falta?",
+              "explain": "Sin caso base no hay fichas que tiren a las demás: el paso solo dice que si una cae, cae la siguiente. Hay que probar que P(1) vale; sin eso hasta una afirmación falsa puede tener un paso correcto.",
+              "options": [
+                "Probar el caso base, P(1)",
+                "Probar P(k + 2)",
+                "Nada: el paso ya prueba todo",
+                "Comprobar P(n) con muchos valores de n"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si el paso es válido, P(k + 2) se deduce; lo que no hay es un punto de partida.",
+                "2": "El paso es solo una implicación: no dice que P(1) valga.",
+                "3": "Comprobar varios valores no es una demostración; el caso base es uno concreto y suficiente."
               }
             }
           ]

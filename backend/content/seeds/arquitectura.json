@@ -4621,6 +4621,90 @@
                 "2": "Ningún programa guarda un arreglo en registros: los datos pasan por ellos de a uno.",
                 "3": "Los dos programas leen números del mismo tamaño. Lo que cambia es dónde están."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una jerarquía de memoria, ¿qué es un *fallo*?",
+              "explain": "Un fallo no es un error: es un dato que no estaba en el nivel consultado. Se paga con tiempo, porque hay que ir al nivel de abajo, que es más grande y más lento. Un acierto es lo contrario: lo buscado ya estaba.",
+              "options": [
+                "Buscar un dato en un nivel y no encontrarlo, así que hay que traerlo de uno más lento",
+                "Un error del programa que corrompe un dato en la memoria",
+                "Que la memoria se llena y el programa se detiene",
+                "Que un dato se pierde al apagar el equipo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un fallo de caché no corrompe nada: el programa sigue bien, solo que más lento.",
+                "2": "Eso es quedarse sin memoria. Un fallo ocurre en cada lectura que no encuentra el dato arriba, con la memoria casi vacía o llena.",
+                "3": "Que la RAM pierda sus datos al apagarse es otra cosa: se llama volatilidad."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Imagina que leer un dato de la caché L1 (1 ns) tardara 1 segundo. Con la misma escala, ¿cuántos segundos tardaría una lectura de la RAM (unos 80 ns)?",
+              "explain": "Con 1 ns = 1 s, 80 ns son 80 s: más de un minuto esperando algo que en L1 sería un segundo. A esa escala, un disco duro (5 ms) tardaría casi 2 meses.",
+              "hint": "Si 1 ns se vuelve 1 s, cada ns se vuelve un segundo.",
+              "answers": [
+                "80",
+                "80 s",
+                "80 segundos"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un bucle recorre en orden un arreglo de un millón de `int` y, en cada vuelta, suma a una variable `total`. ¿Qué localidad aprovecha cada una?",
+              "explain": "`total` se usa en cada vuelta: es el mismo dato otra vez, localidad temporal. El arreglo se lee elemento a elemento, y cada uno está pegado al anterior, localidad espacial.",
+              "code": "long total = 0;\nfor (int i = 0; i < 1000000; i++) {\n    total += v[i];\n}",
+              "options": [
+                "`total`: temporal; el arreglo: espacial",
+                "`total`: espacial; el arreglo: temporal",
+                "Las dos aprovechan la localidad temporal",
+                "Las dos aprovechan la localidad espacial"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es al revés: `total` es un solo dato que se repite, y el arreglo son datos vecinos.",
+                "2": "Cada elemento del arreglo se lee una sola vez, así que no se reusa: lo que sí se aprovecha es que los vecinos vienen en la misma línea.",
+                "3": "`total` es un único dato que se reusa en cada vuelta: eso es temporal, no espacial."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Un dato solo está en la RAM. Ordena los lugares donde lo busca la CPU, de primero a último.",
+              "explain": "La búsqueda baja nivel por nivel, y cada fallo cuesta más que el anterior. Al final, el dato se copia hacia arriba, y la próxima lectura (si no lo expulsan antes) se resuelve en la L1.",
+              "lines": [
+                "Caché L1",
+                "Caché L2",
+                "Caché L3",
+                "RAM"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un programa hace 1000 lecturas y 950 son aciertos de caché. ¿Qué porcentaje de las lecturas son fallos?",
+              "explain": "Los fallos son 1000 - 950 = 50, y 50 / 1000 = 5 %. Con un 5 % de fallos, una de cada 20 lecturas va a un nivel más lento, y eso pesa mucho en el tiempo total.",
+              "hint": "Primero cuenta cuántas lecturas fallan.",
+              "answers": [
+                "5",
+                "5 %",
+                "5%"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas frases sobre la jerarquía de memoria tienen una falsa. ¿Cuál?",
+              "explain": "La caché L1 es de las memorias más rápidas, alrededor de 1 ns, contra unos 80 ns de la RAM. La caché existe precisamente porque la RAM es lenta y grande: se guarda arriba una copia de lo más usado.",
+              "code": [
+                "Si usaste una dirección, la localidad espacial dice que pronto usarás las vecinas.",
+                "Cada nivel guarda copias de lo más usado del nivel de abajo.",
+                "La RAM es más rápida que la caché L1.",
+                "Un acierto de caché evita ir a un nivel más lento.",
+                "Recorrer un arreglo en orden aprovecha la localidad espacial."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Verdadera: ese es el objetivo de la caché."
+              }
             }
           ]
         },
@@ -4926,6 +5010,87 @@
               "feedback": {
                 "1": "Eso sería si C guardara la matriz por columnas, como Fortran.",
                 "2": "`m[3][0]` es el comienzo de la misma fila: está 99 elementos antes."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una caché de mapeo directo tiene 512 entradas. ¿Cuántos bits tiene el índice?",
+              "explain": "Hay que poder nombrar 512 entradas distintas, y 2⁹ = 512. El índice tiene log₂ del número de entradas, igual que el desplazamiento tiene log₂ del tamaño de la línea.",
+              "hint": "¿A qué potencia de 2 equivale 512?",
+              "answers": [
+                "9",
+                "9 bits"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En una caché de mapeo directo, ¿qué campo se guarda junto a cada línea para saber cuál de las direcciones que comparten ese índice está guardada?",
+              "explain": "Muchas direcciones tienen el mismo índice. La etiqueta, que es el resto de los bits de la dirección, dice cuál de ellas ocupa la entrada. Si la etiqueta guardada coincide con la pedida (y la entrada es válida), es un acierto.",
+              "options": [
+                "La etiqueta",
+                "El índice",
+                "El desplazamiento",
+                "La latencia"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El índice no se guarda: se usa para elegir la entrada, y esa entrada ya es el lugar donde está.",
+                "2": "El desplazamiento dice qué byte entregar dentro de la línea, no cuál línea está guardada.",
+                "3": "La latencia es una propiedad del nivel, no un campo de la dirección."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una caché de mapeo directo tiene 256 entradas y líneas de 64 bytes, con direcciones de 32 bits. ¿Cuántos bits tiene la etiqueta?",
+              "explain": "Desplazamiento: 2⁶ = 64, así que 6 bits. Índice: 2⁸ = 256, así que 8 bits. Etiqueta: 32 - 8 - 6 = 18 bits.",
+              "hint": "Calcula primero el desplazamiento y el índice.",
+              "answers": [
+                "18",
+                "18 bits"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En C, con `int m[10][20]` y `int` de 4 bytes, ¿cuántos bytes hay entre el inicio de la matriz y `m[2][5]`?",
+              "explain": "Se guarda por filas, y cada fila tiene 20 elementos. Antes de `m[2][5]` hay 2 filas completas y 5 elementos más: 2 · 20 + 5 = 45 elementos, y 45 · 4 = 180 bytes.",
+              "options": [
+                "180",
+                "208",
+                "45",
+                "40"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Intercambiaste filas y columnas: (5 · 10 + 2) · 4. Una fila tiene 20 elementos, no 10.",
+                "2": "45 es el número de elementos; falta multiplicar por 4, el tamaño de cada `int`.",
+                "3": "Eso sería 2 · 5 · 4. Cada fila entera, de 20 elementos, cuenta antes de llegar a la fila 2."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una caché de mapeo directo tiene 8 entradas y líneas de 16 bytes, y empieza vacía. ¿Cuántos fallos hay con esta secuencia de lecturas?",
+              "explain": "Línea = dirección / 16, entrada = línea módulo 8. 0x00: entrada 0, fallo. 0x04: misma línea, acierto. 0x80 (línea 8): entrada 0 con otra etiqueta, fallo y expulsa a la anterior. 0x00: fallo por conflicto. 0x10: entrada 1, fallo. 0x14: acierto. 0x10: acierto. Total: 4.",
+              "hint": "Para cada dirección, calcula la línea (dirección / 16) y la entrada (línea módulo 8).",
+              "code": "0x00, 0x04, 0x80, 0x00, 0x10, 0x14, 0x10",
+              "answers": [
+                "4",
+                "4 fallos"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estos pasos calculan los campos de una dirección para una caché. ¿Cuál está mal?",
+              "explain": "La entrada es la línea módulo el número de entradas: 33 módulo 16 = 1. Con solo 16 entradas, no existe una entrada 33. Se ve también en los bits: 0x840 = `100001 000000`, el índice son los 4 bits `0001` y el desplazamiento, `000000`.",
+              "code": [
+                "Caché de mapeo directo: 16 entradas, líneas de 64 bytes, direcciones de 32 bits",
+                "Desplazamiento: 6 bits, porque 2⁶ = 64",
+                "Índice: 4 bits, porque 2⁴ = 16",
+                "Etiqueta: 32 - 4 - 6 = 22 bits",
+                "La dirección 0x840 es la línea 0x840 / 64 = 33, así que va a la entrada 33"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "3": "Bien: lo que no es índice ni desplazamiento es etiqueta."
               }
             }
           ]
@@ -5276,6 +5441,92 @@
                 "Una GPU rinde mejor cuando miles de hilos hacen la misma operación sobre datos distintos."
               ],
               "answer": 3
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué mide el CPI de un programa?",
+              "explain": "CPI son *cycles per instruction*: ciclos por instrucción, en promedio. Un procesador segmentado ideal tiene CPI 1; las burbujas, los errores de predicción y los fallos de caché lo suben.",
+              "options": [
+                "Los ciclos de reloj que gasta en promedio cada instrucción",
+                "Cuántas instrucciones ejecuta por segundo",
+                "Los ciclos de reloj que tarda el programa completo",
+                "La frecuencia del procesador, en ciclos por instrucción"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería su inverso, instrucciones por ciclo (IPC). El CPI cuenta ciclos por cada instrucción.",
+                "2": "El total de ciclos es instrucciones × CPI. El CPI es el promedio por instrucción.",
+                "3": "La frecuencia son ciclos por segundo y no depende de las instrucciones."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un programa ejecuta 5 · 10⁹ instrucciones con CPI 1 en un procesador de 2.5 GHz. ¿Cuántos segundos tarda?",
+              "explain": "5 · 10⁹ × 1 = 5 · 10⁹ ciclos, y a 2.5 · 10⁹ ciclos por segundo eso es 2 s.",
+              "hint": "Calcula los ciclos y divídelos por los ciclos por segundo.",
+              "answers": [
+                "2",
+                "2 s",
+                "2s",
+                "2 segundos"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "El 80 % del tiempo de un programa se puede repartir entre núcleos y el 20 % es secuencial. Con 4 núcleos, ¿cuántas veces más rápido va? (Ley de Amdahl)",
+              "explain": "El tiempo nuevo es 0.2 + 0.8 / 4 = 0.4 del original, y 1 / 0.4 = 2.5. Con 4 núcleos, la aceleración no es 4: la parte secuencial se queda igual.",
+              "hint": "Divide por 4 solo la parte paralelizable y suma la secuencial.",
+              "answers": [
+                "2.5",
+                "2,5",
+                "2.5 veces",
+                "2,5 veces"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un compilador nuevo baja las instrucciones de un programa de 8 · 10⁹ a 6 · 10⁹, pero el CPI sube de 1.0 a 1.5. La frecuencia es la misma. ¿Qué pasa con el tiempo?",
+              "explain": "Antes: 8 · 10⁹ × 1.0 = 8 · 10⁹ ciclos. Ahora: 6 · 10⁹ × 1.5 = 9 · 10⁹ ciclos. Son un 12.5 % más: 9 / 8 = 1.125. Menos instrucciones no basta si cada una cuesta más ciclos.",
+              "options": [
+                "Sube un 12.5 %",
+                "Baja un 25 %",
+                "Queda igual",
+                "Sube un 50 %"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Bajó la cantidad de instrucciones, pero el CPI es más alto: hay que multiplicar los dos.",
+                "2": "Los dos factores cambian, pero no se compensan: 8 · 10⁹ ciclos antes y 9 · 10⁹ ahora.",
+                "3": "Subió el CPI un 50 %, pero las instrucciones bajaron un 25 %: el efecto neto es menor."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Un programa tiene una parte secuencial y otra que se reparte entre 4 núcleos. Ordena estos casos de menor a mayor aceleración, según la proporción paralelizable.",
+              "explain": "Con 4 núcleos, 1 / ((1 - p) + p / 4): para 50 %, 1.6; para 75 %, 2.29; para 90 %, 3.08; y para 95 %, 3.48. Cuanto más paralelizable, más cerca de 4 se llega, pero nunca se alcanza.",
+              "hint": "Cuanto menos tiempo secuencial queda, más se acelera.",
+              "lines": [
+                "Un 50 % paralelizable",
+                "Un 75 % paralelizable",
+                "Un 90 % paralelizable",
+                "Un 95 % paralelizable"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este cálculo sobre un programa tiene un error. ¿En qué línea?",
+              "explain": "2 / 1.5 = 1.33, no 1.5: el tiempo bajó de 2 s a 1.5 s, pero la aceleración es el cociente entre los dos tiempos. Bajar el CPI de 2 a 1.5 acelera el programa 1.33 veces.",
+              "code": [
+                "Programa: 3 · 10⁹ instrucciones, CPI 2, a 3 GHz",
+                "Ciclos: 3 · 10⁹ × 2 = 6 · 10⁹",
+                "Tiempo: 6 · 10⁹ / (3 · 10⁹) = 2 s",
+                "Con CPI 1.5: 3 · 10⁹ × 1.5 = 4.5 · 10⁹ ciclos, que son 1.5 s",
+                "Aceleración: 2 / 1.5 = 1.5 veces"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "3": "Bien: 4.5 · 10⁹ ciclos a 3 · 10⁹ ciclos por segundo son 1.5 s."
+              }
             }
           ]
         },

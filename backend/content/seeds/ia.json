@@ -3730,6 +3730,91 @@
                 "Un system prompt más largo"
               ],
               "answer": 0
+            },
+            {
+              "kind": "choice",
+              "prompt": "Después de que el modelo pide una herramienta y tu programa la ejecuta, ¿qué recibe el modelo?",
+              "explain": "El resultado vuelve al modelo como parte de la conversación, y con eso decide si pide otra herramienta o responde. Es lo que convierte una llamada aislada en un bucle.",
+              "options": [
+                "El resultado de la herramienta, como un mensaje nuevo de la conversación",
+                "Nada: sigue con lo que ya sabía",
+                "El código fuente de la herramienta",
+                "Solo un aviso de que se ejecutó, sin el resultado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin el resultado, el modelo no tendría cómo decidir el paso siguiente: el bucle existe para devolvérselo.",
+                "2": "El modelo no necesita el código: solo lo que la herramienta devolvió.",
+                "3": "Saber que corrió no sirve: lo que necesita es lo que obtuvo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué palabra de Python sale del bucle cuando el modelo ya terminó?",
+              "explain": "Cuando el modelo responde sin pedir una herramienta, no queda nada por hacer: `break` corta el bucle. Sin esa salida, el agente seguiría llamando al modelo hasta agotar el máximo de pasos.",
+              "code": "for step in range(MAX_STEPS):\n    reply = model(messages, tools)\n    if not reply.wants_tool:\n        ___",
+              "answers": [
+                "break"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Si el modelo pidiera una herramienta en todas las vueltas, ¿cuántas veces se llamaría al modelo como máximo?",
+              "explain": "`range(MAX_STEPS)` con MAX_STEPS = 4 da cuatro vueltas, y cada una llama una vez al modelo. Ese tope es la condición de parada que protege del costo infinito.",
+              "code": "MAX_STEPS = 4\nfor step in range(MAX_STEPS):\n    reply = model(messages, tools)\n    if not reply.wants_tool:\n        break\n    result = run_tool(reply.tool, reply.args)\n    messages += [reply, result]",
+              "answers": [
+                "4",
+                "cuatro"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena este registro de un agente que averigua qué versión de Python usa un proyecto.",
+              "explain": "Cada pedido depende de lo que devolvió el anterior: el modelo no podría pedir pyproject.toml sin haber visto que existe. Así decide un agente: un paso, mirar el resultado, el siguiente paso.",
+              "lines": [
+                "Objetivo: ¿qué versión de Python usa este proyecto?",
+                "Modelo -> pide list_files(\".\")",
+                "App -> devuelve la lista, que incluye pyproject.toml",
+                "Modelo -> pide read_file(\"pyproject.toml\")",
+                "App -> devuelve el contenido del archivo",
+                "Modelo -> responde con la versión que figura en el archivo"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este bucle ejecuta las herramientas, pero el modelo nunca llega a ver lo que devolvieron. ¿Qué línea tiene el error?",
+              "explain": "Solo se agrega el pedido del modelo, no el `result`. En la vuelta siguiente el modelo pide lo mismo otra vez, sin saber qué obtuvo. Debe agregarse también el resultado: `messages += [reply, result]`.",
+              "code": [
+                "for step in range(MAX_STEPS):",
+                "    reply = model(messages, tools)",
+                "    if not reply.wants_tool:",
+                "        break",
+                "    result = run_tool(reply.tool, reply.args)",
+                "    messages.append(reply)",
+                "print(reply.text)"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "3": "Salir cuando el modelo no pide herramientas es lo correcto.",
+                "4": "Ejecutar la herramienta es correcto: el problema es qué se guarda después."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En cada paso del bucle se vuelve a enviar toda la conversación al modelo. ¿Qué pasa con el costo de cada paso a medida que el agente avanza?",
+              "explain": "Como la ventana de contexto se llena con cada pedido y resultado, los pasos finales cuestan más que los iniciales. Por eso conviene un tope de pasos o de costo, y resultados de herramientas concisos.",
+              "options": [
+                "Baja, porque el modelo ya entendió la tarea",
+                "Tiende a subir, porque la conversación crece con cada resultado",
+                "Se mantiene igual, porque cada paso es una sola llamada",
+                "Es cero, porque las herramientas se ejecutan en tu programa"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "El modelo no guarda memoria entre llamadas: recibe de nuevo todo el texto, y cuanto más largo, más cuesta.",
+                "2": "Cada llamada procesa más texto que la anterior: el costo no es fijo.",
+                "3": "Lo que gasta es el procesamiento del texto por el modelo, no la herramienta."
+              }
             }
           ]
         },
@@ -3993,6 +4078,78 @@
                 "El cliente envía la llamada al servidor MCP",
                 "El servidor la ejecuta y devuelve el resultado"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "En la definición de una herramienta, ¿qué parte le dice al modelo cuándo conviene usarla?",
+              "explain": "El modelo decide leyendo la descripción: qué hace y en qué casos usarla. Una descripción vaga produce llamadas fuera de lugar o ninguna.",
+              "options": [
+                "La descripción",
+                "El tipo `object` del esquema",
+                "La lista `required`",
+                "Las llaves del JSON"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ese tipo solo dice que los argumentos son un objeto con propiedades; no dice cuándo usar la herramienta.",
+                "2": "Indica qué argumentos son obligatorios, no cuándo llamar a la herramienta.",
+                "3": "Son solo la sintaxis: no llevan información sobre el uso."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué clave del esquema lista los argumentos obligatorios?",
+              "explain": "`required` es una lista de nombres de propiedades que el modelo siempre debe enviar. Los demás argumentos son opcionales.",
+              "code": "\"properties\": {\"city\": {\"type\": \"string\"}},\n\"___\": [\"city\"]",
+              "answers": [
+                "required",
+                "\"required\""
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta herramienta debería leer solo archivos dentro de `docs/`. ¿Qué línea se puede burlar con la ruta `docs/../.env`?",
+              "explain": "`docs/../.env` empieza con `docs/`, pero equivale a `.env`, fuera de la carpeta. Hay que normalizar la ruta (resolver los `..`) antes de comprobarla. Los argumentos vienen del modelo: se validan como cualquier entrada externa.",
+              "code": [
+                "def run_read_file(args):",
+                "    path = args[\"path\"]",
+                "    if not path.startswith(\"docs/\"):",
+                "        return error(\"solo se puede leer dentro de docs/\")",
+                "    return open(path).read()"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Leer el argumento no es el problema: lo es cómo se valida después.",
+                "4": "Leer el archivo es correcto si antes se validó bien la ruta."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena este intercambio en el que el modelo corrige un argumento.",
+              "explain": "Un error claro permite que el modelo corrija: ve que el nombre estaba mal escrito y lo vuelve a intentar. Si el error fuera vago o inventado, no tendría de dónde aprender.",
+              "lines": [
+                "Modelo -> pide get_weather(city=\"Limaa\")",
+                "App -> devuelve un error: no se encontró la ciudad \"Limaa\"",
+                "Modelo -> pide get_weather(city=\"Lima\")",
+                "App -> devuelve el pronóstico de Lima"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "El modelo manda los argumentos de una herramienta que borra archivos. ¿Qué haces antes de ejecutarla?",
+              "explain": "Los argumentos son datos que llegan de afuera, así que se validan siempre (tipos, rangos, rutas permitidas). En acciones que borran o cambian algo, además conviene aprobación humana.",
+              "options": [
+                "Los valido como cualquier entrada externa, porque pueden estar mal o haber sido manipulados",
+                "Los ejecuto tal cual: el modelo no se equivoca",
+                "Confío si el nombre de la herramienta es conocido",
+                "Valido solo la primera vez que se usa"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los modelos se equivocan, y un texto malicioso en los datos puede inducirlos a mandar argumentos peligrosos.",
+                "2": "Un nombre conocido no garantiza que los argumentos sean seguros.",
+                "3": "Cada llamada trae argumentos distintos: hay que validar todas."
+              }
             }
           ]
         },
@@ -4212,6 +4369,101 @@
                 "El modelo se niega a hacerlo"
               ],
               "answer": 0
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál es el costo principal de usar subagentes?",
+              "explain": "Cada subagente carga su propio contexto y trabaja por su cuenta, y eso suma tokens. A cambio ganas contexto limpio y paralelismo; conviene cuando la subtarea lo justifica.",
+              "options": [
+                "Llenan de detalles el contexto del agente principal",
+                "Se gastan más tokens en total",
+                "No pueden correr en paralelo",
+                "Obligan a escribir un plan nuevo cada vez"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Es al revés: devuelven solo un resumen justamente para no llenar el contexto principal.",
+                "2": "Sí pueden correr en paralelo: es una de sus ventajas.",
+                "3": "No hace falta un plan nuevo: el costo es el consumo adicional de tokens."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En un flujo fijo, ¿quién decide el orden de los pasos: el modelo o tu código?",
+              "explain": "En un flujo fijo, tu programa llama al modelo en un orden que escribiste de antemano. En un agente, en cambio, el modelo decide el siguiente paso. Esa diferencia hace al flujo más predecible.",
+              "hint": "Piensa en quién escribió los pasos antes de ejecutar nada.",
+              "answers": [
+                "tu código",
+                "el código",
+                "código",
+                "mi código",
+                "el programa",
+                "tu programa",
+                "el programador",
+                "la persona que programa"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué un flujo fijo es más fácil de probar que un agente?",
+              "explain": "Cuando los pasos están fijados, puedes probar cada uno con casos conocidos y comprobar sus salidas con código. En un agente, el camino cambia de una ejecución a otra, y las pruebas deben cubrir muchos recorridos posibles.",
+              "options": [
+                "Porque cada paso tiene entradas y salidas conocidas y se puede probar por separado",
+                "Porque no usa ningún modelo",
+                "Porque el modelo siempre da la misma respuesta",
+                "Porque no necesita tests"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sí usa el modelo, pero en pasos acotados y en un orden que tú defines.",
+                "2": "El modelo puede variar; lo que se vuelve estable es la estructura de pasos y lo que se valida en cada uno.",
+                "3": "Necesita tests como cualquier código; simplemente son más fáciles de escribir."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo un agente reparte una búsqueda entre subagentes.",
+              "explain": "El agente principal nunca ve los detalles de cada búsqueda: recibe solo resúmenes. Por eso su contexto se mantiene ligero, aunque en total se hayan leído muchos archivos.",
+              "lines": [
+                "El agente principal recibe el objetivo y lo divide en subtareas",
+                "Lanza un subagente por cada subtarea, cada uno con su contexto limpio",
+                "Cada subagente trabaja por su cuenta y termina",
+                "Cada subagente devuelve solo un resumen",
+                "El agente principal junta los resúmenes y responde"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un agente propone este plan para limpiar registros viejos. ¿Qué paso es peligroso tal como está ordenado?",
+              "explain": "El respaldo va antes de borrar, no después: ya sin los datos, no hay a qué volver. Cuando una acción no se puede deshacer, el plan debe poner primero la red de seguridad. Revisar el plan antes de aprobarlo detecta justo esto.",
+              "code": [
+                "Plan para limpiar los registros anteriores a 2024:",
+                "1. Borrar los registros anteriores a 2024.",
+                "2. Hacer un respaldo de la tabla.",
+                "3. Comprobar que los registros recientes siguen ahí."
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "El respaldo es buena idea; lo que falla es el momento en que se hace.",
+                "3": "Verificar al final es correcto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dos subagentes trabajan en paralelo y los dos editan el mismo archivo. ¿Qué riesgo hay?",
+              "explain": "Cada subagente tiene su contexto aislado y no ve lo que hace el otro. Para trabajo en paralelo conviene repartir subtareas que no toquen lo mismo (por ejemplo, archivos distintos) o hacerlas en secuencia.",
+              "options": [
+                "Que sus cambios se pisen o choquen, porque ninguno sabe lo que hace el otro",
+                "Ninguno: cada uno tiene su copia mágica del archivo",
+                "Que el modelo se quede sin tokens de salida",
+                "Que el agente principal no reciba resúmenes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No hay copias automáticas: ambos pueden escribir sobre el mismo archivo real.",
+                "2": "No es el riesgo principal: el problema es la coordinación sobre un recurso compartido.",
+                "3": "Los resúmenes llegan igual; lo que falla es que los cambios se contradigan."
+              }
             }
           ]
         },
