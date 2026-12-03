@@ -57,7 +57,10 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   Mecanografía: 41 PPM, 98 % · Rust ✓». Si un día no lo juegas, no pierdes nada.
 - **Racha**: avanza con algo nuevo (un nivel, mejores estrellas, un repaso o una práctica de 5 ejercicios, o el reto
   del día). Cada 7 días seguidos se gana un protector, que cubre un día sin jugar. El perfil muestra la XP de la
-  semana y el calendario de la racha, con los días que cubrió un protector.
+  semana y el calendario de la racha, con los días que cubrió un protector y los que recuperaste jugando.
+- **Recuperar la racha**: si se corta una racha de 3 días o más (faltaste más días de los que cubren tus protectores,
+  hasta 3), el día que vuelves el inicio te la ofrece: con 3 partidas que sumen a la racha ese mismo día, vuelve a
+  contar como si no la hubieras cortado. Se gana jugando; nunca se compra.
 - **Meta de racha**: en el inicio te pones una meta de 7, 14 o 30 días con un toque (en el perfil, también 50, 100 o
   365, o ninguna) y ves cuánto llevas. Al cumplirla se celebra y se ofrecen las siguientes. Si la racha se corta, la
   meta sigue: se vuelve a juntar.

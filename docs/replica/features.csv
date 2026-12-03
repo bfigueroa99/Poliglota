@@ -26,7 +26,7 @@ Ranking semanal,social,should,yes,partial,semanal y total; sin ligas por divisio
 Ligas con ascensos y descensos,social,should,yes,no,DISEÑO.md las deja fuera (no-metas); queda a decisión de Benjamin
 Repaso rápido de un nivel terminado,camino,could,yes,partial,repetir un nivel da la mitad de XP la primera vez del día
 Meta de racha (comprometerse a 7 o 14 o 30 días),racha,could,yes,yes,7; 14; 30; 50; 100 o 365 días; con un toque en el inicio; sin apostar nada
-Reparar una racha perdida,racha,could,yes,no,
+Reparar una racha perdida,racha,could,yes,yes,se gana jugando: 3 partidas el día de la vuelta; racha de 3 días o más y hasta 3 días perdidos; nunca se compra
 Desafíos contra reloj,práctica,could,yes,no,
 Amigos: seguir y rachas y misiones con amigos,social,could,yes,no,necesita relaciones entre cuentas en el backend
 Gemas y tienda,economía,could,yes,skip,no-meta de DISEÑO.md: nada se compra; los premios se ganan jugando

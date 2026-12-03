@@ -13,6 +13,7 @@ import { Bolt, Flame, ProgressBar, Ring, TrackBadge } from '../ui/common';
 import { Glyph } from '../ui/Icons';
 import { MascotSays, useMascotLine } from '../ui/Mascot';
 import { StreakGoalStat } from '../ui/StreakGoal';
+import { StreakRepairStat } from '../ui/StreakRepair';
 import { plural } from '../ui/plural';
 import { DailyCard } from './DailyCard';
 import { RoadmapCard } from './RoadmapCard';
@@ -84,6 +85,8 @@ export function Home() {
                 <ProgressBar value={lvl.into} max={lvl.needed} label="XP para el siguiente rango" valueText={`${lvl.into} de ${lvl.needed} XP`} />
               </span>
             </div>
+            {/* Recuperar la racha va antes que la meta: dura solo hoy. */}
+            <StreakRepairStat />
             <StreakGoalStat />
           </div>
           </div>

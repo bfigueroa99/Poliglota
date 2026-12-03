@@ -3,6 +3,8 @@
 // corta, la meta sigue en pie y se vuelve a juntar desde cero: sin castigo. No da premios que se compren ni se
 // apuesta nada (en Duolingo, el desafío de racha se apuesta en gemas). Puro y con tests.
 
+import { isDay } from './history';
+
 /** Las metas que se pueden elegir: las de Duolingo, más las de los logros de racha (100 y 365 días). */
 export const STREAK_GOALS = [7, 14, 30, 50, 100, 365] as const;
 
@@ -59,11 +61,4 @@ export function parseGoal(data: unknown): StreakGoal | undefined {
   const { days, reached, ...rest } = data as Record<string, unknown>;
   if (!isGoalDays(days) || Object.keys(rest).length > 0) return undefined;
   return isDay(reached) ? { days, reached } : { days };
-}
-
-/** Una fecha `AAAA-MM-DD` que existe: el servidor rechaza un 31 de noviembre. */
-function isDay(value: unknown): value is string {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const d = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
 }

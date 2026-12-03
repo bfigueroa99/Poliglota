@@ -28,6 +28,7 @@ import type { Look } from './cosmetics';
 import { EXAM_PASS_XP, mergeCertificates, mergeExams, passMark, type CertificateRecord, type ExamRecord } from './exams';
 import type { TrackLike } from './types';
 import { chooseGoal, mergeGoals, reachGoal, type StreakGoal } from './streakGoal';
+import { mergeRepairs, REPAIR_SESSIONS, repairOffer, stepRepair, type StreakRepair } from './streakRepair';
 import { mergeWorkshops, WORKSHOP_STEP_WEIGHT, workshopStepXp, type WorkshopRecord } from './workshops';
 import type { WorkshopKind } from '../workshops/types';
 
@@ -65,6 +66,8 @@ export interface Progress {
   freezes?: number;
   /** La meta de racha que se eligió (streakGoal.ts): cuántos días seguidos y, si se cumplió, cuándo. */
   streakGoal?: StreakGoal;
+  /** La racha cortada que se está recuperando hoy, jugando (streakRepair.ts). Se guarda con la primera partida del día. */
+  streakRepair?: StreakRepair;
   /** Ya vio la bienvenida. */
   onboarded?: boolean;
   /** El último día (`AAAA-MM-DD`) en que se terminó el reto del día: así se sabe si hoy ya se hizo. */
@@ -81,6 +84,8 @@ export interface Progress {
   history?: Record<string, number>;
   /** Días del último año que cubrió un protector de racha, `AAAA-MM-DD`. */
   frozenDays?: string[];
+  /** Días del último año que se recuperaron jugando (streakRepair.ts), `AAAA-MM-DD`. */
+  repairedDays?: string[];
   /** Los puzzles resueltos. Clave: `tipo/id` (puzzles/catalog.ts). Solo están los resueltos al menos una vez. */
   puzzles?: Record<string, PuzzleRecord>;
   /** Lo comprado en la tienda, con cuándo y a qué precio. Solo aparece al comprar algo. */
@@ -527,6 +532,10 @@ export interface AppliedResult {
   earnedFreeze: boolean;
   /** Los días de la meta de racha que se cumplió con esta sesión. */
   streakGoalReached: number | null;
+  /** Con esta sesión se recuperó la racha que se había cortado (streakRepair.ts). */
+  streakRepaired: boolean;
+  /** La racha cortada que todavía se puede recuperar hoy y las partidas que faltan para eso. */
+  repairOffer: { count: number; left: number } | null;
   dailyGoalReached: boolean;
   newAchievements: Achievement[];
   /** Las medallas que subieron de grado con esta sesión: el grado más alto de cada pista. */
@@ -566,13 +575,27 @@ function finish(
   let streakExtended = false;
   let usedFreezes = 0;
   let frozenDays = prev.frozenDays;
+  let repairedDays = prev.repairedDays;
+  // La oferta de recuperar la racha (streakRepair.ts) dura solo su día: una de otro día se olvida.
+  let repair = prev.streakRepair?.day === today ? prev.streakRepair : undefined;
+  let streakRepaired = false;
   if (countsForStreak) {
+    const offer = repairOffer(prev, today);
     const adv = advanceStreak(prev, today);
     streak = adv.streak;
     freezes = adv.freezes;
     streakExtended = adv.extended;
     usedFreezes = adv.usedFreezes;
     if (usedFreezes > 0 && prev.streak.lastDay) frozenDays = addFrozenDays(prev.frozenDays, gapDays(prev.streak.lastDay, today), today);
+    const step = stepRepair(offer, streak, today);
+    repair = step.offer;
+    if (step.repaired.length > 0) {
+      streak = step.streak;
+      streakRepaired = true;
+      repairedDays = addFrozenDays(prev.repairedDays, step.repaired, today);
+      // Como al jugar esos días: cada 7 seguidos se gana un protector.
+      if (streak.count % 7 === 0) freezes = Math.min(MAX_FREEZES, freezes + 1);
+    }
   }
   // La meta se cumple con una partida que cuenta para la racha: la celebración va junto a la racha que sube.
   const goal = countsForStreak ? reachGoal(prev.streakGoal, streak.count, today) : { goal: prev.streakGoal, reached: null };
@@ -608,6 +631,9 @@ function finish(
   };
   if (monthly) progress.monthly = monthly;
   if (frozenDays) progress.frozenDays = frozenDays;
+  if (repairedDays) progress.repairedDays = repairedDays;
+  if (repair) progress.streakRepair = repair;
+  else delete progress.streakRepair;
   if (goal.goal) progress.streakGoal = goal.goal;
   const boosts = boostsLeft(prev) - (boosted ? 1 : 0) + (boostEarned ? BOOST_SESSIONS : 0);
   if (boosts > 0 || prev.boosts !== undefined) progress.boosts = boosts;
@@ -631,6 +657,8 @@ function finish(
     usedFreezes,
     earnedFreeze: freezes > (prev.freezes ?? 0) - usedFreezes,
     streakGoalReached: goal.reached,
+    streakRepaired,
+    repairOffer: countsForStreak && repair ? { count: repair.count, left: REPAIR_SESSIONS - repair.sessions } : null,
     dailyGoalReached: dailyBefore < prev.dailyGoal && daily.xp >= prev.dailyGoal,
     newAchievements,
     newMedals,
@@ -1153,6 +1181,9 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
       ? { freezes: sameDay ? Math.max(a.freezes ?? 0, b.freezes ?? 0) : (streakSrc.freezes ?? 0) }
       : {}),
     ...(a.streakGoal || b.streakGoal ? { streakGoal: mergeGoals(a.streakGoal, b.streakGoal) } : {}),
+    // La oferta de recuperar la racha se mira con la racha fusionada (repairOffer): si otro dispositivo ya la
+    // recuperó, no se ofrece de nuevo.
+    ...(a.streakRepair || b.streakRepair ? { streakRepair: mergeRepairs(a.streakRepair, b.streakRepair) } : {}),
     ...(a.onboarded || b.onboarded ? { onboarded: true } : {}),
     // Del reto del día, el día más reciente: si se hizo hoy en cualquiera de los dos, hoy ya está hecho.
     ...(a.challengeDay || b.challengeDay ? { challengeDay: (a.challengeDay ?? '') > (b.challengeDay ?? '') ? a.challengeDay : b.challengeDay } : {}),
@@ -1165,6 +1196,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.counts || b.counts ? { counts: { review: Math.max(countsOf(a).review, countsOf(b).review), bugs: Math.max(countsOf(a).bugs, countsOf(b).bugs) } } : {}),
     ...(a.history || b.history ? { history: mergeHistory(a.history, b.history) } : {}),
     ...(a.frozenDays || b.frozenDays ? { frozenDays: mergeFrozenDays(a.frozenDays, b.frozenDays) } : {}),
+    ...(a.repairedDays || b.repairedDays ? { repairedDays: mergeFrozenDays(a.repairedDays, b.repairedDays) } : {}),
     ...(a.puzzles || b.puzzles ? { puzzles: mergePuzzles(a.puzzles, b.puzzles) } : {}),
     ...(a.purchases || b.purchases ? { purchases: mergePurchases(a.purchases, b.purchases) } : {}),
     ...(a.look || b.look ? { look: newerLook(a.look, b.look) } : {}),

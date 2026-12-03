@@ -447,6 +447,62 @@ describe('meta de racha', () => {
   });
 });
 
+describe('recuperar la racha', () => {
+  const broken = (): Progress => ({ ...emptyProgress(), streak: { count: 12, best: 12, lastDay: '2026-11-30' }, streakGoal: { days: 14 } });
+
+  it('la vuelta corta la racha y la ofrece; con la tercera partida del día vuelve, como si un protector hubiera cubierto los días', () => {
+    const first = applySession(broken(), sessionOf(5), 'practice', [track], day('2026-12-03'));
+    expect(first.streak).toBe(1);
+    expect(first.repairOffer).toEqual({ count: 12, left: 2 });
+    expect(first.progress.streakRepair).toEqual({ day: '2026-12-03', count: 12, lastDay: '2026-11-30', sessions: 1 });
+    const second = applySession(first.progress, sessionOf(5), 'practice', [track], day('2026-12-03'));
+    expect(second.repairOffer).toEqual({ count: 12, left: 1 });
+    expect(second.streakRepaired).toBe(false);
+    const third = applySession(second.progress, sessionOf(5), 'practice', [track], day('2026-12-03'));
+    expect(third.streakRepaired).toBe(true);
+    expect(third.repairOffer).toBeNull();
+    expect(third.streak).toBe(13);
+    expect(third.progress.streak).toEqual({ count: 13, best: 13, lastDay: '2026-12-03' });
+    expect(third.progress.repairedDays).toEqual(['2026-12-01', '2026-12-02']);
+    expect('streakRepair' in third.progress).toBe(false);
+    // Al día siguiente sigue como cualquier racha.
+    expect(applySession(third.progress, sessionOf(5), 'practice', [track], day('2026-12-04')).streak).toBe(14);
+  });
+
+  it('la racha recuperada cuenta para la meta y para los protectores', () => {
+    let p: Progress = { ...broken(), streak: { count: 13, best: 13, lastDay: '2026-11-30' } };
+    let r = applySession(p, sessionOf(5), 'practice', [track], day('2026-12-02'));
+    for (let i = 0; i < 2; i++) r = applySession(r.progress, sessionOf(5), 'practice', [track], day('2026-12-02'));
+    expect(r.streak).toBe(14);
+    expect(r.streakGoalReached).toBe(14);
+    expect(r.earnedFreeze).toBe(true);
+    expect(r.progress.freezes).toBe(1);
+    p = r.progress;
+    expect(p.streakGoal).toEqual({ days: 14, reached: '2026-12-02' });
+  });
+
+  it('una partida que no suma a la racha no avanza la oferta, y la de otro día se olvida', () => {
+    const first = applySession(broken(), sessionOf(5), 'practice', [track], day('2026-12-03'));
+    const idle = applySession(first.progress, [], 'practice', [track], day('2026-12-03'));
+    expect(idle.progress.streakRepair?.sessions).toBe(1);
+    expect(idle.repairOffer).toBeNull();
+    const tomorrow = applySession(first.progress, sessionOf(5), 'practice', [track], day('2026-12-04'));
+    expect(tomorrow.streak).toBe(2);
+    expect(tomorrow.repairOffer).toBeNull();
+    expect('streakRepair' in tomorrow.progress).toBe(false);
+  });
+
+  it('la fusión y la lectura conservan la oferta y los días recuperados', () => {
+    const first = applySession(broken(), sessionOf(5), 'practice', [track], day('2026-12-03')).progress;
+    const second = applySession(first, sessionOf(5), 'practice', [track], day('2026-12-03')).progress;
+    expect(mergeProgress(first, second).streakRepair?.sessions).toBe(2);
+    const done: Progress = { ...emptyProgress(), repairedDays: ['2026-12-01'] };
+    expect(mergeProgress(done, { ...emptyProgress(), repairedDays: ['2026-11-20'] }).repairedDays).toEqual(['2026-11-20', '2026-12-01']);
+    expect(parseProgress(JSON.stringify(second))?.streakRepair).toEqual(second.streakRepair);
+    expect('streakRepair' in parseProgress(JSON.stringify({ ...second, streakRepair: { day: 'ayer' } }))!).toBe(false);
+  });
+});
+
 function sessionOf(n: number, correct = true) {
   return Array.from({ length: n }, (_, i) => ({ key: `t/a/0000000${i}`, correct, trackId: 't' }));
 }

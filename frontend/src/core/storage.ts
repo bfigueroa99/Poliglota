@@ -8,6 +8,7 @@ import { cleanName, type CertificateRecord, type ExamRecord } from './exams';
 import { emptyProgress, type Progress, type PuzzleRecord } from './game';
 import { renameReviewKeys } from './review';
 import { parseGoal } from './streakGoal';
+import { parseRepair } from './streakRepair';
 import type { WorkshopRecord } from './workshops';
 import { addKeyStats, capKeyStats, type KeyStat, type KeyStats } from './typing';
 
@@ -80,6 +81,12 @@ export function parseProgress(raw: string): Progress | null {
       const goal = parseGoal(progress.streakGoal);
       if (goal) progress.streakGoal = goal;
       else delete progress.streakGoal;
+    }
+    // Y la oferta de recuperar la racha: si no se lee, se pierde a lo más la de hoy.
+    if ('streakRepair' in progress) {
+      const repair = parseRepair(progress.streakRepair);
+      if (repair) progress.streakRepair = repair;
+      else delete progress.streakRepair;
     }
     // La habilidad por pista: lo que el servidor rechazaría se descarta pista por pista.
     if ('ability' in progress) {

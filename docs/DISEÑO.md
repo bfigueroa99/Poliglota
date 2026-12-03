@@ -98,6 +98,13 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   cierre lo celebra y el inicio ofrece las siguientes. No se apuesta nada (el desafío de racha de Duolingo se apuesta en
   gemas) ni da premios: es un compromiso. Si la racha se corta, la meta sigue en pie y se junta de nuevo. Entre dos
   dispositivos queda la más larga.
+- **Recuperar una racha perdida** (`core/streakRepair.ts`): Duolingo la vende en gemas o con Super, y en junio de 2026
+  la regaló por tres lecciones seguidas. Aquí siempre es así: si se corta una racha de 3 días o más y faltaron 3 días o
+  menos, el día de la vuelta (y solo ese) 3 partidas que cuenten para la racha la recuperan, como si un protector
+  hubiera cubierto los días perdidos (la racha de antes más hoy). Antes de jugar, el inicio ya la ofrece (se calcula
+  de la racha); con la primera partida se guarda la oferta (`streakRepair`) y cada cierre dice cuántas faltan. Los
+  días recuperados quedan en `repairedDays` y el calendario los marca aparte de los del protector. Solo una ausencia
+  corta: la racha mide un hábito, y una deuda que se paga cuando sea dejaría de medirlo.
 - **Reto del día** (como el reto diario de freeCodeCamp y VimGolf; `core/daily.ts`): un reto de Vim, un texto de
   mecanografía y un ejercicio de la pista del día, sin servidor. La fecha y un hash (el FNV-1a de las claves del
   repaso, con la mezcla final de MurmurHash3 porque sus bits bajos se repetían en días seguidos) eligen entre lo que
@@ -194,7 +201,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   `replica-*` de skillsf99): tres **misiones del día** (siempre una de XP; la semilla es el día, así que todos los
   dispositivos ven las mismas), un **desafío del mes** (30 misiones dan la insignia del mes), un **modo legendario**
   por nivel (se abre con 3 estrellas: sin lección ni ayudas, una vida y dentro del par), la **guía** de cada mundo, y
-  en el perfil la XP de la semana y el **calendario de la racha** con los días que cubrió un protector. Cumplir las
+  en el perfil la XP de la semana y el **calendario de la racha** con los días que cubrió un protector o que se
+  recuperaron jugando. Cumplir las
   tres misiones da **XP doble en las 3 partidas siguientes**, contadas en partidas y no en minutos: un premio con reloj
   empieza en el acto y empuja a apurarse (una queja documentada sobre el original). Las misiones cuentan solo niveles
   que dieron XP, para que repetir lo de hoy no las cumpla.
@@ -641,8 +649,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 ## Lo que queda abierto
 
 - Las **ligas** del original (divisiones semanales con ascensos y descensos): están en las no-metas, así que no se
-  hicieron. Si se quieren, el ranking semanal ya suma la XP por semana y es la base. Tampoco hay amigos, reparación de
-  racha ni desafíos contra reloj (`docs/replica/parity.md`).
+  hicieron. Si se quieren, el ranking semanal ya suma la XP por semana y es la base. Tampoco hay amigos ni desafíos
+  contra reloj (`docs/replica/parity.md`).
 
 - Ejercicios de las pistas que ejecuten código de verdad: el Banco de pruebas, las Transmisiones y los Talleres ya
   corren JavaScript, TypeScript y Python con pruebas; faltaría llevarlo a los niveles (y SQL con sql.js).

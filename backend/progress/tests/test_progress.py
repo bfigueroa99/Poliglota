@@ -705,3 +705,46 @@ class StreakGoalTests(FreshCountersMixin, TestCase):
         for goal, expected in cases:
             with self.subTest(expected=expected, goal=goal):
                 self.assertIn(expected, " | ".join(validate_progress(sample_progress(streakGoal=goal))))
+
+
+class StreakRepairTests(FreshCountersMixin, TestCase):
+    """La racha que se recupera jugando (`streakRepair` y `repairedDays`, src/core/streakRepair.ts)."""
+
+    def setUp(self):
+        super().setUp()
+        self.user = User.objects.create_user("ana", password="clave-larga-123")
+        self.api = ApiClient(self.user)
+
+    def test_oferta_y_dias_recuperados_ida_y_vuelta(self):
+        progress = sample_progress(
+            streakRepair={"day": "2026-12-03", "count": 12, "lastDay": "2026-11-30", "sessions": 2},
+            repairedDays=["2026-11-20", "2026-11-21"],
+        )
+        self.assertEqual(validate_progress(progress), [])
+        self.assertEqual(self.api.put(URL, {"progress": progress}).status_code, 200)
+        self.assertEqual(self.api.get(URL).json()["progress"], progress)
+
+    def test_oferta_mal_formada(self):
+        good = {"day": "2026-12-03", "count": 12, "lastDay": "2026-11-30", "sessions": 1}
+        cases = [
+            ([], "«streakRepair» tiene que ser un objeto."),
+            ({k: v for k, v in good.items() if k != "lastDay"}, "Falta el campo «streakRepair.lastDay»."),
+            ({**good, "day": "2026-12-32"}, "«streakRepair.day» tiene que ser una fecha AAAA-MM-DD."),
+            ({**good, "lastDay": None}, "«streakRepair.lastDay» tiene que ser una fecha AAAA-MM-DD."),
+            ({**good, "count": 0}, "«streakRepair.count» tiene que ser un entero mayor o igual a 1."),
+            ({**good, "count": True}, "«streakRepair.count» tiene que ser un entero mayor o igual a 1."),
+            ({**good, "sessions": 4}, "«streakRepair.sessions» tiene que ser un entero entre 0 y 3."),
+            ({**good, "sessions": 1.5}, "«streakRepair.sessions» tiene que ser un entero entre 0 y 3."),
+            ({**good, "gems": 10}, "Campo desconocido: «streakRepair.gems»."),
+        ]
+        for repair, expected in cases:
+            with self.subTest(expected=expected, repair=repair):
+                self.assertIn(expected, " | ".join(validate_progress(sample_progress(streakRepair=repair))))
+
+    def test_dias_recuperados_mal_formados(self):
+        for days, expected in (
+            ("2026-11-20", "«repairedDays» tiene que ser una lista de fechas."),
+            (["2026-02-30"], "«repairedDays.0» tiene que ser una fecha AAAA-MM-DD."),
+        ):
+            with self.subTest(days=days):
+                self.assertIn(expected, " | ".join(validate_progress(sample_progress(repairedDays=days))))

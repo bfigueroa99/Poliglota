@@ -1135,15 +1135,26 @@ export function XpGain({ result }: { result: AppliedResult }) {
 
 export function DayChips({ result }: { result: AppliedResult }) {
   const quests = result.questsCompleted.length > 0 || result.boostEarned || result.monthlyBadge !== null;
-  if (!quests && !result.leveledUp && !result.streakExtended && !result.streakGoalReached && !result.dailyGoalReached && !result.earnedFreeze && !result.usedFreezes) return null;
+  const streakNews = result.streakExtended || result.streakRepaired || result.repairOffer !== null || result.streakGoalReached !== null;
+  if (!quests && !streakNews && !result.leveledUp && !result.dailyGoalReached && !result.earnedFreeze && !result.usedFreezes) return null;
   // El título cambia cada dos rangos (core/game.ts, playerLevel): solo se celebra cuando de verdad hay uno nuevo.
   const rank = playerLevel(result.progress.xp);
   const newTitle = rank.title !== playerLevel(result.progress.xp - result.xp - result.questXp).title;
   return (
     <div className="result-chips">
       {result.leveledUp && <p className="banner level-up">Subiste a rango {rank.level}{newTitle ? `: ${rank.title}` : ''}</p>}
-      {result.streakExtended && (
-        <p className="banner streak"><Flame lit /> {result.streak === 1 ? '¡Empezaste una racha!' : `Racha de ${plural(result.streak, 'día')}`}</p>
+      {/* La racha que vuelve o que se puede recuperar hoy (core/streakRepair.ts) dice más que «empezaste una racha». */}
+      {result.streakRepaired ? (
+        <p className="banner streak"><Flame lit /> ¡Recuperaste tu racha: {plural(result.streak, 'día')}!</p>
+      ) : result.repairOffer ? (
+        <p className="banner streak">
+          <Flame lit={false} /> Tu racha de {plural(result.repairOffer.count, 'día')} se cortó. Recupérala hoy: {result.repairOffer.left === 1 ? 'te falta' : 'te faltan'}{' '}
+          {plural(result.repairOffer.left, 'partida')} que sumen a la racha.
+        </p>
+      ) : (
+        result.streakExtended && (
+          <p className="banner streak"><Flame lit /> {result.streak === 1 ? '¡Empezaste una racha!' : `Racha de ${plural(result.streak, 'día')}`}</p>
+        )
       )}
       {result.streakGoalReached !== null && (
         <p className="banner goal"><Glyph name="flag" /> ¡Cumpliste tu meta de racha: {plural(result.streakGoalReached, 'día')} seguidos!</p>

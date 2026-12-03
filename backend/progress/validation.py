@@ -1,11 +1,12 @@
 """Revisa que un progreso tenga exactamente la forma de `Progress` en `src/core/game.ts` (version 1), con sus campos
-opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), la meta de racha (`streakGoal`),
-`onboarded`, el día del último reto del día terminado (`challengeDay`), las misiones del día (`quests`), el desafío de
-cada mes (`monthly`), las partidas con XP doble (`boosts`), los aciertos del repaso y los errores encontrados que
-cuentan sus logros (`counts`), el historial (`history` y `frozenDays`), los puzzles resueltos (`puzzles`), `skipped`,
-`legendary` y el dominio de las rondas (`mastery`) en cada nivel, lo que lleva puesto (`look`: tema, mascota, medalla y
-cuándo se eligió), las compras de la tienda (`purchases`), los talleres empezados (`workshops`), el examen de cada
-certificación (`exams`), los certificados reclamados (`certificates`) y la habilidad en cada pista (`ability`).
+opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), la meta de racha (`streakGoal`), la
+racha cortada que se está recuperando (`streakRepair`), `onboarded`, el día del último reto del día terminado
+(`challengeDay`), las misiones del día (`quests`), el desafío de cada mes (`monthly`), las partidas con XP doble
+(`boosts`), los aciertos del repaso y los errores encontrados que cuentan sus logros (`counts`), el historial
+(`history`, `frozenDays` y `repairedDays`), los puzzles resueltos (`puzzles`), `skipped`, `legendary` y el dominio de
+las rondas (`mastery`) en cada nivel, lo que lleva puesto (`look`: tema, mascota, medalla y cuándo se eligió), las
+compras de la tienda (`purchases`), los talleres empezados (`workshops`), el examen de cada certificación (`exams`), los
+certificados reclamados (`certificates`) y la habilidad en cada pista (`ability`).
 
 Es estricta a propósito: lo que se guarda aquí vuelve a todos los dispositivos del jugador, así que un campo de más o
 un tipo cambiado se rechaza con un mensaje que diga dónde, en vez de propagarse.
@@ -98,6 +99,7 @@ TOP_LEVEL_OPTIONAL = (
     "review",
     "freezes",
     "streakGoal",
+    "streakRepair",
     "onboarded",
     "challengeDay",
     "quests",
@@ -106,6 +108,7 @@ TOP_LEVEL_OPTIONAL = (
     "counts",
     "history",
     "frozenDays",
+    "repairedDays",
     "puzzles",
     "look",
     "purchases",
@@ -118,6 +121,10 @@ TOP_LEVEL_OPTIONAL = (
 STREAK_GOALS = (7, 14, 30, 50, 100, 365)
 STREAK_GOAL = ("days",)
 STREAK_GOAL_OPTIONAL = ("reached",)
+# La racha cortada que se recupera jugando (src/core/streakRepair.ts): el día de la vuelta, los días de la racha, su
+# último día y las partidas de ese día que ya sumaron (con REPAIR_SESSIONS se recupera y deja de guardarse).
+STREAK_REPAIR = ("day", "count", "lastDay", "sessions")
+REPAIR_SESSIONS = 3
 LEVEL_RECORD = ("stars", "completions", "firstAt", "lastAt")
 LEVEL_RECORD_OPTIONAL = ("skipped", "legendary", "mastery")
 LEVEL_FLAGS = ("skipped", "legendary")
@@ -268,6 +275,12 @@ def validate_progress(progress) -> list[str]:
             c.error("«streakGoal.days» tiene que ser 7, 14, 30, 50, 100 o 365.")
         if "reached" in p["streakGoal"]:
             c.day(p["streakGoal"]["reached"], "streakGoal.reached")
+    if "streakRepair" in p and c.obj(p["streakRepair"], STREAK_REPAIR, "streakRepair"):
+        repair = p["streakRepair"]
+        c.day(repair["day"], "streakRepair.day")
+        c.integer(repair["count"], "streakRepair.count", 1)
+        c.day(repair["lastDay"], "streakRepair.lastDay")
+        c.integer(repair["sessions"], "streakRepair.sessions", 0, REPAIR_SESSIONS)
     if "onboarded" in p:
         c.boolean(p["onboarded"], "onboarded")
     if "challengeDay" in p:
@@ -285,6 +298,8 @@ def validate_progress(progress) -> list[str]:
         _check_history(c, p["history"])
     if "frozenDays" in p:
         _check_days(c, p["frozenDays"], "frozenDays")
+    if "repairedDays" in p:
+        _check_days(c, p["repairedDays"], "repairedDays")
     if "puzzles" in p:
         _check_puzzles(c, p["puzzles"])
     if "purchases" in p:
