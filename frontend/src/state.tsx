@@ -306,7 +306,7 @@ export type Route =
   | { name: 'ranking' }
   | { name: 'dojo' }
   | { name: 'review' }
-  | { name: 'practice'; trackId: string }
+  | { name: 'practice'; trackId: string; worldIndex?: number }
   | { name: 'placement'; trackId: string; worldIndex: number }
   | { name: 'daily' }
   | { name: 'ahead' }
@@ -336,7 +336,11 @@ export function parseRoute(hash: string): Route {
   if (h === 'repaso') return { name: 'review' };
   if (h === 'repaso-adelantado') return { name: 'ahead' };
   if (h === 'reto') return { name: 'daily' };
-  if (h.startsWith('practica-') && h.length > 9) return { name: 'practice', trackId: h.slice(9) };
+  if (h.startsWith('practica-') && h.length > 9) {
+    // La de un mundo, desde su nodo en el mapa: `practica-vim--2`.
+    const m = /^practica-(.+)--(\d+)$/.exec(h);
+    return m ? { name: 'practice', trackId: m[1], worldIndex: Number(m[2]) } : { name: 'practice', trackId: h.slice(9) };
+  }
   if (h.startsWith('prueba-')) {
     const m = /^prueba-(.+)--(\d+)$/.exec(h);
     if (m) return { name: 'placement', trackId: m[1], worldIndex: Number(m[2]) };
@@ -385,7 +389,7 @@ export function hrefFor(r: Route): string {
     case 'review':
       return '#repaso';
     case 'practice':
-      return `#practica-${r.trackId}`;
+      return r.worldIndex === undefined ? `#practica-${r.trackId}` : `#practica-${r.trackId}--${r.worldIndex}`;
     case 'placement':
       return `#prueba-${r.trackId}--${r.worldIndex}`;
     case 'legendary':

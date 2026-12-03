@@ -1,7 +1,7 @@
 // Las rondas con el contenido de verdad (core/rounds.ts): cada nivel de cada pista arma sus tres rondas, con sus
-// ejercicios, el banco (lo que Aprender no muestra) en Practicar, el repaso en su lugar y una dificultad que crece a lo
-// largo de la pista. Así un nivel nuevo que no sirva para las rondas (vacío, o con muy pocos ejercicios para meter el
-// repaso) se nota en la puerta.
+// ejercicios, el banco (lo que Aprender no muestra) en Practicar, el repaso en su lugar (en el jefe, uno de cada nivel
+// de su mundo) y una dificultad que crece a lo largo de la pista. Así un nivel nuevo que no sirva para las rondas
+// (vacío, o con muy pocos ejercicios para meter el repaso) se nota en la puerta.
 
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -32,7 +32,13 @@ describe('las rondas con el contenido de verdad', () => {
           expect(own.length, where).toBeGreaterThanOrEqual(Math.min(4, size));
           expect(own.length, where).toBeLessThanOrEqual(size);
           expect(own.every((it) => it.levelId === level.id), where).toBe(true);
-          expect(reviews.length, where).toBe(i >= REVIEW_FROM_LEVEL ? ROUND_REVIEWS[round - 1] : 0);
+          if (level.boss) {
+            // El jefe repasa su mundo: uno de cada nivel común del mundo, en su orden.
+            const world = track.worlds.find((w) => w.levels.includes(level))!;
+            expect(reviews.map((it) => it.levelId), where).toEqual(world.levels.filter((l) => !l.boss).map((l) => l.id));
+          } else {
+            expect(reviews.length, where).toBe(i >= REVIEW_FROM_LEVEL ? ROUND_REVIEWS[round - 1] : 0);
+          }
           // Nunca entre los dos primeros ni los dos últimos.
           r.items.forEach((it, k) => {
             if (it.review) expect(k >= 2 && k <= r.items.length - 3, where).toBe(true);

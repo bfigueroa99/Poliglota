@@ -26,4 +26,9 @@ export class Mapa {
   dominio(titulo: string, estado: EstadoNivel) {
     return this.nivel(titulo, estado).getByRole('img', { name: /^Dominio: / });
   }
+
+  /** La práctica de un mundo, al final de su camino: un enlace cuando está abierta (ya se jugó uno de sus niveles). */
+  practica(mundo: string) {
+    return this.page.getByRole('link', { name: new RegExp(`^Práctica de «${exacto(mundo)}» \\(abierta\\)`) });
+  }
 }
