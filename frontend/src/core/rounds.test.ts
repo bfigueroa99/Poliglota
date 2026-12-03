@@ -147,6 +147,15 @@ describe('repartir y elegir', () => {
     expect(items.every((it) => it.exercise.kind === 'choice')).toBe(true);
     expect(pickPractice(track, { levels: {} }, 6, 'p')).toEqual([]);
   });
+
+  it('la práctica de un mundo elige solo de sus niveles ya jugados', () => {
+    const levels = played('a', 'b', 'c', 'd');
+    const items = pickPractice(track, { levels, only: ['d', 'e', 'f'] }, 6, 'p');
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every((it) => it.levelId === 'd')).toBe(true);
+    // Sin nada jugado en el mundo, ninguno.
+    expect(pickPractice(track, { levels: played('a'), only: ['d', 'e', 'f'] }, 6, 'p')).toEqual([]);
+  });
 });
 
 /** Un nivel con banco: doce ejercicios (seis de elegir, cuatro de escribir, uno de encontrar el error) y la trampa. */

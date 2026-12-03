@@ -3,17 +3,17 @@
 Hecho con `replica-diff` (`python3 skills/replica-diff/parity.py docs/replica/dominio/features.csv`, de skillsf99).
 Solo la paridad de **funciones** de cómo se dosifica el avance; los hábitos están en [`../parity.md`](../parity.md).
 
-**Veredicto: lista para probar.** Las 7 funciones imprescindibles están hechas. Lo que falta es un nodo de práctica
-dentro del camino (la práctica libre ya elige a la medida) y el examen de cada unidad (el jefe de cada mundo y el
-examen de la certificación hacen ese trabajo). La red de Birdbrain v2 queda fuera: pide un servidor que aprenda de
-todos, y la app funciona sola.
+**Veredicto: lista para probar.** Las 7 funciones imprescindibles están hechas. Lo único que falta es el examen de
+cada unidad (el jefe de cada mundo y el examen de la certificación hacen ese trabajo). La red de Birdbrain v2 queda
+fuera: pide un servidor que aprenda de todos, y la app funciona sola.
 
 **Revisión del 2026-12-02** (la vigencia está en [`recon.md`](recon.md)): con lo que Duolingo cambió en 2025 y 2026
 entran cinco funciones más y el puntaje bajó de 92,6 a 87,1. Ese mismo día se construyeron el banco por nivel, el
 desafío de una ronda limpia y la vida que devuelve una racha, y el primer mundo de cada pista recibió su banco: sube a
 90,0. Al día siguiente, el 2026-12-03, todos los niveles comunes quedaron con su banco de 12: sube a 92,9 y ya no
 falta nada imprescindible ni importante, solo tres funciones opcionales. Ese mismo día entraron las tarjetas de
-recuerdo al cerrar la ronda (lo último de Duolingo, de octubre de 2026): sube a 94,3, y quedan dos opcionales.
+recuerdo al cerrar la ronda (lo último de Duolingo, de octubre de 2026): sube a 94,3, y quedan dos opcionales. Con
+la práctica en el camino (un nodo al final de cada mundo que abre su práctica) sube a 97,1, y queda uno.
 
 ## Diferencias de comportamiento
 
@@ -25,25 +25,25 @@ recuerdo al cerrar la ronda (lo último de Duolingo, de octubre de 2026): sube a
 | Probabilidad buscada | no se publica | 0,7, en `core/ability.ts` | se ajusta jugando |
 | Ejercicios difíciles | desde 2025, una tanda después de una lección perfecta | marcados dentro de la ronda y un desafío de 3 al cerrar una ronda limpia | arreglado |
 | Variedad entre pasadas | lecciones distintas en cada círculo; desde 2026, unidades más cortas | un banco por nivel: Practicar saca lo que Aprender no mostró | arreglado: 12 ejercicios en cada nivel común |
+| Practicar en el camino | nodos de práctica personalizada entre las unidades del camino | un nodo al final de cada mundo, después del jefe: lo jugado en ese mundo, a la medida y sin vidas | se queda: uno por mundo, abierto desde que se juega uno de sus niveles |
 | Recordar | desde octubre de 2026, tarjetas al final de la lección: decir la palabra sin opciones | tarjetas al cerrar la ronda: sus preguntas de opciones sin las opciones, y uno dice si la sabía | se queda: sin voz, uno mismo juzga si la recordó |
 | Vidas | la Energía (2025): cada lección gasta un poco y una racha de aciertos la devuelve | vidas por nivel; 5 aciertos seguidos devuelven una | se queda sin energía diaria: no hay cobro ni límite por día |
 
 ### Puntaje
 
 ```
-Parity: 94.3 / 100
+Parity: 97.1 / 100
 
-features 94.3  (16 counted, must-haves 7 of 7 done)
+features 97.1  (16 counted, must-haves 7 of 7 done)
 
 By area, weakest first
-- práctica                      50.0  (2 features)
 - camino                        88.9  (4 features)
 - lección                      100.0  (5 features)
 - dificultad                   100.0  (5 features)
+- práctica                     100.0  (2 features)
 
 Missing, in build order
 - [could] camino: Examen de la unidad (checkpoint), no  (el jefe de cada mundo ya cierra el mundo; la certificación tiene examen)
-- [could] práctica: Práctica personalizada en el camino, no  (la práctica libre ya elige a la medida; un nodo en el camino queda para después)
 
 Left out on purpose (not scored)
 - Habilidad con una red entrenada con todos (Birdbrain v2): sin servidor que aprenda de todos: la app funciona sola

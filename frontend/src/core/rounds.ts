@@ -214,17 +214,19 @@ export function difficultiesOf(tracks: Track[]): Map<string, number> {
 
 /**
  * La práctica libre de una pista a la medida: `n` ejercicios de los niveles ya jugados, los más cerca de la
- * probabilidad que se busca (lo que vence en el repaso, primero), barajados. Sin nada jugado, ninguno.
+ * probabilidad que se busca (lo que vence en el repaso, primero), barajados. Con `only`, solo de esos niveles (la
+ * práctica de un mundo, desde su nodo en el mapa). Sin nada jugado, ninguno.
  */
 export function pickPractice(
   track: Track,
-  ctx: { levels: Record<string, LevelRecord>; ability?: Record<string, Ability>; review?: Record<string, ReviewItem>; today?: string },
+  ctx: { levels: Record<string, LevelRecord>; ability?: Record<string, Ability>; review?: Record<string, ReviewItem>; today?: string; only?: readonly string[] },
   n: number,
   seed: string,
 ): RoundItem[] {
   const rating = abilityIn(ctx.ability, track.id).rating;
+  const only = ctx.only ? new Set(ctx.only) : null;
   const candidates = catalog(track)
-    .filter((l) => l.items.length > 0 && levelKey(track.id, l.items[0].levelId) in ctx.levels)
+    .filter((l) => l.items.length > 0 && levelKey(track.id, l.items[0].levelId) in ctx.levels && (!only || only.has(l.items[0].levelId)))
     .flatMap((l) => l.items)
     .map((it) => {
       const queued = ctx.review?.[it.key];

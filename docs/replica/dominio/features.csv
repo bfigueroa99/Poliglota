@@ -8,7 +8,7 @@ Dificultad estimada de cada ejercicio,dificultad,must,yes,yes,por su tipo; su lu
 Elegir ejercicios en el borde de lo que sabe,dificultad,must,yes,yes,probabilidad de acertar cerca de 0.7 en los repasos de las rondas y en la práctica libre
 Aviso de ejercicio difícil,dificultad,should,yes,yes,con probabilidad de acertar bajo 0.45
 El nodo muestra cuántas lecciones lleva,camino,should,yes,yes,tres marcas bajo el título del nivel en el mapa
-Práctica personalizada en el camino,práctica,could,yes,no,la práctica libre ya elige a la medida; un nodo en el camino queda para después
+Práctica personalizada en el camino,práctica,could,yes,yes,un nodo al final de cada mundo abre su práctica: lo jugado ahí; a la medida y sin vidas
 Habilidad con una red entrenada con todos (Birdbrain v2),dificultad,could,yes,skip,sin servidor que aprenda de todos: la app funciona sola
 Examen de la unidad (checkpoint),camino,could,yes,no,el jefe de cada mundo ya cierra el mundo; la certificación tiene examen
 Cada pasada trae ejercicios distintos (unidades cortas y no repetitivas),lección,should,yes,yes,banco por nivel: Practicar saca primero lo que Aprender no mostró; todos los niveles comunes de las 29 pistas tienen 12

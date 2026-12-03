@@ -153,6 +153,12 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   de 45 % se marca «Ejercicio difícil». La habilidad viaja con el progreso (`ability`); el reto del día, el examen y la
   prueba de saltar no la mueven, porque tienen sus propias reglas. No hay una red que aprenda de todos (la v2): la app
   funciona sin servidor.
+- **Práctica en el camino** (como los nodos de práctica personalizada del camino de Duolingo): al final de cada mundo
+  del mapa, después del jefe, un nodo abre la práctica de ese mundo (`#practica-<pista>--<mundo>`): 10 ejercicios de
+  sus niveles ya jugados, elegidos como en la práctica libre (`pickPractice` con `only`: lo que vence en el repaso
+  primero, y cerca del 70 %), sin vidas y con la XP de la práctica. Se abre en cuanto se juega uno de sus niveles: antes
+  no hay nada que practicar. No es un nivel: no da estrellas, no abre nada y no cuenta en el avance de la pista. Va al
+  final y no entre los niveles para no cortar el trazo del camino, y vuelve al mapa.
 - **Repasar por adelantado** (como la práctica personalizada de Codecademy): si el repaso de hoy está vacío, se
   ofrecen los 10 ejercicios que vencen antes (`upcomingExercises`), jugados como práctica: un acierto no los sube de
   caja, porque adelantar no debe estirar los intervalos de Leitner; un error los devuelve a la caja 1. Es lo que

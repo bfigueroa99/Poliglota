@@ -1,7 +1,7 @@
 // Un nivel de punta a punta en el build de producción, sin servidor: la bienvenida, la lección, cada ejercicio
 // (con teclas de verdad en el editor Vim), el resultado, el mapa y el progreso que sobrevive a recargar.
 
-import { nivel } from '../fixtures/contenido';
+import { nivel, trozoDeConsigna } from '../fixtures/contenido';
 import { expect, test } from '../fixtures/prueba';
 import { App } from '../paginas/App';
 import { Inicio } from '../paginas/Inicio';
@@ -34,6 +34,15 @@ test('la primera vez: elige Vim, juega su primer nivel entero y el avance queda 
   // Aprender sin errores suma dos rondas de dominio: con eso ya se abre el nivel siguiente.
   await expect(mapa.dominio(vim.nivel.title, 'terminado')).toHaveAccessibleName('Dominio: 2 de 3');
   await expect(mapa.nivel(vim.siguiente!.title, 'siguiente')).toBeVisible();
+
+  // Al final del mundo, su práctica ya está abierta: trae lo jugado ahí (por ahora, solo ese nivel) y vuelve al mapa.
+  const mundo = vim.pista.worlds[0].title;
+  await mapa.practica(mundo).click();
+  await expect(page.getByText(`Práctica de «${mundo}» · ${vim.pista.name}`)).toBeVisible();
+  const consigna = await jugador.consigna.textContent();
+  expect(vim.nivel.exercises.some((ej) => consigna?.includes(trozoDeConsigna(ej)))).toBe(true);
+  await page.getByRole('button', { name: 'Salir de la práctica' }).click();
+  await expect(mapa.practica(mundo)).toBeVisible();
 
   // Recargar no pierde nada: el progreso vive en el navegador.
   await page.reload();
