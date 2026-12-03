@@ -1389,6 +1389,99 @@
                 "Decidir cuánto tiempo se guarda cada dato que queda",
                 "Informar al usuario el fin y el plazo"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estos datos NO es un dato personal?",
+              "explain": "Un promedio de miles de usuarios no apunta a nadie en particular. En cambio, un rostro usado para entrar a un edificio, un número de celular y la ubicación de un celular se pueden vincular a una persona concreta.",
+              "options": [
+                "La edad promedio de los 5 000 usuarios de una app",
+                "El rostro que un empleado registra para abrir la puerta de la oficina",
+                "El número de celular de un cliente",
+                "La ubicación en tiempo real del celular de un repartidor"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El rostro es un dato biométrico: identifica a la persona, y además es sensible.",
+                "2": "Un número de celular lleva directo a una persona: es un dato personal.",
+                "3": "Dónde está alguien en cada momento lo identifica y revela sus hábitos: es un dato personal."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Los datos que provienen del cuerpo de alguien y sirven para identificarlo, como la huella dactilar o el rostro, se llaman datos ___.",
+              "explain": "Los datos biométricos identifican a una persona por rasgos de su cuerpo. Son sensibles: una contraseña filtrada se cambia, pero una huella no.",
+              "hint": "Viene de «bio» (vida) y «métrico» (medida).",
+              "answers": [
+                "biométricos",
+                "biometricos",
+                "biométrico",
+                "biometrico"
+              ],
+              "placeholder": "tipo de dato"
+            },
+            {
+              "kind": "input",
+              "prompt": "Recolectas un correo para enviar el recibo de una compra. Si después lo usas para mandar publicidad de otra empresa, rompes un principio. ¿Cuál?",
+              "explain": "El principio de finalidad dice que un dato se recolecta para un fin concreto y no se usa después para otro incompatible. El recibo era el fin; la publicidad de terceros es otro.",
+              "answers": [
+                "finalidad",
+                "principio de finalidad",
+                "la finalidad",
+                "el principio de finalidad"
+              ],
+              "placeholder": "nombre del principio"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este formulario es para suscribirse al boletín de noticias de una librería. ¿Qué campo rompe la minimización?",
+              "explain": "Para mandar un boletín bastan el correo y poco más. La afiliación política es un dato sensible que ese fin no necesita: pedirla es riesgo sin beneficio.",
+              "code": [
+                "campos = [",
+                "    \"correo\",",
+                "    \"nombre\",",
+                "    \"idioma_del_boletin\",",
+                "    \"afiliacion_politica\",",
+                "]"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Sin el correo no hay a dónde enviar el boletín: es imprescindible.",
+                "3": "El idioma sirve para mandar el boletín en el que la persona lo lee: tiene un fin claro."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app que solo enciende la linterna del celular pide acceso a los contactos y a la ubicación. ¿Qué principio rompe?",
+              "explain": "Encender una linterna no necesita contactos ni ubicación. Pedir datos que el fin no justifica rompe la minimización, aunque el usuario los entregue.",
+              "options": [
+                "Minimización: los datos no son necesarios para su fin",
+                "Ninguno: el usuario aceptó los permisos",
+                "Exactitud: los contactos pueden estar desactualizados",
+                "Finalidad: la ubicación no se puede usar para nada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Que alguien acepte no vuelve necesario un dato. La minimización se mide contra el fin, no contra el permiso.",
+                "2": "La exactitud pide datos correctos; aquí el problema es que ni siquiera hacen falta.",
+                "3": "La ubicación sirve para muchos fines legítimos (un mapa, por ejemplo); el problema es que para una linterna no hace falta."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un edificio guarda la ficha de cada visita para controlar el acceso del día. ¿Qué línea rompe el principio de guardar los datos solo mientras se necesitan?",
+              "explain": "Un control de acceso del día no necesita la ficha para siempre. Hay que definir un plazo (por ejemplo, borrarla al terminar el día o la semana) y cumplirlo: guardar sin fecha de término es acumular riesgo.",
+              "code": [
+                "def registrar_visita(visita):",
+                "    ficha = {\"nombre\": visita.nombre, \"hora\": ahora()}",
+                "    ficha[\"conservar_hasta\"] = \"nunca se borra\"",
+                "    ficha[\"motivo\"] = \"control de acceso del día\"",
+                "    guardar(ficha)"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Declarar el motivo es justo lo que pide la finalidad: saber para qué se guarda el dato."
+              }
             }
           ]
         },
@@ -1661,6 +1754,91 @@
                 "Reunir sus datos de todos los sistemas, también los externos",
                 "Entregárselos en un formato que pueda leer"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una lectora quiere llevarse su historial de lecturas de una plataforma a otra, en un archivo que pueda reutilizar. ¿Qué derecho ejerce?",
+              "explain": "La portabilidad es recibir tus datos en un formato estructurado y de uso común, para llevarlos a otro servicio. En un producto se traduce en una función de exportar.",
+              "options": [
+                "Portabilidad",
+                "Rectificación",
+                "Oposición",
+                "Supresión"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Rectificar es corregir datos que están mal; aquí los datos están bien y ella quiere llevárselos.",
+                "2": "Oponerse es pedir que no se usen para cierto fin; ella no pide que dejen de usarlos.",
+                "3": "Suprimir es borrarlos; ella quiere conservarlos y llevarlos a otro servicio."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Cómo se llama el organismo que creó la Ley 21.719 en Chile para fiscalizar el cumplimiento de la protección de datos personales?",
+              "explain": "La Ley 21.719, de 2024, creó la Agencia de Protección de Datos Personales, que fiscaliza el cumplimiento de la ley que reformó, la Ley 19.628.",
+              "answers": [
+                "Agencia de Protección de Datos Personales",
+                "agencia de proteccion de datos personales",
+                "la Agencia de Protección de Datos Personales",
+                "la agencia de proteccion de datos personales",
+                "Agencia de Protección de Datos",
+                "agencia de proteccion de datos"
+              ],
+              "placeholder": "nombre del organismo"
+            },
+            {
+              "kind": "input",
+              "prompt": "Para valer, el consentimiento tiene que ser libre, informado, específico e ___.",
+              "explain": "Inequívoco quiere decir que no deja dudas: una acción clara de la persona, como marcar ella misma una casilla. El silencio, una casilla ya marcada o seguir navegando no lo son.",
+              "answers": [
+                "inequívoco",
+                "inequivoco"
+              ],
+              "placeholder": "una palabra"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función registra una cuenta nueva. ¿Qué línea invalida el consentimiento para recibir ofertas?",
+              "explain": "Dejar el consentimiento en True por defecto es lo mismo que una casilla ya marcada: la persona no decidió nada. El valor tiene que salir de una acción suya, y por omisión debe ser False.",
+              "code": [
+                "def registrar(usuario, formulario):",
+                "    usuario.acepta_ofertas = True",
+                "    usuario.acepta_terminos = formulario.terminos",
+                "    usuario.correo = formulario.correo",
+                "    guardar(usuario)"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "Esto toma lo que la persona marcó en el formulario: es lo que corresponde."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Un usuario quiere dejar de recibir ofertas y retira su consentimiento. Ordena cómo lo atiende bien un sistema.",
+              "explain": "Retirar el consentimiento debe ser tan fácil como darlo y surtir efecto. El registro con fecha sirve para demostrar que se respetó, y la confirmación le da certeza a la persona.",
+              "lines": [
+                "La persona pulsa «darme de baja» en el correo de ofertas",
+                "El sistema marca su consentimiento como retirado, con la fecha",
+                "Las campañas siguientes excluyen a esa persona",
+                "Se le confirma que ya no recibirá ofertas"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un banco manda este aviso: «Si no respondes en 10 días, entenderemos que aceptas que compartamos tus datos con empresas aliadas». ¿Es un consentimiento válido?",
+              "explain": "El consentimiento debe ser inequívoco: una acción clara de la persona. El silencio no lo es, aunque se haya avisado y haya pasado un plazo.",
+              "options": [
+                "No: el silencio no es una manifestación clara de voluntad",
+                "Sí, porque se le avisó con anticipación",
+                "Sí, porque tuvo 10 días para negarse",
+                "Solo vale si el banco es una empresa grande"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Avisar es necesario (consentimiento informado), pero no basta: falta una acción afirmativa de la persona.",
+                "2": "Dar un plazo para negarse invierte la regla: el consentimiento se pide, no se presume por no oponerse.",
+                "3": "El tamaño de la empresa no cambia lo que se exige para que el consentimiento valga."
+              }
             }
           ]
         },
@@ -1928,6 +2106,99 @@
                 "Código paciente_8812, fecha de nacimiento, comuna y diagnóstico",
                 "Rango de edad 30-39, región y diagnóstico",
                 "Solo el total de pacientes con diabetes por región"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué diferencia a anonimizar de seudonimizar?",
+              "explain": "Anonimizar es irreversible: ya no se puede identificar a nadie, ni con información adicional. Seudonimizar solo oculta el identificador, y con la tabla o con otros datos se vuelve a la persona.",
+              "options": [
+                "Anonimizar es irreversible; seudonimizar se puede revertir con información aparte",
+                "Anonimizar es reversible con una clave; seudonimizar no",
+                "Son lo mismo con distinto nombre",
+                "Anonimizar es cifrar los datos; seudonimizar es borrarlos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es al revés: el que se puede revertir con una tabla o una clave es el seudónimo.",
+                "2": "Se distinguen justo en eso: lo seudonimizado sigue siendo dato personal; lo anonimizado ya no.",
+                "3": "Cifrar protege el contenido pero se puede descifrar con la clave; borrar es suprimir. Ninguno de los dos es lo que dice el término."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Los cuasi-identificadores de esta tabla son la comuna y el sexo. ¿Cuál es su k?",
+              "explain": "Cada combinación cuenta como un grupo: (Renca, F) tiene 3 filas, (Renca, M) tiene 1, y (Maipú, M) tiene 4. El grupo más chico es de una fila, así que k = 1: esa persona está expuesta aunque haya más filas de Renca.",
+              "hint": "Un grupo es una combinación de comuna y sexo, no solo la comuna.",
+              "code": "comuna   sexo  diagnóstico\nRenca    F     asma\nRenca    F     gripe\nRenca    F     asma\nRenca    M     gripe\nMaipú    M     asma\nMaipú    M     diabetes\nMaipú    M     gripe\nMaipú    M     asma\n\nk = ___",
+              "answers": [
+                "1",
+                "k = 1",
+                "k=1",
+                "uno"
+              ],
+              "placeholder": "valor de k"
+            },
+            {
+              "kind": "input",
+              "prompt": "Datos como la comuna, la fecha de nacimiento y el sexo no identifican a nadie solos, pero combinados sí pueden hacerlo. ¿Cómo se llaman?",
+              "explain": "Son los cuasi-identificadores: no son un nombre ni un RUT, pero cruzados se parecen a una huella. Por eso quitar el nombre de una tabla no la anonimiza.",
+              "answers": [
+                "cuasi-identificadores",
+                "cuasiidentificadores",
+                "cuasi identificadores",
+                "cuasi-identificador",
+                "cuasiidentificador",
+                "cuasi identificador",
+                "quasi-identificadores",
+                "quasi-identificador",
+                "quasi identificadores"
+              ],
+              "placeholder": "nombre de estos datos"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función prepara a cada paciente para publicar un estudio. El código es aleatorio y no hay tabla de vuelta. ¿Qué línea deja más expuesta a la persona?",
+              "explain": "La fecha de nacimiento exacta, junto con el sexo y la región, funciona como huella: cruzada con otra lista pública, identifica a casi cualquiera. Se generaliza a un rango de edad.",
+              "code": [
+                "def publicar(paciente):",
+                "    return {",
+                "        \"codigo\": codigo_aleatorio(),",
+                "        \"nacimiento\": paciente.fecha_nacimiento,",
+                "        \"sexo\": paciente.sexo,",
+                "        \"region\": paciente.region,",
+                "    }"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Un código aleatorio, sin una tabla de vuelta publicada, no ayuda a reidentificar.",
+                "5": "La región es un dato grueso: agrupa a muchísima gente."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Esta tabla tiene la comuna y la edad exacta como cuasi-identificadores, así que su k es 1. Si reemplazas la edad por rangos de 10 años (30-39 y 40-49), ¿cuál es el nuevo k?",
+              "explain": "Con rangos, los grupos quedan así: Ñuñoa 30-39 tiene 3 filas, Ñuñoa 40-49 tiene 2, Providencia 30-39 tiene 2 y Providencia 40-49 tiene 3. El más chico es de 2, así que k = 2. Generalizar sube k, a cambio de perder detalle.",
+              "hint": "Agrupa por comuna y por rango de edad; el grupo más chico manda.",
+              "code": "comuna        edad\nÑuñoa        31\nÑuñoa        34\nÑuñoa        38\nÑuñoa        42\nÑuñoa        45\nProvidencia  33\nProvidencia  36\nProvidencia  41\nProvidencia  47\nProvidencia  49\n\nk = ___",
+              "answers": [
+                "2",
+                "k = 2",
+                "k=2",
+                "dos"
+              ],
+              "placeholder": "valor de k"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para preparar una tabla de pacientes antes de publicarla.",
+              "explain": "Primero se quitan los identificadores directos, luego se generalizan los cuasi-identificadores, y solo entonces se mide k: medir antes no dice nada del resultado. Si k es bajo, se vuelve a generalizar o se quitan filas, y se publica al final.",
+              "lines": [
+                "Quitar el nombre y el RUT",
+                "Generalizar los cuasi-identificadores, por ejemplo con rangos de edad",
+                "Calcular el k de la tabla resultante",
+                "Si k es muy bajo, agrupar más o quitar las filas únicas",
+                "Publicar la tabla"
               ]
             }
           ]
@@ -2417,6 +2688,98 @@
                 "2": "CC BY-SA permite usar el código sin pagar; lo que pide es atribución y compartir igual.",
                 "3": "CC BY-SA pide compartir lo derivado con la misma licencia, no publicarlo en el sitio."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas acciones NO infringe el derecho de autor del programa de otra persona?",
+              "explain": "El derecho de autor protege la expresión, no la idea. Escribir tu propia implementación desde cero de la misma idea es legítimo; copiar el texto ajeno, aunque sea con retoques o sin su aviso, no lo es.",
+              "options": [
+                "Escribir tu propia versión desde cero, a partir de la misma idea",
+                "Copiar sus archivos sin tener una licencia que lo permita",
+                "Copiar su código y cambiarles el nombre a las variables",
+                "Copiar su código y borrar el aviso de copyright del encabezado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sin licencia, copiar el archivo es copiar la expresión protegida.",
+                "2": "Cambiar nombres no hace una obra nueva: sigue siendo una copia del texto de otro.",
+                "3": "Borrar el aviso no quita los derechos del autor: solo oculta de quién es."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Para que un código quede protegido por el derecho de autor no hace falta ___ nada: la protección nace sola al escribirlo.",
+              "explain": "El derecho de autor nace con la creación de la obra, sin trámites. Registrar puede servir como prueba, pero no es una condición para estar protegido.",
+              "answers": [
+                "registrar",
+                "registrarlo",
+                "inscribir",
+                "inscribirlo",
+                "registrar nada",
+                "inscribir nada"
+              ],
+              "placeholder": "un verbo"
+            },
+            {
+              "kind": "input",
+              "prompt": "Alejandra es empleada de una empresa chilena y escribe un módulo de software como parte de sus funciones, sin ningún acuerdo especial. Según la ley chilena, ¿de quién queda el software?",
+              "explain": "En Chile, el software que escribe un trabajador en sus funciones es del empleador, salvo lo que se acuerde por escrito. En otros países las reglas cambian, así que la regla práctica es leer el contrato.",
+              "answers": [
+                "del empleador",
+                "empleador",
+                "el empleador",
+                "de la empresa",
+                "la empresa",
+                "de su empleador",
+                "del empleador (la empresa)",
+                "de la empresa empleadora"
+              ],
+              "placeholder": "titular"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas afirmaciones sobre el código de otros tienen un error. ¿Cuál?",
+              "explain": "Que un archivo no tenga aviso de copyright no lo libera: el derecho de autor existe igual, sin aviso, sin registro y sin licencia. Sin una licencia que lo permita, copiarlo no está permitido.",
+              "code": [
+                "Sin licencia, el autor conserva todos sus derechos sobre su código.",
+                "Un comentario con el enlace y el autor sirve para atribuir un aporte de Stack Overflow.",
+                "Si un archivo no trae aviso de copyright, cualquiera puede copiarlo libremente.",
+                "En Chile, el software hecho por encargo se entiende cedido a quien lo encargó, salvo acuerdo escrito.",
+                "Antes de asumir de quién es un software, conviene leer el contrato."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Es cierto: la atribución es lo que pide CC BY-SA, y el enlace con el autor es una forma común de cumplirla.",
+                "3": "Es cierto: esa es la regla chilena, y un acuerdo escrito puede cambiarla."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena qué hacer cuando encuentras en internet un código que resuelve tu problema y quieres usarlo en tu proyecto.",
+              "explain": "Sin licencia no hay permiso, y con licencia hay condiciones. Por eso se busca la licencia antes de copiar, se comprueba que permite tu uso y se cumplen sus condiciones, como atribuir.",
+              "lines": [
+                "Encuentras el código que resuelve tu problema",
+                "Buscas la licencia con que se publicó",
+                "Compruebas que permite tu uso y qué condiciones pide",
+                "Lo copias cumpliendo esas condiciones, por ejemplo atribuyendo al autor"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tomás, un freelancer, hace un sistema por encargo de una pyme chilena. Antes de empezar, ambos firman un acuerdo escrito donde dice que Tomás conserva los derechos y la pyme solo puede usar el sistema. ¿Quién es el titular?",
+              "explain": "En Chile, el software por encargo se entiende cedido a quien lo encargó salvo que un acuerdo escrito diga otra cosa. Aquí lo hay, y manda: Tomás es el titular y la pyme tiene el permiso de uso que se pactó.",
+              "options": [
+                "Tomás, porque el acuerdo escrito dice otra cosa",
+                "La pyme, porque fue quien encargó el sistema",
+                "Los dos, por partes iguales",
+                "Nadie, porque el acuerdo no se registró"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La presunción a favor de quien encarga existe solo «salvo acuerdo escrito en contrario», y aquí lo hay.",
+                "2": "La ley no reparte la titularidad por partes: la define la regla o el acuerdo escrito.",
+                "3": "Un acuerdo escrito vale sin registrarse, y el derecho de autor tampoco se registra para existir."
+              }
             }
           ]
         },
@@ -2680,6 +3043,93 @@
                 "GPL-3.0",
                 "AGPL-3.0"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas licencias es de tipo copyleft?",
+              "explain": "El copyleft exige que las obras derivadas que se distribuyen lleven la misma licencia y su código fuente. La GPL es el ejemplo clásico; MIT y Apache 2.0 son permisivas, y un código sin licencia no es abierto en absoluto.",
+              "options": [
+                "GPL-3.0",
+                "MIT",
+                "Apache-2.0",
+                "Sin licencia (todos los derechos reservados)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "MIT es permisiva: permite incluir el código en un producto cerrado, conservando el aviso.",
+                "2": "Apache 2.0 también es permisiva: pide avisos y marcar cambios, pero no obliga a liberar el producto.",
+                "3": "Sin licencia no hay permiso para usar el código; eso no es copyleft, es lo contrario a compartir."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Además de conservar el aviso de copyright y la licencia, Apache 2.0 pide conservar el archivo ___ si el proyecto lo trae.",
+              "explain": "El archivo NOTICE reúne avisos de atribución que quien redistribuye debe conservar. Apache 2.0 también pide marcar los archivos que modificaste.",
+              "answers": [
+                "NOTICE",
+                "notice",
+                "el archivo NOTICE"
+              ],
+              "placeholder": "nombre del archivo"
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué licencia extiende el copyleft a quien ofrece una versión modificada del programa como servicio en la red, aunque no entregue copias?",
+              "explain": "La AGPL cierra el hueco de la GPL para los servicios web: quien ofrece un programa modificado por la red tiene que ofrecer el código a sus usuarios. La GPL solo se activa al distribuir copias.",
+              "answers": [
+                "AGPL",
+                "la AGPL",
+                "AGPL-3.0",
+                "AGPL-3.0-only",
+                "AGPL-3.0-or-later",
+                "GNU AGPL",
+                "Affero GPL",
+                "GNU Affero GPL"
+              ],
+              "placeholder": "licencia"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un proyecto con licencia GPL-3.0 quiere incluir un módulo con licencia MIT. ¿Con qué licencia se distribuye el conjunto?",
+              "explain": "Combinar obliga a cumplir todas las licencias a la vez. El código MIT puede entrar en un proyecto GPL, y el conjunto va como GPL; el aviso y la licencia del módulo MIT se conservan.",
+              "options": [
+                "Como GPL, conservando el aviso y la licencia del módulo MIT",
+                "Como MIT, porque es la más permisiva",
+                "No se puede: no se pueden mezclar licencias distintas",
+                "Cada archivo con su licencia, pero el conjunto como proyecto cerrado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La licencia del conjunto la define la más exigente, no la más permisiva; el copyleft de la GPL manda.",
+                "2": "Sí se puede: MIT es compatible con la GPL. Lo que no se puede es lo contrario, meter código GPL en un producto cerrado.",
+                "3": "Con la GPL, el conjunto distribuido tiene que ir con su código fuente: no puede ser cerrado."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Antes de publicar un servicio, un equipo revisa sus dependencias. ¿Qué conclusión es incorrecta?",
+              "explain": "La AGPL se activa también cuando ofreces el programa modificado por la red, aunque no entregues copias. Si modificas un programa AGPL y lo ofreces como servicio, tienes que ofrecerles su código a los usuarios del servicio.",
+              "code": [
+                "Una librería MIT: se conservan su aviso y su licencia.",
+                "Una librería Apache-2.0: se marcan los archivos que se modifiquen.",
+                "Un programa AGPL-3.0 modificado y ofrecido como servicio web: no hay obligación, porque no se entregan copias.",
+                "Un programa GPL-3.0 usado solo dentro de la empresa, sin distribuirlo: no obliga a publicar nada."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Correcto: la GPL se activa al distribuir, y un uso interno no es distribuir."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para revisar las licencias de las dependencias de un producto antes de distribuirlo.",
+              "explain": "Primero se sabe qué hay, luego qué licencia tiene cada pieza, luego si todas caben juntas en cómo vas a distribuir, y al final se cumplen sus condiciones, como incluir avisos y textos.",
+              "lines": [
+                "Listar las dependencias del proyecto",
+                "Identificar la licencia de cada una",
+                "Comprobar que son compatibles con la forma en que se va a distribuir el producto",
+                "Incluir los avisos y textos de licencia que pide cada una"
+              ]
             }
           ]
         },
@@ -2908,6 +3358,95 @@
                 "Leer y probar el código que te sugiere",
                 "Integrarlo pasando por la revisión de código del equipo"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué protege una marca?",
+              "explain": "Una marca protege el nombre o el logo que distingue un producto o un servicio de los de otros. No protege el código, ni una idea, ni un invento.",
+              "options": [
+                "Un nombre o un logo que distingue un producto",
+                "Una invención nueva, con aplicación industrial",
+                "Un texto de código escrito por una persona",
+                "Información que vale porque se mantiene en reserva"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso describe una patente, que es la que protege invenciones.",
+                "2": "Eso lo protege el derecho de autor, que nace al escribir.",
+                "3": "Eso es un secreto comercial."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En general, ¿cuántos años dura una patente? Responde con un número.",
+              "explain": "Una patente da un derecho exclusivo por un tiempo limitado, en general de 20 años, a cambio de hacer pública la invención. El plazo y lo que se puede patentar varían de un país a otro.",
+              "answers": [
+                "20",
+                "20 años",
+                "veinte",
+                "veinte años"
+              ],
+              "placeholder": "años"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas afirmaciones sobre código generado con IA tienen un error. ¿Cuál?",
+              "explain": "Respondes por el código que integras, lo haya escrito una persona o una IA. Si falla, filtra datos o infringe una licencia, el problema es del equipo que lo puso en el producto.",
+              "code": [
+                "Conviene revisar el código sugerido como el de un desconocido.",
+                "Una herramienta puede reproducir código que ya existe, con su licencia.",
+                "Si el código lo escribió la IA, la empresa no responde por él.",
+                "No se pegan claves ni datos de clientes en una herramienta externa que la empresa no permite.",
+                "Quién es autor de lo que genera una IA sigue en discusión en varios países."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Es cierto: por eso algunas herramientas avisan cuando una sugerencia coincide con código público."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta función le pide ayuda a un asistente de IA externo para entender un error. ¿Qué línea saca de la empresa información que no debería salir?",
+              "explain": "El archivo .env suele traer claves y contraseñas. Pegarlo en una herramienta externa las comparte con un tercero. Para pedir ayuda basta el mensaje de error, sin secretos ni datos de clientes.",
+              "code": [
+                "def pedir_ayuda(asistente, error):",
+                "    mensaje = f\"Me aparece este error: {error}\"",
+                "    contexto = open(\".env\").read()",
+                "    mensaje += \"\\nMi configuración:\\n\" + contexto",
+                "    return asistente.preguntar(mensaje)"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Describir el error es justo lo que hace falta para recibir ayuda."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Una herramienta de IA te avisa que una función que sugirió coincide con código público. Ordena lo que haces.",
+              "explain": "Una coincidencia es una copia de código con su propia licencia. Se identifica de dónde viene, se lee qué permite, y recién entonces se decide: usarla cumpliendo las condiciones o escribir tu propia versión.",
+              "lines": [
+                "Lees el aviso de coincidencia",
+                "Identificas el proyecto de origen y su licencia",
+                "Decides si esa licencia permite tu uso",
+                "Si no lo permite, escribes tu propia versión o usas una librería compatible"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Alguien del equipo sube a un repositorio público el algoritmo de precios que la empresa mantenía como secreto comercial. ¿Qué pasa con esa protección?",
+              "explain": "Un secreto comercial vale mientras sea secreto: no se registra y no tiene plazo, y se pierde cuando se hace público. Por eso se protege con acuerdos de confidencialidad y accesos restringidos.",
+              "options": [
+                "Se puede perder: ya no es secreto, y es difícil recuperarlo",
+                "Se mantiene, porque el repositorio es de la empresa",
+                "Se convierte en una patente automáticamente",
+                "Pasa a protegerlo el derecho de autor y sigue siendo secreto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Que el repositorio sea de la empresa no importa: publicado, cualquiera puede leerlo.",
+                "2": "Una patente hay que pedirla y se obtiene publicando la invención; no se obtiene sola por filtrarse.",
+                "3": "El derecho de autor puede proteger el texto, pero ya no hay nada en reserva: lo que valía era que no se conociera."
+              }
             }
           ]
         },
@@ -3371,6 +3910,97 @@
                 "Dividir cada tasa por la tasa más alta",
                 "Marcar para revisión los grupos con una razón bajo 0,8"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un hospital entrena un modelo para detectar qué pacientes necesitan más atención médica y usa como etiqueta «cuánto dinero se gastó en cada paciente». ¿Qué problema tiene?",
+              "explain": "Es una etiqueta engañosa: el gasto no mide la necesidad, sino el acceso. Un grupo que históricamente accede menos a la atención gasta menos, y el modelo concluye que necesita menos.",
+              "options": [
+                "Mide el gasto en lugar de la necesidad, y hereda las diferencias de acceso a la atención",
+                "Ninguno: el dinero gastado mide bien la gravedad",
+                "El modelo es demasiado preciso",
+                "Tiene demasiadas variables"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Quien no pudo acceder a atención gastó poco, aunque estuviera igual de enfermo: el gasto refleja acceso, no necesidad.",
+                "2": "Que sea preciso respecto de la etiqueta no la vuelve la etiqueta correcta: el modelo acierta, pero en lo que no es.",
+                "3": "El problema no es la cantidad de variables, sino qué se le pidió predecir."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una variable que no es el atributo protegido, pero lo delata, como una comuna que revela el origen de las personas, se llama variable ___.",
+              "explain": "Una variable proxy es un sustituto del atributo que se quitó: si el modelo puede reconstruirlo a partir de ella, el sesgo sigue ahí. Por eso no basta con borrar la columna.",
+              "answers": [
+                "proxy",
+                "de proxy",
+                "proxy (sustituta)",
+                "sustituta",
+                "sustituto"
+              ],
+              "placeholder": "una palabra"
+            },
+            {
+              "kind": "input",
+              "prompt": "En un proceso de selección, el grupo A tuvo 80 seleccionados de 200 postulantes, y el grupo B, 30 de 100. ¿Cuál es la razón entre la tasa de B y la de A? Escríbela como decimal.",
+              "explain": "Tasa de A: 80 / 200 = 40 %. Tasa de B: 30 / 100 = 30 %. Razón: 30 / 40 = 0,75. Está bajo 0,8, así que la regla de los cuatro quintos da una alerta, aunque esté cerca del límite.",
+              "hint": "Calcula la tasa de cada grupo y divide la de B por la de A.",
+              "answers": [
+                "0,75",
+                "0.75",
+                ",75",
+                ".75",
+                "75 %",
+                "75%",
+                "3/4"
+              ],
+              "placeholder": "razón"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código aplica la regla de los cuatro quintos a dos grupos. ¿Qué línea calcula mal la razón?",
+              "explain": "La regla compara tasas (seleccionados entre postulantes), no cantidades. Un grupo con más postulantes puede tener más seleccionados y aun así una tasa menor. La razón correcta es tasa_b / tasa_a.",
+              "code": [
+                "tasa_a = seleccionados_a / postulantes_a",
+                "tasa_b = seleccionados_b / postulantes_b",
+                "razon = seleccionados_b / seleccionados_a",
+                "if razon < 0.8:",
+                "    marcar_para_revision()"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Así se calcula la tasa de selección de A: seleccionados entre postulantes."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Un modelo de reconocimiento de voz falla mucho más con un grupo de hablantes. Ordena cómo se investiga y se corrige.",
+              "explain": "Se parte de medir el error por grupo: el promedio total tapa el problema. Después se busca la causa (aquí, poca representación), se corrige reuniendo datos del grupo y se vuelve a medir para confirmar la mejora.",
+              "lines": [
+                "Medir la tasa de error de cada grupo por separado",
+                "Detectar que un grupo tiene un error mucho mayor",
+                "Revisar si ese grupo aparece poco en los datos de entrenamiento",
+                "Reunir más grabaciones de ese grupo y reentrenar",
+                "Volver a medir el error por grupo"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un modelo de contratación seleccionó al 25 % de las postulantes mujeres y al 40 % de los postulantes hombres. ¿Qué indica la regla de los cuatro quintos?",
+              "explain": "25 / 40 = 0,625, que está bajo 0,8: es una alerta. No prueba por sí sola que haya discriminación, pero obliga a investigar de dónde viene la diferencia (datos, proxies, etiquetas) antes de seguir usando el modelo.",
+              "options": [
+                "Una alerta: la razón es 0,625, bajo 0,8, y hay que investigar la causa",
+                "Que el modelo es justo, porque 25 es un número cercano a 40",
+                "Que el modelo discrimina con seguridad, y no hace falta investigar más",
+                "Nada: la regla solo sirve si los dos grupos tienen igual número de postulantes"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La regla compara la razón entre tasas con 0,8; la cercanía de los números absolutos no importa, y 0,625 está bajo el umbral.",
+                "2": "Es una alerta, no una sentencia: puede haber una explicación legítima, y por eso se investiga.",
+                "3": "Justo para eso se usan tasas y no cantidades: se pueden comparar grupos de distinto tamaño."
+              }
             }
           ]
         },
@@ -3594,6 +4224,92 @@
                 "1": "Las WCAG no redondean el umbral: 4,48 es menos que 4,5.",
                 "2": "Hay grises de todo tipo: `#cccccc` sobre blanco apenas llega a 1,6:1.",
                 "3": "El contraste importa en cualquier pantalla, sobre todo con sol, con brillo bajo o con baja visión."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un informe incluye una imagen de un gráfico con las ventas de cada mes. ¿Qué necesita para que una persona que usa lector de pantalla reciba esa información?",
+              "explain": "Una imagen que da información lleva un texto alternativo que la describe: qué muestra y qué conclusión tiene (por ejemplo, «Ventas por mes: suben de enero a junio y bajan en diciembre»). Sin eso, el lector no puede decir qué hay.",
+              "options": [
+                "Un texto alternativo que describa lo que muestra el gráfico",
+                "Un nombre de archivo corto, como ventas.png",
+                "Nada: el lector de pantalla interpreta las imágenes por sí solo",
+                "Un enlace para descargar la imagen"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un nombre de archivo no describe el contenido, y muchos lectores simplemente lo leen en voz alta.",
+                "2": "Un lector de pantalla lee texto: no interpreta de forma fiable el contenido de una imagen.",
+                "3": "Descargar la imagen no ayuda a quien no la puede ver."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la etiqueta HTML para que la imagen tenga texto alternativo.",
+              "explain": "El atributo `alt` es el texto alternativo de la imagen: el lector de pantalla lo lee en lugar de ella, y se muestra si la imagen no carga.",
+              "code": "<img src=\"logo.png\" ___=\"Logo de la tienda\">",
+              "answers": [
+                "alt"
+              ],
+              "placeholder": "atributo"
+            },
+            {
+              "kind": "input",
+              "prompt": "Los cuatro principios de las pautas WCAG son: perceptible, operable, comprensible y ___.",
+              "explain": "Robusto quiere decir que el contenido funcione con distintas tecnologías, incluidas las de apoyo, como los lectores de pantalla, ahora y en el futuro. Un código HTML bien formado y semántico ayuda.",
+              "answers": [
+                "robusto",
+                "robusta"
+              ],
+              "placeholder": "una palabra"
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué línea de este formulario no se puede usar solo con el teclado?",
+              "explain": "Un `<div>` con `onclick` no recibe el foco con la tecla Tab, y el lector de pantalla no lo anuncia como botón. Un `<button>` hace todo eso solo.",
+              "code": [
+                "<form>",
+                "  <label for=\"busqueda\">Buscar</label>",
+                "  <input id=\"busqueda\" type=\"search\">",
+                "  <div class=\"boton\" onclick=\"buscar()\">Buscar</div>",
+                "</form>"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "La etiqueta está asociada al campo con `for` e `id`: está bien.",
+                "2": "Un `<input>` recibe el foco con el teclado y se puede escribir en él sin problemas."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "El texto de un botón tiene luminancia relativa 0,20 y su fondo, 0,95. ¿Cuál es su contraste? Usa (L1 + 0,05) / (L2 + 0,05), con L1 la más clara y L2 la más oscura.",
+              "explain": "(0,95 + 0,05) / (0,20 + 0,05) = 1,00 / 0,25 = 4. El contraste es 4:1, bajo el mínimo de 4,5:1 del nivel AA para texto normal: hay que oscurecer el texto o aclarar el fondo.",
+              "hint": "La más clara es el fondo, con 0,95.",
+              "answers": [
+                "4",
+                "4:1",
+                "4,0",
+                "4.0",
+                "4,0:1",
+                "cuatro"
+              ],
+              "placeholder": "contraste"
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un municipio quiere que los trámites los pueda hacer el mayor número posible de personas. ¿Qué decisión achica la brecha digital?",
+              "explain": "La brecha incluye acceso, equipo y habilidades. Una web liviana, que funcione en celulares antiguos y con poca señal, más atención presencial o telefónica, no deja fuera a quien no tiene lo último ni sabe usarlo.",
+              "options": [
+                "Ofrecer una web liviana y, además, atención presencial o telefónica",
+                "Hacer una app muy pesada, con animaciones y funciones nuevas",
+                "Pedir que el trámite se haga solo desde un equipo de última generación",
+                "Quitar el trámite en línea para que todos tengan que ir a la oficina"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una app pesada deja fuera a quien tiene un equipo antiguo o pocos datos móviles.",
+                "2": "Exigir un equipo nuevo agranda la brecha en vez de achicarla.",
+                "3": "Quitar el trámite en línea deja fuera a quienes no pueden ir en persona; el objetivo es sumar canales, no restarlos."
               }
             }
           ]
@@ -3880,6 +4596,94 @@
                 "Lanzarlo con una persona que revise los casos dudosos y un canal para apelar",
                 "Seguir midiendo los errores y su efecto en los clientes"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un centro de datos gastó 2 100 MWh en total en un mes; sus equipos de cómputo, 1 500 MWh. ¿Cuál es su PUE?",
+              "explain": "PUE = 2 100 / 1 500 = 1,4: por cada kWh de cómputo se gastaron 0,4 kWh más en enfriar, iluminar y convertir energía. Mientras más cerca de 1,0, más eficiente.",
+              "hint": "PUE = energía total / energía de los equipos de cómputo.",
+              "answers": [
+                "1,4",
+                "1.4",
+                "1,40",
+                "1.40"
+              ],
+              "placeholder": "PUE"
+            },
+            {
+              "kind": "input",
+              "prompt": "Un trabajo de entrenamiento consume 800 MWh en una región cuya red emite 0,3 t de CO₂ por MWh. ¿Cuántas toneladas de CO₂ emite?",
+              "explain": "Emisiones = energía × intensidad de carbono: 800 × 0,3 = 240 t. Con la misma energía en una red con la mitad de intensidad, serían 120 t: dónde y cuándo se ejecuta importa.",
+              "answers": [
+                "240",
+                "240 t",
+                "240 toneladas",
+                "240 t de CO2",
+                "240 t CO2"
+              ],
+              "placeholder": "toneladas"
+            },
+            {
+              "kind": "input",
+              "prompt": "La misma tarea gastó 200 MWh y emitió 10 t de CO₂. ¿Cuál es la intensidad de carbono de esa red, en t por MWh? Escríbela como decimal.",
+              "explain": "Intensidad = emisiones / energía = 10 / 200 = 0,05 t/MWh. Una red con una intensidad así de baja emite poco por cada MWh que se consume.",
+              "answers": [
+                "0,05",
+                "0.05",
+                ",05",
+                ".05"
+              ],
+              "placeholder": "t/MWh"
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas afirmaciones sobre la huella ambiental del software tienen un error. ¿Cuál?",
+              "explain": "Las emisiones no son energía × PUE: son energía × intensidad de carbono de la red. El PUE dice cuánta energía extra se gasta en enfriar y operar, pero no cuánto CO₂ produce cada kWh.",
+              "code": [
+                "Los centros de datos gastan electricidad y, muchas veces, también agua para enfriarse.",
+                "Con un PUE de 1,2, por cada kWh de cómputo se gastan 0,2 kWh más en enfriar y operar.",
+                "Las emisiones de una tarea son su energía multiplicada por el PUE.",
+                "La misma tarea emite menos donde la electricidad es más limpia.",
+                "Una app que deja de funcionar en equipos antiguos puede empujar a cambiarlos."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Es cierto: el PUE total menos 1 es la parte de energía que no llega al cómputo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una app que pocos usan sigue funcionando bien en celulares de hace cinco años, pero el equipo quiere pedir un celular de última generación para usarla. ¿Qué decisión reduce más la basura electrónica?",
+              "explain": "Una app que sigue corriendo en equipos de varios años les alarga la vida útil y evita reemplazos innecesarios. Pedir lo último, sin necesidad, empuja a botar aparatos que funcionan.",
+              "options": [
+                "Mantener la compatibilidad con equipos de varios años y sus actualizaciones de seguridad",
+                "Exigir el último modelo para aprovechar sus funciones",
+                "Dejar de actualizar la app para que nadie la cambie",
+                "Pedirle a la gente que recicle su celular antes de instalarla"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Exigir lo último deja inservibles aparatos que funcionan, y los empuja a la basura.",
+                "2": "Sin actualizaciones de seguridad, los equipos antiguos se vuelven peligrosos de usar y terminan reemplazados.",
+                "3": "El reciclaje sirve, pero reemplaza un aparato que aún servía: lo mejor es que no haga falta cambiarlo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Eres parte de un equipo que hace el software de una bomba de infusión médica. Tu módulo pasa todas sus pruebas, pero notas que, si otro módulo fallara, nada detendría una dosis excesiva. ¿Qué haces?",
+              "explain": "Cada uno responde por su parte, y alguien tiene que hacerse cargo del sistema completo. Notar un riesgo y no avisar es lo que dejó que un riesgo se perdiera entre las grietas en el Therac-25: se documenta, se avisa y se propone una protección.",
+              "options": [
+                "Avisarlo por escrito al equipo y proponer una protección que frene la dosis",
+                "Nada: ese otro módulo no es tuyo y le toca a su equipo",
+                "Esperar a ver si falla en producción",
+                "Quitar tu módulo del sistema"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Repartir la responsabilidad hasta que nadie la tenga es justo lo que el caso Therac-25 enseña a evitar.",
+                "2": "Esperar a que falle puede costar la salud de un paciente: el aviso tiene que ser antes.",
+                "3": "Quitar tu módulo no arregla el riesgo, y deja al sistema sin la parte que sí funciona."
+              }
             }
           ]
         },

@@ -1741,6 +1741,87 @@
                 "0": "Fraude o no fraude son dos categorías: es clasificación.",
                 "1": "El precio es un número: es regresión."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un banco quiere detectar movimientos raros en las cuentas, pero no tiene ninguna transacción marcada como fraude ni como normal. Solo tiene el historial de movimientos. ¿Qué tipo de aprendizaje encaja mejor?",
+              "explain": "Sin etiquetas no se puede entrenar un clasificador supervisado. Un modelo no supervisado aprende cómo se ve lo habitual y señala lo que se aparta mucho: es la detección de anomalías.",
+              "options": [
+                "No supervisado, para encontrar lo que se aparta de lo habitual",
+                "Supervisado, de clasificación",
+                "Supervisado, de regresión",
+                "Por refuerzo, con una recompensa por cada transacción"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para clasificar necesitas ejemplos marcados como fraude y como normales, y aquí no hay ninguno.",
+                "2": "No hay un número que predecir para cada transacción.",
+                "3": "Nadie actúa en un entorno ni recibe recompensas: solo hay datos en los que buscar estructura."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En aprendizaje por refuerzo, ¿cómo se llama la señal numérica que el entorno le entrega al agente después de cada acción?",
+              "explain": "La recompensa (positiva o negativa) le dice al agente qué tan buena fue su acción. No le dice cuál era la acción correcta: el agente tiene que descubrirlo probando.",
+              "hint": "Es lo que el agente intenta acumular en total.",
+              "answers": [
+                "recompensa",
+                "la recompensa",
+                "reward"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: predecir si un tumor es benigno o maligno a partir de imágenes ya diagnosticadas es un problema supervisado de ___.",
+              "explain": "Hay etiquetas (el diagnóstico) y la respuesta es una categoría entre dos posibles: clasificación. Si se predijera el tamaño del tumor en milímetros, sería regresión.",
+              "code": "Predecir benigno o maligno = problema supervisado de ___",
+              "answers": [
+                "clasificación",
+                "clasificacion",
+                "de clasificación",
+                "de clasificacion"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Este código arma los datos de un problema supervisado. ¿Qué imprime? Escribe lo que sale en pantalla.",
+              "explain": "`X` tiene 4 filas (ejemplos) y 3 columnas (características), así que `X.shape` es `(4, 3)`. `y` trae una etiqueta por ejemplo: 4 valores.",
+              "hint": "`shape` da (filas, columnas): ejemplos y características.",
+              "code": "import numpy as np\nX = np.array([[5.1, 3.5, 1.4],\n              [4.9, 3.0, 1.4],\n              [6.2, 3.4, 5.4],\n              [5.9, 3.0, 5.1]])\ny = np.array([0, 0, 1, 1])\nprint(X.shape)",
+              "answers": [
+                "(4, 3)",
+                "(4,3)",
+                "4, 3",
+                "4,3"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos de un proyecto de aprendizaje supervisado, desde los datos hasta usarlo.",
+              "explain": "Primero se necesitan ejemplos con su respuesta; con ellos el modelo ajusta sus parámetros; antes de confiar en él se mide con datos que no vio, y solo entonces se usa con casos nuevos.",
+              "lines": [
+                "Reunir ejemplos con su etiqueta",
+                "Entrenar el modelo para que ajuste sus parámetros",
+                "Medir el modelo con ejemplos que no vio al entrenar",
+                "Usarlo para predecir casos nuevos sin etiqueta"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un equipo resume lo que aprendió sobre los tipos de aprendizaje. ¿Qué afirmación es falsa?",
+              "explain": "Es al revés: un modelo supervisado necesita las etiquetas para entrenar. Lo que busca estructura sin etiquetas es el aprendizaje no supervisado.",
+              "code": [
+                "La regresión predice un número, como el precio de una casa.",
+                "La clasificación predice una categoría, como spam o no spam.",
+                "El aprendizaje supervisado puede entrenarse con ejemplos sin etiqueta.",
+                "El agrupamiento (clustering) busca grupos parecidos sin etiquetas.",
+                "En refuerzo, el agente aprende de las recompensas que recibe al actuar."
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Es cierta: un precio es un número, así que se trata como regresión.",
+                "3": "Es cierta: agrupar es la tarea típica del aprendizaje no supervisado."
+              }
             }
           ]
         },
@@ -1967,6 +2048,86 @@
                 "model.fit(scaler.transform(X_train), y_train)",
                 "print(model.score(scaler.transform(X_test), y_test))"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un modelo saca 99 % de aciertos en la prueba, pero en producción apenas llega a 70 %. Al revisar, se descubre que muchas filas de la prueba estaban repetidas también en el entrenamiento. ¿Qué pasó?",
+              "explain": "Hubo fuga de datos: el modelo vio durante el entrenamiento las mismas filas con que después se le examinó, así que memorizó las respuestas. En producción llegan datos que no ha visto y el resultado real aparece.",
+              "options": [
+                "Fuga de datos: la prueba contenía ejemplos ya vistos en el entrenamiento",
+                "La tasa de aprendizaje era demasiado alta",
+                "La prueba era demasiado grande",
+                "Faltó normalizar las características"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Una tasa alta haría que el entrenamiento rebote o diverja; no explica una prueba perfecta.",
+                "2": "Una prueba grande da una estimación más estable, no más optimista.",
+                "3": "No normalizar puede empeorar un modelo, pero no infla el resultado de la prueba."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En el entrenamiento, los sueldos van de 1000 a 5000. ¿Cuánto vale un sueldo de 4000 después de una normalización min-max?",
+              "explain": "(4000 − 1000) / (5000 − 1000) = 3000 / 4000 = 0,75. El mínimo queda en 0 y el máximo en 1, y lo demás se reparte proporcionalmente.",
+              "hint": "(x − mín) / (máx − mín).",
+              "answers": [
+                "0.75",
+                "0,75",
+                ".75",
+                ",75",
+                "3/4"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "En el entrenamiento, la edad tiene media 50 y desviación estándar 10. ¿Cuánto vale una edad de 35 después de estandarizar?",
+              "explain": "z = (35 − 50) / 10 = −1,5. El signo negativo dice que está por debajo de la media: una desviación y media por debajo.",
+              "answers": [
+                "-1.5",
+                "-1,5",
+                "−1.5",
+                "−1,5"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la línea que transforma la prueba con el escalador ya ajustado al entrenamiento.",
+              "explain": "`transform` aplica las medias y desviaciones guardadas del entrenamiento. Usar `fit` otra vez con la prueba recalcularía las estadísticas con datos que no deberían influir.",
+              "hint": "El escalador ya conoce las medias; solo las aplica.",
+              "code": "scaler = StandardScaler().fit(X_train)\nX_test = scaler.___(X_test)",
+              "answers": [
+                "transform",
+                "transform(X_test)"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo estandarizar los datos de entrenamiento y de prueba sin fuga.",
+              "explain": "Las estadísticas se calculan solo con el entrenamiento. La prueba se transforma después con esos mismos números, como se hará con cada dato nuevo en producción.",
+              "lines": [
+                "Separar los datos en entrenamiento y prueba",
+                "Calcular la media y la desviación de cada columna del entrenamiento",
+                "Restar esa media y dividir por esa desviación en el entrenamiento",
+                "Aplicar la misma media y desviación a la prueba"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código rellena los valores vacíos con la media de la columna. ¿Qué línea provoca fuga de datos?",
+              "explain": "`fit_transform(X)` calcula las medias con todas las filas, incluidas las que luego serán prueba. Hay que partir primero y ajustar el imputador solo con `X_train`.",
+              "code": [
+                "imputer = SimpleImputer(strategy=\"mean\")",
+                "X_full = imputer.fit_transform(X)",
+                "X_train, X_test, y_train, y_test = train_test_split(X_full, y, test_size=0.2)",
+                "model.fit(X_train, y_train)",
+                "print(model.score(X_test, y_test))"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "Partir está bien; el problema es que `X_full` ya se rellenó con medias de todas las filas.",
+                "3": "Entrenar con el entrenamiento está bien; la fuga ocurrió antes."
+              }
             }
           ]
         },
@@ -2122,6 +2283,88 @@
                 "Resta los valores reales para obtener el error de cada ejemplo",
                 "Calcula los gradientes de la pérdida respecto de w y de b",
                 "Actualiza w y b restando la tasa de aprendizaje por su gradiente"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un modelo se equivoca por +3 en un ejemplo y por −3 en otro. Si midiéramos la pérdida como el promedio de los errores sin elevarlos al cuadrado, ¿qué pasaría?",
+              "explain": "(+3 + −3) / 2 = 0: los errores se cancelan y el modelo parecería perfecto. Al elevar al cuadrado, ambos cuentan como 9 y el MSE vale 9.",
+              "options": [
+                "Se cancelarían y la pérdida sería 0, aunque el modelo falla",
+                "La pérdida sería 3",
+                "La pérdida sería 9",
+                "La pérdida sería −3"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "3 sería el error absoluto medio; sin valor absoluto ni cuadrado, el promedio es otro.",
+                "2": "9 es el MSE, justo el que sí eleva al cuadrado.",
+                "3": "Se promedian +3 y −3: la suma es 0, no −3."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un modelo lineal tiene w = 2,5 y b = 1. ¿Qué predice para x = 4?",
+              "explain": "ŷ = 2,5 · 4 + 1 = 10 + 1 = 11. El peso escala la entrada y el sesgo desplaza toda la recta.",
+              "hint": "ŷ = w · x + b.",
+              "answers": [
+                "11",
+                "11.0",
+                "11,0"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un modelo predice `[5, 9, 2, 6]` y los valores reales son `[4, 12, 2, 5]`. ¿Cuánto vale el MSE?",
+              "explain": "Los errores son 1, −3, 0 y 1; al cuadrado, 1, 9, 0 y 1. Suman 11 y el promedio es 11 / 4 = 2,75.",
+              "hint": "Errores, cuadrados, promedio.",
+              "answers": [
+                "2.75",
+                "2,75",
+                "11/4"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "El sesgo `b` vale 0,5, la tasa de aprendizaje es 0,1 y el gradiente de la pérdida respecto de `b` es −3. ¿Cuánto vale `b` después de un paso?",
+              "explain": "b = b − lr · gradiente = 0,5 − 0,1 · (−3) = 0,5 + 0,3 = 0,8. Con gradiente negativo, restar el paso hace que `b` suba: la pérdida baja si `b` crece.",
+              "answers": [
+                "0.8",
+                "0,8",
+                ".8",
+                ",8"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con este código, tras 100 épocas `w` vale más de 200 y la pérdida es enorme, aunque `lr` es razonable. ¿Qué línea tiene el error?",
+              "explain": "El error se calculó una sola vez, con `w = 0` y `b = 0`, antes del bucle. Entonces el gradiente es siempre el mismo y cada época da el mismo paso en la misma dirección. El error tiene que recalcularse dentro del bucle con los `w` y `b` actuales.",
+              "code": [
+                "x = np.array([1.0, 2.0, 3.0])",
+                "y = np.array([3.0, 5.0, 7.0])",
+                "w, b, lr = 0.0, 0.0, 0.1",
+                "error = (w * x + b) - y",
+                "for epoch in range(100):",
+                "    grad_w = 2 * np.mean(error * x)",
+                "    grad_b = 2 * np.mean(error)",
+                "    w -= lr * grad_w",
+                "    b -= lr * grad_b"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "5": "El gradiente de `w` lleva `x`: la fórmula es correcta; lo que falla es que usa un error viejo.",
+                "7": "Restar lr · gradiente es el sentido correcto para bajar la pérdida."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Con x = [1, 2, 3], y = [3, 5, 7], `w = 0`, `b = 0` y `lr = 0.1`, ordena el código para dar un paso en `w` y mostrar la pérdida con el nuevo `w`.",
+              "explain": "El error necesita las predicciones actuales; el gradiente, el error; la actualización, el gradiente. La pérdida con el nuevo `w` solo se puede calcular después de actualizarlo.",
+              "lines": [
+                "error = (w * x + b) - y",
+                "grad_w = 2 * np.mean(error * x)",
+                "w -= lr * grad_w",
+                "print(np.mean(((w * x + b) - y) ** 2))"
               ]
             }
           ]
@@ -2668,6 +2911,95 @@
                 "4": "La norma de la diferencia, fila por fila, es la distancia euclidiana a cada ejemplo: está bien.",
                 "7": "`most_common(1)` devuelve la clase más votada: está bien."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Este árbol decide cómo se envía un paquete. ¿Qué hace con uno de 3 kg, frágil y con destino internacional?",
+              "explain": "3 kg no supera los 5, así que el paquete baja por el «no». Ahí la pregunta es si es frágil: sí, y el árbol manda una caja reforzada. El destino internacional no se consulta en esa rama: un árbol solo hace las preguntas del camino que sigue el ejemplo.",
+              "code": "¿peso > 5 kg?\n|-- sí: ¿destino internacional?\n|        |-- sí: carga aérea\n|        |-- no: camión\n|-- no: ¿es frágil?\n         |-- sí: caja reforzada\n         |-- no: sobre",
+              "options": [
+                "Caja reforzada",
+                "Carga aérea",
+                "Camión",
+                "Sobre"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La pregunta por el destino solo se hace si el peso supera los 5 kg, y este paquete pesa 3.",
+                "2": "El camión está en la rama de los paquetes pesados, y este no lo es.",
+                "3": "El sobre es para los paquetes livianos que no son frágiles, y este sí lo es."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "k-NN mide la distancia euclidiana entre puntos del plano. ¿A qué distancia está el punto (1, 2) del punto (4, 6)?",
+              "explain": "Las diferencias son 3 y 4; √(3² + 4²) = √25 = 5. Con esa distancia se ordenan los ejemplos guardados para elegir los k más cercanos.",
+              "hint": "Raíz de la suma de las diferencias al cuadrado.",
+              "answers": [
+                "5",
+                "5.0",
+                "5,0"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "En una regresión logística, `z = w · x + b` vale 2. ¿Qué probabilidad da la sigmoide, redondeada a dos decimales?",
+              "explain": "σ(2) = 1 / (1 + e⁻²) = 1 / 1,135 ≈ 0,88. Con z positivo la probabilidad pasa de 0,5, así que con el umbral habitual el modelo predice la clase 1.",
+              "hint": "σ(z) = 1 / (1 + e^(−z)), con e^(−2) ≈ 0,135.",
+              "answers": [
+                "0.88",
+                "0,88",
+                "0.881",
+                "0,881",
+                "88%",
+                "88 %"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la línea que mueve cada centroide de k-means al promedio de los puntos que le tocaron.",
+              "explain": "Cada centroide se mueve al **promedio** de sus puntos: `.mean()`. Con `.sum()` el centroide saltaría lejos de su grupo.",
+              "hint": "Es un método de NumPy que promedia.",
+              "code": "for j in range(k):\n    centroids[j] = points[labels == j].___()",
+              "answers": [
+                "mean",
+                "mean()",
+                ".mean",
+                ".mean()"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo clasifica k-NN un punto nuevo.",
+              "explain": "Como no hay fórmula aprendida, todo se hace al preguntar: primero se mide la distancia a cada ejemplo guardado, luego se ordenan para quedarse con los k más cercanos y, al final, esos k votan.",
+              "lines": [
+                "Calcula la distancia del punto nuevo a cada ejemplo guardado",
+                "Ordena los ejemplos de menor a mayor distancia",
+                "Toma los k primeros de esa lista",
+                "Deja que voten y elige la clase con más votos"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Los 3 vecinos más cercanos de `x` son de las clases a, a y b, pero este código imprime `b` en vez de `a`. ¿Qué línea tiene el error?",
+              "explain": "`most_common()` ordena de la clase más votada a la menos votada. Con `[-1]` se toma la última: la que menos votos tuvo. Para el ganador de la votación hay que tomar el primero: `most_common(1)[0][0]`.",
+              "code": [
+                "import numpy as np",
+                "from collections import Counter",
+                "",
+                "X_train = np.array([[1, 1], [2, 1], [3, 3], [8, 8], [9, 8]])",
+                "y_train = np.array([\"a\", \"a\", \"b\", \"b\", \"b\"])",
+                "x = np.array([2, 1.8])",
+                "dist = np.linalg.norm(X_train - x, axis=1)",
+                "nearest = np.argsort(dist)[:3]",
+                "votes = Counter(y_train[i] for i in nearest)",
+                "print(votes.most_common()[-1][0])"
+              ],
+              "answer": 9,
+              "lineFeedback": {
+                "7": "`[:3]` toma los tres más cercanos, porque `argsort` ordena de menor a mayor distancia: está bien.",
+                "8": "Contar las clases de los vecinos es justo lo que hace falta para votar."
+              }
             }
           ]
         },
@@ -2870,6 +3202,96 @@
                 "1": "Un falso positivo es real 0 y predicho 1: la condición está bien.",
                 "4": "La exhaustividad divide por los positivos reales, `tp + fn`: está bien."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un banco bloquea automáticamente las tarjetas que cree robadas (positivo = robada). Bloquear la tarjeta de un cliente legítimo causa un gran problema; un robo que pasa lo cubre un seguro. ¿Qué métrica priorizas?",
+              "explain": "Los falsos positivos (bloquear a un cliente legítimo) son el error caro. La precisión, VP / (VP + FP), baja justamente con ellos: cuanto más alta, más seguro es que lo bloqueado era robo.",
+              "options": [
+                "Precisión",
+                "Exhaustividad",
+                "Exactitud",
+                "Ninguna: las tres miden lo mismo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La exhaustividad cuida los robos que se escapan (FN), que aquí son el error barato.",
+                "2": "Los robos son raros: la exactitud sería altísima aunque el modelo bloqueara mal.",
+                "3": "Miden cosas distintas: cada una mira un tipo de error diferente."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un clasificador de 100 casos dio esta matriz de confusión de scikit-learn (filas: clase real 0 y 1; columnas: clase predicha 0 y 1). ¿Cuánto vale su exactitud?",
+              "explain": "Los aciertos son 74 (VN) y 18 (VP): 92 de 100, exactitud 0,92. Los errores son 2 falsos positivos y 6 falsos negativos.",
+              "hint": "Los aciertos están en la diagonal.",
+              "code": "[[74  2]\n [ 6 18]]",
+              "answers": [
+                "0.92",
+                "0,92",
+                ".92",
+                ",92",
+                "92%",
+                "92 %",
+                "92/100"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un detector marcó 30 correos como spam: 24 lo eran (VP = 24) y 6 no (FP = 6). ¿Cuánto vale su precisión?",
+              "explain": "Precisión = VP / (VP + FP) = 24 / 30 = 0,8: de cada 10 correos que marca como spam, 8 lo son.",
+              "answers": [
+                "0.8",
+                "0,8",
+                ".8",
+                ",8",
+                "80%",
+                "80 %",
+                "4/5",
+                "24/30"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un modelo tiene precisión 0,8 y exhaustividad 0,5. ¿Cuánto vale su F1, redondeado a dos decimales?",
+              "explain": "F1 = 2 · 0,8 · 0,5 / (0,8 + 0,5) = 0,8 / 1,3 ≈ 0,62. El promedio común sería 0,65: F1 queda más cerca del valor más bajo.",
+              "hint": "F1 = 2 · P · E / (P + E).",
+              "answers": [
+                "0.62",
+                "0,62",
+                "0.615",
+                "0,615",
+                "0.6154",
+                "0,6154"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con estos conteos la exactitud debería ser 0,92, pero el código imprime 0,979. ¿Qué línea tiene el error?",
+              "explain": "La exactitud divide los aciertos por *todos* los casos: `tp + tn + fp + fn`. Sin `fn` se ignoran los falsos negativos, el denominador queda en 94 en vez de 100 y la métrica sale inflada.",
+              "code": [
+                "tp, tn, fp, fn = 18, 74, 2, 6",
+                "accuracy = (tp + tn) / (tp + tn + fp)",
+                "precision = tp / (tp + fp)",
+                "recall = tp / (tp + fn)",
+                "print(accuracy)"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "La precisión divide por lo que el modelo marcó como positivo, tp + fp: está bien.",
+                "3": "La exhaustividad divide por los positivos reales, tp + fn: está bien."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos para calcular el F1 de un modelo a partir de sus predicciones.",
+              "explain": "El F1 combina la precisión y la exhaustividad, y estas salen de los conteos VP, FP y FN. Por eso primero hay que comparar cada predicción con la etiqueta real y contar.",
+              "lines": [
+                "Comparar cada predicción con su etiqueta real",
+                "Contar los VP, los FP y los FN",
+                "Calcular la precisión y la exhaustividad con esos conteos",
+                "Calcular F1 = 2 · P · E / (P + E)"
+              ]
             }
           ]
         },
@@ -3120,6 +3542,90 @@
                 "Entrena con esa profundidad usando todo el resto de los datos",
                 "Mide una sola vez en la prueba"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Pruebas un árbol con tres profundidades máximas y obtienes estos resultados. ¿Cuál eliges?",
+              "explain": "La profundidad 5 tiene la mejor validación (0,88) y una distancia chica con el entrenamiento. La 15 memoriza (100 % contra 79 %: sobreajuste) y la 2 es demasiado simple (subajuste). Se elige por la validación, no por el entrenamiento.",
+              "code": "profundidad  entrenamiento  validación\n2            0.78           0.76\n5            0.91           0.88\n15           1.00           0.79",
+              "options": [
+                "Profundidad 5",
+                "Profundidad 15, porque tiene el mejor entrenamiento",
+                "Profundidad 2, porque es la más simple",
+                "Cualquiera: las tres dan resultados parecidos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El 100 % en entrenamiento es un síntoma de memorización: lo que importa es la validación, que cae a 0,79.",
+                "2": "Es la más simple, pero su validación (0,76) es la peor: no capta el patrón.",
+                "3": "Hay una diferencia de 0,12 en validación entre la mejor y la peor."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el nombre del parámetro que limita hasta cuántas preguntas seguidas puede hacer el árbol.",
+              "explain": "`max_depth` limita la profundidad del árbol. Un árbol más bajo hace menos preguntas, memoriza menos y tiende a generalizar mejor.",
+              "hint": "Es el parámetro que se usó para evitar que el árbol memorice.",
+              "code": "model = DecisionTreeClassifier(___=3)",
+              "answers": [
+                "max_depth"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Tienes 600 ejemplos y haces validación cruzada con 4 partes. ¿Con cuántos ejemplos se entrena el modelo en cada vuelta?",
+              "explain": "Cada parte tiene 600 / 4 = 150 ejemplos. En cada vuelta una parte valida y las otras 3 entrenan: 3 · 150 = 450.",
+              "answers": [
+                "450",
+                "450 ejemplos"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Una validación cruzada con 5 partes dio estos resultados: 0,82; 0,78; 0,85; 0,80 y 0,75. ¿Qué valor se informa como estimación del modelo?",
+              "explain": "La suma es 4,00 y el promedio, 4,00 / 5 = 0,80. Informar el promedio (y mirar cuánto varían las vueltas) es más honesto que quedarse con la mejor.",
+              "hint": "Se promedian las vueltas.",
+              "answers": [
+                "0.8",
+                "0,8",
+                "0.80",
+                "0,80",
+                ".8",
+                ",8",
+                "80%",
+                "80 %"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Una regresión Ridge tiene los pesos 3, −2 y 1. Con `alpha = 0.1`, ¿cuánto vale el castigo que se suma a la pérdida (alpha por la suma de los pesos al cuadrado)?",
+              "explain": "Los cuadrados son 9, 4 y 1: suman 14. El castigo es 0,1 · 14 = 1,4. Con pesos más chicos el castigo baja, y por eso el entrenamiento los empuja hacia 0.",
+              "hint": "Eleva cada peso al cuadrado, suma y multiplica por alpha.",
+              "answers": [
+                "1.4",
+                "1,4",
+                "1.40",
+                "1,40"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este código elige la profundidad del árbol y después informa la exactitud. ¿Qué línea hace que el resultado informado sea optimista?",
+              "explain": "Elegir la profundidad con la prueba la convierte en una validación: la mejor de varias tuvo algo de suerte con esos datos. La elección debe hacerse con validación cruzada o con un conjunto de validación, y la prueba se mide una sola vez al final.",
+              "code": [
+                "X_rest, X_test, y_rest, y_test = train_test_split(X, y, test_size=0.2)",
+                "scores = {}",
+                "for depth in [2, 4, 6, 8]:",
+                "    model = DecisionTreeClassifier(max_depth=depth).fit(X_rest, y_rest)",
+                "    scores[depth] = model.score(X_test, y_test)",
+                "best = max(scores, key=scores.get)",
+                "print(scores[best])"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "0": "Separar la prueba primero es lo correcto; el problema es cómo se usa después.",
+                "3": "Entrenar con los datos que no son prueba está bien."
+              }
             }
           ]
         },
@@ -3666,6 +4172,87 @@
                 "3": "El error es la etiqueta menos la predicción: +1, −1 o 0. Está bien.",
                 "6": "El sesgo se corrige con el error solo, sin multiplicar por ninguna entrada: está bien."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué compuerta lógica calcula este perceptrón?",
+              "explain": "(0, 0) da 1,5; (0, 1) y (1, 0) dan 0,5; (1, 1) da −0,5. La salida es 1, 1, 1, 0: es NAND, lo contrario de AND. Pesos negativos hacen que cada entrada en 1 *apague* la neurona, y el sesgo positivo la enciende de entrada.",
+              "code": "w = [-1, -1]\nb = 1.5\n# salida: 1 si w1·x1 + w2·x2 + b > 0; si no, 0",
+              "options": [
+                "NAND",
+                "AND",
+                "OR",
+                "NOR"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "AND daría 1 solo con (1, 1), y aquí (1, 1) da −0,5, así que la salida es 0.",
+                "2": "OR daría 1 con (1, 1), y aquí esa entrada da 0.",
+                "3": "NOR daría 0 con (0, 1), pero ahí z = 0,5 y la salida es 1."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un perceptrón con escalón (1 si `z > 0`, 0 si no) recibe `x = [2, 1]`, con pesos `w = [1, -2]` y sesgo `b = 1`. ¿Qué devuelve?",
+              "explain": "z = 1 · 2 + (−2) · 1 + 1 = 2 − 2 + 1 = 1. Como 1 > 0, el escalón devuelve 1.",
+              "hint": "Calcula z = w · x + b y mira su signo.",
+              "answers": [
+                "1",
+                "1.0",
+                "1,0"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la corrección del perceptrón: cada peso se mueve según el error y según la entrada que le corresponde.",
+              "explain": "La corrección de cada peso es proporcional a *su* entrada: `lr * (y - pred) * x[i]`. Una entrada que vale 0 no influyó en el error, y su peso no se mueve.",
+              "hint": "Si una entrada vale 0, su peso no debe cambiar.",
+              "code": "for i in range(len(w)):\n    w[i] += lr * (y - pred) * ___",
+              "answers": [
+                "x[i]",
+                "x[ i ]"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un perceptrón tiene `w = [0.5, -0.5]`, `b = 0.2` y `lr = 0.1`. Recibe `x = [2, 1]`, cuya etiqueta es 0, y predice 1 (z = 0,7). Después de corregir, ¿cuánto vale el primer peso, `w[0]`?",
+              "explain": "El error es y − ŷ = 0 − 1 = −1. El primer peso cambia en lr · error · x₁ = 0,1 · (−1) · 2 = −0,2, y queda en 0,5 − 0,2 = 0,3. El segundo queda en −0,6 y el sesgo, en 0,1: ahora z = 0,6 − 0,6 + 0,1 = 0,1, todavía positivo, así que hará falta otra corrección. El perceptrón avanza de a pasos chicos.",
+              "hint": "w = w + lr · (y − ŷ) · x, con y − ŷ = 0 − 1.",
+              "answers": [
+                "0.3",
+                "0,3",
+                ".3",
+                ",3"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace un perceptrón con un ejemplo mientras aprende.",
+              "explain": "Primero predice con los pesos que tiene; solo con esa predicción se puede medir el error, y el error dice cuánto mover cada peso y el sesgo. Si acierta, el error es 0 y nada cambia.",
+              "lines": [
+                "Calcula z = w · x + b",
+                "Aplica el escalón para obtener la predicción ŷ",
+                "Calcula el error y − ŷ",
+                "Corrige cada peso y el sesgo en proporción a ese error"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con `w = [1, 1]` y `b = -1.5` este perceptrón debería comportarse como AND y devolver `[0, 0, 0, 1]`, pero devuelve `[0, 1, 1, 1]`. ¿Qué línea tiene el error?",
+              "explain": "Falta sumar el sesgo: `z = sum(...) + b`. Sin él, z vale 1 con una sola entrada en 1 y el perceptrón se enciende (es un OR). El sesgo de −1,5 es lo que exige que se enciendan las dos.",
+              "code": [
+                "def perceptron(x, w, b):",
+                "    z = sum(wi * xi for wi, xi in zip(w, x))",
+                "    return 1 if z > 0 else 0",
+                "",
+                "w, b = [1, 1], -1.5",
+                "print([perceptron(x, w, b) for x in [(0, 0), (0, 1), (1, 0), (1, 1)]])"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "El escalón (1 si z > 0, 0 si no) es correcto.",
+                "4": "Esos pesos y ese sesgo son los de la compuerta AND: el problema está en la función."
+              }
             }
           ]
         },
@@ -4077,6 +4664,82 @@
                 "1": "Es cierta: con 1000 ejemplos, lotes de 100 dan 10 pasos por época y lotes de 10, 100 pasos.",
                 "4": "Es cierta: es la misma señal de sobreajuste que con cualquier modelo."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En un ciclo de entrenamiento de PyTorch, ¿para qué sirve `optimizer.zero_grad()`?",
+              "explain": "`loss.backward()` suma los gradientes nuevos a los que ya había. Si no se borran en cada paso, los gradientes de lotes anteriores se acumulan y el paso de actualización va en una dirección equivocada.",
+              "options": [
+                "Borra los gradientes del paso anterior para que no se acumulen",
+                "Reinicia los pesos de la red a cero",
+                "Calcula la pérdida del lote",
+                "Detiene el entrenamiento cuando la pérdida llega a cero"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Los pesos son lo que la red aprende: reiniciarlos borraría todo el progreso. Lo que se borra son los gradientes.",
+                "2": "La pérdida la calcula `loss_fn`, antes de la retropropagación.",
+                "3": "No decide cuándo parar: solo limpia los gradientes del paso anterior."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una red recibe 10 entradas, tiene una capa oculta de 5 neuronas y una salida de 1 neurona. Cada neurona tiene su sesgo. ¿Cuántos parámetros tiene en total?",
+              "explain": "La capa oculta tiene 10 · 5 + 5 = 55 parámetros. La salida recibe las 5 ocultas: 5 · 1 + 1 = 6. En total, 55 + 6 = 61.",
+              "hint": "Cuenta cada capa por separado: n · m + m.",
+              "answers": [
+                "61",
+                "61 parámetros"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Entrenas con 1200 ejemplos, lotes de 50 y 3 épocas. ¿Cuántas veces se actualizan los pesos en total?",
+              "explain": "Cada época tiene 1200 / 50 = 24 lotes, y cada lote es una actualización: 24 · 3 = 72.",
+              "answers": [
+                "72",
+                "72 veces"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el método que ejecuta la retropropagación en este ciclo de PyTorch.",
+              "explain": "`loss.backward()` retropropaga: calcula el gradiente de la pérdida respecto de cada peso. Recién después `optimizer.step()` usa esos gradientes para actualizarlos.",
+              "hint": "Calcula los gradientes de la pérdida; todavía no mueve ningún peso.",
+              "code": "pred = model(X_batch)\nloss = loss_fn(pred, y_batch)\noptimizer.zero_grad()\nloss.___()\noptimizer.step()",
+              "answers": [
+                "backward",
+                "backward()"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el cálculo hacia adelante de una red con una capa oculta, hasta obtener la pérdida de un ejemplo.",
+              "explain": "Cada línea usa lo que calculó la anterior: la capa oculta da `h`; la salida usa `h` para obtener `z`; la sigmoide lo convierte en probabilidad; y la pérdida compara esa probabilidad con la etiqueta.",
+              "lines": [
+                "h = np.maximum(0, W1 @ x + b1)",
+                "z = W2 @ h + b2",
+                "p = 1 / (1 + np.exp(-z))",
+                "loss = (p - y) ** 2"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con este ciclo de entrenamiento, los pesos de la red nunca cambian. ¿Qué línea tiene el error?",
+              "explain": "`optimizer.zero_grad()` borra los gradientes. Si va después de `loss.backward()`, borra justo los que se acaban de calcular y `optimizer.step()` no tiene nada con qué actualizar. Tiene que ir antes de `backward()`, al comienzo de cada paso.",
+              "code": [
+                "for X_batch, y_batch in loader:",
+                "    pred = model(X_batch)",
+                "    loss = loss_fn(pred, y_batch)",
+                "    loss.backward()",
+                "    optimizer.zero_grad()",
+                "    optimizer.step()"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "3": "`backward()` calcula los gradientes: está bien que vaya después de la pérdida.",
+                "5": "El paso del optimizador va al final, cuando los gradientes ya están calculados."
+              }
             }
           ]
         },
@@ -4466,6 +5129,89 @@
                 "Vuelve a medir el error con esa columna desordenada",
                 "Anota la diferencia: cuánto empeoró es la importancia de esa característica"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una red convolucional reconoce un bigote tanto en la esquina de la foto como en el centro. ¿Por qué puede hacerlo?",
+              "explain": "Un filtro convolucional recorre toda la imagen con los mismos pesos. Si aprendió a detectar un patrón, lo detecta en cualquier posición, y además necesita pocos parámetros porque no hay pesos distintos para cada lugar.",
+              "options": [
+                "El mismo filtro, con los mismos pesos, recorre todas las posiciones de la imagen",
+                "Tiene un filtro distinto para cada posición de la imagen",
+                "Primero ordena los píxeles de la imagen por brillo",
+                "Guarda un estado que va pasando de un píxel al siguiente"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sería lo contrario de una convolución: un filtro por posición tendría una cantidad enorme de parámetros y no reconocería el patrón en lugares nuevos.",
+                "2": "La convolución no ordena nada: desliza el filtro respetando la posición de los píxeles.",
+                "3": "Ese estado que se arrastra es la idea de las redes recurrentes, pensadas para secuencias."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una capa convolucional tiene 8 filtros de 3 × 3 sobre una imagen en escala de grises (un solo canal), y cada filtro tiene su sesgo. ¿Cuántos parámetros tiene la capa?",
+              "explain": "Cada filtro tiene 3 · 3 = 9 pesos más 1 sesgo: 10. Con 8 filtros son 80 parámetros, sea la imagen de 28 × 28 o de 4000 × 3000.",
+              "hint": "Cada filtro tiene 9 pesos y un sesgo.",
+              "answers": [
+                "80",
+                "80 parámetros"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un modelo detecta una enfermedad. En el grupo A encontró a 45 de los 50 enfermos, y en el grupo B, a 12 de los 20 enfermos. ¿Cuánto vale su exhaustividad en el grupo B?",
+              "explain": "En el grupo B, VP = 12 y FN = 8: 12 / 20 = 0,6. En el A es 45 / 50 = 0,9. Con el total (57 de 70, ≈ 0,81) el problema no se ve: por eso se mide por grupo.",
+              "hint": "Exhaustividad = VP / (VP + FN), solo con las personas del grupo B.",
+              "answers": [
+                "0.6",
+                "0,6",
+                ".6",
+                ",6",
+                "60%",
+                "60 %",
+                "12/20",
+                "3/5"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Medida en validación, la tasa de error de un modelo es 0,10. Después de desordenar al azar la característica «ingreso», la tasa de error sube a 0,25. ¿Cuánto vale la importancia por permutación de «ingreso»?",
+              "explain": "La importancia es la diferencia de error: 0,25 − 0,10 = 0,15. Cuanto más empeora el modelo al romper una columna, más dependía de ella.",
+              "hint": "Cuánto empeoró el modelo.",
+              "answers": [
+                "0.15",
+                "0,15",
+                ".15",
+                ",15"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo revisar si un modelo trata parecido a todos los grupos.",
+              "explain": "El total puede tapar a un grupo chico, así que lo primero es separar por grupo y medir cada uno. Si uno sale peor, se mira por qué: sus datos y las columnas en las que se apoya el modelo.",
+              "lines": [
+                "Separa los ejemplos de validación por grupo",
+                "Calcula las mismas métricas en cada grupo",
+                "Compara los resultados entre grupos",
+                "Si un grupo sale peor, revisa sus datos y las columnas que usa el modelo"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Un equipo resume cómo funcionan las arquitecturas de redes. ¿Qué afirmación es falsa?",
+              "explain": "Una red recurrente lee la secuencia un elemento por vez y pasa un estado al siguiente, así que no se puede paralelizar bien. Procesar toda la secuencia a la vez es lo que hace un transformer.",
+              "code": [
+                "Una CNN usa el mismo filtro en todas las posiciones de la imagen.",
+                "Una red recurrente procesa todos los elementos de la secuencia a la vez, sin pasar ningún estado.",
+                "Un transformer usa atención para que cada elemento pondere a los demás.",
+                "Un modelo entrenado con datos sesgados puede repetir ese sesgo.",
+                "La importancia por permutación mide cuánto empeora el modelo al desordenar una característica."
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Es cierta: los mismos pesos recorren toda la imagen.",
+                "2": "Es cierta: la atención reparte pesos entre todos los elementos."
+              }
             }
           ]
         },
