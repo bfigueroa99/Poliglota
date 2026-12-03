@@ -24,7 +24,7 @@ página que arma JavaScript sin texto: no se usó. La wiki de Fandom pidió un d
 | S5 | blog oficial, 2023 | https://blog.duolingo.com/how-to-keep-your-streak-on-vacation | 2 protectores, tienda |
 | S6 | blog oficial, 2022 | https://blog.duolingo.com/tips-for-maintaining-streak | lección de 5 minutos, apuesta |
 | S7 | Wikipedia | https://en.wikipedia.org/wiki/Duolingo | ligas de 30, críticas |
-| S9 | blog oficial, dic 2025 | https://blog.duolingo.com/ways-to-practice-in-duolingo | XP por nivel, legendario (40 XP), repaso (5 XP) |
+| S9 | blog oficial, dic 2025 | https://blog.duolingo.com/ways-to-practice-in-duolingo | XP por nivel, legendario (40 XP), repaso (5 XP): al tocar un nodo terminado, «una lección corta de repaso» con lo mismo, o el legendario (releída el 2026-12-03) |
 | S10 | blog oficial, 2024 | https://blog.duolingo.com/time-spent-learning-well/ | misiones, desafío del mes por misiones |
 | S12 | blog oficial, dic 2025 | https://blog.duolingo.com/product-highlights/ | cambios de 2025 |
 | S13 | prensa (Android Authority), oct 2025 | https://www.androidauthority.com/quitting-duolingo-energy-system-3599842/ | quejas sobre la energía |

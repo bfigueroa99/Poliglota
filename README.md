@@ -72,6 +72,8 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
 - **Guía**: cada mundo tiene una guía con todas sus lecciones, para releerlas sin jugar.
 - **Práctica en el camino**: al final de cada mundo del mapa, después del jefe, su práctica: lo que ya jugaste en ese
   mundo, a tu medida y sin vidas. Se abre en cuanto juegas uno de sus niveles.
+- **Repaso rápido**: cada nivel terminado tiene en el mapa, junto a su nodo, un repaso de 5 de sus ejercicios, a tu
+  medida y sin vidas (lo justo para sumar a la racha). Repetir el nivel entero sigue estando ahí.
 - **Práctica**: el reto del día, el repaso del día (y, si está vacío, repasar por adelantado los 10 que vencen antes:
   acertar no cambia su fecha y fallar los trae mañana), práctica libre de cada pista (sin vidas, a tu medida), un editor Vim libre
   con guía rápida y retos al azar, mecanografía libre (con tus propios textos y con tus teclas débiles: las que más

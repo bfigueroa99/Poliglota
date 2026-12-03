@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { dailyChallenge, dailyTrackIds, isDailyDone, type DailyChallenge } from '../core/daily';
 import { abilityIn, isHard } from '../core/ability';
 import { dayOf } from '../core/game';
-import { difficultiesOf, pickPractice } from '../core/rounds';
+import { difficultiesOf, pickPractice, QUICK_SIZE } from '../core/rounds';
 import { AHEAD_SIZE, dueExercises, exerciseKey, upcomingExercises, type DueExercise } from '../core/review';
 import { loadDailyShare } from '../core/storage';
 import type { SyntaxId, Track } from '../core/types';
@@ -238,26 +238,28 @@ function DailyDone({ today }: { today: string }) {
 
 /**
  * Práctica libre de una pista, sin vidas: diez ejercicios de los niveles ya jugados, elegidos a tu medida (los que
- * quedan en el borde de lo que sabes, con lo que vence en el repaso primero: core/rounds.ts, pickPractice).
+ * quedan en el borde de lo que sabes, con lo que vence en el repaso primero: core/rounds.ts, pickPractice). Con
+ * `worldIndex`, la de un mundo: la que abre su nodo en el mapa (la «práctica en el camino» de Duolingo), solo con lo
+ * jugado en ese mundo. Con `levelId`, el repaso rápido de un nivel terminado: QUICK_SIZE ejercicios de ese nivel. Las
+ * dos vuelven al mapa.
  */
-/**
- * La práctica libre de una pista, a la medida y sin vidas. Con `worldIndex`, la de un mundo: la que abre su nodo en el
- * mapa (la «práctica en el camino» de Duolingo), solo con lo jugado en ese mundo, y vuelve al mapa.
- */
-export function PracticeSession({ trackId, worldIndex }: { trackId: string; worldIndex?: number }) {
+export function PracticeSession({ trackId, worldIndex, levelId }: { trackId: string; worldIndex?: number; levelId?: string }) {
   const { progress } = useGame();
   const summary = useTrack(trackId);
   const track = useFullTrack(summary ? trackId : null);
   const world = worldIndex === undefined ? undefined : track?.worlds[worldIndex];
+  const level = levelId === undefined ? undefined : track?.worlds.flatMap((w) => w.levels).find((l) => l.id === levelId);
+  const missing = (worldIndex !== undefined && !world) || (levelId !== undefined && !level);
   const [round, setRound] = useState(0);
   const items = useMemo(() => {
-    if (!track || (worldIndex !== undefined && !world)) return null;
+    if (!track || missing) return null;
     const today = dayOf(new Date());
     const rating = abilityIn(progress.ability, track.id).rating;
     // La semilla cambia con cada ronda y con lo respondido: otra ronda trae otra mezcla.
-    const seed = `practica/${track.id}${world ? `--${worldIndex}` : ''}/${today}/${round}/${abilityIn(progress.ability, track.id).answers}`;
-    const only = world?.levels.map((l) => l.id);
-    return pickPractice(track, { levels: progress.levels, ability: progress.ability, review: progress.review, today, only }, SESSION_SIZE, seed).map(
+    const answers = abilityIn(progress.ability, track.id).answers;
+    const seed = level ? `repaso-rapido/${track.id}--${level.id}/${today}/${round}/${answers}` : `practica/${track.id}${world ? `--${worldIndex}` : ''}/${today}/${round}/${answers}`;
+    const only = level ? [level.id] : world?.levels.map((l) => l.id);
+    return pickPractice(track, { levels: progress.levels, ability: progress.ability, review: progress.review, today, only }, level ? QUICK_SIZE : SESSION_SIZE, seed).map(
       (it): SessionItem => ({
         exercise: it.exercise,
         key: it.key,
@@ -270,14 +272,14 @@ export function PracticeSession({ trackId, worldIndex }: { trackId: string; worl
     );
     // Una ronda nueva arma otra; cambiar el progreso durante la ronda no.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [track, world, round]);
+  }, [track, world, level, round]);
 
   if (summary && track === undefined) return <Loading text="Preparando la práctica…" />;
-  if (summary && track && worldIndex !== undefined && !world) {
+  if (summary && track && missing) {
     return (
       <Nothing
-        title="No encontré ese mundo"
-        text="Puede que el enlace esté mal: elige un mundo desde el mapa de la pista."
+        title={level === undefined && levelId !== undefined ? 'No encontré ese nivel' : 'No encontré ese mundo'}
+        text={levelId !== undefined ? 'Puede que el enlace esté mal: elige un nivel desde el mapa de la pista.' : 'Puede que el enlace esté mal: elige un mundo desde el mapa de la pista.'}
         action={{ href: hrefFor({ name: 'track', trackId }), label: 'Ver el mapa' }}
       />
     );
@@ -285,6 +287,15 @@ export function PracticeSession({ trackId, worldIndex }: { trackId: string; worl
   if (!summary || !track || !items) return <Nothing title="No encontré esa pista" text="Elige otra desde Práctica." />;
   const map = hrefFor({ name: 'track', trackId: track.id });
   if (items.length === 0) {
+    if (level) {
+      return (
+        <Nothing
+          title={`Todavía no jugaste «${level.title}»`}
+          text="Su repaso rápido se abre al terminarlo: juégalo primero."
+          action={{ href: hrefFor({ name: 'level', trackId: track.id, levelId: level.id }), label: 'Jugar el nivel' }}
+        />
+      );
+    }
     return world ? (
       <Nothing
         title={`Todavía no hay nada para practicar en «${world.title}»`}
@@ -301,16 +312,16 @@ export function PracticeSession({ trackId, worldIndex }: { trackId: string; worl
   }
   return (
     <Player
-      key={`practica-${trackId}-${worldIndex ?? ''}-${round}`}
+      key={`practica-${trackId}-${worldIndex ?? ''}-${levelId ?? ''}-${round}`}
       spec={{
         mode: 'practice',
-        title: world ? `Práctica de «${world.title}»` : `Práctica de ${track.name}`,
+        title: level ? `Repaso rápido de «${level.title}»` : world ? `Práctica de «${world.title}»` : `Práctica de ${track.name}`,
         color: track.color,
         items,
         hearts: null,
-        // La de un mundo se abre desde el mapa y vuelve a él; la de la pista, desde Práctica.
-        backHref: world ? map : hrefFor({ name: 'dojo' }),
-        backLabel: world ? 'Volver al mapa' : 'Volver a Práctica',
+        // La de un mundo y el repaso de un nivel se abren desde el mapa y vuelven a él; la de la pista, desde Práctica.
+        backHref: world || level ? map : hrefFor({ name: 'dojo' }),
+        backLabel: world || level ? 'Volver al mapa' : 'Volver a Práctica',
         onAgain: () => setRound((r) => r + 1),
       }}
     />

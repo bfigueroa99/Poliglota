@@ -5805,7 +5805,8 @@ h2[tabindex='-1']:focus {
   box-shadow: inset 0 0 0 5px var(--special), inset 0 0 0 6px color-mix(in srgb, var(--special-ink) 35%, transparent);
 }
 
-.legend-link {
+.legend-link,
+.quick-link {
   position: relative;
   z-index: 1;
   display: inline-flex;
@@ -5825,8 +5826,19 @@ h2[tabindex='-1']:focus {
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 
+/* El repaso rápido, en el tono del acento: es práctica, no lo especial. */
+.quick-link {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  color: var(--accent-text);
+}
+
+.quick-link:hover {
+  background: var(--accent-soft);
+}
+
 /* El enlace mide ~26 px de alto: el área táctil llega a 44. */
-.legend-link::after {
+.legend-link::after,
+.quick-link::after {
   content: '';
   position: absolute;
   inset: -9px -4px;

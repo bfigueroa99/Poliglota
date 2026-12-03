@@ -5,11 +5,12 @@
 // el cuarto nivel de la pista, cada ronda trae ejercicios de repaso de niveles ya jugados, elegidos en el borde de lo
 // que se sabe y nunca al principio ni al final. El jefe es el repaso de su mundo, como el de cada unidad de Duolingo:
 // además de lo suyo, trae uno de cada nivel del mundo. Al cerrar una ronda limpia, un desafío de difíciles (como Duolingo
-// desde 2025, después de una lección perfecta). Todo con una semilla: la misma ronda armada dos veces trae lo mismo,
+// desde 2025, después de una lección perfecta). La práctica sale de lo jugado: de la pista, de un mundo o, en el repaso
+// rápido de un nivel terminado, de ese nivel. Todo con una semilla: la misma ronda armada dos veces trae lo mismo,
 // así las pruebas no dependen del azar.
 
 import { abilityIn, exerciseDifficulty, HARD_CHANCE, successChance, TARGET_CHANCE, type Ability } from './ability';
-import { levelKey, type LevelRecord } from './game';
+import { levelKey, SESSION_MIN_FOR_STREAK, type LevelRecord } from './game';
 import { exerciseKey, fnv1a, type ReviewItem } from './review';
 import type { Exercise, Track } from './types';
 
@@ -27,6 +28,11 @@ export const LESSON_SIZE = 8;
 export const BOSS_LESSON_SIZE = 10;
 /** Ejercicios del desafío que se ofrece al cerrar una ronda limpia. */
 export const CHALLENGE_SIZE = 3;
+/**
+ * El repaso rápido de un nivel terminado, como el de Duolingo («review» en el nodo, junto al legendario): corto, pero
+ * lo justo para que sume a la racha.
+ */
+export const QUICK_SIZE = SESSION_MIN_FOR_STREAK;
 /** Lo que pesa, al elegir el desafío, que el ejercicio sea del banco del nivel que se acaba de jugar. */
 const CHALLENGE_OWN_BONUS = 0.15;
 /** Cuántos ejercicios del nivel trae Dominar: al menos 4 (o todos, si son menos), o el 70 %. */
@@ -231,7 +237,7 @@ export function difficultiesOf(tracks: Track[]): Map<string, number> {
 /**
  * La práctica libre de una pista a la medida: `n` ejercicios de los niveles ya jugados, los más cerca de la
  * probabilidad que se busca (lo que vence en el repaso, primero), barajados. Con `only`, solo de esos niveles (la
- * práctica de un mundo, desde su nodo en el mapa). Sin nada jugado, ninguno.
+ * práctica de un mundo, desde su nodo en el mapa, o el repaso rápido de un nivel). Sin nada jugado, ninguno.
  */
 export function pickPractice(
   track: Track,

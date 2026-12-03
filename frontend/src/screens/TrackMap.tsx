@@ -1,7 +1,8 @@
 // El mapa de una pista: sus mundos y, en cada uno, la guía y el camino de niveles con su estado, sus estrellas y su
 // dominio (las rondas jugadas: el siguiente se abre con MASTERY_TO_UNLOCK). Un nivel con 3 estrellas abre su modo
-// legendario; uno superado así se ve distinto. Al final de cada mundo, después del jefe, su práctica: la «práctica en el
-// camino» de Duolingo, a la medida y sin vidas, con lo ya jugado en ese mundo.
+// legendario; uno superado así se ve distinto. Uno terminado ofrece su repaso rápido (pocos ejercicios suyos, a la
+// medida y sin vidas). Al final de cada mundo, después del jefe, su práctica: la «práctica en el camino» de Duolingo,
+// a la medida y sin vidas, con lo ya jugado en ese mundo.
 
 import { useEffect, type CSSProperties } from 'react';
 import { certificationStatus } from '../core/certification';
@@ -19,7 +20,7 @@ import {
   PLACEMENT_MAX_MISTAKES,
   trackStats,
 } from '../core/game';
-import { roundLength } from '../core/rounds';
+import { QUICK_SIZE, roundLength } from '../core/rounds';
 import { Glyph } from '../ui/Icons';
 import { Mascot } from '../ui/Mascot';
 import { Inline } from '../ui/Markdown';
@@ -144,6 +145,19 @@ export function TrackMap({ trackId }: { trackId: string }) {
                       >
                         {body}
                       </span>
+                    )}
+                    {/* El repaso rápido de un nivel terminado (como el «review» de Duolingo, junto al legendario). El
+                        que sigue no: ahí toca jugar la ronda que falta. */}
+                    {done && !isCurrent && (
+                      <a
+                        className="quick-link"
+                        href={hrefFor({ name: 'quick', trackId: track.id, levelId: level.id })}
+                        aria-label={`Repaso rápido de «${level.title}»`}
+                        title={`${plural(QUICK_SIZE, 'ejercicio')} del nivel, a tu medida y sin vidas`}
+                      >
+                        <Glyph name="loop" size={14} />
+                        <span className="legend-text" aria-hidden="true">Repaso</span>
+                      </a>
                     )}
                     {canGoLegendary(progress, track.id, level.id) && (
                       <a

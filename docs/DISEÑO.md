@@ -178,6 +178,11 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   primero, y cerca del 70 %), sin vidas y con la XP de la práctica. Se abre en cuanto se juega uno de sus niveles: antes
   no hay nada que practicar. No es un nivel: no da estrellas, no abre nada y no cuenta en el avance de la pista. Va al
   final y no entre los niveles para no cortar el trazo del camino, y vuelve al mapa.
+- **Repaso rápido de un nivel terminado** (como el de Duolingo al tocar un nodo ya hecho: «review», junto al
+  legendario): en el mapa, junto al nodo de cada nivel terminado, un enlace abre su repaso
+  (`#repaso-rapido-<pista>--<nivel>`): `QUICK_SIZE` ejercicios de ese nivel (`pickPractice` con `only` de uno solo),
+  sin vidas y con la XP de la práctica. Son 5, lo mismo que pide la racha (`SESSION_MIN_FOR_STREAK`): corto, pero cuenta.
+  El que sigue no lo ofrece, porque ahí toca jugar la ronda que falta. Repetir el nivel entero sigue siendo su nodo.
 - **Repasar por adelantado** (como la práctica personalizada de Codecademy): si el repaso de hoy está vacío, se
   ofrecen los 10 ejercicios que vencen antes (`upcomingExercises`), jugados como práctica: un acierto no los sube de
   caja, porque adelantar no debe estirar los intervalos de Leitner; un error los devuelve a la caja 1. Es lo que
