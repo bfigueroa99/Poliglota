@@ -323,8 +323,9 @@ test.describe('en un computador', () => {
       .poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.includes('Atkinson') && f.status === 'loaded')))
       .toBe(true);
     await page.evaluate(() => document.fonts.ready);
+    // La meta diaria, la meta de racha y el modo: los tres tienen que volver a dibujarse.
     const selects = await page.locator('select').all();
-    expect(selects).toHaveLength(2);
+    expect(selects).toHaveLength(3);
     for (const select of selects) {
       const visto = await select.screenshot();
       // Un cálculo de diseño a la fuerza: así se ve el <select> dibujado con las letras que ya están.
