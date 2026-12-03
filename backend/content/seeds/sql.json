@@ -876,7 +876,7 @@
             },
             {
               "kind": "trap",
-              "prompt": "Los láseres del pasillo de Termi no tienen dueño (`dueno` es `NULL`), y el sistema apaga los que devuelva esta consulta. ¿Qué va en el hueco?",
+              "prompt": "Los láseres del pasillo de Peuco no tienen dueño (`dueno` es `NULL`), y el sistema apaga los que devuelva esta consulta. ¿Qué va en el hueco?",
               "explain": "`NULL` es la falta de un dato, y cualquier comparación con él (`=`, `<>`, `<`) da `NULL`, que `WHERE` trata como falso. Para buscarlo se escribe `IS NULL`.",
               "hint": "Para `NULL` hay un operador propio.",
               "scene": "laser",

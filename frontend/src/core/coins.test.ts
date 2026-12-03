@@ -69,7 +69,7 @@ describe('lo que el servidor guardó', () => {
   // El servidor no rechaza un progreso por sus compras ni por su look: cobra lo de hoy a la compra nueva que alcanza,
   // quita la que no y pone lo de entrada en lugar de lo que no se tiene. El navegador lo adopta.
   const AT = NOW.toISOString();
-  const look = (theme: 'papel' | 'holograma', medal: string | null = null): Progress['look'] => ({ theme, mascot: 'cursi', medal });
+  const look = (theme: 'papel' | 'holograma', medal: string | null = null): Progress['look'] => ({ theme, mascot: 'peuco', medal });
   const sent: Progress = { ...bought(AT), xp: 40, look: look('holograma') };
 
   it('una compra que el servidor no guardó se quita, con el tema que abría', () => {

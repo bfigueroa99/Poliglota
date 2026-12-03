@@ -130,9 +130,9 @@ describe('un paso de un taller', () => {
 
 describe('un lab', () => {
   it('no tiene pasos: con todas las pruebas, se termina y da lo de terminarlo', async () => {
-    // Las misiones del día salen de la fecha, y algún día una se cumple al terminar el lab y suma su XP al resultado:
-    // hoy no hay misiones, así la cuenta es solo la del lab, cualquiera sea el día en que corra la prueba.
-    seedProgress({ quests: { day: dayOf(new Date()), list: [], counts: {}, done: [] } });
+    // Las misiones del día salen de la fecha, y la de XP pide más o menos según el día: con una que el lab no mueve, el
+    // total es solo lo de la sesión, cualquier día que corra la prueba.
+    seedProgress({ quests: { day: dayOf(new Date()), list: [{ metric: 'levels', target: 3 }], counts: {}, done: [] } });
     const user = userEvent.setup();
     renderApp('#taller-ficha-de-tripulante');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ficha de tripulante' })).toBeInTheDocument();

@@ -208,13 +208,14 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Geometría*: Papel conserva las medidas de la identidad anterior (el canto de los botones, las barras más altas, la
     letra de 16 px en los botones); Misión espacial y Cristal miden como Holograma. Lo que importa es que ninguna
     pantalla se desborde a 360 px en ningún tema, y eso lo mira la misma prueba.
-  - *Mascotas intercambiables* (`frontend/src/ui/mascots/`): una ilustración SVG por mascota (Prisma, Cursi, Termi,
-    Tilde, Patito, Bichi, Michi, Rulo, Pulpi, Moka, Axo y Semi), cada una con sus cinco caras y su banco de frases. La forma y los colores de cada una son
-    suyos y están en su archivo (Termi es gris en los cuatro temas); el tema pone solo el trazo y los efectos. Así las
-    seis se ven bien en los cuatro temas sin dibujar 24 versiones. Siguen las reglas de siempre: decorativas
-    (`aria-hidden`), frase por semilla y no por azar, español neutro sin adjetivos con género, poco movimiento y nada
-    con «reducir movimiento».
-  - *Lo que se abre con retos y lo que se compra*: cada mascota y el tema Misión espacial se abren con un logro, para
+  - *La mascota* (`frontend/src/ui/mascots/`): una ilustración SVG por mascota, con sus cinco caras y su banco de
+    frases. Hoy es una sola, Peuco (ver *Peuco, la única mascota*, más abajo); hasta el 2026-12-03 fueron doce. La
+    forma y los colores son suyos y están en su archivo; el tema pone solo el trazo y los efectos, así se ve bien en
+    los cuatro temas sin dibujar una versión por tema. Siguen las reglas de siempre: decorativa (`aria-hidden`), frase
+    por semilla y no por azar, español neutro sin adjetivos con género, poco movimiento y nada con «reducir
+    movimiento».
+  - *Lo que se abre con retos y lo que se compra*: el tema Misión espacial se abre con un logro (hasta el 2026-12-03,
+    también cada mascota), para
     que cada reto empuje a probar una parte de la app (`core/cosmetics.ts`: `Unlock` por defecto, por logro o por
     tienda). Holograma y los accesorios se compran con monedas. Lo que ya se ganó se abre solo, porque todo sale del
     progreso: los logros que el progreso ya cumple se anotan sin festejo al abrir la app, al importar y al fusionar con
@@ -256,7 +257,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *El tema claro, «laboratorio»*: no es una inversión. Superficie clara y fría (`#e9f1f5` y paneles `#f9fcfd`),
     tinta azul petróleo profunda (`#06293a`), y el cian y el magenta oscurecidos hasta cumplir el contraste (`#00758c`
     y `#b0138f`, con texto blanco encima); el brillo baja a un halo suave. Lo que es una pantalla (el editor Vim, la
-    mecanografía, la consola de código, las insignias de pista y la cara de Termi) sigue oscuro en los dos temas.
+    mecanografía, la consola de código, las insignias de pista y la escena de las trampas) sigue oscuro en los dos temas.
   - *Contraste*: cada par se midió en los dos temas. El texto que se lee pasa 7:1 (13 a 18 en el oscuro, 12 a 15 en
     el claro); los rótulos y el texto de estado, 4.5:1 (el gris `--muted` da 8.4 y 6.9 sobre los paneles, el cian como
     texto 12.1 y 6.2); los bordes de los campos y el foco, 3:1 (5.0 y 3.6). El brillo nunca cuenta como contraste. Los
@@ -296,7 +297,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     brillo: bordes, rellenos, letra y alto de línea quedaron iguales.
   - *Resultados con aire de «misión cumplida»*: el rótulo es una etiqueta de estado, las estrellas brillan sobre un
     resplandor y una línea de escaneo recorre la tarjeta una vez al aparecer.
-  - *Termi* (`ui/mascots/termi.tsx`; gris en los cuatro temas, y el tema pone solo el trazo y los efectos): una terminal chica (un monitor con su soporte) con la cara dibujada en la pantalla: los
+  - *Termi* (retirado el 2026-12-03 con las otras once, ver *Peuco, la única mascota*; queda como registro de su
+    diseño) (`ui/mascots/termi.tsx`; gris en los cuatro temas, y el tema pone solo el trazo y los efectos): una terminal chica (un monitor con su soporte) con la cara dibujada en la pantalla: los
     ojos son barras y la boca, el prompt «>_» con su cursor magenta; pensando muestra «…», celebrando abre la boca y
     pone los ojos en «^ ^», sorprendido abre los ojos en anillos y durmiendo los cierra. La carcasa es opaca y gris
     en todos los temas (`--termi-gray`); la pantalla es oscura y la cara va en neón. En Holograma el tema le suma el
@@ -331,7 +333,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     El escritorio pasó de 3.300 a 2.800 px de alto con más contenido arriba. El marco ancho creció a 1.120 px.
   - *Partida*: la mitad de abajo quedaba vacía y la mascota no estaba donde más tiempo se pasa. Ahora acompaña la
     consigna y reacciona a lo que pasa: contenta al llegar, pensando con una respuesta elegida, celebra el acierto y
-    se sorprende con el error. No va en el examen (una prueba seria) ni en la trampa (la escena ya tiene a Termi).
+    se sorprende con el error. No va en el examen (una prueba seria) ni en la trampa (la escena ya tiene a Peuco).
     El pie del veredicto lleva un disco con ✓ o ✗, decorativo: el título lo dice con palabras.
   - *Resultado*: la mascota más grande y las cifras (precisión, tiempo, combo) en fichas.
   - *Mapa*: la guía del mundo es una pastilla con su libro y la prueba para saltarlo, un enlace más discreto. La
@@ -343,11 +345,11 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     la vida no viene de un movimiento en bucle sino de reaccionar: se sacude con un error, se ladea al pensar, salta al
     celebrar y al apuntarla con el mouse. Cada reacción dura menos de un segundo y con «reducir movimiento» no hay
     ninguna.
-  - *Rulo*, la séptima mascota: un caracol con una @ por concha. En Vim, la arroba repite una macro (`@q`), y un
+  - *Rulo*, la séptima mascota (retirada el 2026-12-03): un caracol con una @ por concha. En Vim, la arroba repite una macro (`@q`), y un
     caracol avanza un poco cada día sin saltarse pasos: por eso se abre con «Una semana» (siete días seguidos), la
     única que se gana con constancia y no con una parte de la app. Sus ojos van en la punta de las antenas y son lo que
     más cambia entre una cara y otra; los ojos felices quedan sobre el fondo, así que van en el trazo del tema.
-  - *Cinco mascotas más, y Prisma de entrada* (2026-12-02): el dueño pidió opciones de mascota; se le mostraron cinco
+  - *Cinco mascotas más, y Prisma de entrada* (2026-12-02; retiradas el 2026-12-03): el dueño pidió opciones de mascota; se le mostraron cinco
     bocetos con tres caras cada uno (Pulpi, el pulpo políglota; Moka, la taza de café; Axo, el ajolote que se
     regenera; Prisma, un cristal con cara; Semi, el punto y coma) y pidió todas, con Prisma por defecto. Prisma es de la
     familia del tema Cristal: la identidad y su mascota cuentan lo mismo. Cursi, la de entrada hasta entonces, sigue
@@ -364,8 +366,26 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     lee como ninguno). Para no dibujar 28 combinaciones, cada mascota dice dónde tiene la cabeza, los ojos y el cuello
     con cada cara (`anchors`, en su archivo) y cada accesorio se dibuja ahí. El accesorio va en un grupo con la clase de
     la figura, así salta y se sacude con ella. Sus colores son propios en todos los temas; el marco de los lentes es
-    azul para verse sobre la pantalla oscura de Termi y sobre el amarillo de Cursi. El servidor valida el campo y, como
-    con un tema o una mascota, guarda como ninguno un accesorio que no se compró (`wearable_look`).
+    azul para verse sobre el café oscuro de Peuco. El servidor valida el campo y, como con un tema o una mascota,
+    guarda como ninguno un accesorio que no se compró (`wearable_look`).
+  - *Peuco, la única mascota* (2026-12-03): el dueño pidió quitar todas las mascotas y dejar una sola, un peuco
+    (*Parabuteo unicinctus*), la rapaz de Chile que caza en familia. Se quitaron las doce (Prisma, Cursi, Termi, Tilde,
+    Patito, Bichi, Michi, Rulo, Pulpi, Moka, Axo y Semi) y Peuco quedó de entrada para todos, sin nada que ganar. Los
+    logros que abrían una mascota («Gato en el teclado», «Fontanero», «Pato de goma»…) siguen siendo logros, con sus
+    ids y su ícono, pero ya no abren nada; Misión espacial es lo único que abre un logro.
+  - *Cómo se dibuja* (`ui/mascots/peuco.tsx`): de frente, café oscuro con el hombro castaño, el pecho más claro con
+    escamas, la cera y las patas amarillas, el pico ganchudo gris pizarra y la cola negra con la punta blanca. Para que
+    se lea como rapaz y no como búho, los ojos son chicos y las cejas oscuras los cortan desde arriba; las cejas son lo
+    que más cambia entre una cara y otra (arqueadas contento, levantadas de sorpresa, una sola al pensar). Abre las
+    alas al celebrar y un poco de sorpresa, y cierra los ojos en un arco claro al celebrar y al dormir. Su voz habla de
+    mirar desde lo alto y de cazar en equipo, y sus frases pasan las mismas pruebas que las de cualquier mascota. El
+    ícono de la pestaña es su cabeza.
+  - *Lo guardado sigue valiendo*: un look con una mascota de antes se lee como Peuco en el navegador (`parseProgress`)
+    y el servidor lo acepta y lo guarda como Peuco (`RETIRED_MASCOTS` en `progress/validation.py` y `wearable_look`).
+    Así nadie pierde su progreso por un look viejo, y el resto del look (tema, medalla, accesorio) se conserva.
+  - *El registro queda*: `MASCOTS` y `MASCOT_DEFS` siguen siendo listas y la vitrina dice «Mascota» en singular
+    mientras haya una sola; sumar otra es escribir su archivo y su fila del catálogo (y del fixture que comparte con el
+    backend).
 - **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): ocho juegos que usan
   lo aprendido en las pistas de otra forma, ocho puzzles cada uno (doce las Transmisiones): el Laberinto Vim, el
   Crucigrama de regex, las Tuberías de Bash, la Carrera contra el fantasma, el Invernadero, la Fábrica, el Banco de
@@ -401,7 +421,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     datos (`puzzles/catalog.ts`), que usan los logros, el inicio y la lectura del progreso: crece unos 8 KB.
   - *En la app*: «Puzzles» en la navegación principal (en el teléfono, la barra de abajo pasa a cuatro destinos, con
     la letra un punto más chica para que quepan en 360 px), una tarjeta en el inicio junto a Práctica y un enlace en
-    Práctica. Termi acompaña el índice con una frase del día.
+    Práctica. La mascota acompaña el índice con una frase del día.
 - **El Invernadero** (`src/puzzles/invernadero/`): programar al bot de la bahía de cultivo de la nave, en **cualquier
   lenguaje**. Benjamin pidió juegos del género de los que se programa un robot que trabaja una grilla, con el proceso
   `replica-*` de skillsf99 y que se pudiera usar cualquier lenguaje. El recon, la arquitectura, el diseño, las pruebas,
@@ -515,12 +535,12 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 - **Trampas** (`kind: "trap"`; `exercises/TrapView.tsx` y `exercises/TrapScene.tsx`), a pedido: el dueño mostró
   los videos de 99bugs.dev, donde un personaje cae en una trampa por un error sutil del código, y pidió puzzles así
   dentro de las lecciones. Se tomó el formato (código con un error clásico y su consecuencia a la vista) y no sus
-  escenas: el personaje es Termi y los seis escenarios (puente de luz, láseres, esclusa, reactor, compactadora y
+  escenas: el personaje es Peuco (hasta el 2026-12-03, Termi) y los seis escenarios (puente de luz, láseres, esclusa, reactor, compactadora y
   teletransportador) son de una nave, como la identidad Holograma.
-  - *Elegir y ver qué pasa, no adivinar el final*: el jugador elige qué va en el hueco y Termi corre **esa**
+  - *Elegir y ver qué pasa, no adivinar el final*: el jugador elige qué va en el hueco y Peuco corre **esa**
     elección. Así la escena muestra siempre la consecuencia del código del jugador (con la correcta se salva, con
     otra cae), y cada opción equivocada trae su salida de consola, que es lo que enseña: qué valor salió y por qué.
-    Se descartó la forma «¿se salva Termi?»: con la respuesta correcta Termi caería igual, y acertar se sentiría
+    Se descartó la forma «¿se salva Peuco?»: con la respuesta correcta Peuco caería igual, y acertar se sentiría
     como perder.
   - *Un tipo de ejercicio, no una sección aparte*: vive en los niveles, al final y una por nivel, para que cierre la
     idea que el nivel acaba de practicar; por eso también entra en el repaso, el reto del día y la práctica, con las
@@ -528,15 +548,16 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     1–9).
   - *Seis escenas fijas*: cada una sabe dibujar tres estados (antes, salvado y atrapado) y su frase para cada final.
     El contenido solo elige la escena, así sumar trampas es escribir datos. El estado final de cada pieza es un
-    estilo fijo y la animación solo recorre el camino: con «reducir movimiento» se ve directo el final, y Termi
+    estilo fijo y la animación solo recorre el camino: con «reducir movimiento» se ve directo el final, y Peuco
     siempre termina a la vista. Lo que pasó lo dicen la consola (✓ o ✗ y texto) y el pie de la corrección, nunca
     solo el dibujo, que es decorativo.
-  - *Termi es el de la historia, no la mascota puesta*: las semillas lo nombran en las consignas, en los comentarios
-    del código y en lo que imprime la consola («Termi avanza sin puente»), y el contenido no se reescribe por la
-    mascota de cada jugador. Por eso la escena dibuja siempre a Termi y la interfaz dice «Salva a Termi», también con
-    Cursi o Michi puestas; la mascota puesta acompaña el resto de la partida. La escena es una pantalla oscura en los
-    cuatro temas, hecha con los tokens de cada uno (`--screen`, `--neon-cyan`, `--vim-*`); el trazo de Termi sobre
-    ella lo pone cada capa, y los brillos de lo que da luz son de Holograma.
+  - *El personaje es de la historia, no del look*: las semillas lo nombran en las consignas, en los comentarios del
+    código y en lo que imprime la consola («Peuco avanza sin puente»), y el contenido no se reescribe por el look de
+    cada jugador. Hasta el 2026-12-03 era Termi, aunque la mascota puesta fuera otra; desde que Peuco es la única
+    mascota, es también el de la historia, y la escena lo dibuja sin el accesorio puesto (la interfaz dice «Salva a
+    Peuco»). La escena es una pantalla oscura en los cuatro temas, hecha con los tokens de cada uno (`--screen`,
+    `--neon-cyan`, `--vim-*`); el trazo de Peuco sobre ella lo pone cada capa, y los brillos de lo que da luz son de
+    Holograma.
 - **Una animación en cada lección** (`Level.demo`; `ui/demo/` y `content/demo.ts`), a pedido: el dueño pidió «una
   animación para aprender de forma didáctica lo que hace, solo al mirarlo», en todas las lecciones.
   - *Seis escenas que leen datos, no 498 animaciones a mano*: `vim`, `typing`, `code`, `terminal`, `table` y `board`.

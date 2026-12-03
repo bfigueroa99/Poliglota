@@ -417,7 +417,7 @@
             },
             {
               "kind": "trap",
-              "prompt": "El panel pide extender el puente **de inmediato** (`espera: 0`), y esperar 5 segundos solo si no hay dato. Termi sale enseguida: ¿qué operador va en el hueco?",
+              "prompt": "El panel pide extender el puente **de inmediato** (`espera: 0`), y esperar 5 segundos solo si no hay dato. Peuco sale enseguida: ¿qué operador va en el hueco?",
               "explain": "`??` da el valor por defecto solo si lo de la izquierda es `null` o `undefined`. Un `0` es un dato válido, así que `config.espera ?? 5` es `0`. Con `||`, el `0` (falsy) se reemplaza por el 5.",
               "hint": "`0` es falsy. ¿Cuál de los dos operadores de valor por defecto lo respeta?",
               "scene": "puente",
@@ -429,9 +429,9 @@
               ],
               "answer": 0,
               "outputs": [
-                "espera = 0 → el puente sale antes que Termi",
-                "espera = 5 → 0 es falsy y || lo cambió por 5: Termi avanza sin puente",
-                "espera = 5 → 0 + 5: el puente tarda 5 s y Termi no espera"
+                "espera = 0 → el puente sale antes que Peuco",
+                "espera = 5 → 0 es falsy y || lo cambió por 5: Peuco avanza sin puente",
+                "espera = 5 → 0 + 5: el puente tarda 5 s y Peuco no espera"
               ],
               "feedback": {
                 "1": "`||` usa el valor por defecto con **cualquier** falsy, y `0` es falsy: `espera` queda en 5.",

@@ -90,25 +90,25 @@ export interface TypingExercise extends ExerciseBase {
 }
 
 /**
- * Las escenas de las trampas: dónde está Termi y qué le pasa si el código falla. Cada una se dibuja y se anima en
+ * Las escenas de las trampas: dónde está Peuco y qué le pasa si el código falla. Cada una se dibuja y se anima en
  * `exercises/TrapScene.tsx`. Son parte del contenido guardado: no se renombran.
  */
 export const TRAP_SCENES = ['puente', 'laser', 'esclusa', 'reactor', 'compactadora', 'teletransporte'] as const;
 export type TrapScene = (typeof TRAP_SCENES)[number];
 
 /**
- * Una trampa: Termi está en peligro y el código con que va a salir tiene un hueco (`___`). El jugador elige qué va en
- * el hueco y, al comprobar, Termi corre esa elección: con la correcta se salva; con otra, la trampa se activa y la
+ * Una trampa: Peuco está en peligro y el código con que va a salir tiene un hueco (`___`). El jugador elige qué va en
+ * el hueco y, al comprobar, Peuco corre esa elección: con la correcta se salva; con otra, la trampa se activa y la
  * consola muestra qué hizo el código de verdad. Es la versión con consecuencias de «encuentra el error».
  */
 export interface TrapExercise extends ExerciseBase {
   kind: 'trap';
   scene: TrapScene;
-  /** El código que corre Termi, con un solo hueco `___`. */
+  /** El código que corre Peuco, con un solo hueco `___`. */
   code: string;
   /** Lo que puede ir en el hueco: fragmentos de una línea. */
   options: string[];
-  /** Índice de la opción que salva a Termi. */
+  /** Índice de la opción que salva a Peuco. */
   answer: number;
   /**
    * Lo que muestra la consola al correr cada opción, en el orden de `options`: qué valor salió y por qué

@@ -863,7 +863,7 @@
             },
             {
               "kind": "trap",
-              "prompt": "Termi quiere probar el puente sin su último tramo en una copia, sin tocar el de verdad. ¿Qué va en el hueco para que el puente siga midiendo 9 m?",
+              "prompt": "Peuco quiere probar el puente sin su último tramo en una copia, sin tocar el de verdad. ¿Qué va en el hueco para que el puente siga midiendo 9 m?",
               "explain": "Un slice es una ventana sobre un arreglo: asignarlo o recortarlo comparte esos elementos. Para una copia independiente, `slices.Clone(tramos)` (o `make` y `copy`) crea un arreglo nuevo con los mismos valores.",
               "hint": "¿Cuál de las tres crea elementos nuevos?",
               "scene": "puente",

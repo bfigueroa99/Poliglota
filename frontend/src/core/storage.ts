@@ -3,7 +3,7 @@
 
 import { isPuzzleKindId } from '../puzzles/catalog';
 import { parseAbility } from './ability';
-import { ACCESSORIES } from './cosmetics';
+import { ACCESSORIES, DEFAULT_LOOK, isMascotId } from './cosmetics';
 import { cleanName, type CertificateRecord, type ExamRecord } from './exams';
 import { emptyProgress, type Progress, type PuzzleRecord } from './game';
 import type { WorkshopRecord } from './workshops';
@@ -77,6 +77,8 @@ export function parseProgress(raw: string): Progress | null {
       if (ability) progress.ability = ability;
       else delete progress.ability;
     }
+    // Lo mismo con una mascota que ya no existe (las doce de antes de Peuco): se lee como la de entrada.
+    if (progress.look && !isMascotId(progress.look.mascot)) progress.look = { ...progress.look, mascot: DEFAULT_LOOK.mascot };
     // Y con los talleres, los exámenes y los certificados.
     for (const [field, parse] of [
       ['workshops', parseWorkshops],

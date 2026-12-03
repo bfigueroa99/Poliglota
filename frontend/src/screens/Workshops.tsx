@@ -1,6 +1,6 @@
 // La sección Talleres: armar un programa de verdad, paso a paso, con pruebas que dicen si cada paso ya está. Cada
 // taller tiene su lab, el mismo tipo de programa sin guía: las historias de usuario y todas sus pruebas juntas. Es la
-// idea de los currículos que enseñan construyendo proyectos, escrita de cero con la nave y Termi.
+// idea de los currículos que enseñan construyendo proyectos, escrita de cero con la nave y Peuco.
 //
 // El índice (`#talleres`) agrupa por lenguaje; la pantalla de un taller (`#taller-<id>`) tiene las instrucciones y las
 // pruebas del paso, el editor (Ctrl+Enter comprueba) y la consola. El código corre en el worker de los programas

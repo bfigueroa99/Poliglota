@@ -1,5 +1,5 @@
-// La trampa: Termi frente a un peligro, el código con que va a salir (con un hueco) y lo que puede ir en el hueco.
-// Elegir una opción la pone en el código; al comprobar, Termi corre esa versión: la escena se anima con lo que pasó y
+// La trampa: Peuco frente a un peligro, el código con que va a salir (con un hueco) y lo que puede ir en el hueco.
+// Elegir una opción la pone en el código; al comprobar, Peuco corre esa versión: la escena se anima con lo que pasó y
 // la consola dice qué hizo el código. Se responde como una pregunta de opciones (el valor es un `choice`).
 
 import { useMemo } from 'react';
@@ -9,7 +9,7 @@ import { SlotCodeBlock } from '../ui/Code';
 import { TRAP_OUTCOME, TRAP_SCENE_NAME, TrapStage, type TrapOutcome } from './TrapScene';
 import { OptionText, Verdict, type AnswerValue } from './views';
 
-/** Lo que pasó al correr una opción, en palabras: la salida de la consola y cómo terminó Termi. */
+/** Lo que pasó al correr una opción, en palabras: la salida de la consola y cómo terminó Peuco. */
 export function trapReport(ex: TrapExercise, index: number): { ok: boolean; output: string; outcome: string } {
   const ok = index === ex.answer;
   return { ok, output: ex.outputs[index], outcome: TRAP_OUTCOME[ex.scene][ok ? 'safe' : 'fail'] };
@@ -46,7 +46,7 @@ export function TrapView({ ex, value, onChange, revealed, syntax, seed, onSubmit
           ) : (
             <p className="trap-wait">
               <span aria-hidden="true">&gt; </span>
-              {chosen === null ? 'Termi espera tu código.' : 'Listo para correr: comprueba.'}
+              {chosen === null ? 'Peuco espera tu código.' : 'Listo para correr: comprueba.'}
             </p>
           )}
         </div>

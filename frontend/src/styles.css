@@ -183,7 +183,7 @@ select {
   margin: 0 0 0.35rem;
 }
 
-/* El parpadeo de un cursor de bloque, unas pocas veces (lo usan Termi y los temas que dibujan un cursor). */
+/* El parpadeo de un cursor de bloque, unas pocas veces (lo usan los temas que dibujan un cursor). */
 @keyframes caret {
   50% {
     opacity: 0;
@@ -6095,13 +6095,13 @@ h2[tabindex='-1']:focus {
 }
 
 /* ── Las mascotas (ui/Mascot.tsx y ui/mascots/) ──────────────────────────────────
-   Cada mascota trae su forma y sus colores propios (en su archivo, como variables: el amarillo de Cursi, el gris de
-   Termi). El trazo y los efectos los pone el tema, con estas variables que declara cada capa:
-   - --mascot-stroke: el color del contorno y de las líneas (los brazos, las patas, las «z»).
+   La mascota (Peuco, mascots/peuco.tsx) trae su forma y sus colores propios en su archivo: el café, el castaño y el
+   amarillo del peuco. El trazo y los efectos los pone el tema, con estas variables que declara cada capa:
+   - --mascot-stroke: el color del contorno y de las líneas (las patas, las chispas, las «z»).
    - --mascot-glow: el filtro de la figura (`none`, o el brillo del contorno).
    - El piso, en tres opacidades: --mascot-shadow (una sombra en el color del texto), --mascot-ring (el disco de un
      proyector, en el del trazo) y --mascot-beam (el haz de luz que sube del disco hasta la figura).
-   Así cada mascota se ve bien en cada tema sin dibujar una versión por tema. */
+   Así la mascota se ve bien en cada tema sin dibujar una versión por tema. */
 .mascot {
   flex: none;
   overflow: visible;
@@ -6125,632 +6125,13 @@ h2[tabindex='-1']:focus {
   opacity: var(--mascot-beam);
 }
 
-/* Cursi (mascots/cursi.tsx): el cuerpo es su amarillo con el borde del tema; la cara, sobre el amarillo, siempre en su
-   tinta oscura. */
-.cursi-body {
-  fill: var(--cursi-yellow);
+/* Las piezas de la mascota (mascots/parts.tsx y lo que dibuja cada una). La mascota pone sus colores en su archivo, en
+   el atributo `fill` (o `stroke`, en los tubos) de cada forma: estas reglas no los tocan. El contorno y las líneas que
+   quedan sobre el fondo van en el trazo del tema; la cara, siempre en su tinta. */
+.mz-shape {
   stroke: var(--mascot-stroke);
   stroke-width: 3.5;
   stroke-linejoin: round;
-}
-
-.cursi-line {
-  fill: none;
-  stroke: var(--mascot-stroke);
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.cursi-face {
-  fill: none;
-  stroke: var(--cursi-ink);
-  stroke-width: 3.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.cursi-ink {
-  fill: var(--cursi-ink);
-}
-
-/* Después de .cursi-face: los ojos sorprendidos llevan las dos clases (el blanco por dentro, la tinta por fuera). */
-.cursi-white {
-  fill: var(--cursi-white);
-}
-
-.cursi-tongue {
-  fill: var(--cursi-pink);
-}
-
-.cursi-cheek {
-  fill: var(--cursi-pink);
-  opacity: 0.55;
-}
-
-.cursi-shine {
-  fill: none;
-  stroke: var(--cursi-white);
-  stroke-width: 3.5;
-  stroke-linecap: round;
-  opacity: 0.65;
-}
-
-.cursi-thought {
-  fill: var(--surface);
-  stroke: var(--mascot-stroke);
-  stroke-width: 2.2;
-}
-
-.cursi-spark {
-  fill: var(--cursi-yellow);
-  stroke: var(--mascot-stroke);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-.mascot-cursi {
-  --mascot-hop: -9px;
-}
-
-/* Termi (mascots/termi.tsx): la carcasa es su gris, en todos los temas, con el borde del tema.
-   La pantalla es oscura en todos los temas y la cara va en neón (cian, con el cursor magenta), como el editor. */
-.termi-shell {
-  fill: var(--termi-gray);
-  stroke: var(--mascot-stroke);
-  stroke-width: 2.5;
-  stroke-linejoin: round;
-}
-
-.termi-screen {
-  fill: var(--screen);
-  stroke: color-mix(in srgb, var(--mascot-stroke) 45%, transparent);
-  stroke-width: 1;
-}
-
-.termi-line {
-  fill: none;
-  stroke: var(--mascot-stroke);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.termi-face {
-  fill: none;
-  stroke: var(--neon-cyan);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.termi-ink {
-  fill: var(--neon-cyan);
-}
-
-.termi-cursor {
-  fill: var(--neon-magenta);
-}
-
-.termi-led {
-  fill: var(--vim-green);
-}
-
-/* La línea de escaneo: una franja tenue que recorre la pantalla. */
-.termi-scan {
-  fill: var(--neon-cyan);
-  opacity: 0.22;
-}
-
-.termi-thought {
-  fill: var(--surface);
-  stroke: var(--mascot-stroke);
-  stroke-width: 1.8;
-}
-
-.termi-spark {
-  fill: var(--mascot-stroke);
-}
-
-.termi-spark.is-special {
-  fill: var(--special);
-}
-
-/* Tilde (mascots/tilde.tsx): la ola es un trazo grueso de su coral sobre otro más ancho en el borde del tema; la cara,
-   sobre el coral, siempre en su tinta oscura. */
-.tilde-edge {
-  fill: none;
-  stroke: var(--mascot-stroke);
-  stroke-width: 30;
-  stroke-linecap: round;
-}
-
-.tilde-body {
-  fill: none;
-  stroke: var(--tilde-coral);
-  stroke-width: 24;
-  stroke-linecap: round;
-}
-
-.tilde-line {
-  fill: none;
-  stroke: var(--mascot-stroke);
-  stroke-width: 3.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.tilde-face {
-  fill: none;
-  stroke: var(--tilde-ink);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.tilde-face.is-thin {
-  stroke-width: 2.2;
-}
-
-.tilde-ink {
-  fill: var(--tilde-ink);
-}
-
-/* Después de .tilde-face: los ojos sorprendidos llevan las dos clases (el blanco por dentro, la tinta por fuera). */
-.tilde-white {
-  fill: var(--tilde-white);
-}
-
-.tilde-tongue {
-  fill: var(--tilde-pink);
-}
-
-.tilde-cheek {
-  fill: var(--tilde-pink);
-  opacity: 0.55;
-}
-
-.tilde-shine {
-  fill: none;
-  stroke: var(--tilde-white);
-  stroke-width: 3;
-  stroke-linecap: round;
-  opacity: 0.6;
-}
-
-.tilde-thought {
-  fill: var(--surface);
-  stroke: var(--mascot-stroke);
-  stroke-width: 2.2;
-}
-
-.tilde-spark {
-  fill: var(--tilde-coral);
-  stroke: var(--mascot-stroke);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-/* Patito (mascots/patito.tsx): el cuerpo y la cabeza en su amarillo, el ala y el pico en sus tonos, con el borde del
-   tema; la cara siempre en su tinta oscura. El agua es suya: celeste en todos los temas. */
-.patito-body,
-.patito-wing,
-.patito-beak {
-  stroke: var(--mascot-stroke);
-  stroke-width: 3;
-  stroke-linejoin: round;
-}
-
-.patito-body {
-  fill: var(--patito-yellow);
-}
-
-.patito-wing {
-  fill: var(--patito-wing);
-  stroke-width: 2.4;
-}
-
-.patito-beak {
-  fill: var(--patito-beak);
-  stroke-width: 2.6;
-}
-
-.patito-line {
-  fill: none;
-  stroke: var(--mascot-stroke);
-  stroke-width: 3.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.patito-face {
-  fill: none;
-  stroke: var(--patito-ink);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.patito-face.is-thin {
-  stroke-width: 2.2;
-}
-
-.patito-ink {
-  fill: var(--patito-ink);
-}
-
-/* Después de .patito-face, por los ojos sorprendidos (ver Tilde). */
-.patito-white {
-  fill: var(--patito-white);
-}
-
-.patito-tongue {
-  fill: var(--patito-pink);
-}
-
-.patito-cheek {
-  fill: var(--patito-pink);
-  opacity: 0.55;
-}
-
-.patito-shine {
-  fill: none;
-  stroke: var(--patito-white);
-  stroke-width: 3;
-  stroke-linecap: round;
-  opacity: 0.7;
-}
-
-.patito-water {
-  fill: none;
-  stroke: var(--patito-water);
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-
-.patito-thought {
-  fill: var(--surface);
-  stroke: var(--mascot-stroke);
-  stroke-width: 2.2;
-}
-
-.patito-spark {
-  fill: var(--patito-yellow);
-  stroke: var(--mascot-stroke);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-/* Bichi (mascots/bichi.tsx): las alas en su rojo y la cabeza en su tinta, con el borde del tema; las patas y las
-   antenas, en el trazo del tema. Los lunares y los signos de código van en su tinta y la cara, sobre la cabeza
-   oscura, en blanco. */
-.bichi-body,
-.bichi-head {
-  stroke: var(--mascot-stroke);
-  stroke-width: 3;
-}
-
-.bichi-body {
-  fill: var(--bichi-red);
-}
-
-.bichi-head {
-  fill: var(--bichi-ink);
-}
-
-.bichi-line {
-  fill: none;
-  stroke: var(--mascot-stroke);
-  stroke-width: 3.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.bichi-tip {
-  fill: var(--mascot-stroke);
-}
-
-.bichi-ink {
-  fill: var(--bichi-ink);
-}
-
-.bichi-glyph {
-  fill: none;
-  stroke: var(--bichi-ink);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.bichi-face {
-  fill: none;
-  stroke: var(--bichi-white);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.bichi-face.is-thin {
-  stroke-width: 2.2;
-}
-
-.bichi-white {
-  fill: var(--bichi-white);
-}
-
-.bichi-tongue {
-  fill: var(--bichi-pink);
-}
-
-.bichi-thought {
-  fill: var(--surface);
-  stroke: var(--mascot-stroke);
-  stroke-width: 2.2;
-}
-
-.bichi-spark {
-  fill: var(--bichi-red);
-  stroke: var(--mascot-stroke);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-/* Michi (mascots/michi.tsx): el cuerpo en su naranja con el borde del tema, las rayas en su marrón y la cara siempre en
-   su tinta oscura. La tecla Esc es suya (clara en todos los temas) y no salta al celebrar: lleva el brillo del tema
-   aparte de la figura. */
-.michi-body,
-.michi-keycap,
-.michi-keytop {
-  stroke: var(--mascot-stroke);
-  stroke-width: 3;
-  stroke-linejoin: round;
-}
-
-.michi-body {
-  fill: var(--michi-orange);
-}
-
-.michi-ear {
-  fill: var(--michi-ear);
-}
-
-.michi-stripe {
-  fill: none;
-  stroke: var(--michi-stripe);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-}
-
-.michi-whisker {
-  fill: none;
-  stroke: var(--michi-ink);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-}
-
-.michi-cheek {
-  fill: var(--michi-pink);
-  opacity: 0.55;
-}
-
-.michi-face {
-  fill: none;
-  stroke: var(--michi-ink);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.michi-face.is-thin {
-  stroke-width: 2.2;
-}
-
-.michi-ink {
-  fill: var(--michi-ink);
-}
-
-/* Después de .michi-face, por los ojos sorprendidos (ver Tilde). */
-.michi-white {
-  fill: var(--michi-white);
-}
-
-.michi-tongue {
-  fill: var(--michi-pink);
-}
-
-/* La cola: el borde del tema, el naranja encima y las rayas, a trechos, sobre el naranja. Erizada, más gruesa. */
-.michi-tail-edge {
-  fill: none;
-  stroke: var(--mascot-stroke);
-  stroke-width: 10;
-  stroke-linecap: round;
-}
-
-.michi-tail-fur,
-.michi-tail-stripes {
-  fill: none;
-  stroke-width: 5;
-}
-
-.michi-tail-fur {
-  stroke: var(--michi-orange);
-  stroke-linecap: round;
-}
-
-.michi-tail-stripes {
-  stroke: var(--michi-stripe);
-  stroke-dasharray: 2.4 7;
-  stroke-dashoffset: -14;
-}
-
-.michi-tail.is-puffed .michi-tail-edge {
-  stroke-width: 14;
-}
-
-.michi-tail.is-puffed .michi-tail-fur,
-.michi-tail.is-puffed .michi-tail-stripes {
-  stroke-width: 9;
-}
-
-.michi-key {
-  filter: var(--mascot-glow);
-}
-
-.michi-keycap {
-  fill: var(--michi-key);
-}
-
-.michi-keytop {
-  fill: var(--michi-keytop);
-  stroke-width: 2;
-}
-
-.michi-label {
-  fill: none;
-  stroke: var(--michi-ink);
-  stroke-width: 1.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.michi-line {
-  fill: none;
-  stroke: var(--mascot-stroke);
-  stroke-width: 3.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.michi-thought {
-  fill: var(--surface);
-  stroke: var(--mascot-stroke);
-  stroke-width: 2.2;
-}
-
-.michi-spark {
-  fill: var(--michi-orange);
-  stroke: var(--mascot-stroke);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-/* Rulo (mascots/rulo.tsx): el cuerpo menta y la concha violeta con el borde del tema; la @ de la concha en crema. Los
-   ojos van en la punta de las antenas, fuera del cuerpo: el blanco lleva el borde del tema, como el cuerpo; la cara
-   (la boca, los ojos cerrados) va siempre en su tinta oscura. */
-.rulo-body,
-.rulo-shell,
-.rulo-eye,
-.rulo-lid {
-  stroke: var(--mascot-stroke);
-  stroke-width: 3.5;
-  stroke-linejoin: round;
-}
-
-.rulo-body,
-.rulo-lid {
-  fill: var(--rulo-mint);
-}
-
-.rulo-shell {
-  fill: var(--rulo-shell);
-}
-
-.rulo-eye {
-  fill: var(--rulo-white);
-}
-
-.rulo-at {
-  fill: none;
-  stroke: var(--rulo-at);
-  stroke-width: 4.5;
-  stroke-linecap: round;
-}
-
-.rulo-shine {
-  fill: none;
-  stroke: var(--rulo-white);
-  stroke-width: 3.2;
-  stroke-linecap: round;
-  opacity: 0.5;
-}
-
-.rulo-line {
-  fill: none;
-  stroke: var(--mascot-stroke);
-  stroke-width: 3.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.rulo-line.is-thin {
-  stroke-width: 2.6;
-}
-
-.rulo-face {
-  fill: none;
-  stroke: var(--rulo-ink);
-  stroke-width: 3.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.rulo-face.is-thin {
-  stroke-width: 2.4;
-}
-
-.rulo-ink {
-  fill: var(--rulo-ink);
-}
-
-.rulo-mouth {
-  stroke: var(--rulo-ink);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-.rulo-white {
-  fill: var(--rulo-white);
-}
-
-.rulo-tongue,
-.rulo-cheek {
-  fill: var(--rulo-pink);
-}
-
-.rulo-cheek {
-  opacity: 0.8;
-}
-
-.rulo-thought {
-  fill: var(--surface);
-  stroke: var(--mascot-stroke);
-  stroke-width: 2;
-}
-
-.rulo-spark {
-  fill: var(--rulo-yellow);
-  stroke: var(--mascot-stroke);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-/* Un caracol salta poco. */
-.mascot-rulo {
-  --mascot-hop: -5px;
-}
-
-/* Las que llegaron con Cristal (Prisma, Pulpi, Moka, Axo y Semi) comparten estas piezas (mascots/parts.tsx). Cada una
-   pone sus colores en su archivo, en el atributo `fill` (o `stroke`, en los tubos) de cada forma: estas reglas no los
-   tocan. El contorno y las líneas que quedan sobre el fondo van en el trazo del tema; la cara, siempre en su tinta. */
-.mz-shape,
-.mz-outline {
-  stroke: var(--mascot-stroke);
-  stroke-width: 3.5;
-  stroke-linejoin: round;
-}
-
-.mz-outline {
-  fill: none;
 }
 
 .mz-shape.is-thin {
@@ -6779,40 +6160,6 @@ h2[tabindex='-1']:focus {
 
 .mz-line.is-thin {
   stroke-width: 2.6;
-}
-
-.mz-dot {
-  fill: var(--mascot-stroke);
-}
-
-/* El vapor tranquilo de Moka: las líneas del tema, a media luz. */
-.mz-steam {
-  fill: none;
-  stroke: var(--mascot-stroke);
-  stroke-width: 3;
-  stroke-linecap: round;
-  opacity: 0.45;
-}
-
-/* Las caras talladas de Prisma: la tinta, a media fuerza (son pliegues, no contorno). */
-.mz-facet {
-  fill: none;
-  stroke: #221f2e;
-  stroke-width: 2;
-  stroke-linejoin: round;
-  opacity: 0.55;
-}
-
-.mz-face {
-  fill: none;
-  stroke: #221f2e;
-  stroke-width: 3.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.mz-face.is-thin {
-  stroke-width: 2.4;
 }
 
 .mz-ink {
@@ -6853,10 +6200,6 @@ h2[tabindex='-1']:focus {
   opacity: 0.7;
 }
 
-.mz-shine.is-thin {
-  stroke-width: 2.6;
-}
-
 .mz-spark {
   fill: #ffd43b;
   stroke: var(--mascot-stroke);
@@ -6870,9 +6213,8 @@ h2[tabindex='-1']:focus {
   stroke-width: 2.2;
 }
 
-/* Un cristal y una taza saltan poco; un pulpo, un poco más. */
-.mascot-prisma,
-.mascot-moka {
+/* Un peuco salta un poco menos que el salto de siempre: abre las alas al celebrar. */
+.mascot-peuco {
   --mascot-hop: -6px;
 }
 
@@ -6936,22 +6278,12 @@ h2[tabindex='-1']:focus {
 }
 
 /* Se mueven poco y por poco tiempo (menos de 5 s, WCAG 2.2.2): parpadean dos veces, saltan una vez al celebrar y sus
-   «z» suben dos veces; en Termi, además, la línea de escaneo pasa dos veces y el cursor titila unas veces, y Michi,
-   contenta, mueve la cola dos veces. Con «reducir movimiento», quietas: la línea de escaneo se ve detenida arriba de
-   la pantalla. */
+   «z» suben dos veces. Con «reducir movimiento», quietas. */
 @media (prefers-reduced-motion: no-preference) {
-  .termi-scan {
-    animation: termi-scan 2.2s linear 0.3s 2 both;
-  }
-
   .mascot-eyes {
     transform-box: fill-box;
     transform-origin: center;
     animation: mascot-blink 2.3s ease-in-out 0.6s 2;
-  }
-
-  .termi-blink {
-    animation: caret 1.1s steps(1) 4;
   }
 
   .mascot.is-celebrando .mascot-figure {
@@ -6975,12 +6307,6 @@ h2[tabindex='-1']:focus {
   .mascot.is-pensando .mascot-figure {
     transform-origin: 60px 104px;
     animation: mascot-ponder 1.2s ease-in-out 1 both;
-  }
-
-  /* Gira desde donde nace, junto al cuerpo (las coordenadas son las del dibujo de 120 × 120). */
-  .mascot-michi.is-contento .michi-tail {
-    transform-origin: 84px 84px;
-    animation: michi-tail 1.4s ease-in-out 1s 2;
   }
 }
 
@@ -7015,15 +6341,6 @@ h2[tabindex='-1']:focus {
   }
 }
 
-@keyframes termi-scan {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(44px);
-  }
-}
-
 @keyframes mascot-blink {
   0%,
   44%,
@@ -7036,7 +6353,7 @@ h2[tabindex='-1']:focus {
   }
 }
 
-/* La altura del salto es de cada mascota (--mascot-hop): Cursi salta un poco más que Termi, como en 43238ca. */
+/* La altura del salto es de cada mascota (--mascot-hop). */
 @keyframes mascot-hop {
   0% {
     transform: translateY(0);
@@ -7046,16 +6363,6 @@ h2[tabindex='-1']:focus {
   }
   100% {
     transform: translateY(0);
-  }
-}
-
-@keyframes michi-tail {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(-9deg);
   }
 }
 
@@ -7550,7 +6857,7 @@ h2[tabindex='-1']:focus {
 /* ── Trampas (exercises/TrapView.tsx y exercises/TrapScene.tsx) ──────────────────
    La escena es una pantalla de simulación: oscura en los dos modos, como el editor, con líneas en el neón de cada tema
    (--neon-cyan, sobre --screen). Las piezas de la escena son tonos de esa pantalla, escritos aquí como variables
-   propias (--trap-*) hechas con los tokens del tema: así sale bien en los cuatro sin una versión por tema. Termi, el de
+   propias (--trap-*) hechas con los tokens del tema: así sale bien en los cuatro sin una versión por tema. Peuco, el de
    la historia de las trampas, lleva el trazo que cada capa le pone sobre la pantalla (themes/<id>.css, «Trampas»); los
    brillos de lo que da luz (el puente, los láseres, el núcleo) son de Holograma y van en su capa. El peligro va en rojo
    y la meta en verde, pero lo que pasó también lo dice la consola con ✓ o ✗ y una frase: el color nunca va solo.
@@ -7797,7 +7104,7 @@ rect.ts-dim {
   opacity: 0.85;
 }
 
-/* Puente: sin correr, el puente está recogido; bien, llega al otro lado; mal, se queda corto y Termi cae. */
+/* Puente: sin correr, el puente está recogido; bien, llega al otro lado; mal, se queda corto y Peuco cae. */
 .scene-puente .trap-bridge {
   transform: scaleX(0);
 }
@@ -7818,7 +7125,7 @@ rect.ts-dim {
   transform: translate(112px, 40px) rotate(-24deg);
 }
 
-/* Láseres: bien, se apagan y Termi llega a la puerta; mal, Termi los toca y sale despedido con humo. */
+/* Láseres: bien, se apagan y Peuco llega a la puerta; mal, Peuco los toca y sale despedido con humo. */
 .scene-laser.is-safe .trap-lasers {
   opacity: 0.12;
 }
@@ -7831,7 +7138,7 @@ rect.ts-dim {
   transform: translate(34px, 0) rotate(-14deg);
 }
 
-/* Esclusa: bien, sube la puerta de la nave y Termi entra; mal, sube la exterior y Termi sale al espacio. */
+/* Esclusa: bien, sube la puerta de la nave y Peuco entra; mal, sube la exterior y Peuco sale al espacio. */
 .scene-esclusa.is-safe .trap-door-in,
 .scene-esclusa.is-fail .trap-door-out {
   transform: scaleY(0.08);
@@ -7845,7 +7152,7 @@ rect.ts-dim {
   transform: translate(136px, -34px) rotate(160deg);
 }
 
-/* Reactor: la aguja marca la temperatura y el núcleo cambia de color; mal, humo y Termi con hollín. */
+/* Reactor: la aguja marca la temperatura y el núcleo cambia de color; mal, humo y Peuco con hollín. */
 .scene-reactor .trap-needle {
   transform: rotate(35deg);
 }
@@ -7874,7 +7181,7 @@ rect.ts-dim {
   transform: translate(-12px, 0) rotate(-8deg);
 }
 
-/* Compactadora: bien, la escotilla se corre y Termi sube; mal, las paredes se juntan y Termi queda delgado. */
+/* Compactadora: bien, la escotilla se corre y Peuco sube; mal, las paredes se juntan y Peuco queda delgado. */
 .scene-compactadora.is-safe .trap-hatch {
   transform: translate(64px, 0);
 }
@@ -7895,7 +7202,7 @@ rect.ts-dim {
   transform: scale(0.5, 1.06);
 }
 
-/* Teletransportador: bien, Termi aparece en la plataforma verde; mal, aparece de cabeza en el techo. */
+/* Teletransportador: bien, Peuco aparece en la plataforma verde; mal, aparece de cabeza en el techo. */
 .scene-teletransporte.is-safe .trap-actor {
   transform: translate(202px, 0);
 }
@@ -8148,7 +7455,7 @@ rect.ts-dim {
   100% { opacity: 0.85; }
 }
 
-/* La consola de la escena: lo que imprimió el código y cómo terminó Termi, en letra de terminal. */
+/* La consola de la escena: lo que imprimió el código y cómo terminó Peuco, en letra de terminal. */
 .trap-console {
   padding: 10px 14px;
   border-top: 1px solid var(--vim-rule);
