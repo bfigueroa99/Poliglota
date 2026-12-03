@@ -242,6 +242,10 @@ Cada nivel se juega en hasta tres rondas (`frontend/src/core/rounds.ts`), y eso 
   anteriores. Un banco con ejercicios exigentes (los que piden escribir) le da de dónde sacar.
 - Desde el cuarto nivel, las rondas traen ejercicios de **niveles anteriores** como repaso, igual que el repaso
   espaciado. Cada ejercicio tiene que entenderse solo, sin la lección de al lado: si nombra algo, que lo diga.
+- **Reescribir un ejercicio publicado** (su consigna o su material: `code`, `options`, `lines`, `start`, `text`)
+  le cambia la clave del repaso. Para que nadie pierda lo que tenía, la clave vieja va a la nueva en
+  `frontend/src/core/renamedKeys.ts`, y la prueba de contenido revisa que cada clave nueva sea de un ejercicio que
+  existe. `hint`, `explain`, `feedback` y `lineFeedback` no son parte de la clave: se corrigen sin más.
 
 ## Los talleres
 

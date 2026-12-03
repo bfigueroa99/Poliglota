@@ -270,7 +270,7 @@
               ],
               "answer": 4,
               "lineFeedback": {
-                "3": "Es cierto: la cola de la trama lleva un código de control (FCS) para detectar si llegó dañada. En el diagrama de la lección es la [cola].",
+                "3": "Es cierto: la cola de la trama lleva un código de control (FCS) para detectar si llegó dañada.",
                 "5": "Es cierto: el destino desarma los sobres al revés de como se armaron."
               }
             },

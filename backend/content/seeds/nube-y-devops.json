@@ -542,7 +542,7 @@
               "kind": "input",
               "prompt": "La app escucha en el puerto 3000 dentro del contenedor. Completa el comando para que responda en el puerto 80 de tu máquina.",
               "explain": "`-p` va como `anfitrión:contenedor`. Con `-p 3000:80` publicarías el puerto 80 del contenedor, donde no escucha nadie.",
-              "hint": "El orden es el de la lección: primero tu máquina, después el contenedor.",
+              "hint": "En `-p`, primero va el puerto de tu máquina y después el del contenedor.",
               "code": "docker run -d -p ___ tienda:1.4.0",
               "answers": [
                 "80:3000"
@@ -3902,7 +3902,7 @@
             },
             {
               "kind": "order",
-              "prompt": "Ordena el recorrido de una petición en la arquitectura de la lección.",
+              "prompt": "Ordena el recorrido de una petición en una app con un balanceador de carga delante de varias réplicas sin estado, con las sesiones en Redis y los datos en una base de datos.",
               "explain": "El usuario nunca habla directo con una réplica: entra por el balanceador, que elige una sana. Como la sesión y los datos están afuera, da igual cuál le toque.",
               "lines": [
                 "El usuario pide /pedidos desde la app",
@@ -4172,7 +4172,7 @@
             },
             {
               "kind": "choice",
-              "prompt": "Con el código cache-aside de la lección, cambias el precio de un producto en la base, pero la página muestra el precio viejo hasta por 5 minutos. ¿Cuál es el arreglo habitual?",
+              "prompt": "Una función guarda cada producto en Redis con la clave `producto:{id}` y un TTL de 5 minutos (cache-aside: lee de Redis y, si falla, de la base). Cambias el precio de un producto en la base, pero la página muestra el precio viejo hasta por 5 minutos. ¿Cuál es el arreglo habitual?",
               "explain": "Borrar la clave al escribir hace que la próxima lectura sea un fallo y traiga el dato nuevo de la base. El TTL queda como red de seguridad, por si algún borrado se pierde.",
               "options": [
                 "Al guardar el precio nuevo, borrar la clave producto:{producto_id} de Redis",

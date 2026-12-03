@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadDailyShare, loadKeyStats, loadSeen, parseKeyStats, parseProgress, recordKeyStats, saveDailyShare, saveKeyStats, saveSeen } from './storage';
+import { RENAMED_KEYS } from './renamedKeys';
 import { KEY_DECAY, MAX_STORED_KEYS } from './typing';
 
 const a = { hits: 3, misses: 1, ms: 600, timed: 2 };
@@ -125,6 +126,14 @@ describe('el look de un progreso leído', () => {
     expect(leer(null)).toBeNull();
     // Un look de antes de los accesorios queda como estaba: sin el campo.
     expect(parseProgress(JSON.stringify({ version: 1, xp: 0, look: { theme: 'cristal', mascot: 'peuco', medal: null } }))?.look).not.toHaveProperty('accessory');
+  });
+
+  it('el repaso de un ejercicio reescrito pasa a su clave nueva, y el resto queda igual', () => {
+    const [old, now] = Object.entries(RENAMED_KEYS)[0];
+    const item = { box: 2, due: '2026-12-05', misses: 1 };
+    const other = { box: 3, due: '2026-12-09', misses: 0 };
+    const p = parseProgress(JSON.stringify({ version: 1, xp: 0, review: { [old]: item, 'vim/hjkl/0404d265': other } }));
+    expect(p?.review).toEqual({ [now]: item, 'vim/hjkl/0404d265': other });
   });
 
   it('una mascota de antes de Peuco (o una que no existe) se lee como Peuco, sin tocar el resto del look', () => {

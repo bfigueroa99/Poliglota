@@ -6,6 +6,7 @@ import { parseAbility } from './ability';
 import { ACCESSORIES, DEFAULT_LOOK, isMascotId } from './cosmetics';
 import { cleanName, type CertificateRecord, type ExamRecord } from './exams';
 import { emptyProgress, type Progress, type PuzzleRecord } from './game';
+import { renameReviewKeys } from './review';
 import type { WorkshopRecord } from './workshops';
 import { addKeyStats, capKeyStats, type KeyStat, type KeyStats } from './typing';
 
@@ -57,6 +58,8 @@ export function parseProgress(raw: string): Progress | null {
       levels: typeof data.levels === 'object' && data.levels ? data.levels : {},
       achievements: typeof data.achievements === 'object' && data.achievements ? data.achievements : {},
     };
+    // Un ejercicio reescrito tiene otra clave: lo que tenía en el repaso pasa a la nueva (renamedKeys.ts).
+    if (progress.review && typeof progress.review === 'object') progress.review = renameReviewKeys(progress.review);
     // Un día del reto que no es una fecha haría que el servidor rechazara todo el progreso: mejor olvidarlo (a lo
     // más, el reto de hoy se puede volver a jugar).
     if ('challengeDay' in progress && !(typeof progress.challengeDay === 'string' && DAY.test(progress.challengeDay))) delete progress.challengeDay;

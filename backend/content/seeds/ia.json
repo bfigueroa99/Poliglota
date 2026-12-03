@@ -2798,8 +2798,8 @@
             },
             {
               "kind": "choice",
-              "prompt": "En el ejemplo de la lección, `config.json` existe, pero Python no lo encuentra. ¿Por qué?",
-              "explain": "`config.json` es una ruta relativa: Python la busca desde el directorio de trabajo, que es `src/`, no la raíz. Ese es el valor del contexto: sin la línea \"Ejecuto: python app.py, desde la carpeta src/\", ni una persona ni un modelo podrían adivinarlo.",
+              "prompt": "Un programa `app.py` lee `config.json` al iniciar y falla con `FileNotFoundError: No such file or directory: 'config.json'`, aunque el archivo existe en la raíz del proyecto. Ejecutas `python app.py` desde la carpeta `src/`. ¿Por qué no lo encuentra?",
+              "explain": "`config.json` es una ruta relativa: Python la busca desde el directorio de trabajo, que es `src/`, no la raíz. Ese es el valor del contexto: sin el dato de que se ejecuta desde `src/`, ni una persona ni un modelo podrían adivinarlo.",
               "options": [
                 "La ruta relativa se busca desde la carpeta donde ejecutas el programa, que es src/",
                 "El archivo está dañado",
@@ -4729,7 +4729,7 @@
             },
             {
               "kind": "order",
-              "prompt": "Ordena de lo más simple a lo más complejo, como recomienda la lección.",
+              "prompt": "Ordena estas formas de resolver una tarea con un modelo, de la más simple a la más compleja (conviene empezar por lo simple).",
               "explain": "Cada escalón agrega capacidad, pero también costo, latencia y cosas que pueden fallar. Sube solo cuando el anterior no alcanza.",
               "lines": [
                 "Una sola llamada al modelo",

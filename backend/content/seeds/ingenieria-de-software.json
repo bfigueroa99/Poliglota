@@ -504,7 +504,7 @@
               "kind": "input",
               "prompt": "Un equipo Kanban tiene en promedio 15 tarjetas en curso y termina 5 por semana. ¿Cuántas semanas tarda, en promedio, una tarjeta desde que se empieza hasta que se termina?",
               "explain": "15 ÷ 5 = 3 semanas. Es la ley de Little, y vale para promedios en un flujo estable: con el mismo ritmo de salida, cuanto más trabajo a medias, más espera cada tarjeta.",
-              "hint": "Usa la fórmula de la lección: tarjetas en curso ÷ tarjetas terminadas por semana.",
+              "hint": "Divide las tarjetas en curso entre las tarjetas terminadas por semana.",
               "answers": [
                 "3",
                 "3 semanas",
@@ -1675,7 +1675,7 @@
             {
               "kind": "choice",
               "prompt": "Un equipo parte `Pedido` en 12 clases de tres líneas cada una, que se llaman unas a otras en cadena. Cada clase hace una sola cosa, pero para cambiar la regla de un descuento hay que tocar siete de ellas. ¿Qué pasó?",
-              "explain": "Cohesión y acoplamiento se miden juntos. Partir de más deja piezas muy cohesivas pero tan dependientes entre sí que un cambio local ya no es local. La señal es la de la lección: ¿cuántos archivos tengo que tocar? Si son siete, la frontera está mal puesta.",
+              "explain": "Cohesión y acoplamiento se miden juntos. Partir de más deja piezas muy cohesivas pero tan dependientes entre sí que un cambio local ya no es local. La pregunta útil es: si cambio esto, ¿cuántos archivos más tengo que tocar? Si son siete, la frontera está mal puesta.",
               "options": [
                 "Se subió el acoplamiento entre las clases: se partió tanto que el cambio sigue disperso",
                 "Se subió la cohesión de cada clase, y eso siempre es mejor: no hay problema",
@@ -2121,9 +2121,9 @@
             },
             {
               "kind": "input",
-              "prompt": "Con la función `cobrar` de la lección, ¿cuánto devuelve esta llamada?",
+              "prompt": "¿Cuánto devuelve esta llamada a `cobrar`?",
               "explain": "`express(2)` da 6000 + 800 × 2 = 7600, y `cobrar` lo suma al subtotal: 20 000 + 7600 = 27 600. Para usar la tarifa normal no se toca `cobrar`: se le pasa otra función.",
-              "code": "const express: Envio = (kg) => 6000 + 800 * kg;\n\ncobrar(20000, 2, express); // devuelve ___",
+              "code": "type Envio = (pesoKg: number) => number;\n\nfunction cobrar(subtotal: number, pesoKg: number, envio: Envio): number {\n  return subtotal + envio(pesoKg);\n}\n\nconst express: Envio = (kg) => 6000 + 800 * kg;\n\ncobrar(20000, 2, express); // devuelve ___",
               "answers": [
                 "27600",
                 "27.600",

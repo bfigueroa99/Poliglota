@@ -1557,7 +1557,7 @@
             },
             {
               "kind": "bug",
-              "prompt": "Este temporizador cuenta de 0 a `TIMER_TOP`, como el de la lección. Debería interrumpir cada 1 ms, pero el reloj que lleva `millis` se atrasa unos 14 segundos por hora. ¿Qué línea tiene el error?",
+              "prompt": "Un temporizador cuenta de 0 a `TIMER_TOP`, vuelve a 0 y ahí interrumpe (una vuelta son `TIMER_TOP + 1` ticks). Debería interrumpir cada 1 ms, pero el reloj que lleva `millis` se atrasa unos 14 segundos por hora. ¿Qué línea tiene el error?",
               "explain": "De 0 a 250 hay 251 ticks: 1,004 ms por vuelta en vez de 1 ms. Un 0,4 % parece nada, pero en una hora son unos 14 segundos. Con `TIMER_TOP = 249`, la vuelta tiene justo 250 ticks.",
               "hint": "¿Cuántos números hay de 0 a 250?",
               "code": [

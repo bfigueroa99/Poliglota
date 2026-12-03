@@ -2479,8 +2479,9 @@
             },
             {
               "kind": "choice",
-              "prompt": "Con la gramática de la lección, ¿cuánto da `10 - 4 - 3`?",
+              "prompt": "Un parser de descenso recursivo (una función por regla, con un `while` para cada `*`) sigue esta gramática. ¿Cuánto da `10 - 4 - 3`?",
               "explain": "`expr` lee 10, después resta 4 (queda 6) y después resta 3 (queda 3): asocia a la izquierda. En la resta, el orden de agrupación cambia el resultado, así que la gramática tiene que fijarlo.",
+              "code": "expr   → term ((\"+\" | \"-\") term)*\nterm   → factor ((\"*\" | \"/\") factor)*\nfactor → NUMBER | \"(\" expr \")\"",
               "options": [
                 "3",
                 "9",
@@ -2494,8 +2495,9 @@
             },
             {
               "kind": "choice",
-              "prompt": "En la gramática de la lección, ¿por qué `2 + 3 * 4` se agrupa como `2 + (3 * 4)`?",
+              "prompt": "En esta gramática, ¿por qué `2 + 3 * 4` se agrupa como `2 + (3 * 4)`?",
               "explain": "Cuando `expr` pide un `term`, ese `term` se traga `3 * 4` entero antes de devolver. Cuanto más profunda es la regla, más fuerte agrupa su operador: así una gramática codifica la precedencia sin tablas.",
+              "code": "expr   → term ((\"+\" | \"-\") term)*\nterm   → factor ((\"*\" | \"/\") factor)*\nfactor → NUMBER | \"(\" expr \")\"",
               "options": [
                 "Porque term, que maneja el *, está más abajo: expr suma terms que ya están completos",
                 "Porque el * aparece después del + en el texto",
@@ -2797,9 +2799,9 @@
             },
             {
               "kind": "input",
-              "prompt": "Con el `evaluar` de la lección, ¿qué imprime?",
+              "prompt": "Con este intérprete de árbol, ¿qué imprime?",
               "explain": "Primero los hijos: `2 * 5` = 10 y `3 * 4` = 12. Después la raíz: 10 + 12 = 22. Es el árbol de `2 * 5 + 3 * 4`.",
-              "code": "print(evaluar((\"+\", (\"*\", 2, 5), (\"*\", 3, 4))))  # ___",
+              "code": "def evaluar(nodo):\n    if isinstance(nodo, int):\n        return nodo\n    op, izq, der = nodo\n    a, b = evaluar(izq), evaluar(der)\n    if op == \"+\":\n        return a + b\n    if op == \"*\":\n        return a * b\n\nprint(evaluar((\"+\", (\"*\", 2, 5), (\"*\", 3, 4))))  # ___",
               "answers": [
                 "22"
               ]
@@ -2823,7 +2825,7 @@
             },
             {
               "kind": "order",
-              "prompt": "El intérprete de la lección evalúa el árbol de `(4 + 5) * 2`. Ordena lo que hace.",
+              "prompt": "Un intérprete de árbol evalúa el árbol de `(4 + 5) * 2`: la raíz es `*`, con el `+` (de 4 y 5) a la izquierda y el 2 a la derecha. En cada nodo evalúa el hijo izquierdo, luego el derecho y después opera. Ordena lo que hace.",
               "explain": "Cada nodo necesita los valores de sus hijos antes de operar, y `evaluar(izq)` va antes que `evaluar(der)`: primero se resuelve todo el subárbol izquierdo (el `+`) y después la hoja derecha. Ese recorrido se llama **postorden**.",
               "lines": [
                 "Evalúa la hoja 4",
@@ -4228,8 +4230,9 @@
             },
             {
               "kind": "choice",
-              "prompt": "Después del `del a, b` de la lección, ¿qué libera esos dos diccionarios en CPython?",
+              "prompt": "Después del `del a, b` de este código, ¿qué libera esos dos diccionarios en CPython?",
               "explain": "`del` borra los nombres, no los objetos. El ciclo queda inalcanzable, pero el conteo de referencias no lo ve. El recolector de ciclos busca justo esos grupos aislados y los libera; puedes forzar una pasada con `gc.collect()`.",
+              "code": "a = {}\nb = {\"otro\": a}\na[\"otro\"] = b    # un ciclo\ndel a, b         # nadie los alcanza",
               "options": [
                 "El recolector de ciclos del módulo gc, en una de sus pasadas",
                 "El conteo de referencias, en ese mismo instante",

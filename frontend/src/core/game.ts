@@ -20,7 +20,7 @@ import {
   type Quest,
   type QuestState,
 } from './quests';
-import { addDays, markLearned, markMissed, mergeReview, scheduleReview, type ReviewItem } from './review';
+import { addDays, markLearned, markMissed, mergeReview, renameReviewKeys, scheduleReview, type ReviewItem } from './review';
 import { mergeAbility, updateAbility, type Ability, type AbilityAnswer } from './ability';
 import { gradeCount, medalGrades, type MedalGrade } from './medals';
 import { coinsEarned, type ShopItemId } from './coins';
@@ -1123,7 +1123,8 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
       bosses: Math.max(a.stats.bosses, b.stats.bosses),
     },
     lastTrack: latest(a) >= latest(b) ? (a.lastTrack ?? b.lastTrack) : (b.lastTrack ?? a.lastTrack),
-    ...(a.review || b.review ? { review: mergeReview(a.review, b.review) } : {}),
+    // Con las claves al día: el progreso del servidor puede traer las de un ejercicio que se reescribió.
+    ...(a.review || b.review ? { review: mergeReview(renameReviewKeys(a.review ?? {}), renameReviewKeys(b.review ?? {})) } : {}),
     // Los protectores van con la racha: los de la más reciente (si se gastó uno sin conexión, la copia vieja no
     // lo devuelve). Si las dos terminan el mismo día, las dos están al día y quedan los más.
     ...(a.freezes !== undefined || b.freezes !== undefined

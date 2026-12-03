@@ -1,6 +1,7 @@
 // El repaso espaciado: lo que costó (un error, pedir ayuda, ver la solución, pasarse del par) vuelve al día
 // siguiente, con intervalos que crecen mientras se acierte (cajas de Leitner). Puro y con tests.
 
+import { RENAMED_KEYS } from './renamedKeys';
 import type { Exercise, Track } from './types';
 
 export interface ReviewItem {
@@ -165,6 +166,24 @@ function scheduledOn(item: ReviewItem): string {
  * (la caja más alta). Si los dos lo programaron el mismo día, queda la caja más baja: lo que costó en uno vuelve
  * antes. De los errores queda el mayor conteo.
  */
+/**
+ * El repaso con las claves al día: lo que estaba bajo una clave vieja (un ejercicio reescrito, ver renamedKeys.ts)
+ * pasa a la nueva. Si la nueva ya estaba, quedan juntos como al fusionar dos dispositivos. Sin claves viejas, el mismo
+ * objeto.
+ */
+export function renameReviewKeys(review: Record<string, ReviewItem>, renames: Readonly<Record<string, string>> = RENAMED_KEYS): Record<string, ReviewItem> {
+  const renamed = (key: string) => (Object.hasOwn(renames, key) ? renames[key] : undefined);
+  if (!Object.keys(review).some(renamed)) return review;
+  const kept: Record<string, ReviewItem> = {};
+  const moved: Record<string, ReviewItem> = {};
+  for (const [key, item] of Object.entries(review)) {
+    const to = renamed(key);
+    if (to === undefined) kept[key] = item;
+    else moved[to] = to in moved ? mergeReview({ [to]: moved[to] }, { [to]: item })[to] : item;
+  }
+  return mergeReview(moved, kept);
+}
+
 export function mergeReview(a: Record<string, ReviewItem> = {}, b: Record<string, ReviewItem> = {}): Record<string, ReviewItem> {
   const out: Record<string, ReviewItem> = { ...b };
   for (const [key, ia] of Object.entries(a)) {

@@ -1963,7 +1963,7 @@
             },
             {
               "kind": "input",
-              "prompt": "Usa la fórmula de la lección: ¿cuánto es 1 + 2 + 3 + … + 100?",
+              "prompt": "La suma 1 + 2 + … + n vale n(n + 1) / 2. Con esa fórmula, ¿cuánto es 1 + 2 + 3 + … + 100?",
               "explain": "100 · 101 / 2 = 5050. La idea detrás: si sumas la lista con ella misma al revés, cada par da 101 y hay 100 pares; la suma es la mitad de 100 · 101.",
               "answers": [
                 "5050",
