@@ -1521,6 +1521,85 @@
               "lineFeedback": {
                 "2": "El bloqueo evita que dos apply simultáneos pisen el mismo estado: es una buena práctica."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el recurso para que Terraform declare cuatro máquinas iguales.",
+              "explain": "`count` le dice a Terraform cuántas copias del recurso quieres: es el resultado que describes, no una orden de crear cuatro veces. Con `count = 4`, el plan de un proyecto nuevo mostraría `4 to add`.",
+              "code": "resource \"aws_instance\" \"api\" {\n  count         = ___\n  ami           = \"ami-0abc1234\"\n  instance_type = \"t3.micro\"\n}",
+              "answers": [
+                "4",
+                "cuatro"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Hoy hay 2 máquinas creadas por Terraform y cambias `count = 2` por `count = 5`. ¿Qué número va en el hueco del resumen del plan?",
+              "explain": "Terraform compara lo que quieres (5) con lo que hay (2) y propone solo la diferencia: 5 − 2 = 3 máquinas nuevas. Las dos que ya existían no se tocan.",
+              "hint": "El plan no empieza de cero: resta lo que ya existe.",
+              "code": "Plan: ___ to add, 0 to change, 0 to destroy.",
+              "answers": [
+                "3",
+                "tres"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo llega a producción un cambio de infraestructura cuando el equipo trata la IaC como cualquier código.",
+              "explain": "El cambio pasa por revisión igual que una función nueva, pero lo que se revisa es el plan: ahí se ve qué se va a crear, cambiar o destruir. El apply va al final, ya con el cambio aprobado y fusionado.",
+              "lines": [
+                "Cambias `count` de 2 a 3 en una rama",
+                "Abres un pull request con el cambio",
+                "El pipeline corre terraform plan y publica el resultado",
+                "Una persona revisa el plan y confirma que solo agrega un recurso",
+                "Se fusiona el pull request y corre terraform apply"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El plan de Terraform muestra un resumen que no coincide con las líneas de arriba. ¿Cuál es la línea equivocada?",
+              "explain": "Hay un `+`, un `~` y un `-`: el resumen correcto es `Plan: 1 to add, 1 to change, 1 to destroy.` Un `~` es un cambio en el lugar, no suma a las altas. Leer el resumen y contrastarlo con la lista es el hábito que evita sorpresas al aplicar.",
+              "code": [
+                "~ aws_instance.web[0]   (cambia instance_type de t3.small a t3.medium)",
+                "+ aws_instance.web[2]   (se crea)",
+                "- aws_instance.web[1]   (se destruye)",
+                "Plan: 2 to add, 1 to change, 1 to destroy."
+              ],
+              "answer": 3
+            },
+            {
+              "kind": "choice",
+              "prompt": "Alguien creó a mano una máquina desde la consola web. Luego escribes en el .tf un bloque idéntico para ella, pero no la agregas al estado de Terraform. ¿Qué muestra `terraform plan`?",
+              "explain": "El estado es el puente entre cada bloque y su recurso real. Sin esa anotación, el plan cree que falta crearlo y apply dejaría un duplicado. Para adoptar un recurso existente se usa `terraform import`, que lo registra en el estado.",
+              "options": [
+                "Un `+` para crear una máquina nueva, porque el estado no sabe que esa ya existe",
+                "Nada: Terraform reconoce solas las máquinas que coinciden con el código",
+                "Un `~` para actualizar la máquina creada a mano",
+                "Un error que pide borrar la máquina manual antes de seguir"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Terraform no adivina: solo sabe qué recurso real corresponde a cada bloque por lo que anotó en el estado.",
+                "2": "Un `~` sería para un recurso que el estado ya conoce. Esta máquina, para él, no existe.",
+                "3": "No hay ningún error: el plan simplemente propone crear otra, y el resultado serían dos máquinas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El plan de un cambio muestra `-/+` sobre `aws_db_instance.principal`, una base de datos con datos reales. ¿Qué haces antes de aplicar?",
+              "explain": "`-/+` significa destruir y volver a crear: en una base de datos, eso puede borrar lo que contenía. Antes de aplicar conviene entender qué atributo fuerza el reemplazo y, si de verdad hace falta, tener un respaldo restaurable.",
+              "options": [
+                "Averiguar por qué pide un reemplazo y asegurar un respaldo o cambiar el código para evitarlo",
+                "Aplicar: Terraform conserva los datos al reemplazar",
+                "Borrar el estado para que no lo detecte",
+                "Ignorar el `-/+`: solo importa el resumen final"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un reemplazo destruye el recurso y crea otro vacío. Terraform no copia los datos por ti.",
+                "2": "Sin estado, Terraform no sabe qué existe y el próximo plan sería todavía más peligroso.",
+                "3": "El resumen cuenta un destroy y un add, pero no te dice que se pierden datos. Hay que leer cada línea."
+              }
             }
           ]
         },
@@ -1760,6 +1839,91 @@
                 "1": "La lentitud por sí sola no rompe tests, salvo que dependan de tiempos, y esos tests son frágiles en cualquier lado.",
                 "2": "Reintentar hasta que pase esconde el problema. Un test que a veces pasa y a veces no es un test inestable, y hay que arreglarlo.",
                 "3": "El pipeline corre los tests del repositorio: los mismos que tienes tú si estás al día con la rama."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el comando que instala las dependencias exactamente como las fija el `package-lock.json` y falla si el lockfile y el `package.json` no coinciden.",
+              "explain": "`npm ci` parte de cero y respeta el lockfile al pie de la letra, así que el mismo commit instala siempre las mismas versiones. `npm install` puede mover versiones dentro de un rango y reescribir el lockfile.",
+              "code": "npm ___",
+              "answers": [
+                "ci",
+                "npm ci"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu empresa exige que una persona de negocio autorice cada salida a producción. Todo lo demás (pruebas, construcción, staging) debe ir solo. ¿Qué modelo encaja?",
+              "explain": "La entrega continua automatiza todo hasta dejar el artefacto probado y listo, y deja la última decisión a una persona. Cuando no hay ese requisito y las pruebas inspiran confianza, se puede dar el último paso y llegar al despliegue continuo.",
+              "options": [
+                "Despliegue continuo: sale solo si pasa todo",
+                "Entrega continua: el cambio queda listo y una persona decide cuándo sale",
+                "Integración continua sin etapa de despliegue",
+                "Desplegar a mano desde la máquina de cada desarrollador"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Eso se salta la autorización: en el despliegue continuo nadie aprieta un botón.",
+                "2": "La integración continua solo construye y prueba; no deja nada listo para entregar a producción.",
+                "3": "Desplegar a mano desde cada máquina no deja registro ni garantiza que se use el mismo artefacto."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un pipeline tiene tres etapas: lint (20 s), tests (240 s) y construcción de la imagen (600 s). Un cambio trae un error de lint. ¿Cuántos segundos antes avisa el fallo si el lint va primero que si va al final, tras construir y probar?",
+              "explain": "Con el lint al principio, el fallo aparece a los 20 s. Al final aparecería a los 600 + 240 + 20 = 860 s. La diferencia es 840 s: las etapas baratas primero ahorran tiempo y cómputo.",
+              "hint": "Calcula en qué segundo se detecta el fallo en cada orden y resta.",
+              "answers": [
+                "840",
+                "840 s",
+                "840 segundos",
+                "840s"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dos desarrolladoras trabajan tres semanas cada una en su rama y planean unirlas al final. ¿Qué cambio sigue mejor la idea de integración continua?",
+              "explain": "Integrar a menudo, en cambios pequeños, hace que cada conflicto o fallo sea chico y fácil de ubicar: acabas de cambiar poco. Tres semanas de ramas separadas llegan juntas y esconden la causa de cada problema.",
+              "options": [
+                "Unir trozos pequeños a la rama principal varias veces al día, con el pipeline corriendo en cada uno",
+                "Unir una sola vez, pero con más tests al final",
+                "Pasar a una rama por cada archivo",
+                "Esperar a que las dos terminen para correr los tests"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Más tests al final no quitan el problema: los conflictos se acumulan durante tres semanas y duelen todos juntos.",
+                "2": "Más ramas separan más el trabajo; la idea es lo contrario, integrar a menudo.",
+                "3": "Probar solo al final hace que el fallo aparezca tarde, cuando es más caro de ubicar."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena qué ocurre cuando un test falla en el pipeline de un pull request.",
+              "explain": "Una etapa roja corta el pipeline: no tiene sentido construir ni publicar algo que no pasó las pruebas. El aviso llega al pull request, quien escribió el cambio lo corrige y un nuevo push vuelve a empezar la cadena.",
+              "lines": [
+                "Un test falla en la etapa de pruebas",
+                "El pipeline se detiene: no se construye ni se publica nada",
+                "El pull request queda marcado en rojo",
+                "La autora lee el log del test y corrige el código",
+                "Un nuevo push dispara otra vez el pipeline, que ahora pasa"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este Dockerfile pertenece a un build que debería ser reproducible. ¿Qué línea lo rompe?",
+              "explain": "`npm@latest` descarga la versión más nueva de npm cada vez que se construye: el mismo commit puede dar otra imagen mañana. Un build reproducible no baja nada «a la última»; si hace falta una versión de npm, se fija una exacta, como `npm@10.8.2`.",
+              "code": [
+                "FROM node:20.17.0-slim",
+                "WORKDIR /app",
+                "COPY package.json package-lock.json ./",
+                "RUN npm install -g npm@latest && npm ci",
+                "COPY . ."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Una versión exacta de la imagen base es lo que se recomienda: el build parte siempre del mismo sistema.",
+                "2": "Copiar el lockfile antes de instalar es correcto: así `npm ci` instala las versiones fijadas."
               }
             }
           ]
@@ -2008,6 +2172,68 @@
                 "2": "Eso describe un canary. En blue-green, en cada momento todo el tráfico va a un solo entorno.",
                 "3": "Al contrario: el entorno verde se puede probar antes de recibir tráfico, y esa es otra de sus ventajas."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Tu servicio recibe 2000 peticiones por minuto y lanzas un canary que manda el 5 % del tráfico a la versión nueva. ¿Cuántas peticiones por minuto recibe la versión nueva?",
+              "explain": "5 % de 2000 = 100 peticiones por minuto. Si la v2 falla, el daño queda en esas 100, no en las 2000.",
+              "answers": [
+                "100",
+                "100 peticiones",
+                "100 peticiones por minuto",
+                "100 por minuto"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "En producción hay 6 instancias de la versión azul. Con blue-green, antes de cambiar el tráfico levantas un entorno verde con la misma capacidad. ¿Cuántas instancias hay encendidas en total durante el cambio?",
+              "explain": "El verde es una copia completa del azul: 6 + 6 = 12 instancias. Ese es el costo de poder volver atrás en segundos: capacidad duplicada mientras dura el cambio.",
+              "answers": [
+                "12",
+                "doce"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres actualizar sin cortar el servicio, pero no puedes pagar el doble de capacidad ni armar la comparación de métricas de un canary. ¿Qué estrategia encaja mejor?",
+              "explain": "Rolling cambia unas pocas instancias a la vez: nunca se corta el servicio y solo hace falta un poco de capacidad extra. A cambio, por un rato conviven las dos versiones y volver atrás toma otro rolling.",
+              "options": [
+                "Blue-green",
+                "Rolling: reemplazar las instancias de a poco",
+                "Canary con comparación de métricas",
+                "Apagar todo, desplegar y volver a encender"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Blue-green duplica la capacidad mientras dura el cambio, y eso es justo lo que no puedes pagar.",
+                "2": "El canary pide medir y comparar dos versiones: justo lo que descartaste.",
+                "3": "Apagar todo corta el servicio, y la condición era no cortarlo."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena los pasos de un despliegue blue-green.",
+              "explain": "El verde se prepara y se prueba sin recibir usuarios; el cambio es un solo paso en el balanceador. El azul se conserva un tiempo: si aparece un problema, volver es mover el tráfico de regreso.",
+              "lines": [
+                "El entorno azul (v1) atiende a todos los usuarios",
+                "Levantas el entorno verde con la v2, sin tráfico de usuarios",
+                "Pruebas el verde con peticiones de verificación",
+                "Cambias el balanceador para que todo el tráfico vaya al verde",
+                "Dejas el azul encendido un tiempo por si hace falta volver"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas son las reglas de un equipo para usar feature flags. ¿Cuál contradice el propósito de separar desplegar de lanzar?",
+              "explain": "Apagar un flag se hace con un cambio de configuración, en segundos y sin desplegar. Si para apagarlo hay que desplegar de nuevo, el flag no separa nada: se pierde justo la ventaja de poder reaccionar rápido.",
+              "code": [
+                "Desplegamos el código nuevo con la función apagada.",
+                "Encendemos la función primero solo para el equipo interno.",
+                "Después la encendemos para un 10 % de los usuarios.",
+                "Si hay errores, hacemos un despliegue nuevo para apagar la función.",
+                "Cuando todos la tienen, el flag se retira del código."
+              ],
+              "answer": 3
             }
           ]
         },
@@ -2487,6 +2713,89 @@
                 "la saturación",
                 "la saturacion"
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué conviene escribir los logs como eventos con campos (por ejemplo, JSON) en lugar de frases de texto libre?",
+              "explain": "Con campos, una pregunta como «¿cuántos `pago_fallido` hubo hoy en el pedido 812?» es una búsqueda, no una lectura a ojo. En texto libre, tendrías que adivinar el formato de cada frase.",
+              "options": [
+                "Porque se pueden filtrar y contar por campo, como `evento` o `pedido_id`",
+                "Porque ocupan menos espacio que el texto libre",
+                "Porque así ya no hace falta tener métricas",
+                "Porque los logs estructurados no se pueden leer sin una herramienta especial"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Suelen ocupar igual o más: el valor está en poder consultarlos, no en el tamaño.",
+                "2": "Son señales distintas: los logs dan detalle de eventos, las métricas dan números agregados y baratos para paneles y alertas.",
+                "3": "Un log en JSON se lee a simple vista. Lo que ganas es que las herramientas pueden buscar por cada campo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un servicio responde siempre `200 OK` y sin errores, pero cada petición tarda 12 segundos. ¿Qué señal dorada está fallando?",
+              "explain": "La latencia es cuánto tarda una petición. Un usuario que espera 12 segundos tiene un servicio roto aunque el código de respuesta sea el correcto, así que la latencia se vigila aparte de los errores.",
+              "options": [
+                "Errores",
+                "Latencia",
+                "Tráfico",
+                "Saturación"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "No hay respuestas fallidas: todas devuelven 200. El problema es cuánto tardan.",
+                "2": "El tráfico es cuánta demanda llega, y eso no dice nada sobre cuánto demora cada petición.",
+                "3": "Podría ser la causa, pero la saturación mide qué tan lleno está el recurso, no lo que siente el usuario. Lo que se ve roto es el tiempo de respuesta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "En un minuto llegaron 2000 peticiones y 30 devolvieron error. ¿Cuál es la tasa de errores, en porcentaje?",
+              "explain": "30 / 2000 = 0,015, es decir, el 1,5 %. La tasa de errores es la señal que importa cuando comparas con un objetivo: 30 errores son pocos o muchos según cuánto tráfico haya.",
+              "answers": [
+                "1,5",
+                "1.5",
+                "1,5 %",
+                "1.5 %",
+                "1,5%",
+                "1.5%"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "En una hora el servicio atendió 1000 peticiones y su latencia p99 fue de 800 ms. Como máximo, ¿cuántas de esas peticiones tardaron más de 800 ms?",
+              "explain": "El p99 es el tiempo bajo el cual queda el 99 % de las peticiones: solo el 1 % restante tardó más. El 1 % de 1000 son 10 peticiones.",
+              "hint": "Si el 99 % tardó 800 ms o menos, ¿qué porcentaje queda por encima?",
+              "answers": [
+                "10",
+                "diez",
+                "10 peticiones"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo se propaga un `trace_id` para poder reconstruir el recorrido de una petición.",
+              "explain": "El identificador nace una sola vez, en la entrada, y cada servicio lo pasa al siguiente y lo escribe en sus logs. Así, una búsqueda por ese valor une todas las piezas de la misma petición.",
+              "lines": [
+                "La puerta de entrada genera un trace_id para la petición",
+                "Se lo pasa al servicio de pedidos en una cabecera",
+                "El servicio de pedidos se lo pasa al de pagos",
+                "Cada servicio escribe el trace_id en sus logs",
+                "Buscas ese trace_id y ves el recorrido completo de la petición"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta ficha resume las señales de observabilidad. ¿Cuál es la línea equivocada?",
+              "explain": "Las peticiones por segundo son el tráfico. La saturación mide qué tan lleno está un recurso: CPU, memoria, disco o el largo de una cola. Confundirlas lleva a escalar cuando lo que falta es espacio, o al revés.",
+              "code": [
+                "Los logs cuentan qué pasó en un evento concreto, con detalle.",
+                "Las métricas son números agregados en el tiempo y son baratas de guardar.",
+                "Las trazas siguen una petición por todos los servicios que toca.",
+                "La saturación mide cuántas peticiones por segundo llegan al servicio.",
+                "El p99 es el tiempo bajo el cual queda el 99 % de las peticiones."
+              ],
+              "answer": 3
             }
           ]
         },
@@ -2705,6 +3014,76 @@
                 "1": "Subir el SLO achica el presupuesto: con 99,99 % tendrías todavía menos margen. Si el SLO no es realista, lo que se discute es bajarlo, con calma.",
                 "2": "Un presupuesto que no cambia ninguna decisión no sirve: su gracia es ordenar prioridades.",
                 "3": "Más cambios traen más riesgo justo cuando no te queda margen para fallar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un servicio recibió 10 000 peticiones en una hora y 9982 respondieron bien. ¿Cuál es el valor del SLI, el porcentaje de peticiones buenas?",
+              "explain": "9982 / 10 000 = 0,9982, es decir, 99,82 %. El SLI es lo que mides de verdad; el SLO es la meta contra la que lo comparas.",
+              "answers": [
+                "99,82",
+                "99.82",
+                "99,82 %",
+                "99.82 %",
+                "99,82%",
+                "99.82%"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Alguien propone un SLO del 100 % de disponibilidad «para no fallarle a nadie». ¿Cuál es el mejor argumento en contra?",
+              "explain": "Un SLO del 100 % deja un presupuesto de error de cero: cualquier despliegue o falla lo rompe, y el costo de acercarse crece rapidísimo. Un SLO útil es el que los usuarios apenas notan si se incumple por un rato.",
+              "options": [
+                "Cada nueve extra cuesta mucho más, y con presupuesto cero no se puede desplegar ni cambiar nada sin romper el SLO",
+                "Un SLO tiene que ser siempre menor que el SLA",
+                "El 100 % ya está garantizado por la nube",
+                "Los usuarios no notan la diferencia entre 99,9 % y 100 %, pero el SLO no se puede medir"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El SLO suele ser más estricto que el SLA, no menor; y esa no es la razón de fondo.",
+                "2": "Ningún proveedor garantiza el 100 %: las fallas de hardware, red y software son inevitables.",
+                "3": "Sí se puede medir. El problema es que el objetivo es inalcanzable y deja cero margen de error."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un SLO de 99,5 % de disponibilidad en un mes de 30 días (43 200 minutos). ¿Cuántos minutos de caída total permite el presupuesto de error?",
+              "explain": "El presupuesto es 100 % − 99,5 % = 0,5 % = 0,005. Y 43 200 × 0,005 = 216 minutos, que son 3,6 horas.",
+              "hint": "0,5 % es 0,005.",
+              "answers": [
+                "216",
+                "216 min",
+                "216 minutos",
+                "216 m",
+                "3,6 horas",
+                "3.6 horas"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Este mes el servicio recibió 2 000 000 de peticiones y su SLO es que el 99,9 % respondan bien. Ya fallaron 1200. ¿Cuántas peticiones más pueden fallar este mes sin romper el SLO?",
+              "explain": "El presupuesto es el 0,1 % de 2 000 000, o sea 2000 peticiones fallidas. Ya se gastaron 1200, así que quedan 2000 − 1200 = 800.",
+              "hint": "Primero calcula cuántas peticiones puede fallar el mes entero.",
+              "answers": [
+                "800",
+                "800 peticiones"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este equipo revisa su presupuesto de error del mes. ¿Qué línea tiene un razonamiento equivocado?",
+              "explain": "El presupuesto es del mes completo, no de cada caída: se suman. 20 + 30 = 50 minutos, más que los 43,2 permitidos. El SLO ya se incumplió, y la política de presupuesto manda frenar los cambios riesgosos.",
+              "code": [
+                "SLO: 99,9 % en un mes de 30 días.",
+                "Presupuesto de error: 100 % − 99,9 % = 0,1 %.",
+                "0,1 % de 43 200 minutos = 43,2 minutos.",
+                "Este mes hubo dos caídas: una de 20 minutos y otra de 30.",
+                "Como ninguna caída superó los 43,2 minutos, seguimos dentro del presupuesto."
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "La cuenta está bien: 43 200 × 0,001 = 43,2 minutos."
               }
             }
           ]
@@ -2941,6 +3320,90 @@
                 "1": "Una alerta que no pide hacer nada entrena a ignorar alertas. La seguridad viene de que cada página signifique algo.",
                 "2": "Enviar alertas casi no consume recursos: el costo es humano.",
                 "3": "Las alertas no gastan presupuesto: lo gastan las fallas que ven los usuarios."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Una alerta señala algo que hay que arreglar pero que puede esperar hasta mañana, sin despertar a nadie. ¿En qué canal va: página, ticket o panel?",
+              "explain": "El ticket es para lo que hay que hacer pero no es urgente. La página despierta a alguien, y el panel es información para consultar cuando haga falta, sin que nadie esté obligado a actuar.",
+              "answers": [
+                "ticket",
+                "un ticket",
+                "tickets"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "El presupuesto de error del mes es de 43,2 minutos. En lo que va del mes se han gastado 21,6 minutos. ¿Qué porcentaje del presupuesto se ha gastado?",
+              "explain": "21,6 / 43,2 = 0,5, o sea, el 50 %. Mirar cuánto presupuesto se gasta, y a qué velocidad, es una alerta basada en lo que sienten los usuarios.",
+              "answers": [
+                "50",
+                "50 %",
+                "50%",
+                "50 por ciento",
+                "la mitad"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál de estas es la mejor alerta de página?",
+              "explain": "Un presupuesto que se gasta demasiado rápido significa que los usuarios ya están sufriendo, o lo van a hacer pronto, y que hay que actuar ahora. Las otras tres son causas o detalles, no síntomas.",
+              "options": [
+                "El presupuesto de error del mes se está gastando 10 veces más rápido de lo normal",
+                "La CPU de un nodo pasó del 70 %",
+                "Un pod se reinició una vez esta semana",
+                "Hay 3 archivos de log de más de 1 GB"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es una causa posible, no un síntoma. Si los usuarios no notan nada, no hace falta despertar a nadie.",
+                "2": "Kubernetes lo recuperó solo. Si se repite, es un ticket para investigar.",
+                "3": "Es una molestia que se atiende en horario de trabajo, no una emergencia."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena estos eventos por hora para armar la línea de tiempo de un postmortem.",
+              "explain": "La línea de tiempo muestra cuánto tardó cada fase: de la página a la mitigación pasaron 5 minutos, y desde que se activó el flag hasta que todo volvió a la normalidad, 17. Es la base para preguntarse qué se pudo detectar o evitar antes.",
+              "lines": [
+                "09:10 Se activa el flag de descuentos para todos los usuarios",
+                "09:14 La latencia p99 sube de 300 ms a 4 s",
+                "09:16 Salta la página de latencia y la guardia la reconoce",
+                "09:21 Se apaga el flag de descuentos",
+                "09:27 La latencia p99 vuelve a 300 ms"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Estas son las reglas de alertas de un equipo. ¿Cuál no cumple lo que se pide de una alerta que despierta a alguien?",
+              "explain": "Una CPU alta es una causa posible, no un síntoma: si los usuarios no lo notan, no es urgente. Una página así termina enseñando a la guardia a ignorar las alertas. Ese dato va a un panel.",
+              "code": [
+                "Página: más del 5 % de las peticiones falla durante 5 minutos.",
+                "Página: el p99 de la latencia supera 2 segundos durante 10 minutos.",
+                "Ticket: un certificado vence en 20 días.",
+                "Página: la CPU de cualquier nodo pasa del 70 %, aunque los usuarios estén bien.",
+                "Panel: uso de memoria de cada servicio."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Hay que hacerlo, pero con 20 días de margen no despierta a nadie: es un ticket."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Después de un incidente, alguien pregunta en la reunión: «¿Quién fue el que aplicó esa configuración?». ¿Qué pregunta encaja mejor en un postmortem sin culpables?",
+              "explain": "Cualquier persona razonable puede equivocarse. La pregunta útil es qué falló en el sistema alrededor del error (una validación que faltaba, una revisión ausente), porque eso sí se puede arreglar con una acción y un responsable.",
+              "options": [
+                "¿Qué permitió que esa configuración llegara a producción sin que nada la detectara?",
+                "¿Quién debería recibir una sanción por el incidente?",
+                "¿Cómo evitamos que se vuelva a saber quién cometió el error?",
+                "Ninguna: los postmortems solo se hacen cuando el error fue grave"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Buscar a quién sancionar hace que la próxima vez nadie cuente lo que pasó.",
+                "2": "La idea no es esconder los hechos: la línea de tiempo dice qué se hizo; lo que se evita es juzgar a la persona.",
+                "3": "También los incidentes pequeños enseñan, y se aprende más cuando el costo todavía es bajo."
               }
             }
           ]
@@ -3465,6 +3928,90 @@
                 "2": "Más disco da más espacio, no más capacidad para atender lecturas.",
                 "3": "Más conexiones sobre la misma máquina solo reparten la misma CPU entre más clientes."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Pasas tu app de una máquina de 8 GB de memoria a otra de 64 GB, y sigue siendo una sola máquina. ¿Qué problema no resolviste?",
+              "explain": "Escalar en vertical da más CPU y memoria, pero sigue siendo una sola máquina: si falla, o si hay que reiniciarla para el cambio, el servicio se corta. Varias réplicas detrás de un balanceador sí sobreviven a la caída de una.",
+              "options": [
+                "Sigue habiendo un solo punto de falla: si esa máquina se cae, la app se cae",
+                "La app ahora necesita ser sin estado",
+                "Hace falta un balanceador de carga",
+                "La app dejó de poder usar la base de datos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ser sin estado hace falta para repartir entre varias réplicas. Con una sola máquina grande no se necesita.",
+                "2": "Con una sola máquina no hay a quién repartirle el tráfico.",
+                "3": "La base de datos no depende del tamaño de la máquina de la app."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Hay 4 réplicas, y cada una atiende hasta 250 peticiones por segundo. Se cuelga una y el balanceador la saca del reparto. ¿Cuántas peticiones por segundo puede atender el conjunto ahora?",
+              "explain": "Quedan 3 réplicas sanas: 3 × 250 = 750 peticiones por segundo. La capacidad total baja en proporción: por eso se calcula con margen para perder una réplica en la hora pico.",
+              "answers": [
+                "750",
+                "750 peticiones",
+                "750 por segundo",
+                "750 peticiones por segundo"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un balanceador reparte peticiones entre 3 réplicas. Algunas peticiones suben videos y duran minutos; otras son consultas de milisegundos. Con reparto por turnos, una réplica se llena de subidas lentas. ¿Qué política ayuda?",
+              "explain": "Con peticiones de duración muy distinta, el turno ciego puede acumular trabajo pesado en una sola réplica. Mandar a la que tiene menos conexiones abiertas equilibra la carga real, no solo el número de peticiones.",
+              "options": [
+                "Mandar cada petición a la réplica con menos conexiones abiertas",
+                "Mandar todo a la primera réplica hasta que se llene",
+                "Repartir por turnos, pero reiniciar la réplica más ocupada",
+                "Quitar los chequeos de salud para ahorrar trabajo al balanceador"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Concentrar todo en una réplica es lo contrario de repartir la carga.",
+                "2": "Reiniciar corta las subidas en curso y no corrige el reparto.",
+                "3": "Sin chequeos de salud, el balanceador seguiría mandando tráfico a réplicas caídas."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que pasa cuando el autoescalado agrega réplicas durante un pico.",
+              "explain": "Una réplica nueva no recibe tráfico hasta que pasa el chequeo de salud: si el balanceador le mandara peticiones mientras arranca, los usuarios verían errores justo en el pico.",
+              "lines": [
+                "La CPU promedio pasa del 70 % y se mantiene",
+                "El autoescalado pide más réplicas",
+                "Las réplicas nuevas arrancan",
+                "Las réplicas nuevas pasan el chequeo de salud",
+                "El balanceador empieza a mandarles peticiones"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Cada réplica aguanta 400 peticiones por segundo a plena carga, pero quieres que trabaje, como mucho, al 50 % de esa capacidad para tener margen. El pico es de 3000 peticiones por segundo. ¿Cuántas réplicas necesitas?",
+              "explain": "Al 50 %, cada réplica atiende 400 × 0,5 = 200 peticiones por segundo. 3000 / 200 = 15 réplicas. Trabajar con margen deja espacio para picos inesperados y para la caída de alguna réplica.",
+              "hint": "Calcula primero cuánto atiende cada réplica con ese margen.",
+              "answers": [
+                "15",
+                "quince"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Esta es la política de autoescalado de un equipo. ¿Qué línea provoca errores justo cuando sube la carga?",
+              "explain": "Sin chequeo de salud, el balanceador no sabe que la réplica todavía no está lista y le manda peticiones que no puede atender: errores en el momento de más carga. La réplica debe responder «lista» recién cuando pueda atender.",
+              "code": [
+                "Se suman réplicas cuando la CPU promedio pasa del 70 %.",
+                "El mínimo son 3 réplicas y el máximo, 20.",
+                "Las réplicas no guardan sesiones ni archivos en su disco.",
+                "Cada réplica nueva tarda 2 minutos en cargar su caché y no tiene chequeo de salud: el balanceador le manda tráfico desde el primer segundo.",
+                "Se quitan réplicas cuando la CPU promedio baja del 30 % durante 10 minutos."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Un máximo evita que un error o un ataque dispare la factura: es una buena práctica.",
+                "2": "Es justo lo que permite sumar y quitar réplicas: cualquiera puede atender cualquier petición."
+              }
             }
           ]
         },
@@ -3667,6 +4214,93 @@
                 "1": "El hash no oculta nada: el archivo se lee igual. Lo que identifica es la versión del contenido.",
                 "2": "Las CDN cachean cualquier nombre. El hash es una técnica para no tener que invalidar.",
                 "3": "El nombre no cambia el peso. Para eso están la minificación y la compresión."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el código para que la copia del producto en Redis dure 10 minutos. (`ex` se mide en segundos.)",
+              "explain": "`ex` es el TTL en segundos: 10 minutos × 60 = 600. Pasado ese tiempo, la clave vence sola y la próxima lectura es un fallo que va a la base.",
+              "code": "redis.set(clave, dato, ex=___)",
+              "answers": [
+                "600",
+                "600 segundos"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la cabecera de `/api/mis-pedidos`, que devuelve datos de cada usuario y no debe guardarse en ninguna caché, ni compartida ni del navegador.",
+              "explain": "`no-store` prohíbe guardar la respuesta en cualquier caché. `private` solo evita las compartidas, como la CDN: el navegador sí la guardaría. Para datos personales sensibles, `no-store` es la opción más segura.",
+              "code": "Cache-Control: ___",
+              "answers": [
+                "no-store",
+                "private, no-store",
+                "no-store, private",
+                "private,no-store",
+                "no-store,private"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una API pública de catálogo se responde con `Cache-Control: public, max-age=60` y una CDN. Cometes un error en un precio y lo corriges en la base a las 10:00:00. ¿Hasta cuándo puede seguir viéndose el precio viejo?",
+              "explain": "Una copia con `max-age=60` es válida un minuto desde que la CDN la guardó, así que el precio viejo puede verse hasta 60 segundos después del cambio. Si ese retraso no es aceptable, se acorta el `max-age` o se invalida la copia a mano.",
+              "options": [
+                "Hasta cerca de las 10:01:00, cuando venza la copia en la CDN",
+                "Hasta las 10:00:00 exactas: la CDN se entera al instante",
+                "Para siempre, hasta que alguien limpie la CDN a mano",
+                "Hasta las 11:00:00, porque la CDN guarda una hora"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La CDN no mira tu base de datos: sirve su copia hasta que venza o la invalidas.",
+                "2": "Una copia con `max-age=60` vence sola. Esperar es incómodo, pero no es para siempre.",
+                "3": "El `max-age` es de 60 segundos, no de una hora."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena lo que hace la app con cache-aside cuando alguien pide un producto que no está en Redis.",
+              "explain": "Cache-aside deja que la app maneje la caché: mira primero en Redis y, solo si falla, va a la base y guarda el resultado para la siguiente vez. La segunda petición del mismo producto ya sale de Redis.",
+              "lines": [
+                "La app calcula la clave, por ejemplo producto:7",
+                "Pregunta a Redis por esa clave y no hay nada (fallo)",
+                "Consulta el producto en la base de datos",
+                "Guarda el resultado en Redis con un TTL",
+                "Devuelve el producto a quien lo pidió"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "La CDN guarda `app.3f9a2c.js` por un año, pero el archivo que pide el navegador primero es `index.html`, que cambia en cada versión para apuntar al nombre nuevo. ¿Qué `Cache-Control` conviene para `index.html`?",
+              "explain": "Los archivos con hash pueden vivir un año porque cada versión tiene otro nombre. El HTML es el que dice qué nombres usar, así que tiene que renovarse rápido: si no, nadie vería la versión nueva.",
+              "options": [
+                "Una vida corta (por ejemplo `max-age=60`) o que se revalide siempre",
+                "`max-age=31536000, immutable`, igual que el JavaScript",
+                "`no-store` para todo el sitio, también para el JavaScript",
+                "Ninguna cabecera: las cachés no guardan HTML"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con un año en `index.html`, los usuarios seguirían viendo el HTML viejo, que apunta al JavaScript viejo.",
+                "2": "Quitar la caché al JavaScript desperdicia la ventaja de los nombres con hash: todos descargarían todo en cada visita.",
+                "3": "Sin cabeceras, cada navegador o CDN decide por su cuenta cuánto guardar, y puedes terminar con un HTML viejo durante mucho tiempo."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con este código, todos los clientes ven el precio del primer producto que se consultó, sea cual sea el producto que piden. ¿Qué línea tiene el error?",
+              "explain": "La clave es la misma para todos los productos: el primero que se consulta queda guardado bajo `precio`, y los demás lo leen como suyo. La clave tiene que incluir lo que distingue al dato, por ejemplo `f\"precio:{producto_id}\"`.",
+              "code": [
+                "def precio(producto_id):",
+                "    clave = \"precio\"",
+                "    dato = redis.get(clave)",
+                "    if dato is None:",
+                "        dato = db.buscar_precio(producto_id)",
+                "        redis.set(clave, dato, ex=300)",
+                "    return dato"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "5": "Guardar con un TTL es correcto: la copia vence sola a los 5 minutos."
               }
             }
           ]
@@ -3935,6 +4569,81 @@
                 "1": "Funciona, pero pagas precio completo por una base que sabes que vas a usar todo el año.",
                 "2": "Pagarías todo el año la capacidad que solo usas unas semanas.",
                 "3": "Pagas el pico todo el año, y además es un solo punto de falla."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "La base se respalda cada 6 horas, y no hay otra copia. En el peor caso, justo antes del siguiente respaldo, ¿cuántas horas de datos se pierden?",
+              "explain": "El peor caso es una falla justo antes del respaldo siguiente: pasaron casi 6 horas desde el anterior. Ese es el RPO de este esquema: 6 horas. Para bajarlo, se respalda con más frecuencia.",
+              "answers": [
+                "6",
+                "seis",
+                "6 horas"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Tu app sirve 5 TB de video al mes desde la nube, directo hacia internet. ¿Qué parte de la factura debes mirar con atención?",
+              "explain": "Meter datos a la nube suele ser gratis, pero sacarlos se cobra por GB. En una app con mucho video o descargas, ese cargo puede pesar más que las máquinas. Una CDN o menos datos servidos ayudan a bajarlo.",
+              "options": [
+                "El tráfico de salida de datos, que suele cobrarse aparte por GB",
+                "Solo las horas de las máquinas, porque el tráfico es gratis",
+                "El número de zonas de disponibilidad",
+                "El tamaño del respaldo, y nada más"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las horas de máquina son una parte, pero sacar datos de la nube suele cobrarse por GB, y 5 TB suman.",
+                "2": "Las zonas cuestan por lo que corre en cada una, no por la cantidad de video que sirves.",
+                "3": "El respaldo cuesta por su tamaño, pero el cargo que crece con tus 5 TB servidos es el de la salida."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un entorno de pruebas usa una máquina de US$ 0,15 la hora (un precio de ejemplo). Encendida los 30 días del mes cuesta US$ 108. Si solo la enciendes 12 horas al día durante 22 días hábiles, ¿cuántos dólares ahorras al mes?",
+              "explain": "12 × 22 = 264 horas, y 264 × 0,15 = US$ 39,60. Ahorras 108 − 39,60 = US$ 68,40 al mes.",
+              "hint": "Calcula cuánto cuesta con el horario reducido y réstalo de lo que cuesta encendida siempre.",
+              "answers": [
+                "68,4",
+                "68.4",
+                "68,40",
+                "68.40",
+                "US$ 68,4",
+                "US$ 68,40",
+                "$68,4",
+                "$68,40",
+                "68,4 dólares",
+                "68,40 dólares",
+                "68,4 usd",
+                "68,40 usd"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena cómo compruebas que un respaldo de la base sirve de verdad.",
+              "explain": "Un respaldo que nunca se restauró es una esperanza: solo restaurarlo lo prueba. Medir cuánto tarda te dice si cumples el RTO, y revisar los datos, si el RPO que prometes es real.",
+              "lines": [
+                "Eliges un respaldo reciente",
+                "Lo restauras en un entorno de prueba, aparte de producción",
+                "Compruebas que los datos están completos y que la app puede usarlos",
+                "Mides cuánto tardó la restauración",
+                "Comparas ese tiempo con el RTO y anotas qué ajustar"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este equipo calcula el RPO de su esquema de respaldos. ¿Qué línea tiene la conclusión equivocada?",
+              "explain": "El RPO es cuántos datos puedes perder, y las copias de cambios cada 5 minutos llegan hasta casi el momento de la falla: se pierden, como mucho, 5 minutos. El respaldo diario solo fijaría un RPO de 24 horas si no hubiera otras copias.",
+              "code": [
+                "Hacemos un respaldo completo de la base cada noche.",
+                "Además, copiamos los cambios a otra región cada 5 minutos.",
+                "Si el servidor falla, restauramos el último respaldo y volvemos a aplicar las copias de cambios.",
+                "Como el respaldo completo es diario, el RPO es de 24 horas.",
+                "Medimos cuánto tarda esa restauración para conocer el RTO."
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Restaurar el respaldo y reaplicar los cambios es justo lo que recupera los datos más recientes."
               }
             }
           ]
