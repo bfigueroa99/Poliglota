@@ -11,7 +11,7 @@ El nodo muestra cuántas lecciones lleva,camino,should,yes,yes,tres marcas bajo 
 Práctica personalizada en el camino,práctica,could,yes,no,la práctica libre ya elige a la medida; un nodo en el camino queda para después
 Habilidad con una red entrenada con todos (Birdbrain v2),dificultad,could,yes,skip,sin servidor que aprenda de todos: la app funciona sola
 Examen de la unidad (checkpoint),camino,could,yes,no,el jefe de cada mundo ya cierra el mundo; la certificación tiene examen
-Cada pasada trae ejercicios distintos (unidades cortas y no repetitivas),lección,should,yes,partial,banco por nivel: Practicar saca primero lo que Aprender no mostró; el primer mundo de cada pista ya tiene 12 por nivel y los demás mundos todavía no
+Cada pasada trae ejercicios distintos (unidades cortas y no repetitivas),lección,should,yes,yes,banco por nivel: Practicar saca primero lo que Aprender no mostró; todos los niveles comunes de las 29 pistas tienen 12
 Ejercicios difíciles como premio tras una lección perfecta,dificultad,should,yes,yes,el desafío: 3 difíciles al cerrar una ronda limpia; opcional y sin vidas
 Un error no corta el avance (Energía en vez de corazones),lección,should,yes,yes,sin vidas se sigue con lo que falta; 5 aciertos seguidos devuelven una vida; sin vidas globales ni cobro
 Recordar sin opciones al final de la lección (tarjetas),lección,could,yes,partial,la ronda 3 toma los más difíciles (escribir y producir); no hay tanda de recuerdo al cierre

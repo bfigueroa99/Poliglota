@@ -14,9 +14,9 @@ y una fábrica que armas con código, en el lenguaje que quieras), talleres para
 labs, una certificación por pista con examen y certificado verificable, temas, mascotas y accesorios para personalizarla,
 medallas por pista, monedas con una tienda, cuentas y un ranking semanal.
 
-Contenido: 29 pistas, 129 mundos, 498 niveles y 4008 ejercicios (17 de ellos, trampas), con más de 5300 explicaciones
+Contenido: 29 pistas, 129 mundos, 498 niveles y 5610 ejercicios (17 de ellos, trampas), con más de 7100 explicaciones
 para las respuestas equivocadas típicas. El inicio agrupa las pistas en tres secciones: herramientas, lenguajes y
-ciencias de la computación (18 pistas, 296 niveles y 2334 ejercicios).
+ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
 
 ## Cómo se juega
 

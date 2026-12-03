@@ -117,7 +117,7 @@ fuentes de este diseño, y se sumó:
 
 - **Banco por nivel** (`LESSON_SIZE`, `roundLength` en `core/rounds.ts`): Aprender muestra los primeros 8 (10 en un
   jefe), con la trampa al final; Practicar saca primero lo que Aprender no mostró; Dominar lo prefiere entre los más
-  difíciles. Sin banco, todo queda como antes. El primer mundo de cada pista tiene 12 ejercicios por nivel.
+  difíciles. Sin banco, todo queda como antes. Cada nivel común de las 29 pistas tiene 12 ejercicios.
 - **Desafío de una ronda limpia** (`pickChallenge`, `CHALLENGE_SIZE`): 3 ejercicios cerca de `HARD_CHANCE`, del banco
   del nivel o de lo ya jugado; opcional, sin vidas, cerrado como una práctica.
 - **Una racha devuelve una vida** (`STREAK_FOR_HEART` en `screens/Player.tsx`): solo en los niveles.

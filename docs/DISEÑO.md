@@ -132,7 +132,7 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Un banco por nivel* (revisión del 2026-12-02 contra Duolingo 2025-2026): Duolingo acortó sus unidades en 2026
     porque repetir lo mismo aburría. Aprender muestra los primeros 8 ejercicios (10 en un jefe) y lo que pasa de eso es
     el banco: Practicar saca de ahí primero y Dominar lo prefiere entre los más difíciles. Con 12 por nivel, Practicar
-    trae al menos 4 que no se vieron. El primer mundo de cada pista ya tiene su banco; los demás, cuando se escriban.
+    trae al menos 4 que no se vieron. Todos los niveles comunes tienen su banco: 12 ejercicios cada uno.
   - *El desafío de una ronda limpia* (como los ejercicios difíciles que Duolingo da desde 2025 después de una lección
     perfecta): 3 ejercicios cerca del 45 % de acierto, del banco del nivel o de lo ya jugado. Es opcional, sin vidas,
     y da la XP de una práctica: es un premio, no una puerta.
