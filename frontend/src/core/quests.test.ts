@@ -224,6 +224,12 @@ describe('historial', () => {
     expect(weeks.every((w) => w.length === 7)).toBe(true);
   });
 
+  it('el calendario marca aparte los días que se recuperaron jugando', () => {
+    const weeks = monthCalendar({ '2026-11-02': 30, '2026-11-06': 10 }, ['2026-11-03'], '2026-11', '2026-11-07', ['2026-11-04', '2026-11-05']);
+    const cells = weeks.flat().filter((c) => c !== null);
+    expect([2, 3, 4, 5, 6].map((d) => cells[d - 1]!.state)).toEqual(['played', 'frozen', 'repaired', 'repaired', 'played']);
+  });
+
   it('un protector deja anotados los días que cubrió', () => {
     let p = applyOutcome(emptyProgress(), outcome(), [track], at('2026-11-01')).progress;
     p = { ...p, freezes: 1 };

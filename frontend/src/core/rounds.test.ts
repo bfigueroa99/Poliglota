@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { exerciseKey } from './review';
-import { buildRound, CHALLENGE_SIZE, difficultiesOf, interleave, LESSON_SIZE, pickAtEdge, pickChallenge, pickPractice, REVIEW_FROM_LEVEL, ROUND_NAMES, ROUND_REVIEWS, roundLength } from './rounds';
-import type { LevelRecord } from './game';
+import { buildRound, CHALLENGE_SIZE, difficultiesOf, interleave, LESSON_SIZE, pickAtEdge, pickChallenge, pickPractice, QUICK_SIZE, REVIEW_FROM_LEVEL, ROUND_NAMES, ROUND_REVIEWS, roundLength } from './rounds';
+import { SESSION_MIN_FOR_STREAK, type LevelRecord } from './game';
 import type { Exercise, Level, Track } from './types';
 
 const choice = (prompt: string): Exercise => ({ kind: 'choice', prompt, explain: '.', options: ['a', 'b', 'c'], answer: 0 });
@@ -182,6 +182,15 @@ describe('repartir y elegir', () => {
     expect(items.every((it) => it.levelId === 'd')).toBe(true);
     // Sin nada jugado en el mundo, ninguno.
     expect(pickPractice(track, { levels: played('a'), only: ['d', 'e', 'f'] }, 6, 'p')).toEqual([]);
+  });
+
+  it('el repaso rápido de un nivel trae pocos ejercicios, solo de ese nivel, y los justos para sumar a la racha', () => {
+    expect(QUICK_SIZE).toBe(SESSION_MIN_FOR_STREAK);
+    const items = pickPractice(track, { levels: played('a', 'b', 'c'), only: ['b'] }, QUICK_SIZE, 'r');
+    expect(items).toHaveLength(QUICK_SIZE);
+    expect(items.every((it) => it.levelId === 'b')).toBe(true);
+    // Sin jugar, no hay repaso.
+    expect(pickPractice(track, { levels: played('a'), only: ['b'] }, QUICK_SIZE, 'r')).toEqual([]);
   });
 });
 

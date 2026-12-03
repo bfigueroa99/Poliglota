@@ -7,6 +7,8 @@ import { ACCESSORIES, DEFAULT_LOOK, isMascotId } from './cosmetics';
 import { cleanName, type CertificateRecord, type ExamRecord } from './exams';
 import { emptyProgress, type Progress, type PuzzleRecord } from './game';
 import { renameReviewKeys } from './review';
+import { parseGoal } from './streakGoal';
+import { parseRepair } from './streakRepair';
 import type { WorkshopRecord } from './workshops';
 import { addKeyStats, capKeyStats, type KeyStat, type KeyStats } from './typing';
 
@@ -74,6 +76,18 @@ export function parseProgress(raw: string): Progress | null {
     // rechazara todo el progreso: se lee como ninguno.
     const look = progress.look;
     if (look && look.accessory != null && !ACCESSORIES.some((a) => a.id === look.accessory)) progress.look = { ...look, accessory: null };
+    // La meta de racha: una que el servidor rechazaría se lee como ninguna (se puede volver a elegir).
+    if ('streakGoal' in progress) {
+      const goal = parseGoal(progress.streakGoal);
+      if (goal) progress.streakGoal = goal;
+      else delete progress.streakGoal;
+    }
+    // Y la oferta de recuperar la racha: si no se lee, se pierde a lo más la de hoy.
+    if ('streakRepair' in progress) {
+      const repair = parseRepair(progress.streakRepair);
+      if (repair) progress.streakRepair = repair;
+      else delete progress.streakRepair;
+    }
     // La habilidad por pista: lo que el servidor rechazaría se descarta pista por pista.
     if ('ability' in progress) {
       const ability = parseAbility(progress.ability);

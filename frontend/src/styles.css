@@ -1182,6 +1182,11 @@ html:has(.topbar) {
   .hero-stats .stat .small {
     white-space: nowrap;
   }
+
+  /* Lo que falta para recuperar la racha es una frase entera: se parte en líneas. */
+  .hero-stats .streak-repair .small {
+    white-space: normal;
+  }
 }
 
 /* Muy angosto (un iPhone SE de los primeros): lado a lado no caben, van una bajo la otra. */
@@ -5800,7 +5805,8 @@ h2[tabindex='-1']:focus {
   box-shadow: inset 0 0 0 5px var(--special), inset 0 0 0 6px color-mix(in srgb, var(--special-ink) 35%, transparent);
 }
 
-.legend-link {
+.legend-link,
+.quick-link {
   position: relative;
   z-index: 1;
   display: inline-flex;
@@ -5820,8 +5826,19 @@ h2[tabindex='-1']:focus {
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 
+/* El repaso rápido, en el tono del acento: es práctica, no lo especial. */
+.quick-link {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  color: var(--accent-text);
+}
+
+.quick-link:hover {
+  background: var(--accent-soft);
+}
+
 /* El enlace mide ~26 px de alto: el área táctil llega a 44. */
-.legend-link::after {
+.legend-link::after,
+.quick-link::after {
   content: '';
   position: absolute;
   inset: -9px -4px;
@@ -6022,6 +6039,14 @@ h2[tabindex='-1']:focus {
   background: var(--accent-soft);
   color: var(--accent-text);
   font-weight: 700;
+}
+
+/* Un día recuperado jugando: como el de un protector, pero con el borde de la racha (se ganó jugando). */
+.cal-repaired {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fire) 55%, transparent);
 }
 
 .cal-missed {
@@ -7782,4 +7807,29 @@ rect.ts-dim {
     background: #fff;
     color: #111;
   }
+}
+
+/* La meta de racha en el inicio (ui/StreakGoal.tsx): el título y, debajo, su avance o las metas para elegir. La
+   racha que se puede recuperar hoy (ui/StreakRepair.tsx) va igual: el título, su avance y cuánto falta. */
+.streak-goal > .glyph,
+.streak-repair > .glyph {
+  flex: none;
+  color: var(--fire-text);
+}
+
+.streak-goal strong,
+.streak-repair strong,
+.streak-repair .muted {
+  display: block;
+}
+
+.streak-goal strong:focus {
+  outline: none;
+}
+
+.goal-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
 }

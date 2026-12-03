@@ -723,14 +723,19 @@
   color: color-mix(in srgb, var(--track) 40%, var(--text));
 }
 
-/* El camino es un zigzag suave: cada nivel se corre a un lado según su posición (--zz). */
+/* El camino es un zigzag suave: cada nivel se corre a un lado según su posición (--zz). El desvío va en el relleno de
+   un lado y no en un transform, que corría la caja entera de la fila fuera del camino (en un computador, la página
+   ganaba scroll horizontal). Así el centro queda en el mismo lugar, la fila no se sale y, si no cabe, sus enlaces (el
+   repaso rápido y el legendario) bajan. */
 :where(:root[data-skin='papel']) .path {
   gap: 10px;
 }
 
 :where(:root[data-skin='papel']) .path-item {
   justify-content: center;
-  transform: translateX(var(--zz, 0%));
+  flex-wrap: wrap;
+  padding-left: calc(2 * max(var(--zz, 0%), 0%));
+  padding-right: calc(-2 * min(var(--zz, 0%), 0%));
 }
 
 :where(:root[data-skin='papel']) .path-link {
@@ -808,7 +813,8 @@
 @media (max-width: 560px) {
   /* En pantallas angostas el zigzag empuja los niveles fuera del borde: camino recto. */
   :where(:root[data-skin='papel']) .path-item {
-    transform: none;
+    flex-wrap: nowrap;
+    padding: 0;
     justify-content: flex-start;
   }
 }

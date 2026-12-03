@@ -1,5 +1,6 @@
-// El historial: la XP de cada día y los días que cubrió un protector de racha. Con eso el perfil dibuja la XP de
-// la semana y el calendario de la racha. Se guarda solo el último año, para que el progreso no crezca sin fin.
+// El historial: la XP de cada día y los días que cubrió un protector de racha o que se recuperaron jugando. Con eso
+// el perfil dibuja la XP de la semana y el calendario de la racha. Se guarda solo el último año, para que el
+// progreso no crezca sin fin.
 
 import { addDays } from './review';
 
@@ -22,7 +23,14 @@ export function gapDays(lastDay: string, today: string): string[] {
   return out;
 }
 
-/** Suma días cubiertos por protectores, sin repetir y solo del último año. */
+/** Una fecha `AAAA-MM-DD` que existe: el servidor rechaza un 31 de noviembre. */
+export function isDay(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
+/** Suma días cubiertos (por un protector, o recuperados jugando), sin repetir y solo del último año. */
 export function addFrozenDays(frozen: string[] | undefined, days: string[], today: string): string[] {
   const oldest = addDays(today, -(HISTORY_DAYS - 1));
   return [...new Set([...(frozen ?? []), ...days])].filter((d) => d >= oldest).sort();
@@ -41,7 +49,7 @@ export function lastWeek(history: Record<string, number> | undefined, today: str
   });
 }
 
-export type CalendarState = 'played' | 'frozen' | 'missed' | 'future' | 'none';
+export type CalendarState = 'played' | 'frozen' | 'repaired' | 'missed' | 'future' | 'none';
 
 export interface CalendarDay {
   day: string;
@@ -54,9 +62,16 @@ export interface CalendarDay {
 /**
  * Un mes del calendario de la racha, en semanas de lunes a domingo (`null` es un hueco antes del día 1 o después
  * del último). Un día jugado es uno con entrada en el historial; los días sin jugar antes del primero que hay en el
- * historial quedan sin marcar (`none`): no se sabe si se jugó.
+ * historial quedan sin marcar (`none`): no se sabe si se jugó. Un día sin jugar puede estar cubierto por un protector
+ * (`frozen`) o recuperado jugando (`repaired`, core/streakRepair.ts).
  */
-export function monthCalendar(history: Record<string, number> | undefined, frozen: string[] | undefined, month: string, today: string): (CalendarDay | null)[][] {
+export function monthCalendar(
+  history: Record<string, number> | undefined,
+  frozen: string[] | undefined,
+  month: string,
+  today: string,
+  repaired: string[] = [],
+): (CalendarDay | null)[][] {
   const [y, m] = month.split('-').map(Number);
   const first = new Date(Date.UTC(y, m - 1, 1));
   const length = new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -64,12 +79,23 @@ export function monthCalendar(history: Record<string, number> | undefined, froze
   const days = Object.keys(history ?? {}).sort();
   const known = days[0] ?? today;
   const frozenSet = new Set(frozen ?? []);
+  const repairedSet = new Set(repaired);
   const cells: (CalendarDay | null)[] = Array.from({ length: lead }, () => null);
   for (let date = 1; date <= length; date++) {
     const day = `${month}-${String(date).padStart(2, '0')}`;
     const xp = history?.[day] ?? 0;
     const state: CalendarState =
-      day > today ? 'future' : history && day in history ? 'played' : frozenSet.has(day) ? 'frozen' : day < known ? 'none' : day === today ? 'none' : 'missed';
+      day > today
+        ? 'future'
+        : history && day in history
+          ? 'played'
+          : frozenSet.has(day)
+            ? 'frozen'
+            : repairedSet.has(day)
+              ? 'repaired'
+              : day < known || day === today
+                ? 'none'
+                : 'missed';
     cells.push({ day, date, state, xp });
   }
   while (cells.length % 7 !== 0) cells.push(null);

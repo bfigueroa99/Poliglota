@@ -24,7 +24,7 @@ página que arma JavaScript sin texto: no se usó. La wiki de Fandom pidió un d
 | S5 | blog oficial, 2023 | https://blog.duolingo.com/how-to-keep-your-streak-on-vacation | 2 protectores, tienda |
 | S6 | blog oficial, 2022 | https://blog.duolingo.com/tips-for-maintaining-streak | lección de 5 minutos, apuesta |
 | S7 | Wikipedia | https://en.wikipedia.org/wiki/Duolingo | ligas de 30, críticas |
-| S9 | blog oficial, dic 2025 | https://blog.duolingo.com/ways-to-practice-in-duolingo | XP por nivel, legendario (40 XP), repaso (5 XP) |
+| S9 | blog oficial, dic 2025 | https://blog.duolingo.com/ways-to-practice-in-duolingo | XP por nivel, legendario (40 XP), repaso (5 XP): al tocar un nodo terminado, «una lección corta de repaso» con lo mismo, o el legendario (releída el 2026-12-03) |
 | S10 | blog oficial, 2024 | https://blog.duolingo.com/time-spent-learning-well/ | misiones, desafío del mes por misiones |
 | S12 | blog oficial, dic 2025 | https://blog.duolingo.com/product-highlights/ | cambios de 2025 |
 | S13 | prensa (Android Authority), oct 2025 | https://www.androidauthority.com/quitting-duolingo-energy-system-3599842/ | quejas sobre la energía |
@@ -42,6 +42,8 @@ página que arma JavaScript sin texto: no se usó. La wiki de Fandom pidió un d
 | S27 | catálogo de capturas | https://screensdesign.com/apps/duolingo-language-lessons/ | cierre de lección, bienvenida |
 | S29 | análisis (Deconstructor of Fun) | https://duolingo.deconstructoroffun.com/mechanics/leagues | ascensos por división |
 | S30 | blog oficial, dic 2023 | https://blog.duolingo.com/achievement-badges | logros |
+| S31 | análisis (Choice Hacking), may 2023 | https://www.choicehacking.com/2023/05/25/how-duolingo-used-psychology-to-make-learning-addictive/ | meta de racha al empezar: 7, 14, 30 o 50 días, después de la meta diaria (vista el 2026-12-03) |
+| S32 | prensa (Android Authority), jun 2026 | https://androidauthority.com/duolingo-revive-broken-streak-event-3673004/ | en junio de 2026, una racha cortada de 30 días o más se recuperaba gratis con 3 lecciones seguidas; fuera de eso, reparar cuesta gemas |
 
 ## El ciclo central
 

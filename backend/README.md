@@ -68,8 +68,11 @@ Detalles que importan al cliente:
 - **Progreso**: la validación sigue `Progress` de `src/core/game.ts` (version 1) y es estricta también adentro: un
   campo desconocido en cualquier objeto se rechaza. Además de los campos de siempre acepta, opcionales, `review`
   (la cola de repaso: `pista/nivel/hash` → `{box 1..5, due "AAAA-MM-DD", misses}`, hasta 5.000), `freezes` (0 a 2),
+  `streakGoal` (la meta de racha: `{days}` con 7, 14, 30, 50, 100 o 365, y `reached`, `"AAAA-MM-DD"`, si se cumplió),
+  `streakRepair` (la racha cortada que se recupera jugando: `{day, count, lastDay, sessions}`, con `day` y `lastDay`
+  fechas `"AAAA-MM-DD"`, `count` desde 1 y `sessions` de 0 a 3),
   `onboarded` (booleano), `challengeDay` (el último día en que se terminó el reto del día, `"AAAA-MM-DD"`), las
-  misiones y el desafío del mes (`quests`, `monthly`), `boosts` (0 a 30), el historial (`history`, `frozenDays`),
+  misiones y el desafío del mes (`quests`, `monthly`), `boosts` (0 a 30), el historial (`history`, `frozenDays`, `repairedDays`),
   `puzzles` (los puzzles resueltos: `tipo/id` → `{stars 1..3, at}`, con `tipo` uno de `laberinto`, `regex`,
   `tuberias`, `fantasma`, `invernadero`, `fabrica`, `banco` o `transmisiones`, el id en kebab-case y `at` la fecha y
   hora ISO de la primera vez que se resolvió, como `"2026-11-30T14:05:00.000Z"`; hasta 500), `skipped` y

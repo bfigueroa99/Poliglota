@@ -51,16 +51,17 @@ export function WeekChart({ progress }: { progress: Progress }) {
 const STATE_TEXT: Record<CalendarState, string> = {
   played: 'jugaste',
   frozen: 'te cubrió un protector',
+  repaired: 'la recuperaste jugando',
   missed: 'sin jugar',
   future: '',
   none: '',
 };
 
-/** El calendario de la racha: los días jugados, los que cubrió un protector y los perdidos, mes a mes. */
+/** El calendario de la racha: los días jugados, los que cubrió un protector o se recuperaron jugando y los perdidos, mes a mes. */
 export function StreakCalendar({ progress }: { progress: Progress }) {
   const today = dayOf(new Date());
   const [month, setMonth] = useState(monthOf(today));
-  const weeks = monthCalendar(progress.history, progress.frozenDays, month, today);
+  const weeks = monthCalendar(progress.history, progress.frozenDays, month, today, progress.repairedDays);
   const prevMonth = monthOf(addDays(`${month}-01`, -1));
   const nextMonth = monthOf(addDays(`${month}-01`, 32));
   // Hasta un año atrás, que es lo que guarda el historial.
@@ -111,6 +112,8 @@ export function StreakCalendar({ progress }: { progress: Progress }) {
       <p className="calendar-legend muted small">
         <span><span className="dot cal-played" aria-hidden="true" /> Jugaste</span>
         <span><span className="dot cal-frozen" aria-hidden="true" /> Te cubrió un protector</span>
+        {/* Solo quien alguna vez recuperó la racha: a los demás les sobraría. */}
+        {(progress.repairedDays?.length ?? 0) > 0 && <span><span className="dot cal-repaired" aria-hidden="true" /> La recuperaste jugando</span>}
         <span><span className="dot cal-missed" aria-hidden="true" /> Sin jugar</span>
       </p>
     </section>
