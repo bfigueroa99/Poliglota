@@ -92,6 +92,12 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 - **La racha pide aprender**: avanza con un nivel nuevo, mejores estrellas, un repaso o práctica de 5
   ejercicios, o el reto del día; repetir lo dominado no la sostiene y da poca XP. Los protectores de racha se ganan
   (uno cada 7 días, hasta 2), nunca se compran.
+- **Meta de racha** (como la que Duolingo pide al empezar: 7, 14, 30 o 50 días; `core/streakGoal.ts`): se elige entre
+  las que la racha todavía no alcanza (7, 14, 30, 50, 100 o 365), con un toque en el inicio o en el perfil, y viaja
+  con el progreso (`streakGoal`). La cumple la partida que lleva la racha hasta ella y que cuenta para la racha; el
+  cierre lo celebra y el inicio ofrece las siguientes. No se apuesta nada (el desafío de racha de Duolingo se apuesta en
+  gemas) ni da premios: es un compromiso. Si la racha se corta, la meta sigue en pie y se junta de nuevo. Entre dos
+  dispositivos queda la más larga.
 - **Reto del día** (como el reto diario de freeCodeCamp y VimGolf; `core/daily.ts`): un reto de Vim, un texto de
   mecanografía y un ejercicio de la pista del día, sin servidor. La fecha y un hash (el FNV-1a de las claves del
   repaso, con la mezcla final de MurmurHash3 porque sus bits bajos se repetían en días seguidos) eligen entre lo que
@@ -635,8 +641,8 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
 ## Lo que queda abierto
 
 - Las **ligas** del original (divisiones semanales con ascensos y descensos): están en las no-metas, así que no se
-  hicieron. Si se quieren, el ranking semanal ya suma la XP por semana y es la base. Tampoco hay amigos, meta ni
-  reparación de racha, ni desafíos contra reloj (`docs/replica/parity.md`).
+  hicieron. Si se quieren, el ranking semanal ya suma la XP por semana y es la base. Tampoco hay amigos, reparación de
+  racha ni desafíos contra reloj (`docs/replica/parity.md`).
 
 - Ejercicios de las pistas que ejecuten código de verdad: el Banco de pruebas, las Transmisiones y los Talleres ya
   corren JavaScript, TypeScript y Python con pruebas; faltaría llevarlo a los niveles (y SQL con sql.js).

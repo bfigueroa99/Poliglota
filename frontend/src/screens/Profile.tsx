@@ -3,7 +3,8 @@
 // modo, sonido, exportar, importar y reiniciar).
 
 import { useRef, useState, type CSSProperties } from 'react';
-import { ACHIEVEMENTS, currentStreak, dayOf, emptyProgress, playerLevel, trackStats, type Progress } from '../core/game';
+import { ACHIEVEMENTS, currentStreak, dayOf, emptyProgress, playerLevel, setStreakGoal, trackStats, type Progress } from '../core/game';
+import { goalChoices } from '../core/streakGoal';
 import { MONTHLY_TARGET, monthName, monthOf } from '../core/quests';
 import { parseProgress } from '../core/storage';
 import { hrefFor, useGame, type SyncState } from '../state';
@@ -203,6 +204,7 @@ export function Profile() {
             <option value={200}>Intensa · 200 XP</option>
           </select>
         </label>
+        <StreakGoalSetting />
         {/* Claro u oscuro es de este navegador, como los sonidos: aparte del tema, que viaja con el progreso. */}
         <label className="setting">
           <span>Modo</span>
@@ -393,5 +395,32 @@ function AccountCard() {
         </div>
       </form>
     </section>
+  );
+}
+
+/**
+ * La meta de racha (core/streakGoal.ts): sin meta, o una de las que la racha todavía no alcanza. La que ya está puesta
+ * sigue en la lista aunque se haya cumplido, para que el control diga cuál es.
+ */
+function StreakGoalSetting() {
+  const { progress, setProgress } = useGame();
+  const goal = progress.streakGoal;
+  const choices = goalChoices(currentStreak(progress, new Date()));
+  const options = goal && !choices.includes(goal.days) ? [goal.days, ...choices] : choices;
+  return (
+    <label className="setting">
+      <span>Meta de racha</span>
+      <select
+        value={goal ? String(goal.days) : ''}
+        onChange={(e) => setProgress((p) => setStreakGoal(p, e.target.value === '' ? null : Number(e.target.value), new Date()))}
+      >
+        <option value="">Sin meta</option>
+        {options.map((d) => (
+          <option key={d} value={d}>
+            {d} días{goal?.days === d && goal.reached ? ' (cumplida)' : ''}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

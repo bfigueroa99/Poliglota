@@ -1,11 +1,11 @@
 """Revisa que un progreso tenga exactamente la forma de `Progress` en `src/core/game.ts` (version 1), con sus campos
-opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), `onboarded`, el día del último reto del
-día terminado (`challengeDay`), las misiones del día (`quests`), el desafío de cada mes (`monthly`), las partidas con XP
-doble (`boosts`), los aciertos del repaso y los errores encontrados que cuentan sus logros (`counts`), el
-historial (`history` y `frozenDays`), los puzzles resueltos (`puzzles`), `skipped`, `legendary` y el dominio de las
-rondas (`mastery`) en cada nivel, lo que lleva puesto (`look`: tema, mascota, medalla y cuándo se eligió), las compras
-de la tienda (`purchases`), los talleres empezados (`workshops`), el examen de cada certificación (`exams`), los
-certificados reclamados (`certificates`) y la habilidad en cada pista (`ability`).
+opcionales: la cola de repaso (`review`), los protectores de racha (`freezes`), la meta de racha (`streakGoal`),
+`onboarded`, el día del último reto del día terminado (`challengeDay`), las misiones del día (`quests`), el desafío de
+cada mes (`monthly`), las partidas con XP doble (`boosts`), los aciertos del repaso y los errores encontrados que
+cuentan sus logros (`counts`), el historial (`history` y `frozenDays`), los puzzles resueltos (`puzzles`), `skipped`,
+`legendary` y el dominio de las rondas (`mastery`) en cada nivel, lo que lleva puesto (`look`: tema, mascota, medalla y
+cuándo se eligió), las compras de la tienda (`purchases`), los talleres empezados (`workshops`), el examen de cada
+certificación (`exams`), los certificados reclamados (`certificates`) y la habilidad en cada pista (`ability`).
 
 Es estricta a propósito: lo que se guarda aquí vuelve a todos los dispositivos del jugador, así que un campo de más o
 un tipo cambiado se rechaza con un mensaje que diga dónde, en vez de propagarse.
@@ -97,6 +97,7 @@ CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 TOP_LEVEL_OPTIONAL = (
     "review",
     "freezes",
+    "streakGoal",
     "onboarded",
     "challengeDay",
     "quests",
@@ -113,6 +114,10 @@ TOP_LEVEL_OPTIONAL = (
     "certificates",
     "ability",
 )
+# La meta de racha (src/core/streakGoal.ts): una de estas, y el día en que se cumplió.
+STREAK_GOALS = (7, 14, 30, 50, 100, 365)
+STREAK_GOAL = ("days",)
+STREAK_GOAL_OPTIONAL = ("reached",)
 LEVEL_RECORD = ("stars", "completions", "firstAt", "lastAt")
 LEVEL_RECORD_OPTIONAL = ("skipped", "legendary", "mastery")
 LEVEL_FLAGS = ("skipped", "legendary")
@@ -256,6 +261,13 @@ def validate_progress(progress) -> list[str]:
         _check_review(c, p["review"])
     if "freezes" in p:
         c.integer(p["freezes"], "freezes", 0, 2)
+    if "streakGoal" in p and c.obj(p["streakGoal"], STREAK_GOAL, "streakGoal", STREAK_GOAL_OPTIONAL):
+        days = p["streakGoal"]["days"]
+        # Un entero de la lista: 7.0 o True son iguales a un entero en Python, pero el navegador nunca los manda.
+        if isinstance(days, bool) or not isinstance(days, int) or days not in STREAK_GOALS:
+            c.error("«streakGoal.days» tiene que ser 7, 14, 30, 50, 100 o 365.")
+        if "reached" in p["streakGoal"]:
+            c.day(p["streakGoal"]["reached"], "streakGoal.reached")
     if "onboarded" in p:
         c.boolean(p["onboarded"], "onboarded")
     if "challengeDay" in p:

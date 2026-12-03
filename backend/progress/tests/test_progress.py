@@ -672,3 +672,36 @@ class ProgressQueryCountTests(FreshCountersMixin, TestCase):
         Progress.objects.create(user=self.user, data=sample_progress(xp=100), xp=100)
         with self.assertNumQueries(6):  # sin subida: ni la XP de la última hora ni un XpEvent
             self.assertEqual(self.api.put(URL, {"progress": sample_progress(xp=100)}).status_code, 200)
+
+
+class StreakGoalTests(FreshCountersMixin, TestCase):
+    """La meta de racha (`streakGoal`, src/core/streakGoal.ts): una de las de la lista y, si se cumplió, el día."""
+
+    def setUp(self):
+        super().setUp()
+        self.user = User.objects.create_user("ana", password="clave-larga-123")
+        self.api = ApiClient(self.user)
+
+    def test_meta_valida_ida_y_vuelta(self):
+        for goal in ({"days": 7}, {"days": 365, "reached": "2026-11-29"}):
+            with self.subTest(goal=goal):
+                progress = sample_progress(streakGoal=goal)
+                self.assertEqual(validate_progress(progress), [])
+                response = self.api.put(URL, {"progress": progress})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(self.api.get(URL).json()["progress"], progress)
+
+    def test_meta_mal_formada(self):
+        cases = [
+            ([], "«streakGoal» tiene que ser un objeto."),
+            ({}, "Falta el campo «streakGoal.days»."),
+            ({"days": 10}, "«streakGoal.days» tiene que ser 7, 14, 30, 50, 100 o 365."),
+            ({"days": "7"}, "«streakGoal.days» tiene que ser 7, 14, 30, 50, 100 o 365."),
+            ({"days": True}, "«streakGoal.days» tiene que ser 7, 14, 30, 50, 100 o 365."),
+            ({"days": 7.0}, "«streakGoal.days» tiene que ser 7, 14, 30, 50, 100 o 365."),
+            ({"days": 7, "reached": "2026-11-31"}, "«streakGoal.reached» tiene que ser una fecha AAAA-MM-DD."),
+            ({"days": 7, "since": "2026-11-29"}, "Campo desconocido: «streakGoal.since»."),
+        ]
+        for goal, expected in cases:
+            with self.subTest(expected=expected, goal=goal):
+                self.assertIn(expected, " | ".join(validate_progress(sample_progress(streakGoal=goal))))

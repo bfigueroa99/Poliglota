@@ -42,6 +42,8 @@ página que arma JavaScript sin texto: no se usó. La wiki de Fandom pidió un d
 | S27 | catálogo de capturas | https://screensdesign.com/apps/duolingo-language-lessons/ | cierre de lección, bienvenida |
 | S29 | análisis (Deconstructor of Fun) | https://duolingo.deconstructoroffun.com/mechanics/leagues | ascensos por división |
 | S30 | blog oficial, dic 2023 | https://blog.duolingo.com/achievement-badges | logros |
+| S31 | análisis (Choice Hacking), may 2023 | https://www.choicehacking.com/2023/05/25/how-duolingo-used-psychology-to-make-learning-addictive/ | meta de racha al empezar: 7, 14, 30 o 50 días, después de la meta diaria (vista el 2026-12-03) |
+| S32 | prensa (Android Authority), jun 2026 | https://androidauthority.com/duolingo-revive-broken-streak-event-3673004/ | en junio de 2026, una racha cortada de 30 días o más se recuperaba gratis con 3 lecciones seguidas; fuera de eso, reparar cuesta gemas |
 
 ## El ciclo central
 

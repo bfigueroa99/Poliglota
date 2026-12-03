@@ -7783,3 +7783,24 @@ rect.ts-dim {
     color: #111;
   }
 }
+
+/* La meta de racha en el inicio (ui/StreakGoal.tsx): el título y, debajo, su avance o las metas para elegir. */
+.streak-goal > .glyph {
+  flex: none;
+  color: var(--fire-text);
+}
+
+.streak-goal strong {
+  display: block;
+}
+
+.streak-goal strong:focus {
+  outline: none;
+}
+
+.goal-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}

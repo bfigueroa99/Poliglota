@@ -27,6 +27,7 @@ import { coinsEarned, type ShopItemId } from './coins';
 import type { Look } from './cosmetics';
 import { EXAM_PASS_XP, mergeCertificates, mergeExams, passMark, type CertificateRecord, type ExamRecord } from './exams';
 import type { TrackLike } from './types';
+import { chooseGoal, mergeGoals, reachGoal, type StreakGoal } from './streakGoal';
 import { mergeWorkshops, WORKSHOP_STEP_WEIGHT, workshopStepXp, type WorkshopRecord } from './workshops';
 import type { WorkshopKind } from '../workshops/types';
 
@@ -62,6 +63,8 @@ export interface Progress {
   review?: Record<string, ReviewItem>;
   /** Protectores de racha ganados (uno cada 7 días seguidos, hasta 2): cubren un día sin jugar. */
   freezes?: number;
+  /** La meta de racha que se eligió (streakGoal.ts): cuántos días seguidos y, si se cumplió, cuándo. */
+  streakGoal?: StreakGoal;
   /** Ya vio la bienvenida. */
   onboarded?: boolean;
   /** El último día (`AAAA-MM-DD`) en que se terminó el reto del día: así se sabe si hoy ya se hizo. */
@@ -203,6 +206,19 @@ export function advanceStreak(p: Progress, today: string): { streak: Progress['s
     extended: true,
     usedFreezes: used,
   };
+}
+
+/**
+ * Pone la meta de racha (`null` la quita), con la racha de ahora: solo una que todavía no alcanza (streakGoal.ts).
+ * Si no se puede, el progreso queda igual.
+ */
+export function setStreakGoal(p: Progress, days: number | null, now: Date): Progress {
+  const goal = chooseGoal(p.streakGoal, days, currentStreak(p, now));
+  if (goal === p.streakGoal) return p;
+  const next = { ...p };
+  if (goal) next.streakGoal = goal;
+  else delete next.streakGoal;
+  return next;
 }
 
 export function dailyXp(p: Progress, now: Date): number {
@@ -509,6 +525,8 @@ export interface AppliedResult {
   usedFreezes: number;
   /** Se ganó un protector (cada 7 días seguidos). */
   earnedFreeze: boolean;
+  /** Los días de la meta de racha que se cumplió con esta sesión. */
+  streakGoalReached: number | null;
   dailyGoalReached: boolean;
   newAchievements: Achievement[];
   /** Las medallas que subieron de grado con esta sesión: el grado más alto de cada pista. */
@@ -556,6 +574,8 @@ function finish(
     usedFreezes = adv.usedFreezes;
     if (usedFreezes > 0 && prev.streak.lastDay) frozenDays = addFrozenDays(prev.frozenDays, gapDays(prev.streak.lastDay, today), today);
   }
+  // La meta se cumple con una partida que cuenta para la racha: la celebración va junto a la racha que sube.
+  const goal = countsForStreak ? reachGoal(prev.streakGoal, streak.count, today) : { goal: prev.streakGoal, reached: null };
 
   // Las misiones cuentan lo que se hizo en la sesión, no sus propios premios.
   const { state: quests, completed } = advanceQuests(questsFor(prev, today), { ...activity, xp });
@@ -588,6 +608,7 @@ function finish(
   };
   if (monthly) progress.monthly = monthly;
   if (frozenDays) progress.frozenDays = frozenDays;
+  if (goal.goal) progress.streakGoal = goal.goal;
   const boosts = boostsLeft(prev) - (boosted ? 1 : 0) + (boostEarned ? BOOST_SESSIONS : 0);
   if (boosts > 0 || prev.boosts !== undefined) progress.boosts = boosts;
   if (gained > 0 || streakExtended) progress.history = addToHistory(prev.history, today, gained);
@@ -609,6 +630,7 @@ function finish(
     streakExtended,
     usedFreezes,
     earnedFreeze: freezes > (prev.freezes ?? 0) - usedFreezes,
+    streakGoalReached: goal.reached,
     dailyGoalReached: dailyBefore < prev.dailyGoal && daily.xp >= prev.dailyGoal,
     newAchievements,
     newMedals,
@@ -1130,6 +1152,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.freezes !== undefined || b.freezes !== undefined
       ? { freezes: sameDay ? Math.max(a.freezes ?? 0, b.freezes ?? 0) : (streakSrc.freezes ?? 0) }
       : {}),
+    ...(a.streakGoal || b.streakGoal ? { streakGoal: mergeGoals(a.streakGoal, b.streakGoal) } : {}),
     ...(a.onboarded || b.onboarded ? { onboarded: true } : {}),
     // Del reto del día, el día más reciente: si se hizo hoy en cualquiera de los dos, hoy ya está hecho.
     ...(a.challengeDay || b.challengeDay ? { challengeDay: (a.challengeDay ?? '') > (b.challengeDay ?? '') ? a.challengeDay : b.challengeDay } : {}),

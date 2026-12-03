@@ -407,6 +407,46 @@ describe('protectores de racha', () => {
   });
 });
 
+describe('meta de racha', () => {
+  it('se cumple con la partida que lleva la racha a la meta, y el cierre lo dice una vez', () => {
+    let p: Progress = { ...emptyProgress(), streakGoal: { days: 7 } };
+    for (let i = 1; i <= 6; i++) {
+      const r = applySession(p, sessionOf(5), 'practice', [track], day(`2026-11-0${i}`));
+      expect(r.streakGoalReached).toBeNull();
+      p = r.progress;
+    }
+    const r = applySession(p, sessionOf(5), 'practice', [track], day('2026-11-07'));
+    expect(r.streakGoalReached).toBe(7);
+    expect(r.progress.streakGoal).toEqual({ days: 7, reached: '2026-11-07' });
+    // Otra partida el mismo día, o al siguiente, ya no la celebra.
+    expect(applySession(r.progress, sessionOf(5), 'practice', [track], day('2026-11-07')).streakGoalReached).toBeNull();
+    expect(applySession(r.progress, sessionOf(5), 'practice', [track], day('2026-11-08')).streakGoalReached).toBeNull();
+  });
+
+  it('si la racha se corta, la meta sigue en pie y se junta de nuevo', () => {
+    let p: Progress = { ...emptyProgress(), streakGoal: { days: 7 } };
+    p = applySession(p, sessionOf(5), 'practice', [track], day('2026-11-01')).progress;
+    p = applySession(p, sessionOf(5), 'practice', [track], day('2026-11-03')).progress;
+    expect(p.streak.count).toBe(1);
+    expect(p.streakGoal).toEqual({ days: 7 });
+  });
+
+  it('una partida que no sostiene la racha no la cumple', () => {
+    const p: Progress = { ...emptyProgress(), streakGoal: { days: 7 }, streak: { count: 7, best: 7, lastDay: '2026-11-07' } };
+    expect(applySession(p, [], 'practice', [track], day('2026-11-07')).streakGoalReached).toBeNull();
+  });
+
+  it('la fusión y la lectura la conservan', () => {
+    const a: Progress = { ...emptyProgress(), streakGoal: { days: 14 } };
+    const b: Progress = { ...emptyProgress(), streakGoal: { days: 7, reached: '2026-11-07' } };
+    expect(mergeProgress(a, b).streakGoal).toEqual({ days: 14 });
+    expect(mergeProgress(emptyProgress(), b).streakGoal).toEqual({ days: 7, reached: '2026-11-07' });
+    expect('streakGoal' in mergeProgress(emptyProgress(), emptyProgress())).toBe(false);
+    expect(parseProgress(JSON.stringify(b))?.streakGoal).toEqual({ days: 7, reached: '2026-11-07' });
+    expect('streakGoal' in parseProgress(JSON.stringify({ ...a, streakGoal: { days: 9 } }))!).toBe(false);
+  });
+});
+
 function sessionOf(n: number, correct = true) {
   return Array.from({ length: n }, (_, i) => ({ key: `t/a/0000000${i}`, correct, trackId: 't' }));
 }

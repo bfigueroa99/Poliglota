@@ -21,11 +21,11 @@ Logros,logros,should,yes,yes,22 logros
 Hitos de racha (7 30 100 365),racha,should,yes,yes,logros de 3 7 30 100 y 365 días
 Calendario de la racha con los días cubiertos,racha,should,yes,yes,nuevo: ui/History.tsx (confianza media: sin fuente leída en esta sesión)
 XP de la semana en el perfil,perfil,should,yes,yes,nuevo: ui/History.tsx (confianza: guess)
-Práctica personalizada por unidad,práctica,should,yes,partial,práctica libre por pista y repaso del día; no por mundo
+Práctica personalizada por unidad,práctica,should,yes,yes,la práctica de cada mundo desde su nodo en el mapa; además la libre por pista y el repaso del día
 Ranking semanal,social,should,yes,partial,semanal y total; sin ligas por divisiones
 Ligas con ascensos y descensos,social,should,yes,no,DISEÑO.md las deja fuera (no-metas); queda a decisión de Benjamin
 Repaso rápido de un nivel terminado,camino,could,yes,partial,repetir un nivel da la mitad de XP la primera vez del día
-Meta de racha (comprometerse a 7 o 14 o 30 días),racha,could,yes,no,
+Meta de racha (comprometerse a 7 o 14 o 30 días),racha,could,yes,yes,7; 14; 30; 50; 100 o 365 días; con un toque en el inicio; sin apostar nada
 Reparar una racha perdida,racha,could,yes,no,
 Desafíos contra reloj,práctica,could,yes,no,
 Amigos: seguir y rachas y misiones con amigos,social,could,yes,no,necesita relaciones entre cuentas en el backend

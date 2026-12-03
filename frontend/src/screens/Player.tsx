@@ -1135,7 +1135,7 @@ export function XpGain({ result }: { result: AppliedResult }) {
 
 export function DayChips({ result }: { result: AppliedResult }) {
   const quests = result.questsCompleted.length > 0 || result.boostEarned || result.monthlyBadge !== null;
-  if (!quests && !result.leveledUp && !result.streakExtended && !result.dailyGoalReached && !result.earnedFreeze && !result.usedFreezes) return null;
+  if (!quests && !result.leveledUp && !result.streakExtended && !result.streakGoalReached && !result.dailyGoalReached && !result.earnedFreeze && !result.usedFreezes) return null;
   // El título cambia cada dos rangos (core/game.ts, playerLevel): solo se celebra cuando de verdad hay uno nuevo.
   const rank = playerLevel(result.progress.xp);
   const newTitle = rank.title !== playerLevel(result.progress.xp - result.xp - result.questXp).title;
@@ -1144,6 +1144,9 @@ export function DayChips({ result }: { result: AppliedResult }) {
       {result.leveledUp && <p className="banner level-up">Subiste a rango {rank.level}{newTitle ? `: ${rank.title}` : ''}</p>}
       {result.streakExtended && (
         <p className="banner streak"><Flame lit /> {result.streak === 1 ? '¡Empezaste una racha!' : `Racha de ${plural(result.streak, 'día')}`}</p>
+      )}
+      {result.streakGoalReached !== null && (
+        <p className="banner goal"><Glyph name="flag" /> ¡Cumpliste tu meta de racha: {plural(result.streakGoalReached, 'día')} seguidos!</p>
       )}
       {result.usedFreezes > 0 && <p className="banner streak">Un protector cubrió {plural(result.usedFreezes, 'día')} sin jugar</p>}
       {result.earnedFreeze && <p className="banner goal">Ganaste un protector de racha</p>}
