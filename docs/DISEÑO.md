@@ -136,6 +136,13 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *El desafío de una ronda limpia* (como los ejercicios difíciles que Duolingo da desde 2025 después de una lección
     perfecta): 3 ejercicios cerca del 45 % de acierto, del banco del nivel o de lo ya jugado. Es opcional, sin vidas,
     y da la XP de una práctica: es un premio, no una puerta.
+  - *Las tarjetas de recuerdo* (como las que Duolingo puso en octubre de 2026 al final de la lección): al cerrar una
+    ronda se ofrecen hasta 3 de sus preguntas de opciones, sin las opciones (`core/recall.ts`). Se piensa la respuesta,
+    se da vuelta la tarjeta y uno dice si la sabía; la que no, vuelve al final una vez, y al cierre se muestran las
+    que costaron, con su respuesta. Reconocer entre opciones es más fácil que recordar sin ayuda, y recordar es lo que
+    más fija. No dan XP ni quitan vidas, y no tocan el repaso: son para uno, y se juegan en un minuto. Solo sirven las
+    preguntas que se responden sin mirar las opciones («¿qué imprime?», no «¿cuál de estas compila?») y con una
+    respuesta corta.
   - *Una racha devuelve una vida* (como la Energía, que en 2025 reemplazó los corazones de Duolingo porque castigaban
     cada error): en un nivel, 5 aciertos seguidos devuelven una vida perdida. No en el legendario ni en las pruebas,
     que miden justamente los errores. Las vidas siguen siendo por nivel: nada de energía diaria ni de pagar por jugar.
