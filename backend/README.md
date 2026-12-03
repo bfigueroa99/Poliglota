@@ -81,15 +81,16 @@ Detalles que importan al cliente:
   Con la personalización, tres campos más, también opcionales:
   - `counts`: `{review, bugs}`, enteros de 0 a 1.000.000 (los dos juntos). Los ejercicios acertados en el repaso y los
     errores encontrados en «Encuentra el error»; desde que salió esta versión, porque nada los medía antes. Los
-    usan los logros de Patito y Bichi.
+    usan los logros «Pato de goma» y «Cazabichos».
   - `look`: lo que el jugador lleva puesto, `{theme, mascot, medal, at, accessory}`. `theme` es `cristal`, `papel`,
-    `holograma` o `mision`; `mascot`, `prisma`, `cursi`, `termi`, `tilde`, `patito`, `bichi`, `michi`, `rulo`, `pulpi`,
-    `moka`, `axo` o `semi`; `medal`, `null` o
+    `holograma` o `mision`; `mascot`, `peuco` (también se aceptan las doce de antes,
+    `prisma`, `cursi`, `termi`, `tilde`, `patito`, `bichi`, `michi`, `rulo`, `pulpi`, `moka`, `axo` y `semi`, y se
+    guardan como `peuco`); `medal`, `null` o
     el id (kebab-case) de la pista cuya medalla destaca; `at`, opcional, la fecha y hora ISO en que se eligió (hasta 40
     caracteres): al fusionar dos dispositivos, la app se queda con la elección más nueva; `accessory`, opcional, `null`
     o `lentes`, `bufanda`, `gorro` o `corona` (un look de antes de los accesorios no lo trae). Un tema, una mascota o
     un accesorio que el jugador no tiene (el logro que lo abre no está en `achievements`, o su compra no está en
-    `purchases`) no da 400: se guarda `cristal`, `prisma` o `null` en su lugar, después de revisar las compras, y la
+    `purchases`) no da 400: se guarda `cristal`, `peuco` o `null` en su lugar, después de revisar las compras, y la
     respuesta lo trae. Que la pista
     de la medalla exista y tenga grado necesita el contenido, y no se rechaza: al guardar se calcula la medalla que el
     progreso respalda y, si no la respalda, el ranking muestra `null` (el contenido puede cambiar sin que el jugador

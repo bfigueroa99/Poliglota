@@ -512,7 +512,7 @@ class LookAndPurchasesTests(TestCase):
     NOW = "2026-12-01T12:00:00.000Z"
 
     def look(self, **changes):
-        return {"theme": "papel", "mascot": "cursi", "medal": None, **changes}
+        return {"theme": "papel", "mascot": "peuco", "medal": None, **changes}
 
     def test_look_valido(self):
         self.assertEqual(validate_progress(sample_progress(look=self.look(medal="vim"))), [])
@@ -524,13 +524,19 @@ class LookAndPurchasesTests(TestCase):
     def test_look_con_algo_que_no_se_tiene_vale_por_su_forma(self):
         # Que lo tenga se revisa al guardar, después de las compras: se cambia por lo de entrada (test_economy.py).
         self.assertEqual(validate_progress(sample_progress(look=self.look(theme="holograma"))), [])
-        self.assertEqual(validate_progress(sample_progress(look=self.look(mascot="michi"))), [])
+
+    def test_look_con_una_mascota_de_antes_de_peuco_vale_por_su_forma(self):
+        # Las doce de antes se quitaron, pero un progreso guardado con una de ellas no se rechaza: al guardar, se cambia
+        # por Peuco (test_economy.py).
+        for mascot in ("prisma", "cursi", "termi", "tilde", "patito", "bichi", "michi", "rulo", "pulpi", "moka", "axo", "semi"):
+            with self.subTest(mascot=mascot):
+                self.assertEqual(validate_progress(sample_progress(look=self.look(mascot=mascot))), [])
 
     def test_look_con_lo_ganado_y_lo_comprado(self):
         p = sample_progress(
-            achievements={"michi": self.NOW},
+            achievements={"mundo": self.NOW},
             purchases={"holograma": {"at": self.NOW, "price": 150}},
-            look=self.look(theme="holograma", mascot="michi", medal="vim"),
+            look=self.look(theme="holograma", medal="vim"),
         )
         self.assertEqual(validate_progress(p), [])
 
@@ -547,10 +553,10 @@ class LookAndPurchasesTests(TestCase):
 
     def test_look_mal_formado(self):
         cases = [
-            ({"theme": "papel", "mascot": "cursi"}, "Falta el campo «look.medal»."),
+            ({"theme": "papel", "mascot": "peuco"}, "Falta el campo «look.medal»."),
             (self.look(extra=1), "Campo desconocido: «look.extra»."),
             (self.look(theme="neon"), "«look.theme» tiene que ser uno de"),
-            (self.look(mascot="perro"), "«look.mascot» tiene que ser uno de"),
+            (self.look(mascot="perro"), "«look.mascot» tiene que ser uno de: peuco."),
             (self.look(theme=None), "«look.theme» tiene que ser uno de"),
             (self.look(medal="Vim Mal"), "«look.medal» tiene que ser null o el id de una pista"),
             (self.look(medal=3), "«look.medal» tiene que ser null o el id de una pista"),

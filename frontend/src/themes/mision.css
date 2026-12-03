@@ -134,11 +134,11 @@
    y el foco. El brillo nunca cuenta como contraste. Además de las variables que usa la base, van las de los detalles de esta capa (--nebula, --star,
    --rivet). */
 :root[data-skin='mision'] {
-  /* Pantallas: el editor Vim, la consola y la cara de la mascota de terminal son una pantalla de la nave, oscura en
+  /* Pantallas: el editor Vim, la consola y la escena de las trampas son una pantalla de la nave, oscura en
      los dos modos. Estos no cambian con el modo. */
   --screen: #05051a;
   --screen-line: #3a3a75;
-  /* Los dos colores de fiesta (el confeti y la cara de la mascota de terminal): el azul hielo de una pantalla y el
+  /* Los dos colores de fiesta (el confeti y los neones de las pantallas): el azul hielo de una pantalla y el
      naranja de señal. 3:1 o más contra --screen. */
   --neon-cyan: #7ad7f0;
   --neon-magenta: #ff8a3d;
@@ -280,7 +280,7 @@
 
 /* El modo claro, el control de misión de día: una sala clara y fría, paneles blancos, tinta azul noche, el naranja de
    señal oscurecido donde es texto o marco (el relleno de los botones sigue igual, con su tinta oscura) y el violeta
-   profundo. Las estrellas se vuelven puntos de tinta muy tenues. Las pantallas (editor, consola, la cara de la mascota)
+   profundo. Las estrellas se vuelven puntos de tinta muy tenues. Las pantallas (editor, consola, la escena de las trampas)
    siguen oscuras. Se declara dos veces, según el sistema y forzado con data-theme="light" (lo pone desde afuera el visor
    de artefactos donde también se publica la app): CSS no junta un @media y un selector en una sola regla.
    ui/styles.test.ts comprueba que los dos bloques sean idénticos. */
@@ -774,7 +774,7 @@
 }
 
 /* ── Trampas ──
-   La escena es una pantalla oscura en los dos modos: Termi lleva el trazo claro de la pantalla, no el del texto (en
+   La escena es una pantalla oscura en los dos modos: Peuco lleva el trazo claro de la pantalla, no el del texto (en
    el modo claro no se vería). */
 :root[data-skin='mision'] .trap-stage {
   --mascot-stroke: var(--vim-fg);

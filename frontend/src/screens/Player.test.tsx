@@ -194,7 +194,7 @@ describe('el reproductor de un nivel', () => {
     const coach = () => document.querySelector('.exercise-coach svg.mascot');
     // Decorativa: el veredicto lo dice el pie con palabras.
     expect(coach()).toHaveAttribute('aria-hidden', 'true');
-    expect(coach()).toHaveClass('is-contento', 'mascot-prisma');
+    expect(coach()).toHaveClass('is-contento', 'mascot-peuco');
     await user.click(option('4'));
     expect(coach()).toHaveClass('is-pensando');
     await user.keyboard('{Enter}');
@@ -392,7 +392,7 @@ describe('el cierre: la medalla nueva, las monedas y lo que se abre', () => {
     // La medalla grande (decorativa) y la mascota puesta, celebrando con una frase suya.
     expect(festejo.querySelector('svg.track-medal.is-bronce')).toHaveAttribute('aria-hidden', 'true');
     expect(festejo.querySelector('svg.mascot.is-celebrando')).not.toBeNull();
-    expect(MASCOT_DEFS.prisma.lines.celebra).toContain(festejo.querySelector('.mascot-bubble')?.textContent);
+    expect(MASCOT_DEFS.peuco.lines.celebra).toContain(festejo.querySelector('.mascot-bubble')?.textContent);
     // Una sola mascota en el aviso: la que celebra la medalla.
     expect(document.querySelectorAll('.result-card svg.mascot')).toHaveLength(1);
     // Antes de los logros.
@@ -428,25 +428,24 @@ describe('el cierre: la medalla nueva, las monedas y lo que se abre', () => {
     expect(screen.getByText('+1 moneda')).toBeInTheDocument();
   });
 
-  it('un logro que abre una mascota invita a probarla', async () => {
-    // Nueve niveles de Vim jugados (sin el jefe del primer mundo, que daría una medalla): el décimo abre a Michi.
+  it('un logro que abría una de las mascotas de antes de Peuco se gana igual, sin invitar a probar nada', async () => {
+    // Nueve niveles de Vim jugados (sin el jefe del primer mundo, que daría una medalla): el décimo gana «Gato en el
+    // teclado», que abría a Michi. La mascota es una sola, Peuco, y viene dada.
     const ids = VIM.worlds.flatMap((w) => w.levels).filter((l) => l.id !== 'jefe-primeros-pasos').map((l) => l.id);
     const levels = Object.fromEntries(ids.slice(0, 9).map((id) => [`vim/${id}`, played]));
     await playLevel(ids[9], { levels });
     const logro = screen.getByText('Gato en el teclado').closest('.achievement') as HTMLElement;
-    expect(logro).toHaveTextContent('Abre la mascota Michi');
-    expect(within(logro).getByRole('link', { name: 'Probarla' })).toHaveAttribute('href', '#perfil-estilo');
+    expect(logro).not.toHaveTextContent(/Abre la mascota/);
+    expect(within(logro).queryByRole('link')).toBeNull();
     expect(await axeViolations()).toEqual([]);
   });
 
-  it('un logro que abre una mascota invita a probarla; uno que no abre nada, no', async () => {
+  it('un logro que no abre nada no lleva enlace', async () => {
     await playLevel('modos', { stats: { perfectLevels: 9, underPar: 0, correct: 0, bosses: 0 } });
-    // «Perfeccionista» (diez niveles con 3 estrellas) abre a Axo, el ajolote que se regenera.
-    const logro = screen.getByText('Perfeccionista').closest('.achievement') as HTMLElement;
-    expect(logro).toHaveTextContent('Abre la mascota Axo');
-    expect(within(logro).getByRole('link', { name: 'Probarla' })).toHaveAttribute('href', '#perfil-estilo');
-    const otro = screen.getByText('Primer paso').closest('.achievement') as HTMLElement;
-    expect(within(otro).queryByRole('link')).toBeNull();
+    for (const name of ['Perfeccionista', 'Primer paso']) {
+      const logro = screen.getByText(name).closest('.achievement') as HTMLElement;
+      expect(within(logro).queryByRole('link')).toBeNull();
+    }
   });
 
   it('un logro que abre un tema invita a probarlo', async () => {

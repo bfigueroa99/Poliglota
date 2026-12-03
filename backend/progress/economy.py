@@ -185,7 +185,8 @@ def wearable_look(progress: dict) -> dict:
     if not look:
         return progress
     worn = {
-        field: look[field] if owns(unlocks[look[field]], progress) else DEFAULT_LOOK[field]
+        # Una mascota de antes de Peuco (RETIRED_MASCOTS) no está en el catálogo: vuelve a la de entrada.
+        field: look[field] if look[field] in unlocks and owns(unlocks[look[field]], progress) else DEFAULT_LOOK[field]
         for field, unlocks in (("theme", THEME_UNLOCK), ("mascot", MASCOT_UNLOCK))
     }
     # Un accesorio se abre con su compra, que tiene su mismo id. Un look sin el campo queda sin él.

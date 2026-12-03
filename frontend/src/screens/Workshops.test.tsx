@@ -6,6 +6,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { dayOf } from '../core/game';
 import { WORKSHOP_STEP_XP, WORKSHOP_DONE_XP } from '../core/workshops';
 import { axeViolations, renderApp, savedProgress, seedProgress } from '../test/utils';
 import { findWorkshop } from '../workshops/index';
@@ -129,7 +130,9 @@ describe('un paso de un taller', () => {
 
 describe('un lab', () => {
   it('no tiene pasos: con todas las pruebas, se termina y da lo de terminarlo', async () => {
-    seedProgress();
+    // Las misiones del día salen de la fecha, y la de XP pide más o menos según el día: con una que el lab no mueve, el
+    // total es solo lo de la sesión, cualquier día que corra la prueba.
+    seedProgress({ quests: { day: dayOf(new Date()), list: [{ metric: 'levels', target: 3 }], counts: {}, done: [] } });
     const user = userEvent.setup();
     renderApp('#taller-ficha-de-tripulante');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ficha de tripulante' })).toBeInTheDocument();

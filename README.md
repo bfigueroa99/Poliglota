@@ -11,7 +11,7 @@ mezcla todo lo del mundo. Hay XP, rangos, estrellas, vidas, combos, una racha di
 misiones del día, un desafío del mes, un modo legendario, logros, un reto del día, un repaso espaciado de lo que
 costó, práctica de tus teclas débiles en mecanografía, 68 puzzles de juego libre (entre ellos, un bot que programas
 y una fábrica que armas con código, en el lenguaje que quieras), talleres para armar programas paso a paso con sus
-labs, una certificación por pista con examen y certificado verificable, temas, mascotas y accesorios para personalizarla,
+labs, una certificación por pista con examen y certificado verificable, temas, una mascota con accesorios para personalizarla,
 medallas por pista, monedas con una tienda, cuentas y un ranking semanal.
 
 Contenido: 29 pistas, 129 mundos, 498 niveles y 3555 ejercicios (17 de ellos, trampas), con más de 4700 explicaciones
@@ -27,9 +27,9 @@ ciencias de la computación (18 pistas, 296 niveles y 2015 ejercicios).
 - **Ejercicios**: elegir la respuesta, completar el código, predecir la salida, ordenar líneas, encontrar la línea
   con el error, **retos en un editor Vim de verdad** dentro de la app (con el par de teclas, como en el golf) y
   **mecanografía** con un teclado en pantalla que muestra qué dedo usar.
-- **Trampas**: algunos niveles de los lenguajes cierran con una. Termi, la mascota, está frente a un peligro (un
+- **Trampas**: algunos niveles de los lenguajes cierran con una. Peuco, la mascota, está frente a un peligro (un
   abismo, láseres, una esclusa, un reactor, una compactadora o un teletransportador) y el código con que va a salir
-  tiene un hueco. Eliges qué va en el hueco y Termi lo corre: con un error clásico del lenguaje (`.sort()` que
+  tiene un hueco. Eliges qué va en el hueco y Peuco lo corre: con un error clásico del lenguaje (`.sort()` que
   devuelve `None`, `||` con un `0`, `if (x = 2)`, `= NULL`…) la trampa se activa y la consola muestra qué hizo el
   código de verdad.
 - **Vidas**: 3 por nivel (4 en los jefes). Un error cuesta una vida y el ejercicio vuelve al final de la cola.
@@ -76,28 +76,22 @@ ciencias de la computación (18 pistas, 296 niveles y 2015 ejercicios).
   su dificultad y sus mejores estrellas (de 10 a 50 XP): la primera vez da su valor y mejorar las estrellas da la
   diferencia, así que resolverlo perfecto a la primera rinde lo mismo que mejorar de a poco; repetirlo no da nada.
   Resolver por primera vez o mejorar suma a la racha.
-- **Personalizar**: en el perfil, la vitrina «Tu estilo» (`#perfil-estilo`) deja elegir cómo se ve la app y quién te
-  acompaña, con un toque. El modo claro, oscuro o automático está aparte, en los ajustes del mismo perfil, y siempre
+- **Personalizar**: en el perfil, la vitrina «Tu estilo» (`#perfil-estilo`) deja elegir cómo se ve la app y qué lleva
+  puesto Peuco, con un toque. El modo claro, oscuro o automático está aparte, en los ajustes del mismo perfil, y siempre
   es libre. Lo que no tienes sale con candado, el reto que lo abre y cuánto te falta. Al ganar algo, el aviso de
-  fin de partida lo dice y trae un enlace «Probarla» (o «Probarlo») a la vitrina.
+  fin de partida lo dice y trae un enlace «Probarlo» a la vitrina.
   - **Temas**: Cristal (el de por defecto: paneles de vidrio sobre una aurora de menta, cielo y durazno), Papel (un
     cuaderno de programador, el de por defecto hasta diciembre de 2026 y abierto para todos), Holograma y Misión
     espacial, cada uno en claro y en oscuro. Un tema cambia los colores, las letras y los detalles, nunca los textos ni
     la navegación. Misión espacial se abre al jugar todos los niveles de un mundo (el logro «Explorador»). Holograma se
     compra en la tienda.
-  - **Mascotas**: Prisma (la de por defecto, un cristal con cara, de la familia del tema Cristal), Cursi (la de por
-    defecto hasta diciembre de 2026 y abierta para todos), Termi, Tilde, Patito, Bichi, Michi, Rulo, Pulpi, Moka, Axo y
-    Semi. Cada una tiene su voz y sus frases, y se abre con un reto: Termi, resolver tres puzzles de Tuberías de Bash;
-    Tilde, terminar cinco niveles de Mecanografía; Patito, acertar veinte ejercicios en el repaso; Bichi, encontrar
-    quince errores en «Encuentra el error» (Patito y Bichi cuentan desde que salió esta versión); Michi, terminar diez
-    niveles de Vim; Rulo, el caracol de la @, jugar siete días seguidos («Una semana»); Pulpi, el pulpo políglota,
-    terminar niveles de cinco pistas («Políglota»); Moka, la taza de café, cumplir las tres misiones de un día («Día
-    redondo»); Axo, el ajolote que se regenera, terminar diez niveles con 3 estrellas («Perfeccionista»); Semi, el punto
-    y coma, terminar el primer taller o lab («Manos a la obra»). La mascota te recibe en el inicio, te acompaña en cada ejercicio
-    (pensando mientras eliges, celebra el acierto, se sorprende con el error) y te espera en el mapa, junto al nivel
-    que sigue.
+  - **Mascota**: Peuco, un peuco (*Parabuteo unicinctus*), la rapaz de Chile que caza en familia. Es la única y viene
+    puesta desde el comienzo; hasta diciembre de 2026 hubo doce (un look guardado con una de ellas se lee como Peuco).
+    Tiene su voz y sus frases, te recibe en el inicio, te acompaña en cada ejercicio (pensando mientras eliges, celebra
+    el acierto, se sorprende con el error), te espera en el mapa, junto al nivel que sigue, y es el personaje de las
+    trampas.
   - **Accesorios**: lentes redondos, bufanda, gorro de lana y corona, que se compran en la tienda y le quedan a
-    cualquier mascota (uno a la vez). Se ponen y se sacan en la vitrina.
+    Peuco (uno a la vez). Se ponen y se sacan en la vitrina.
   - **Medallas**: una por pista, que sube de grado. **Bronce**, al vencer al jefe del primer mundo; **plata**, al
     terminar todos los niveles (los saltados con la prueba no cuentan); **oro**, con 3 estrellas en todos; **épica**,
     además del oro, venciendo en modo legendario a todos los jefes de la pista. Se exhiben en el perfil, y la que
