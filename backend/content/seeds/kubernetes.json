@@ -1,0 +1,2238 @@
+{
+  "id": "kubernetes",
+  "name": "Kubernetes",
+  "glyph": "K8",
+  "color": "#326ce5",
+  "tagline": "Despliega, conecta y opera aplicaciones en un clúster.",
+  "syntax": "bash",
+  "area": "tools",
+  "worlds": [
+    {
+      "id": "fundamentos-del-cluster",
+      "title": "Fundamentos del clúster",
+      "description": "Ubica el clúster, entiende los Pods y observa cómo Kubernetes mantiene el estado deseado.",
+      "levels": [
+        {
+          "id": "cluster-y-reconciliacion",
+          "title": "Clúster y reconciliación",
+          "lesson": "### De una máquina a un clúster\n\nUn **clúster** de Kubernetes reúne un plano de control y uno o más nodos donde se ejecutan las aplicaciones. Tú envías solicitudes a la **API** del plano de control, por ejemplo desde `kubectl`. Cuando falta asignar un Pod a un nodo, el planificador elige uno que cumpla sus requisitos. En ese nodo, el **kubelet** se encarga de que sus contenedores se ejecuten.\n\n### La meta se guarda\n\nImagina que declaras dos copias de la aplicación recetas mediante un controlador de réplicas. Dos copias es el **estado deseado**. Si desaparece un Pod, el estado observado queda en uno. El controlador compara ambos estados y solicita un Pod nuevo para volver a dos. A ese ajuste continuo se le llama **reconciliación**. Crear el reemplazo y que quede listo para recibir tráfico son dos pasos distintos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "wanted",
+                "label": "Deseadas: 2",
+                "x": 0,
+                "y": 0,
+                "w": 4
+              },
+              {
+                "id": "observed",
+                "label": "Observadas: 2",
+                "x": 0,
+                "y": 1.5,
+                "w": 4
+              },
+              {
+                "id": "controller",
+                "label": "Controlador de réplicas",
+                "x": 0,
+                "y": 3,
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "wanted",
+                  "observed"
+                ],
+                "say": "El clúster observa dos Pods de recetas. Coincide con la meta de dos."
+              },
+              {
+                "set": {
+                  "observed": "Observadas: 1"
+                },
+                "bad": [
+                  "observed"
+                ],
+                "say": "Desaparece un Pod. La cantidad observada baja a uno."
+              },
+              {
+                "on": [
+                  "controller"
+                ],
+                "say": "El controlador detecta la diferencia y solicita un Pod nuevo."
+              },
+              {
+                "set": {
+                  "observed": "Observadas: 2"
+                },
+                "good": [
+                  "observed"
+                ],
+                "say": "Se crea el reemplazo y el recuento vuelve a dos."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Con qué componente se comunica kubectl para gestionar recursos del clúster?",
+              "explain": "La API recibe las solicitudes y ofrece acceso al estado de los recursos.",
+              "options": [
+                "La API del plano de control",
+                "El planificador",
+                "El kubelet de un nodo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El planificador decide dónde asignar Pods que aún no tienen nodo.",
+                "2": "El kubelet gestiona los contenedores del nodo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué componente elige un nodo para un Pod sin asignar?",
+              "explain": "El planificador busca un nodo compatible con los requisitos del Pod.",
+              "options": [
+                "El kubelet",
+                "El planificador",
+                "kubectl"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "El kubelet actúa una vez que el Pod ya está asignado a su nodo.",
+                "2": "El cliente envía solicitudes a la API."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Recetas debe tener 2 Pods y se observa solo 1. ¿Cuál es el estado deseado?",
+              "explain": "La meta declarada sigue en dos; la observación se actualiza al cambiar los recursos.",
+              "options": [
+                "1 Pod",
+                "3 Pods",
+                "2 Pods"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Es el valor observado justo ahora.",
+                "1": "El controlador solicita un reemplazo para recuperar el total de dos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué acción acerca recetas de un Pod observado a su meta de dos?",
+              "explain": "El controlador crea un reemplazo para cubrir la copia que falta.",
+              "options": [
+                "Reducir la meta a un Pod",
+                "Solicitar un Pod adicional",
+                "Asignar otro nodo al mismo Pod"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Eso adoptaría la situación observada como nueva meta.",
+                "2": "La meta cuenta Pods individuales, no nodos por Pod."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el nombre del agente de cada nodo que se encarga de los contenedores de sus Pods.",
+              "explain": "El kubelet actúa sobre los Pods que han sido asignados a su nodo.",
+              "code": "___",
+              "answers": [
+                "kubelet"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pods",
+          "title": "Pods y contenedores",
+          "lesson": "### La unidad que se asigna\n\nUn **Pod** agrupa uno o más contenedores que deben ejecutarse juntos. Lo más habitual es que una aplicación tenga un contenedor principal por Pod. Cuando un segundo contenedor colabora estrechamente con el primero, ambos pueden vivir en el mismo Pod: se asignan juntos a un nodo y comparten la red del Pod. Si uno escucha en el puerto 8080, el otro puede llamar a `localhost:8080`.\n\n### Qué ves al consultar\n\nEn el taller, el Pod **recetas-demo** tiene un único contenedor. Su fila en `kubectl get pods -n taller` muestra `1/1` bajo **READY** cuando su contenedor está listo. Con `kubectl get pod recetas-demo -n taller -o name` puedes pedir solo el identificador. En la app de recetas usaremos un controlador para mantener varias copias: cada copia tendrá su propio Pod.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "pod",
+                "label": "Pod recetas-demo",
+                "x": 0,
+                "y": 0,
+                "w": 4
+              },
+              {
+                "id": "app",
+                "label": "Contenedor principal",
+                "x": 0,
+                "y": 1.5,
+                "w": 4
+              },
+              {
+                "id": "ready",
+                "label": "READY 1/1",
+                "x": 0,
+                "y": 3,
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "pod",
+                "to": "app"
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "pod"
+                ],
+                "say": "El Pod recetas-demo se asigna como una unidad a un nodo."
+              },
+              {
+                "on": [
+                  "app"
+                ],
+                "say": "Recetas-demo tiene un contenedor principal."
+              },
+              {
+                "show": [
+                  "ready"
+                ],
+                "good": [
+                  "ready"
+                ],
+                "say": "Cuando el contenedor está listo, la columna READY muestra 1/1."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál es la unidad que el planificador asigna a un nodo?",
+              "explain": "El Pod se asigna como una unidad; todos sus contenedores van al mismo nodo.",
+              "options": [
+                "El Pod",
+                "Cada contenedor por separado",
+                "El namespace"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La asignación corresponde al Pod completo.",
+                "2": "Agrupa objetos por nombre y alcance; los Pods de un namespace pueden ocupar muchos nodos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué indica READY 1/1 para recetas-demo en la lista de Pods?",
+              "explain": "En una fila de Pod, READY compara contenedores listos con el total de contenedores que cuenta la columna.",
+              "options": [
+                "Un nodo conectado de un total de uno",
+                "Un contenedor listo de un total de uno",
+                "Un reinicio del contenedor principal"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "La columna READY de la lista de Pods habla de contenedores.",
+                "2": "El conteo de reinicios aparece en su propia columna."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dos contenedores comparten un Pod. Uno escucha en el puerto 8080. ¿A qué dirección llama el otro para conectarse?",
+              "explain": "Los contenedores del mismo Pod comparten su espacio de red y pueden comunicarse por localhost.",
+              "options": [
+                "localhost:80",
+                "La dirección de otro nodo",
+                "localhost:8080"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "El puerto de escucha del ejemplo es 8080.",
+                "1": "Los dos contenedores comparten red y corren en el mismo nodo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Quieres dos copias separadas de recetas que puedan ocupar nodos distintos. ¿Qué diseño permite esa asignación?",
+              "explain": "El planificador puede asignar cada Pod por separado. Los contenedores de un solo Pod se asignan juntos.",
+              "options": [
+                "Dos contenedores en el mismo Pod",
+                "Dos Pods, cada uno con una copia",
+                "Un contenedor que escucha en dos puertos"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Ambos se asignan al mismo nodo.",
+                "2": "Abrir puertos adicionales no crea copias asignables de la aplicación."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el tipo de recurso para consultar recetas-demo en el namespace taller.",
+              "explain": "Puedes usar el nombre singular pod, el plural pods o el alias po.",
+              "code": "kubectl get ___ recetas-demo -n taller -o name",
+              "answers": [
+                "pod",
+                "pods",
+                "po"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "contexto-y-namespace",
+          "title": "Contexto y namespace",
+          "lesson": "### Primero ubica la sesión\n\nUn **contexto** de `kubectl` reúne un clúster, una identidad de usuario y un namespace predeterminado opcional. El archivo de configuración de Kubernetes guarda esos datos. Un mismo archivo puede contener un contexto del laboratorio y otro de un servidor del equipo. Antes de trabajar, usa `kubectl config current-context` para ver cuál está activo. Puedes indicar uno para una sola orden con `--context`.\n\n### Luego elige el espacio\n\nUn **namespace** separa nombres de recursos como los Pods dentro del clúster. Puedes tener un Pod `recetas-demo` en `taller` y otro del mismo nombre en `pruebas`. Usa `-n taller` (o `--namespace=taller`) para elegir el namespace de una orden. Si el contexto omite ese dato y la orden tampoco lo indica, kubectl usa `default`.\n\n```bash\nkubectl config current-context\nkubectl get pods --context=curso -n taller\n```\n\nLa segunda orden lee los Pods de taller en el clúster del contexto curso sin cambiar el contexto activo.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "kubectl config current-context",
+                "out": "curso",
+                "say": "El contexto activo se llama curso."
+              },
+              {
+                "cmd": "kubectl get pod -n taller -o name",
+                "out": "pod/recetas-demo",
+                "say": "La opción -n taller consulta los Pods del namespace taller."
+              },
+              {
+                "cmd": "kubectl get pod -n pruebas -o name",
+                "out": "pod/recetas-demo",
+                "say": "Pruebas también tiene un Pod con ese nombre. Es un objeto distinto."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué comando muestra el contexto activo?",
+              "explain": "current-context imprime el nombre del contexto actual en la configuración de kubectl.",
+              "options": [
+                "kubectl config current-context",
+                "kubectl config get-contexts",
+                "kubectl get namespaces"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Lista los contextos de la configuración. Para imprimir solo el nombre del activo usa current-context.",
+                "2": "Consulta namespaces del clúster seleccionado."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué cambia la opción -n taller en kubectl get pods -n taller?",
+              "explain": "El cliente consulta los Pods en taller usando el clúster y la identidad del contexto seleccionado.",
+              "options": [
+                "El clúster seleccionado",
+                "El namespace de la orden",
+                "El contexto activo del archivo kubeconfig"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "El clúster se elige a través del contexto.",
+                "2": "La opción vale para esa orden y no guarda un cambio de contexto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Existen dos Pods llamados recetas-demo, uno en taller y otro en pruebas. ¿Qué dato los distingue dentro del clúster?",
+              "explain": "Cada Pod tiene un nombre dentro de su namespace; taller y pruebas son espacios distintos.",
+              "options": [
+                "El tipo de recurso",
+                "El nombre del recurso",
+                "El namespace"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Ambos objetos son Pods.",
+                "1": "El mismo nombre es válido en namespaces distintos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Si el contexto no define namespace y omites -n al listar Pods, ¿qué namespace se consulta?",
+              "explain": "default se usa cuando ni el contexto ni la orden indican un namespace.",
+              "options": [
+                "El namespace creado más recientemente",
+                "default",
+                "Todos los namespaces"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "Su fecha de creación no cambia la selección.",
+                "2": "Para pedirlos todos puedes agregar -A."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la opción para consultar taller con el contexto curso sin cambiar el contexto activo.",
+              "explain": "La opción global --context selecciona el contexto para esa invocación.",
+              "code": "kubectl get pods ___ -n taller",
+              "answers": [
+                "--context=curso",
+                "--context curso"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jefe-del-cluster",
+          "title": "Jefe: el turno de recetas",
+          "lesson": "### Mira el clúster del curso\n\nEl equipo tiene dos contextos guardados, `curso` y `equipo`. El ensayo se hace en el contexto **curso**, con recursos en **taller**. Antes de abrir la lista de Pods, confirma a qué contexto apunta tu terminal. Puedes especificar curso y taller en la misma orden para observar exactamente el entorno del ensayo.\n\n### Sigue la recuperación\n\nEn taller hay dos Pods de recetas bajo el mismo controlador de réplicas. Durante el ensayo, uno desaparece. El controlador detecta que falta una copia y solicita un reemplazo. El planificador selecciona un nodo para el Pod nuevo; allí, el kubelet inicia su contenedor. En la lista de Pods, el reemplazo puede aparecer antes de mostrar `1/1` en **READY**. Si el contenedor principal tiene que hablar con un compañero dentro del mismo Pod, los dos comparten la red y se encuentran por `localhost`.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "scope",
+                "label": "curso / taller",
+                "x": 0,
+                "y": 0,
+                "w": 4
+              },
+              {
+                "id": "count",
+                "label": "2 deseadas / 2 observadas",
+                "x": 0,
+                "y": 1.25,
+                "w": 4
+              },
+              {
+                "id": "new",
+                "label": "Reemplazo listo: 0/1",
+                "x": 0,
+                "y": 2.5,
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "scope"
+                ],
+                "say": "El ensayo mira el namespace taller del contexto curso."
+              },
+              {
+                "set": {
+                  "count": "2 deseadas / 1 observada"
+                },
+                "bad": [
+                  "count"
+                ],
+                "say": "Desaparece una copia. El controlador detecta que falta un Pod."
+              },
+              {
+                "set": {
+                  "count": "2 deseadas / 2 observadas"
+                },
+                "show": [
+                  "new"
+                ],
+                "on": [
+                  "new"
+                ],
+                "say": "Aparece el Pod nuevo. El planificador le asigna un nodo."
+              },
+              {
+                "set": {
+                  "new": "Reemplazo listo: 1/1"
+                },
+                "good": [
+                  "new"
+                ],
+                "say": "El kubelet inicia el contenedor. Cuando está listo, READY muestra 1/1."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "En kubectl get pods --context=curso -n taller, ¿qué selecciona curso?",
+              "explain": "El contexto aporta el clúster y la identidad que usará kubectl. La opción -n taller elige el namespace.",
+              "options": [
+                "El contexto para esa orden",
+                "El namespace",
+                "Un Pod llamado curso"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Lo elige -n taller.",
+                "2": "get pods sin un nombre pide la lista de Pods en el namespace."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La terminal muestra equipo como contexto activo. ¿Qué opción consulta curso para una sola orden?",
+              "explain": "Con --context la elección dura lo que dura la orden.",
+              "options": [
+                "-n curso",
+                "config use-context curso",
+                "--context=curso"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "Eso elige el namespace curso en el contexto actual.",
+                "1": "Ese subcomando modifica el contexto activo guardado."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Recetas tiene una meta de 2 Pods. Uno desaparece. ¿Qué componente detecta la copia que falta y solicita un reemplazo?",
+              "explain": "El controlador compara el total observado con la meta declarada y crea el Pod que falta.",
+              "options": [
+                "El planificador",
+                "El controlador de réplicas",
+                "El kubelet"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "El planificador busca un nodo después de que existe el Pod nuevo.",
+                "2": "El kubelet se ocupa de los contenedores de los Pods asignados a su nodo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En taller, el Pod de reemplazo de recetas ya existe y sigue sin nodo. ¿Quién elige dónde asignarlo?",
+              "explain": "El planificador toma los Pods sin nodo y busca un destino compatible.",
+              "options": [
+                "El planificador",
+                "El controlador de réplicas",
+                "kubectl"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Su trabajo aquí es mantener la cantidad deseada.",
+                "2": "La orden get consulta la API y no asigna Pods."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En la lista de Pods de taller, el reemplazo de recetas muestra READY 0/1. ¿Qué dice esa columna?",
+              "explain": "La fila cuenta contenedores listos. Un Pod puede figurar en la lista aunque su contenedor todavía no esté listo.",
+              "options": [
+                "El controlador quiere cero réplicas",
+                "El contenedor aún no está listo",
+                "Se perdieron todos los nodos"
+              ],
+              "answer": 1,
+              "feedback": {
+                "0": "La columna pertenece al Pod; no muestra el objetivo del controlador.",
+                "2": "La disponibilidad de nodos se consulta por separado."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Dos contenedores de un mismo Pod de recetas necesitan hablar con el proceso que escucha en el puerto 8080. ¿Qué dirección pueden usar?",
+              "explain": "La red es compartida por los contenedores del Pod.",
+              "options": [
+                "localhost:80",
+                "Una IP de otro nodo",
+                "localhost:8080"
+              ],
+              "answer": 2,
+              "feedback": {
+                "0": "La aplicación del ejemplo escucha en 8080.",
+                "1": "La comunicación del ejemplo ocurre entre contenedores del mismo Pod."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el nombre del namespace para listar los Pods del taller en el contexto curso.",
+              "explain": "El argumento de -n es el nombre del namespace que se consulta.",
+              "code": "kubectl get pods --context=curso -n ___",
+              "answers": [
+                "taller"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el subcomando que imprime solo el nombre del contexto activo antes de hacer una consulta.",
+              "explain": "current-context lee el contexto activo de la configuración.",
+              "code": "kubectl config ___",
+              "answers": [
+                "current-context"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "deployments",
+      "title": "Despliega y actualiza",
+      "description": "Declara una aplicación, escala sus réplicas y vuelve a una versión anterior.",
+      "levels": [
+        {
+          "id": "manifiesto-deployment",
+          "title": "Un Deployment en YAML",
+          "lesson": "### Describe lo que debe quedar\n\nUn **Deployment** describe cuántos Pods iguales quieres y de qué plantilla salen. Su controlador administra un ReplicaSet, que mantiene esa cantidad de Pods. Guarda este manifiesto de ejemplo como `recetas.yaml`. Con un clúster de práctica y el namespace `taller` ya creado, `kubectl apply -f recetas.yaml` envía el estado deseado.\n\n```yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: recetas\n  namespace: taller\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: recetas\n  template:\n    metadata:\n      labels:\n        app: recetas\n    spec:\n      containers:\n        - name: web\n          image: nginx:1.27\n```\n\n`metadata.name` nombra el Deployment. En `spec.template` están las etiquetas y el contenedor de cada Pod nuevo. El selector del Deployment debe coincidir con las etiquetas de esa plantilla. Si cambias solo un lado del par antes de crear el Deployment, la API rechaza el manifiesto. Después de aplicar, consulta el estado con `kubectl -n taller get deployment recetas`.\n\nEn este mundo usamos nginx como contenedor de práctica. En los siguientes, recetas representa la aplicación del ejemplo, que escucha en el puerto 8080 y lee su configuración del entorno.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "kubectl apply -f recetas.yaml",
+                "out": "deployment.apps/recetas created",
+                "say": "La API acepta la plantilla y crea el Deployment."
+              },
+              {
+                "cmd": "kubectl -n taller get deploy -o name",
+                "out": "deployment.apps/recetas",
+                "say": "La consulta confirma que existe recetas en taller. Los Pods pueden tardar en quedar listos."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué objeto mantiene el conjunto de Pods de un Deployment?",
+              "explain": "El Deployment administra ReplicaSets, que mantienen sus Pods.",
+              "options": [
+                "ReplicaSet",
+                "Service",
+                "ConfigMap"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un Service da acceso a los Pods.",
+                "2": "Un ConfigMap guarda configuración."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué etiquetas deben coincidir con el selector de un Deployment al crearlo?",
+              "explain": "El selector debe seleccionar los Pods que crea la plantilla.",
+              "options": [
+                "Las de la plantilla del Pod",
+                "Las del namespace",
+                "Las del Deployment en metadata.labels"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El namespace delimita el ámbito.",
+                "2": "Esas etiquetas describen al Deployment."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Dónde declaras la imagen que usarán los Pods nuevos?",
+              "explain": "La plantilla contiene la especificación de los Pods nuevos.",
+              "options": [
+                "En los contenedores de spec.template",
+                "En spec.selector",
+                "En metadata.name"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El selector identifica los Pods por sus etiquetas.",
+                "2": "Ese campo nombra al Deployment."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el comando que aplica el manifiesto local.",
+              "explain": "Usa apply para enviar el estado deseado del archivo.",
+              "code": "kubectl ___ -f recetas.yaml",
+              "answers": [
+                "apply"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Pide dos Pods en el manifiesto del Deployment.",
+              "explain": "replicas fija la cantidad deseada de Pods.",
+              "code": "spec:\n  ___: 2",
+              "answers": [
+                "replicas"
+              ],
+              "caseSensitive": true
+            }
+          ]
+        },
+        {
+          "id": "escalar-replicas",
+          "title": "Escala las réplicas",
+          "lesson": "### De dos a tres Pods\n\nEl Deployment `recetas` tiene dos Pods y quieres atender más visitas. Cambia `spec.replicas` a 3 en `recetas.yaml` y aplica el archivo. El ReplicaSet ve que falta un Pod y crea otro con la misma plantilla.\n\nPara un ajuste inmediato puedes usar `kubectl -n taller scale deployment recetas --replicas=3`. Ese comando cambia el objeto en el clúster. Si tu archivo todavía pide dos y lo vuelves a aplicar declarando ese valor, el estado deseado vuelve a ser dos. Conserva el cambio en el manifiesto cuando quieras mantenerlo.\n\n`kubectl -n taller get pods -l app=recetas` muestra los Pods que coinciden con la etiqueta. El tercero puede aparecer antes de quedar listo.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "kubectl -n taller scale deploy recetas --replicas=3",
+                "out": "deployment.apps/recetas scaled",
+                "say": "El Deployment pasa a pedir tres réplicas."
+              },
+              {
+                "cmd": "kubectl -n taller get pods -l app=recetas",
+                "say": "El ReplicaSet crea el Pod que falta. Con la lista compruebas cómo avanza."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Al escalar de dos a tres Pods, ¿cuántos Pods nuevos necesita crear el ReplicaSet si ambos Pods existentes están sanos?",
+              "explain": "Los dos que ya corren cuentan hacia la meta de tres.",
+              "options": [
+                "Uno",
+                "Tres",
+                "Dos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Se crean solamente los Pods que faltan.",
+                "2": "Dos es la cantidad anterior."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué cambia al escalar un Deployment sin tocar la plantilla?",
+              "explain": "Los nuevos Pods se crean con la misma plantilla.",
+              "options": [
+                "La cantidad deseada de Pods",
+                "La imagen del contenedor",
+                "La etiqueta app"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La imagen viene de la plantilla, que sigue igual.",
+                "2": "El escalado conserva las etiquetas de la plantilla."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Escalaste a tres en vivo. ¿Qué campo del YAML debes llevar a tres para conservarlo al reaplicar?",
+              "explain": "Ese campo expresa la cantidad deseada cuando aplicas el archivo.",
+              "options": [
+                "spec.replicas",
+                "spec.selector",
+                "metadata.generation"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El selector sigue identificando a los mismos Pods.",
+                "2": "La API mantiene la generación del objeto."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la opción que escala a tres réplicas.",
+              "explain": "La bandera --replicas indica la nueva cantidad deseada.",
+              "code": "kubectl -n taller scale deploy recetas ___",
+              "answers": [
+                "--replicas=3",
+                "--replicas 3"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Filtra los Pods por la etiqueta app con valor recetas.",
+              "explain": "El filtro clave=valor selecciona los Pods etiquetados.",
+              "code": "kubectl -n taller get pods -l ___",
+              "answers": [
+                "app=recetas"
+              ],
+              "caseSensitive": true
+            }
+          ]
+        },
+        {
+          "id": "rollout-y-vuelta",
+          "title": "Actualiza y vuelve atrás",
+          "lesson": "### De una versión a otra\n\nCambia la imagen de la plantilla de `recetas` en el manifiesto y aplícalo. La estrategia predeterminada, **RollingUpdate**, cambia los Pods por tandas. El Deployment crea un ReplicaSet para la nueva plantilla y reduce el anterior mientras avanza la actualización. Observa el proceso con `kubectl -n taller rollout status deployment/recetas`.\n\nSi la imagen nueva no se puede descargar, el cambio puede quedar atascado. `kubectl -n taller rollout history deployment/recetas` muestra las revisiones disponibles. Si todavía existe la anterior, `kubectl -n taller rollout undo deployment/recetas` recupera su plantilla. Vuelve a mirar el estado del rollout. Corrige también el archivo que usaste para desplegar, para que la siguiente aplicación conserve la versión que elegiste.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "kubectl apply -f recetas.yaml",
+                "out": "deployment.apps/recetas configured",
+                "say": "Aplicas una plantilla con otra imagen."
+              },
+              {
+                "cmd": "kubectl -n taller rollout history deploy/recetas",
+                "say": "Identificas las revisiones disponibles cuando la nueva versión se atasca."
+              },
+              {
+                "cmd": "kubectl -n taller rollout undo deploy/recetas",
+                "out": "deployment.apps/recetas rolled back",
+                "say": "El Deployment vuelve a la plantilla de la revisión anterior."
+              },
+              {
+                "cmd": "kubectl -n taller rollout status deploy/recetas",
+                "out": "deployment \"recetas\" successfully rolled out",
+                "say": "Compruebas que terminó el rollout de recuperación."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué cambio inicia un rollout en un Deployment?",
+              "explain": "El cambio de plantilla genera una nueva revisión.",
+              "options": [
+                "Cambiar la imagen en la plantilla del Pod",
+                "Listar los Pods",
+                "Cambiar solo spec.replicas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La consulta solo observa el estado.",
+                "2": "El escalado modifica la cantidad sin cambiar de plantilla."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué hace RollingUpdate al actualizar un Deployment?",
+              "explain": "El controlador coordina los ReplicaSets viejo y nuevo durante el cambio.",
+              "options": [
+                "Reemplaza los Pods por tandas",
+                "Cambia los archivos de imagen en cada Pod existente",
+                "Escala todos los Pods a cero primero"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La plantilla nueva da lugar a nuevos Pods.",
+                "2": "Durante una actualización gradual coexisten versiones."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué recupera rollout undo en un Deployment?",
+              "explain": "El rollback usa una revisión conservada del Deployment.",
+              "options": [
+                "La plantilla de una revisión anterior",
+                "El archivo YAML de tu computador",
+                "El contenido de todos los recursos del namespace"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "kubectl cambia el recurso del clúster.",
+                "2": "La orden actúa sobre el Deployment indicado."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Consulta si terminó el cambio de versión.",
+              "explain": "status muestra cómo avanza el rollout.",
+              "code": "kubectl -n taller rollout ___ deployment/recetas",
+              "answers": [
+                "status"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Vuelve a la revisión anterior disponible.",
+              "explain": "undo restaura la plantilla de una revisión anterior.",
+              "code": "kubectl -n taller rollout ___ deployment/recetas",
+              "answers": [
+                "undo"
+              ],
+              "caseSensitive": true
+            }
+          ]
+        },
+        {
+          "id": "jefe-deployments",
+          "title": "Jefe: el estreno de Recetas",
+          "lesson": "### Del archivo al estreno\n\nRecetas ya atiende visitas. En tu manifiesto declaras qué imagen corre y cuántos Pods quieres. Revisa que el selector encaje con las etiquetas de la plantilla antes de aplicar el archivo. El Deployment administra un ReplicaSet que crea los Pods necesarios.\n\nAumenta las réplicas si necesitas más copias. Cuando cambias la imagen, el Deployment reemplaza los Pods por tandas. Si la actualización se queda esperando una imagen que no existe, consulta el historial y vuelve a la revisión anterior disponible. Comprueba que el rollout termina y refleja la versión recuperada en el YAML del proyecto.",
+          "demo": {
+            "kind": "terminal",
+            "steps": [
+              {
+                "cmd": "kubectl apply -f recetas.yaml",
+                "out": "deployment.apps/recetas configured",
+                "say": "El YAML pide más réplicas para las visitas."
+              },
+              {
+                "cmd": "kubectl apply -f recetas.yaml",
+                "out": "deployment.apps/recetas configured",
+                "say": "Ahora aplicas un cambio de imagen; eso crea una revisión."
+              },
+              {
+                "cmd": "kubectl -n taller rollout undo deploy/recetas",
+                "out": "deployment.apps/recetas rolled back",
+                "say": "La imagen falla y recuperas la plantilla de la revisión anterior."
+              },
+              {
+                "cmd": "kubectl -n taller rollout status deploy/recetas",
+                "out": "deployment \"recetas\" successfully rolled out",
+                "say": "El estado confirma que terminó la recuperación."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "El selector del Deployment pide app=recetas. ¿Qué etiqueta debe incluir la plantilla al crear el objeto?",
+              "explain": "La plantilla tiene que satisfacer el selector.",
+              "options": [
+                "app=recetas",
+                "app=web",
+                "namespace=taller"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "web es el nombre del contenedor en el manifiesto.",
+                "2": "El namespace se declara en metadata.namespace."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Recetas tiene tres Pods y cambias solo spec.replicas a cuatro. ¿Qué imagen utiliza el cuarto?",
+              "explain": "Los nuevos Pods salen de la misma plantilla cuando solo escalas.",
+              "options": [
+                "La imagen de la plantilla vigente",
+                "La imagen de la revisión anterior",
+                "La última imagen del registro automáticamente"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El cambio de cantidad no deshace la plantilla.",
+                "2": "El controlador usa la referencia declarada."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Después de cambiar la imagen de un Deployment con RollingUpdate, ¿quién coordina las dos plantillas?",
+              "explain": "Cada revisión usa su plantilla para crear Pods.",
+              "options": [
+                "El Deployment mediante sus ReplicaSets",
+                "El namespace",
+                "Cada Pod reemplaza su propia imagen"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El namespace agrupa los recursos.",
+                "2": "El controlador crea Pods nuevos con la plantilla nueva."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Acabas de deshacer una actualización fallida. ¿Qué debes hacer con el manifiesto que aún declara la imagen fallida?",
+              "explain": "Si reaplicas el archivo con la imagen equivocada, vuelves a pedir esa versión.",
+              "options": [
+                "Actualizarlo con la versión recuperada",
+                "Dejarlo y reaplicarlo sin cambios",
+                "Cambiar solo el número de réplicas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Reaplicar puede reinstalar la versión fallida.",
+                "2": "La referencia a la imagen fallida sigue en la plantilla."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el tipo de recurso de un manifiesto que coordina actualizaciones de Pods.",
+              "explain": "Deployment administra sus revisiones y el despliegue gradual.",
+              "code": "apiVersion: apps/v1\nkind: ___",
+              "answers": [
+                "Deployment"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el comando que muestra las revisiones de Recetas.",
+              "explain": "history muestra el historial de revisiones disponibles.",
+              "code": "kubectl -n taller rollout ___ deployment/recetas",
+              "answers": [
+                "history"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el selector de la consulta si los Pods se etiquetan con app=recetas.",
+              "explain": "La opción -l, también --selector, filtra por etiquetas.",
+              "code": "kubectl -n taller get pods ___",
+              "answers": [
+                "-l app=recetas",
+                "--selector=app=recetas",
+                "--selector app=recetas",
+                "-l=app=recetas"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Verifica que terminó el rollout de recuperación de Recetas.",
+              "explain": "rollout status sigue el estado del despliegue hasta completarse o informar un error.",
+              "code": "kubectl -n taller ___ deployment/recetas",
+              "answers": [
+                "rollout status"
+              ],
+              "caseSensitive": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "k8s-conectividad-y-configuracion",
+      "title": "Conectividad y configuración",
+      "description": "Encuentra tus Pods con un Service y entrega configuración y credenciales a la aplicación.",
+      "levels": [
+        {
+          "id": "k8s-service",
+          "title": "Una dirección estable",
+          "lesson": "### Los Pods cambian\n\nEn estos ejemplos, el contexto de práctica tiene `taller` como namespace actual. Tu aplicación `recetas` tiene dos Pods. Si el Deployment reemplaza uno, el nuevo puede recibir otra IP. Quien llama a la aplicación usa el **Service**, una dirección que sigue apuntando a los Pods cuando cambian.\n\n```yaml\napiVersion: v1\nkind: Service\nmetadata:\n  name: recetas\n  namespace: taller\nspec:\n  type: ClusterIP\n  selector:\n    app: recetas\n  ports:\n    - port: 80\n      targetPort: 8080\n```\n\nUn cliente en el mismo namespace llama a `http://recetas` en el puerto 80. El Service selecciona Pods de su namespace con la etiqueta `app: recetas` y les envía tráfico al puerto 8080. La aplicación dentro de cada Pod debe estar escuchando ahí.\n\n`ClusterIP` es el tipo por defecto y ofrece acceso interno al clúster. Si el selector ya no coincide con ningún Pod, el Service conserva su nombre, pero se queda sin destinos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "Pods de recetas: 8080",
+                "x": 0,
+                "y": 0.0,
+                "w": 2,
+                "hidden": false
+              },
+              {
+                "id": "n1",
+                "label": "Service recetas: 80",
+                "x": 2,
+                "y": 0.0,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "Selector app: recetas",
+                "x": 0,
+                "y": 1.5,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "label": "Pod reemplazado",
+                "x": 2,
+                "y": 1.5,
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n0"
+                ],
+                "on": [
+                  "n0"
+                ],
+                "say": "Dos Pods con la etiqueta `app: recetas` escuchan en el puerto 8080."
+              },
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "n1"
+                ],
+                "say": "El Service publica el nombre `recetas` y recibe conexiones en el puerto 80."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "n2"
+                ],
+                "say": "El selector encuentra los Pods de recetas por su etiqueta."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "n3"
+                ],
+                "say": "Entra un Pod con otra IP y la misma etiqueta. El cliente sigue usando `recetas`."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué nombre usa un cliente del mismo namespace?",
+              "explain": "Es el nombre del Service y se puede resolver por DNS desde ese namespace.",
+              "options": [
+                "recetas",
+                "El nombre del primer Pod"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El Pod puede ser reemplazado. Llama al Service."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿A qué puerto llama el cliente?",
+              "explain": "El campo `port` indica el puerto del Service.",
+              "options": [
+                "80",
+                "8080"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "8080 es el puerto de destino en el Pod."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el puerto donde escucha la aplicación.",
+              "explain": "`targetPort` indica el destino del tráfico en el Pod.",
+              "code": "targetPort: ___",
+              "answers": [
+                "8080"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "choice",
+              "prompt": "El Pod nuevo tiene la etiqueta app: recetas-v2. ¿Entra al Service del ejemplo?",
+              "explain": "El selector exige el valor exacto recetas.",
+              "options": [
+                "No",
+                "Sí, porque pertenece al Deployment"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El selector se evalúa contra las etiquetas del Pod."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Dónde está pensado para usarse un Service ClusterIP?",
+              "explain": "ClusterIP proporciona una dirección interna.",
+              "options": [
+                "Dentro del clúster",
+                "Desde internet sin configuración adicional"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "ClusterIP no publica el servicio en internet."
+              }
+            }
+          ]
+        },
+        {
+          "id": "k8s-configmap",
+          "title": "Configuración con ConfigMap",
+          "lesson": "### Una imagen para varios entornos\n\nEn el laboratorio, `recetas` usa el nivel de registro `debug`. En producción lo cambias a `info` y despliegas la misma imagen. Guarda este valor público en un **ConfigMap** llamado `recetas-config`, con la clave `LOG_LEVEL`.\n\nEn el contenedor de la plantilla del Deployment, puedes llevar esa clave al entorno:\n\n```yaml\nenv:\n  - name: LOG_LEVEL\n    valueFrom:\n      configMapKeyRef:\n        name: recetas-config\n        key: LOG_LEVEL\n```\n\nEl ConfigMap tiene que existir en el namespace del Pod. Kubernetes lee la clave al iniciar el contenedor. Si el ConfigMap cambia, la variable de un contenedor que ya está corriendo queda como estaba. Para adoptar el cambio en todos los Pods del Deployment, reemplázalos con un nuevo rollout, por ejemplo con `kubectl rollout restart deployment/recetas`.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "ConfigMap: debug",
+                "x": 0,
+                "y": 0.0,
+                "w": 2,
+                "hidden": false
+              },
+              {
+                "id": "n1",
+                "label": "Primer Pod: debug",
+                "x": 2,
+                "y": 0.0,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "ConfigMap: info",
+                "x": 0,
+                "y": 1.5,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "label": "Pod nuevo: info",
+                "x": 2,
+                "y": 1.5,
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n0"
+                ],
+                "on": [
+                  "n0"
+                ],
+                "say": "En el ConfigMap `recetas-config`, la clave `LOG_LEVEL` vale `debug`."
+              },
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "n1"
+                ],
+                "say": "Al arrancar, el primer Pod recibe `LOG_LEVEL=debug` como variable de entorno."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "n2"
+                ],
+                "say": "El ConfigMap cambia a `info`. El primer Pod todavía conserva el valor anterior."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "n3"
+                ],
+                "say": "El rollout reemplaza el primer Pod. El nuevo recibe `LOG_LEVEL=info`."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué guardarías en recetas-config?",
+              "explain": "Es un parámetro común de configuración.",
+              "options": [
+                "El nivel de registro LOG_LEVEL",
+                "El token de la API"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para una credencial usa un Secret y restringe su acceso."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la referencia a una clave de ConfigMap.",
+              "explain": "Este campo busca el valor en un ConfigMap del mismo namespace.",
+              "code": "valueFrom:\n  ___:\n    name: recetas-config\n    key: LOG_LEVEL",
+              "answers": [
+                "configMapKeyRef"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué señala key: LOG_LEVEL?",
+              "explain": "El campo `name` elige el ConfigMap y `key` elige una entrada.",
+              "options": [
+                "Una entrada dentro del ConfigMap",
+                "El nombre del Pod"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El Pod recibe el valor, pero la clave pertenece al ConfigMap."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El ConfigMap cambia de debug a info. ¿Qué lee el proceso que ya estaba corriendo?",
+              "explain": "Su variable de entorno conserva el valor de arranque.",
+              "options": [
+                "debug",
+                "info de inmediato"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La actualización del ConfigMap no cambia variables de procesos en ejecución."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cómo haces que todas las réplicas lean el nuevo valor?",
+              "explain": "Los contenedores de los Pods nuevos reciben el valor actualizado al iniciar.",
+              "options": [
+                "Reemplazas los Pods con un rollout",
+                "Aumentas las réplicas en uno"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso crea un Pod nuevo y puede dejar otros con la configuración anterior."
+              }
+            }
+          ]
+        },
+        {
+          "id": "k8s-secret",
+          "title": "Credenciales con Secret",
+          "lesson": "### Referenciar una credencial\n\n`recetas` necesita autenticarse ante otra API. Guarda el token en un **Secret** llamado `recetas-api`. La plantilla del Deployment referencia la entrada `token` y la entrega a su contenedor en la variable `API_TOKEN`.\n\n```yaml\nenv:\n  - name: API_TOKEN\n    valueFrom:\n      secretKeyRef:\n        name: recetas-api\n        key: token\n```\n\nEl manifiesto del Deployment solo lleva la referencia. Mantén el token fuera de Git y de los registros de la aplicación. Limita por permisos quién puede leer los Secrets. En el campo `data` de un Secret los valores se codifican en Base64, de modo que cualquiera con acceso al valor codificado puede recuperarlo. El cifrado en reposo depende de la configuración del clúster.\n\nAl rotar el token, los Pods nuevos reciben el valor actualizado. Los contenedores en ejecución que lo tomaron como variable conservan el anterior.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "Secret recetas-api",
+                "x": 0,
+                "y": 0.0,
+                "w": 2,
+                "hidden": false
+              },
+              {
+                "id": "n1",
+                "label": "Referencia: token",
+                "x": 2,
+                "y": 0.0,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "Variable API_TOKEN",
+                "x": 0,
+                "y": 1.5,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "label": "Registro sin credencial",
+                "x": 2,
+                "y": 1.5,
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n0"
+                ],
+                "on": [
+                  "n0"
+                ],
+                "say": "El Secret `recetas-api` guarda una entrada llamada `token`."
+              },
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "n1"
+                ],
+                "say": "La plantilla señala el nombre del Secret y la clave que necesita."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "n2"
+                ],
+                "say": "Al iniciar el contenedor, Kubernetes entrega la credencial como la variable `API_TOKEN`."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "n3"
+                ],
+                "say": "La aplicación usa el token para autenticarse y lo mantiene fuera de sus registros."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Dónde guardas el token?",
+              "explain": "Secret permite administrar credenciales aparte del manifiesto que las consume.",
+              "options": [
+                "En un Secret",
+                "En un ConfigMap"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El ConfigMap está pensado para datos que puedes exponer."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la referencia a una clave de Secret.",
+              "explain": "El campo referencia un Secret del namespace del Pod.",
+              "code": "valueFrom:\n  ___:\n    name: recetas-api\n    key: token",
+              "answers": [
+                "secretKeyRef"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué protege el valor codificado en Base64?",
+              "explain": "Quien lea el valor en Base64 puede decodificarlo. Usa permisos y cifrado en reposo según el entorno.",
+              "options": [
+                "La codificación por sí sola no restringe el acceso",
+                "Base64 impide leer el token sin una clave de cifrado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Base64 se puede revertir sin una clave."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué va en el manifiesto del Deployment?",
+              "explain": "Así el Deployment indica de dónde obtener el valor sin escribirlo en su manifiesto.",
+              "options": [
+                "El nombre del Secret y la clave",
+                "El token como valor literal de API_TOKEN"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso deja la credencial expuesta en la configuración del Deployment."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Rotaste el Secret. ¿Qué toma un Pod nuevo?",
+              "explain": "Kubernetes resuelve la referencia al inicializar el contenedor nuevo.",
+              "options": [
+                "El token rotado",
+                "Siempre el token original"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La plantilla referencia la clave, cuyo valor puede cambiar."
+              }
+            }
+          ]
+        },
+        {
+          "id": "k8s-jefe-conecta-recetas",
+          "title": "Jefe: conecta recetas",
+          "lesson": "### Dos réplicas, una dirección\n\nLa aplicación `recetas` corre con dos réplicas y escucha en el puerto 8080. Tu misión es conectarlas al Service `recetas`, cuyo puerto es 80, y preparar una nueva configuración. El Service selecciona los Pods con la etiqueta `app: recetas`. Si un Pod reaparece con otra IP, los clientes siguen llamando al mismo nombre.\n\nPrimero prepara el ConfigMap `recetas-config` para el nivel de registro. Mantén el token de la API en el Secret `recetas-api`. El Deployment referencia las claves de ambos objetos para crear las variables de entorno de la aplicación.\n\nDespués de cambiar la configuración, haz un rollout para que los Pods nuevos reciban los valores al arrancar. Verifica que sus etiquetas sigan coincidiendo con el selector del Service.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "Service recetas: 80",
+                "x": 0,
+                "y": 0.0,
+                "w": 2,
+                "hidden": false
+              },
+              {
+                "id": "n1",
+                "label": "Pods recetas: 8080",
+                "x": 2,
+                "y": 0.0,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "ConfigMap LOG_LEVEL",
+                "x": 0,
+                "y": 1.5,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "label": "Secret token",
+                "x": 2,
+                "y": 1.5,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "label": "Pods con valores nuevos",
+                "x": 0,
+                "y": 3.0,
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n0"
+                ],
+                "on": [
+                  "n0"
+                ],
+                "say": "Las peticiones entran al puerto 80 del Service `recetas`."
+              },
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "n1"
+                ],
+                "say": "El selector encuentra los Pods etiquetados `app: recetas`. Escuchan en 8080."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "n2"
+                ],
+                "say": "El ConfigMap contiene el nivel de registro que reciben los Pods."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "n3"
+                ],
+                "say": "La referencia al Secret entrega la credencial sin escribirla en el manifiesto del Deployment."
+              },
+              {
+                "show": [
+                  "n4"
+                ],
+                "on": [
+                  "n4"
+                ],
+                "say": "El rollout reemplaza los Pods para que lean los valores actualizados al arrancar."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Se reemplaza uno de los Pods y cambia su IP. ¿Qué actualizas en el código cliente?",
+              "explain": "El Service conserva el mismo nombre y selecciona el Pod nuevo por sus etiquetas.",
+              "options": [
+                "Nada si ya llama al nombre recetas",
+                "La IP del Pod nuevo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El uso del Service evita que los clientes dependan de las IP de cada Pod."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el selector para dos Pods con la etiqueta app: recetas.",
+              "explain": "El valor del selector coincide con la etiqueta de ambos Pods.",
+              "code": "selector:\n  app: ___",
+              "answers": [
+                "recetas"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Por qué port y targetPort pueden tener valores distintos?",
+              "explain": "Cada campo describe un tramo de la conexión.",
+              "options": [
+                "El Service escucha en 80 y la app escucha en 8080",
+                "El Service solo envía tráfico si son iguales"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El Service puede traducir el puerto de entrada al puerto de la aplicación."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué sucede si los Pods llevan app: recetas y el Service selecciona app: cocina?",
+              "explain": "El selector requiere que los valores coincidan.",
+              "options": [
+                "El Service se queda sin esos destinos",
+                "Kubernetes reetiqueta los Pods al recibir tráfico"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El Service selecciona lo que ya tiene etiquetas compatibles."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cómo distribuyes LOG_LEVEL y el token?",
+              "explain": "Así cada dato se administra con el recurso adecuado.",
+              "options": [
+                "LOG_LEVEL en ConfigMap y token en Secret",
+                "Ambos en el ConfigMap"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El token es una credencial y necesita un manejo distinto del nivel de registro."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la referencia que entrega la entrada token.",
+              "explain": "`key` selecciona la entrada `token` del Secret.",
+              "code": "secretKeyRef:\n  name: recetas-api\n  key: ___",
+              "answers": [
+                "token"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "choice",
+              "prompt": "Ya cambiaste el ConfigMap. ¿El Pod actual muestra el nivel nuevo en su entorno?",
+              "explain": "El entorno se establece al arrancar el contenedor.",
+              "options": [
+                "No, hasta que sea reemplazado",
+                "Sí, al cambiar el objeto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La edición cambia el dato disponible para arranques nuevos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué compruebas tras el rollout para conservar la ruta del Service?",
+              "explain": "El selector tiene que encontrarlos por su etiqueta.",
+              "options": [
+                "Que los Pods nuevos conserven la etiqueta app: recetas",
+                "Que los Pods conserven su IP anterior"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El Service admite el cambio de IP de los Pods."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "k8s-operacion",
+      "title": "Operación y diagnóstico",
+      "description": "Pide recursos, configura sondas y encuentra la causa de un fallo con kubectl.",
+      "levels": [
+        {
+          "id": "k8s-recursos",
+          "title": "Pedidos y límites",
+          "lesson": "### Cuánto necesita recetas\n\nAl ubicar un Pod, el planificador usa los **requests** de sus contenedores para evaluar si caben en un nodo. Son los recursos que el planificador contabiliza. Los **limits** indican hasta dónde puede llegar el consumo de un contenedor; la forma de aplicarlos depende del recurso.\n\n```yaml\nresources:\n  requests:\n    cpu: 200m\n    memory: 128Mi\n  limits:\n    cpu: 500m\n    memory: 256Mi\n```\n\nEn el contenedor de `recetas`, `200m` equivale a 0,2 unidades de CPU y `500m` a 0,5. Si alcanza el límite de CPU, el sistema restringe el tiempo de CPU que recibe. Si agota la memoria disponible bajo su límite, el sistema puede terminar el proceso y el estado puede indicar `OOMKilled`.\n\nSi ningún nodo puede satisfacer el request de un Pod, puede quedarse pendiente aunque sepas que la aplicación suele usar menos.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "Request: 200m, 128Mi",
+                "x": 0,
+                "y": 0.0,
+                "w": 2,
+                "hidden": false
+              },
+              {
+                "id": "n1",
+                "label": "Nodo con espacio",
+                "x": 2,
+                "y": 0.0,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "Límite CPU: 500m",
+                "x": 0,
+                "y": 1.5,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "label": "Límite memoria: 256Mi",
+                "x": 2,
+                "y": 1.5,
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n0"
+                ],
+                "on": [
+                  "n0"
+                ],
+                "say": "El planificador busca un nodo con espacio para 200m de CPU y 128Mi de memoria."
+              },
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "n1"
+                ],
+                "say": "Un nodo admite el Pod según sus requests y el consumo empieza al correr la aplicación."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "n2"
+                ],
+                "say": "Al exigir más CPU que su límite, el contenedor recibe menos tiempo de procesamiento del que pide."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "n3"
+                ],
+                "say": "Si agota la memoria disponible bajo el límite, su proceso puede terminar con `OOMKilled`."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué valor usa el planificador para contabilizar la CPU del ejemplo?",
+              "explain": "Es el request de CPU del contenedor para ubicar el Pod.",
+              "options": [
+                "200m",
+                "500m"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "500m es el límite, no el request del ejemplo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuántas unidades de CPU representan 500m?",
+              "explain": "La m significa milésimas de una unidad de CPU.",
+              "options": [
+                "0,5",
+                "500"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La m divide por mil."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el límite de memoria del ejemplo.",
+              "explain": "La plantilla pide 128Mi y establece un límite de 256Mi.",
+              "code": "limits:\n  cpu: 500m\n  memory: ___",
+              "answers": [
+                "256Mi"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué puede pasar si la aplicación pide más CPU que su límite?",
+              "explain": "El sistema limita los turnos de CPU disponibles para el contenedor.",
+              "options": [
+                "Recibe menos tiempo de CPU",
+                "Kubernetes la marca OOMKilled de inmediato"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "OOMKilled está relacionado con memoria, no con el límite de CPU."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Ningún nodo puede satisfacer el request de memoria. ¿Qué puede observarse?",
+              "explain": "El planificador utiliza los requests al decidir dónde colocar el Pod.",
+              "options": [
+                "El Pod queda Pending",
+                "El Pod corre de todas formas en el nodo menos ocupado"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El planificador sigue comprobando los recursos solicitados."
+              }
+            }
+          ]
+        },
+        {
+          "id": "k8s-probes",
+          "title": "Sondas de salud",
+          "lesson": "### Arrancar, recibir tráfico y seguir funcionando\n\n`recetas` tarda en cargar su catálogo. Una **startup probe** le da tiempo: mientras no haya pasado, Kubernetes espera antes de ejecutar las demás sondas configuradas. Si se agotan los intentos de arranque, el contenedor se termina y queda sujeto a su política de reinicio.\n\nLa **readiness probe** comprueba si la aplicación puede atender peticiones. Si el catálogo aún no está disponible, el Pod puede seguir ejecutándose, pero un Service típico deja de enviarle tráfico normal mientras esté sin preparar.\n\nLa **liveness probe** detecta problemas que un reinicio puede resolver, como un proceso bloqueado. Cuando alcanza el umbral de fallos consecutivos, Kubernetes termina el contenedor y aplica su política de reinicio. Conviene que el chequeo de vida no dependa de un servicio externo que un reinicio local no puede arreglar.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "Inicio: esperando",
+                "x": 0,
+                "y": 0.0,
+                "w": 2,
+                "hidden": false
+              },
+              {
+                "id": "n1",
+                "label": "Preparado: recibe tráfico",
+                "x": 2,
+                "y": 0.0,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "Sin catálogo: sin tráfico",
+                "x": 0,
+                "y": 1.5,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "label": "Proceso bloqueado",
+                "x": 2,
+                "y": 1.5,
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n0"
+                ],
+                "on": [
+                  "n0"
+                ],
+                "say": "La startup probe espera a que la aplicación arranque y las demás sondas todavía no corren."
+              },
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "n1"
+                ],
+                "say": "La readiness probe comprueba que el catálogo ya está disponible. El Pod puede recibir tráfico."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "n2"
+                ],
+                "say": "Si falla la readiness probe, el Pod sale del reparto normal de peticiones y sigue corriendo."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "n3"
+                ],
+                "say": "Si la liveness probe detecta un bloqueo y alcanza su umbral, el contenedor se termina y puede reiniciarse."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué sonda le da tiempo a una aplicación de arranque lento?",
+              "explain": "Cuando está configurada, difiere las otras sondas hasta confirmar el inicio.",
+              "options": [
+                "startupProbe",
+                "readinessProbe"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Readiness decide si el Pod está listo para recibir tráfico."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El catálogo dejó de estar disponible por unos segundos. ¿Qué sonda controla el tráfico?",
+              "explain": "La preparación puede cambiar durante la vida del Pod.",
+              "options": [
+                "readinessProbe",
+                "livenessProbe"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La sonda de vida está pensada para fallos que se resuelven al reiniciar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el nombre del campo para comprobar si un contenedor bloqueado necesita reiniciarse.",
+              "explain": "Al alcanzar el umbral de fallos, la sonda de vida provoca la terminación del contenedor.",
+              "code": "___:\n  httpGet:\n    path: /live\n    port: 8080",
+              "answers": [
+                "livenessProbe"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "choice",
+              "prompt": "Falla readiness y pasa liveness. ¿Qué ocurre con el proceso?",
+              "explain": "Readiness controla si el Pod recibe tráfico y no ordena reinicios.",
+              "options": [
+                "Sigue corriendo, fuera del reparto normal del Service",
+                "Se reinicia por el primer fallo de readiness"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La sonda que se usa para detectar bloqueos y reiniciar es liveness."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La base de datos remota cae y reiniciar recetas no ayudará. ¿Qué chequeo conviene mantener independiente?",
+              "explain": "Así evitas reiniciar la aplicación por un fallo que el reinicio no resuelve.",
+              "options": [
+                "Liveness",
+                "Startup y readiness son las únicas independientes de la base"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Readiness puede verificar si faltan dependencias necesarias para atender tráfico."
+              }
+            }
+          ]
+        },
+        {
+          "id": "k8s-diagnostico",
+          "title": "Diagnóstico con kubectl",
+          "lesson": "### Lee las señales en orden\n\nSi una réplica de `recetas` falla, empieza con `kubectl get pods`. Fíjate en el estado y el número de reinicios. `CrashLoopBackOff` indica que Kubernetes espera antes de otro intento de reinicio tras varios fallos; todavía queda encontrar la causa.\n\nSupón que el Pod afectado se llama `recetas-a`. Con `kubectl describe pod recetas-a` puedes revisar su estado detallado y eventos como fallos al descargar una imagen o problemas al ubicar el Pod en un nodo. Si la app alcanzó a iniciarse, revisa su salida con `kubectl logs recetas-a`. En un Pod con varios contenedores, indica el nombre del que te interesa con `-c`.\n\nSi el contenedor se acaba de reiniciar, `kubectl logs recetas-a --previous` pide los registros de la instancia anterior, si todavía están disponibles. En este ejemplo los datos y nombres de Pod ilustran un diagnóstico simulado.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "kubectl get pods",
+                "x": 0,
+                "y": 0.0,
+                "w": 2,
+                "hidden": false
+              },
+              {
+                "id": "n1",
+                "label": "kubectl describe pod",
+                "x": 2,
+                "y": 0.0,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "kubectl logs --previous",
+                "x": 0,
+                "y": 1.5,
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n0"
+                ],
+                "on": [
+                  "n0"
+                ],
+                "say": "La lista de Pods señala que `recetas-a` está reiniciándose."
+              },
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "n1"
+                ],
+                "say": "Los eventos y estados del Pod dan contexto para el fallo."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "n2"
+                ],
+                "say": "Los registros de la instancia anterior muestran un error de inicio de la aplicación."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué comando da un panorama de los Pods del namespace actual?",
+              "explain": "La lista muestra estado, preparación y reinicios.",
+              "options": [
+                "kubectl get pods",
+                "kubectl logs recetas-a"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Logs pide la salida de un Pod concreto."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Dónde buscarías el evento de un fallo al descargar la imagen?",
+              "explain": "El evento del kubelet puede indicar por qué la descarga falló.",
+              "options": [
+                "En kubectl describe pod recetas-a",
+                "En los logs de la aplicación"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La aplicación podría no haber empezado a ejecutarse."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Pide los registros del contenedor que existía antes del último reinicio.",
+              "explain": "`--previous` selecciona la instancia anterior, si están sus registros.",
+              "code": "kubectl logs recetas-a ___",
+              "answers": [
+                "--previous"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué te dice por sí solo CrashLoopBackOff?",
+              "explain": "Necesitas otros datos para distinguir la causa de los reinicios.",
+              "options": [
+                "Hay intentos de reinicio con una espera entre ellos",
+                "El nodo se quedó sin memoria con certeza"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Hay varias causas posibles y el estado no distingue por sí solo un problema de memoria."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué opción elige el contenedor web dentro de un Pod con varios?",
+              "explain": "La opción `-c` especifica el nombre de contenedor para los registros.",
+              "options": [
+                "-c web",
+                "-n web"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La opción `-n` indica un namespace."
+              }
+            }
+          ]
+        },
+        {
+          "id": "k8s-jefe-estabiliza-recetas",
+          "title": "Jefe: estabiliza recetas",
+          "lesson": "### Una réplica pendiente y otra que reinicia\n\nTras un cambio, `recetas` tarda en abrir y algunas peticiones fallan. En la lista de Pods, una réplica aparece pendiente y otra acumula reinicios. Consulta sus eventos por separado. Si la pendiente solicita más recursos de los que admite un nodo, revisa los requests. En la otra, compara el último estado del contenedor con los registros de la instancia anterior.\n\nEn el escenario simulado, `recetas` tarda en cargar el catálogo y luego necesita confirmar que puede atender peticiones. Ajusta la sonda de arranque para esa demora, usa la de preparación para el tráfico y reserva la de vida para bloqueos que se resuelven al reiniciar. Una vez corregida la plantilla, comprueba que los Pods nuevos estén listos y que sus reinicios no sigan aumentando.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "Lista de Pods",
+                "x": 0,
+                "y": 0.0,
+                "w": 2,
+                "hidden": false
+              },
+              {
+                "id": "n1",
+                "label": "Eventos del Pod pendiente",
+                "x": 2,
+                "y": 0.0,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "n2",
+                "label": "Registros anteriores",
+                "x": 0,
+                "y": 1.5,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "n3",
+                "label": "Startup y readiness",
+                "x": 2,
+                "y": 1.5,
+                "w": 2,
+                "hidden": true
+              },
+              {
+                "id": "n4",
+                "label": "Liveness y verificación",
+                "x": 0,
+                "y": 3.0,
+                "w": 2,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "show": [
+                  "n0"
+                ],
+                "on": [
+                  "n0"
+                ],
+                "say": "Una réplica está pendiente y otra acumula reinicios."
+              },
+              {
+                "show": [
+                  "n1"
+                ],
+                "on": [
+                  "n1"
+                ],
+                "say": "El planificador informa que el request no cabe en los nodos disponibles."
+              },
+              {
+                "show": [
+                  "n2"
+                ],
+                "on": [
+                  "n2"
+                ],
+                "say": "En la réplica que reinicia revisas qué pasó antes de la última salida del proceso."
+              },
+              {
+                "show": [
+                  "n3"
+                ],
+                "on": [
+                  "n3"
+                ],
+                "say": "La sonda de arranque tolera el inicio lento. La de preparación espera al catálogo para admitir tráfico."
+              },
+              {
+                "show": [
+                  "n4"
+                ],
+                "on": [
+                  "n4"
+                ],
+                "say": "La sonda de vida detecta bloqueos. Con `get pods` compruebas preparación y reinicios."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuál es la primera consulta para distinguir las dos réplicas?",
+              "explain": "La lista resume qué Pods están pendientes y cuáles reinician.",
+              "options": [
+                "kubectl get pods",
+                "kubectl logs deployment/recetas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La salida de la aplicación no resume los estados de todos los Pods."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El evento dice Insufficient memory antes de asignar un nodo. ¿Qué campo revisas primero?",
+              "explain": "El planificador contrasta el request con lo que queda disponible en los nodos.",
+              "options": [
+                "resources.requests.memory",
+                "readinessProbe"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Aún no hay contenedor ejecutándose al que aplicar una sonda."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Describe muestra un estado anterior OOMKilled. ¿Qué investigas?",
+              "explain": "Investiga los límites, las métricas y si hubo presión de memoria.",
+              "options": [
+                "El consumo de memoria y las condiciones en que se agotó",
+                "Si el selector del Service eligió otro nombre de Pod"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El selector no explica la terminación por falta de memoria."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "El Pod reinició y necesitas la salida del intento anterior.",
+              "explain": "La opción consulta la instancia anterior del contenedor.",
+              "code": "kubectl logs recetas-a ___",
+              "answers": [
+                "--previous"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué sonda difiere las demás mientras arranca la aplicación?",
+              "explain": "Las sondas de vida y de preparación esperan que termine el arranque exitosamente.",
+              "options": [
+                "startupProbe",
+                "livenessProbe"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esta sonda comprueba si un contenedor en marcha debe reiniciarse."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Falta cargar el catálogo pero el proceso sigue sano. ¿Qué sonda debe afectar al tráfico?",
+              "explain": "El Pod puede seguir trabajando hasta quedar listo, sin recibir tráfico normal.",
+              "options": [
+                "readinessProbe",
+                "livenessProbe"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Usarla para este estado podría interrumpir la inicialización con reinicios."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Cuándo usarías un fallo de liveness?",
+              "explain": "Es un caso en que terminar el proceso puede recuperar el servicio.",
+              "options": [
+                "Cuando la aplicación queda bloqueada y reiniciar puede resolverlo",
+                "Cuando cualquier cliente deja de responder"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Un fallo externo no siempre mejora al reiniciar el contenedor."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué observas para confirmar que la corrección mejora el escenario?",
+              "explain": "Ambos datos ayudan a comprobar que las réplicas pueden atender tráfico y que dejaron de reiniciar.",
+              "options": [
+                "Pods preparados y reinicios que ya no aumentan",
+                "Solo que el nombre del Deployment siga siendo recetas"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El nombre no indica la salud de los Pods."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -4,7 +4,7 @@
 // oficial, y las de ciencias de la computación) usan un ícono propio.
 // Si una pista nueva no está en ninguna lista, la insignia muestra su `glyph` de texto, como antes.
 
-import { siC, siDocker, siGnubash, siGo, siJavascript, siPython, siReact, siRust, siTypescript, siVim } from 'simple-icons';
+import { siC, siDocker, siGnubash, siGo, siJavascript, siKubernetes, siPython, siReact, siRust, siTypescript, siVim } from 'simple-icons';
 import type { GlyphName } from './Icons';
 
 const LOGOS: Record<string, string> = {
@@ -18,6 +18,7 @@ const LOGOS: Record<string, string> = {
   c: siC.path,
   bash: siGnubash.path,
   docker: siDocker.path,
+  kubernetes: siKubernetes.path,
 };
 
 const OWN_GLYPHS: Record<string, GlyphName> = {
