@@ -5345,148 +5345,364 @@
     {
       "id": "k8s-operacion",
       "title": "Operación y diagnóstico",
-      "description": "Pide recursos, configura sondas y encuentra la causa de un fallo con kubectl.",
+      "description": "Dale a recetas lo que necesita, deja que Kubernetes le pregunte cómo está y encuentra por qué un Pod no anda.",
       "levels": [
         {
           "id": "k8s-recursos",
           "title": "Pedidos y límites",
-          "lesson": "### Cuánto necesita recetas\n\nAl ubicar un Pod, el planificador usa los **requests** de sus contenedores para evaluar si caben en un nodo. Son los recursos que el planificador contabiliza. Los **limits** indican hasta dónde puede llegar el consumo de un contenedor; la forma de aplicarlos depende del recurso.\n\n```yaml\nresources:\n  requests:\n    cpu: 200m\n    memory: 128Mi\n  limits:\n    cpu: 500m\n    memory: 256Mi\n```\n\nEn el contenedor de `recetas`, `200m` equivale a 0,2 unidades de CPU y `500m` a 0,5. Si alcanza el límite de CPU, el sistema restringe el tiempo de CPU que recibe. Si agota la memoria disponible bajo su límite, el sistema puede terminar el proceso y el estado puede indicar `OOMKilled`.\n\nSi ningún nodo puede satisfacer el request de un Pod, puede quedarse pendiente aunque sepas que la aplicación suele usar menos.",
+          "lesson": "### Lo que pide y lo que puede\n\nCada contenedor puede declarar **requests** (lo que pide) y **limits** (su techo). En el contenedor `recetas` de la plantilla del Deployment:\n\n```yaml\nresources:\n  requests:\n    cpu: 200m\n    memory: 128Mi\n  limits:\n    cpu: 500m\n    memory: 256Mi\n```\n\n`200m` son 200 milésimas de CPU: un quinto de núcleo. `128Mi` son 128 mebibytes. Ojo con la memoria: `128m` serían milésimas de byte.\n\n### Los requests ubican\n\nEl planificador suma los **requests**, no lo que el Pod gasta: lo pone en un nodo al que todavía le alcance para lo que pide. `kubectl describe node` muestra cuánto tiene el nodo (`Allocatable`) y cuánto ya está pedido. Si ningún nodo alcanza, el Pod queda en `Pending`, y sus Events dicen `FailedScheduling`, con `Insufficient memory` o `Insufficient cpu`.\n\nSi escribes solo `limits`, Kubernetes copia esos valores en `requests`.\n\n### Los limits frenan… o matan\n\n- **CPU** por sobre el límite: el contenedor recibe menos tiempo y se frena, pero sigue `Running`, sin reinicios.\n- **Memoria** por sobre el límite: el kernel mata el proceso. `kubectl describe pod` muestra en `Last State` el `Reason: OOMKilled` y el `Exit Code: 137`, y RESTARTS sube con cada intento.",
           "demo": {
             "kind": "board",
             "nodes": [
               {
-                "id": "n0",
-                "label": "Request: 200m, 128Mi",
+                "id": "nodo",
+                "label": "Nodo: 4 CPU y unos 15,7 Gi",
                 "x": 0,
-                "y": 0.0,
-                "w": 2,
-                "hidden": false
+                "y": 0,
+                "w": 4
               },
               {
-                "id": "n1",
-                "label": "Nodo con espacio",
-                "x": 2,
-                "y": 0.0,
+                "id": "p1",
+                "label": "200m · 128Mi",
+                "x": 0,
+                "y": 1.3,
+                "w": 1.3
+              },
+              {
+                "id": "p2",
+                "label": "200m · 128Mi",
+                "x": 1.35,
+                "y": 1.3,
+                "w": 1.3
+              },
+              {
+                "id": "p3",
+                "label": "200m · 128Mi",
+                "x": 2.7,
+                "y": 1.3,
+                "w": 1.3
+              },
+              {
+                "id": "nuevo",
+                "label": "Pod que pide 32Gi",
+                "x": 0,
+                "y": 2.6,
                 "w": 2,
                 "hidden": true
               },
               {
-                "id": "n2",
-                "label": "Límite CPU: 500m",
+                "id": "pend",
+                "label": "Pending",
+                "x": 2.3,
+                "y": 2.6,
+                "shape": "tag",
+                "w": 1.7,
+                "hidden": true
+              },
+              {
+                "id": "fs",
+                "label": "FailedScheduling: 0/1 nodes are available: 1 Insufficient memory.",
                 "x": 0,
-                "y": 1.5,
+                "y": 3.7,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "cpu",
+                "label": "CPU sobre el límite: se frena",
+                "x": 0,
+                "y": 5,
                 "w": 2,
                 "hidden": true
               },
               {
-                "id": "n3",
-                "label": "Límite memoria: 256Mi",
+                "id": "mem",
+                "label": "Memoria sobre el límite: OOMKilled",
                 "x": 2,
-                "y": 1.5,
+                "y": 5,
                 "w": 2,
                 "hidden": true
               }
             ],
+            "edges": [
+              {
+                "from": "p1",
+                "to": "nodo",
+                "id": "e1",
+                "dashed": true
+              },
+              {
+                "from": "p2",
+                "to": "nodo",
+                "id": "e2",
+                "dashed": true
+              },
+              {
+                "from": "p3",
+                "to": "nodo",
+                "id": "e3",
+                "dashed": true
+              }
+            ],
             "steps": [
               {
-                "show": [
-                  "n0"
-                ],
                 "on": [
-                  "n0"
+                  "p1",
+                  "p2",
+                  "p3",
+                  "nodo"
                 ],
-                "say": "El planificador busca un nodo con espacio para 200m de CPU y 128Mi de memoria."
+                "say": "El planificador suma los **requests** de los 3 Pods de `recetas`, `200m` y `128Mi` cada uno. Caben en el nodo, y los 3 quedan `Running`."
               },
               {
                 "show": [
-                  "n1"
+                  "nuevo",
+                  "pend",
+                  "fs"
                 ],
-                "on": [
-                  "n1"
+                "bad": [
+                  "nuevo",
+                  "pend"
                 ],
-                "say": "Un nodo admite el Pod según sus requests y el consumo empieza al correr la aplicación."
+                "say": "Un Pod que pide `memory: 32Gi` no cabe en ningún nodo: queda en `Pending`, y su evento es `FailedScheduling`."
               },
               {
                 "show": [
-                  "n2"
+                  "cpu"
+                ],
+                "hide": [
+                  "nuevo",
+                  "pend",
+                  "fs"
                 ],
                 "on": [
-                  "n2"
+                  "cpu"
                 ],
-                "say": "Al exigir más CPU que su límite, el contenedor recibe menos tiempo de procesamiento del que pide."
+                "say": "Un contenedor que quiere más CPU que su límite recibe menos tiempo: va más lento, pero sigue `Running` y sin reinicios."
               },
               {
                 "show": [
-                  "n3"
+                  "mem"
                 ],
-                "on": [
-                  "n3"
+                "bad": [
+                  "mem"
                 ],
-                "say": "Si agota la memoria disponible bajo el límite, su proceso puede terminar con `OOMKilled`."
+                "say": "Si su memoria pasa el límite, el kernel lo mata: `Reason: OOMKilled`, `Exit Code: 137`, y RESTARTS sube con cada intento."
               }
             ]
           },
           "exercises": [
             {
               "kind": "choice",
-              "prompt": "¿Qué valor usa el planificador para contabilizar la CPU del ejemplo?",
-              "explain": "Es el request de CPU del contenedor para ubicar el Pod.",
+              "prompt": "Al ubicar un Pod, ¿qué mira el planificador para saber si cabe en un nodo?",
+              "explain": "El planificador suma los **requests**: lo que cada contenedor pide. Un nodo recibe el Pod si todavía le alcanza para eso. No mira lo que el Pod va a gastar de verdad, porque eso no lo sabe nadie de antemano.",
               "options": [
-                "200m",
-                "500m"
+                "Los requests de sus contenedores",
+                "Los limits de sus contenedores",
+                "Lo que el Pod gasta en ese momento",
+                "Cuántos Pods tiene ya el nodo"
               ],
               "answer": 0,
               "feedback": {
-                "1": "500m es el límite, no el request del ejemplo."
+                "1": "Los limits son el techo del contenedor cuando ya corre. Para ubicarlo, cuentan los requests.",
+                "2": "El Pod todavía no corre: el planificador decide con lo que pide, no con lo que gasta.",
+                "3": "Hay un máximo de Pods por nodo, pero lo que decide si cabe son los requests."
               }
             },
             {
               "kind": "choice",
-              "prompt": "¿Cuántas unidades de CPU representan 500m?",
-              "explain": "La m significa milésimas de una unidad de CPU.",
+              "prompt": "En `resources` de un contenedor, ¿cuánta CPU es `500m`?",
+              "explain": "La `m` son milésimas de CPU: `500m` es medio núcleo, `200m` un quinto y `1000m` uno entero, lo mismo que `1`.",
               "options": [
-                "0,5",
-                "500"
+                "Medio núcleo",
+                "500 núcleos",
+                "500 megabytes",
+                "5 núcleos"
               ],
               "answer": 0,
               "feedback": {
-                "1": "La m divide por mil."
+                "1": "Sin la `m` serían 500 núcleos. La `m` divide por mil.",
+                "2": "Es CPU, no memoria. La memoria se escribe con `Mi` o `Gi`.",
+                "3": "La `m` divide por mil: 500 milésimas es 0,5."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un Pod de `recetas` pide `memory: 32Gi` y el único nodo tiene unos 15,7 Gi. ¿Qué muestra `kubectl get pods` en STATUS?",
+              "explain": "Ningún nodo tiene lugar para lo que pide, así que el planificador no lo ubica y el Pod queda en `Pending`. Ningún contenedor llega a arrancar. `kubectl describe pod` muestra por qué: `FailedScheduling`, con `Insufficient memory`.",
+              "hint": "El planificador mira lo que pide.",
+              "options": [
+                "Pending",
+                "Running",
+                "OOMKilled",
+                "CrashLoopBackOff"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Para correr tiene que estar en un nodo, y ninguno tiene lugar para 32Gi.",
+                "2": "`OOMKilled` es de un contenedor que ya corría y pasó su límite. Este ni arrancó.",
+                "3": "`CrashLoopBackOff` es de un contenedor que arranca y se cae. Este ni tiene nodo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué Reason tiene el evento de un Pod que el planificador no puede ubicar en ningún nodo?",
+              "explain": "El planificador (`default-scheduler`) firma un `Warning` con `FailedScheduling` y dice qué faltó: `0/1 nodes are available: 1 Insufficient memory.` Lo ves en los Events de `kubectl describe pod`.",
+              "options": [
+                "FailedScheduling",
+                "OOMKilled",
+                "BackOff",
+                "Unhealthy"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`OOMKilled` es el motivo con que termina un contenedor que pasó su límite de memoria.",
+                "2": "`BackOff` es del kubelet, cuando espera para volver a arrancar un contenedor que se cae.",
+                "3": "`Unhealthy` es el de una sonda que falla, en un contenedor que ya corre."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El contenedor `recetas` tiene `limits.cpu: 500m` y quiere usar más. ¿Qué le pasa?",
+              "explain": "Pasarse de CPU no mata a nadie: el contenedor recibe menos tiempo y va más lento. Sigue `Running`, sin reinicios. Con la memoria es distinto: al pasar el límite, el proceso muere.",
+              "options": [
+                "Se frena: recibe menos tiempo de CPU",
+                "Lo matan: queda OOMKilled",
+                "Se reinicia y RESTARTS sube",
+                "El Pod vuelve a Pending"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`OOMKilled` es por memoria. La CPU se reparte en el tiempo: si se pasa, espera.",
+                "2": "No hay reinicio: el contenedor sigue vivo, solo que más lento.",
+                "3": "Un Pod que ya está en un nodo no vuelve a `Pending`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un contenedor pasa su `limits.memory`. ¿Qué Reason muestra `kubectl describe pod` en su `Last State`?",
+              "explain": "El kernel mata el proceso por pasarse de memoria, y el kubelet lo anota: `Last State: Terminated`, `Reason: OOMKilled`, `Exit Code: 137`. Después lo arranca otra vez, y RESTARTS sube.",
+              "options": [
+                "OOMKilled",
+                "Error",
+                "Completed",
+                "FailedScheduling"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`Error` es cuando el programa sale solo con un código distinto de 0. Aquí lo mataron.",
+                "2": "`Completed` es un proceso que terminó bien, con código 0.",
+                "3": "`FailedScheduling` es de un Pod sin nodo: el contenedor ni arrancó."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un contenedor declara solo `limits` (`cpu: 500m`, `memory: 128Mi`), sin `requests`. ¿Cuánto pide para el planificador?",
+              "explain": "Si un contenedor tiene `limits` y no `requests`, Kubernetes copia los limits en los requests: `kubectl get pod -o yaml` muestra `requests: cpu: 500m, memory: 128Mi`. Por eso un límite enorme sin requests puede dejar el Pod en `Pending`.",
+              "hint": "Mira `kubectl get pod -o yaml` de un Pod así.",
+              "options": [
+                "Lo mismo que sus limits",
+                "Nada: los requests quedan en 0",
+                "La mitad de sus limits",
+                "Lo que use al arrancar"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Kubernetes no los deja vacíos: los iguala a los limits.",
+                "2": "No hay ninguna regla de la mitad: copia los mismos valores.",
+                "3": "El planificador decide antes de que arranque, con lo que dice el YAML."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`kubectl describe pod` de un Pod de `recetas` dice `Reason: OOMKilled` y `Exit Code: 137`. ¿Qué cambias en `recetas.yaml`?",
+              "explain": "`OOMKilled` quiere decir que el contenedor pasó su límite de memoria. Se arregla con un `limits.memory` que alcance para lo que la app usa de verdad (o con una app que use menos).",
+              "options": [
+                "Subo limits.memory",
+                "Subo limits.cpu",
+                "Bajo requests.memory",
+                "Agrego una readinessProbe"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La CPU no mata: si el contenedor se pasa de CPU, solo se frena.",
+                "2": "Los requests solo sirven para ubicar el Pod. El que lo mató es el límite.",
+                "3": "Una sonda no le da más memoria: el kernel lo seguiría matando."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "El Deployment `recetas` usa este contenedor, y sus Pods quedan en `Pending` con `FailedScheduling: … Insufficient cpu`. El nodo tiene 4 CPU. ¿Qué línea está mal?",
+              "explain": "Sin la `m`, `cpu: 250` pide 250 núcleos enteros, y ningún nodo los tiene: `Insufficient cpu`. Un cuarto de núcleo es `cpu: 250m`.",
+              "hint": "¿Cuántos núcleos son 250?",
+              "code": [
+                "containers:",
+                "  - name: recetas",
+                "    image: recetas:1.0",
+                "    resources:",
+                "      requests:",
+                "        cpu: 250",
+                "        memory: 64Mi"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "2": "Está bien: la imagen no tiene que ver con dónde cabe el Pod.",
+                "6": "Está bien: 64 mebibytes caben de sobra, y el evento habla de CPU."
               }
             },
             {
               "kind": "input",
-              "prompt": "Completa el límite de memoria del ejemplo.",
-              "explain": "La plantilla pide 128Mi y establece un límite de 256Mi.",
-              "code": "limits:\n  cpu: 500m\n  memory: ___",
+              "prompt": "Completa para que el contenedor `recetas` pida un cuarto de núcleo de CPU.",
+              "explain": "Un núcleo son `1000m`, así que un cuarto es `250m` (o `0.25`). Sin la `m`, `250` serían 250 núcleos y el Pod quedaría en `Pending`.",
+              "hint": "En milésimas de CPU.",
+              "code": "resources:\n  requests:\n    cpu: ___",
               "answers": [
-                "256Mi"
+                "250m",
+                "\"250m\"",
+                "'250m'",
+                "0.25",
+                "\"0.25\""
               ],
               "caseSensitive": true
             },
             {
-              "kind": "choice",
-              "prompt": "¿Qué puede pasar si la aplicación pide más CPU que su límite?",
-              "explain": "El sistema limita los turnos de CPU disponibles para el contenedor.",
-              "options": [
-                "Recibe menos tiempo de CPU",
-                "Kubernetes la marca OOMKilled de inmediato"
+              "kind": "input",
+              "prompt": "El contenedor `recetas` puede usar hasta 256 mebibytes de memoria. Completa su límite.",
+              "explain": "Los mebibytes se escriben `Mi`, con la M mayúscula y la i: `256Mi`. Con `256m` serían 256 milésimas de byte, y kubectl avisa `fractional byte value \"256m\" is invalid`.",
+              "hint": "Es como `128Mi`, pero con 256.",
+              "code": "limits:\n  cpu: 500m\n  memory: ___",
+              "answers": [
+                "256Mi",
+                "\"256Mi\"",
+                "'256Mi'"
               ],
-              "answer": 0,
-              "feedback": {
-                "1": "OOMKilled está relacionado con memoria, no con el límite de CPU."
-              }
+              "caseSensitive": true
             },
             {
-              "kind": "choice",
-              "prompt": "Ningún nodo puede satisfacer el request de memoria. ¿Qué puede observarse?",
-              "explain": "El planificador utiliza los requests al decidir dónde colocar el Pod.",
+              "kind": "trap",
+              "prompt": "El puente se extiende cuando el Pod `recetas`, con la imagen `recetas:1.0`, responde en el 8000. La app usa unos pocos mebibytes. ¿Qué va en el hueco?",
+              "explain": "`128Mi` le da memoria de sobra. Sin `requests`, el límite también es lo que pide: con `32Gi` no cabe en el nodo. Y la unidad importa: `Mi` son mebibytes y `m`, milésimas.",
+              "hint": "Mebibytes, y con lugar en el nodo.",
+              "scene": "puente",
+              "code": "containers:\n  - name: recetas\n    image: recetas:1.0\n    resources:\n      limits:\n        ___",
               "options": [
-                "El Pod queda Pending",
-                "El Pod corre de todas formas en el nodo menos ocupado"
+                "memory: 128Mi",
+                "memory: 128m",
+                "memory: 32Gi",
+                "memory: 8Mi"
               ],
               "answer": 0,
+              "outputs": [
+                "Running y READY 1/1: recetas 1.0 desde recetas → el puente llega",
+                "128m son milésimas de byte: Warning … must be an integer, y no sale de ContainerCreating",
+                "sin requests pide 32Gi: Pending, FailedScheduling … Insufficient memory",
+                "8Mi no le alcanza: OOMKilled, Exit Code 137, y RESTARTS sube"
+              ],
               "feedback": {
-                "1": "El planificador sigue comprobando los recursos solicitados."
+                "1": "La `m` minúscula son milésimas: 0,128 bytes. kubectl lo acepta con un aviso, y el Pod se queda en `ContainerCreating`.",
+                "2": "Sin `requests`, Kubernetes copia el límite: el Pod pide 32Gi y queda en `Pending`.",
+                "3": "La app no entra en 8Mi: el kernel la mata al arrancar, `OOMKilled`, una y otra vez."
               }
             }
           ]
@@ -5494,143 +5710,389 @@
         {
           "id": "k8s-probes",
           "title": "Sondas de salud",
-          "lesson": "### Arrancar, recibir tráfico y seguir funcionando\n\n`recetas` tarda en cargar su catálogo. Una **startup probe** le da tiempo: mientras no haya pasado, Kubernetes espera antes de ejecutar las demás sondas configuradas. Si se agotan los intentos de arranque, el contenedor se termina y queda sujeto a su política de reinicio.\n\nLa **readiness probe** comprueba si la aplicación puede atender peticiones. Si el catálogo aún no está disponible, el Pod puede seguir ejecutándose, pero un Service típico deja de enviarle tráfico normal mientras esté sin preparar.\n\nLa **liveness probe** detecta problemas que un reinicio puede resolver, como un proceso bloqueado. Cuando alcanza el umbral de fallos consecutivos, Kubernetes termina el contenedor y aplica su política de reinicio. Conviene que el chequeo de vida no dependa de un servicio externo que un reinicio local no puede arreglar.",
+          "lesson": "### ¿Arrancó? ¿Está lista? ¿Sigue viva?\n\nSin sondas, Kubernetes da por listo un contenedor apenas arranca su proceso, aunque la app todavía no escuche. Las **sondas** se lo preguntan a la app. En el contenedor `recetas`, que escucha en el 8000:\n\n```yaml\nstartupProbe:\n  httpGet:\n    path: /\n    port: 8000\n  periodSeconds: 2\n  failureThreshold: 30\nreadinessProbe:\n  httpGet:\n    path: /\n    port: 8000\n  periodSeconds: 5\nlivenessProbe:\n  httpGet:\n    path: /\n    port: 8000\n  periodSeconds: 10\n  failureThreshold: 3\n```\n\nCada `periodSeconds`, el kubelet hace un `GET`. Si la app responde un 200 (`recetas` lo hace en cualquier ruta), pasa; si no responde, o responde un error como un 404, es un fallo. `failureThreshold` es cuántos fallos seguidos aguanta.\n\n- **startupProbe**: mientras no pasa, las otras dos esperan. Aquí la app tiene hasta 60 s para arrancar (30 × 2). Si no lo logra, el contenedor se reinicia.\n- **readinessProbe**: si falla, READY queda en `0/1` y el Pod sale de los Endpoints del Service, **sin reiniciarse**. Cuando vuelve a responder, vuelve a recibir.\n- **livenessProbe**: con 3 fallos seguidos, el kubelet mata el contenedor y lo arranca otra vez: RESTARTS sube. Como `recetas` no atiende la señal de término, morir le toma los 30 s del plazo.\n\n> La liveness pregunta por la app, no por la base de datos: si la base se cae, reiniciar `recetas` no la arregla.\n\nUna readiness también frena una actualización: un Pod de `recetas:rota` nunca queda listo, así que el rollout no avanza y los 3 Pods viejos siguen atendiendo.",
           "demo": {
-            "kind": "board",
-            "nodes": [
-              {
-                "id": "n0",
-                "label": "Inicio: esperando",
-                "x": 0,
-                "y": 0.0,
-                "w": 2,
-                "hidden": false
-              },
-              {
-                "id": "n1",
-                "label": "Preparado: recibe tráfico",
-                "x": 2,
-                "y": 0.0,
-                "w": 2,
-                "hidden": true
-              },
-              {
-                "id": "n2",
-                "label": "Sin catálogo: sin tráfico",
-                "x": 0,
-                "y": 1.5,
-                "w": 2,
-                "hidden": true
-              },
-              {
-                "id": "n3",
-                "label": "Proceso bloqueado",
-                "x": 2,
-                "y": 1.5,
-                "w": 2,
-                "hidden": true
-              }
-            ],
+            "kind": "table",
+            "syntax": "bash",
+            "code": "kubectl apply -f listo.yaml\nkubectl apply -f vivo.yaml\nkubectl get pods\nkubectl describe svc recetas\nkubectl get pods",
+            "table": {
+              "name": "kubectl get pods",
+              "columns": [
+                "NAME",
+                "READY",
+                "STATUS",
+                "RESTARTS",
+                "AGE"
+              ],
+              "rows": [
+                [
+                  "recetas-6fd7d45588-97tmf",
+                  "1/1",
+                  "Running",
+                  "0",
+                  "15m"
+                ],
+                [
+                  "recetas-6fd7d45588-d7q25",
+                  "1/1",
+                  "Running",
+                  "0",
+                  "15m"
+                ],
+                [
+                  "recetas-6fd7d45588-tp4ls",
+                  "1/1",
+                  "Running",
+                  "0",
+                  "15m"
+                ]
+              ]
+            },
             "steps": [
               {
-                "show": [
-                  "n0"
-                ],
-                "on": [
-                  "n0"
-                ],
-                "say": "La startup probe espera a que la aplicación arranque y las demás sondas todavía no corren."
+                "line": 1,
+                "say": "`recetas-listo` lleva `app: recetas`, como los Pods del Deployment, y una `readinessProbe` al 8080, donde no escucha nadie."
               },
               {
-                "show": [
-                  "n1"
-                ],
-                "on": [
-                  "n1"
-                ],
-                "say": "La readiness probe comprueba que el catálogo ya está disponible. El Pod puede recibir tráfico."
+                "line": 2,
+                "say": "`recetas-vivo` tiene una `livenessProbe` al 8080: un `GET` cada 10 s, y con 3 fallos seguidos lo reinician."
               },
               {
-                "show": [
-                  "n2"
+                "line": 3,
+                "table": {
+                  "name": "kubectl get pods",
+                  "columns": [
+                    "NAME",
+                    "READY",
+                    "STATUS",
+                    "RESTARTS",
+                    "AGE"
+                  ],
+                  "rows": [
+                    [
+                      "recetas-6fd7d45588-97tmf",
+                      "1/1",
+                      "Running",
+                      "0",
+                      "16m"
+                    ],
+                    [
+                      "recetas-6fd7d45588-d7q25",
+                      "1/1",
+                      "Running",
+                      "0",
+                      "16m"
+                    ],
+                    [
+                      "recetas-6fd7d45588-tp4ls",
+                      "1/1",
+                      "Running",
+                      "0",
+                      "16m"
+                    ],
+                    [
+                      "recetas-listo",
+                      "0/1",
+                      "Running",
+                      "0",
+                      "46s"
+                    ],
+                    [
+                      "recetas-vivo",
+                      "1/1",
+                      "Running",
+                      "0",
+                      "46s"
+                    ]
+                  ]
+                },
+                "rows": [
+                  3,
+                  4
                 ],
-                "on": [
-                  "n2"
+                "cols": [
+                  1,
+                  3
                 ],
-                "say": "Si falla la readiness probe, el Pod sale del reparto normal de peticiones y sigue corriendo."
+                "say": "A los 46 s, `recetas-listo` corre pero dice `0/1`: su readiness falla. `recetas-vivo` dice `1/1`: sin readiness, cuenta como listo."
               },
               {
-                "show": [
-                  "n3"
+                "line": 4,
+                "rows": [
+                  0,
+                  1,
+                  2
                 ],
-                "on": [
-                  "n3"
+                "say": "En `describe svc recetas`, Endpoints tiene solo las 3 IP del Deployment: `recetas-listo` lleva la etiqueta, pero no recibe pedidos."
+              },
+              {
+                "line": 5,
+                "table": {
+                  "name": "kubectl get pods",
+                  "columns": [
+                    "NAME",
+                    "READY",
+                    "STATUS",
+                    "RESTARTS",
+                    "AGE"
+                  ],
+                  "rows": [
+                    [
+                      "recetas-6fd7d45588-97tmf",
+                      "1/1",
+                      "Running",
+                      "0",
+                      "17m"
+                    ],
+                    [
+                      "recetas-6fd7d45588-d7q25",
+                      "1/1",
+                      "Running",
+                      "0",
+                      "17m"
+                    ],
+                    [
+                      "recetas-6fd7d45588-tp4ls",
+                      "1/1",
+                      "Running",
+                      "0",
+                      "17m"
+                    ],
+                    [
+                      "recetas-listo",
+                      "0/1",
+                      "Running",
+                      "0",
+                      "73s"
+                    ],
+                    [
+                      "recetas-vivo",
+                      "1/1",
+                      "Running",
+                      "1 (12s ago)",
+                      "73s"
+                    ]
+                  ]
+                },
+                "rows": [
+                  3,
+                  4
                 ],
-                "say": "Si la liveness probe detecta un bloqueo y alcanza su umbral, el contenedor se termina y puede reiniciarse."
+                "cols": [
+                  3
+                ],
+                "say": "A los 73 s, `recetas-listo` sigue sin reinicios. A `recetas-vivo` el kubelet lo mató y lo arrancó otra vez: RESTARTS dice `1`."
               }
             ]
           },
           "exercises": [
             {
               "kind": "choice",
-              "prompt": "¿Qué sonda le da tiempo a una aplicación de arranque lento?",
-              "explain": "Cuando está configurada, difiere las otras sondas hasta confirmar el inicio.",
+              "prompt": "¿Qué sonda saca a un Pod de los Endpoints del Service cuando falla, sin reiniciarlo?",
+              "explain": "La **readinessProbe** decide si el Pod recibe pedidos: si falla, READY queda en `0/1` y el Service deja de mandarle, pero el contenedor sigue corriendo. Cuando vuelve a responder, vuelve a los Endpoints.",
               "options": [
+                "readinessProbe",
+                "livenessProbe",
                 "startupProbe",
-                "readinessProbe"
+                "minReadySeconds"
               ],
               "answer": 0,
               "feedback": {
-                "1": "Readiness decide si el Pod está listo para recibir tráfico."
+                "1": "La liveness reinicia el contenedor cuando falla: RESTARTS sube.",
+                "2": "La startup solo mira el arranque. Si se agota, también reinicia el contenedor.",
+                "3": "`minReadySeconds` es del Deployment: cuánto tiene que aguantar listo un Pod nuevo para contar. No es una sonda."
               }
             },
             {
               "kind": "choice",
-              "prompt": "El catálogo dejó de estar disponible por unos segundos. ¿Qué sonda controla el tráfico?",
-              "explain": "La preparación puede cambiar durante la vida del Pod.",
+              "prompt": "¿Qué sonda le da tiempo a una app que tarda en arrancar, antes de que corran las otras dos?",
+              "explain": "Mientras la **startupProbe** no pasa, el kubelet no corre ni la readiness ni la liveness. Con `periodSeconds: 2` y `failureThreshold: 30`, la app tiene hasta 60 s para responder por primera vez.",
               "options": [
+                "startupProbe",
                 "readinessProbe",
-                "livenessProbe"
+                "livenessProbe",
+                "initialDelaySeconds"
               ],
               "answer": 0,
               "feedback": {
-                "1": "La sonda de vida está pensada para fallos que se resuelven al reiniciar."
+                "1": "La readiness corre todo el tiempo y decide si el Pod recibe pedidos. No detiene a la liveness.",
+                "2": "La liveness es justo la que conviene detener: si corre durante un arranque lento, mata a la app antes de que termine.",
+                "3": "`initialDelaySeconds` es un campo de cada sonda, no una sonda: espera siempre lo mismo, aunque la app arranque antes."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La `livenessProbe` del contenedor `recetas` falla 3 veces seguidas, con `failureThreshold: 3`. ¿Qué hace el kubelet?",
+              "explain": "Al llegar al `failureThreshold`, el kubelet anota `Container recetas failed liveness probe, will be restarted`, mata el contenedor y lo arranca de nuevo en el mismo Pod: RESTARTS sube y el nombre no cambia.",
+              "options": [
+                "Mata el contenedor y lo arranca otra vez",
+                "Saca el Pod del Service y espera",
+                "Borra el Pod y crea otro",
+                "Deja el Pod en Pending"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso hace la readiness, sin reiniciar nada.",
+                "2": "El Pod sigue siendo el mismo, con el mismo nombre: se reinicia el contenedor de adentro.",
+                "3": "`Pending` es de un Pod que todavía no tiene nodo. Este ya corre en uno."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La `readinessProbe` de un Pod de `recetas` falla y no tiene liveness. ¿Qué muestra `kubectl get pods` en READY y RESTARTS?",
+              "explain": "La readiness no reinicia: el contenedor sigue `Running`, READY queda en `0/1` y RESTARTS no se mueve. Lo único que cambia es que el Service no le manda pedidos.",
+              "hint": "La readiness decide quién recibe pedidos, nada más.",
+              "options": [
+                "READY 0/1 y RESTARTS 0",
+                "READY 1/1 y RESTARTS sube",
+                "READY 0/1 y RESTARTS sube",
+                "READY 1/1 y RESTARTS 0"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "RESTARTS sube con la liveness, no con la readiness. Y READY no diría `1/1` si la readiness falla.",
+                "2": "La readiness nunca reinicia el contenedor.",
+                "3": "Con la readiness fallando, el contenedor no cuenta como listo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un Pod de `recetas` tiene RESTARTS en 4, y sus Events dicen `Liveness probe failed: … dial tcp …:8080: connect: connection refused`. ¿Qué revisas?",
+              "explain": "La sonda pregunta en el 8080 y `recetas` escucha en el 8000: nadie responde, el kubelet cuenta 3 fallos y reinicia un contenedor que estaba bien. Va `port: 8000`.",
+              "options": [
+                "El port de la livenessProbe: la app escucha en el 8000",
+                "El limits.memory del contenedor",
+                "La etiqueta app: recetas",
+                "La imagen: recetas:1.0 está rota"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Por memoria sería `OOMKilled`. El evento dice que la sonda no pudo conectarse.",
+                "2": "La etiqueta decide qué Pods elige el Service. La sonda va directo al Pod.",
+                "3": "`recetas:1.0` responde en el 8000. El problema es dónde pregunta la sonda."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un contenedor sin `readinessProbe` arranca su proceso. ¿Cuándo lo cuenta como listo Kubernetes?",
+              "explain": "Sin readiness, Kubernetes no tiene a quién preguntarle: el contenedor cuenta como listo en cuanto arranca. Un Pod que tarda 20 s en escuchar dice `1/1` apenas arranca, y el Service ya le manda pedidos.",
+              "options": [
+                "Apenas arranca, aunque la app no escuche aún",
+                "Cuando la app responde su primer GET",
+                "Después de 30 segundos",
+                "Cuando el Service le manda un pedido"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es justo lo que agrega la readiness. Sin ella, nadie hace ese `GET`.",
+                "2": "No hay ninguna espera fija. Sin sonda, cuenta apenas arranca.",
+                "3": "El Service no prueba a los Pods: manda pedidos a los que están listos."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El Deployment `recetas` (3 réplicas, `readinessProbe` al 8000) pasa a `recetas:rota`, que se cae al arrancar. ¿Cómo queda?",
+              "explain": "El Pod nuevo nunca pasa la readiness, así que no cuenta como disponible y el rollout no avanza: los 3 viejos siguen atendiendo. `rollout status` se queda en `1 out of 3 new replicas have been updated...`. Sin sondas ni `minReadySeconds`, en cambio, el rollout terminaba con todo roto.",
+              "hint": "¿Cuenta como listo un Pod que se cae?",
+              "options": [
+                "3 Pods viejos atendiendo y 1 nuevo que nunca queda listo",
+                "Sin Pods viejos y con READY 0/3",
+                "3 nuevos en CrashLoopBackOff y ninguno viejo",
+                "Igual que antes: el Deployment rechaza la imagen"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasa sin sondas ni `minReadySeconds`. Con la readiness, el primer Pod nuevo nunca cuenta como listo.",
+                "2": "El Deployment no baja los viejos mientras los nuevos no estén listos.",
+                "3": "El Deployment acepta cualquier imagen: lo que falla es el contenedor, al arrancar."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La base de datos se cae y reiniciar `recetas` no la arregla. ¿Qué sonda no debería preguntar por la base?",
+              "explain": "Si la liveness dependiera de la base, una caída de la base reiniciaría todos los Pods de `recetas` sin arreglar nada. La liveness pregunta solo si la app misma está viva; la readiness sí puede sacarla del Service mientras no puede atender.",
+              "options": [
+                "livenessProbe",
+                "readinessProbe",
+                "startupProbe",
+                "Las tres por igual"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La readiness puede mirar la base: si falta, el Pod sale del Service sin reiniciarse, y vuelve cuando la base vuelve.",
+                "2": "La startup solo mira el arranque. La que reiniciaría en bucle es la liveness.",
+                "3": "No todas hacen lo mismo: la que reinicia es la liveness."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Los Pods de este Deployment de `recetas` quedan en READY 0/1 para siempre, sin reinicios, y el Service no les manda pedidos. ¿Qué línea está mal?",
+              "explain": "La sonda pregunta en el 80, y en el 80 del Pod no escucha nadie: el 80 es del Service. La app escucha en el 8000, así que va `port: 8000`. Como es readiness, no reinicia: solo deja el Pod fuera.",
+              "hint": "¿Dónde escucha la app dentro del Pod?",
+              "code": [
+                "containers:",
+                "  - name: recetas",
+                "    image: recetas:1.0",
+                "    readinessProbe:",
+                "      httpGet:",
+                "        path: /",
+                "        port: 80",
+                "      periodSeconds: 5"
+              ],
+              "answer": 6,
+              "lineFeedback": {
+                "3": "Está bien: READY 0/1 sin reinicios es justo lo que hace una readiness que falla.",
+                "5": "Está bien: `recetas` responde a cualquier ruta, también a `/`.",
+                "7": "Está bien: un `GET` cada 5 segundos."
               }
             },
             {
               "kind": "input",
-              "prompt": "Completa el nombre del campo para comprobar si un contenedor bloqueado necesita reiniciarse.",
-              "explain": "Al alcanzar el umbral de fallos, la sonda de vida provoca la terminación del contenedor.",
-              "code": "___:\n  httpGet:\n    path: /live\n    port: 8080",
+              "prompt": "Completa el nombre de la sonda que reinicia el contenedor `recetas` si deja de responder en el 8000.",
+              "explain": "La **livenessProbe** reinicia el contenedor cuando falla `failureThreshold` veces seguidas. La readiness solo lo sacaría del Service.",
+              "hint": "Pregunta si la app sigue viva.",
+              "code": "___:\n  httpGet:\n    path: /\n    port: 8000\n  periodSeconds: 10",
               "answers": [
                 "livenessProbe"
               ],
               "caseSensitive": true
             },
             {
-              "kind": "choice",
-              "prompt": "Falla readiness y pasa liveness. ¿Qué ocurre con el proceso?",
-              "explain": "Readiness controla si el Pod recibe tráfico y no ordena reinicios.",
-              "options": [
-                "Sigue corriendo, fuera del reparto normal del Service",
-                "Se reinicia por el primer fallo de readiness"
+              "kind": "input",
+              "prompt": "Una `startupProbe` tiene `periodSeconds: 2` y `failureThreshold: 30`. ¿Cuántos segundos tiene la app, a lo más, para arrancar?",
+              "explain": "Un intento cada 2 segundos y hasta 30 fallos seguidos: 30 × 2 = 60 segundos. Si en ese tiempo no responde, el kubelet anota `failed startup probe, will be restarted` y reinicia el contenedor.",
+              "hint": "Multiplica.",
+              "answers": [
+                "60",
+                "60 s",
+                "60s",
+                "60 segundos",
+                "1 minuto",
+                "un minuto"
               ],
-              "answer": 0,
-              "feedback": {
-                "1": "La sonda que se usa para detectar bloqueos y reiniciar es liveness."
-              }
+              "placeholder": "Escribe los segundos"
             },
             {
-              "kind": "choice",
-              "prompt": "La base de datos remota cae y reiniciar recetas no ayudará. ¿Qué chequeo conviene mantener independiente?",
-              "explain": "Así evitas reiniciar la aplicación por un fallo que el reinicio no resuelve.",
+              "kind": "trap",
+              "prompt": "El reactor se recalienta cada vez que el contenedor `recetas` se reinicia. La app escucha en el 8000 y el Service `recetas` recibe en el 80. ¿Qué va en el hueco?",
+              "explain": "La sonda va directo al Pod, no pasa por el Service: pregunta en el puerto donde escucha la app, el 8000. Con otro puerto, cada intento es `connection refused`, y al tercero el kubelet reinicia un contenedor sano.",
+              "hint": "¿A quién le pregunta la sonda: al Service o al Pod?",
+              "scene": "reactor",
+              "code": "livenessProbe:\n  httpGet:\n    path: /\n    ___\n  periodSeconds: 10\n  failureThreshold: 3",
               "options": [
-                "Liveness",
-                "Startup y readiness son las únicas independientes de la base"
+                "port: 8000",
+                "port: 80",
+                "port: 8080"
               ],
               "answer": 0,
+              "outputs": [
+                "GET al 8000 responde: RESTARTS se queda en 0 → el reactor se enfría",
+                "en el 80 del Pod nadie escucha: Liveness probe failed, y RESTARTS sube",
+                "en el 8080 nadie escucha: Liveness probe failed, y RESTARTS sube"
+              ],
               "feedback": {
-                "1": "Readiness puede verificar si faltan dependencias necesarias para atender tráfico."
+                "1": "El 80 es del Service. La sonda le pregunta al Pod, y en su 80 no hay nadie.",
+                "2": "`recetas` escucha en el 8000, no en el 8080."
               }
             }
           ]
@@ -5638,126 +6100,414 @@
         {
           "id": "k8s-diagnostico",
           "title": "Diagnóstico con kubectl",
-          "lesson": "### Lee las señales en orden\n\nSi una réplica de `recetas` falla, empieza con `kubectl get pods`. Fíjate en el estado y el número de reinicios. `CrashLoopBackOff` indica que Kubernetes espera antes de otro intento de reinicio tras varios fallos; todavía queda encontrar la causa.\n\nSupón que el Pod afectado se llama `recetas-a`. Con `kubectl describe pod recetas-a` puedes revisar su estado detallado y eventos como fallos al descargar una imagen o problemas al ubicar el Pod en un nodo. Si la app alcanzó a iniciarse, revisa su salida con `kubectl logs recetas-a`. En un Pod con varios contenedores, indica el nombre del que te interesa con `-c`.\n\nSi el contenedor se acaba de reiniciar, `kubectl logs recetas-a --previous` pide los registros de la instancia anterior, si todavía están disponibles. En este ejemplo los datos y nombres de Pod ilustran un diagnóstico simulado.",
+          "lesson": "### Primero mira, después lee\n\nCuando un Pod no anda, ve de lo general a lo particular:\n\n1. `kubectl get pods`: cuál falla, con qué STATUS y cuántos RESTARTS.\n2. `kubectl describe pod <nombre>`: el estado del contenedor (`State`, `Last State`, `Exit Code`) y, al final, los **Events**.\n3. `kubectl logs <nombre>`: lo que imprimió la app.\n4. `kubectl logs <nombre> --previous`: lo que imprimió el contenedor anterior, el que se cayó.\n\n`kubectl get events` junta los eventos de todo el namespace.\n\n### Lo que dice STATUS\n\n- `Pending`: no tiene nodo. `describe` dice por qué: `FailedScheduling`.\n- `ErrImagePull` y después `ImagePullBackOff`: no pudo bajar la imagen, por ejemplo una etiqueta que no existe, como `recetas:3.0`. El contenedor ni empezó: `logs` no tiene nada que mostrar.\n- `Error` y `CrashLoopBackOff`: el contenedor arranca y se cae, y el kubelet espera cada vez más antes de volver a arrancarlo. Según el momento, ves uno o el otro.\n- `OOMKilled`: pasó su límite de memoria.\n\nCon `recetas:rota`, `describe` muestra `Last State: Terminated`, `Reason: Error`, `Exit Code: 1`, y `logs --previous` sale vacío: se cae antes de escribir. La falla viene con la imagen, y se arregla con `rollout undo`.\n\n### Varios contenedores\n\nSi el Pod `recetas` tiene dos contenedores, `recetas` y `vigia`, `kubectl logs recetas -c vigia` elige cuál. Sin `-c`, kubectl usa el primero y avisa: `Defaulted container \"recetas\" out of: recetas, vigia`.",
           "demo": {
-            "kind": "board",
-            "nodes": [
-              {
-                "id": "n0",
-                "label": "kubectl get pods",
-                "x": 0,
-                "y": 0.0,
-                "w": 2,
-                "hidden": false
-              },
-              {
-                "id": "n1",
-                "label": "kubectl describe pod",
-                "x": 2,
-                "y": 0.0,
-                "w": 2,
-                "hidden": true
-              },
-              {
-                "id": "n2",
-                "label": "kubectl logs --previous",
-                "x": 0,
-                "y": 1.5,
-                "w": 2,
-                "hidden": true
-              }
-            ],
+            "kind": "table",
+            "syntax": "bash",
+            "code": "kubectl set image deploy/recetas \\\n  recetas=recetas:rota\nkubectl get pods\nkubectl describe pod \\\n  recetas-787f6d8877-2pmv8\nkubectl logs \\\n  recetas-787f6d8877-2pmv8 --previous\nkubectl rollout undo deploy/recetas\nkubectl get pods",
+            "table": {
+              "name": "kubectl get pods",
+              "columns": [
+                "NAME",
+                "READY",
+                "STATUS",
+                "RESTARTS",
+                "AGE"
+              ],
+              "rows": [
+                [
+                  "recetas-586df4bd84-65v4g",
+                  "1/1",
+                  "Running",
+                  "0",
+                  "33s"
+                ],
+                [
+                  "recetas-586df4bd84-h7mgj",
+                  "1/1",
+                  "Running",
+                  "0",
+                  "34s"
+                ],
+                [
+                  "recetas-586df4bd84-khsgv",
+                  "1/1",
+                  "Running",
+                  "0",
+                  "32s"
+                ]
+              ]
+            },
             "steps": [
               {
-                "show": [
-                  "n0"
-                ],
-                "on": [
-                  "n0"
-                ],
-                "say": "La lista de Pods señala que `recetas-a` está reiniciándose."
+                "line": 1,
+                "say": "El Deployment `recetas` tiene una readiness al 8000, y `set image` lo pasa a `recetas:rota`."
               },
               {
-                "show": [
-                  "n1"
+                "line": 3,
+                "table": {
+                  "name": "kubectl get pods",
+                  "columns": [
+                    "NAME",
+                    "READY",
+                    "STATUS",
+                    "RESTARTS",
+                    "AGE"
+                  ],
+                  "rows": [
+                    [
+                      "recetas-586df4bd84-65v4g",
+                      "1/1",
+                      "Running",
+                      "0",
+                      "49s"
+                    ],
+                    [
+                      "recetas-586df4bd84-h7mgj",
+                      "1/1",
+                      "Running",
+                      "0",
+                      "50s"
+                    ],
+                    [
+                      "recetas-586df4bd84-khsgv",
+                      "1/1",
+                      "Running",
+                      "0",
+                      "48s"
+                    ],
+                    [
+                      "recetas-787f6d8877-2pmv8",
+                      "0/1",
+                      "CrashLoopBackOff",
+                      "2 (4s ago)",
+                      "16s"
+                    ]
+                  ]
+                },
+                "rows": [
+                  3
                 ],
-                "on": [
-                  "n1"
+                "cols": [
+                  1,
+                  2,
+                  3
                 ],
-                "say": "Los eventos y estados del Pod dan contexto para el fallo."
+                "say": "**get pods**: el Pod nuevo, `0/1` y `CrashLoopBackOff`, lleva 2 reinicios en 16 s. Los 3 viejos siguen `1/1`: la readiness frenó el rollout."
               },
               {
-                "show": [
-                  "n2"
+                "line": 4,
+                "rows": [
+                  3
                 ],
-                "on": [
-                  "n2"
+                "say": "**describe pod**: `Last State: Terminated`, `Reason: Error`, `Exit Code: 1`, y en Events, `BackOff`. El contenedor arranca y sale con error."
+              },
+              {
+                "line": 6,
+                "rows": [
+                  3
                 ],
-                "say": "Los registros de la instancia anterior muestran un error de inicio de la aplicación."
+                "say": "**logs --previous** no imprime nada, como `logs`: `recetas:rota` sale antes de escribir. La falla viene con la imagen."
+              },
+              {
+                "line": 8,
+                "table": {
+                  "name": "kubectl get pods",
+                  "columns": [
+                    "NAME",
+                    "READY",
+                    "STATUS",
+                    "RESTARTS",
+                    "AGE"
+                  ],
+                  "rows": [
+                    [
+                      "recetas-586df4bd84-65v4g",
+                      "1/1",
+                      "Running",
+                      "0",
+                      "70s"
+                    ],
+                    [
+                      "recetas-586df4bd84-h7mgj",
+                      "1/1",
+                      "Running",
+                      "0",
+                      "71s"
+                    ],
+                    [
+                      "recetas-586df4bd84-khsgv",
+                      "1/1",
+                      "Running",
+                      "0",
+                      "69s"
+                    ],
+                    [
+                      "recetas-787f6d8877-2pmv8",
+                      "0/1",
+                      "Terminating",
+                      "3 (25s ago)",
+                      "37s"
+                    ]
+                  ]
+                },
+                "rows": [
+                  3
+                ],
+                "cols": [
+                  2
+                ],
+                "say": "`rollout undo` vuelve a la plantilla anterior, y el Pod roto pasa a `Terminating`."
+              },
+              {
+                "line": 9,
+                "table": {
+                  "name": "kubectl get pods",
+                  "columns": [
+                    "NAME",
+                    "READY",
+                    "STATUS",
+                    "RESTARTS",
+                    "AGE"
+                  ],
+                  "rows": [
+                    [
+                      "recetas-586df4bd84-65v4g",
+                      "1/1",
+                      "Running",
+                      "0",
+                      "73s"
+                    ],
+                    [
+                      "recetas-586df4bd84-h7mgj",
+                      "1/1",
+                      "Running",
+                      "0",
+                      "74s"
+                    ],
+                    [
+                      "recetas-586df4bd84-khsgv",
+                      "1/1",
+                      "Running",
+                      "0",
+                      "72s"
+                    ]
+                  ]
+                },
+                "rows": [
+                  0,
+                  1,
+                  2
+                ],
+                "say": "Quedan los 3 Pods de antes, `1/1`. Nunca dejaron de atender."
               }
             ]
           },
           "exercises": [
             {
               "kind": "choice",
-              "prompt": "¿Qué comando da un panorama de los Pods del namespace actual?",
-              "explain": "La lista muestra estado, preparación y reinicios.",
+              "prompt": "Algo anda mal con `recetas`. ¿Qué comando corres primero para ver cuál Pod falla y cómo?",
+              "explain": "`kubectl get pods` da el panorama: el STATUS y los RESTARTS de cada Pod. Con eso sabes a cuál mirar de cerca, con `describe` y `logs`.",
               "options": [
                 "kubectl get pods",
-                "kubectl logs recetas-a"
+                "kubectl logs deploy/recetas",
+                "kubectl describe node",
+                "kubectl rollout undo deploy/recetas"
               ],
               "answer": 0,
               "feedback": {
-                "1": "Logs pide la salida de un Pod concreto."
+                "1": "`logs` muestra la salida de un solo Pod, y elige uno por ti: puede ser uno sano.",
+                "2": "El nodo rara vez es el problema. Primero mira los Pods.",
+                "3": "Volver atrás antes de saber qué pasa es adivinar. Primero mira."
               }
             },
             {
               "kind": "choice",
-              "prompt": "¿Dónde buscarías el evento de un fallo al descargar la imagen?",
-              "explain": "El evento del kubelet puede indicar por qué la descarga falló.",
+              "prompt": "Un Pod de `recetas` está en `ImagePullBackOff`. ¿Dónde lees por qué no pudo bajar la imagen?",
+              "explain": "El contenedor ni empezó, así que no tiene logs. Lo que pasó lo anotó el kubelet en los Events: `Pulling image`, `Failed to pull image` y `Back-off pulling image`. Los ves al final de `kubectl describe pod`.",
               "options": [
-                "En kubectl describe pod recetas-a",
-                "En los logs de la aplicación"
+                "En los Events de kubectl describe pod",
+                "En kubectl logs del Pod",
+                "En kubectl logs --previous",
+                "En kubectl get deploy"
               ],
               "answer": 0,
               "feedback": {
-                "1": "La aplicación podría no haber empezado a ejecutarse."
+                "1": "`logs` responde con un error: el contenedor `is waiting to start`. No hay salida que leer.",
+                "2": "Tampoco hubo un contenedor anterior: `previous terminated container … not found`.",
+                "3": "`get deploy` cuenta Pods listos, sin decir por qué."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué te dice `CrashLoopBackOff`, por sí solo?",
+              "explain": "`CrashLoopBackOff` dice que el contenedor arranca, se cae y el kubelet espera cada vez más antes de arrancarlo otra vez. El porqué está en `describe` (`Last State`, `Exit Code`) y en `logs --previous`.",
+              "options": [
+                "El contenedor se cae y el kubelet espera para reintentar",
+                "No pudo bajar la imagen",
+                "El nodo se quedó sin memoria",
+                "La readinessProbe falla"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es `ErrImagePull` o `ImagePullBackOff`: el contenedor ni llega a arrancar.",
+                "2": "Por memoria verías `OOMKilled` en el `Last State`. `CrashLoopBackOff` tiene muchas causas posibles.",
+                "3": "Una readiness que falla deja el Pod `Running` en `0/1`, sin reinicios."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El Deployment `recetas` pasa a `recetas:3.0`, una etiqueta que no existe. ¿Qué STATUS muestra el Pod nuevo al rato?",
+              "explain": "Primero `ErrImagePull`: el kubelet intentó bajar la imagen y no pudo. Después `ImagePullBackOff`: espera antes de intentarlo de nuevo. El contenedor nunca arranca.",
+              "options": [
+                "ImagePullBackOff",
+                "CrashLoopBackOff",
+                "Pending",
+                "OOMKilled"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`CrashLoopBackOff` es de un contenedor que arranca y se cae. Este no tiene imagen para arrancar.",
+                "2": "El Pod sí tiene nodo: el problema empieza después, al bajar la imagen.",
+                "3": "`OOMKilled` es de un contenedor que corrió y pasó su límite de memoria."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`kubectl describe pod` de un Pod de `recetas` muestra `Last State: Terminated`, `Reason: OOMKilled`, `Exit Code: 137`. ¿Qué pasó?",
+              "explain": "`OOMKilled` y `137` cuentan que el kernel mató el proceso por pasarse de su `limits.memory`. Una app que sale sola con error muestra `Reason: Error` y su propio código, como el `1` de `recetas:rota`.",
+              "options": [
+                "Pasó su límite de memoria y lo mataron",
+                "La app salió sola con un error",
+                "Su livenessProbe falló",
+                "No pudo bajar la imagen"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Entonces diría `Reason: Error` y el código de la app, como `Exit Code: 1`.",
+                "2": "Esa la delatan los Events: `Liveness probe failed` y `failed liveness probe, will be restarted`.",
+                "3": "Sin imagen no hay contenedor que termine: el STATUS sería `ErrImagePull`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El Pod `recetas` tiene dos contenedores, `recetas` y `vigia`. ¿Qué opción de `kubectl logs recetas` muestra lo de `vigia`?",
+              "explain": "`-c` (o `--container`) elige el contenedor del Pod. Sin `-c`, kubectl toma el primero y avisa `Defaulted container \"recetas\" out of: recetas, vigia`.",
+              "options": [
+                "-c vigia",
+                "-n vigia",
+                "-l app=vigia",
+                "--previous"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`-n` elige el namespace: `namespaces \"vigia\" not found`.",
+                "2": "`-l` elige Pods por etiqueta, no contenedores dentro de un Pod.",
+                "3": "`--previous` pide el contenedor anterior del primero, `recetas`, no el de `vigia`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un Pod de `recetas` lleva 5 minutos en `Pending`. ¿Qué buscas en `kubectl describe pod`?",
+              "explain": "`Pending` quiere decir que el Pod no tiene nodo. El planificador explica por qué en un evento `FailedScheduling`, como `0/1 nodes are available: 1 Insufficient cpu.`",
+              "hint": "¿Qué le falta a un Pod en Pending?",
+              "options": [
+                "El evento FailedScheduling",
+                "El Exit Code del contenedor",
+                "Liveness probe failed",
+                "La línea Started"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No hay `Exit Code`: el contenedor nunca arrancó.",
+                "2": "Las sondas corren en un contenedor que ya arrancó. Este no tiene ni nodo.",
+                "3": "`Started` aparece cuando el contenedor arranca, y este no llegó a hacerlo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué responde `kubectl logs` de un Pod que está en `ImagePullBackOff`?",
+              "explain": "El contenedor nunca arrancó, así que no hay salida: kubectl responde `Error from server (BadRequest): container … is waiting to start`. Por eso un problema de imagen se lee en los Events de `describe`.",
+              "options": [
+                "Un error: el contenedor espera para arrancar",
+                "Lo que imprimió antes de caerse",
+                "Los Events del Pod",
+                "Nada, y termina sin error"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Nunca arrancó: no imprimió nada.",
+                "2": "`logs` no muestra Events: eso es `describe` o `get events`.",
+                "3": "Eso pasa con `recetas:rota`, que arranca y sale sin escribir. Aquí ni hay contenedor."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Querías ver lo que imprimió el contenedor `vigia` del Pod `recetas` (que también tiene un contenedor `recetas`) antes de su último reinicio. ¿Qué línea está mal?",
+              "explain": "Sin `-c vigia`, kubectl elige el primer contenedor, `recetas`, que nunca se reinició: `previous terminated container \"recetas\" in pod \"recetas\" not found`. Va `kubectl logs recetas -c vigia --previous`.",
+              "hint": "¿De cuál contenedor saca los logs?",
+              "code": [
+                "kubectl get pods",
+                "kubectl describe pod recetas",
+                "kubectl logs recetas --previous"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Está bien: muestra `1/2` en READY y el reinicio de `vigia` en RESTARTS.",
+                "1": "Está bien: `describe` muestra el estado de los dos contenedores."
               }
             },
             {
               "kind": "input",
-              "prompt": "Pide los registros del contenedor que existía antes del último reinicio.",
-              "explain": "`--previous` selecciona la instancia anterior, si están sus registros.",
-              "code": "kubectl logs recetas-a ___",
+              "prompt": "El contenedor del Pod `recetas-787f6d8877-2pmv8` se cayó y volvió a arrancar. Completa para ver lo que imprimió el que se cayó.",
+              "explain": "`--previous` (o `-p`) pide los logs de la instancia anterior del contenedor, la que se cayó. Sin eso, `logs` muestra la que corre ahora, que puede no haber alcanzado a escribir nada.",
+              "hint": "Lo anterior, en inglés.",
+              "code": "kubectl logs \\\n  recetas-787f6d8877-2pmv8 ___",
               "answers": [
-                "--previous"
+                "--previous",
+                "-p",
+                "--previous=true",
+                "-p=true"
               ],
               "caseSensitive": true
             },
             {
-              "kind": "choice",
-              "prompt": "¿Qué te dice por sí solo CrashLoopBackOff?",
-              "explain": "Necesitas otros datos para distinguir la causa de los reinicios.",
-              "options": [
-                "Hay intentos de reinicio con una espera entre ellos",
-                "El nodo se quedó sin memoria con certeza"
+              "kind": "input",
+              "prompt": "Escribe el comando que lista los eventos de todos los objetos del namespace actual.",
+              "explain": "`kubectl get events` muestra LAST SEEN, TYPE, REASON, OBJECT y MESSAGE de todo el namespace: Pods, ReplicaSets y Deployments. `describe pod` muestra solo los de un Pod.",
+              "hint": "Es `get` de lo que aparece al final de `describe`.",
+              "answers": [
+                "kubectl get events",
+                "kubectl get event",
+                "kubectl get ev",
+                "kubectl events"
               ],
-              "answer": 0,
-              "feedback": {
-                "1": "Hay varias causas posibles y el estado no distingue por sí solo un problema de memoria."
-              }
+              "placeholder": "Escribe el comando"
             },
             {
-              "kind": "choice",
-              "prompt": "¿Qué opción elige el contenedor web dentro de un Pod con varios?",
-              "explain": "La opción `-c` especifica el nombre de contenedor para los registros.",
+              "kind": "trap",
+              "prompt": "Los láseres se apagan cuando Peuco lee por qué falla el contenedor `vigia` del Pod `recetas`. Ese Pod tiene dos contenedores, `recetas` y `vigia`, y READY dice 1/2. ¿Qué va en el hueco?",
+              "explain": "En un Pod con varios contenedores, `-c` elige cuál. Sin él, kubectl toma el primero, `recetas`, que está bien. El que falla es `vigia`, y su salida cuenta por qué: le pide al 8080, donde nadie escucha.",
+              "hint": "¿Qué opción elige el contenedor?",
+              "scene": "laser",
+              "code": "kubectl logs recetas ___",
               "options": [
-                "-c web",
-                "-n web"
+                "-c vigia",
+                "-c recetas",
+                "--previous",
+                "-n vigia"
               ],
               "answer": 0,
+              "outputs": [
+                "wget: can't connect to remote host (127.0.0.1): Connection refused → vigia busca el 8080; láseres apagados",
+                "recetas 1.0 escuchando en el puerto 8000: el contenedor sano",
+                "elige recetas: previous terminated container \"recetas\" … not found",
+                "-n es el namespace: namespaces \"vigia\" not found"
+              ],
               "feedback": {
-                "1": "La opción `-n` indica un namespace."
+                "1": "`recetas` está sano: su log solo dice que escucha en el 8000.",
+                "2": "Sin `-c`, `--previous` también va al primer contenedor, `recetas`, que nunca se reinició.",
+                "3": "`-n` cambia el namespace, no el contenedor."
               }
             }
           ]
@@ -5765,96 +6515,158 @@
         {
           "id": "k8s-jefe-estabiliza-recetas",
           "title": "Jefe: estabiliza recetas",
-          "lesson": "### Una réplica pendiente y otra que reinicia\n\nTras un cambio, `recetas` tarda en abrir y algunas peticiones fallan. En la lista de Pods, una réplica aparece pendiente y otra acumula reinicios. Consulta sus eventos por separado. Si la pendiente solicita más recursos de los que admite un nodo, revisa los requests. En la otra, compara el último estado del contenedor con los registros de la instancia anterior.\n\nEn el escenario simulado, `recetas` tarda en cargar el catálogo y luego necesita confirmar que puede atender peticiones. Ajusta la sonda de arranque para esa demora, usa la de preparación para el tráfico y reserva la de vida para bloqueos que se resuelven al reiniciar. Una vez corregida la plantilla, comprueba que los Pods nuevos estén listos y que sus reinicios no sigan aumentando.",
+          "lesson": "### Recetas, estable\n\nEste mundo le dio al Deployment `recetas` lo que necesita para no caerse sin aviso. Su contenedor queda así:\n\n```yaml\n- name: recetas\n  image: recetas:1.0\n  resources:\n    requests:\n      cpu: 200m\n      memory: 128Mi\n    limits:\n      cpu: 500m\n      memory: 256Mi\n  readinessProbe:\n    httpGet:\n      path: /\n      port: 8000\n    periodSeconds: 5\n  livenessProbe:\n    httpGet:\n      path: /\n      port: 8000\n    periodSeconds: 10\n```\n\nCuando algo falla, `kubectl get pods`, `describe pod` (estado y Events), `logs` y `logs --previous`, en ese orden. Lo que ves y lo que suele querer decir:\n\n- `Pending` y `FailedScheduling`: los **requests** no caben en ningún nodo.\n- `OOMKilled` y `Exit Code: 137`: la memoria pasó el **limit**. La CPU no mata: frena.\n- READY `0/1` sin reinicios: falla la **readiness**, y el Pod no recibe pedidos.\n- RESTARTS que sube con `Liveness probe failed`: falla la **liveness**, o pregunta donde no debe.\n- `ErrImagePull` o `ImagePullBackOff`: la imagen no existe. Mira la etiqueta.\n- `Error` o `CrashLoopBackOff`: arranca y se cae. `describe` da el `Exit Code` y `logs --previous`, lo que alcanzó a decir.\n\nDespués de corregir `recetas.yaml` y aplicarlo, `get pods` tiene que mostrar READY `1/1` y RESTARTS quietos.",
           "demo": {
             "kind": "board",
             "nodes": [
               {
-                "id": "n0",
-                "label": "Lista de Pods",
-                "x": 0,
-                "y": 0.0,
-                "w": 2,
-                "hidden": false
+                "id": "gp",
+                "label": "kubectl get pods",
+                "x": 0.5,
+                "y": 0,
+                "w": 3
               },
               {
-                "id": "n1",
-                "label": "Eventos del Pod pendiente",
-                "x": 2,
-                "y": 0.0,
-                "w": 2,
+                "id": "s1",
+                "label": "Pending",
+                "x": 0,
+                "y": 1.2,
+                "w": 1.9,
                 "hidden": true
               },
               {
-                "id": "n2",
-                "label": "Registros anteriores",
-                "x": 0,
-                "y": 1.5,
-                "w": 2,
+                "id": "c1",
+                "label": "requests: no cabe",
+                "x": 2.1,
+                "y": 1.2,
+                "w": 1.9,
                 "hidden": true
               },
               {
-                "id": "n3",
-                "label": "Startup y readiness",
-                "x": 2,
-                "y": 1.5,
-                "w": 2,
+                "id": "s2",
+                "label": "OOMKilled · 137",
+                "x": 0,
+                "y": 2.3,
+                "w": 1.9,
                 "hidden": true
               },
               {
-                "id": "n4",
-                "label": "Liveness y verificación",
+                "id": "c2",
+                "label": "limits.memory: corto",
+                "x": 2.1,
+                "y": 2.3,
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "s3",
+                "label": "READY 0/1 · RESTARTS 0",
                 "x": 0,
-                "y": 3.0,
-                "w": 2,
+                "y": 3.4,
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "c3",
+                "label": "falla la readiness",
+                "x": 2.1,
+                "y": 3.4,
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "s4",
+                "label": "CrashLoopBackOff",
+                "x": 0,
+                "y": 4.5,
+                "w": 1.9,
+                "hidden": true
+              },
+              {
+                "id": "c4",
+                "label": "describe · logs --previous",
+                "x": 2.1,
+                "y": 4.5,
+                "w": 1.9,
+                "hidden": true
+              }
+            ],
+            "edges": [
+              {
+                "from": "s1",
+                "to": "c1",
+                "id": "e1",
+                "hidden": true
+              },
+              {
+                "from": "s2",
+                "to": "c2",
+                "id": "e2",
+                "hidden": true
+              },
+              {
+                "from": "s3",
+                "to": "c3",
+                "id": "e3",
+                "hidden": true
+              },
+              {
+                "from": "s4",
+                "to": "c4",
+                "id": "e4",
                 "hidden": true
               }
             ],
             "steps": [
               {
-                "show": [
-                  "n0"
-                ],
                 "on": [
-                  "n0"
+                  "gp"
                 ],
-                "say": "Una réplica está pendiente y otra acumula reinicios."
+                "say": "Todo diagnóstico empieza igual: `kubectl get pods`, para ver qué Pod falla, con qué STATUS y cuántos RESTARTS."
               },
               {
                 "show": [
-                  "n1"
+                  "s1",
+                  "c1",
+                  "e1"
                 ],
-                "on": [
-                  "n1"
+                "bad": [
+                  "s1"
                 ],
-                "say": "El planificador informa que el request no cabe en los nodos disponibles."
+                "say": "`Pending`, y en Events `FailedScheduling`: lo que piden sus **requests** no cabe en ningún nodo."
               },
               {
                 "show": [
-                  "n2"
+                  "s2",
+                  "c2",
+                  "e2"
                 ],
-                "on": [
-                  "n2"
+                "bad": [
+                  "s2"
                 ],
-                "say": "En la réplica que reinicia revisas qué pasó antes de la última salida del proceso."
+                "say": "`OOMKilled` con `Exit Code: 137`: el contenedor pasó su límite de memoria y el kernel lo mató."
               },
               {
                 "show": [
-                  "n3"
+                  "s3",
+                  "c3",
+                  "e3"
                 ],
                 "on": [
-                  "n3"
+                  "s3"
                 ],
-                "say": "La sonda de arranque tolera el inicio lento. La de preparación espera al catálogo para admitir tráfico."
+                "say": "`0/1` sin reinicios: falla la **readiness**. El Pod sigue vivo, pero el Service no le manda pedidos."
               },
               {
                 "show": [
-                  "n4"
+                  "s4",
+                  "c4",
+                  "e4"
                 ],
-                "on": [
-                  "n4"
+                "bad": [
+                  "s4"
                 ],
-                "say": "La sonda de vida detecta bloqueos. Con `get pods` compruebas preparación y reinicios."
+                "say": "`CrashLoopBackOff`: arranca y se cae. `describe` da el `Exit Code`, y `logs --previous`, lo que dijo antes de caerse."
               }
             ]
           },
@@ -5862,104 +6674,175 @@
           "exercises": [
             {
               "kind": "choice",
-              "prompt": "¿Cuál es la primera consulta para distinguir las dos réplicas?",
-              "explain": "La lista resume qué Pods están pendientes y cuáles reinician.",
+              "prompt": "Dos Pods de `recetas` andan mal: uno no arranca y otro se reinicia. ¿Con qué comando ves cuál es cuál?",
+              "explain": "`kubectl get pods` muestra el STATUS y los RESTARTS de cada Pod: el que no arranca dice `Pending` (o `ImagePullBackOff`), y el que se reinicia, RESTARTS que sube. Después vas a cada uno con `describe`.",
               "options": [
                 "kubectl get pods",
-                "kubectl logs deployment/recetas"
+                "kubectl logs deploy/recetas",
+                "kubectl describe deploy recetas",
+                "kubectl get events"
               ],
               "answer": 0,
               "feedback": {
-                "1": "La salida de la aplicación no resume los estados de todos los Pods."
+                "1": "`logs deploy/recetas` elige un solo Pod, y no dice nada de los demás.",
+                "2": "`describe deploy` cuenta réplicas listas, pero no te dice cuál Pod está en qué estado.",
+                "3": "`get events` tiene la información, pero mezclada. El panorama por Pod lo da `get pods`."
               }
             },
             {
               "kind": "choice",
-              "prompt": "El evento dice Insufficient memory antes de asignar un nodo. ¿Qué campo revisas primero?",
-              "explain": "El planificador contrasta el request con lo que queda disponible en los nodos.",
+              "prompt": "Los Events de un Pod de `recetas` dicen `FailedScheduling: 0/1 nodes are available: 1 Insufficient memory.` ¿Qué campo revisas?",
+              "explain": "El planificador compara los **requests** con lo que le queda al nodo. Si el Pod pide más memoria de la que hay, no cabe. Revisa `requests.memory` (o `limits.memory`, si no hay requests: se copia).",
               "options": [
                 "resources.requests.memory",
-                "readinessProbe"
+                "resources.limits.cpu",
+                "readinessProbe",
+                "image"
               ],
               "answer": 0,
               "feedback": {
-                "1": "Aún no hay contenedor ejecutándose al que aplicar una sonda."
+                "1": "El evento habla de memoria, y la CPU no decide eso.",
+                "2": "Todavía no hay contenedor corriendo: ninguna sonda llegó a preguntar.",
+                "3": "La imagen se baja después de tener nodo. Este Pod ni tiene nodo."
               }
             },
             {
               "kind": "choice",
-              "prompt": "Describe muestra un estado anterior OOMKilled. ¿Qué investigas?",
-              "explain": "Investiga los límites, las métricas y si hubo presión de memoria.",
+              "prompt": "`kubectl describe pod` de un Pod de `recetas` muestra `Last State: Terminated`, `Reason: OOMKilled`. ¿Qué cambias en `recetas.yaml`?",
+              "explain": "`OOMKilled` es memoria por sobre el límite. Un `limits.memory` que alcance para lo que la app usa lo arregla. Mira también cuánto usa de verdad: si siempre crece, el problema es la app.",
               "options": [
-                "El consumo de memoria y las condiciones en que se agotó",
-                "Si el selector del Service eligió otro nombre de Pod"
+                "Subo limits.memory",
+                "Bajo requests.cpu",
+                "Agrego una startupProbe",
+                "Cambio la imagen a recetas:2.0"
               ],
               "answer": 0,
               "feedback": {
-                "1": "El selector no explica la terminación por falta de memoria."
+                "1": "La CPU no mata a nadie, y los requests solo sirven para ubicar el Pod.",
+                "2": "Una sonda no le da memoria: el kernel lo seguiría matando.",
+                "3": "Otra versión de la app no cambia su límite: el que lo mató es `limits.memory`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué sonda hace esperar a las otras dos mientras la app arranca?",
+              "explain": "Mientras la **startupProbe** no pasa, el kubelet no corre la readiness ni la liveness. Así una app lenta para arrancar no muere por una liveness impaciente.",
+              "options": [
+                "startupProbe",
+                "livenessProbe",
+                "readinessProbe",
+                "minReadySeconds"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La liveness es la que conviene hacer esperar: si corre durante el arranque, reinicia a la app.",
+                "2": "La readiness solo decide si el Pod recibe pedidos.",
+                "3": "`minReadySeconds` es del Deployment, no una sonda."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un Pod de `recetas` sigue corriendo pero todavía no puede atender. ¿Qué sonda lo deja fuera del Service sin reiniciarlo?",
+              "explain": "La **readiness** decide quién recibe pedidos: mientras falla, READY dice `0/1` y el Pod no está en los Endpoints. No reinicia nada: cuando la app responde, vuelve a recibir.",
+              "options": [
+                "readinessProbe",
+                "livenessProbe",
+                "startupProbe",
+                "Un limits.cpu más bajo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La liveness lo reiniciaría, y eso no ayuda a una app que solo necesita tiempo.",
+                "2": "La startup solo mira el arranque, y si se agota también reinicia.",
+                "3": "Un límite de CPU no saca a nadie del Service: solo lo frena."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Los Events de un Pod de `recetas` dicen `Liveness probe failed` y `Container recetas failed liveness probe, will be restarted`. ¿Qué columna de `kubectl get pods` sube?",
+              "explain": "La liveness reinicia el contenedor dentro del mismo Pod: RESTARTS sube, por ejemplo `1 (12s ago)`. El Pod es el mismo, así que AGE sigue contando desde que se creó.",
+              "options": [
+                "RESTARTS",
+                "READY",
+                "AGE",
+                "STATUS"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "READY puede bajar un momento, pero lo que cuenta los reinicios es RESTARTS.",
+                "2": "AGE es la edad del Pod, y el Pod no cambia: solo su contenedor.",
+                "3": "STATUS sigue diciendo `Running` casi todo el tiempo. Los reinicios se cuentan en RESTARTS."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un Pod nuevo de `recetas` está en `ImagePullBackOff`. ¿Qué revisas primero?",
+              "explain": "`ImagePullBackOff` dice que el kubelet no pudo bajar la imagen. Lo más común es una etiqueta que no existe, como `recetas:3.0`. `describe pod` muestra en Events qué imagen intentó bajar.",
+              "options": [
+                "La etiqueta de la imagen en la plantilla",
+                "El limits.memory del contenedor",
+                "El port de la readinessProbe",
+                "El selector del Service"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "La memoria importa cuando el contenedor corre. Este ni arrancó.",
+                "2": "Sin contenedor, ninguna sonda llega a preguntar.",
+                "3": "El Service no tiene que ver con bajar la imagen."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Corregiste `recetas.yaml` y lo aplicaste. ¿Qué tiene que mostrar `kubectl get pods` para saber que quedó bien?",
+              "explain": "`Running` solo dice que el proceso corre. `1/1` dice que pasó la readiness y recibe pedidos, y RESTARTS quieto dice que nadie lo está reiniciando. Mira un rato: una liveness mal puesta tarda cerca de un minuto en reiniciar el contenedor.",
+              "options": [
+                "READY 1/1 y RESTARTS que no sube",
+                "STATUS Running, aunque READY diga 0/1",
+                "Que los Pods tengan nombres nuevos",
+                "AGE de menos de un minuto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Con `0/1`, el Pod corre pero no recibe pedidos: algo sigue mal.",
+                "2": "Los nombres nuevos solo dicen que hubo un rollout, no que salió bien.",
+                "3": "La edad dice cuándo se creó, no cómo anda."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con este contenedor en `recetas.yaml`, los Pods de `recetas` quedan con `Reason: OOMKilled` y `Exit Code: 137`. ¿Qué línea está mal?",
+              "explain": "`recetas` no entra en 8 mebibytes: el kernel la mata apenas arranca, una y otra vez. Con `memory: 128Mi` le sobra. Como no hay `requests.memory`, también pide esos 8Mi.",
+              "hint": "`OOMKilled` es memoria.",
+              "code": [
+                "- name: recetas",
+                "  image: recetas:1.0",
+                "  resources:",
+                "    requests:",
+                "      cpu: 200m",
+                "    limits:",
+                "      cpu: 500m",
+                "      memory: 8Mi"
+              ],
+              "answer": 7,
+              "lineFeedback": {
+                "1": "Está bien: `recetas:1.0` existe. Si no, verías `ImagePullBackOff`.",
+                "4": "Está bien: un quinto de núcleo alcanza, y la CPU no mata.",
+                "6": "Está bien: pasarse de CPU solo frena."
               }
             },
             {
               "kind": "input",
-              "prompt": "El Pod reinició y necesitas la salida del intento anterior.",
-              "explain": "La opción consulta la instancia anterior del contenedor.",
-              "code": "kubectl logs recetas-a ___",
+              "prompt": "Un Pod de `recetas` se reinició. Completa para ver lo que imprimió su contenedor antes de caerse.",
+              "explain": "`--previous` (o `-p`) pide los logs de la instancia anterior del contenedor. Con `recetas:rota` sale vacío: se cae antes de escribir, y la pista está en el `Exit Code: 1` de `describe`.",
+              "hint": "Lo anterior, en inglés.",
+              "code": "kubectl logs \\\n  recetas-787f6d8877-2pmv8 ___",
               "answers": [
-                "--previous"
+                "--previous",
+                "-p",
+                "--previous=true",
+                "-p=true"
               ],
               "caseSensitive": true
-            },
-            {
-              "kind": "choice",
-              "prompt": "¿Qué sonda difiere las demás mientras arranca la aplicación?",
-              "explain": "Las sondas de vida y de preparación esperan que termine el arranque exitosamente.",
-              "options": [
-                "startupProbe",
-                "livenessProbe"
-              ],
-              "answer": 0,
-              "feedback": {
-                "1": "Esta sonda comprueba si un contenedor en marcha debe reiniciarse."
-              }
-            },
-            {
-              "kind": "choice",
-              "prompt": "Falta cargar el catálogo pero el proceso sigue sano. ¿Qué sonda debe afectar al tráfico?",
-              "explain": "El Pod puede seguir trabajando hasta quedar listo, sin recibir tráfico normal.",
-              "options": [
-                "readinessProbe",
-                "livenessProbe"
-              ],
-              "answer": 0,
-              "feedback": {
-                "1": "Usarla para este estado podría interrumpir la inicialización con reinicios."
-              }
-            },
-            {
-              "kind": "choice",
-              "prompt": "¿Cuándo usarías un fallo de liveness?",
-              "explain": "Es un caso en que terminar el proceso puede recuperar el servicio.",
-              "options": [
-                "Cuando la aplicación queda bloqueada y reiniciar puede resolverlo",
-                "Cuando cualquier cliente deja de responder"
-              ],
-              "answer": 0,
-              "feedback": {
-                "1": "Un fallo externo no siempre mejora al reiniciar el contenedor."
-              }
-            },
-            {
-              "kind": "choice",
-              "prompt": "¿Qué observas para confirmar que la corrección mejora el escenario?",
-              "explain": "Ambos datos ayudan a comprobar que las réplicas pueden atender tráfico y que dejaron de reiniciar.",
-              "options": [
-                "Pods preparados y reinicios que ya no aumentan",
-                "Solo que el nombre del Deployment siga siendo recetas"
-              ],
-              "answer": 0,
-              "feedback": {
-                "1": "El nombre no indica la salud de los Pods."
-              }
             }
           ]
         }
