@@ -6,6 +6,10 @@
 //
 // 2026-12-03: las consignas que suponían la lección a la vista («con la función de la lección…»), reescritas para
 // que se entiendan solas, porque los ejercicios ahora vuelven sin la lección (repaso, rondas y desafío).
+//
+// 2026-12-04: la pista de Kubernetes, ampliada y comprobada en un clúster de verdad. Los ejercicios de la primera versión
+// que usaban el puerto 8080, el namespace `taller` o dos opciones, reescritos con el ejemplo de la pista (`recetas` en
+// el 8000, en `default`).
 
 /** Clave vieja → clave nueva. */
 export const RENAMED_KEYS: Readonly<Record<string, string>> = {
@@ -53,4 +57,46 @@ export const RENAMED_KEYS: Readonly<Record<string, string>> = {
   'aprendizaje-automatico/regresion-lineal/130b3d06': 'aprendizaje-automatico/regresion-lineal/e1248bfe',
   'aprendizaje-automatico/regresion-lineal/049ba51a': 'aprendizaje-automatico/regresion-lineal/aae5f1f3',
   'aprendizaje-automatico/jefe-aprender-de-datos/eca226a4': 'aprendizaje-automatico/jefe-aprender-de-datos/9d48f2b3',
+  'kubernetes/cluster-y-reconciliacion/3eb01c31': 'kubernetes/cluster-y-reconciliacion/305a6a9d',
+  'kubernetes/cluster-y-reconciliacion/81cd6ddc': 'kubernetes/cluster-y-reconciliacion/9c024a74',
+  'kubernetes/cluster-y-reconciliacion/d6bcf058': 'kubernetes/cluster-y-reconciliacion/26d73b69',
+  'kubernetes/cluster-y-reconciliacion/2e0e7416': 'kubernetes/cluster-y-reconciliacion/371c0fe8',
+  'kubernetes/pods/2c284d14': 'kubernetes/pods/f26ca1f7',
+  'kubernetes/pods/47203c2b': 'kubernetes/pods/2df4a0d6',
+  'kubernetes/pods/f6ce0e1c': 'kubernetes/pods/d97a3e84',
+  'kubernetes/contexto-y-namespace/8c94cf62': 'kubernetes/contexto-y-namespace/5a29bb3d',
+  'kubernetes/contexto-y-namespace/0b5d2895': 'kubernetes/contexto-y-namespace/f62f8d3d',
+  'kubernetes/contexto-y-namespace/74716849': 'kubernetes/contexto-y-namespace/f56a6526',
+  'kubernetes/jefe-del-cluster/7fe1caa7': 'kubernetes/jefe-del-cluster/7a138041',
+  'kubernetes/jefe-del-cluster/1011a698': 'kubernetes/jefe-del-cluster/42603430',
+  'kubernetes/manifiesto-deployment/1ac5ea0d': 'kubernetes/manifiesto-deployment/b1f48ca1',
+  'kubernetes/escalar-replicas/cf090e4d': 'kubernetes/escalar-replicas/2b0ac8f5',
+  'kubernetes/rollout-y-vuelta/3cb66a8b': 'kubernetes/rollout-y-vuelta/fc74d8d4',
+  'kubernetes/rollout-y-vuelta/83a9472d': 'kubernetes/rollout-y-vuelta/f0d74959',
+  'kubernetes/rollout-y-vuelta/85c790a8': 'kubernetes/rollout-y-vuelta/fd4f8c55',
+  'kubernetes/jefe-deployments/585d79d9': 'kubernetes/jefe-deployments/0509866c',
+  'kubernetes/jefe-deployments/68cd3ff3': 'kubernetes/jefe-deployments/b4b6436e',
+  'kubernetes/jefe-deployments/fac5b7a0': 'kubernetes/jefe-deployments/aea5b215',
+  'kubernetes/jefe-deployments/1939fd63': 'kubernetes/jefe-deployments/2e4a2453',
+  'kubernetes/k8s-service/12cf1c6f': 'kubernetes/k8s-service/93c24bb3',
+  'kubernetes/k8s-service/fcf38d77': 'kubernetes/k8s-service/9ba80b67',
+  'kubernetes/k8s-service/9b1a7397': 'kubernetes/k8s-service/069f24a9',
+  'kubernetes/k8s-service/bb0edc83': 'kubernetes/k8s-service/f5ed44c5',
+  'kubernetes/k8s-service/3c63866c': 'kubernetes/k8s-service/d0e619f7',
+  'kubernetes/k8s-configmap/c3bd593b': 'kubernetes/k8s-configmap/01981f3b',
+  'kubernetes/k8s-configmap/51ef8a9c': 'kubernetes/k8s-configmap/f48abde1',
+  'kubernetes/k8s-configmap/a2713ddc': 'kubernetes/k8s-configmap/17d70f6f',
+  'kubernetes/k8s-configmap/d558f621': 'kubernetes/k8s-configmap/e493ee94',
+  'kubernetes/k8s-secret/1ac4f38b': 'kubernetes/k8s-secret/88c8917b',
+  'kubernetes/k8s-secret/d3cd039d': 'kubernetes/k8s-secret/c6f2c01c',
+  'kubernetes/k8s-secret/882ef47b': 'kubernetes/k8s-secret/37555409',
+  'kubernetes/k8s-secret/818cc303': 'kubernetes/k8s-secret/09f5aa91',
+  'kubernetes/k8s-secret/7b2e7973': 'kubernetes/k8s-secret/fe8de274',
+  'kubernetes/k8s-jefe-conecta-recetas/68784a6b': 'kubernetes/k8s-jefe-conecta-recetas/5aed666e',
+  'kubernetes/k8s-jefe-conecta-recetas/6adbb96a': 'kubernetes/k8s-jefe-conecta-recetas/68bfcd0e',
+  'kubernetes/k8s-jefe-conecta-recetas/70d9608d': 'kubernetes/k8s-jefe-conecta-recetas/5b117508',
+  'kubernetes/k8s-jefe-conecta-recetas/f6e52b90': 'kubernetes/k8s-jefe-conecta-recetas/10e7d9ac',
+  'kubernetes/k8s-jefe-conecta-recetas/c4abe7c8': 'kubernetes/k8s-jefe-conecta-recetas/9082526a',
+  'kubernetes/k8s-jefe-conecta-recetas/dabb9e44': 'kubernetes/k8s-jefe-conecta-recetas/1877a913',
+  'kubernetes/k8s-jefe-conecta-recetas/3d8bc8f9': 'kubernetes/k8s-jefe-conecta-recetas/9486a8b5',
 };
