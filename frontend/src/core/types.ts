@@ -177,6 +177,8 @@ export type SyntaxId =
   | 'sql'
   | 'bash'
   | 'java'
+  | 'dockerfile'
+  | 'yaml'
   | 'plain';
 
 // ── Animaciones de las lecciones ─────────────────────────────────────────────

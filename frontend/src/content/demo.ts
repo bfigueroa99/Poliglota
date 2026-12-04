@@ -44,7 +44,7 @@ export const DEMO_LIMITS = {
   noteLabel: 90,
 } as const;
 
-const SYNTAXES: readonly SyntaxId[] = ['vim', 'rust', 'python', 'javascript', 'typescript', 'go', 'c', 'sql', 'bash', 'java', 'plain'];
+const SYNTAXES: readonly SyntaxId[] = ['vim', 'rust', 'python', 'javascript', 'typescript', 'go', 'c', 'sql', 'bash', 'java', 'dockerfile', 'yaml', 'plain'];
 
 const L = DEMO_LIMITS;
 
