@@ -15,7 +15,7 @@
         {
           "id": "cluster-y-reconciliacion",
           "title": "Clúster y reconciliación",
-          "lesson": "### De una máquina a varias\n\nCon Docker Compose, tu app `recetas` corre en una sola máquina: si esa máquina se apaga, la app se apaga con ella. **Kubernetes** reparte los contenedores entre varias máquinas, los **nodos**, que juntas forman un **clúster**.\n\n### Quién hace qué\n\n- El **plano de control** decide. Su **API** es la puerta de entrada: todo pedido pasa por ella. **etcd** guarda el estado del clúster, el **planificador** elige en qué nodo corre cada copia nueva y los **controladores** vigilan que se cumpla lo pedido.\n- En cada nodo, el **kubelet** arranca los contenedores que le tocan y le cuenta a la API cómo van.\n- `kubectl`, en tu máquina, no entra a los nodos: le habla a la API.\n\n```bash\nkubectl get nodes\n```\n\nEn el clúster de kind de esta pista responde con un solo nodo, `poli-k8s-control-plane`, en `Ready` (listo para recibir trabajo): hace de plano de control y también corre tus contenedores.\n\n### Estado deseado\n\nNo das órdenes paso a paso: declaras lo que quieres, «3 copias de `recetas`», y la API guarda ese **estado deseado**. Un controlador lo compara una y otra vez con el **estado observado** y corrige la diferencia: si se apaga un nodo con una copia, pide otra, y el planificador la pone en un nodo vivo. Ese ciclo es la **reconciliación**.",
+          "lesson": "### De una máquina a varias\n\nCon Docker Compose, tu app `recetas` corre en una sola máquina: si esa máquina se apaga, la app se apaga con ella. **Kubernetes** reparte los contenedores entre varias máquinas, los **nodos**, que juntas forman un **clúster**.\n\n### Quién hace qué\n\n- El **plano de control** decide. Su **API** es la puerta de entrada: todo pedido pasa por ella. **etcd** guarda el estado del clúster, el **planificador** elige en qué nodo corre cada copia nueva y los **controladores** vigilan que se cumpla lo pedido.\n- En cada nodo, el **kubelet** arranca los contenedores que le tocan y le cuenta a la API cómo van.\n- `kubectl`, en tu máquina, no entra a los nodos: le habla a la API.\n\n```bash\nkubectl get nodes\n```\n\nEn el clúster de kind de esta pista responde con un solo nodo, `poli-k8s-control-plane`, en `Ready` (listo para recibir trabajo): hace de plano de control y también corre tus contenedores.\n\n### Estado deseado\n\nNo das órdenes paso a paso: declaras lo que quieres, «3 copias de `recetas`», y la API guarda ese **estado deseado**. Un controlador lo compara una y otra vez con el **estado observado** y corrige la diferencia: si se apaga un nodo con una copia, al rato la da por perdida y pide otra, y el planificador la pone en un nodo vivo. Ese ciclo es la **reconciliación**.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -220,7 +220,7 @@
                   "n2",
                   "estado"
                 ],
-                "say": "Se apaga el nodo 2 y su copia se pierde. Lo observado baja a 2; lo deseado sigue en 3."
+                "say": "Se apaga el nodo 2. Tras unos minutos sin noticias, su copia se da por perdida: lo observado baja a 2 y lo deseado sigue en 3."
               },
               {
                 "set": {
@@ -324,7 +324,7 @@
               "answer": 0,
               "feedback": {
                 "1": "Lo deseado lo cambias tú. El controlador hace que lo observado se acerque a lo deseado, no al revés.",
-                "2": "No espera: mientras falte una copia, sigue pidiéndola.",
+                "2": "No espera a que el nodo vuelva: tras unos minutos sin noticias de él, da la copia por perdida y pide otra.",
                 "3": "Para eso existen los controladores: corrigen la diferencia sin que nadie corra un comando."
               }
             },
@@ -403,7 +403,9 @@
                 "kubectl get nodes -o wide",
                 "kubectl get node -o wide",
                 "kubectl get no -o wide",
-                "kubectl get nodes -o name"
+                "kubectl get nodes -o name",
+                "kubectl get node -o name",
+                "kubectl get no -o name"
               ],
               "placeholder": "Escribe el comando"
             },
@@ -687,8 +689,8 @@
             },
             {
               "kind": "order",
-              "prompt": "Ordena los comandos: crear el Pod `recetas`, ver que corre, leer lo que imprimió y borrarlo.",
-              "explain": "Primero existe el Pod; después lo miras con `get pods` y lees su salida con `logs`. `delete` va al final: después ya no hay nada que mirar.",
+              "prompt": "Ordena los comandos para probar el Pod `recetas` de principio a fin, sin que quede nada en el clúster.",
+              "explain": "Primero existe el Pod; después compruebas con `get pods` que corre y lees su salida con `logs`. `delete` va al final: después ya no hay nada que mirar.",
               "lines": [
                 "kubectl run recetas --image=recetas:1.0",
                 "kubectl get pods",
@@ -1128,7 +1130,7 @@
         {
           "id": "manifiestos-y-etiquetas",
           "title": "Manifiestos y etiquetas",
-          "lesson": "### Un manifiesto\n\n`kubectl run` sirve para probar, pero lo que se repite y se revisa va en un archivo: un **manifiesto**, en YAML. Este es `recetas.yaml`:\n\n```yaml\napiVersion: v1\nkind: Pod\nmetadata:\n  name: recetas\n  labels:\n    app: recetas\nspec:\n  containers:\n    - name: recetas\n      image: recetas:1.0\n```\n\n- `apiVersion` y `kind` dicen qué es: un Pod, de la versión `v1` de la API. `kind` distingue mayúsculas: `pod` no existe.\n- `metadata` lleva su nombre y sus **etiquetas**.\n- `spec` es lo que quieres, el estado deseado: un contenedor `recetas` con `recetas:1.0`.\n\n```bash\nkubectl apply -f recetas.yaml\nkubectl get pod recetas -o yaml\nkubectl delete -f recetas.yaml\n```\n\n`apply` crea lo que falta (`pod/recetas created`), cambia lo distinto (`configured`) y deja lo igual (`unchanged`). `-o yaml` muestra el objeto entero: lo tuyo más lo que agregó Kubernetes, como el nodo y la sección `status`. `delete -f` borra lo que describe el archivo; el archivo queda.\n\n### Etiquetas\n\nUna etiqueta es un par `clave: valor` para encontrar objetos. `kubectl get pods --show-labels` las muestra (`kubectl run` ya pone `run=recetas`), `kubectl label pod recetas env=prueba` agrega una, y para cambiar una que existe hace falta `--overwrite`. `-l` filtra por etiqueta:\n\n```bash\nkubectl get pods -l app=recetas\n```\n\n> Más adelante, otros objetos eligen sus Pods por etiqueta: una letra de más y no encuentran a nadie.",
+          "lesson": "### Un manifiesto\n\n`kubectl run` sirve para probar, pero lo que se repite y se revisa va en un archivo: un **manifiesto**, en YAML. Este es `pod.yaml`:\n\n```yaml\napiVersion: v1\nkind: Pod\nmetadata:\n  name: recetas\n  labels:\n    app: recetas\nspec:\n  containers:\n    - name: recetas\n      image: recetas:1.0\n```\n\n- `apiVersion` y `kind` dicen qué es: un Pod, de la versión `v1` de la API. `kind` distingue mayúsculas: `pod` no existe.\n- `metadata` lleva su nombre y sus **etiquetas**.\n- `spec` es lo que quieres, el estado deseado: un contenedor `recetas` con `recetas:1.0`.\n\n```bash\nkubectl apply -f pod.yaml\nkubectl get pod recetas -o yaml\nkubectl delete -f pod.yaml\n```\n\n`apply` crea lo que falta (`pod/recetas created`), cambia lo distinto (`configured`) y deja lo igual (`unchanged`). `-o yaml` muestra el objeto entero: lo tuyo más lo que agregó Kubernetes, como el nodo y la sección `status`. `delete -f` borra lo que describe el archivo; el archivo queda.\n\n### Etiquetas\n\nUna etiqueta es un par `clave: valor` para encontrar objetos. `kubectl get pods --show-labels` las muestra (`kubectl run` ya pone `run=recetas`), `kubectl label pod recetas env=prueba` agrega una, y para cambiar una que existe hace falta `--overwrite`. `-l` filtra por etiqueta:\n\n```bash\nkubectl get pods -l app=recetas\n```\n\n> Más adelante, otros objetos eligen sus Pods por etiqueta: una letra de más y no encuentran a nadie.",
           "demo": {
             "kind": "code",
             "syntax": "yaml",
@@ -1170,7 +1172,7 @@
               },
               {
                 "out": "pod/recetas created",
-                "say": "`apply -f recetas.yaml` manda el archivo a la API, y el Pod no existía: `pod/recetas created`."
+                "say": "`apply -f pod.yaml` manda el archivo a la API, y el Pod no existía: `pod/recetas created`."
               },
               {
                 "out": "pod/recetas unchanged",
@@ -1215,7 +1217,7 @@
             },
             {
               "kind": "choice",
-              "prompt": "El Pod `recetas` ya existe, igual a lo que dice `recetas.yaml`. ¿Qué responde `kubectl apply -f recetas.yaml`?",
+              "prompt": "El Pod `recetas` ya existe, igual a lo que dice `pod.yaml`. ¿Qué responde `kubectl apply -f pod.yaml`?",
               "explain": "`apply` compara el archivo con lo que hay: si es igual, no toca nada y responde `pod/recetas unchanged`. Por eso se puede correr las veces que quieras.",
               "options": [
                 "pod/recetas unchanged",
@@ -1266,7 +1268,7 @@
             },
             {
               "kind": "choice",
-              "prompt": "Aplicaste `recetas.yaml` y en `kubectl get pod recetas -o yaml` aparece una sección que no estaba en tu archivo. ¿Cómo se llama?",
+              "prompt": "Aplicaste `pod.yaml` y en `kubectl get pod recetas -o yaml` aparece una sección que no estaba en tu archivo. ¿Cómo se llama?",
               "explain": "Kubernetes agrega `status`, lo observado: la fase (`phase: Running`), la IP del Pod y el estado de cada contenedor. También completa campos como el nodo (`nodeName`). Tu archivo tiene solo lo deseado.",
               "options": [
                 "status",
@@ -1283,8 +1285,8 @@
             },
             {
               "kind": "choice",
-              "prompt": "Borras el Pod `recetas` con `kubectl delete -f recetas.yaml`. ¿Qué pasa con el archivo `recetas.yaml`?",
-              "explain": "`delete -f` lee el archivo para saber qué borrar en el clúster, y responde `pod \"recetas\" deleted from default namespace`. El archivo queda intacto: con `kubectl apply -f recetas.yaml` lo vuelves a crear.",
+              "prompt": "Borras el Pod `recetas` con `kubectl delete -f pod.yaml`. ¿Qué pasa con el archivo `pod.yaml`?",
+              "explain": "`delete -f` lee el archivo para saber qué borrar en el clúster, y responde `pod \"recetas\" deleted from default namespace`. El archivo queda intacto: con `kubectl apply -f pod.yaml` lo vuelves a crear.",
               "options": [
                 "Sigue igual: sirve para volver a crearlo",
                 "Se borra también",
@@ -1300,7 +1302,7 @@
             },
             {
               "kind": "bug",
-              "prompt": "`kubectl apply -f recetas.yaml` falla con este manifiesto. ¿Qué línea está mal?",
+              "prompt": "`kubectl apply -f pod.yaml` falla con este manifiesto. ¿Qué línea está mal?",
               "explain": "`kind` distingue mayúsculas: el tipo es `Pod`. Con `pod`, la API responde `no kind \"pod\" is registered for version \"v1\"`.",
               "hint": "Mira las mayúsculas.",
               "code": [
@@ -1324,10 +1326,10 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa para crear el Pod que describe `recetas.yaml`, o actualizarlo si ya existe.",
+              "prompt": "Completa para crear el Pod que describe `pod.yaml`, o actualizarlo si ya existe.",
               "explain": "`apply` es declarativo: manda el estado deseado y la API crea, cambia o deja como está. `create` solo crea: la segunda vez falla con `AlreadyExists`.",
               "hint": "En inglés, «aplicar».",
-              "code": "kubectl ___ -f recetas.yaml",
+              "code": "kubectl ___ -f pod.yaml",
               "answers": [
                 "apply"
               ]
@@ -1359,7 +1361,16 @@
                 "kubectl get pod --selector=app=recetas",
                 "kubectl get po --selector app=recetas",
                 "kubectl get po --selector=app=recetas",
-                "kubectl get -l app=recetas pods"
+                "kubectl get -l app=recetas pods",
+                "kubectl get pods -lapp=recetas",
+                "kubectl get pods -l 'app=recetas'",
+                "kubectl get pods -l \"app=recetas\"",
+                "kubectl get pod -lapp=recetas",
+                "kubectl get pod -l 'app=recetas'",
+                "kubectl get pod -l \"app=recetas\"",
+                "kubectl get po -lapp=recetas",
+                "kubectl get po -l 'app=recetas'",
+                "kubectl get po -l \"app=recetas\""
               ],
               "placeholder": "Escribe el comando"
             },
@@ -1381,7 +1392,7 @@
                 "pod/puente configured: estado=extendido → el puente se extiende",
                 "AlreadyExists: pods \"puente\" already exists → sigue recogido",
                 "get solo lista el Pod: la etiqueta sigue en recogido",
-                "pod \"puente\" deleted: ya no hay Pod que extienda el puente"
+                "pod \"puente\" deleted from default namespace: ya no hay puente"
               ],
               "feedback": {
                 "1": "`create` solo sabe crear: como `puente` ya existe, falla con `AlreadyExists` y no cambia nada.",
@@ -1394,7 +1405,7 @@
         {
           "id": "jefe-del-cluster",
           "title": "Jefe: fundamentos del clúster",
-          "lesson": "### Lo que vimos en este mundo\n\n- Un **clúster** son nodos más un **plano de control**: la API (la puerta de entrada), etcd (el estado), el planificador (elige nodos) y los controladores. En cada nodo, el **kubelet** arranca los contenedores. `kubectl` le habla a la API.\n- Declaras el **estado deseado**; los controladores lo comparan con el observado y corrigen la diferencia: la **reconciliación**.\n- Un **Pod** es uno o más contenedores que comparten nodo y red (`localhost`). READY cuenta contenedores listos. `describe`, `logs` y `exec -it … -- sh` lo miran; uno suelto que se borra no vuelve.\n- El **contexto** elige clúster y usuario: `current-context`, `use-context`, `--context`. El **namespace** separa nombres: `-n`, `-A`, y `default` si no dices nada.\n- Un **manifiesto** lleva `apiVersion`, `kind`, `metadata` y `spec`. `apply -f` crea o actualiza; las **etiquetas** van en `metadata.labels` y `-l` filtra por ellas.\n\n```bash\nkubectl config current-context\nkubectl config set-context --current \\\n  --namespace=pruebas\nkubectl apply -f recetas.yaml\nkubectl get pods -l app=recetas\nkubectl logs recetas\nkubectl delete -f recetas.yaml\n```\n\n> En este jefe se mezcla todo: antes de responder, fíjate en qué contexto y en qué namespace corre cada comando.",
+          "lesson": "### Lo que vimos en este mundo\n\n- Un **clúster** son nodos más un **plano de control**: la API (la puerta de entrada), etcd (el estado), el planificador (elige nodos) y los controladores. En cada nodo, el **kubelet** arranca los contenedores. `kubectl` le habla a la API.\n- Declaras el **estado deseado**; los controladores lo comparan con el observado y corrigen la diferencia: la **reconciliación**.\n- Un **Pod** es uno o más contenedores que comparten nodo y red (`localhost`). READY cuenta contenedores listos. `describe`, `logs` y `exec -it … -- sh` lo miran; uno suelto que se borra no vuelve.\n- El **contexto** elige clúster y usuario: `current-context`, `use-context`, `--context`. El **namespace** separa nombres: `-n`, `-A`, y `default` si no dices nada.\n- Un **manifiesto** lleva `apiVersion`, `kind`, `metadata` y `spec`. `apply -f` crea o actualiza; las **etiquetas** van en `metadata.labels` y `-l` filtra por ellas.\n\n```bash\nkubectl config current-context\nkubectl config set-context --current \\\n  --namespace=pruebas\nkubectl apply -f pod.yaml\nkubectl get pods -l app=recetas\nkubectl logs recetas\nkubectl delete -f pod.yaml\n```\n\n> En este jefe se mezcla todo: antes de responder, fíjate en qué contexto y en qué namespace corre cada comando.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -1476,7 +1487,7 @@
                     "label": "apply -f"
                   }
                 ],
-                "say": "`apply -f recetas.yaml` con `-n pruebas` va a la API del contexto activo, `kind-poli-k8s`, y pide el Pod en `pruebas`."
+                "say": "`apply -f pod.yaml` va a la API del contexto activo, `kind-poli-k8s`, que recuerda el namespace `pruebas`: ahí pide el Pod."
               },
               {
                 "on": [
@@ -1516,7 +1527,7 @@
                   "pod",
                   "estado"
                 ],
-                "say": "El contenedor corre: `1/1` y `Running`. `kubectl logs recetas` con `-n pruebas` muestra su salida."
+                "say": "El contenedor corre: `1/1` y `Running`. `kubectl logs recetas` muestra su salida, también en `pruebas`."
               },
               {
                 "on": [
@@ -1546,7 +1557,7 @@
                     "label": "delete -f"
                   }
                 ],
-                "say": "`delete -f recetas.yaml` lo borra y nadie lo vuelve a crear: es un Pod suelto, sin controlador que lo pida."
+                "say": "`delete -f pod.yaml` lo borra y nadie lo vuelve a crear: es un Pod suelto, sin controlador que lo pida."
               }
             ]
           },
@@ -1554,32 +1565,34 @@
           "exercises": [
             {
               "kind": "choice",
-              "prompt": "La terminal muestra equipo como contexto activo. ¿Qué opción consulta curso para una sola orden?",
-              "explain": "`--context=curso` elige el contexto solo para ese comando: el siguiente vuelve a `equipo`. `use-context` cambiaría el activo para todo lo que siga, y `-n` elige un namespace, no un contexto.",
+              "prompt": "El contexto activo es `equipo`. ¿Qué agregas a `kubectl get pods` para usar `kind-poli-k8s` solo en ese comando?",
+              "explain": "`--context=kind-poli-k8s` elige el contexto solo para ese comando: el siguiente vuelve a `equipo`. `use-context` cambiaría el activo para todo lo que siga, y `-n` elige un namespace, no un contexto.",
               "options": [
-                "-n curso",
-                "config use-context curso",
-                "--context=curso"
+                "--context=kind-poli-k8s",
+                "-n kind-poli-k8s",
+                "--cluster=kind-poli-k8s"
               ],
-              "answer": 2,
+              "answer": 0,
               "feedback": {
-                "0": "`-n curso` busca un namespace llamado `curso`, en el clúster del contexto activo, `equipo`.",
-                "1": "`use-context` cambia el contexto activo y se queda así: no es para una sola orden."
+                "1": "`-n` elige un namespace llamado `kind-poli-k8s` dentro del clúster de `equipo`.",
+                "2": "`--cluster` cambia solo el clúster: el usuario sigue siendo el de `equipo`. `--context` cambia los dos."
               }
             },
             {
               "kind": "choice",
-              "prompt": "Recetas tiene una meta de 2 Pods. Uno desaparece. ¿Qué componente detecta la copia que falta y solicita un reemplazo?",
-              "explain": "Un controlador compara lo deseado (2) con lo observado (1) y pide la copia que falta. Después, el planificador le elige nodo y el kubelet de ese nodo la arranca.",
+              "prompt": "Pediste 3 copias de `recetas` y una desaparece. ¿Qué pieza del plano de control ve la diferencia y pide otra?",
+              "explain": "Un controlador compara lo deseado (3) con lo observado (2) y pide la copia que falta. Después, el planificador le elige nodo y el kubelet de ese nodo la arranca.",
               "options": [
+                "Un controlador",
                 "El planificador",
-                "El controlador de réplicas",
-                "El kubelet"
+                "El kubelet",
+                "etcd"
               ],
-              "answer": 1,
+              "answer": 0,
               "feedback": {
-                "0": "El planificador entra después: elige el nodo del Pod nuevo, una vez que el controlador lo pidió.",
-                "2": "El kubelet arranca los contenedores que le tocan a su nodo, pero no cuenta copias ni pide reemplazos."
+                "1": "El planificador entra después: elige el nodo del Pod nuevo, una vez que el controlador lo pidió.",
+                "2": "El kubelet arranca los contenedores que le tocan a su nodo, pero no cuenta copias ni pide reemplazos.",
+                "3": "etcd guarda lo deseado, pero no compara ni pide nada."
               }
             },
             {
@@ -1618,7 +1631,7 @@
             },
             {
               "kind": "choice",
-              "prompt": "`recetas.yaml` no dice namespace. ¿Dónde queda el Pod si corres `kubectl apply -f recetas.yaml -n pruebas`?",
+              "prompt": "`pod.yaml` no dice namespace. ¿Dónde queda el Pod si corres `kubectl apply -f pod.yaml -n pruebas`?",
               "explain": "Si el manifiesto no trae `metadata.namespace`, manda el del comando: `-n pruebas`. Sin `-n`, iría al namespace del contexto o a `default`.",
               "options": [
                 "En pruebas",
@@ -1658,13 +1671,25 @@
               "code": "kubectl exec -it recetas ___",
               "answers": [
                 "-n pruebas -- sh",
-                "-n=pruebas -- sh",
-                "--namespace pruebas -- sh",
-                "--namespace=pruebas -- sh",
                 "-n pruebas -- /bin/sh",
-                "--namespace=pruebas -- /bin/sh",
                 "-n pruebas -- bash",
-                "--namespace=pruebas -- bash"
+                "-n pruebas -- /bin/bash",
+                "-n=pruebas -- sh",
+                "-n=pruebas -- /bin/sh",
+                "-n=pruebas -- bash",
+                "-n=pruebas -- /bin/bash",
+                "-npruebas -- sh",
+                "-npruebas -- /bin/sh",
+                "-npruebas -- bash",
+                "-npruebas -- /bin/bash",
+                "--namespace pruebas -- sh",
+                "--namespace pruebas -- /bin/sh",
+                "--namespace pruebas -- bash",
+                "--namespace pruebas -- /bin/bash",
+                "--namespace=pruebas -- sh",
+                "--namespace=pruebas -- /bin/sh",
+                "--namespace=pruebas -- bash",
+                "--namespace=pruebas -- /bin/bash"
               ]
             },
             {
@@ -1674,7 +1699,7 @@
               "hint": "¿En qué namespace busca el último comando?",
               "code": [
                 "kubectl create namespace pruebas",
-                "kubectl apply -f recetas.yaml -n pruebas",
+                "kubectl apply -f pod.yaml -n pruebas",
                 "kubectl logs recetas"
               ],
               "answer": 2,
@@ -1685,12 +1710,12 @@
             },
             {
               "kind": "order",
-              "prompt": "Ordena los comandos: elegir el contexto de kind, crear el namespace `pruebas`, aplicar ahí `recetas.yaml`, leer lo que imprimió el Pod y borrar el namespace con todo.",
+              "prompt": "Ordena los comandos para probar el Pod `recetas` en un namespace nuevo `pruebas` del clúster de kind, sin dejar nada al terminar.",
               "explain": "Primero el contexto, para hablarle al clúster correcto. El namespace tiene que existir antes de crear algo en él, y los logs se leen mientras el Pod existe. Borrar el namespace se lleva el Pod.",
               "lines": [
                 "kubectl config use-context kind-poli-k8s",
                 "kubectl create namespace pruebas",
-                "kubectl apply -f recetas.yaml -n pruebas",
+                "kubectl apply -f pod.yaml -n pruebas",
                 "kubectl logs recetas -n pruebas",
                 "kubectl delete namespace pruebas"
               ]
@@ -1716,7 +1741,7 @@
         {
           "id": "manifiesto-deployment",
           "title": "Un Deployment en YAML",
-          "lesson": "### Pods que alguien cuida\n\nUn Pod suelto que se borra no vuelve. Un **Deployment** sí cuida a sus Pods: le dices cuántos quieres y de qué plantilla salen, y él los mantiene.\n\n```yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: recetas\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: recetas\n  template:\n    metadata:\n      labels:\n        app: recetas\n    spec:\n      containers:\n        - name: recetas\n          image: recetas:1.0\n          ports:\n            - containerPort: 8000\n```\n\n- `apiVersion: apps/v1`: los Deployments están en el grupo `apps`, no en `v1` como el Pod.\n- `replicas`: cuántos Pods quieres.\n- `template`: la plantilla de cada Pod, con sus etiquetas y sus contenedores, como el manifiesto de un Pod.\n- `selector`: qué Pods son suyos. Tiene que coincidir con las etiquetas de la plantilla; si no, la API rechaza el archivo: `` `selector` does not match template `labels` ``.\n\n### La cadena y sus nombres\n\n`kubectl apply -f recetas.yaml` crea el Deployment; él crea un **ReplicaSet**, y el ReplicaSet crea los Pods:\n\n```bash\nkubectl get deploy   # recetas\nkubectl get rs       # recetas-848ffd5bcf\nkubectl get pods     # recetas-848ffd5bcf-l2xrs …\n```\n\nEl ReplicaSet suma al nombre del Deployment un hash de la plantilla; cada Pod suma cinco caracteres al azar.\n\n### Autorreparación\n\nBorra un Pod con `kubectl delete pod` y el ReplicaSet ve 2 donde se piden 3: crea otro con la misma plantilla y otro nombre.",
+          "lesson": "### Pods que alguien cuida\n\nUn Pod suelto que se borra no vuelve. Un **Deployment** sí cuida a sus Pods: le dices cuántos quieres y de qué plantilla salen, y él los mantiene.\n\n```yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: recetas\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: recetas\n  template:\n    metadata:\n      labels:\n        app: recetas\n    spec:\n      containers:\n        - name: recetas\n          image: recetas:1.0\n          ports:\n            - containerPort: 8000\n```\n\n- `apiVersion: apps/v1`: los Deployments están en el grupo `apps`, no en `v1` como el Pod.\n- `replicas`: cuántos Pods quieres.\n- `template`: la plantilla de cada Pod, con sus etiquetas y sus contenedores, como el manifiesto de un Pod.\n- `selector`: qué Pods son suyos. Tiene que coincidir con las etiquetas de la plantilla; si no, la API rechaza el archivo: `` `selector` does not match template `labels` ``.\n\n### La cadena y sus nombres\n\n`kubectl apply -f recetas.yaml` crea el Deployment; él crea un **ReplicaSet**, y el ReplicaSet crea los Pods:\n\n```bash\nkubectl get deploy  # recetas\nkubectl get rs\n# recetas-848ffd5bcf\nkubectl get pods\n# recetas-848ffd5bcf-l2xrs …\n```\n\nEl ReplicaSet suma al nombre del Deployment un hash de la plantilla; cada Pod suma cinco caracteres al azar.\n\n### Autorreparación\n\nBorra un Pod con `kubectl delete pod` y el ReplicaSet ve 2 donde se piden 3: crea otro con la misma plantilla y otro nombre.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -1957,11 +1982,16 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa el comando que aplica el manifiesto local.",
-              "explain": "`kubectl apply -f recetas.yaml` manda el estado deseado del archivo: crea el Deployment si no existe (`created`) o lo cambia si ya existe (`configured`).",
-              "code": "kubectl ___ -f recetas.yaml",
+              "prompt": "Completa para listar los Deployments del namespace.",
+              "explain": "`kubectl get deploy` lista los Deployments del namespace actual, cada uno con las réplicas que tiene listas. También valen `deployment` y `deployments`.",
+              "hint": "`kubectl get` y el tipo de objeto, en su forma corta o larga.",
+              "code": "kubectl get ___",
               "answers": [
-                "apply"
+                "deploy",
+                "deployment",
+                "deployments",
+                "deployments.apps",
+                "deployment.apps"
               ]
             },
             {
@@ -2021,7 +2051,7 @@
         {
           "id": "escalar-replicas",
           "title": "Escala las réplicas",
-          "lesson": "### Más o menos Pods\n\nEl Deployment `recetas` corre 3 Pods. Para atender más visitas:\n\n```bash\nkubectl scale deployment recetas --replicas=5\n```\n\nEl ReplicaSet ve 3 donde se piden 5 y crea 2 Pods más, con la misma plantilla. Escalar no cambia la imagen ni crea otro ReplicaSet: solo cambia el número.\n\n### El clúster y tu archivo\n\n`scale` cambia el Deployment en el clúster, no `recetas.yaml`. Si el archivo sigue diciendo `replicas: 3` y lo vuelves a aplicar, `apply` responde `configured`, el Deployment vuelve a pedir 3 y el ReplicaSet borra los 2 que sobran. Cuando los dos no coinciden, manda el último que llegó al clúster. Si quieres 5 para quedarte, cámbialo en el archivo:\n\n```yaml\nspec:\n  replicas: 5\n```\n\n### Escalar a 0\n\n`--replicas=0` apaga la app sin borrar nada: `kubectl get pods` responde `No resources found`, pero el Deployment y su ReplicaSet siguen ahí, listos para volver a escalar. Borrar los Pods no sirve para eso: el ReplicaSet crea otros enseguida.\n\n> Un Pod que se apaga pasa un rato por `Terminating`: Kubernetes le da hasta 30 segundos para terminar antes de cortarlo.",
+          "lesson": "### Más o menos Pods\n\nEl Deployment `recetas` corre 3 Pods. Para atender más visitas:\n\n```bash\nkubectl scale deployment recetas \\\n  --replicas=5\n```\n\nEl ReplicaSet ve 3 donde se piden 5 y crea 2 Pods más, con la misma plantilla. Escalar no cambia la imagen ni crea otro ReplicaSet: solo cambia el número.\n\n### El clúster y tu archivo\n\n`scale` cambia el Deployment en el clúster, no `recetas.yaml`. Si el archivo sigue diciendo `replicas: 3` y lo vuelves a aplicar, `apply` responde `configured`, el Deployment vuelve a pedir 3 y el ReplicaSet borra los 2 que sobran. Cuando los dos no coinciden, manda el último que llegó al clúster. Si quieres 5 para quedarte, cámbialo en el archivo:\n\n```yaml\nspec:\n  replicas: 5\n```\n\n### Escalar a 0\n\n`--replicas=0` apaga la app sin borrar nada: `kubectl get pods` responde `No resources found`, pero el Deployment y su ReplicaSet siguen ahí, listos para volver a escalar. Borrar los Pods no sirve para eso: el ReplicaSet crea otros enseguida.\n\n> Un Pod que se apaga pasa un rato por `Terminating`: Kubernetes le da hasta 30 segundos para terminar antes de cortarlo.",
           "demo": {
             "kind": "terminal",
             "steps": [
@@ -2280,7 +2310,7 @@
               ],
               "answer": 0,
               "outputs": [
-                "el Deployment pide 0: No resources found in default namespace.",
+                "el Deployment pide 0: los 3 Pods terminan y nadie los repone",
                 "el ReplicaSet ve 0 de 3 y crea 3 Pods nuevos",
                 "el Deployment crea otra vez recetas-848ffd5bcf, con 3 Pods",
                 "el Deployment le vuelve a pedir 3 al ReplicaSet: 3 Pods nuevos"
@@ -2296,7 +2326,7 @@
         {
           "id": "rollout-y-vuelta",
           "title": "Actualiza y vuelve atrás",
-          "lesson": "### Una versión nueva\n\nPara pasar `recetas` a la 2.0 cambias la imagen de la plantilla: editas `recetas.yaml` y lo aplicas, o la cambias con un comando que nombra **el contenedor** (si no existe: `unable to find container named \"web\"`):\n\n```bash\nkubectl set image deployment/recetas recetas=recetas:2.0\nkubectl rollout status deployment/recetas\n```\n\nPlantilla nueva, **ReplicaSet** nuevo. Con la estrategia **RollingUpdate**, el Deployment sube el nuevo de a un Pod y baja el viejo al mismo ritmo, así siempre hay Pods atendiendo. `rollout status` espera hasta `successfully rolled out`.\n\n### Volver atrás\n\nCada plantilla es una revisión: `rollout history` las lista. `rollout undo` vuelve a la anterior (`--to-revision=1`, a una precisa) y sube otra vez su ReplicaSet. Avisa con un `Warning` que tu archivo quedó atrás: corrige también `recetas.yaml`. `rollout restart` cambia los Pods por otros iguales, sin cambiar la imagen. Escalar no crea revisiones.\n\n### recetas:rota\n\n`recetas:rota` arranca y se cae al instante. Sin más aviso, Kubernetes da por bueno un Pod apenas arranca: el rollout termina, los Pods viejos se van y `kubectl get deploy` dice `0/3`. Con `minReadySeconds: 10` en `spec`, cada Pod nuevo tiene que aguantar 10 segundos: el rollout se queda con los 3 viejos atendiendo y uno nuevo en `Error`, y a los 10 minutos `rollout status` dice `exceeded its progress deadline`.",
+          "lesson": "### Una versión nueva\n\nPara pasar `recetas` a la 2.0 cambias la imagen de la plantilla: editas `recetas.yaml` y lo aplicas, o la cambias con un comando que nombra **el contenedor** (si no existe: `unable to find container named \"web\"`):\n\n```bash\nkubectl set image deployment/recetas \\\n  recetas=recetas:2.0\nkubectl rollout status \\\n  deployment/recetas\n```\n\nPlantilla nueva, **ReplicaSet** nuevo. Con la estrategia **RollingUpdate**, el Deployment sube el nuevo de a un Pod y baja el viejo al mismo ritmo, así siempre hay Pods atendiendo. `rollout status` espera hasta `successfully rolled out`.\n\n### Volver atrás\n\nCada plantilla es una revisión: `rollout history` las lista. `rollout undo` vuelve a la anterior (`--to-revision=1`, a una precisa) y sube otra vez su ReplicaSet. Avisa con un `Warning` que tu archivo quedó atrás: corrige también `recetas.yaml`. `rollout restart` cambia los Pods por otros iguales, sin cambiar la imagen. Escalar no crea revisiones.\n\n### recetas:rota\n\n`recetas:rota` arranca y se cae al instante. Sin más aviso, Kubernetes da por bueno un Pod apenas arranca: el rollout termina, los Pods viejos se van y `kubectl get deploy` dice `0/3`. Con `minReadySeconds: 10` en `spec`, cada Pod nuevo tiene que aguantar 10 segundos: el rollout se queda con los 3 viejos atendiendo y uno nuevo en `Error`, y a los 10 minutos `rollout status` dice `exceeded its progress deadline`.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -2689,7 +2719,7 @@
               {
                 "cmd": "kubectl get rs -o name",
                 "out": "replicaset.apps/recetas-6fcddbbd78\nreplicaset.apps/recetas-848ffd5bcf",
-                "say": "Plantilla nueva, ReplicaSet nuevo: `6fcddbbd78` tiene los 3 Pods y `848ffd5bcf` quedó con 0."
+                "say": "Plantilla nueva, ReplicaSet nuevo: `6fcddbbd78` se suma a `848ffd5bcf`, que baja hasta 0 a medida que el nuevo sube."
               },
               {
                 "cmd": "kubectl rollout history deploy/recetas",
@@ -2708,13 +2738,13 @@
                 "app: recetas",
                 "app: Recetas",
                 "name: recetas",
-                "app: web"
+                "app: recetas-v2"
               ],
               "answer": 0,
               "feedback": {
                 "1": "Las etiquetas distinguen mayúsculas: `Recetas` no cumple `app: recetas`.",
                 "2": "El valor coincide, pero el selector busca la clave `app`.",
-                "3": "`app: web` no cumple el selector: la API rechaza el Deployment."
+                "3": "El selector compara el valor completo: `recetas-v2` no es `recetas`."
               }
             },
             {
@@ -2737,14 +2767,16 @@
               "prompt": "Después de cambiar la imagen de un Deployment con RollingUpdate, ¿quién coordina las dos plantillas?",
               "explain": "El Deployment tiene un ReplicaSet por plantilla: sube el nuevo y baja el viejo por tandas, hasta que el nuevo tiene todos los Pods.",
               "options": [
-                "El Deployment mediante sus ReplicaSets",
-                "El namespace",
-                "Cada Pod reemplaza su propia imagen"
+                "El Deployment, con un ReplicaSet por plantilla",
+                "Un solo ReplicaSet, que cambia de imagen",
+                "El planificador, Pod por Pod",
+                "Cada Pod, que cambia su propia imagen"
               ],
               "answer": 0,
               "feedback": {
-                "1": "Un namespace agrupa objetos; no actualiza nada.",
-                "2": "Un Pod nunca cambia de imagen: se reemplaza por uno nuevo de la plantilla nueva."
+                "1": "Un ReplicaSet no cambia de plantilla: la nueva tiene su propio ReplicaSet.",
+                "2": "El planificador solo elige nodos. Quien sube uno y baja el otro es el Deployment.",
+                "3": "Un Pod nunca cambia de imagen: se reemplaza por uno nuevo de la plantilla nueva."
               }
             },
             {
@@ -2839,7 +2871,7 @@
             },
             {
               "kind": "order",
-              "prompt": "`recetas.yaml` ya trae la imagen nueva. Ordena: aplícalo, espera a que termine el cambio, mira las revisiones y vuelve a la anterior.",
+              "prompt": "`recetas.yaml` ya trae la imagen nueva. Ordena los comandos para desplegarla, ver el historial una vez que el cambio terminó y volver a la versión anterior.",
               "explain": "`apply` empieza el rollout y `rollout status` espera a que termine. `history` muestra las revisiones, y `undo` vuelve a la anterior.",
               "lines": [
                 "kubectl apply -f recetas.yaml",
@@ -2972,7 +3004,7 @@
                     "label": ":8000"
                   }
                 ],
-                "say": "El Service lo pasa al 8000 de uno de sus Pods, y responde la app desde `recetas-85bd4644f7-zvb2g`."
+                "say": "El Service lo pasa al 8000 de uno de sus Pods, y responde la app desde `recetas-848ffd5bcf-zvb2g`."
               },
               {
                 "set": {
@@ -3049,7 +3081,7 @@
                 "http://recetas",
                 "http://recetas:8000",
                 "http://localhost:8000",
-                "http://recetas-85bd4644f7-zvb2g:8000"
+                "http://recetas-848ffd5bcf-zvb2g:8000"
               ],
               "answer": 0,
               "feedback": {
@@ -3115,10 +3147,10 @@
               "explain": "Endpoints vacío quiere decir que el selector no encontró ningún Pod: compara el selector del Service con `kubectl get pods --show-labels`. Una letra de diferencia (`app: receta`) basta. `kubectl get endpoints` también lo muestra (`<none>`), con un aviso de que esa API está en desuso.",
               "hint": "Endpoints son los Pods que el Service encontró.",
               "options": [
-                "Que el selector coincida con sus etiquetas",
-                "El targetPort",
+                "El selector del Service",
+                "El targetPort del Service",
                 "La imagen de los Pods",
-                "Que el Service sea ClusterIP"
+                "El tipo del Service"
               ],
               "answer": 0,
               "feedback": {
@@ -3220,7 +3252,7 @@
         {
           "id": "k8s-configmap",
           "title": "Configuración con ConfigMap",
-          "lesson": "### Configuración fuera de la imagen\n\nLa misma imagen `recetas:1.0` corre en tu clúster de prueba y en producción. Lo que cambia entre los dos, como el nivel de registro, va en un **ConfigMap**: pares `clave: valor` que no son secretos.\n\n```bash\nkubectl create configmap \\\n  recetas-config \\\n  --from-literal=LOG_LEVEL=debug\n```\n\nO en un manifiesto, `recetas-config.yaml`:\n\n```yaml\napiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: recetas-config\ndata:\n  LOG_LEVEL: debug\n```\n\n### Llevarlo al contenedor\n\nEn la plantilla del Deployment, `env` toma una clave:\n\n```yaml\nenv:\n  - name: LOG_LEVEL\n    valueFrom:\n      configMapKeyRef:\n        name: recetas-config\n        key: LOG_LEVEL\n```\n\n`envFrom` con `configMapRef` trae todas las claves de una vez, cada una como variable. Si falta el ConfigMap o la clave, el Pod se queda en `CreateContainerConfigError`. Para mirar el valor: `kubectl exec deploy/recetas -- printenv LOG_LEVEL`.\n\n### Cambiarlo\n\nCambias `debug` por `info` en el archivo y lo aplicas: el ConfigMap cambia, pero la variable de los Pods que corren **no**, porque se lee al arrancar el contenedor. Con `kubectl rollout restart deployment/recetas` llegan Pods nuevos, que leen `info`.\n\nMontado como volumen (`volumes` con `configMap`), cada clave es un archivo, como `/etc/recetas/LOG_LEVEL`. Ese sí cambia solo, aunque no al instante: aquí tardó cerca de un minuto. Y la app tiene que volver a leerlo.",
+          "lesson": "### Configuración fuera de la imagen\n\nLa misma imagen `recetas:1.0` corre en tu clúster de prueba y en producción. Lo que cambia entre los dos, como el nivel de registro, va en un **ConfigMap**: pares `clave: valor` que no son secretos.\n\n```bash\nkubectl create configmap \\\n  recetas-config \\\n  --from-literal=LOG_LEVEL=debug\n```\n\nO en un manifiesto, `recetas-config.yaml`:\n\n```yaml\napiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: recetas-config\ndata:\n  LOG_LEVEL: debug\n```\n\n### Llevarlo al contenedor\n\nEn la plantilla del Deployment, `env` toma una clave:\n\n```yaml\nenv:\n  - name: LOG_LEVEL\n    valueFrom:\n      configMapKeyRef:\n        name: recetas-config\n        key: LOG_LEVEL\n```\n\n`envFrom` con `configMapRef` trae todas las claves de una vez, cada una como variable. Si falta el ConfigMap o la clave, el Pod se queda en `CreateContainerConfigError`. Para mirar el valor: `kubectl exec deploy/recetas -- printenv LOG_LEVEL`.\n\n### Cambiarlo\n\nCambias `debug` por `info` en el archivo y lo aplicas: el ConfigMap cambia, pero la variable de los Pods que corren **no**, porque se lee al arrancar el contenedor. Con `kubectl rollout restart deployment/recetas` llegan Pods nuevos, que leen `info`.\n\nMontado como volumen (`volumes` con `configMap`), cada clave es un archivo, como `/etc/recetas/LOG_LEVEL`. Ese sí cambia solo, aunque no al instante: en el clúster de la pista tardó cerca de un minuto. Y la app tiene que volver a leerlo.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -3331,7 +3363,7 @@
                     "label": "info"
                   }
                 ],
-                "say": "El archivo montado sí cambia, pero no al instante: aquí tardó cerca de un minuto. La variable sigue en `debug`."
+                "say": "El archivo montado sí cambia, pero no al instante: en el clúster de la pista tardó cerca de un minuto. La variable sigue en `debug`."
               },
               {
                 "show": [
@@ -3481,13 +3513,13 @@
                 "CreateContainerConfigError",
                 "Running, sin la variable",
                 "ContainerCreating, esperando la clave",
-                "Pending"
+                "Error"
               ],
               "answer": 0,
               "feedback": {
                 "1": "Si la clave no está, el contenedor ni arranca: no se salta la variable.",
                 "2": "Ya pasó de crearse a fallar: el STATUS lo dice con su propio nombre.",
-                "3": "`Pending` es antes de tener nodo. Este Pod ya tiene nodo: el que falla es el kubelet."
+                "3": "`Error` es de un contenedor que arrancó y salió con un código distinto de 0. Este ni arrancó: le falta la clave."
               }
             },
             {
@@ -3533,7 +3565,11 @@
                 "kubectl create configmap --from-literal=LOG_LEVEL=debug recetas-config",
                 "kubectl create configmap --from-literal LOG_LEVEL=debug recetas-config",
                 "kubectl create cm --from-literal=LOG_LEVEL=debug recetas-config",
-                "kubectl create cm --from-literal LOG_LEVEL=debug recetas-config"
+                "kubectl create cm --from-literal LOG_LEVEL=debug recetas-config",
+                "kubectl create configmap recetas-config --from-literal=\"LOG_LEVEL=debug\"",
+                "kubectl create configmap recetas-config --from-literal='LOG_LEVEL=debug'",
+                "kubectl create cm recetas-config --from-literal=\"LOG_LEVEL=debug\"",
+                "kubectl create cm recetas-config --from-literal='LOG_LEVEL=debug'"
               ],
               "placeholder": "Escribe el comando",
               "caseSensitive": true
@@ -3876,7 +3912,9 @@
                 "kubectl create secret generic db-secreto --from-literal=password=sopa123",
                 "kubectl create secret generic --from-literal=password=sopa123 db-secreto",
                 "kubectl create secret generic db-secreto --from-literal password=sopa123",
-                "kubectl create secret generic --from-literal password=sopa123 db-secreto"
+                "kubectl create secret generic --from-literal password=sopa123 db-secreto",
+                "kubectl create secret generic db-secreto --from-literal=\"password=sopa123\"",
+                "kubectl create secret generic db-secreto --from-literal='password=sopa123'"
               ],
               "placeholder": "Escribe el comando",
               "caseSensitive": true
@@ -4174,7 +4212,7 @@
             },
             {
               "kind": "order",
-              "prompt": "El Deployment `recetas` ya corre. Ordena para crear el Secret, dárselo a los Pods con `recetas.yaml` (que ahora tiene el `secretKeyRef`) y entrar a uno para mirar `DB_PASS`.",
+              "prompt": "El Deployment `recetas` ya corre. Ordena los comandos para darle el Secret `db-secreto` con `recetas.yaml` (que ahora tiene el `secretKeyRef`) y confirmar desde un Pod que `DB_PASS` llegó.",
               "explain": "El Secret va primero: si no existe, los Pods nuevos quedan en `CreateContainerConfigError`. El Deployment cambiado crea Pods nuevos; `rollout status` espera a que estén, y adentro `printenv DB_PASS` responde `sopa123`.",
               "hint": "¿Qué tiene que existir antes de que arranque un Pod que lo nombra?",
               "lines": [
@@ -4619,7 +4657,7 @@
         {
           "id": "k8s-ingress",
           "title": "Ingress: reglas por host y ruta",
-          "lesson": "### Un portero con reglas\n\nUn NodePort por app obliga a recordar un número raro para cada una. Un **Ingress** es una lista de reglas HTTP: según el host y la ruta del pedido, a qué Service va. Este es `recetas-ingress.yaml`:\n\n```yaml\napiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: recetas\nspec:\n  ingressClassName: nginx\n  rules:\n    - host: recetas.local\n      http:\n        paths:\n          - path: /\n            pathType: Prefix\n            backend:\n              service:\n                name: recetas\n                port:\n                  number: 80\n```\n\n- `ingressClassName`: qué controlador lo cumple. El Ingress solo son reglas: sin un **controlador** que las tome, no pasa nada. En el clúster de la pista es ingress-nginx, de la clase `nginx` (`kubectl get ingressclass`), y escucha en el 80 del nodo. Si el campo falta, quién lo toma depende de cómo esté armado el clúster: mejor escribirlo.\n- `host`: el nombre que trae el pedido en la cabecera `Host`.\n- `pathType`: `Prefix` compara por tramos (`/recetas` toma `/recetas/sopa`, pero no `/recetassopa`); `Exact`, la ruta tal cual.\n- `backend`: un Service del mismo namespace y su `port`. Alcanza con un ClusterIP: nginx toma del Service la lista de Pods y les habla al 8000.\n\n```bash\ncurl -H 'Host: recetas.local' \\\n  http://172.18.0.2/\n```\n\nResponde `recetas 1.0 desde` uno de los Pods. A un host o una ruta sin regla, nginx responde `404 Not Found`. `kubectl get ingress` muestra CLASS `nginx` y HOSTS `recetas.local`; ADDRESS tarda cerca de un minuto en llenarse.",
+          "lesson": "### Un portero con reglas\n\nUn NodePort por app obliga a recordar un número raro para cada una. Un **Ingress** es una lista de reglas HTTP: según el host y la ruta del pedido, a qué Service va. Este es `recetas-ingress.yaml`:\n\n```yaml\napiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: recetas\nspec:\n  ingressClassName: nginx\n  rules:\n    - host: recetas.local\n      http:\n        paths:\n          - path: /\n            pathType: Prefix\n            backend:\n              service:\n                name: recetas\n                port:\n                  number: 80\n```\n\n- `ingressClassName`: qué controlador lo cumple. El Ingress solo son reglas: sin un **controlador** que las tome, no pasa nada. En el clúster de la pista es ingress-nginx, de la clase `nginx` (`kubectl get ingressclass`), y escucha en el 80 del nodo. Si falta, depende de cómo esté armado el clúster: mejor escribirlo.\n- `host`: el nombre que trae el pedido en la cabecera `Host`.\n- `pathType`: `Prefix` compara por tramos (`/recetas` toma `/recetas/sopa`, pero no `/recetassopa`); `Exact`, la ruta tal cual. Si dos rutas coinciden, gana la más larga: con `/` y `/beta`, `/beta/sopa` va a la de `/beta`.\n- `backend`: un Service del mismo namespace y su `port`. Alcanza con un ClusterIP: nginx toma del Service la lista de Pods y les habla al 8000.\n\n```bash\ncurl -H 'Host: recetas.local' \\\n  http://172.18.0.2/\n```\n\nResponde `recetas 1.0 desde` uno de los Pods. A un host o una ruta sin regla, nginx responde `404 Not Found`. `kubectl get ingress` muestra CLASS `nginx` y HOSTS `recetas.local`; ADDRESS tarda cerca de un minuto en llenarse.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -5536,13 +5574,13 @@
                 "Pending",
                 "Running",
                 "OOMKilled",
-                "CrashLoopBackOff"
+                "ContainerCreating"
               ],
               "answer": 0,
               "feedback": {
                 "1": "Para correr tiene que estar en un nodo, y ninguno tiene lugar para 32Gi.",
                 "2": "`OOMKilled` es de un contenedor que ya corría y pasó su límite. Este ni arrancó.",
-                "3": "`CrashLoopBackOff` es de un contenedor que arranca y se cae. Este ni tiene nodo."
+                "3": "`ContainerCreating` es de un Pod que ya tiene nodo y crea su contenedor. Este ni tiene nodo."
               }
             },
             {
@@ -5552,14 +5590,14 @@
               "options": [
                 "FailedScheduling",
                 "OOMKilled",
-                "BackOff",
-                "Unhealthy"
+                "Scheduled",
+                "Pulled"
               ],
               "answer": 0,
               "feedback": {
                 "1": "`OOMKilled` es el motivo con que termina un contenedor que pasó su límite de memoria.",
-                "2": "`BackOff` es del kubelet, cuando espera para volver a arrancar un contenedor que se cae.",
-                "3": "`Unhealthy` es el de una sonda que falla, en un contenedor que ya corre."
+                "2": "`Scheduled` es lo contrario: el planificador sí le encontró nodo.",
+                "3": "`Pulled` lo anota el kubelet cuando ya tiene la imagen: el Pod ya está en un nodo."
               }
             },
             {
@@ -5622,13 +5660,13 @@
                 "Subo limits.memory",
                 "Subo limits.cpu",
                 "Bajo requests.memory",
-                "Agrego una readinessProbe"
+                "Subo replicas a 6"
               ],
               "answer": 0,
               "feedback": {
                 "1": "La CPU no mata: si el contenedor se pasa de CPU, solo se frena.",
                 "2": "Los requests solo sirven para ubicar el Pod. El que lo mató es el límite.",
-                "3": "Una sonda no le da más memoria: el kernel lo seguiría matando."
+                "3": "Cada Pod nuevo tiene el mismo límite y muere igual."
               }
             },
             {
@@ -5695,7 +5733,7 @@
               "answer": 0,
               "outputs": [
                 "Running y READY 1/1: recetas 1.0 desde recetas → el puente llega",
-                "128m son milésimas de byte: Warning … must be an integer, y no sale de ContainerCreating",
+                "128m: Warning must be an integer → se queda en ContainerCreating",
                 "sin requests pide 32Gi: Pending, FailedScheduling … Insufficient memory",
                 "8Mi no le alcanza: OOMKilled, Exit Code 137, y RESTARTS sube"
               ],
@@ -5960,10 +5998,10 @@
               "prompt": "Un Pod de `recetas` tiene RESTARTS en 4, y sus Events dicen `Liveness probe failed: … dial tcp …:8080: connect: connection refused`. ¿Qué revisas?",
               "explain": "La sonda pregunta en el 8080 y `recetas` escucha en el 8000: nadie responde, el kubelet cuenta 3 fallos y reinicia un contenedor que estaba bien. Va `port: 8000`.",
               "options": [
-                "El port de la livenessProbe: la app escucha en el 8000",
-                "El limits.memory del contenedor",
+                "El port de la livenessProbe",
+                "El limits.memory",
                 "La etiqueta app: recetas",
-                "La imagen: recetas:1.0 está rota"
+                "La imagen recetas:1.0"
               ],
               "answer": 0,
               "feedback": {
@@ -5997,7 +6035,7 @@
               "options": [
                 "3 Pods viejos atendiendo y 1 nuevo que nunca queda listo",
                 "Sin Pods viejos y con READY 0/3",
-                "3 nuevos en CrashLoopBackOff y ninguno viejo",
+                "3 nuevos en Error y ninguno viejo",
                 "Igual que antes: el Deployment rechaza la imagen"
               ],
               "answer": 0,
@@ -6343,15 +6381,15 @@
               "prompt": "¿Qué te dice `CrashLoopBackOff`, por sí solo?",
               "explain": "`CrashLoopBackOff` dice que el contenedor arranca, se cae y el kubelet espera cada vez más antes de arrancarlo otra vez. El porqué está en `describe` (`Last State`, `Exit Code`) y en `logs --previous`.",
               "options": [
-                "El contenedor se cae y el kubelet espera para reintentar",
-                "No pudo bajar la imagen",
-                "El nodo se quedó sin memoria",
-                "La readinessProbe falla"
+                "Que se cae una y otra vez",
+                "Que no pudo bajar la imagen",
+                "Que pasó su límite de memoria",
+                "Que su readiness falla"
               ],
               "answer": 0,
               "feedback": {
                 "1": "Eso es `ErrImagePull` o `ImagePullBackOff`: el contenedor ni llega a arrancar.",
-                "2": "Por memoria verías `OOMKilled` en el `Last State`. `CrashLoopBackOff` tiene muchas causas posibles.",
+                "2": "Por memoria verías `OOMKilled` en el `Last State`. `CrashLoopBackOff` dice que se cae, no por qué.",
                 "3": "Una readiness que falla deja el Pod `Running` en `0/1`, sin reinicios."
               }
             },
@@ -6429,7 +6467,7 @@
               "prompt": "¿Qué responde `kubectl logs` de un Pod que está en `ImagePullBackOff`?",
               "explain": "El contenedor nunca arrancó, así que no hay salida: kubectl responde `Error from server (BadRequest): container … is waiting to start`. Por eso un problema de imagen se lee en los Events de `describe`.",
               "options": [
-                "Un error: el contenedor espera para arrancar",
+                "Un error: is waiting to start",
                 "Lo que imprimió antes de caerse",
                 "Los Events del Pod",
                 "Nada, y termina sin error"
@@ -6499,7 +6537,7 @@
               ],
               "answer": 0,
               "outputs": [
-                "wget: can't connect to remote host (127.0.0.1): Connection refused → vigia busca el 8080; láseres apagados",
+                "vigia: can't connect … Connection refused → busca el 8080",
                 "recetas 1.0 escuchando en el puerto 8000: el contenedor sano",
                 "elige recetas: previous terminated container \"recetas\" … not found",
                 "-n es el namespace: namespaces \"vigia\" not found"
@@ -6832,10 +6870,10 @@
             },
             {
               "kind": "input",
-              "prompt": "Un Pod de `recetas` se reinició. Completa para ver lo que imprimió su contenedor antes de caerse.",
-              "explain": "`--previous` (o `-p`) pide los logs de la instancia anterior del contenedor. Con `recetas:rota` sale vacío: se cae antes de escribir, y la pista está en el `Exit Code: 1` de `describe`.",
+              "prompt": "El contenedor `vigia` del Pod `recetas` se reinició. Completa para ver lo que imprimió antes de caerse.",
+              "explain": "`-c vigia` elige el contenedor y `--previous` (o `-p`) pide los logs de la instancia anterior, la que se cayó. Sin eso, `logs` muestra la que corre ahora, que puede no haber alcanzado a escribir nada.",
               "hint": "Lo anterior, en inglés.",
-              "code": "kubectl logs \\\n  recetas-787f6d8877-2pmv8 ___",
+              "code": "kubectl logs recetas \\\n  -c vigia ___",
               "answers": [
                 "--previous",
                 "-p",
