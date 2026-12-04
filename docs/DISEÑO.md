@@ -635,6 +635,19 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *El resaltado entiende JSX*: el de JavaScript y TypeScript pinta las etiquetas (`<div`, `</p`) y los bloques
     ```` ```jsx ```` de las lecciones se resaltan como JavaScript. Las demás pistas no cambian, salvo el HTML de
     Desarrollo web, que gana sus etiquetas.
+- **Pista de Docker** (2026-12-04), a pedido: «curso de Docker». Va con las herramientas (Vim, mecanografía, IA): no es
+  un lenguaje ni un área de las ciencias de la computación, sino algo que se usa todos los días. En el camino va en
+  «Construir software», antes de Nube y DevOps: supone la terminal y un poco de Python, y Nube y DevOps supone saber
+  qué es un contenedor. Cuatro mundos (imágenes y contenedores, el Dockerfile, puertos, volúmenes y redes, y Docker
+  Compose) con un mismo ejemplo de punta a punta: la app `recetas`, que escucha en el 8000, y en Compose sus
+  servicios `web`, `db` y `cache`.
+  - *Comprobado con Docker de verdad*: cada salida que muestran las lecciones, las animaciones y los ejercicios
+    (errores, códigos de salida, lo que reconstruye la caché, los nombres que pone Compose, lo que sobrevive a un `rm`
+    o a un `down -v`) y cada salida de las trampas se corrió antes de escribirla, en Docker 29.9.3 con Compose 5.7.1.
+    Las apps de prueba usan solo la biblioteca estándar de Python, así que lo que instala `pip` no se muestra.
+  - *Resaltado de Dockerfile y YAML*: los bloques ```` ```dockerfile ```` y ```` ```yaml ```` y las animaciones de
+    código con esos `syntax` pintan las instrucciones de un Dockerfile y las claves de un `compose.yaml`; los dos
+    marcan los comentarios y las variables `${NOMBRE}`, como Bash.
 - **Pruebas de pantallas con Testing Library, no instantáneas**: cada pantalla se juega en jsdom como la juega
   alguien (por rol y nombre, con teclas de verdad) y pasa axe. Lo que jsdom no ve (contraste, diseño, scroll) se
   revisa en un navegador. Las instantáneas del DOM se descartaron: se rompen con cada cambio de estilo y no dicen
