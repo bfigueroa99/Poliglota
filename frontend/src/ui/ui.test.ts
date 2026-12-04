@@ -76,6 +76,47 @@ describe('resaltado', () => {
       ['# nota', 'com'],
     ]);
   });
+
+  it('Dockerfile: las instrucciones en mayúscula, las variables y los comentarios', () => {
+    expect(classes('FROM python:3.13-slim AS base\nENV PORT=8000\n# corre\nCMD ["python", "app.py", "$PORT"]', 'dockerfile')).toEqual([
+      ['FROM', 'kw'],
+      ['3.13', 'num'],
+      ['AS', 'kw'],
+      ['ENV', 'kw'],
+      ['PORT', 'type'],
+      ['8000', 'num'],
+      ['# corre', 'com'],
+      ['CMD', 'kw'],
+      ['"python"', 'str'],
+      ['"app.py"', 'str'],
+      ['"$PORT"', 'str'],
+    ]);
+    // `run` en minúscula es parte de un comando, no la instrucción.
+    expect(classes('RUN echo run $HOME', 'dockerfile')).toEqual([
+      ['RUN', 'kw'],
+      ['$HOME', 'var'],
+    ]);
+  });
+
+  it('YAML: las claves (también en una lista), los textos, los valores fijos y los comentarios', () => {
+    expect(classes('services:\n  web:\n    ports:\n      - "8080:80"\n    restart: no # nunca\n  db:\n    - name: x\n    image: ${IMAGEN}', 'yaml')).toEqual([
+      ['services', 'kw'],
+      ['web', 'kw'],
+      ['ports', 'kw'],
+      ['"8080:80"', 'str'],
+      ['restart', 'kw'],
+      ['no', 'type'],
+      ['# nunca', 'com'],
+      ['db', 'kw'],
+      ['name', 'kw'],
+      ['image', 'kw'],
+      ['${IMAGEN}', 'var'],
+    ]);
+    // Un `:` en medio de un valor no lo vuelve clave.
+    expect(classes('image: redis:alpine', 'yaml')).toEqual([['image', 'kw']]);
+    // El bloque de una lección puede decir `yml`.
+    expect(classes('ports: $P', 'yml' as never)).toEqual([['ports', 'kw'], ['$P', 'var']]);
+  });
 });
 
 describe('rutas', () => {

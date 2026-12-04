@@ -78,7 +78,24 @@ const LANGS: Partial<Record<SyntaxId, LangSpec>> = {
     line: ['#'],
     quotes: ['"', "'"],
   },
+  // Las instrucciones van en mayúscula, como se escriben siempre: `run` en minúscula es parte de un comando.
+  dockerfile: {
+    keywords: words('FROM AS WORKDIR COPY ADD RUN CMD ENTRYPOINT ENV ARG EXPOSE USER VOLUME LABEL HEALTHCHECK SHELL STOPSIGNAL ONBUILD'),
+    types: words(''),
+    line: ['#'],
+    quotes: ['"', "'"],
+  },
+  // En YAML lo que se lee primero son las claves (ver `tokenize`); los valores fijos van como tipos.
+  yaml: {
+    keywords: words(''),
+    types: words('true false null yes no on off'),
+    line: ['#'],
+    quotes: ['"', "'"],
+  },
 };
+
+/** Los que marcan las variables `$NOMBRE` y `${NOMBRE}`, como la terminal. */
+const DOLLAR_VARS: ReadonlySet<SyntaxId> = new Set(['bash', 'dockerfile', 'yaml']);
 
 const ALIASES: Record<string, SyntaxId> = {
   rs: 'rust',
@@ -89,6 +106,8 @@ const ALIASES: Record<string, SyntaxId> = {
   tsx: 'typescript',
   sh: 'bash',
   shell: 'bash',
+  yml: 'yaml',
+  docker: 'dockerfile',
   golang: 'go',
 };
 
@@ -99,7 +118,8 @@ export function resolveSyntax(lang: string): SyntaxId {
 type Token = { t: string; c?: string };
 
 export function tokenize(code: string, syntax: SyntaxId): Token[] {
-  const spec = LANGS[resolveSyntax(syntax)];
+  const lang = resolveSyntax(syntax);
+  const spec = LANGS[lang];
   const out: Token[] = [];
   let i = 0;
   const push = (t: string, c?: string) => out.push({ t, c });
@@ -125,7 +145,7 @@ export function tokenize(code: string, syntax: SyntaxId): Token[] {
     }
     const lc = spec.line.find((p) => rest.startsWith(p));
     // En C, `#include` es del preprocesador; en Bash, `$#` no es un comentario.
-    if (lc && !(syntax === 'bash' && i > 0 && code[i - 1] === '$')) {
+    if (lc && !(DOLLAR_VARS.has(lang) && i > 0 && code[i - 1] === '$')) {
       const end = code.indexOf('\n', i);
       const stop = end < 0 ? code.length : end;
       push(code.slice(i, stop), 'com');
@@ -164,7 +184,7 @@ export function tokenize(code: string, syntax: SyntaxId): Token[] {
       i = stop;
       continue;
     }
-    if (syntax === 'bash' && code[i] === '$') {
+    if (DOLLAR_VARS.has(lang) && code[i] === '$') {
       const v = /^\$(\{[^}]*\}|\w+|[@#?*!$0-9])/.exec(rest);
       if (v) {
         push(v[0], 'var');
@@ -186,6 +206,15 @@ export function tokenize(code: string, syntax: SyntaxId): Token[] {
         push(tag[0].slice(0, 1 + tag[1].length));
         push(tag[2], 'kw');
         i += tag[0].length;
+        continue;
+      }
+    }
+    // Una clave de YAML: al principio de la línea (o de un elemento de lista, `- `) y seguida de `:`.
+    if (lang === 'yaml') {
+      const key = /^[A-Za-z_][\w.-]*(?=\s*:(\s|$))/.exec(rest);
+      if (key && /^\s*(-\s+)?$/.test(code.slice(code.lastIndexOf('\n', i - 1) + 1, i))) {
+        push(key[0], 'kw');
+        i += key[0].length;
         continue;
       }
     }

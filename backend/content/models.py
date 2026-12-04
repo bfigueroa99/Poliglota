@@ -33,6 +33,8 @@ class Syntax(models.TextChoices):
     SQL = "sql", "SQL"
     BASH = "bash", "Bash"
     JAVA = "java", "Java"
+    DOCKERFILE = "dockerfile", "Dockerfile"
+    YAML = "yaml", "YAML"
     PLAIN = "plain", "Texto plano"
 
 

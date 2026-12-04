@@ -1,10 +1,10 @@
-// El logo de cada lenguaje (o biblioteca, como React) en la insignia de su pista. Los logos salen de simple-icons (CC0:
-// los dibujos son de dominio público; las marcas siguen siendo de sus dueños y aquí solo nombran lo que se enseña). Las
-// pistas que no son un lenguaje con logo (Mecanografía, IA, SQL, que no tiene uno oficial, y las de ciencias de la
-// computación) usan un ícono propio.
+// El logo de cada lenguaje (o biblioteca, como React, o herramienta, como Docker) en la insignia de su pista. Los logos
+// salen de simple-icons (CC0: los dibujos son de dominio público; las marcas siguen siendo de sus dueños y aquí solo
+// nombran lo que se enseña). Las pistas que no son un lenguaje con logo (Mecanografía, IA, SQL, que no tiene uno
+// oficial, y las de ciencias de la computación) usan un ícono propio.
 // Si una pista nueva no está en ninguna lista, la insignia muestra su `glyph` de texto, como antes.
 
-import { siC, siGnubash, siGo, siJavascript, siPython, siReact, siRust, siTypescript, siVim } from 'simple-icons';
+import { siC, siDocker, siGnubash, siGo, siJavascript, siPython, siReact, siRust, siTypescript, siVim } from 'simple-icons';
 import type { GlyphName } from './Icons';
 
 const LOGOS: Record<string, string> = {
@@ -17,6 +17,7 @@ const LOGOS: Record<string, string> = {
   go: siGo.path,
   c: siC.path,
   bash: siGnubash.path,
+  docker: siDocker.path,
 };
 
 const OWN_GLYPHS: Record<string, GlyphName> = {

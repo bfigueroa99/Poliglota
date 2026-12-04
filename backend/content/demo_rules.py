@@ -36,7 +36,7 @@ SEND_FIELDS = ("from", "to", "label")
 # (jsonb) devuelve sus claves ordenadas por largo y después por bytes: se publican siempre así, con cualquier base.
 MAPS = ("vars", "set", "move")
 
-SYNTAXES = ("vim", "rust", "python", "javascript", "typescript", "go", "c", "sql", "bash", "java", "plain")
+SYNTAXES = ("vim", "rust", "python", "javascript", "typescript", "go", "c", "sql", "bash", "java", "dockerfile", "yaml", "plain")
 SHAPES = ("box", "round", "cell", "tag", "note")
 MIN_STEPS, MAX_STEPS, MAX_SAY = 2, 10, 180
 

@@ -59,7 +59,7 @@ con un ejemplo y deja algo para que el jugador descubra en los ejercicios. Usa e
 | `**negrita**`, `*cursiva*` | énfasis |
 | `[[Esc]]`, `[[d]][[w]]` | teclas dibujadas como teclas |
 | `> Consejo…` | un recuadro de consejo |
-| bloque con ```` ```rust ```` … ```` ``` ```` | un bloque de código resaltado (```` ```jsx ```` y ```` ```tsx ````, como JavaScript y TypeScript con sus etiquetas) |
+| bloque con ```` ```rust ```` … ```` ``` ```` | un bloque de código resaltado (```` ```jsx ```` y ```` ```tsx ````, como JavaScript y TypeScript con sus etiquetas; ```` ```dockerfile ```` y ```` ```yaml ```` para un Dockerfile y un `compose.yaml`) |
 
 ## La animación (`demo`)
 
@@ -112,9 +112,10 @@ y el teclado marca la tecla y el dedo.
 
 ### `code`
 
-`code` (de a lo más 18 líneas de 64 caracteres) y, opcional, `syntax` (por omisión, el de la pista). En un teléfono
-caben unos 38 caracteres por línea y lo que pasa de ahí se parte: el código de una animación es más corto que el de la
-lección (sin comentarios, que los dice la frase). En cada paso:
+`code` (de a lo más 18 líneas de 64 caracteres) y, opcional, `syntax` (por omisión, el de la pista; `dockerfile` o
+`yaml` para recorrer un Dockerfile o un `compose.yaml`). En un teléfono caben unos 38 caracteres por línea y lo que
+pasa de ahí se parte: el código de una animación es más corto que el de la lección (sin comentarios, que los dice la
+frase). En cada paso:
 
 - `line`: la línea que corre, desde 1; `hi`: un trozo de esa línea para destacar (lo que se evalúa ahora).
 - `vars`: las variables que toman un valor (`{"x": "5"}`); siguen a la vista en los pasos que vienen, y `null` quita
