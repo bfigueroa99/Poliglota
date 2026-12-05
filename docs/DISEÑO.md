@@ -648,6 +648,40 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *Resaltado de Dockerfile y YAML*: los bloques ```` ```dockerfile ```` y ```` ```yaml ```` y las animaciones de
     código con esos `syntax` pintan las instrucciones de un Dockerfile y las claves de un `compose.yaml`; los dos
     marcan los comentarios y las variables `${NOMBRE}`, como Bash.
+- **Pista de Kubernetes** (2026-12-04), a pedido. Codex dejó en `dev` una primera versión (4 mundos y 16 niveles, con 5
+  ejercicios por nivel); esta la amplía sin cambiar sus ids, que son claves del progreso. Los ejercicios reescritos
+  llevan su clave vieja a la nueva en `renamedKeys.ts`. Va con las herramientas y, en el camino, en «Construir software»,
+  entre Docker y Nube y DevOps: supone saber qué es un contenedor, y el nivel «Orquestar con Kubernetes» de Nube y DevOps
+  queda como repaso. Seis mundos:
+  - fundamentos del clúster;
+  - Deployments;
+  - conectividad y configuración;
+  - tráfico desde afuera;
+  - datos que duran;
+  - operación y diagnóstico.
+
+  Todos usan el ejemplo de la pista de Docker: la app `recetas`, que escucha en el 8000, en un Deployment de 3 réplicas
+  detrás del Service `recetas`, con `recetas-config`, `db-secreto` y el StatefulSet `db` de Postgres.
+  - *Comprobado en un Kubernetes de verdad*: cada salida que muestran las lecciones, las animaciones y los ejercicios, y
+    cada opción de las trampas, se corrió antes de escribirla. Se usó un clúster kind de un nodo con Kubernetes v1.37.0,
+    ingress-nginx y la StorageClass `standard`. Cosas que no se adivinan y que el contenido cuenta así:
+    - `recetas:rota`, sin sondas ni `minReadySeconds`, no frena una actualización: alcanza a estar `Running` un instante,
+      cuenta como lista y el rollout la termina con los 3 Pods rotos. `minReadySeconds` o una `readinessProbe` sí la
+      frenan.
+    - `kubectl port-forward svc/recetas 8080:80` dice que reenvía al 8000, el `targetPort`, y siempre va al mismo Pod.
+    - Gana la ruta más larga de un Ingress.
+    - `db-0.db` resuelve aunque el Service no sea headless, si `serviceName` lo nombra.
+    - local-path solo da `ReadWriteOnce` y `ReadWriteOncePod`.
+    - Las PVC de un StatefulSet quedan al escalar hacia abajo.
+    - Un archivo de un ConfigMap montado cambia solo, en cerca de un minuto; una variable, no.
+    - Borrar un Pod de `recetas` tarda unos 30 s, porque la app no atiende la señal de término.
+  - *Lo que no se pudo comprobar*:
+    - un clúster de varios nodos: el tablero de un nodo que se cae es conceptual;
+    - una nube que entregue la IP de un LoadBalancer: en kind queda `<pending>`, y eso es lo que se muestra;
+    - el mensaje de `ErrImagePull` con internet: el contenido nombra solo los estados y los motivos;
+    - el plazo de 600 s de `progressDeadlineSeconds`: se vio con 40 s;
+    - un clúster sin controlador de Ingress: se probó con una clase que nadie atiende;
+    - `kubectl top`, que necesita metrics-server.
 - **Pruebas de pantallas con Testing Library, no instantáneas**: cada pantalla se juega en jsdom como la juega
   alguien (por rol y nombre, con teclas de verdad) y pasa axe. Lo que jsdom no ve (contraste, diseño, scroll) se
   revisa en un navegador. Las instantáneas del DOM se descartaron: se rompen con cada cambio de estilo y no dicen
