@@ -62,8 +62,8 @@ export const PATH: readonly PathStage[] = [
   {
     id: 'construir',
     title: 'Construir software',
-    why: 'La web y sus interfaces con React, pantallas que se entienden, el trabajo en equipo, empaquetarlo con Docker, llevarlo a producción y protegerlo.',
-    tracks: ['desarrollo-web', 'react', 'ihc', 'ingenieria-de-software', 'docker', 'nube-y-devops', 'seguridad'],
+    why: 'La web y sus interfaces con React, pantallas que se entienden, el trabajo en equipo, empaquetarlo con Docker, orquestarlo con Kubernetes, llevarlo a producción y protegerlo.',
+    tracks: ['desarrollo-web', 'react', 'ihc', 'ingenieria-de-software', 'docker', 'kubernetes', 'nube-y-devops', 'seguridad'],
   },
   {
     id: 'especialidades',
