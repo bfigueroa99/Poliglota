@@ -5388,7 +5388,7 @@
         {
           "id": "k8s-volumenes-persistentes",
           "title": "Volúmenes persistentes",
-          "lesson": "### Lo que dura cada cosa\n\nLo que un contenedor escribe en su propio sistema de archivos se pierde si el contenedor se cae y el kubelet lo reinicia (RESTARTS sube a `1`), y también al borrar el Pod. Un volumen **`emptyDir`** es del Pod: aguanta el reinicio del contenedor, pero se borra con el Pod. Sirve para archivos de paso.\n\n### Pedir un disco\n\nLo que tiene que durar más que el Pod se pide con una **PersistentVolumeClaim** (PVC). Este es `datos-pvc.yaml`:\n\n```yaml\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: datos\nspec:\n  accessModes:\n    - ReadWriteOnce\n  resources:\n    requests:\n      storage: 1Gi\n```\n\n`ReadWriteOnce`: la monta un solo nodo a la vez. Sin `storageClassName`, va a la StorageClass por omisión, que en kind es `standard`. Esa clase espera al primer Pod que la use (`WaitForFirstConsumer`): hasta entonces, `kubectl get pvc` dice STATUS `Pending`. Cuando llega el Pod, crea un **PersistentVolume** (PV), el disco de verdad, y la PVC pasa a `Bound`. Los PV no son de ningún namespace: `kubectl get pv` los lista, con la PVC que reclama cada uno. El Pod `notas` la monta en `/datos`:\n\n```yaml\ncontainers:\n  - name: notas\n    image: alpine:3.20\n    command: [\"sleep\", \"3600\"]\n    volumeMounts:\n      - name: datos\n        mountPath: /datos\nvolumes:\n  - name: datos\n    persistentVolumeClaim:\n      claimName: datos\n```\n\nSi borras `notas` y creas otro igual, `/datos/receta.txt` sigue ahí. Pero `standard` tiene `reclaimPolicy: Delete`: si borras la PVC, se borra el PV, y los datos con él. Mientras un Pod la usa, la PVC no se va: `kubectl delete pvc datos` la deja en `Terminating` hasta que se borra el Pod.\n\n> local-path, que hace los discos en kind, solo da `ReadWriteOnce` y `ReadWriteOncePod`. Con `ReadWriteMany`, la PVC se queda en `Pending`.",
+          "lesson": "### Lo que dura cada cosa\n\nLo que un contenedor escribe en su propio sistema de archivos se pierde si el contenedor se cae y el kubelet lo reinicia (RESTARTS sube a `1`), y también al borrar el Pod. Un volumen **`emptyDir`** es del Pod: aguanta el reinicio del contenedor, pero se borra con el Pod. Sirve para archivos de paso.\n\n### Pedir un disco\n\nLo que tiene que durar más que el Pod se pide con una **PersistentVolumeClaim** (PVC). Este es `datos-pvc.yaml`:\n\n```yaml\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: datos\nspec:\n  accessModes:\n    - ReadWriteOnce\n  resources:\n    requests:\n      storage: 1Gi\n```\n\n`ReadWriteOnce`: la monta un solo nodo a la vez. Sin `storageClassName`, va a la StorageClass por omisión, que en kind es `standard`. Esa clase espera al primer Pod que la use (`WaitForFirstConsumer`): hasta entonces, `kubectl get pvc` dice STATUS `Pending`. Cuando llega el Pod, crea un **PersistentVolume** (PV), el disco de verdad, y la PVC pasa a `Bound`. Los PV no son de ningún namespace: `kubectl get pv` los lista, con la PVC que reclama cada uno. El Pod `notas` la monta en `/datos`:\n\n```yaml\ncontainers:\n  - name: notas\n    image: alpine:3.20\n    command: [\"sleep\", \"3600\"]\n    volumeMounts:\n      - name: datos\n        mountPath: /datos\n      - name: cache\n        mountPath: /cache\nvolumes:\n  - name: datos\n    persistentVolumeClaim:\n      claimName: datos\n  - name: cache\n    emptyDir: {}\n```\n\nSi borras `notas` y creas otro igual, `/datos/receta.txt` sigue ahí. Pero `standard` tiene `reclaimPolicy: Delete`: si borras la PVC, se borra el PV, y los datos con él. Mientras un Pod la usa, la PVC no se va: `kubectl delete pvc datos` la deja en `Terminating` hasta que se borra el Pod.\n\n> local-path, que hace los discos en kind, solo da `ReadWriteOnce` y `ReadWriteOncePod`. Con `ReadWriteMany`, la PVC se queda en `Pending`.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -5639,13 +5639,13 @@
               "options": [
                 "pan",
                 "No such file or directory",
-                "Nada: el Pod nuevo trae un disco vacío",
+                "Un error: el Pod nuevo queda Pending",
                 "Un error: la PVC se borró con el Pod"
               ],
               "answer": 0,
               "feedback": {
                 "1": "Eso pasaría con un `emptyDir`, que se va con el Pod. La PVC sigue ahí.",
-                "2": "El disco es de la PVC, no del Pod: el nuevo recibe el mismo.",
+                "2": "La PVC no queda atada al Pod viejo: el nuevo la monta apenas se crea.",
                 "3": "La PVC no se borra con el Pod: se borra aparte, con `kubectl delete pvc`."
               }
             },
@@ -5679,15 +5679,15 @@
               ],
               "answer": 0,
               "feedback": {
-                "1": "Eso hace `ReadWriteOncePod`: el segundo queda `Pending`, con un evento `FailedScheduling`.",
+                "1": "Eso hace `ReadWriteOncePod`: el segundo queda `Pending` mientras el primero la use.",
                 "2": "Los dos nombran la misma PVC, que tiene un solo PV: ven el mismo disco.",
                 "3": "La API no mira quién más usa la PVC: el límite es del nodo."
               }
             },
             {
               "kind": "bug",
-              "prompt": "Existe la PVC `datos`. El Pod `notas` queda en `Pending` y `kubectl describe pod notas` muestra un evento `FailedScheduling`. ¿Qué línea está mal?",
-              "explain": "`claimName` nombra la PVC, `datos`, no el Pod. El evento lo dice: `persistentvolumeclaim \"notas\" not found`. El planificador no ubica un Pod cuyo disco no existe.",
+              "prompt": "Existe la PVC `datos`, pero el Pod `notas` se queda en `Pending`. ¿Qué línea está mal?",
+              "explain": "`claimName` nombra la PVC, `datos`, no el Pod. `kubectl describe pod notas` lo dice en los Events: `persistentvolumeclaim \"notas\" not found`. El planificador no ubica un Pod cuyo disco no existe.",
               "hint": "¿Qué nombra `claimName`?",
               "code": [
                 "apiVersion: v1",
@@ -5776,7 +5776,7 @@
         {
           "id": "k8s-statefulsets",
           "title": "StatefulSets",
-          "lesson": "### Nombre y disco propios\n\nLos Pods de `recetas` son intercambiables; los de una base, no: cada uno guarda sus archivos. Un **StatefulSet** le da a cada Pod un nombre fijo y su propio disco. Primero, el Service `db`:\n\n```yaml\napiVersion: v1\nkind: Service\nmetadata:\n  name: db\nspec:\n  clusterIP: None\n  selector:\n    app: db\n  ports:\n    - port: 5432\n```\n\nCon `clusterIP: None` es **headless**: no tiene IP propia, y el DNS responde con la IP de cada Pod. Después, `db.yaml`:\n\n```yaml\napiVersion: apps/v1\nkind: StatefulSet\nmetadata:\n  name: db\nspec:\n  serviceName: db\n  replicas: 2\n  selector:\n    matchLabels:\n      app: db\n```\n\nLa plantilla es la de siempre, con un contenedor `postgres:17-alpine`, su `POSTGRES_PASSWORD` desde `db-secreto` (`secretKeyRef`) y un montaje `datos` en `/var/lib/postgresql/data`. Lo nuevo va al final de `spec`:\n\n```yaml\nvolumeClaimTemplates:\n  - metadata:\n      name: datos\n    spec:\n      accessModes: [\"ReadWriteOnce\"]\n      resources:\n        requests:\n          storage: 1Gi\n```\n\nCada Pod recibe su PVC, `<plantilla>-<Pod>`: `datos-db-0` y `datos-db-1`.\n\n### Orden y nombre\n\n`db-0` se crea primero, y `db-1` cuando `db-0` está `Running` y listo; `kubectl get sts db` muestra READY `2/2`. Con `kubectl scale sts db --replicas=1` se va primero el número más alto, y su PVC queda, como quedan todas si borras el StatefulSet. Si borras `db-0`, vuelve con el mismo nombre y la misma PVC: las tablas que creaste con `kubectl exec -it db-0 -- psql -U postgres` siguen ahí. Con `serviceName: db`, cada Pod se llama `db-0.db` en el DNS.\n\n> Un Deployment con una PVC les da el mismo disco a todas sus réplicas: dos Postgres arrancan sobre la misma carpeta, sin saber uno del otro.",
+          "lesson": "### Nombre y disco propios\n\nLos Pods de `recetas` son intercambiables; los de una base, no: cada uno guarda sus archivos. Un **StatefulSet** le da a cada Pod un nombre fijo y su propio disco. Primero, el Service `db`:\n\n```yaml\napiVersion: v1\nkind: Service\nmetadata:\n  name: db\nspec:\n  clusterIP: None\n  selector:\n    app: db\n  ports:\n    - port: 5432\n```\n\nCon `clusterIP: None` es **headless**: no tiene IP propia, y el DNS responde con la IP de cada Pod. Después, `db.yaml`:\n\n```yaml\napiVersion: apps/v1\nkind: StatefulSet\nmetadata:\n  name: db\nspec:\n  serviceName: db\n  replicas: 2\n  selector:\n    matchLabels:\n      app: db\n```\n\nLa plantilla es la de siempre, con un contenedor `postgres:17-alpine`, su `POSTGRES_PASSWORD` desde `db-secreto` (`secretKeyRef`) y un montaje `datos` en `/var/lib/postgresql/data`. Lo nuevo va al final de `spec`:\n\n```yaml\nvolumeClaimTemplates:\n  - metadata:\n      name: datos\n    spec:\n      accessModes: [\"ReadWriteOnce\"]\n      resources:\n        requests:\n          storage: 1Gi\n```\n\nCada Pod recibe su PVC, `<plantilla>-<Pod>`: `datos-db-0` y `datos-db-1`.\n\n### Orden y nombre\n\n`db-0` se crea primero, y `db-1` cuando `db-0` está listo; `kubectl get sts db` muestra READY `2/2`. Con `kubectl scale sts db --replicas=1` se va primero el número más alto, y su PVC queda, como quedan todas si borras el StatefulSet. Si borras `db-0`, vuelve con el mismo nombre y la misma PVC: las tablas que creaste con `kubectl exec -it db-0 -- psql -U postgres` siguen ahí. Con `serviceName: db`, cada Pod se llama `db-0.db` en el DNS, para llegar siempre al que guarda tus datos. Los Pods de `recetas` no están en el DNS; estos sí. Postgres no habla HTTP: desde `cliente` se prueba con `ping -c1 db-0.db`, no con `wget` ni `nslookup` (sale con código 1 aunque resuelva).\n\n> Un Deployment con una PVC les da el mismo disco a todas sus réplicas: dos Postgres arrancan sobre la misma carpeta, sin saber uno del otro.",
           "demo": {
             "kind": "table",
             "syntax": "bash",
@@ -5795,7 +5795,7 @@
             "steps": [
               {
                 "line": 1,
-                "say": "`apply` crea el Service headless `db` y el StatefulSet `db`, con 2 réplicas y la plantilla de PVC `datos`."
+                "say": "`apply` crea el StatefulSet `db`, con 2 réplicas y la plantilla de PVC `datos`. El Service headless `db` ya estaba."
               },
               {
                 "line": 2,
@@ -5821,7 +5821,7 @@
                 "rows": [
                   0
                 ],
-                "say": "Solo existe `db-0`: la clase ya le hizo la PVC `datos-db-0` y el kubelet arma su contenedor. `db-1` todavía no."
+                "say": "Solo existe `db-0`: el StatefulSet le creó la PVC `datos-db-0`, la clase le hizo su PV y el kubelet arma el contenedor. `db-1`, todavía no."
               },
               {
                 "line": 3,
@@ -5851,10 +5851,12 @@
                     ]
                   ]
                 },
-                "rows": [
-                  1
+                "cols": [
+                  0,
+                  1,
+                  2
                 ],
-                "say": "`db-0` pasa a `Running` y `1/1`, y recién entonces aparece `db-1`, `Pending` mientras se crea `datos-db-1`."
+                "say": "`db-0` pasa a `Running` y `1/1`, y recién entonces aparece `db-1`, `Pending` mientras la clase le hace el PV a `datos-db-1`."
               },
               {
                 "line": 4,
@@ -5892,9 +5894,6 @@
               },
               {
                 "line": 5,
-                "rows": [
-                  0
-                ],
                 "say": "En `db-0` creaste la tabla `recetas` con `psql`. Ahora borras el Pod; Postgres atiende la señal y termina enseguida."
               },
               {
@@ -5925,9 +5924,6 @@
                     ]
                   ]
                 },
-                "rows": [
-                  0
-                ],
                 "cols": [
                   0,
                   4
@@ -5959,7 +5955,7 @@
               "prompt": "Aplicas el StatefulSet `db`, con 2 réplicas. ¿Cuándo se crea `db-1`?",
               "explain": "Un StatefulSet crea sus Pods de a uno y en orden: `db-1` aparece cuando `db-0` está `Running` y `1/1`. Aquí, `db-1` apareció en `Pending` justo cuando `db-0` pasó a `Running`.",
               "options": [
-                "Cuando db-0 está Running y listo",
+                "Cuando db-0 está listo",
                 "A la vez que db-0",
                 "Antes que db-0",
                 "Recién con kubectl scale"
@@ -5991,7 +5987,7 @@
             {
               "kind": "choice",
               "prompt": "En `db-0`, del StatefulSet `db`, creaste la tabla `recetas`. Borras el Pod con `kubectl delete pod db-0`. ¿Qué pasa?",
-              "explain": "El StatefulSet crea otro `db-0`, con otra IP pero el mismo nombre, y le monta la misma PVC, `datos-db-0`: `psql` en `db-0` todavía encuentra `recetas`.",
+              "explain": "El StatefulSet crea otro `db-0`, con otra IP pero el mismo nombre, y le monta la misma PVC, `datos-db-0`: `psql` en `db-0` todavía encuentra la tabla `recetas`.",
               "options": [
                 "Vuelve db-0, con datos-db-0 y la tabla",
                 "Vuelve un Pod con otro nombre y disco vacío",
@@ -6044,7 +6040,7 @@
               "prompt": "Bajas el StatefulSet `db` de 2 réplicas a 1. ¿Qué pasa con la PVC `datos-db-1`?",
               "explain": "Un StatefulSet no borra las PVC al bajar réplicas: `datos-db-1` sigue `Bound`, y si vuelves a 2, el nuevo `db-1` la monta con lo que tenía. Para liberar el disco, se borra la PVC a mano.",
               "options": [
-                "Queda Bound, con sus datos",
+                "Queda Bound",
                 "Se borra con db-1",
                 "Pasa a Released",
                 "La monta db-0"
@@ -6061,7 +6057,7 @@
               "prompt": "Pones la base como un Deployment `db` de 2 réplicas, con una sola PVC `datos`, `ReadWriteOnce`, y un solo nodo. ¿Qué pasa?",
               "explain": "Los Pods de un Deployment nombran la misma PVC, y `ReadWriteOnce` deja montarla a todos los de un nodo: aquí los dos quedaron `Running`, cada Postgres sobre los archivos del otro sin saberlo. Para un disco por réplica, un StatefulSet.",
               "options": [
-                "Los dos Postgres arrancan sobre la misma carpeta",
+                "Los dos arrancan sobre la misma carpeta",
                 "El segundo Pod queda Pending",
                 "Cada réplica recibe su propio disco",
                 "La API rechaza el Deployment"
@@ -6100,7 +6096,7 @@
               "kind": "input",
               "prompt": "Completa el Service `db` para que sea headless, sin IP propia.",
               "explain": "`clusterIP: None`, con mayúscula. En minúsculas, la API lo rechaza: `Invalid value: \"none\": must be a valid IP address`. Y sin el campo, el Service recibe una IP virtual.",
-              "hint": "«Ninguna», en inglés y con mayúscula.",
+              "hint": "Un valor que no es una IP, y empieza con mayúscula.",
               "code": "apiVersion: v1\nkind: Service\nmetadata:\n  name: db\nspec:\n  clusterIP: ___\n  selector:\n    app: db\n  ports:\n    - port: 5432",
               "answers": [
                 "None"
@@ -6116,7 +6112,8 @@
                 "db-1.db",
                 "db-1.db.default",
                 "db-1.db.default.svc",
-                "db-1.db.default.svc.cluster.local"
+                "db-1.db.default.svc.cluster.local",
+                "db-1.db.default.svc.cluster.local."
               ]
             },
             {
@@ -6351,7 +6348,7 @@
             {
               "kind": "choice",
               "prompt": "Borras el StatefulSet `db` con `kubectl delete sts db` y aplicas `db.yaml` otra vez. ¿Qué encuentra el nuevo `db-0`?",
-              "explain": "Borrar el StatefulSet borra sus Pods, no sus PVC: `datos-db-0` y `datos-db-1` siguen `Bound`. El `db-0` nuevo monta la suya y `recetas` está ahí.",
+              "explain": "Borrar el StatefulSet borra sus Pods, no sus PVC: `datos-db-0` y `datos-db-1` siguen `Bound`. El `db-0` nuevo monta la suya y la tabla `recetas` está ahí.",
               "options": [
                 "Su PVC datos-db-0, con la tabla recetas",
                 "Un disco vacío",
@@ -6967,10 +6964,6 @@
                     ]
                   ]
                 },
-                "rows": [
-                  3,
-                  4
-                ],
                 "cols": [
                   1,
                   3
@@ -7035,10 +7028,6 @@
                     ]
                   ]
                 },
-                "rows": [
-                  3,
-                  4
-                ],
                 "cols": [
                   3
                 ],
@@ -7346,9 +7335,6 @@
                     ]
                   ]
                 },
-                "rows": [
-                  3
-                ],
                 "cols": [
                   1,
                   2,
@@ -7358,16 +7344,10 @@
               },
               {
                 "line": 4,
-                "rows": [
-                  3
-                ],
                 "say": "**describe pod**: `Last State: Terminated`, `Reason: Error`, `Exit Code: 1`, y en Events, `BackOff`. El contenedor arranca y sale con error."
               },
               {
                 "line": 6,
-                "rows": [
-                  3
-                ],
                 "say": "**logs --previous** no imprime nada, como `logs`: `recetas:rota` sale antes de escribir. La falla viene con la imagen."
               },
               {
@@ -7412,9 +7392,6 @@
                     ]
                   ]
                 },
-                "rows": [
-                  3
-                ],
                 "cols": [
                   2
                 ],
