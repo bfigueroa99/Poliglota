@@ -5,7 +5,7 @@
 
 import type { Pos } from '../core/types';
 import { parseKeys } from './keys';
-import { compilePattern, compileReplacement, escapeVimLiteral, expandReplacement } from './pattern';
+import { compilePattern, compileReplacement, escapeVimLiteral, expandReplacement, nextIndex } from './pattern';
 import {
   bracketPair,
   charClass,
@@ -609,7 +609,7 @@ export class Vim {
       let m: RegExpExecArray | null;
       while ((m = re.exec(line)) !== null) {
         out.push([r, m.index]);
-        if (m[0].length === 0) re.lastIndex++;
+        if (m[0].length === 0) re.lastIndex = nextIndex(line, re.lastIndex);
       }
     });
     return out;
@@ -1693,7 +1693,7 @@ export class Vim {
         out += line.slice(lastIdx, m.index) + expandReplacement(parts, [...m].map((x) => x ?? ''));
         lastIdx = m.index + m[0].length;
         n++;
-        if (m[0].length === 0) re.lastIndex++;
+        if (m[0].length === 0) re.lastIndex = nextIndex(line, re.lastIndex);
         if (!global) break;
       }
       if (n === 0) continue;

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Pos } from '../core/types';
 import { Vim, parseNormal } from './engine';
 import { formatKeys, keyCount, parseKeys } from './keys';
+import { compilePattern } from './pattern';
 
 function run(text: string, keys: string, cursor: Pos = [0, 0]): Vim {
   const v = new Vim(text, cursor);
@@ -133,6 +134,38 @@ describe('movimientos', () => {
     expect(run('uno dos\ntres dos', '?uno<CR>', [1, 0]).cursor).toEqual([0, 0]);
     expect(run('foo bar foo', '*').cursor).toEqual([0, 8]);
     expect(run('foo foobar foo', '*').cursor).toEqual([0, 11]);
+  });
+
+  // Lo que esperan salió de Vim 9.1. Las columnas del motor son de JavaScript (UTF-16): un emoji ocupa dos.
+  it('\\< \\>, * y # cuentan como letras las que tienen tilde, la ñ y la ü', () => {
+    const cases: [string, string, Pos][] = [
+      ['está bien y está mal', '*', [0, 12]],
+      ['está bien y está mal', '3w#', [0, 0]],
+      ['está bien y está mal', '3w*', [0, 0]],
+      ['él dijo: él viene', '*', [0, 9]],
+      ['año años año', '*', [0, 9]],
+      ['año años año', '**', [0, 0]],
+      ['acción reacción acción', '*', [0, 16]],
+      ['über uber über', '*', [0, 10]],
+      ['niño niños niño', 'w*', [0, 5]],
+      ['café\ncafé con leche', '*', [1, 0]],
+      ['aúnico único', '/\\<único<CR>', [0, 7]],
+      ['está estábamos está', '/está\\><CR>', [0, 15]],
+      ['𠀀a 𠀀a', '/\\<𠀀a<CR>', [0, 4]],
+      // El . toma un emoji entero, y una coincidencia vacía junto a uno no deja la búsqueda dando vueltas.
+      ['x😀y x😀y', '/x.y<CR>', [0, 5]],
+      ['😀😀', '/x*<CR>', [0, 2]],
+      ['a😀b', '/x*<CR>', [0, 1]],
+      // Un ] suelto es literal, también junto a \\<.
+      ['a]b a]b', '/a]b<CR>', [0, 4]],
+      ['aúnico] único]', '/\\<único]<CR>', [0, 8]],
+    ];
+    for (const [text, keys, cursor] of cases) expect([keys, run(text, keys).cursor]).toEqual([keys, cursor]);
+    expect(run('está estás está', ':s/\\<está\\>/es/g<CR>').text).toBe('es estás es');
+    expect(run('über Über', ':s/\\<über\\>/x/gi<CR>').text).toBe('x x');
+    expect(run('𠀀 𠀀', ':s/\\</[/g<CR>').text).toBe('[𠀀 [𠀀');
+    // Lo que la bandera `u` no acepta sigue compilando como antes (pattern.ts).
+    expect(compilePattern('a\\{2}')).not.toBeNull();
   });
 
   it('avisa cuando no encuentra el patrón', () => {

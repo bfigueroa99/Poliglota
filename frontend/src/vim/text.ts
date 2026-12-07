@@ -3,11 +3,18 @@
 
 import type { Pos } from '../core/types';
 
+/**
+ * Los caracteres de palabra: letras (también con tilde, la ñ y la ü), números y `_`. Como clase de una RegExp con la
+ * bandera `u`; la usan los movimientos por palabra y `\<` `\>` en los patrones (pattern.ts).
+ */
+export const WORD_CLASS = '[\\p{L}\\p{N}_]';
+const WORD_CHAR = new RegExp(WORD_CLASS, 'u');
+
 /** 0 = blanco (o fin de línea), 1 = puntuación, 2 = carácter de palabra. Con `big`, todo lo no blanco es 2. */
 export function charClass(ch: string | undefined, big: boolean): number {
   if (ch === undefined || ch === ' ' || ch === '\t') return 0;
   if (big) return 2;
-  return /[\p{L}\p{N}_]/u.test(ch) ? 2 : 1;
+  return WORD_CHAR.test(ch) ? 2 : 1;
 }
 
 function classAt(lines: string[], [r, c]: Pos, big: boolean): number {
