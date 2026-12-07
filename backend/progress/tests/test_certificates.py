@@ -8,6 +8,7 @@ from pathlib import Path
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase
+from django.utils import timezone
 
 from content.tests.helpers import make_level
 from progress.certification import CODE_ALPHABET, CODE_LENGTH, EXAM_PASS, EXAM_SIZE, NAME_MAX, NAME_MIN, WORKSHOPS
@@ -187,6 +188,38 @@ class IssueTests(TestCase):
                 self.assertEqual(res.status_code, 409, res.content)
                 self.assertTrue(any(expected in e for e in res.json()["errors"]), res.json())
         self.assertEqual(Certificate.objects.count(), 0)
+
+    def test_an_exam_marked_passed_needs_a_passing_grade(self):
+        """`passedAt` solo no basta: la nota guardada tiene que aprobar (el 90 % de `total`, como passMark en exams.ts)."""
+        levels = {"rust/hola": played(), "rust/adios": played()}
+        claim = {"rust": {"at": LATER, "name": "Ada"}}
+        for best, total in ((0, 20), (17, 20), (4, 5)):
+            with self.subTest(best=best, total=total):
+                self.save(levels=levels, exams={"rust": passed_exam(best=best, total=total)}, certificates=claim)
+                res = self.issue()
+                self.assertEqual(res.status_code, 409, res.content)
+                self.assertIn("Falta aprobar el examen.", res.json()["errors"])
+        self.assertEqual(Certificate.objects.count(), 0)
+        # Un examen más corto (la pista de Mecanografía lleva a lo más 5 textos) aprueba con su propio 90 %.
+        self.save(levels=levels, exams={"rust": passed_exam(best=5, total=5)}, certificates=claim)
+        self.assertEqual(self.issue().status_code, 201)
+
+    def test_the_date_is_the_claim_only_if_it_could_have_happened(self):
+        """Un reclamo anterior a que existiera la certificación o posterior a ahora no fecha el certificado: va la de hoy.
+        En PostgreSQL, el año 9999 con un huso de -14:00 ni siquiera se puede guardar (pasa del año 10000 en UTC)."""
+        for at in ("2000-01-01T00:00:00Z", "9999-12-31T23:59:59-14:00", "0001-01-01T00:00:00+14:00", "2999-01-01T00:00:00Z"):
+            with self.subTest(at=at):
+                Certificate.objects.all().delete()
+                self.save(
+                    levels={"rust/hola": played(), "rust/adios": played()},
+                    exams={"rust": passed_exam()},
+                    certificates={"rust": {"at": at, "name": "Ada Lovelace"}},
+                )
+                before = timezone.now()
+                res = self.issue()
+                self.assertEqual(res.status_code, 201, res.content)
+                issued = Certificate.objects.get().issued_at
+                self.assertTrue(before <= issued <= timezone.now(), issued)
 
     def test_without_a_saved_progress_it_waits(self):
         self.assertEqual(self.issue().status_code, 409)

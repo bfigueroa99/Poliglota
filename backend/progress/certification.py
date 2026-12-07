@@ -3,8 +3,10 @@
 El navegador decide cuándo se puede reclamar (`src/core/certification.ts`) y anota el reclamo en el progreso
 (`certificates`). El servidor no le cree al botón: emite el certificado solo si el progreso que tiene guardado lo
 respalda, mirando el contenido de la pista (todos sus niveles), los proyectos que pide (sus talleres y labs, con
-todos sus pasos) y el examen aprobado. El código que da es lo único que se comparte: con él cualquiera ve el nombre
-elegido, la pista y la fecha, y nada más de la cuenta.
+todos sus pasos) y el examen aprobado. El examen lo corrige el navegador, así que el servidor no puede saber si la nota
+es cierta; sí rechaza un examen que se dice aprobado con una nota que no aprueba, y una fecha de reclamo que no pudo
+ocurrir. El código que da es lo único que se comparte: con él cualquiera ve el nombre elegido, la pista y la fecha, y
+nada más de la cuenta.
 
 Los talleres que pide cada pista, el largo del examen y el del nombre están escritos dos veces, aquí y en el navegador
 (`src/workshops/list.ts` y `src/core/exams.ts`); `progress/tests/fixtures/certificacion.json`, que corren las pruebas
@@ -12,7 +14,7 @@ de los dos lados, los ata.
 """
 
 import secrets
-from datetime import datetime
+from datetime import UTC, datetime
 
 from content.models import Level, Track
 
@@ -29,6 +31,10 @@ EXAM_SIZE = 20
 EXAM_PASS = 18
 NAME_MIN = 2
 NAME_MAX = 60
+# La certificación salió el 1 de diciembre de 2026 (el día antes, en UTC, por los husos de América): un reclamo anterior
+# no lo anotó la app. Con el año 2000 se fechaba un certificado antes de que existiera, y con el 9999 (o el 0001) y un
+# huso de 14 horas, la fila no se podía guardar ni leer en PostgreSQL (500 en el admin y al comprobar el código).
+CLAIMS_SINCE = datetime(2026, 11, 30, tzinfo=UTC)
 
 # Sin 0, 1, I, L ni O, que se confunden al copiarlos a mano: 31 símbolos, 10 de largo (unos 50 bits).
 CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
@@ -43,6 +49,22 @@ def is_code(text: str) -> bool:
     return len(text) == CODE_LENGTH and all(ch in CODE_ALPHABET for ch in text)
 
 
+def pass_mark(total: int) -> int:
+    """Lo que se aprueba con un examen de `total` preguntas: el 90 %, redondeado hacia arriba (passMark en exams.ts)."""
+    return -(-total * EXAM_PASS // EXAM_SIZE)
+
+
+def exam_passed(exam) -> bool:
+    """El examen está aprobado y su mejor nota lo respalda. Al juntar dispositivos queda la mejor nota y la primera vez
+    aprobado (mergeExams), así que una nota guardada con `passedAt` siempre aprueba si salió de la app."""
+    if not isinstance(exam, dict) or not exam.get("passedAt"):
+        return False
+    best, total = exam.get("best"), exam.get("total")
+    if not all(isinstance(n, int) and not isinstance(n, bool) for n in (best, total)):
+        return False
+    return 0 < total and pass_mark(total) <= best <= total
+
+
 def workshops_of(track_id: str) -> dict[str, int]:
     """Los talleres y labs que pide la certificación de una pista, con sus pasos."""
     return {wid: steps for wid, (track, steps) in WORKSHOPS.items() if track == track_id}
@@ -54,8 +76,7 @@ def missing_for(track: Track, data: dict) -> list[str]:
     problems = []
     if track_id not in (data.get("certificates") or {}):
         problems.append("Todavía no está reclamado en tu progreso.")
-    exam = (data.get("exams") or {}).get(track_id) or {}
-    if not exam.get("passedAt"):
+    if not exam_passed((data.get("exams") or {}).get(track_id)):
         problems.append("Falta aprobar el examen.")
     levels = data.get("levels") or {}
     slugs = Level.objects.filter(world__track=track).values_list("slug", flat=True)
@@ -69,13 +90,18 @@ def missing_for(track: Track, data: dict) -> list[str]:
     return problems
 
 
-def claimed_at(data: dict, track_id: str) -> datetime | None:
-    """Cuándo se reclamó en el navegador (la fecha del certificado), si se puede leer."""
+def claimed_at(data: dict, track_id: str, now: datetime) -> datetime | None:
+    """Cuándo se reclamó en el navegador (la fecha del certificado), si se puede leer y pudo ocurrir: desde que existe
+    la certificación hasta `now`. Si no, None, y el certificado lleva la fecha de la emisión."""
     at = ((data.get("certificates") or {}).get(track_id) or {}).get("at")
     try:
-        return datetime.fromisoformat(at) if isinstance(at, str) else None
+        claimed = datetime.fromisoformat(at) if isinstance(at, str) else None
     except ValueError:
         return None
+    # Sin huso, la fecha no se puede comparar (la validación pide uno, pero el progreso guardado podría ser anterior).
+    if claimed is None or claimed.tzinfo is None or not CLAIMS_SINCE <= claimed <= now:
+        return None
+    return claimed
 
 
 def public(cert) -> dict:
