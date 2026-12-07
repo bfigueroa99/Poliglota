@@ -315,6 +315,64 @@ describe('modo insertar', () => {
     expect(run('uno dos', 'A<C-w>tres<Esc>').text).toBe('uno tres');
   });
 
+  it('la sangría automática se borra si no se escribió nada en la línea (como Vim, :h autoindent)', () => {
+    // Comparado con Vim 9.1 (`ai sw=4 sts=4 et`): una línea en blanco dentro de código sangrado queda vacía, no con
+    // cuatro espacios, y el cursor en la columna 0.
+    for (const keys of ['o<Esc>', 'A<CR><Esc>', 'o<BS><Esc>']) {
+      const v = run('    foo', keys);
+      expect(v.text, keys).toBe('    foo\n');
+      expect(v.cursor, keys).toEqual([1, 0]);
+    }
+    for (const keys of ['O<Esc>', 'cc<Esc>', 'S<Esc>']) {
+      const v = run('    foo', keys);
+      expect(v.text, keys).toBe(keys === 'O<Esc>' ? '\n    foo' : '');
+      expect(v.cursor, keys).toEqual([0, 0]);
+    }
+    expect(run('    foo', '2o<Esc>').text).toBe('    foo\n\n');
+    expect(run('    foo', 'o<Esc>.').text).toBe('    foo\n\n');
+    // Enter en una línea sin nada escrito la deja vacía, y la siguiente sigue sangrada.
+    const enter = run('    foo', 'o<CR>x<Esc>');
+    expect(enter.text).toBe('    foo\n\n    x');
+    expect(enter.cursor).toEqual([2, 4]);
+    // Irse a otra línea también la borra.
+    const up = run('    foo\n    bar', 'o<Up><Esc>');
+    expect(up.text).toBe('    foo\n\n    bar');
+    expect(up.cursor).toEqual([0, 3]);
+  });
+
+  it('la sangría automática se queda si se escribió algo, aunque después se borre', () => {
+    expect(run('    foo', 'o <Esc>').text).toBe('    foo\n     ');
+    expect(run('    foo', 'ox<BS><Esc>').text).toBe('    foo\n    ');
+    expect(run('    foo', 'o<Tab><Esc>').text).toBe('    foo\n        ');
+    expect(run('    foo', 'A<CR>bar<Esc>').text).toBe('    foo\n    bar');
+  });
+
+  it('un conteo repite lo escrito con su sangría, aunque la copia anterior termine en una línea en blanco', () => {
+    expect(run('    foo', '2ofoo<CR><Esc>').text).toBe('    foo\n    foo\n\n    foo\n');
+    expect(run('    foo', '2Ox<CR><Esc>').text).toBe('    x\n\n    x\n\n    foo');
+  });
+
+  it('mover el cursor en la línea, Supr o un Backspace que une líneas terminan la sangría automática: se queda', () => {
+    // Comparado con Vim 9.1: <Left> y <Right> cuentan solo si mueven el cursor; <Del> cuenta aunque no borre nada.
+    const cases: [string, string, string, [number, number]][] = [
+      ['    foo\n    bar', 'o<Left><Esc>', '    foo\n    \n    bar', [1, 2]],
+      ['    foo', 'cc<Left><Esc>', '    ', [0, 2]],
+      ['    foo', 'o<Left><Right><Esc>', '    foo\n    ', [1, 3]],
+      ['    foo\n\nbar', 'o<Del><Esc>', '    foo\n    \nbar', [1, 3]],
+      ['    foo', 'o<Del><Esc>', '    foo\n    ', [1, 3]],
+      [' \nx', 'o<BS><BS><Esc>', ' \nx', [0, 0]],
+      // <Right> al final de la línea no mueve nada: la sangría se sigue borrando.
+      ['    foo', 'o<Right><Esc>', '    foo\n', [1, 0]],
+      ['    foo', 'o<Left><CR><Esc>', '    foo\n   \n', [2, 0]],
+      ['    foo\n    bar', 'o<Up><Down><Esc>', '    foo\n\n    bar', [1, 0]],
+    ];
+    for (const [text, keys, expected, cursor] of cases) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
+  });
+
   it('un conteo repite lo insertado', () => {
     expect(run('', '3iab<Esc>').text).toBe('ababab');
     expect(run('x', '2ox<Esc>').text).toBe('x\nx\nx');

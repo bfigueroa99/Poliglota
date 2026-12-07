@@ -7,6 +7,7 @@ import { ACCESSORIES, DEFAULT_LOOK, isMascotId } from './cosmetics';
 import { cleanName, type CertificateRecord, type ExamRecord } from './exams';
 import { emptyProgress, type Progress, type PuzzleRecord } from './game';
 import { renameReviewKeys } from './review';
+import { clampBoosts } from './quests';
 import { parseGoal } from './streakGoal';
 import { parseRepair } from './streakRepair';
 import type { WorkshopRecord } from './workshops';
@@ -71,6 +72,12 @@ export function parseProgress(raw: string): Progress | null {
       const puzzles = parsePuzzles(progress.puzzles);
       if (puzzles) progress.puzzles = puzzles;
       else delete progress.puzzles;
+    }
+    // La XP doble guardada: con más de MAX_BOOSTS (antes no había tope) el servidor rechazaba todo el progreso, así que
+    // se lee con el tope; si no es un entero, se descarta.
+    if ('boosts' in progress) {
+      if (Number.isInteger(progress.boosts)) progress.boosts = clampBoosts(progress.boosts as number);
+      else delete progress.boosts;
     }
     // Un accesorio que no es del catálogo (de una versión que ya no existe, o escrito a mano) haría que el servidor
     // rechazara todo el progreso: se lee como ninguno.

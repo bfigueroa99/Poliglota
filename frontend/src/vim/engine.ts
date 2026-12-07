@@ -219,6 +219,13 @@ export class Vim {
   private pendingUndo: Snapshot | null = null;
   private insertSession: InsertSession | null = null;
   private replayingInsert = false;
+  /**
+   * La línea del cursor tiene la sangría que puso `autoindent` (al abrir una línea, con Enter o con `cc`) y todavía no
+   * se escribió nada en ella. Como en Vim (`:h autoindent`), esa sangría se borra al salir con Esc o Enter o al irse a
+   * otra línea. La dejan escribir algo (aunque después se borre), Supr (aunque no borre nada), mover el cursor dentro
+   * de la línea y un Backspace que une líneas; un Backspace dentro de la línea, no.
+   */
+  private autoIndented = false;
   private recordingChange: Change | null = null;
   private lastChange: Change | null = null;
   private lastFind: { cmd: string; ch: string } | null = null;
@@ -749,6 +756,7 @@ export class Vim {
           const indent = indentOf(this.lines[r1]);
           this.lines.splice(r1, r2 - r1 + 1, indent);
           this.startInsert('c', 1, [r1, indent.length]);
+          this.autoIndented = indent.length > 0;
         } else {
           this.deleteRange(start, endEx);
           this.startInsert('c', 1, start);
@@ -1110,18 +1118,30 @@ export class Vim {
     this.col = at[1];
     this.clampCursor(true);
     this.insertSession = { kind, count, keys: [] };
+    this.autoIndented = false;
   }
 
   private openLine(below: boolean): void {
+    // Al repetir `o` con un conteo, la línea abierta antes queda atrás: se le borra la sangría si quedó sin nada. La
+    // línea nueva copia la sangría de antes de borrarla, como Vim.
     const indent = indentOf(this.lines[this.row]);
+    this.dropAutoIndent();
     const at = below ? this.row + 1 : this.row;
     this.lines.splice(at, 0, indent);
     this.mode = 'insert';
     this.row = at;
     this.col = indent.length;
+    this.autoIndented = indent.length > 0;
+  }
+
+  /** Borra la sangría automática de la línea del cursor si no se escribió nada en ella (ver `autoIndented`). */
+  private dropAutoIndent(): void {
+    if (this.autoIndented && /^\s*$/.test(this.lines[this.row])) this.lines[this.row] = '';
+    this.autoIndented = false;
   }
 
   private insertText(s: string): void {
+    this.autoIndented = false;
     const line = this.lines[this.row];
     this.lines[this.row] = line.slice(0, this.col) + s + line.slice(this.col);
     this.col += s.length;
@@ -1140,9 +1160,11 @@ export class Vim {
         const after = line.slice(this.col);
         const indent = indentOf(before);
         this.lines[this.row] = before;
+        this.dropAutoIndent();
         this.lines.splice(this.row + 1, 0, indent + after.replace(/^\s+/, ''));
         this.row += 1;
         this.col = indent.length;
+        this.autoIndented = indent.length > 0;
         return;
       }
       case 'BS':
@@ -1150,6 +1172,7 @@ export class Vim {
           this.lines[this.row] = line.slice(0, this.col - 1) + line.slice(this.col);
           this.col -= 1;
         } else if (this.row > 0) {
+          this.autoIndented = false;
           const prevLen = this.lineLen(this.row - 1);
           this.lines[this.row - 1] += line;
           this.lines.splice(this.row, 1);
@@ -1158,6 +1181,7 @@ export class Vim {
         }
         return;
       case 'Del':
+        this.autoIndented = false;
         if (this.col < line.length) this.lines[this.row] = line.slice(0, this.col) + line.slice(this.col + 1);
         else if (this.row < this.last) {
           this.lines[this.row] = line + this.lines[this.row + 1];
@@ -1187,15 +1211,22 @@ export class Vim {
         this.col = 0;
         return;
       case 'Left':
-        if (this.col > 0) this.col -= 1;
+        if (this.col > 0) {
+          this.col -= 1;
+          this.autoIndented = false;
+        }
         return;
       case 'Right':
-        if (this.col < line.length) this.col += 1;
+        if (this.col < line.length) {
+          this.col += 1;
+          this.autoIndented = false;
+        }
         return;
       case 'Up':
       case 'Down': {
         const r = key === 'Up' ? this.row - 1 : this.row + 1;
         if (r < 0 || r > this.last) return;
+        this.dropAutoIndent();
         this.row = r;
         this.col = Math.min(this.col, this.lineLen(r));
         return;
@@ -1214,6 +1245,7 @@ export class Vim {
       }
       this.replayingInsert = false;
     }
+    this.dropAutoIndent();
     this.mode = 'normal';
     this.col = Math.max(0, this.col - 1);
     this.clampCursor(false);
