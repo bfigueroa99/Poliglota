@@ -458,6 +458,22 @@ describe('protectores de racha', () => {
     expect(played.freezes).toBe(1);
     expect(applySession(played, sessionOf(5), 'practice', [track], day('2026-12-09')).progress.streak.count).toBe(31);
   });
+
+  it('un último día más adelante de lo que permiten los husos, o que no es fecha, no la congela', () => {
+    // Entre UTC−12 y UTC+14 hay 26 horas: otro dispositivo puede ir hasta dos fechas adelante. Más que eso es un reloj
+    // equivocado; un texto que no es fecha (el servidor acepta cualquiera en streak.lastDay) quedaba «después» de
+    // cualquier día al compararlo como texto, y la racha no volvía a avanzar nunca. Las dos se reinician, como antes.
+    const at = (lastDay: string): Progress => ({ ...emptyProgress(), streak: { count: 30, best: 30, lastDay } });
+    expect(advanceStreak(at('2026-12-09'), '2026-12-07').extended).toBe(false);
+    expect(currentStreak(at('2026-12-09'), day('2026-12-07'))).toBe(30);
+    for (const lastDay of ['2026-12-10', '2027-03-01', 'x', '2026-13-45']) {
+      expect(currentStreak(at(lastDay), day('2026-12-07')), lastDay).toBe(0);
+      expect(advanceStreak(at(lastDay), '2026-12-07'), lastDay).toMatchObject({
+        streak: { count: 1, best: 30, lastDay: '2026-12-07' },
+        extended: true,
+      });
+    }
+  });
 });
 
 describe('meta de racha', () => {
@@ -668,8 +684,13 @@ describe('repaso espaciado', () => {
     });
 
     it('un progreso guardado lo lee entrada por entrada', () => {
+      // Lo mismo que rechaza el servidor: un día que no existe o una clave de más de 200 caracteres.
+      const long = `t/${'a'.repeat(200)}/0000000e`;
       const saved = parseProgress(
-        JSON.stringify({ ...emptyProgress(), learned: { [key]: '2026-12-07', 't/a/xyz': '2026-12-07', 't/a/0000000c': 'ayer' } }),
+        JSON.stringify({
+          ...emptyProgress(),
+          learned: { [key]: '2026-12-07', 't/a/xyz': '2026-12-07', 't/a/0000000c': 'ayer', 't/a/0000000d': '2026-11-31', [long]: '2026-12-07' },
+        }),
       );
       expect(saved?.learned).toEqual({ [key]: '2026-12-07' });
       expect(parseProgress(JSON.stringify({ ...emptyProgress(), learned: 'nada' }))).not.toHaveProperty('learned');

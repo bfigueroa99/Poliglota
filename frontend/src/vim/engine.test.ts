@@ -508,8 +508,13 @@ describe('modo visual', () => {
       ['abc def\nghi jkl\nmno pqr\nstu vwx', 'lvjd.', 'ao pqr\nstu vwx', [0, 1]],
       ['abc def\nghi jkl\nmno pqr\nstu vwx', 'lvjdj.', 'ai jkl\nmu vwx', [1, 1]],
       ['one two\nthree four\nfive six\nseven', 'wvjcX<Esc>j0.', 'one X four\nX', [1, 0]],
-      // p en visual: el . repite solo el borrado, como en Vim.
+      // p en visual: el . repite solo el borrado, como en Vim: al registro sin nombre después de p, al agujero negro
+      // después de P.
       ['a\nb\nc\nd', 'yyjVp.', 'a\nc\nd', [1, 0]],
+      ['foo bar baz qux', '"ayiwwviw"apw.$"ap', 'foo foo  quxfoo', [0, 14]],
+      ['a\nb\nc\nd', 'yyjVPj.p', 'a\na\nd\na', [3, 0]],
+      // Repetir no cambia las marcas '< y '>: siguen en la última selección hecha a mano.
+      ['a1\nb2\nc3\nd4\ne5\nf6', "Vj~jj.:'<,'>s/^/X/<CR>", 'XA1\nXB2\nC3\nD4\ne5\nf6', [1, 0]],
       // y no es un cambio: el . no tiene qué repetir.
       ['abc\nabc\nabc', 'vlyj.', 'abc\nabc\nabc', [1, 0]],
     ];
@@ -519,8 +524,20 @@ describe('modo visual', () => {
     }
   });
 
-  it('deshacer un operador visual deja el cursor al principio de la selección, y ahí repite el .', () => {
+  // Por caracteres, el principio de la selección. Por líneas, donde quedó el cursor si quedó en una línea de arriba
+  // del ancla, y si no, el principio de la primera línea. Después de un ., donde se apretó.
+  it('deshacer un operador visual deja el cursor donde lo deja Vim, y ahí repite el .', () => {
     const cases: [string, string, string, Pos][] = [
+      ['abc def\nghi jkl', 'jwVkdu', 'abc def\nghi jkl', [0, 4]],
+      ['abc def\nghi jkl', 'jVkwdu', 'abc def\nghi jkl', [0, 4]],
+      ['abc def\nghi jkl', 'wVjdu', 'abc def\nghi jkl', [0, 0]],
+      ['abc def ghi', 'wllVhhdu', 'abc def ghi', [0, 0]],
+      ['abc def\nghi jkl', 'jwVk>u', 'abc def\nghi jkl', [0, 4]],
+      ['abc def\nghi jkl', 'jwVkJu', 'abc def\nghi jkl', [0, 4]],
+      ['abc def\nghi jkl', 'jwVkrxu', 'abc def\nghi jkl', [0, 4]],
+      ['abc def\nghi jkl', 'jwVk~u', 'abc def\nghi jkl', [0, 4]],
+      ['abc def\nghi jkl', 'jwvkdu', 'abc def\nghi jkl', [0, 4]],
+      ['one\ntwo\nthree\nfour', 'Vj>j.u', '    one\n    two\nthree\nfour', [1, 4]],
       ['ab\ncd\nef\ngh', 'jjVkdu', 'ab\ncd\nef\ngh', [1, 0]],
       ['  ab\n  cd\nef', 'lljVdu', '  ab\n  cd\nef', [1, 0]],
       ['abc def ghi', 'wllvhhdu', 'abc def ghi', [0, 4]],

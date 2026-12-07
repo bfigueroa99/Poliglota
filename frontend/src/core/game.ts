@@ -2,7 +2,7 @@
 // y logros. Todo es puro (recibe el progreso y devuelve uno nuevo) para poder probarlo sin navegador.
 
 import { ALL_PUZZLE_KEYS, PUZZLE_KIND_IDS } from '../puzzles/catalog';
-import { addFrozenDays, addToHistory, gapDays, mergeFrozenDays, mergeHistory } from './history';
+import { addFrozenDays, addToHistory, gapDays, isDay, mergeFrozenDays, mergeHistory } from './history';
 import {
   advanceQuests,
   BOOST_SESSIONS,
@@ -186,6 +186,12 @@ export function dayOf(d: Date): string {
 }
 
 /** Días del calendario entre dos fechas `AAAA-MM-DD` (negativo si `to` va antes). */
+/**
+ * Cuántos días puede ir adelantado el último día de la racha respecto de hoy: entre los husos extremos (UTC−12 y
+ * UTC+14) hay 26 horas, así que otro dispositivo puede ir hasta dos fechas adelante.
+ */
+const MAX_DAYS_AHEAD = 2;
+
 export function daysBetween(from: string, to: string): number {
   const [y1, m1, d1] = from.split('-').map(Number);
   const [y2, m2, d2] = to.split('-').map(Number);
@@ -196,8 +202,9 @@ export function daysBetween(from: string, to: string): number {
 export function currentStreak(p: Progress, now: Date): number {
   const today = dayOf(now);
   const { lastDay, count } = p.streak;
-  if (!lastDay) return 0;
+  if (!isDay(lastDay)) return 0;
   const gap = daysBetween(lastDay, today);
+  if (gap < -MAX_DAYS_AHEAD) return 0;
   return gap <= 1 || gap - 1 <= (p.freezes ?? 0) ? count : 0;
 }
 
@@ -209,8 +216,11 @@ export function advanceStreak(p: Progress, today: string): { streak: Progress['s
   const freezes = p.freezes ?? 0;
   const { lastDay, count, best } = p.streak;
   // Un último día posterior a hoy (lo anotó un dispositivo en un huso más adelantado, o se viajó al oeste) ya está
-  // contado: como si se hubiera jugado hoy. Antes la brecha negativa reiniciaba la racha a 1.
-  if (lastDay !== null && lastDay >= today) return { streak: p.streak, freezes, extended: false, usedFreezes: 0 };
+  // contado: como si se hubiera jugado hoy. Antes la brecha negativa reiniciaba la racha a 1. Más adelante de lo que
+  // permiten los husos, o algo que no es fecha, no se puede creer: se reinicia, como antes.
+  if (isDay(lastDay) && lastDay >= today && daysBetween(today, lastDay) <= MAX_DAYS_AHEAD) {
+    return { streak: p.streak, freezes, extended: false, usedFreezes: 0 };
+  }
   let next = 1;
   let used = 0;
   if (lastDay) {

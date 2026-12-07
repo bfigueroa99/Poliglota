@@ -1085,11 +1085,14 @@ export class Vim {
     const [row, col] = this.cursor;
     const endRow = Math.min(this.last, row + v.lines - 1);
     const endCol = v.lines === 1 ? col + v.cols - 1 : v.cols;
+    // Como en Vim, repetir no cambia las marcas '< y '>, y deshacer vuelve a donde se apretó el `.`.
+    const marks = this.lastVisual;
     this.mode = v.linewise ? 'visual-line' : 'visual';
-    this.visualAnchor = [row, v.linewise ? 0 : col];
+    this.visualAnchor = [row, col];
     this.setCursor([endRow, Math.max(0, Math.min(endCol, this.lines[endRow].length - 1))]);
-    if (v.op === 'r') this.visualReplace(v.ch!);
-    else this.visualOperator(v.op, lc.reg);
+    if (v.op === 'r') this.visualReplace(v.ch!, [row, col]);
+    else this.visualOperator(v.op, lc.reg, [row, col]);
+    this.lastVisual = marks;
     // TypeScript no ve que visualOperator cambia el modo (`c` deja en insertar).
     if ((this.mode as Mode) === 'insert') {
       for (const k of lc.keys) {
@@ -1387,7 +1390,7 @@ export class Vim {
     }
     const ops: Record<string, string> = {
       d: 'd', x: 'd', X: 'D', D: 'D', y: 'y', Y: 'Y', c: 'c', s: 'c', C: 'C', S: 'C', R: 'C',
-      '>': '>', '<': '<', '~': '~', u: 'u', U: 'U', J: 'J', p: 'p', P: 'p', ':': ':',
+      '>': '>', '<': '<', '~': '~', u: 'u', U: 'U', J: 'J', p: 'p', P: 'P', ':': ':',
     };
     if (k in ops) {
       done();
@@ -1414,9 +1417,9 @@ export class Vim {
     }
   }
 
-  private visualOperator(op: string, reg: string | null): void {
+  private visualOperator(op: string, reg: string | null, undoAt?: Pos): void {
     const sel = this.selection!;
-    const before = this.visualSnapshot(sel);
+    const before = this.visualSnapshot(sel, undoAt);
     const change = this.visualChange(op, sel);
     this.exitVisual();
     let linewise = sel.linewise;
@@ -1426,6 +1429,7 @@ export class Vim {
       linewise = true;
       theOp = op.toLowerCase();
     }
+    if (op === 'P') theOp = 'p';
     if (theOp === 'J') {
       this.setCursor([sel.start[0], 0]);
       this.join(Math.max(2, sel.end[0] - sel.start[0] + 1));
@@ -1450,9 +1454,14 @@ export class Vim {
         : { start: sel.start, end: sel.end, type: 'inclusive', exact: true };
       this.applyOperator(theOp, range, reg);
     }
-    // Como en Vim, `.` después de `p` en visual repite solo el borrado; `y` no es un cambio.
+    // Como en Vim, `.` después de `p` en visual repite solo el borrado, al registro sin nombre (después de `P`, al
+    // agujero negro); `y` no es un cambio.
     const repeat: Change | null =
-      op === 'y' || op === 'Y' ? null : { reg, count: null, keys: [], visual: theOp === 'p' ? { ...change, op: 'd' } : change };
+      op === 'y' || op === 'Y'
+        ? null
+        : theOp === 'p'
+          ? { reg: op === 'P' ? '_' : null, count: null, keys: [], visual: { ...change, op: 'd' } }
+          : { reg, count: null, keys: [], visual: change };
     if (this.mode === 'insert') {
       this.pendingUndo = before;
       this.recordingChange = repeat;
@@ -1462,9 +1471,14 @@ export class Vim {
     }
   }
 
-  /** Lo que se deshace de un operador visual: como en Vim, el cursor vuelve al principio de la selección. */
-  private visualSnapshot(sel: { start: Pos; linewise: boolean }): Snapshot {
-    return { lines: [...this.lines], cursor: [sel.start[0], sel.linewise ? 0 : sel.start[1]] };
+  /**
+   * Lo que se deshace de un operador visual, con el cursor donde lo deja Vim: por caracteres, el principio de la
+   * selección; por líneas, donde quedó el cursor si quedó en una línea de arriba del ancla, y si no, el principio de la
+   * primera línea. `at`, si se da, manda (el `.` vuelve a donde se apretó).
+   */
+  private visualSnapshot(sel: { start: Pos; linewise: boolean }, at?: Pos): Snapshot {
+    const cursor: Pos = at ?? (!sel.linewise ? sel.start : this.row < this.visualAnchor[0] ? this.cursor : [sel.start[0], 0]);
+    return { lines: [...this.lines], cursor };
   }
 
   private visualChange(op: string, sel: { start: Pos; end: Pos; linewise: boolean }): VisualChange {
@@ -1473,9 +1487,9 @@ export class Vim {
     return { op, linewise: sel.linewise, lines, cols };
   }
 
-  private visualReplace(ch: string): void {
+  private visualReplace(ch: string, undoAt?: Pos): void {
     const sel = this.selection!;
-    const before = this.visualSnapshot(sel);
+    const before = this.visualSnapshot(sel, undoAt);
     const change = this.visualChange('r', sel);
     this.exitVisual();
     if (ch.length !== 1) return;
