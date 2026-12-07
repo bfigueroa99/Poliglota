@@ -266,12 +266,13 @@ export function starsFor(o: Pick<LevelOutcome, 'mistakes' | 'overPar'>): number 
 
 /**
  * XP de una partida. Repetir un nivel da la mitad la primera vez del día y nada después, salvo que se mejoren
- * las estrellas: se premia practicar sin que convenga repetir lo fácil para juntar XP.
+ * las estrellas: se premia practicar sin que convenga repetir lo fácil para juntar XP. El día es el del calendario
+ * local, como `today` (`dayOf`): `lastAt` es un instante en UTC y se pasa a ese día antes de comparar.
  */
 export function xpFor(o: LevelOutcome, stars: number, previous: LevelRecord | undefined, today?: string): number {
   const base = 10 * o.exercises + 5 * stars + 2 * Math.max(0, o.maxCombo - 2) + (o.boss ? 25 : 0);
   if (!previous || previous.skipped || stars > previous.stars) return base;
-  if (today !== undefined && previous.lastAt.slice(0, 10) === today && previous.completions > 0) return 0;
+  if (today !== undefined && dayOf(new Date(previous.lastAt)) === today && previous.completions > 0) return 0;
   return Math.ceil(base / 2);
 }
 

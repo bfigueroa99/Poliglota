@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkInput, normalizeAnswer, shuffledIndices } from './answers';
 import { dueExercises, exerciseKey, markMissed, mergeReview, scheduleReview } from './review';
 import {
@@ -90,6 +90,45 @@ describe('estrellas y XP', () => {
     expect(full).toBe(50 + 15 + 6);
     expect(xpFor(o, 3, { stars: 3, completions: 1, firstAt: '', lastAt: '' })).toBe(Math.ceil(full / 2));
     expect(xpFor(o, 3, { stars: 2, completions: 1, firstAt: '', lastAt: '' })).toBe(full);
+  });
+
+  describe('«la primera vez del día» es el día local, no el de UTC', () => {
+    // En Chile (UTC-3) el día UTC cambia a las 21:00: comparar `lastAt` (UTC) con el día local daba la mitad de la XP en
+    // cada repetición de la noche, y nada en la primera de la mañana siguiente.
+    const tz = process.env.TZ;
+    beforeAll(() => {
+      process.env.TZ = 'America/Santiago';
+    });
+    afterAll(() => {
+      if (tz === undefined) delete process.env.TZ;
+      else process.env.TZ = tz;
+    });
+    const at = (s: string) => new Date(`${s}-03:00`);
+    const mastered = () => {
+      let p = applyOutcome(emptyProgress(), outcome(), [track], at('2026-12-05T12:00:00')).progress;
+      p = applyOutcome(p, outcome(), [track], at('2026-12-06T12:00:00')).progress;
+      expect(masteryOf(p.levels['t/a'])).toBe(MASTERY_MAX);
+      return p;
+    };
+    const half = Math.ceil(xpFor(outcome(), 3, undefined) / 2);
+
+    it('repetir tres veces la misma noche da la mitad una sola vez', () => {
+      const r1 = applyOutcome(mastered(), outcome(), [track], at('2026-12-07T22:00:00'));
+      const r2 = applyOutcome(r1.progress, outcome(), [track], at('2026-12-07T22:30:00'));
+      const r3 = applyOutcome(r2.progress, outcome(), [track], at('2026-12-07T23:00:00'));
+      expect([r1.xp, r2.xp, r3.xp]).toEqual([half, 0, 0]);
+    });
+
+    it('lo jugado anoche no le quita la mitad a la primera repetición de hoy', () => {
+      const night = applyOutcome(mastered(), outcome(), [track], at('2026-12-07T23:30:00'));
+      expect(applyOutcome(night.progress, outcome(), [track], at('2026-12-08T09:00:00')).xp).toBe(half);
+    });
+
+    it('en modo legendario, igual', () => {
+      const first = applyLegendary(mastered(), outcome(), [track], at('2026-12-07T22:00:00'));
+      expect(first.passed).toBe(true);
+      expect(applyLegendary(first.progress, outcome(), [track], at('2026-12-07T23:00:00')).xp).toBe(0);
+    });
   });
 });
 
