@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exerciseKey, fnv1a, renameReviewKeys, upcomingExercises, type ReviewItem } from './review';
+import { exerciseKey, fnv1a, MAX_LEARNED, mergeLearned, pruneLearned, renameReviewKeys, upcomingExercises, type ReviewItem } from './review';
 import type { Exercise, Track } from './types';
 
 const choice = (prompt: string): Exercise => ({ kind: 'choice', prompt, explain: '.', options: ['a', 'b'], answer: 0 });
@@ -86,5 +86,24 @@ describe('claves renombradas (un ejercicio reescrito)', () => {
   it('sin claves viejas devuelve el mismo repaso', () => {
     const review: Record<string, ReviewItem> = { [k1]: { box: 1, due: '2026-12-01', misses: 1 } };
     expect(renameReviewKeys(review, renames)).toBe(review);
+  });
+});
+
+describe('lo aprendido', () => {
+  it('al fusionar queda el día más nuevo de cada ejercicio', () => {
+    expect(mergeLearned({ 't/a/0000000a': '2026-12-01', 't/a/0000000b': '2026-12-05' }, { 't/a/0000000a': '2026-12-03' })).toEqual({
+      't/a/0000000a': '2026-12-03',
+      't/a/0000000b': '2026-12-05',
+    });
+  });
+
+  it('nunca pasa del máximo que acepta el servidor: quedan los más nuevos', () => {
+    // El servidor rechaza el progreso entero si «learned» trae más de 5.000 entradas (progress/validation.py).
+    const learned: Record<string, string> = { 'v/a/ffffffff': '2026-12-07' };
+    for (let i = 0; i < MAX_LEARNED; i++) learned[`t/a/${i.toString(16).padStart(8, '0')}`] = '2026-12-01';
+    const pruned = pruneLearned(learned, '2026-12-07');
+    expect(MAX_LEARNED).toBe(5000);
+    expect(Object.keys(pruned)).toHaveLength(MAX_LEARNED);
+    expect(pruned['v/a/ffffffff']).toBe('2026-12-07');
   });
 });

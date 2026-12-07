@@ -2,7 +2,7 @@
 // y logros. Todo es puro (recibe el progreso y devuelve uno nuevo) para poder probarlo sin navegador.
 
 import { ALL_PUZZLE_KEYS, PUZZLE_KIND_IDS } from '../puzzles/catalog';
-import { addFrozenDays, addToHistory, gapDays, mergeFrozenDays, mergeHistory } from './history';
+import { addFrozenDays, addToHistory, gapDays, isDay, mergeFrozenDays, mergeHistory } from './history';
 import {
   advanceQuests,
   BOOST_SESSIONS,
@@ -21,7 +21,19 @@ import {
   type Quest,
   type QuestState,
 } from './quests';
-import { addDays, markLearned, markMissed, mergeReview, renameReviewKeys, scheduleReview, type ReviewItem } from './review';
+import {
+  addDays,
+  markLearned,
+  markMissed,
+  mergeLearned,
+  mergeReview,
+  pruneLearned,
+  renameLearnedKeys,
+  renameReviewKeys,
+  scheduleReview,
+  type Learned,
+  type ReviewItem,
+} from './review';
 import { mergeAbility, updateAbility, type Ability, type AbilityAnswer } from './ability';
 import { gradeCount, medalGrades, type MedalGrade } from './medals';
 import { coinsEarned, type ShopItemId } from './coins';
@@ -63,6 +75,8 @@ export interface Progress {
   lastTrack: string | null;
   /** El repaso espaciado. Clave: `pista/nivel/xxxxxxxx` (ver review.ts). */
   review?: Record<string, ReviewItem>;
+  /** Lo que salió del repaso por aprendido en los últimos LEARNED_DAYS días, con el día (`Learned` en review.ts). */
+  learned?: Learned;
   /** Protectores de racha ganados (uno cada 7 días seguidos, hasta 2): cubren un día sin jugar. */
   freezes?: number;
   /** La meta de racha que se eligió (streakGoal.ts): cuántos días seguidos y, si se cumplió, cuándo. */
@@ -172,6 +186,12 @@ export function dayOf(d: Date): string {
 }
 
 /** Días del calendario entre dos fechas `AAAA-MM-DD` (negativo si `to` va antes). */
+/**
+ * Cuántos días puede ir adelantado el último día de la racha respecto de hoy: entre los husos extremos (UTC−12 y
+ * UTC+14) hay 26 horas, así que otro dispositivo puede ir hasta dos fechas adelante.
+ */
+const MAX_DAYS_AHEAD = 2;
+
 export function daysBetween(from: string, to: string): number {
   const [y1, m1, d1] = from.split('-').map(Number);
   const [y2, m2, d2] = to.split('-').map(Number);
@@ -182,8 +202,9 @@ export function daysBetween(from: string, to: string): number {
 export function currentStreak(p: Progress, now: Date): number {
   const today = dayOf(now);
   const { lastDay, count } = p.streak;
-  if (!lastDay) return 0;
+  if (!isDay(lastDay)) return 0;
   const gap = daysBetween(lastDay, today);
+  if (gap < -MAX_DAYS_AHEAD) return 0;
   return gap <= 1 || gap - 1 <= (p.freezes ?? 0) ? count : 0;
 }
 
@@ -194,7 +215,12 @@ export function currentStreak(p: Progress, now: Date): number {
 export function advanceStreak(p: Progress, today: string): { streak: Progress['streak']; freezes: number; extended: boolean; usedFreezes: number } {
   const freezes = p.freezes ?? 0;
   const { lastDay, count, best } = p.streak;
-  if (lastDay === today) return { streak: p.streak, freezes, extended: false, usedFreezes: 0 };
+  // Un último día posterior a hoy (lo anotó un dispositivo en un huso más adelantado, o se viajó al oeste) ya está
+  // contado: como si se hubiera jugado hoy. Antes la brecha negativa reiniciaba la racha a 1. Más adelante de lo que
+  // permiten los husos, o algo que no es fecha, no se puede creer: se reinicia, como antes.
+  if (isDay(lastDay) && lastDay >= today && daysBetween(today, lastDay) <= MAX_DAYS_AHEAD) {
+    return { streak: p.streak, freezes, extended: false, usedFreezes: 0 };
+  }
   let next = 1;
   let used = 0;
   if (lastDay) {
@@ -831,9 +857,13 @@ export function applySession(
 ): AppliedResult {
   const today = dayOf(now);
   let review = prev.review ?? {};
+  let learned = prev.learned ?? {};
   for (const r of results) {
+    const queued = r.key in review;
     review = kind === 'review' || !r.correct ? scheduleReview(review, r.key, r.correct, today) : review;
+    if (queued && !(r.key in review)) learned = { ...learned, [r.key]: today };
   }
+  learned = pruneLearned(learned, today);
   const right = results.filter((r) => r.correct).length;
   const xp = right * (kind === 'review' ? REVIEW_XP : PRACTICE_XP);
   // Solo el repaso de verdad suma al contador del repaso: la práctica libre y repasar por adelantado, no.
@@ -846,6 +876,8 @@ export function applySession(
     },
     { review: kind === 'review' ? right : 0, bugs: extra.bugs },
   );
+  if (Object.keys(learned).length > 0) next.learned = learned;
+  else delete next.learned;
   // Los ejercicios con su dificultad (los de las pistas que se cargaron) corrigen la habilidad.
   const answers = results.flatMap((r) => (r.difficulty === undefined ? [] : [{ trackId: r.trackId, difficulty: r.difficulty, correct: r.correct }]));
   const counts = results.length >= SESSION_MIN_FOR_STREAK || (kind === 'review' && emptiedQueue && results.length > 0);
@@ -1120,6 +1152,7 @@ export { addDays };
  * (los dos pueden contar la misma historia): queda la mayor.
  */
 export function mergeProgress(a: Progress, b: Progress): Progress {
+  const learned = mergeLearned(renameLearnedKeys(a.learned ?? {}), renameLearnedKeys(b.learned ?? {}));
   const levels: Record<string, LevelRecord> = { ...b.levels };
   for (const [key, ra] of Object.entries(a.levels)) {
     const rb = levels[key];
@@ -1178,7 +1211,8 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     },
     lastTrack: latest(a) >= latest(b) ? (a.lastTrack ?? b.lastTrack) : (b.lastTrack ?? a.lastTrack),
     // Con las claves al día: el progreso del servidor puede traer las de un ejercicio que se reescribió.
-    ...(a.review || b.review ? { review: mergeReview(renameReviewKeys(a.review ?? {}), renameReviewKeys(b.review ?? {})) } : {}),
+    ...(a.review || b.review ? { review: mergeReview(renameReviewKeys(a.review ?? {}), renameReviewKeys(b.review ?? {}), learned) } : {}),
+    ...(Object.keys(learned).length > 0 ? { learned } : {}),
     // Los protectores van con la racha: los de la más reciente (si se gastó uno sin conexión, la copia vieja no
     // lo devuelve). Si las dos terminan el mismo día, las dos están al día y quedan los más.
     ...(a.freezes !== undefined || b.freezes !== undefined

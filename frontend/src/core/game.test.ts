@@ -445,6 +445,35 @@ describe('protectores de racha', () => {
     const p = { ...emptyProgress(), freezes: 2, streak: { count: 13, best: 13, lastDay: '2026-11-13' } };
     expect(advanceStreak(p, '2026-11-14').freezes).toBe(2);
   });
+
+  it('un último día que todavía no llega aquí (otro huso, un viaje al oeste) no corta la racha', () => {
+    // Un dispositivo en Tokio jugó el 8 y al fusionar quedó `lastDay` 2026-12-08; en Chile todavía es el 7. Ese día
+    // ya cuenta: jugar hoy no lo suma de nuevo ni reinicia la racha, y mañana (el 8 de aquí) tampoco la corta.
+    const p: Progress = { ...emptyProgress(), freezes: 1, streak: { count: 30, best: 30, lastDay: '2026-12-08' } };
+    expect(currentStreak(p, day('2026-12-07'))).toBe(30);
+    const today = advanceStreak(p, '2026-12-07');
+    expect(today).toEqual({ streak: p.streak, freezes: 1, extended: false, usedFreezes: 0 });
+    const played = applySession(p, sessionOf(5), 'practice', [track], day('2026-12-07')).progress;
+    expect(played.streak).toEqual(p.streak);
+    expect(played.freezes).toBe(1);
+    expect(applySession(played, sessionOf(5), 'practice', [track], day('2026-12-09')).progress.streak.count).toBe(31);
+  });
+
+  it('un último día más adelante de lo que permiten los husos, o que no es fecha, no la congela', () => {
+    // Entre UTC−12 y UTC+14 hay 26 horas: otro dispositivo puede ir hasta dos fechas adelante. Más que eso es un reloj
+    // equivocado; un texto que no es fecha (el servidor acepta cualquiera en streak.lastDay) quedaba «después» de
+    // cualquier día al compararlo como texto, y la racha no volvía a avanzar nunca. Las dos se reinician, como antes.
+    const at = (lastDay: string): Progress => ({ ...emptyProgress(), streak: { count: 30, best: 30, lastDay } });
+    expect(advanceStreak(at('2026-12-09'), '2026-12-07').extended).toBe(false);
+    expect(currentStreak(at('2026-12-09'), day('2026-12-07'))).toBe(30);
+    for (const lastDay of ['2026-12-10', '2027-03-01', 'x', '2026-13-45']) {
+      expect(currentStreak(at(lastDay), day('2026-12-07')), lastDay).toBe(0);
+      expect(advanceStreak(at(lastDay), '2026-12-07'), lastDay).toMatchObject({
+        streak: { count: 1, best: 30, lastDay: '2026-12-07' },
+        extended: true,
+      });
+    }
+  });
 });
 
 describe('meta de racha', () => {
@@ -614,6 +643,70 @@ describe('repaso espaciado', () => {
     expect(
       mergeReview({ k: { box: 3, due: '2026-11-08', misses: 0 } }, { k: { box: 1, due: '2026-11-02', misses: 1 } }),
     ).toEqual({ k: { box: 1, due: '2026-11-02', misses: 1 } });
+  });
+
+  describe('lo que salió del repaso no vuelve al fusionar con una copia vieja', () => {
+    // Un dispositivo acierta en la caja 5 y el ejercicio sale del repaso; otro tiene la copia de antes. Una unión
+    // simple lo devolvía, para hoy, en los dos órdenes: se repasaba de nuevo, con su XP y su conteo de «Pato de goma».
+    const key = 't/a/0000000a';
+    const stale: Progress = { ...emptyProgress(), review: { [key]: { box: 5, due: '2026-12-07', misses: 0 } } };
+    const graduated = applySession(stale, [{ key, correct: true, trackId: 't' }], 'review', [track], day('2026-12-07')).progress;
+
+    it('acertar en la caja 5 lo anota como aprendido ese día', () => {
+      expect(graduated.review).toEqual({});
+      expect(graduated.learned).toEqual({ [key]: '2026-12-07' });
+    });
+
+    it('fusionar con la copia vieja no lo devuelve, en ningún orden', () => {
+      for (const [a, b] of [[stale, graduated], [graduated, stale]]) {
+        const m = mergeProgress(a, b);
+        expect(m.review ?? {}).toEqual({});
+        expect(m.learned).toEqual({ [key]: '2026-12-07' });
+      }
+    });
+
+    it('un error de después (o del mismo día, en el otro dispositivo) sí lo devuelve', () => {
+      for (const missedOn of ['2026-12-07', '2026-12-09']) {
+        const missed: Progress = { ...stale, review: markMissed(stale.review!, key, missedOn) };
+        for (const [a, b] of [[missed, graduated], [graduated, missed]]) {
+          expect(mergeProgress(a, b).review, missedOn).toEqual({ [key]: missed.review![key] });
+        }
+      }
+    });
+
+    it('se recuerda 60 días (el intervalo más largo) y después se olvida', () => {
+      const other = 't/a/0000000b';
+      const withOther: Progress = { ...graduated, review: { [other]: { box: 2, due: '2026-12-10', misses: 0 } } };
+      const before = applySession(withOther, [{ key: other, correct: true, trackId: 't' }], 'review', [track], day('2027-02-05')).progress;
+      expect(before.learned).toEqual({ [key]: '2026-12-07' });
+      const after = applySession(withOther, [{ key: other, correct: true, trackId: 't' }], 'review', [track], day('2027-02-06')).progress;
+      expect(after.learned).toBeUndefined();
+    });
+
+    it('un progreso guardado lo lee entrada por entrada', () => {
+      // Lo mismo que rechaza el servidor: un día que no existe o una clave de más de 200 caracteres.
+      const long = `t/${'a'.repeat(200)}/0000000e`;
+      const saved = parseProgress(
+        JSON.stringify({
+          ...emptyProgress(),
+          learned: { [key]: '2026-12-07', 't/a/xyz': '2026-12-07', 't/a/0000000c': 'ayer', 't/a/0000000d': '2026-11-31', [long]: '2026-12-07' },
+        }),
+      );
+      expect(saved?.learned).toEqual({ [key]: '2026-12-07' });
+      expect(parseProgress(JSON.stringify({ ...emptyProgress(), learned: 'nada' }))).not.toHaveProperty('learned');
+    });
+
+    it('un ejercicio reescrito: lo aprendido con la clave vieja cuenta para la nueva', () => {
+      // Salió del repaso antes de que se reescribiera; la copia vieja lo trae con la clave vieja, que pasa a la nueva.
+      const [from, to] = Object.entries(RENAMED_KEYS)[0];
+      const done: Progress = { ...emptyProgress(), learned: { [from]: '2026-12-07' } };
+      const old: Progress = { ...emptyProgress(), review: { [from]: { box: 5, due: '2026-12-07', misses: 0 } } };
+      for (const merged of [mergeProgress(done, old), mergeProgress(old, done)]) {
+        expect(merged.review ?? {}).toEqual({});
+        expect(merged.learned).toEqual({ [to]: '2026-12-07' });
+      }
+      expect(parseProgress(JSON.stringify(done))?.learned).toEqual({ [to]: '2026-12-07' });
+    });
   });
 });
 
