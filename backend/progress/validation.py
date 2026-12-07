@@ -94,9 +94,15 @@ CERTIFICATE_RECORD = ("at", "name")
 NAME_MIN = 2
 NAME_MAX = 60
 CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+# Lo que PostgreSQL no guarda en un jsonb, en ningún lugar del documento (valores ni claves): el carácter nulo
+# («unsupported Unicode escape sequence») y un sustituto suelto de UTF-16, U+D800 a U+DFFF (json.loads los acepta
+# desde un escape `\ud800`). Sin esta guarda el guardado daba 500, y la app reenvía el mismo progreso: fallaba siempre.
+# SQLite los guarda, así que solo se veía en producción.
+UNSTORABLE = re.compile(r"[\x00\ud800-\udfff]")
 
 TOP_LEVEL_OPTIONAL = (
     "review",
+    "learned",
     "freezes",
     "streakGoal",
     "streakRepair",
@@ -213,6 +219,26 @@ class _Checker:
         self.error(f"«{path}» tiene que ser una fecha y hora ISO, como 2026-11-30T14:05:00.000Z.")
 
 
+def _unstorable(value) -> str | None:
+    """La ruta del primer texto (un valor o una clave) que PostgreSQL no puede guardar, o None. Sin recursión: el
+    cuerpo puede venir anidado hasta donde json.loads lo dejó pasar."""
+    stack = [(value, "")]
+    while stack:
+        item, path = stack.pop()
+        if isinstance(item, str):
+            if UNSTORABLE.search(item):
+                return path
+        elif isinstance(item, dict):
+            for key, child in item.items():
+                child_path = f"{path}.{key}" if path else str(key)
+                if isinstance(key, str) and UNSTORABLE.search(key):
+                    return UNSTORABLE.sub("\ufffd", child_path)
+                stack.append((child, child_path))
+        elif isinstance(item, list):
+            stack.extend((child, f"{path}[{i}]") for i, child in enumerate(item))
+    return None
+
+
 def validate_progress(progress) -> list[str]:
     """Los problemas del progreso, en español y con dónde está cada uno. Lista vacía si vale."""
     c = _Checker()
@@ -221,6 +247,9 @@ def validate_progress(progress) -> list[str]:
     if not isinstance(progress, dict):
         return c.errors
     p = progress
+    where = _unstorable(p)
+    if where is not None:
+        c.error(f"«{where}» tiene un carácter que no se puede guardar (el nulo o un sustituto suelto de UTF-16).")
 
     if "version" in p and (p["version"] != 1 or isinstance(p["version"], bool) or not isinstance(p["version"], int)):
         c.error("«version» tiene que ser 1.")
@@ -266,6 +295,8 @@ def validate_progress(progress) -> list[str]:
         c.text(p["lastTrack"], "lastTrack", nullable=True)
     if "review" in p:
         _check_review(c, p["review"])
+    if "learned" in p:
+        _check_learned(c, p["learned"])
     if "freezes" in p:
         c.integer(p["freezes"], "freezes", 0, 2)
     if "streakGoal" in p and c.obj(p["streakGoal"], STREAK_GOAL, "streakGoal", STREAK_GOAL_OPTIONAL):
@@ -353,17 +384,34 @@ def _check_review(c: _Checker, review) -> None:
         c.error(f"«review» tiene {format_int(len(review))} entradas y el máximo es {format_int(MAX_REVIEW)}.")
         return
     for key, item in review.items():
-        if len(key) > MAX_REVIEW_KEY or not REVIEW_KEY.fullmatch(key):
-            shown = key if len(key) <= 60 else key[:59] + "…"
-            c.error(
-                f"La clave «{shown}» de «review» no tiene la forma pista/nivel/hash (ids en kebab-case y 8 dígitos "
-                f"hex en minúscula, hasta {MAX_REVIEW_KEY} caracteres)."
-            )
+        _review_key(c, key, "review")
         path = f"review.{key}"
         if c.obj(item, REVIEW_ITEM, path):
             c.integer(item["box"], f"{path}.box", 1, 5)
             c.day(item["due"], f"{path}.due")
             c.integer(item["misses"], f"{path}.misses")
+
+
+def _review_key(c: _Checker, key: str, field: str) -> None:
+    if len(key) > MAX_REVIEW_KEY or not REVIEW_KEY.fullmatch(key):
+        shown = key if len(key) <= 60 else key[:59] + "…"
+        c.error(
+            f"La clave «{shown}» de «{field}» no tiene la forma pista/nivel/hash (ids en kebab-case y 8 dígitos "
+            f"hex en minúscula, hasta {MAX_REVIEW_KEY} caracteres)."
+        )
+
+
+def _check_learned(c: _Checker, learned) -> None:
+    """Lo que salió del repaso por aprendido (`Learned` en src/core/review.ts): `pista/nivel/hash` -> AAAA-MM-DD."""
+    if not isinstance(learned, dict):
+        c.error("«learned» tiene que ser un objeto.")
+        return
+    if len(learned) > MAX_REVIEW:
+        c.error(f"«learned» tiene {format_int(len(learned))} entradas y el máximo es {format_int(MAX_REVIEW)}.")
+        return
+    for key, day in learned.items():
+        _review_key(c, key, "learned")
+        c.day(day, f"learned.{key}")
 
 
 def _check_quests(c: _Checker, quests) -> None:

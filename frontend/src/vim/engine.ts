@@ -5,7 +5,7 @@
 
 import type { Pos } from '../core/types';
 import { parseKeys } from './keys';
-import { compilePattern, compileReplacement, escapeVimLiteral, expandReplacement } from './pattern';
+import { compilePattern, compileReplacement, escapeVimLiteral, expandReplacement, nextIndex } from './pattern';
 import {
   bracketPair,
   charClass,
@@ -75,6 +75,23 @@ interface Change {
   reg: string | null;
   count: number | null;
   keys: string[];
+  /** Un operador visual: `keys` es solo lo que se escribió después (con `c`). */
+  visual?: VisualChange;
+}
+
+/**
+ * Cuánto texto tomó un operador visual, para que `.` lo repita desde el cursor sobre la misma cantidad
+ * (`:h visual-repeat`): por líneas, las mismas líneas; en una línea, los mismos caracteres; en varias, las mismas
+ * líneas y, en la última, la misma columna.
+ */
+interface VisualChange {
+  /** El operador, como lo recibe `visualOperator`; `r` es el reemplazo, con su carácter en `ch`. */
+  op: string;
+  ch?: string;
+  linewise: boolean;
+  lines: number;
+  /** En una línea, cuántos caracteres; en varias, la columna final de la última. */
+  cols: number;
 }
 
 const SIMPLE_MOTIONS = new Set([
@@ -592,7 +609,7 @@ export class Vim {
       let m: RegExpExecArray | null;
       while ((m = re.exec(line)) !== null) {
         out.push([r, m.index]);
-        if (m[0].length === 0) re.lastIndex++;
+        if (m[0].length === 0) re.lastIndex = nextIndex(line, re.lastIndex);
       }
     });
     return out;
@@ -1045,6 +1062,10 @@ export class Vim {
   private repeatChange(count: number | null): void {
     const lc = this.lastChange;
     if (!lc) return;
+    if (lc.visual) {
+      this.repeatVisual(lc, lc.visual);
+      return;
+    }
     const n = count ?? lc.count;
     const keys = [...(lc.reg ? ['"', lc.reg] : []), ...(n !== null ? String(n).split('') : []), ...lc.keys];
     if (this.depth > 20) return;
@@ -1054,6 +1075,32 @@ export class Vim {
       if (this.failed) break;
     }
     if (this.mode === 'insert') this.process('Esc');
+    this.depth--;
+  }
+
+  /** Repite un operador visual: arma la misma cantidad de texto desde el cursor. Como en Vim, ignora la cuenta. */
+  private repeatVisual(lc: Change, v: VisualChange): void {
+    if (this.depth > 20) return;
+    this.depth++;
+    const [row, col] = this.cursor;
+    const endRow = Math.min(this.last, row + v.lines - 1);
+    const endCol = v.lines === 1 ? col + v.cols - 1 : v.cols;
+    // Como en Vim, repetir no cambia las marcas '< y '>, y deshacer vuelve a donde se apretó el `.`.
+    const marks = this.lastVisual;
+    this.mode = v.linewise ? 'visual-line' : 'visual';
+    this.visualAnchor = [row, col];
+    this.setCursor([endRow, Math.max(0, Math.min(endCol, this.lines[endRow].length - 1))]);
+    if (v.op === 'r') this.visualReplace(v.ch!, [row, col]);
+    else this.visualOperator(v.op, lc.reg, [row, col]);
+    this.lastVisual = marks;
+    // TypeScript no ve que visualOperator cambia el modo (`c` deja en insertar).
+    if ((this.mode as Mode) === 'insert') {
+      for (const k of lc.keys) {
+        this.process(k);
+        if (this.failed) break;
+      }
+      if ((this.mode as Mode) === 'insert') this.process('Esc');
+    }
     this.depth--;
   }
 
@@ -1343,7 +1390,7 @@ export class Vim {
     }
     const ops: Record<string, string> = {
       d: 'd', x: 'd', X: 'D', D: 'D', y: 'y', Y: 'Y', c: 'c', s: 'c', C: 'C', S: 'C', R: 'C',
-      '>': '>', '<': '<', '~': '~', u: 'u', U: 'U', J: 'J', p: 'p', P: 'p', ':': ':',
+      '>': '>', '<': '<', '~': '~', u: 'u', U: 'U', J: 'J', p: 'p', P: 'P', ':': ':',
     };
     if (k in ops) {
       done();
@@ -1370,9 +1417,10 @@ export class Vim {
     }
   }
 
-  private visualOperator(op: string, reg: string | null): void {
+  private visualOperator(op: string, reg: string | null, undoAt?: Pos): void {
     const sel = this.selection!;
-    const before = this.snapshot();
+    const before = this.visualSnapshot(sel, undoAt);
+    const change = this.visualChange(op, sel);
     this.exitVisual();
     let linewise = sel.linewise;
     let theOp = op;
@@ -1381,6 +1429,7 @@ export class Vim {
       linewise = true;
       theOp = op.toLowerCase();
     }
+    if (op === 'P') theOp = 'p';
     if (theOp === 'J') {
       this.setCursor([sel.start[0], 0]);
       this.join(Math.max(2, sel.end[0] - sel.start[0] + 1));
@@ -1405,17 +1454,43 @@ export class Vim {
         : { start: sel.start, end: sel.end, type: 'inclusive', exact: true };
       this.applyOperator(theOp, range, reg);
     }
+    // Como en Vim, `.` después de `p` en visual repite solo el borrado, al registro sin nombre (después de `P`, al
+    // agujero negro); `y` no es un cambio.
+    const repeat: Change | null =
+      op === 'y' || op === 'Y'
+        ? null
+        : theOp === 'p'
+          ? { reg: op === 'P' ? '_' : null, count: null, keys: [], visual: { ...change, op: 'd' } }
+          : { reg, count: null, keys: [], visual: change };
     if (this.mode === 'insert') {
       this.pendingUndo = before;
-      this.recordingChange = null;
+      this.recordingChange = repeat;
     } else if (!sameLines(before.lines, this.lines)) {
       this.pushUndo(before);
+      if (repeat) this.lastChange = repeat;
     }
   }
 
-  private visualReplace(ch: string): void {
+  /**
+   * Lo que se deshace de un operador visual, con el cursor donde lo deja Vim: por caracteres, el principio de la
+   * selección; por líneas, donde quedó el cursor si quedó en una línea de arriba del ancla, y si no, el principio de la
+   * primera línea. `at`, si se da, manda (el `.` vuelve a donde se apretó).
+   */
+  private visualSnapshot(sel: { start: Pos; linewise: boolean }, at?: Pos): Snapshot {
+    const cursor: Pos = at ?? (!sel.linewise ? sel.start : this.row < this.visualAnchor[0] ? this.cursor : [sel.start[0], 0]);
+    return { lines: [...this.lines], cursor };
+  }
+
+  private visualChange(op: string, sel: { start: Pos; end: Pos; linewise: boolean }): VisualChange {
+    const lines = sel.end[0] - sel.start[0] + 1;
+    const cols = lines === 1 ? sel.end[1] - sel.start[1] + 1 : sel.end[1];
+    return { op, linewise: sel.linewise, lines, cols };
+  }
+
+  private visualReplace(ch: string, undoAt?: Pos): void {
     const sel = this.selection!;
-    const before = this.snapshot();
+    const before = this.visualSnapshot(sel, undoAt);
+    const change = this.visualChange('r', sel);
     this.exitVisual();
     if (ch.length !== 1) return;
     for (let r = sel.start[0]; r <= sel.end[0]; r++) {
@@ -1425,7 +1500,10 @@ export class Vim {
       this.lines[r] = line.slice(0, from) + ch.repeat(Math.max(0, to - from)) + line.slice(to);
     }
     this.setCursor(sel.linewise ? [sel.start[0], 0] : sel.start);
-    if (!sameLines(before.lines, this.lines)) this.pushUndo(before);
+    if (!sameLines(before.lines, this.lines)) {
+      this.pushUndo(before);
+      this.lastChange = { reg: null, count: null, keys: [], visual: { ...change, ch } };
+    }
   }
 
   // ── Línea de comandos ───────────────────────────────────────────────────────
@@ -1629,7 +1707,7 @@ export class Vim {
         out += line.slice(lastIdx, m.index) + expandReplacement(parts, [...m].map((x) => x ?? ''));
         lastIdx = m.index + m[0].length;
         n++;
-        if (m[0].length === 0) re.lastIndex++;
+        if (m[0].length === 0) re.lastIndex = nextIndex(line, re.lastIndex);
         if (!global) break;
       }
       if (n === 0) continue;

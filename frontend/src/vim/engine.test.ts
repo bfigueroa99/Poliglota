@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Pos } from '../core/types';
 import { Vim, parseNormal } from './engine';
 import { formatKeys, keyCount, parseKeys } from './keys';
+import { compilePattern } from './pattern';
 
 function run(text: string, keys: string, cursor: Pos = [0, 0]): Vim {
   const v = new Vim(text, cursor);
@@ -133,6 +134,38 @@ describe('movimientos', () => {
     expect(run('uno dos\ntres dos', '?uno<CR>', [1, 0]).cursor).toEqual([0, 0]);
     expect(run('foo bar foo', '*').cursor).toEqual([0, 8]);
     expect(run('foo foobar foo', '*').cursor).toEqual([0, 11]);
+  });
+
+  // Lo que esperan salió de Vim 9.1. Las columnas del motor son de JavaScript (UTF-16): un emoji ocupa dos.
+  it('\\< \\>, * y # cuentan como letras las que tienen tilde, la ñ y la ü', () => {
+    const cases: [string, string, Pos][] = [
+      ['está bien y está mal', '*', [0, 12]],
+      ['está bien y está mal', '3w#', [0, 0]],
+      ['está bien y está mal', '3w*', [0, 0]],
+      ['él dijo: él viene', '*', [0, 9]],
+      ['año años año', '*', [0, 9]],
+      ['año años año', '**', [0, 0]],
+      ['acción reacción acción', '*', [0, 16]],
+      ['über uber über', '*', [0, 10]],
+      ['niño niños niño', 'w*', [0, 5]],
+      ['café\ncafé con leche', '*', [1, 0]],
+      ['aúnico único', '/\\<único<CR>', [0, 7]],
+      ['está estábamos está', '/está\\><CR>', [0, 15]],
+      ['𠀀a 𠀀a', '/\\<𠀀a<CR>', [0, 4]],
+      // El . toma un emoji entero, y una coincidencia vacía junto a uno no deja la búsqueda dando vueltas.
+      ['x😀y x😀y', '/x.y<CR>', [0, 5]],
+      ['😀😀', '/x*<CR>', [0, 2]],
+      ['a😀b', '/x*<CR>', [0, 1]],
+      // Un ] suelto es literal, también junto a \\<.
+      ['a]b a]b', '/a]b<CR>', [0, 4]],
+      ['aúnico] único]', '/\\<único]<CR>', [0, 8]],
+    ];
+    for (const [text, keys, cursor] of cases) expect([keys, run(text, keys).cursor]).toEqual([keys, cursor]);
+    expect(run('está estás está', ':s/\\<está\\>/es/g<CR>').text).toBe('es estás es');
+    expect(run('über Über', ':s/\\<über\\>/x/gi<CR>').text).toBe('x x');
+    expect(run('𠀀 𠀀', ':s/\\</[/g<CR>').text).toBe('[𠀀 [𠀀');
+    // Lo que la bandera `u` no acepta sigue compilando como antes (pattern.ts).
+    expect(compilePattern('a\\{2}')).not.toBeNull();
   });
 
   it('avisa cuando no encuentra el patrón', () => {
@@ -441,6 +474,83 @@ describe('modo visual', () => {
 
   it('p en visual reemplaza la selección', () => {
     expect(run('uno dos', 'yiwwviwp').text).toBe('uno uno');
+  });
+
+  // Lo que esperan estos casos salió de Vim 9.1 (`:h visual-repeat`): el operador se repite sobre la misma cantidad de
+  // texto, desde el cursor.
+  it('. repite un operador visual sobre la misma cantidad de texto', () => {
+    const cases: [string, string, string, Pos][] = [
+      // Por líneas: las mismas líneas; si no alcanzan, hasta el final. La cuenta del `.` no cambia nada.
+      ['a\nb\nc\nd\ne', 'Vjd.', 'e', [0, 0]],
+      ['a\nb\nc\nd\ne', 'Vjdj.', 'c', [0, 0]],
+      ['a\nb\nc', 'jVjdk.', '', [0, 0]],
+      ['a\nb\nc\nd\ne\nf\ng', 'Vjd3.', 'e\nf\ng', [0, 0]],
+      ['a\nb\nc', 'V>.', '        a\nb\nc', [0, 8]],
+      ['a\nb\nc', 'Vj>j.', '    a\n        b\n    c', [1, 8]],
+      ['a\nb\nc\nd\ne\nf', 'VjJj.', 'a b\nc d\ne\nf', [1, 1]],
+      // En una línea: los mismos caracteres, hasta el final de la línea.
+      ['abcdefgh', 'vld.', 'efgh', [0, 0]],
+      ['abcdefgh', 'vlldl.', 'dh', [0, 1]],
+      ['abcdefgh', 'vlld$.', 'defg', [0, 3]],
+      ['abcdefgh ab', 'vlll~w.', 'ABCDefgh AB', [0, 9]],
+      ['abc abc abc', 'vlgUw.', 'ABc ABc abc', [0, 4]],
+      ['abcdef abcdef', 'vlrxw.', 'xxcdef xxcdef', [0, 7]],
+      ['abc\nabc', 'vlrx..j.', 'xxc\nxxc', [1, 0]],
+      // c repite también lo que se escribió.
+      ['one two three four', 'vecX<Esc>w.', 'X X three four', [0, 2]],
+      ['one two three', 'vecXY<Esc>w...', 'XY XXXYee', [0, 6]],
+      ['abcdef abcdef abcdef', 'vlsZ<Esc>w.w.', 'Zcdef Zcdef Zcdef', [0, 12]],
+      // X, D, C y R toman líneas enteras también al repetirse.
+      ['a\nb\nc\nd\ne', 'vjXj.', 'c', [0, 0]],
+      ['a\nb\nc\nd\ne', 'vjCX<Esc>j.', 'X\nX\ne', [1, 0]],
+      ['        a\n        b\n        c', 'Vj<j.', '    a\nb\n    c', [1, 0]],
+      // En varias líneas: las mismas líneas, y en la última, la misma columna.
+      ['abc def\nghi jkl\nmno pqr\nstu vwx', 'lvjd.', 'ao pqr\nstu vwx', [0, 1]],
+      ['abc def\nghi jkl\nmno pqr\nstu vwx', 'lvjdj.', 'ai jkl\nmu vwx', [1, 1]],
+      ['one two\nthree four\nfive six\nseven', 'wvjcX<Esc>j0.', 'one X four\nX', [1, 0]],
+      // p en visual: el . repite solo el borrado, como en Vim: al registro sin nombre después de p, al agujero negro
+      // después de P.
+      ['a\nb\nc\nd', 'yyjVp.', 'a\nc\nd', [1, 0]],
+      ['foo bar baz qux', '"ayiwwviw"apw.$"ap', 'foo foo  quxfoo', [0, 14]],
+      ['a\nb\nc\nd', 'yyjVPj.p', 'a\na\nd\na', [3, 0]],
+      // Repetir no cambia las marcas '< y '>: siguen en la última selección hecha a mano.
+      ['a1\nb2\nc3\nd4\ne5\nf6', "Vj~jj.:'<,'>s/^/X/<CR>", 'XA1\nXB2\nC3\nD4\ne5\nf6', [1, 0]],
+      // y no es un cambio: el . no tiene qué repetir.
+      ['abc\nabc\nabc', 'vlyj.', 'abc\nabc\nabc', [1, 0]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor], keys).toEqual([keys, want, cursor]);
+    }
+  });
+
+  // Por caracteres, el principio de la selección. Por líneas, donde quedó el cursor si quedó en una línea de arriba
+  // del ancla, y si no, el principio de la primera línea. Después de un ., donde se apretó.
+  it('deshacer un operador visual deja el cursor donde lo deja Vim, y ahí repite el .', () => {
+    const cases: [string, string, string, Pos][] = [
+      ['abc def\nghi jkl', 'jwVkdu', 'abc def\nghi jkl', [0, 4]],
+      ['abc def\nghi jkl', 'jVkwdu', 'abc def\nghi jkl', [0, 4]],
+      ['abc def\nghi jkl', 'wVjdu', 'abc def\nghi jkl', [0, 0]],
+      ['abc def ghi', 'wllVhhdu', 'abc def ghi', [0, 0]],
+      ['abc def\nghi jkl', 'jwVk>u', 'abc def\nghi jkl', [0, 4]],
+      ['abc def\nghi jkl', 'jwVkJu', 'abc def\nghi jkl', [0, 4]],
+      ['abc def\nghi jkl', 'jwVkrxu', 'abc def\nghi jkl', [0, 4]],
+      ['abc def\nghi jkl', 'jwVk~u', 'abc def\nghi jkl', [0, 4]],
+      ['abc def\nghi jkl', 'jwvkdu', 'abc def\nghi jkl', [0, 4]],
+      ['one\ntwo\nthree\nfour', 'Vj>j.u', '    one\n    two\nthree\nfour', [1, 4]],
+      ['ab\ncd\nef\ngh', 'jjVkdu', 'ab\ncd\nef\ngh', [1, 0]],
+      ['  ab\n  cd\nef', 'lljVdu', '  ab\n  cd\nef', [1, 0]],
+      ['abc def ghi', 'wllvhhdu', 'abc def ghi', [0, 4]],
+      ['abc\ndef\nghi', 'jlvjdu', 'abc\ndef\nghi', [1, 1]],
+      ['abc def', 'wvllrxu', 'abc def', [0, 4]],
+      ['a\nb\nc', 'jVj>u', 'a\nb\nc', [1, 0]],
+      ['a\nb\nc\nd', 'Vjjdu.', 'd', [0, 0]],
+      ['abc def\nabc def', 'vlcX<Esc>ju.', 'Xc def\nabc def', [0, 0]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor], keys).toEqual([keys, want, cursor]);
+    }
   });
 
   it(': en visual abre la línea de comandos con el rango', () => {
