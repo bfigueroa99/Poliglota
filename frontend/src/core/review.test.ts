@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { exerciseKey, fnv1a, MAX_LEARNED, mergeLearned, pruneLearned, renameReviewKeys, upcomingExercises, type ReviewItem } from './review';
+import {
+  exerciseKey,
+  fnv1a,
+  markLearned,
+  markMissed,
+  MAX_LEARNED,
+  MAX_REVIEW_ITEMS,
+  mergeLearned,
+  mergeReview,
+  pruneLearned,
+  renameReviewKeys,
+  upcomingExercises,
+  type ReviewItem,
+} from './review';
 import type { Exercise, Track } from './types';
 
 const choice = (prompt: string): Exercise => ({ kind: 'choice', prompt, explain: '.', options: ['a', 'b'], answer: 0 });
@@ -97,13 +110,57 @@ describe('lo aprendido', () => {
     });
   });
 
-  it('nunca pasa del máximo que acepta el servidor: quedan los más nuevos', () => {
-    // El servidor rechaza el progreso entero si «learned» trae más de 5.000 entradas (progress/validation.py).
+  it('nunca pasa de su tope: quedan los más nuevos', () => {
+    // Con más, el progreso más grande no cabe en una subida (budget.test.ts).
     const learned: Record<string, string> = { 'v/a/ffffffff': '2026-12-07' };
     for (let i = 0; i < MAX_LEARNED; i++) learned[`t/a/${i.toString(16).padStart(8, '0')}`] = '2026-12-01';
     const pruned = pruneLearned(learned, '2026-12-07');
-    expect(MAX_LEARNED).toBe(5000);
+    expect(MAX_LEARNED).toBe(2000);
     expect(Object.keys(pruned)).toHaveLength(MAX_LEARNED);
     expect(pruned['v/a/ffffffff']).toBe('2026-12-07');
+  });
+});
+
+describe('el tope del repaso', () => {
+  const key = (i: number) => `t/a/${i.toString(16).padStart(8, '0')}`;
+  /** Un repaso lleno: la mitad en la caja 1 y la otra mitad en la 5. */
+  const full = (): Record<string, ReviewItem> => {
+    const review: Record<string, ReviewItem> = {};
+    for (let i = 0; i < MAX_REVIEW_ITEMS; i++) review[key(i)] = i % 2 ? { box: 5, due: '2027-02-01', misses: 0 } : { box: 1, due: '2026-12-01', misses: 1 };
+    return review;
+  };
+
+  it('lleno, un error nuevo entra y sale lo casi aprendido (la caja más alta)', () => {
+    const before = full();
+    const after = markMissed(before, 'v/a/ffffffff', '2026-12-07');
+    expect(MAX_REVIEW_ITEMS).toBe(2000);
+    expect(Object.keys(after)).toHaveLength(MAX_REVIEW_ITEMS);
+    expect(after['v/a/ffffffff']).toEqual({ box: 1, due: '2026-12-08', misses: 1 });
+    const gone = Object.keys(before).filter((k) => !(k in after));
+    expect(gone.map((k) => before[k].box)).toEqual([5]);
+  });
+
+  it('lleno de errores, un acierto al azar no desplaza a ninguno', () => {
+    const review: Record<string, ReviewItem> = {};
+    for (let i = 0; i < MAX_REVIEW_ITEMS; i++) review[key(i)] = { box: 1, due: '2026-12-01', misses: 1 };
+    const after = markLearned(review, 'v/a/ffffffff', '2026-12-07');
+    expect(after).toEqual(review);
+  });
+
+  it('de lo que costó, sale primero lo que lleva más tiempo sin repasarse', () => {
+    const review: Record<string, ReviewItem> = {};
+    for (let i = 0; i < MAX_REVIEW_ITEMS; i++) review[key(i)] = { box: 1, due: i === 7 ? '2025-01-01' : '2026-12-01', misses: 1 };
+    const after = markMissed(review, 'v/a/ffffffff', '2026-12-07');
+    expect(key(7) in after).toBe(false);
+    expect('v/a/ffffffff' in after).toBe(true);
+  });
+
+  it('al fusionar dos repasos llenos queda el tope, y lo mismo en cualquier orden', () => {
+    const a = full();
+    const b = Object.fromEntries(Object.entries(full()).map(([k, item]) => [k.replace('t/a/', 't/b/'), item]));
+    const ab = mergeReview(a, b);
+    expect(Object.keys(ab)).toHaveLength(MAX_REVIEW_ITEMS);
+    expect(Object.values(ab).every((item) => item.box === 1)).toBe(true);
+    expect(Object.keys(mergeReview(b, a)).sort()).toEqual(Object.keys(ab).sort());
   });
 });

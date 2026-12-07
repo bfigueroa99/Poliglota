@@ -40,6 +40,12 @@ talleres»).
 Al publicarla, una cosa cambia para todos: el reto del día turna las pistas en el orden de la app, un día cada una
 (`dailyTrackId` en `frontend/src/core/daily.ts`), así que con una pista más el turno se corre desde ese día.
 
+Y el progreso crece: cada nivel terminado es una entrada más, y todo sube al servidor en un solo guardado de hasta
+512 KB. `frontend/src/core/budget.test.ts` arma el progreso más grande posible con el contenido de hoy (todo hecho, y
+el repaso y lo aprendido llenos) y revisa que quepa. Si una pista nueva lo hace fallar, se baja el tope del repaso
+(`MAX_REVIEW_ITEMS` en `frontend/src/core/review.ts`) o se sube el del servidor (`MAX_BODY_BYTES` en
+`backend/progress/views.py`).
+
 ## La forma de una pista
 
 ```

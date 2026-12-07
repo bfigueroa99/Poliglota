@@ -35,15 +35,28 @@ export function mergeLearned(a: Learned = {}, b: Learned = {}): Learned {
   return out;
 }
 
-/** El máximo de entradas de lo aprendido: el mismo que el servidor (`MAX_REVIEW` en progress/validation.py). */
-export const MAX_LEARNED = 5000;
+/**
+ * Cuántos ejercicios guarda el repaso como mucho. Sin tope crecía con cada nivel (los errores y dos aciertos al azar)
+ * hasta pasar el máximo del servidor (`MAX_REVIEW` en progress/validation.py) o el tamaño de una subida
+ * (`MAX_BODY_BYTES` en progress/views.py), y entonces el servidor rechazaba el progreso entero. Con este tope, y el de
+ * lo aprendido, el progreso más grande cabe (budget.test.ts).
+ */
+export const MAX_REVIEW_ITEMS = 2000;
+
+/** El máximo de entradas de lo aprendido: el mismo del repaso, del que sale. */
+export const MAX_LEARNED = MAX_REVIEW_ITEMS;
+
+/** Lo aprendido dentro de MAX_LEARNED: si se pasa, quedan los más nuevos. Sin pasarse, el mismo objeto. */
+export function capLearned(learned: Learned): Learned {
+  const entries = Object.entries(learned);
+  if (entries.length <= MAX_LEARNED) return learned;
+  return Object.fromEntries(entries.sort(([ka, a], [kb, b]) => (a < b ? 1 : a > b ? -1 : ka < kb ? -1 : ka > kb ? 1 : 0)).slice(0, MAX_LEARNED));
+}
 
 /** Olvida lo aprendido hace más de LEARNED_DAYS y, si aun así pasa de MAX_LEARNED, lo más viejo. */
 export function pruneLearned(learned: Learned, today: string): Learned {
   const since = addDays(today, -LEARNED_DAYS);
-  const recent = Object.entries(learned).filter(([, day]) => day >= since);
-  if (recent.length > MAX_LEARNED) recent.sort(([, a], [, b]) => (a < b ? 1 : a > b ? -1 : 0)).length = MAX_LEARNED;
-  return Object.fromEntries(recent);
+  return capLearned(Object.fromEntries(Object.entries(learned).filter(([, day]) => day >= since)));
 }
 
 /**
@@ -95,16 +108,31 @@ export function addDays(day: string, n: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/**
+ * Qué queda cuando el repaso se llena: lo más frágil (la caja más baja) y, a igual caja, lo programado más tarde. Sale
+ * primero lo casi aprendido y, de lo que costó, lo que lleva más tiempo sin repasarse. La clave desempata, para que
+ * dos dispositivos suelten lo mismo.
+ */
+const keepFirst = ([ka, a]: [string, ReviewItem], [kb, b]: [string, ReviewItem]) =>
+  a.box - b.box || (a.due > b.due ? -1 : a.due < b.due ? 1 : 0) || (ka < kb ? -1 : ka > kb ? 1 : 0);
+
+/** El repaso dentro de MAX_REVIEW_ITEMS (ver `keepFirst`). Sin pasarse, el mismo objeto. */
+export function capReview(review: Record<string, ReviewItem>): Record<string, ReviewItem> {
+  const entries = Object.entries(review);
+  if (entries.length <= MAX_REVIEW_ITEMS) return review;
+  return Object.fromEntries(entries.sort(keepFirst).slice(0, MAX_REVIEW_ITEMS));
+}
+
 /** Algo costó: entra (o vuelve) a la caja 1, para mañana. */
 export function markMissed(review: Record<string, ReviewItem>, key: string, today: string): Record<string, ReviewItem> {
   const prev = review[key];
-  return { ...review, [key]: { box: 1, due: addDays(today, INTERVALS[0]), misses: (prev?.misses ?? 0) + 1 } };
+  return capReview({ ...review, [key]: { box: 1, due: addDays(today, INTERVALS[0]), misses: (prev?.misses ?? 0) + 1 } });
 }
 
 /** Un acierto sin ayuda que conviene recordar más adelante: entra en la caja 2 si no estaba. */
 export function markLearned(review: Record<string, ReviewItem>, key: string, today: string): Record<string, ReviewItem> {
   if (review[key]) return review;
-  return { ...review, [key]: { box: 2, due: addDays(today, INTERVALS[1]), misses: 0 } };
+  return capReview({ ...review, [key]: { box: 2, due: addDays(today, INTERVALS[1]), misses: 0 } });
 }
 
 /** El resultado de repasar un ejercicio: acertado sube de caja (o sale del repaso), errado vuelve a la 1. */
@@ -247,5 +275,6 @@ export function mergeReview(
   for (const [key, day] of Object.entries(learned)) {
     if (out[key] && scheduledOn(out[key]) < day) delete out[key];
   }
-  return out;
+  // Dos repasos llenos de ejercicios distintos juntan el doble.
+  return capReview(out);
 }

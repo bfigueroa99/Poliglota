@@ -23,6 +23,7 @@ import {
 } from './quests';
 import {
   addDays,
+  capLearned,
   markLearned,
   markMissed,
   mergeLearned,
@@ -1212,7 +1213,8 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     lastTrack: latest(a) >= latest(b) ? (a.lastTrack ?? b.lastTrack) : (b.lastTrack ?? a.lastTrack),
     // Con las claves al día: el progreso del servidor puede traer las de un ejercicio que se reescribió.
     ...(a.review || b.review ? { review: mergeReview(renameReviewKeys(a.review ?? {}), renameReviewKeys(b.review ?? {}), learned) } : {}),
-    ...(Object.keys(learned).length > 0 ? { learned } : {}),
+    // Con el tope: lo de los dos dispositivos junta el doble. Para fusionar el repaso sirvió entero.
+    ...(Object.keys(learned).length > 0 ? { learned: capLearned(learned) } : {}),
     // Los protectores van con la racha: los de la más reciente (si se gastó uno sin conexión, la copia vieja no
     // lo devuelve). Si las dos terminan el mismo día, las dos están al día y quedan los más.
     ...(a.freezes !== undefined || b.freezes !== undefined

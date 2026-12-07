@@ -7,7 +7,7 @@ import { ACCESSORIES, DEFAULT_LOOK, isMascotId } from './cosmetics';
 import { cleanName, type CertificateRecord, type ExamRecord } from './exams';
 import { emptyProgress, type Progress, type PuzzleRecord } from './game';
 import { isDay } from './history';
-import { renameLearnedKeys, renameReviewKeys } from './review';
+import { capLearned, capReview, renameLearnedKeys, renameReviewKeys } from './review';
 import { clampBoosts } from './quests';
 import { parseGoal } from './streakGoal';
 import { parseRepair } from './streakRepair';
@@ -65,11 +65,12 @@ export function parseProgress(raw: string): Progress | null {
     // Lo aprendido: solo las entradas con una clave del repaso y un día (el servidor rechazaría el progreso entero).
     if ('learned' in progress) {
       const learned = parseLearned(progress.learned);
-      if (learned) progress.learned = renameLearnedKeys(learned);
+      if (learned) progress.learned = capLearned(renameLearnedKeys(learned));
       else delete progress.learned;
     }
-    // Un ejercicio reescrito tiene otra clave: lo que tenía en el repaso pasa a la nueva (renamedKeys.ts).
-    if (progress.review && typeof progress.review === 'object') progress.review = renameReviewKeys(progress.review);
+    // Un ejercicio reescrito tiene otra clave: lo que tenía en el repaso pasa a la nueva (renamedKeys.ts). Y con el
+    // tope: un repaso guardado antes de que lo hubiera puede traer más.
+    if (progress.review && typeof progress.review === 'object') progress.review = capReview(renameReviewKeys(progress.review));
     // Un día del reto que no es una fecha haría que el servidor rechazara todo el progreso: mejor olvidarlo (a lo
     // más, el reto de hoy se puede volver a jugar).
     if ('challengeDay' in progress && !(typeof progress.challengeDay === 'string' && DAY.test(progress.challengeDay))) delete progress.challengeDay;
