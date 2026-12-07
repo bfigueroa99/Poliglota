@@ -2071,8 +2071,7 @@
               "explain": "Los índices válidos van de 0 a 4. `i < 5` es la forma habitual: el número que aparece es el tamaño del arreglo.",
               "code": "for (int i = 0; i ___ 5; i++) {\n    printf(\"%d\\n\", v[i]);\n}",
               "answers": [
-                "<",
-                "<= 4"
+                "<"
               ]
             },
             {
