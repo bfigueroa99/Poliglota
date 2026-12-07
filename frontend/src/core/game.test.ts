@@ -445,6 +445,19 @@ describe('protectores de racha', () => {
     const p = { ...emptyProgress(), freezes: 2, streak: { count: 13, best: 13, lastDay: '2026-11-13' } };
     expect(advanceStreak(p, '2026-11-14').freezes).toBe(2);
   });
+
+  it('un último día que todavía no llega aquí (otro huso, un viaje al oeste) no corta la racha', () => {
+    // Un dispositivo en Tokio jugó el 8 y al fusionar quedó `lastDay` 2026-12-08; en Chile todavía es el 7. Ese día
+    // ya cuenta: jugar hoy no lo suma de nuevo ni reinicia la racha, y mañana (el 8 de aquí) tampoco la corta.
+    const p: Progress = { ...emptyProgress(), freezes: 1, streak: { count: 30, best: 30, lastDay: '2026-12-08' } };
+    expect(currentStreak(p, day('2026-12-07'))).toBe(30);
+    const today = advanceStreak(p, '2026-12-07');
+    expect(today).toEqual({ streak: p.streak, freezes: 1, extended: false, usedFreezes: 0 });
+    const played = applySession(p, sessionOf(5), 'practice', [track], day('2026-12-07')).progress;
+    expect(played.streak).toEqual(p.streak);
+    expect(played.freezes).toBe(1);
+    expect(applySession(played, sessionOf(5), 'practice', [track], day('2026-12-09')).progress.streak.count).toBe(31);
+  });
 });
 
 describe('meta de racha', () => {

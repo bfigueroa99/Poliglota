@@ -194,7 +194,9 @@ export function currentStreak(p: Progress, now: Date): number {
 export function advanceStreak(p: Progress, today: string): { streak: Progress['streak']; freezes: number; extended: boolean; usedFreezes: number } {
   const freezes = p.freezes ?? 0;
   const { lastDay, count, best } = p.streak;
-  if (lastDay === today) return { streak: p.streak, freezes, extended: false, usedFreezes: 0 };
+  // Un último día posterior a hoy (lo anotó un dispositivo en un huso más adelantado, o se viajó al oeste) ya está
+  // contado: como si se hubiera jugado hoy. Antes la brecha negativa reiniciaba la racha a 1.
+  if (lastDay !== null && lastDay >= today) return { streak: p.streak, freezes, extended: false, usedFreezes: 0 };
   let next = 1;
   let used = 0;
   if (lastDay) {
