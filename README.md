@@ -219,7 +219,8 @@ Más sobre el backend (API, variables de entorno, despliegue): [`backend/README.
 npm run verificar
 ```
 
-Corre los tipos, los tests y el build del frontend, y los tests, las migraciones y el chequeo de Django. Termina
+Corre el validador del loop de mejora continua y sus pruebas (`loop/`, ver `LOOP.md`), los tipos, los tests y el
+build del frontend, y los tests, las migraciones y el chequeo de Django. Termina
 con `verificar: VERDE` o `verificar: ROJO (…)`. Los tests del frontend validan **todo el contenido**: cada pista
 pasa por `validateTrack`, que ejecuta la solución de cada reto de Vim en el editor y comprueba que llegue a la
 meta dentro del par. Además juegan las pantallas como un jugador (Testing Library: botones, teclas, vidas, la

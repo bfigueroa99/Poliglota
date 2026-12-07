@@ -5,6 +5,11 @@ Vite + TypeScript); `backend/` es la API (Django: cuentas, progreso, ranking y c
 son las semillas JSON de `backend/content/seeds/`. Qué hace y cómo se corre: `README.md`. Por qué está hecha así:
 `docs/DISEÑO.md`. Todo va en español: textos, comentarios, commits y PR; los identificadores, en inglés.
 
+- **Loop**: una iteración sigue `.claude/skills/iteracion/SKILL.md` (o `/iteracion`); el protocolo y la directiva
+  vigente están en `LOOP.md`, lo hecho en `loop/BITACORA.md` y quién lo dispara en `loop/PROGRAMADOR.md`.
+  `loop/loop.py` hace lo mecánico (`contexto`, `turno`, `reclamar`, `puerta`, `cierre`, `fusionada`, `check`) y sus
+  pruebas entran en la puerta. El loop trabaja en ramas `loop/N` y fusiona su PR en `dev` con commit de merge; toma
+  los issues de `OWNER`, `MEMBER` o `COLLABORATOR`. Una sesión que no es del loop no reclama ni toca la bitácora.
 - **Puerta**: `npm run verificar` en la raíz (frontend: tipos, tests y build; backend: tests, migraciones y
   chequeo). Termina en `verificar: VERDE` o `verificar: ROJO (…)`. Va antes de cada commit que se publique.
 - **Ramas**: `dev` es la de integración; `master` es el release y solo recibe `dev` cuando Benjamin lo promueve.
