@@ -7,6 +7,7 @@ import {
   advanceQuests,
   BOOST_SESSIONS,
   boostsLeft,
+  clampBoosts,
   mergeMonthly,
   mergeQuests,
   MONTHLY_TARGET,
@@ -266,12 +267,13 @@ export function starsFor(o: Pick<LevelOutcome, 'mistakes' | 'overPar'>): number 
 
 /**
  * XP de una partida. Repetir un nivel da la mitad la primera vez del día y nada después, salvo que se mejoren
- * las estrellas: se premia practicar sin que convenga repetir lo fácil para juntar XP.
+ * las estrellas: se premia practicar sin que convenga repetir lo fácil para juntar XP. El día es el del calendario
+ * local, como `today` (`dayOf`): `lastAt` es un instante en UTC y se pasa a ese día antes de comparar.
  */
 export function xpFor(o: LevelOutcome, stars: number, previous: LevelRecord | undefined, today?: string): number {
   const base = 10 * o.exercises + 5 * stars + 2 * Math.max(0, o.maxCombo - 2) + (o.boss ? 25 : 0);
   if (!previous || previous.skipped || stars > previous.stars) return base;
-  if (today !== undefined && previous.lastAt.slice(0, 10) === today && previous.completions > 0) return 0;
+  if (today !== undefined && dayOf(new Date(previous.lastAt)) === today && previous.completions > 0) return 0;
   return Math.ceil(base / 2);
 }
 
@@ -635,7 +637,7 @@ function finish(
   if (repair) progress.streakRepair = repair;
   else delete progress.streakRepair;
   if (goal.goal) progress.streakGoal = goal.goal;
-  const boosts = boostsLeft(prev) - (boosted ? 1 : 0) + (boostEarned ? BOOST_SESSIONS : 0);
+  const boosts = clampBoosts(boostsLeft(prev) - (boosted ? 1 : 0) + (boostEarned ? BOOST_SESSIONS : 0));
   if (boosts > 0 || prev.boosts !== undefined) progress.boosts = boosts;
   if (gained > 0 || streakExtended) progress.history = addToHistory(prev.history, today, gained);
   const newAchievements = dueAchievements(progress, tracks);
@@ -720,8 +722,10 @@ export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: TrackLike[
   const before = prev.levels[key];
   const stars = starsFor(o);
   const today = dayOf(now);
-  // El dominio: lo jugado de antes (o lo saltado) parte de 2; jugar un nivel saltado empieza de cero.
-  const masteryBefore = before && !before.skipped ? masteryOf(before) : 0;
+  // El dominio sigue desde el guardado; lo jugado antes de las rondas y lo saltado con la prueba, desde 2. Un saltado
+  // no vuelve a 0: la pantalla le ofrece la ronda siguiente a esa (`roundFor`), y una ronda con errores lo habría
+  // dejado en 1, cerrando lo que la prueba abrió. La XP sí lo cuenta como nuevo (`xpFor`).
+  const masteryBefore = masteryOf(before);
   const mastery = Math.min(MASTERY_MAX, masteryBefore + masteryGain(o));
   const masteryUp = mastery > masteryBefore;
   // Una ronda que sube el dominio enseña algo nuevo: da la XP de un nivel nuevo, aunque sea el mismo día.
@@ -1191,7 +1195,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.monthly || b.monthly ? { monthly: mergeMonthly(a.monthly, b.monthly) } : {}),
     // Las partidas con XP doble: las del que tiene más. Si una se gastó sin conexión, puede volver una vez; es
     // mejor eso que perder un premio ganado en el otro dispositivo.
-    ...(a.boosts !== undefined || b.boosts !== undefined ? { boosts: Math.max(a.boosts ?? 0, b.boosts ?? 0) } : {}),
+    ...(a.boosts !== undefined || b.boosts !== undefined ? { boosts: Math.max(boostsLeft(a), boostsLeft(b)) } : {}),
     // Son contadores que solo suben: de cada uno, el mayor.
     ...(a.counts || b.counts ? { counts: { review: Math.max(countsOf(a).review, countsOf(b).review), bugs: Math.max(countsOf(a).bugs, countsOf(b).bugs) } } : {}),
     ...(a.history || b.history ? { history: mergeHistory(a.history, b.history) } : {}),

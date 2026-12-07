@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { applyLegendary, applyOutcome, applySession, canGoLegendary, emptyProgress, mergeProgress, type LevelOutcome, type Progress } from './game';
 import { addToHistory, lastWeek, mergeFrozenDays, mergeHistory, monthCalendar, HISTORY_DAYS } from './history';
@@ -7,6 +9,7 @@ import {
   BOOST_SESSIONS,
   boostsLeft,
   generateQuests,
+  MAX_BOOSTS,
   MONTHLY_TARGET,
   NO_ACTIVITY,
   QUEST_XP,
@@ -15,6 +18,7 @@ import {
   sessionSeconds,
   type QuestState,
 } from './quests';
+import { parseProgress } from './storage';
 import type { Track } from './types';
 
 const ex = { kind: 'choice' as const, prompt: '¿?', explain: '.', options: ['a', 'b'], answer: 0 };
@@ -160,6 +164,39 @@ describe('misiones al cerrar una partida', () => {
     expect(repeat.xp).toBe(0);
     expect(repeat.boosted).toBe(false);
     expect(boostsLeft(repeat.progress)).toBe(BOOST_SESSIONS - 1);
+  });
+
+  describe(`la XP doble guardada llega a lo más a ${MAX_BOOSTS} partidas`, () => {
+    // El servidor rechaza entero el progreso con más (`MAX_BOOSTS` en progress/validation.py): sin tope, quien
+    // cumplía las misiones con partidas sin XP (repasos de puzzles, tiempo) juntaba 31 y nada más se guardaba.
+    it('es el mismo tope del servidor', () => {
+      const source = readFileSync(join(process.cwd(), '..', 'backend', 'progress', 'validation.py'), 'utf8');
+      expect(Number(/^MAX_BOOSTS = (\d+)$/m.exec(source)?.[1])).toBe(MAX_BOOSTS);
+    });
+
+    it('ganar más con el tope lleno no lo pasa', () => {
+      const now = at('2026-11-30');
+      for (const boosts of [MAX_BOOSTS, MAX_BOOSTS - 1]) {
+        const p: Progress = { ...emptyProgress(), boosts, quests: { ...fixed('2026-11-30'), counts: { xp: 25, levels: 1, combo: 7 } } };
+        const r = applyOutcome(p, outcome({ maxCombo: 8 }), [track], now);
+        expect(r.boostEarned, String(boosts)).toBe(true);
+        expect(r.boosted, String(boosts)).toBe(true);
+        expect(r.progress.boosts, String(boosts)).toBe(MAX_BOOSTS);
+      }
+    });
+
+    it('un progreso guardado que ya se pasó se lee con el tope, y uno que no es un número se descarta', () => {
+      const saved = (boosts: unknown) => parseProgress(JSON.stringify({ ...emptyProgress(), boosts }));
+      expect(saved(MAX_BOOSTS + 7)?.boosts).toBe(MAX_BOOSTS);
+      expect(saved(4)?.boosts).toBe(4);
+      expect(saved(-2)?.boosts).toBe(0);
+      expect(saved('tres')).not.toHaveProperty('boosts');
+      expect(saved(2.5)).not.toHaveProperty('boosts');
+    });
+
+    it('al fusionar, tampoco', () => {
+      expect(mergeProgress({ ...emptyProgress(), boosts: MAX_BOOSTS + 3 }, { ...emptyProgress(), boosts: 2 }).boosts).toBe(MAX_BOOSTS);
+    });
   });
 
   it(`con ${MONTHLY_TARGET} misiones en el mes se gana la insignia, una sola vez`, () => {

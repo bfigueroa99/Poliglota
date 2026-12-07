@@ -51,6 +51,11 @@ export const NO_ACTIVITY: Activity = { xp: 0, levels: 0, perfect: 0, combo: 0, r
 export const QUEST_XP = 10;
 /** Cumplir las tres misiones del día da XP doble en esta cantidad de partidas (las que den XP). */
 export const BOOST_SESSIONS = 3;
+/**
+ * Las partidas con XP doble que se pueden tener guardadas. Lo mismo valida el servidor (`MAX_BOOSTS` en
+ * progress/validation.py): con más, rechaza entero el progreso.
+ */
+export const MAX_BOOSTS = 30;
 /** Misiones cumplidas en un mes para ganar su insignia (son 3 al día: alcanza con 10 días completos). */
 export const MONTHLY_TARGET = 30;
 
@@ -136,9 +141,14 @@ export function advanceQuests(state: QuestState, a: Activity): { state: QuestSta
   return { state: { ...state, counts, done: [...state.done, ...completed.map((q) => q.metric)] }, completed };
 }
 
-/** Partidas con XP doble que quedan. */
+/** Partidas con XP doble que quedan, de 0 a MAX_BOOSTS. */
 export function boostsLeft(p: Pick<Progress, 'boosts'>): number {
-  return Math.max(0, p.boosts ?? 0);
+  return clampBoosts(p.boosts ?? 0);
+}
+
+/** Un número de partidas con XP doble dentro de lo que acepta el servidor: lo ganado de más se pierde. */
+export function clampBoosts(n: number): number {
+  return Math.min(MAX_BOOSTS, Math.max(0, n));
 }
 
 /**

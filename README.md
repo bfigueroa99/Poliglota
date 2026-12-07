@@ -65,7 +65,7 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   365, o ninguna) y ves cuánto llevas. Al cumplirla se celebra y se ofrecen las siguientes. Si la racha se corta, la
   meta sigue: se vuelve a juntar.
 - **Misiones del día**: tres metas chicas que cambian cada día (ganar XP, terminar niveles, acertar seguidos…). Cada
-  una da 10 XP; las tres, **XP doble en tus 3 próximas partidas**, sin reloj. Con 30 misiones en un mes se gana la
+  una da 10 XP; las tres, **XP doble en tus 3 próximas partidas**, sin reloj (se guardan hasta 30 partidas con XP doble). Con 30 misiones en un mes se gana la
   insignia de ese mes.
 - **Modo legendario**: un nivel con 3 estrellas se puede jugar de memoria, sin lección ni ayudas, en otro orden y sin
   errores (en Vim, dentro del par). Superarlo lo marca en el mapa y da XP extra la primera vez.

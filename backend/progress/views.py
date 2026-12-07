@@ -121,7 +121,8 @@ def certificates(request):
         # 409: lo que tiene el servidor todavía no respalda el certificado (o el progreso no terminó de subir).
         return JsonResponse({"errors": problems}, status=409)
     cert_data = data["certificates"][track_id]
-    issued = claimed_at(data, track_id) or timezone.now()
+    now = timezone.now()
+    issued = claimed_at(data, track_id, now) or now
     for _ in range(5):
         code = new_code()
         try:
