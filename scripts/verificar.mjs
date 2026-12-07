@@ -1,5 +1,9 @@
-// La puerta del repo: frontend (tipos, tests con todo el contenido y build) y backend (tests, migraciones al
-// día y chequeo de Django). Termina con una línea `verificar: VERDE` o `verificar: ROJO (…)`.
+// La puerta del repo: la herramienta del loop (su validador y sus pruebas), frontend (tipos, tests con todo el
+// contenido y build) y backend (tests, migraciones al día y chequeo de Django). Termina con una línea
+// `verificar: VERDE` o `verificar: ROJO (…)`.
+//
+// VERIFICAR_HILOS=<n> limita los workers de Vitest: en un contenedor compartido con otras corridas, todos los
+// núcleos para una sola suite la hacen más lenta para todos (y a veces la hace caer por tiempo).
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -11,9 +15,15 @@ const backend = join(root, 'backend');
 const venvPython = join(backend, '.venv', 'bin', 'python');
 const python = existsSync(venvPython) ? venvPython : 'python3';
 
+const hilos = process.env.VERIFICAR_HILOS;
+const vitest = ['vitest', 'run', ...(hilos ? [`--maxWorkers=${hilos}`] : [])];
+
 const pasos = [
+  // Primero lo barato: el validador del loop y sus pruebas no necesitan el frontend ni el backend.
+  ['loop: check', root, 'python3', ['loop/loop.py', 'check']],
+  ['loop: pruebas', root, 'python3', ['-m', 'unittest', '-q', 'loop.test_loop']],
   ['frontend: tipos', frontend, 'npx', ['tsc', '--noEmit']],
-  ['frontend: tests', frontend, 'npx', ['vitest', 'run']],
+  ['frontend: tests', frontend, 'npx', vitest],
   ['frontend: build', frontend, 'npx', ['vite', 'build']],
   ['backend: tests', backend, python, ['manage.py', 'test', '--noinput']],
   ['backend: migraciones', backend, python, ['manage.py', 'makemigrations', '--check', '--dry-run']],

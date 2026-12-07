@@ -1,0 +1,4 @@
+{
+  "_que": "Lo propio de Políglota para .claude/hooks/guardia.py (copia vendorizada, v5, de cit_sanmiguel: el código no se edita aquí). master y main van siempre. dev también: el loop llega a dev solo por el PR de loop/N con commit de merge, y los push de loop/loop.py (reclamar) corren por dentro de Python, donde el hook no mira.",
+  "ramas_protegidas": ["dev"]
+}
