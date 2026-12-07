@@ -263,6 +263,16 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("«progress»", response.json()["errors"][0])
 
+    def test_a_null_character_or_lone_surrogate_is_400_not_500(self):
+        # Tal como llegan en el cuerpo: escapes JSON, que json.loads convierte en el carácter.
+        for escape in ("\\u0000", "\\ud800"):
+            with self.subTest(escape=escape):
+                raw = json.dumps({"progress": sample_progress(lastTrack="XX")}).replace('"XX"', f'"a{escape}b"')
+                response = self.api.put(URL, None, raw=raw)
+                self.assertEqual(response.status_code, 400, response.content)
+                self.assertTrue(any("no se puede guardar" in e for e in response.json()["errors"]), response.json())
+        self.assertFalse(Progress.objects.exists())
+
     def test_deeply_nested_json_is_400_not_500(self):
         # Cien mil corchetes pesan 100 KB, menos que el tope, y agotan la recursión de json.loads.
         for raw in ("[" * 100_000, '{"progress": ' + "[" * 100_000):
@@ -501,6 +511,23 @@ class ValidatorTests(TestCase):
         errors = validate_progress(many)
         self.assertEqual(len(errors), 21)
         self.assertTrue(errors[-1].startswith("…y "))
+
+    def test_text_that_postgresql_cannot_store_is_rejected_anywhere(self):
+        """El carácter nulo y un sustituto suelto (U+D800 a U+DFFF): PostgreSQL no los guarda en un jsonb, en ningún
+        lugar del documento, y el guardado daba 500 cada vez que la app reenviaba ese progreso. SQLite sí los guarda."""
+        cases = [
+            (sample_progress(lastTrack="a\x00b"), "«lastTrack»"),
+            (sample_progress(lastTrack="\ud800"), "«lastTrack»"),
+            (sample_progress(achievements={"primer-paso": "2026-11-28T14:00:00.000Z\x00"}), "«achievements.primer-paso»"),
+            (sample_progress(achievements={"logro\udfff": "2026-11-28T14:00:00.000Z"}), "«achievements.logro\ufffd»"),
+            (sample_progress(levels={"vim/modos": {"stars": 3, "completions": 1, "firstAt": "\x00", "lastAt": "x"}}), "«levels.vim/modos.firstAt»"),
+        ]
+        for progress, where in cases:
+            with self.subTest(where=where):
+                errors = validate_progress(progress)
+                self.assertTrue(any(where in e and "no se puede guardar" in e for e in errors), errors)
+        # Lo que sí se puede guardar, aunque no sea ASCII, pasa.
+        self.assertEqual(validate_progress(sample_progress(achievements={"primer-paso": "2026-11-28T14:00:00.000Z"}, lastTrack="ñandú-🦜")), [])
 
     def test_json_that_python_reads_but_javascript_never_sends(self):
         # NaN e Infinity los acepta json.loads de Python; nunca son un entero válido.
