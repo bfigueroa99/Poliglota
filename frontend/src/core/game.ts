@@ -722,8 +722,10 @@ export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: TrackLike[
   const before = prev.levels[key];
   const stars = starsFor(o);
   const today = dayOf(now);
-  // El dominio: lo jugado de antes (o lo saltado) parte de 2; jugar un nivel saltado empieza de cero.
-  const masteryBefore = before && !before.skipped ? masteryOf(before) : 0;
+  // El dominio sigue desde el guardado; lo jugado antes de las rondas y lo saltado con la prueba, desde 2. Un saltado
+  // no vuelve a 0: la pantalla le ofrece la ronda siguiente a esa (`roundFor`), y una ronda con errores lo habría
+  // dejado en 1, cerrando lo que la prueba abrió. La XP sí lo cuenta como nuevo (`xpFor`).
+  const masteryBefore = masteryOf(before);
   const mastery = Math.min(MASTERY_MAX, masteryBefore + masteryGain(o));
   const masteryUp = mastery > masteryBefore;
   // Una ronda que sube el dominio enseña algo nuevo: da la XP de un nivel nuevo, aunque sea el mismo día.

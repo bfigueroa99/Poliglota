@@ -25,6 +25,7 @@ import {
   playerLevel,
   PRACTICE_XP,
   REVIEW_XP,
+  roundFor,
   starsFor,
   xpFor,
   xpForLevel,
@@ -632,6 +633,19 @@ describe('prueba para saltar mundos', () => {
     const r = applyPlacement(emptyProgress(), track, 0, 2, [], [track], day('2026-11-30'));
     expect(r.passed).toBe(false);
     expect(r.progress.levels).toEqual({});
+  });
+
+  it('jugar después un nivel saltado, aunque sea con errores, no vuelve a cerrar lo que la prueba abrió', () => {
+    // El saltado cuenta como MASTERY_TO_UNLOCK y la pantalla ofrece su ronda siguiente (Dominar): esa ronda sigue desde
+    // ahí. Antes partía de 0, y un error dejaba el jefe en 1 y cerraba el mundo siguiente.
+    const skipped = applyPlacement(emptyProgress(), track, 0, 0, [], [track], day('2026-11-29')).progress;
+    expect(roundFor(skipped, 't', 'b')).toBe(3);
+    for (const mistakes of [0, 1, 2]) {
+      const r = applyOutcome(skipped, outcome({ levelId: 'b', boss: true, mistakes }), [track], day('2026-11-30'));
+      expect(masteryOf(r.progress.levels['t/b']), `${mistakes} errores`).toBe(MASTERY_MAX);
+      expect(isUnlocked(r.progress, track, 'c'), `${mistakes} errores`).toBe(true);
+      expect(nextLevel(r.progress, track).id, `${mistakes} errores`).toBe('c');
+    }
   });
 
   it('jugar después un nivel saltado lo cuenta como nuevo', () => {
