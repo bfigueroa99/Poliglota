@@ -19,6 +19,7 @@ import {
   wordEndBackward,
   wordForward,
   wordObject,
+  wordObjectCount,
 } from './text';
 
 export type Mode = 'normal' | 'insert' | 'visual' | 'visual-line' | 'cmdline';
@@ -49,6 +50,10 @@ interface OpRange {
   type: MotionType;
   /** Los objetos de texto ya traen el rango exacto: no se les aplican los ajustes de los movimientos exclusivos. */
   exact?: boolean;
+  /** Viene de una selección: lo que se ve es lo que se opera, sin los ajustes de Vim para los movimientos. */
+  visual?: boolean;
+  /** Con `>` y `<`: cuántas veces se corre (en visual, la cuenta: `V3>`). */
+  shift?: number;
 }
 
 interface Parsed {
@@ -92,6 +97,8 @@ interface VisualChange {
   lines: number;
   /** En una línea, cuántos caracteres; en varias, la columna final de la última. */
   cols: number;
+  /** Con `>` y `<`, cuántas veces se corrió (`V3>`). `.` repite las mismas, aunque se le dé otra cuenta. */
+  shift?: number;
 }
 
 const SIMPLE_MOTIONS = new Set([
@@ -190,6 +197,8 @@ export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
       if (i + 1 >= keys.length) return 'incomplete';
       return { ...base, textObj: { around: n === 'a', ch: keys[i + 1] } };
     }
+    // `d/patrón<CR>`: el patrón se escribe en la línea de comandos, y el operador espera allí (`searchOp`).
+    if (n === '/' || n === '?') return i + 1 === keys.length ? { ...base, motion: n } : 'invalid';
     const m = parseMotion(keys, i);
     if (m === 'incomplete' || m === 'invalid') return m;
     if (m.next !== keys.length) return 'invalid';
@@ -206,6 +215,18 @@ export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
   const m = parseMotion(keys, i);
   if (m === 'incomplete' || m === 'invalid') return m;
   return { reg, count, body, motion: m.motion, arg: m.arg };
+}
+
+/**
+ * Lo que `.` repite de un comando. La cuenta del operador va junto a la otra (`d2w` se guarda como `2dw`, igual que
+ * en Vim): así `3.` la reemplaza entera, en vez de multiplicarla.
+ */
+function redoOf(p: Parsed): Change {
+  if (!p.op || p.opCount == null) return { reg: p.reg, count: p.count, keys: [...p.body] };
+  let j = p.op.length;
+  while (j < p.body.length && isDigit(p.body[j])) j++;
+  const keys = [...p.body.slice(0, p.op.length), ...p.body.slice(j)];
+  return { reg: p.reg, count: Math.min(MAX_COUNT, (p.count ?? 1) * p.opCount), keys };
 }
 
 function cmpPos(a: Pos, b: Pos): number {
@@ -243,6 +264,22 @@ export class Vim {
    * de la línea y un Backspace que une líneas; un Backspace dentro de la línea, no.
    */
   private autoIndented = false;
+  /**
+   * Dónde empezó lo que se escribe (`Insstart` de Vim) y hasta dónde borran `<C-u>` y `<C-w>` antes de seguir con lo de
+   * antes (`Insstart_orig`). Al seguir escribiendo después de una flecha, lo escrito empieza en el cursor y el tope pasa
+   * ahí, salvo que el cursor haya quedado a la derecha del tope y ya se hubiera escrito algo: entonces queda fijo.
+   */
+  private insStart: Pos = [0, 0];
+  private insStop: Pos = [0, 0];
+  private insStopFixed = false;
+  private arrowUsed = false;
+  private insEdited = false;
+  /**
+   * Se tocó `<C-r>` en modo insertar: la tecla que sigue nombra el registro. Un segundo `<C-r>` (`<C-r><C-r>`, que en
+   * Vim escribe el registro literal) también espera el nombre; aquí da lo mismo, porque los registros no traen teclas
+   * de control fuera del salto de línea y el Tab, que se escriben igual.
+   */
+  private insertRegPending: 'none' | 'reg' | 'literal' = 'none';
   private recordingChange: Change | null = null;
   private lastChange: Change | null = null;
   private lastFind: { cmd: string; ch: string } | null = null;
@@ -250,6 +287,14 @@ export class Vim {
   private visualAnchor: Pos = [0, 0];
   private lastVisual: [number, number] | null = null;
   private cmdlineReturn: Mode = 'normal';
+  /** El operador que espera el patrón de su búsqueda (`d/patrón<CR>`), mientras se escribe en la línea de comandos. */
+  private searchOp: Parsed | null = null;
+  /** La cuenta de una búsqueda sin operador (`2/x<CR>` va a la segunda), mientras se escribe el patrón. */
+  private searchCount = 1;
+  /** Dónde quedó el cursor cuando `{n}aw` no encontró tantas palabras: Vim lo deja ahí. */
+  private objectFailedAt: Pos | null = null;
+  /** Dónde empieza lo que tomó el último operador: ahí deja el cursor deshacerlo, como en Vim. */
+  private opStart: Pos | null = null;
   private macroRec: { reg: string; keys: string[] } | null = null;
   private macros: Record<string, string[]> = {};
   private lastMacro: string | null = null;
@@ -355,23 +400,27 @@ export class Vim {
   }
 
   private execNormal(p: Parsed): void {
-    const before = this.snapshot();
+    let before = this.snapshot();
     const selfManaged = p.action === 'u' || p.action === 'C-r' || p.action === '.' || p.action === '@';
 
+    this.opStart = null;
     if (p.op) this.execOperator(p);
     else if (p.action) this.execAction(p);
     else if (p.motion) this.moveBy(p.motion, p.arg, p.count);
 
     if (selfManaged) return;
+    // Deshacer un operador deja el cursor donde empezaba lo que tomó (`db` o `d?x` lo dejan antes de donde estaba).
+    if (this.opStart) before = { ...before, cursor: this.opStart };
+    this.opStart = null;
     const repeatable = (p.op !== undefined && p.op !== 'y') || (p.action !== undefined && REPEATABLE.has(p.action));
     if (this.mode === 'insert') {
       this.pendingUndo = before;
-      this.recordingChange = repeatable ? { reg: p.reg, count: p.count, keys: [...p.body] } : null;
+      this.recordingChange = repeatable ? redoOf(p) : null;
       return;
     }
     if (!sameLines(before.lines, this.lines)) {
       this.pushUndo(before);
-      if (repeatable) this.lastChange = { reg: p.reg, count: p.count, keys: [...p.body] };
+      if (repeatable) this.lastChange = redoOf(p);
     }
   }
 
@@ -545,6 +594,12 @@ export class Vim {
         if (cmpPos(p, [r, c]) === 0) return null;
         return { pos: p, type: 'exclusive' };
       }
+      case '/':
+      case '?': {
+        if (arg === undefined) return null;
+        const p = this.searchFrom(arg, motion === '/', n);
+        return p ? { pos: p, type: 'exclusive' } : null;
+      }
       case 'n':
       case 'N': {
         if (!this.lastSearch) return null;
@@ -633,6 +688,13 @@ export class Vim {
   // ── Operadores ──────────────────────────────────────────────────────────────
 
   private execOperator(p: Parsed): void {
+    if ((p.motion === '/' || p.motion === '?') && p.arg === undefined) {
+      this.searchOp = p;
+      this.cmdlineReturn = 'normal';
+      this.cmdline = p.motion;
+      this.mode = 'cmdline';
+      return;
+    }
     const op = p.op!;
     const total = p.count === null && p.opCount === null ? null : (p.count ?? 1) * (p.opCount ?? 1);
     let range: OpRange | null = null;
@@ -640,7 +702,9 @@ export class Vim {
       const n = total ?? 1;
       range = { start: [this.row, 0], end: [Math.min(this.last, this.row + n - 1), 0], type: 'linewise' };
     } else if (p.textObj) {
-      range = this.textObject(p.textObj.around, p.textObj.ch);
+      this.objectFailedAt = null;
+      range = this.textObject(p.textObj.around, p.textObj.ch, total ?? 1);
+      if (!range && this.objectFailedAt) this.setCursor(this.objectFailedAt);
     } else if (p.motion) {
       range = this.motionRange(op, p.motion, p.arg, total);
     }
@@ -648,6 +712,11 @@ export class Vim {
       this.fail();
       return;
     }
+    // Como `oap->start` de Vim: lo primero entre el cursor y donde lo deja el movimiento. Los dobles (`dd`, `>>`…)
+    // lo dejan en el primer carácter no blanco de su última línea.
+    const after: Pos = p.double ? [range.end[0], this.fnb(range.end[0])] : range.end;
+    const from: Pos = p.double ? this.cursor : range.start;
+    this.opStart = cmpPos(from, after) <= 0 ? from : after;
     this.applyOperator(op, range, p.reg);
   }
 
@@ -662,25 +731,40 @@ export class Vim {
     }
     const res = this.evalMotion(motion, arg, count, true);
     if (!res) return null;
-    // `dw` sobre la última palabra de una línea no se lleva el salto de línea.
+    // Con un operador, el último salto de `w` no pasa a la línea siguiente (`fwd_word` de Vim con `eol`): `dw` sobre la
+    // última palabra de una línea no se lleva el salto de línea, y `d2w` sí cruza con el primero. Desde una línea
+    // vacía, el salto termina al principio de la siguiente, y el ajuste de los exclusivos borra la línea entera.
     if ((motion === 'w' || motion === 'W') && res.pos[0] > start[0]) {
-      const er = res.pos[0] - 1;
-      return { start, end: [er, this.lineLen(er)], type: 'exclusive', exact: true };
+      const n = count ?? 1;
+      const prev = n > 1 ? this.evalMotion(motion, arg, n - 1, true)?.pos : start;
+      if (prev && res.pos[0] > prev[0]) {
+        const er = prev[0];
+        if (this.lineLen(er) === 0) return { start, end: [er + 1, 0], type: 'exclusive' };
+        return { start, end: [er, this.lineLen(er)], type: 'exclusive', exact: true };
+      }
     }
     return { start, end: res.pos, type: res.type };
   }
 
-  private textObject(around: boolean, ch: string): OpRange | null {
+  /** El rango de un objeto de texto; con cuenta, como Vim: más palabras, más párrafos, el paréntesis de afuera. */
+  private textObject(around: boolean, ch: string, count = 1): OpRange | null {
     const L = this.lines;
     const r = this.row;
     if (ch === 'w' || ch === 'W') {
-      const obj = wordObject(L, [r, this.col], ch === 'W', around);
-      return obj ? { start: obj[0], end: obj[1], type: 'inclusive', exact: true } : null;
+      const obj = wordObjectCount(L, [r, this.col], ch === 'W', around, count);
+      if ('failedAt' in obj) {
+        this.objectFailedAt = obj.failedAt;
+        return null;
+      }
+      // Si termina pasado un salto de línea, se ajusta como un movimiento exclusivo (`exact` falso).
+      return { start: obj.start, end: obj.end, type: obj.inclusive ? 'inclusive' : 'exclusive', exact: obj.inclusive };
     }
     if (ch === '"' || ch === "'" || ch === '`') {
       const q = quotePair(L[r], this.col, ch);
       if (!q) return null;
       const [s, e] = q;
+      // `2i"`: con las comillas, pero sin los blancos de `a"`.
+      if (!around && count >= 2) return { start: [r, s], end: [r, e], type: 'inclusive', exact: true };
       if (!around) return { start: [r, s + 1], end: [r, e], type: 'exclusive', exact: true };
       let a = s;
       let b = e;
@@ -692,25 +776,10 @@ export class Vim {
       }
       return { start: [r, a], end: [r, b], type: 'inclusive', exact: true };
     }
-    if (ch === 'p') {
-      const blank = (i: number) => L[i].trim() === '';
-      const kind = blank(r);
-      let a = r;
-      let b = r;
-      while (a > 0 && blank(a - 1) === kind) a--;
-      while (b < this.last && blank(b + 1) === kind) b++;
-      if (around && !kind) {
-        if (b < this.last && blank(b + 1)) {
-          while (b < this.last && blank(b + 1)) b++;
-        } else {
-          while (a > 0 && blank(a - 1)) a--;
-        }
-      }
-      return { start: [a, 0], end: [b, 0], type: 'linewise', exact: true };
-    }
+    if (ch === 'p') return this.paragraphObject(around, count);
     const pair = bracketPair(ch);
     if (!pair) return null;
-    const found = enclosingPair(L, [r, Math.min(this.col, Math.max(0, this.lineLen() - 1))], pair[0], pair[1]);
+    const found = enclosingPair(L, [r, Math.min(this.col, Math.max(0, this.lineLen() - 1))], pair[0], pair[1], count);
     if (!found) return null;
     const [open, close] = found;
     if (around) return { start: open, end: close, type: 'inclusive', exact: true };
@@ -721,6 +790,35 @@ export class Vim {
       return { start: [open[0] + 1, 0], end: [close[0] - 1, 0], type: 'linewise', exact: true };
     }
     return { start: [open[0], open[1] + 1], end: close, type: 'exclusive', exact: true };
+  }
+
+  /**
+   * `ip` y `ap`, como `current_par` de Vim: con `ip` cuentan por uno cada párrafo y cada tramo de líneas en blanco;
+   * con `ap`, cada párrafo con las líneas en blanco que lo siguen (si no hay, las de antes).
+   */
+  private paragraphObject(around: boolean, count: number): OpRange | null {
+    const blank = (i: number) => this.lines[i].trim() === '';
+    const last = this.last;
+    let start = this.row;
+    const whiteInFront = blank(start);
+    while (start > 0 && (whiteInFront ? blank(start - 1) : !blank(start - 1))) start--;
+    let end = start;
+    while (end <= last && blank(end)) end++;
+    end--;
+    let i = count;
+    if (!around && whiteInFront) i--;
+    while (i-- > 0) {
+      if (end === last) return null;
+      const doWhite = !around && blank(end + 1);
+      if (around || !doWhite) {
+        end++;
+        while (end < last && !blank(end + 1)) end++;
+      }
+      if (i === 0 && whiteInFront && around) break;
+      if (around || doWhite) while (end < last && blank(end + 1)) end++;
+    }
+    if (!whiteInFront && !blank(end) && around) while (start > 0 && blank(start - 1)) start--;
+    return { start: [start, 0], end: [end, 0], type: 'linewise', exact: true };
   }
 
   /** Aplica un operador sobre un rango. Devuelve false si no hizo nada. */
@@ -748,6 +846,18 @@ export class Vim {
             r2 = endEx[0];
           }
         }
+      }
+    }
+
+    // `d` por caracteres que cruza líneas, empieza en la sangría y deja solo blancos al final de su línea, borra las
+    // líneas enteras (como `op_delete` de Vim): `daw` sobre una línea vacía no deja una línea vacía de más.
+    if (!linewise && op === 'd' && !range.visual && endEx[0] > start[0]) {
+      const before = this.lines[start[0]].slice(0, start[1]);
+      const after = this.lines[endEx[0]].slice(endEx[1]);
+      if (/^[ \t]*$/.test(before) && /^[ \t]*$/.test(after)) {
+        linewise = true;
+        r1 = start[0];
+        r2 = endEx[0];
       }
     }
 
@@ -783,10 +893,12 @@ export class Vim {
       case '<': {
         const top = linewise ? r1 : start[0];
         const bottom = linewise ? r2 : endEx[0];
+        const times = range.shift ?? 1;
+        const unshift = new RegExp(`^ {1,${SHIFT.length}}|^\\t`);
         for (let i = top; i <= bottom; i++) {
-          const line = this.lines[i];
-          if (op === '>') this.lines[i] = line.length ? SHIFT + line : line;
-          else this.lines[i] = line.replace(new RegExp(`^ {1,${SHIFT.length}}|^\\t`), '');
+          let line = this.lines[i];
+          for (let n = 0; n < times; n++) line = op === '>' ? (line.length ? SHIFT + line : line) : line.replace(unshift, '');
+          this.lines[i] = line;
         }
         this.setCursor([top, this.fnb(top)]);
         return true;
@@ -883,9 +995,14 @@ export class Vim {
         if (this.lineLen() === 0) this.startInsert('c', 1, this.cursor);
         else this.applyMotionOp('c', 'l', n, p.reg);
         return;
-      case 'S':
-        this.applyOperator('c', { start: this.cursor, end: [Math.min(this.last, this.row + n - 1), 0], type: 'linewise' }, p.reg);
+      case 'S': {
+        // Deshacer lo deja donde `cc`: en el primer carácter no blanco, si el cursor estaba después.
+        const end = Math.min(this.last, this.row + n - 1);
+        const after: Pos = [end, this.fnb(end)];
+        this.opStart = cmpPos(this.cursor, after) <= 0 ? this.cursor : after;
+        this.applyOperator('c', { start: this.cursor, end: [end, 0], type: 'linewise' }, p.reg);
         return;
+      }
       case 'Y':
         this.applyOperator('y', { start: this.cursor, end: [Math.min(this.last, this.row + n - 1), 0], type: 'linewise' }, p.reg);
         return;
@@ -941,6 +1058,7 @@ export class Vim {
       case 'O':
         this.openLine(a === 'o');
         this.insertSession = { kind: a, count: n, keys: [] };
+        this.beginInsert();
         return;
       case 'v':
       case 'V':
@@ -966,6 +1084,7 @@ export class Vim {
       case '?':
       case ':':
         this.cmdlineReturn = 'normal';
+        this.searchCount = n;
         this.cmdline = a;
         this.mode = 'cmdline';
         return;
@@ -1091,7 +1210,7 @@ export class Vim {
     this.visualAnchor = [row, col];
     this.setCursor([endRow, Math.max(0, Math.min(endCol, this.lines[endRow].length - 1))]);
     if (v.op === 'r') this.visualReplace(v.ch!, [row, col]);
-    else this.visualOperator(v.op, lc.reg, [row, col]);
+    else this.visualOperator(v.op, lc.reg, [row, col], v.shift);
     this.lastVisual = marks;
     // TypeScript no ve que visualOperator cambia el modo (`c` deja en insertar).
     if ((this.mode as Mode) === 'insert') {
@@ -1166,6 +1285,36 @@ export class Vim {
     this.clampCursor(true);
     this.insertSession = { kind, count, keys: [] };
     this.autoIndented = false;
+    this.beginInsert();
+  }
+
+  /** Lo que se escriba ahora empieza en el cursor (lo que Vim guarda al entrar a insertar). */
+  private beginInsert(): void {
+    this.insStart = this.cursor;
+    this.insStop = this.cursor;
+    this.insStopFixed = false;
+    this.arrowUsed = false;
+    this.insEdited = false;
+    this.insertRegPending = 'none';
+  }
+
+  /**
+   * Antes de cambiar el texto (`stop_arrow` de Vim): si se movió el cursor con una flecha, lo escrito empieza de nuevo
+   * en el cursor, y el tope de `<C-u>` y `<C-w>` queda fijo si el cursor está a su derecha y ya se había escrito algo.
+   * Vim compara solo las columnas, aunque el cursor esté en otra línea.
+   */
+  private stopArrow(): void {
+    if (this.arrowUsed) {
+      this.insStart = this.cursor;
+      if (this.insStart[1] > this.insStop[1] && this.insEdited) this.insStopFixed = true;
+      this.arrowUsed = false;
+    }
+    // Deshacer una inserción deja el cursor donde se cambió el texto por primera vez (`A`, `a` o `I` ya lo movieron, y
+    // las flechas también), salvo que el comando ya hubiera cambiado algo antes (`cw`, `o`): ahí manda eso.
+    if (!this.insEdited && this.pendingUndo && sameLines(this.pendingUndo.lines, this.lines)) {
+      this.pendingUndo = { ...this.pendingUndo, cursor: this.cursor };
+    }
+    this.insEdited = true;
   }
 
   private openLine(below: boolean): void {
@@ -1195,14 +1344,31 @@ export class Vim {
   }
 
   private insertKey(key: string): void {
+    if (this.insertRegPending !== 'none') {
+      if (this.insertRegPending === 'reg' && key === 'C-r') {
+        this.insertRegPending = 'literal';
+        return;
+      }
+      this.insertRegPending = 'none';
+      this.insertRegister(key);
+      return;
+    }
     if (key === 'Esc' || key === 'C-c') {
       this.finishInsert();
       return;
     }
+    // `<C-r>` y el nombre del registro no se guardan: se guarda el texto que entra, como si se hubiera tipeado, y eso
+    // es lo que repiten `.` y la cuenta (también en Vim).
+    if (key === 'C-r') {
+      this.insertRegPending = 'reg';
+      return;
+    }
+    if (!this.insStopFixed) this.insStop = this.insStart;
     if (this.insertSession && !this.replayingInsert) this.insertSession.keys.push(key);
     const line = this.lines[this.row];
     switch (key) {
       case 'CR': {
+        this.stopArrow();
         const before = line.slice(0, this.col);
         const after = line.slice(this.col);
         const indent = indentOf(before);
@@ -1216,18 +1382,14 @@ export class Vim {
       }
       case 'BS':
         if (this.col > 0) {
+          this.stopArrow();
           this.lines[this.row] = line.slice(0, this.col - 1) + line.slice(this.col);
           this.col -= 1;
-        } else if (this.row > 0) {
-          this.autoIndented = false;
-          const prevLen = this.lineLen(this.row - 1);
-          this.lines[this.row - 1] += line;
-          this.lines.splice(this.row, 1);
-          this.row -= 1;
-          this.col = prevLen;
-        }
+          this.lowerInsStop();
+        } else this.joinBack();
         return;
       case 'Del':
+        this.stopArrow();
         this.autoIndented = false;
         if (this.col < line.length) this.lines[this.row] = line.slice(0, this.col) + line.slice(this.col + 1);
         else if (this.row < this.last) {
@@ -1236,37 +1398,26 @@ export class Vim {
         }
         return;
       case 'Tab':
+        this.stopArrow();
         this.insertText(SHIFT);
         return;
-      case 'C-w': {
-        if (this.col === 0) {
-          this.insertKey('BS');
-          return;
-        }
-        let p = this.col;
-        while (p > 0 && /\s/.test(line[p - 1])) p--;
-        if (p > 0) {
-          const cls = charClass(line[p - 1], false);
-          while (p > 0 && charClass(line[p - 1], false) === cls) p--;
-        }
-        this.lines[this.row] = line.slice(0, p) + line.slice(this.col);
-        this.col = p;
-        return;
-      }
+      case 'C-w':
       case 'C-u':
-        this.lines[this.row] = line.slice(this.col);
-        this.col = 0;
+        if (this.col === 0) this.joinBack();
+        else this.deleteBack(key === 'C-u');
         return;
       case 'Left':
         if (this.col > 0) {
           this.col -= 1;
           this.autoIndented = false;
+          this.arrowUsed = true;
         }
         return;
       case 'Right':
         if (this.col < line.length) {
           this.col += 1;
           this.autoIndented = false;
+          this.arrowUsed = true;
         }
         return;
       case 'Up':
@@ -1276,14 +1427,81 @@ export class Vim {
         this.dropAutoIndent();
         this.row = r;
         this.col = Math.min(this.col, this.lineLen(r));
+        this.arrowUsed = true;
         return;
       }
     }
-    if ([...key].length === 1) this.insertText(key);
+    if ([...key].length === 1) {
+      this.stopArrow();
+      this.insertText(key);
+    }
+  }
+
+  /** Backspace, `<C-w>` o `<C-u>` al principio de una línea: la une con la de arriba. */
+  private joinBack(): void {
+    if (this.row === 0) return;
+    this.stopArrow();
+    const line = this.lines[this.row];
+    const prevLen = this.lineLen(this.row - 1);
+    // Si se escribía desde el principio de esta línea, lo escrito pasa a empezar donde se unen (Vim mueve `Insstart`).
+    if (this.row === this.insStart[0]) this.insStart = [this.row - 1, prevLen];
+    this.autoIndented = false;
+    this.lines[this.row - 1] += line;
+    this.lines.splice(this.row, 1);
+    this.row -= 1;
+    this.col = prevLen;
+  }
+
+  /**
+   * `<C-w>` (una palabra) y `<C-u>` (la línea) en modo insertar, como `ins_bs` de Vim: borran hacia atrás al menos un
+   * carácter y se detienen donde empezó lo escrito (`insStop`); otro toque sigue con lo de antes. `<C-u>` además se
+   * detiene en la sangría (con `autoindent`, que este editor tiene siempre).
+   */
+  private deleteBack(wholeLine: boolean): void {
+    this.stopArrow();
+    const line = this.lines[this.row];
+    const indent = indentOf(line).length;
+    const mincol = wholeLine && indent < this.col ? indent : 0;
+    let p = this.col;
+    let cls: number | null = null;
+    do {
+      const ch = line[p - 1];
+      if (!wholeLine) {
+        const space = /\s/.test(ch);
+        if (cls === null) {
+          if (!space) cls = charClass(ch, false);
+        } else if (space || charClass(ch, false) !== cls) break;
+      }
+      p--;
+    } while (p > mincol && !(this.row === this.insStop[0] && p === this.insStop[1]));
+    this.lines[this.row] = line.slice(0, p) + line.slice(this.col);
+    this.col = p;
+    this.lowerInsStop();
+  }
+
+  /** Si se borró antes del tope de `<C-u>` y `<C-w>`, el tope baja al cursor (Vim, al final de `ins_bs`). */
+  private lowerInsStop(): void {
+    if (this.row === this.insStop[0] && this.col < this.insStop[1]) this.insStop = [this.row, this.col];
+  }
+
+  /**
+   * `<C-r>{registro}`: escribe lo que tiene el registro como si se tipeara, con la sangría automática en cada salto de
+   * línea. Un registro de líneas termina en salto de línea. Una mayúscula lee la minúscula, `/` es la última búsqueda, y
+   * un registro vacío o desconocido no escribe nada (la tecla se consume igual).
+   */
+  private insertRegister(name: string): void {
+    let text: string | undefined;
+    if (name === '/') text = this.lastSearch?.pattern;
+    else if ([...name].length === 1) {
+      const reg = this.registers[/^[A-Z]$/.test(name) ? name.toLowerCase() : name];
+      if (reg) text = reg.linewise ? reg.text + '\n' : reg.text;
+    }
+    for (const ch of text ?? '') this.insertKey(ch === '\n' ? 'CR' : ch === '\t' ? 'Tab' : ch);
   }
 
   private finishInsert(): void {
     const s = this.insertSession;
+    this.insertRegPending = 'none';
     if (s && s.count > 1 && !this.replayingInsert) {
       this.replayingInsert = true;
       for (let i = 1; i < s.count; i++) {
@@ -1330,6 +1548,10 @@ export class Vim {
       if (i + 1 >= keys.length) return;
       reg = keys[i + 1];
       i += 2;
+      // La cuenta también puede ir después del registro (`"a3>`), y si hay dos se multiplican, como en normal.
+      const [c2, j] = parseCount(keys, i);
+      if (c2 !== null) count = Math.min(MAX_COUNT, (count ?? 1) * c2);
+      i = j;
     }
     if (i >= keys.length) return;
     const k = keys[i];
@@ -1360,13 +1582,15 @@ export class Vim {
     if (k === 'i' || k === 'a') {
       if (rest < 2) return;
       done();
-      const obj = this.textObject(k === 'a', keys[i + 1]);
+      const obj = this.textObject(k === 'a', keys[i + 1], count ?? 1);
       if (!obj) return;
       if (obj.type === 'linewise') {
         this.mode = 'visual-line';
         this.visualAnchor = [obj.start[0], 0];
         this.setCursor([obj.end[0], 0]);
       } else {
+        // Como en Vim, un objeto por caracteres deja la selección por caracteres aunque fuera por líneas.
+        this.mode = 'visual';
         const end: Pos = obj.type === 'exclusive' ? [obj.end[0], Math.max(0, obj.end[1] - 1)] : obj.end;
         this.visualAnchor = obj.start;
         this.setCursor(end);
@@ -1388,6 +1612,14 @@ export class Vim {
       this.visualReplace(keys[i + 1]);
       return;
     }
+    if (k === '/' || k === '?') {
+      done();
+      this.searchCount = count ?? 1;
+      this.cmdlineReturn = this.mode;
+      this.cmdline = k;
+      this.mode = 'cmdline';
+      return;
+    }
     const ops: Record<string, string> = {
       d: 'd', x: 'd', X: 'D', D: 'D', y: 'y', Y: 'Y', c: 'c', s: 'c', C: 'C', S: 'C', R: 'C',
       '>': '>', '<': '<', '~': '~', u: 'u', U: 'U', J: 'J', p: 'p', P: 'P', ':': ':',
@@ -1402,7 +1634,8 @@ export class Vim {
         this.mode = 'cmdline';
         return;
       }
-      this.visualOperator(op, reg);
+      // En visual, la cuenta solo cuenta para `>` y `<`: cuántas veces correr las líneas.
+      this.visualOperator(op, reg, undefined, op === '>' || op === '<' ? (count ?? 1) : undefined);
       return;
     }
     const m = parseMotion(keys, i);
@@ -1417,10 +1650,10 @@ export class Vim {
     }
   }
 
-  private visualOperator(op: string, reg: string | null, undoAt?: Pos): void {
+  private visualOperator(op: string, reg: string | null, undoAt?: Pos, shift?: number): void {
     const sel = this.selection!;
     const before = this.visualSnapshot(sel, undoAt);
-    const change = this.visualChange(op, sel);
+    const change = { ...this.visualChange(op, sel), ...(shift !== undefined ? { shift } : {}) };
     this.exitVisual();
     let linewise = sel.linewise;
     let theOp = op;
@@ -1438,7 +1671,7 @@ export class Vim {
       if (!val) return;
       const range: OpRange = linewise
         ? { start: [sel.start[0], 0], end: [sel.end[0], 0], type: 'linewise' }
-        : { start: sel.start, end: sel.end, type: 'inclusive', exact: true };
+        : { start: sel.start, end: sel.end, type: 'inclusive', exact: true, visual: true };
       this.applyOperator('d', range, '_');
       if (linewise && !val.linewise) {
         this.lines.splice(sel.start[0], 0, '');
@@ -1450,8 +1683,8 @@ export class Vim {
       }
     } else {
       const range: OpRange = linewise
-        ? { start: [sel.start[0], 0], end: [sel.end[0], 0], type: 'linewise' }
-        : { start: sel.start, end: sel.end, type: 'inclusive', exact: true };
+        ? { start: [sel.start[0], 0], end: [sel.end[0], 0], type: 'linewise', shift }
+        : { start: sel.start, end: sel.end, type: 'inclusive', exact: true, visual: true, shift };
       this.applyOperator(theOp, range, reg);
     }
     // Como en Vim, `.` después de `p` en visual repite solo el borrado, al registro sin nombre (después de `P`, al
@@ -1513,11 +1746,13 @@ export class Vim {
       case 'Esc':
       case 'C-c':
         this.cmdline = '';
+        this.searchOp = null;
         this.mode = this.cmdlineReturn;
         return;
       case 'BS':
         if (this.cmdline.length <= 1) {
           this.cmdline = '';
+          this.searchOp = null;
           this.mode = this.cmdlineReturn;
         } else this.cmdline = this.cmdline.slice(0, -1);
         return;
@@ -1527,7 +1762,8 @@ export class Vim {
       case 'CR': {
         const line = this.cmdline;
         this.cmdline = '';
-        this.mode = 'normal';
+        // Una búsqueda desde el modo visual vuelve a él, con la selección hasta lo encontrado.
+        this.mode = this.cmdlineReturn;
         this.runCmdline(line);
         return;
       }
@@ -1541,10 +1777,20 @@ export class Vim {
     const kind = line[0];
     const body = line.slice(1);
     if (kind === '/' || kind === '?') {
+      const op = this.searchOp;
+      this.searchOp = null;
       const pattern = body || this.lastSearch?.pattern;
-      if (!pattern) return;
+      if (!pattern) {
+        if (op) this.fail();
+        return;
+      }
       this.lastSearch = { pattern, forward: kind === '/' };
-      const pos = this.searchFrom(pattern, kind === '/', 1);
+      // Con un operador esperando, la búsqueda es su movimiento; `.` repite las mismas teclas, con el patrón.
+      if (op) {
+        this.execNormal({ ...op, arg: pattern, body: [...op.body, ...body, 'CR'] });
+        return;
+      }
+      const pos = this.searchFrom(pattern, kind === '/', this.searchCount);
       if (pos) this.setCursor(pos);
       return;
     }
@@ -1663,7 +1909,9 @@ export class Vim {
           this.mode = 'normal';
           this.cmdline = '';
         }
+        // Lo que quedó a medias se descarta, también un operador que esperaba su búsqueda (`:normal d/x`).
         this.pending = [];
+        this.searchOp = null;
       }
       this.failed = false;
       return;

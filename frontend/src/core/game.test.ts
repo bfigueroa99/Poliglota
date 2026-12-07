@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkInput, normalizeAnswer, shuffledIndices } from './answers';
-import { dueExercises, exerciseKey, markMissed, mergeReview, scheduleReview } from './review';
+import { dueExercises, exerciseKey, markMissed, MAX_LEARNED, MAX_REVIEW_ITEMS, mergeReview, scheduleReview } from './review';
 import {
   ACHIEVEMENTS,
   advanceStreak,
@@ -706,6 +706,26 @@ describe('repaso espaciado', () => {
         expect(merged.learned).toEqual({ [to]: '2026-12-07' });
       }
       expect(parseProgress(JSON.stringify(done))?.learned).toEqual({ [to]: '2026-12-07' });
+    });
+  });
+
+  describe('el tope del repaso y de lo aprendido (budget.test.ts)', () => {
+    const many = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => `t/${prefix}/${i.toString(16).padStart(8, '0')}`);
+
+    it('un progreso guardado antes del tope se lee con el tope', () => {
+      const review = Object.fromEntries(many('a', MAX_REVIEW_ITEMS + 500).map((k) => [k, { box: 2, due: '2026-12-10', misses: 0 }]));
+      const learned = Object.fromEntries(many('b', MAX_LEARNED + 500).map((k) => [k, '2026-12-07']));
+      const saved = parseProgress(JSON.stringify({ ...emptyProgress(), review, learned }));
+      expect(Object.keys(saved?.review ?? {})).toHaveLength(MAX_REVIEW_ITEMS);
+      expect(Object.keys(saved?.learned ?? {})).toHaveLength(MAX_LEARNED);
+    });
+
+    it('fusionar lo aprendido de dos dispositivos no pasa del tope: quedan los días más nuevos', () => {
+      const a: Progress = { ...emptyProgress(), learned: Object.fromEntries(many('a', MAX_LEARNED).map((k) => [k, '2026-12-01'])) };
+      const b: Progress = { ...emptyProgress(), learned: Object.fromEntries(many('b', MAX_LEARNED).map((k) => [k, '2026-12-05'])) };
+      for (const merged of [mergeProgress(a, b), mergeProgress(b, a)]) {
+        expect(merged.learned).toEqual(b.learned);
+      }
     });
   });
 });

@@ -166,20 +166,13 @@ export interface Track {
 /** Herramientas (Vim, mecanografía, IA), lenguajes de programación y las áreas de las ciencias de la computación. */
 export type TrackArea = 'tools' | 'languages' | 'computing';
 
-export type SyntaxId =
-  | 'vim'
-  | 'rust'
-  | 'python'
-  | 'javascript'
-  | 'typescript'
-  | 'go'
-  | 'c'
-  | 'sql'
-  | 'bash'
-  | 'java'
-  | 'dockerfile'
-  | 'yaml'
-  | 'plain';
+/**
+ * Los lenguajes que sabe resaltar la app (Code.tsx). Una pista de un lenguaje nuevo lo suma aquí, en Code.tsx, en
+ * SYNTAXES de backend/content/demo_rules.py y en Track.Syntax (backend/content/models.py, con su migración): una prueba
+ * de cada lado revisa que las listas coincidan.
+ */
+export const SYNTAXES = ['vim', 'rust', 'python', 'javascript', 'typescript', 'go', 'c', 'sql', 'bash', 'java', 'dockerfile', 'yaml', 'plain'] as const;
+export type SyntaxId = (typeof SYNTAXES)[number];
 
 // ── Animaciones de las lecciones ─────────────────────────────────────────────
 // Una escena que se reproduce sola, paso a paso: en cada paso pasa algo (una tecla, una línea que corre, un mensaje que

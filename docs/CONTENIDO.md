@@ -15,9 +15,36 @@ Hay dos formas de editar:
   la puerta revisa los retos de Vim, que solo el motor en TypeScript puede ejecutar. Lo que no llegue al repo, el
   próximo despliegue con semillas nuevas lo reemplaza (lo guarda aparte: «El contenido en producción», en
   `backend/README.md`).
-- **A mano en el JSON**: para cambios grandes o pistas nuevas. Sumar una pista es escribir su semilla, agregar su
-  id a `order.json` y darle una etapa en el camino recomendado del inicio (`frontend/src/content/path.ts`, después de
-  las pistas que supone); una prueba exige que el camino nombre cada pista. Fuera de eso, la app no se toca.
+- **A mano en el JSON**: para cambios grandes o pistas nuevas (ver «Sumar una pista»).
+
+## Sumar una pista
+
+Lo que hay que tocar; si falta algo, la puerta lo dice:
+
+1. La semilla, `backend/content/seeds/<id>.json`, con la forma de abajo.
+2. Su id en `order.json`. Es el orden del inicio dentro de su sección (y el del admin y el del turno del reto del día).
+3. Una etapa en el camino recomendado (`frontend/src/content/path.ts`), después de las pistas que supone.
+4. Su insignia en `frontend/src/ui/TrackLogo.tsx`: el logo de `simple-icons` si es un lenguaje o una herramienta que
+   tiene uno, o si no, un ícono propio de `frontend/src/ui/Icons.tsx`.
+5. Si es un lenguaje que la app todavía no resalta, sumarlo en cuatro lugares: en `SYNTAXES`
+   (`frontend/src/core/types.ts`) y su forma de resaltarlo en `frontend/src/ui/Code.tsx` (sin eso se ve como texto
+   plano); y en el backend, en `SYNTAXES` de `backend/content/demo_rules.py` y en `Track.Syntax`
+   (`backend/content/models.py`), con su migración (`python manage.py makemigrations content`). Una prueba de cada lado
+   revisa que las listas coincidan.
+
+Nada más. El índice de la app se arma al compilar desde `order.json`; la pista completa se baja aparte la primera vez
+que se abre; su examen y su certificación salen de sus niveles; y el despliegue la importa al arrancar
+(`import_content --if-changed`, en `backend/entrypoint.sh`). Los talleres van aparte y son opcionales (ver «Los
+talleres»).
+
+Al publicarla, una cosa cambia para todos: el reto del día turna las pistas en el orden de la app, un día cada una
+(`dailyTrackId` en `frontend/src/core/daily.ts`), así que con una pista más el turno se corre desde ese día.
+
+Y el progreso crece: cada nivel terminado es una entrada más, y todo sube al servidor en un solo guardado de hasta
+512 KB. `frontend/src/core/budget.test.ts` arma el progreso más grande posible con el contenido de hoy (todo hecho, y
+el repaso y lo aprendido llenos) y revisa que quepa. Si una pista nueva lo hace fallar, se baja el tope del repaso
+(`MAX_REVIEW_ITEMS` en `frontend/src/core/review.ts`) o se sube el del servidor (`MAX_BODY_BYTES` en
+`backend/progress/views.py`).
 
 ## La forma de una pista
 
@@ -217,11 +244,13 @@ que es el nombre de cada lenguaje o herramienta) y se ve si el jugador la pide; 
   carácter tiene que poder escribirse en el teclado de la pantalla (Español, Latinoamérica).
 
 El editor de la app es un Vim propio (`frontend/src/vim/engine.ts`, con tests en `engine.test.ts`): modos normal,
-insertar, visual (`v`, `V`) y línea de comandos; `h j k l w b e W B E ge 0 ^ $ g_ gg G f F t T ; , % { } n N * #`;
-operadores `d c y > < g~ gu gU` con movimientos, conteos y objetos de texto (`iw aw iW aW i" a" i' a' i( a( ib
-i[ i{ iB i< ip ap`…); `x X D C s S Y p P J r ~ u <C-r> . <C-a> <C-x>`; inserción con `i a I A o O` y conteo;
-registros `"a`…`"z`, `"A` (agrega), `"0`, `"_`; marcas `m` + `` ` `` y `'`; macros `q` y `@` (`@@`; un comando que
-falla corta la macro); búsqueda `/ ?`; y `:s` (con rangos `%`, `N,M`, `'<,'>`, grupos `\(\)`, `\1`, `&`, `\<\>`,
+insertar, visual (`v`, `V`, con cuenta para `>` y `<`: `V3>`) y línea de comandos;
+`h j k l w b e W B E ge 0 ^ $ g_ gg G f F t T ; , % { } n N * #`; operadores `d c y > < g~ gu gU` con movimientos, conteos y objetos de texto (`iw aw iW aW i" a" i' a' i( a( ib
+i[ i{ iB i< ip ap`…, también con cuenta: `d2aw`, `c2i(`, `y3ip`); `x X D C s S Y p P J r ~ u <C-r> . <C-a> <C-x>`;
+inserción con `i a I A o O` y conteo, y dentro `<C-r>{registro}`, `<C-w>` y `<C-u>` (se detienen donde empezó lo
+escrito, como Vim); registros `"a`…`"z`, `"A` (agrega), `"0`, `"_`; marcas `m` + `` ` `` y `'`;
+macros `q` y `@` (`@@`; un comando que falla corta la macro); búsqueda `/ ?` (con cuenta: `2/x`), también como movimiento de un operador
+(`d/patrón<CR>`, `c?x<CR>`) y en visual; y `:s` (con rangos `%`, `N,M`, `'<,'>`, grupos `\(\)`, `\1`, `&`, `\<\>`,
 banderas `g` `i`), `:g`/`:v` con `d` o con otro comando, `:normal`, `:sort`, `:d` y `:N`. La sangría es de 4
 espacios. `cc`, `o` y Enter conservan la sangría. Si un reto necesita algo más, primero hay que sumarlo al editor
 con su test.

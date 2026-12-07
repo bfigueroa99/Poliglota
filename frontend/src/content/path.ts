@@ -3,7 +3,8 @@
 // Redes en Bash, Sistemas distribuidos en Go, React en JavaScript), o se apoya en otra pista (Bases de datos en SQL,
 // Seguridad en Redes y en Desarrollo web, React en el DOM y los eventos de Desarrollo web). Es una recomendación: todas las pistas siguen abiertas. El orden de la app (`order.json`) no
 // cambia, porque también lo usan el backend y el turno de la pista del reto del día.
-// Una pista nueva se suma aquí también: una prueba (path.test.ts) revisa que el camino nombre todas.
+// Una pista nueva se suma aquí también: una prueba (path.test.ts) revisa que el camino nombre todas (ver «Sumar una
+// pista» en docs/CONTENIDO.md).
 //
 // Las herramientas (mecanografía, Vim, la terminal) son destrezas: rinden más en ratos cortos repartidos en los días
 // que todas de una vez, y no son lo que suponen las demás pistas. Por eso su etapa es de **hábito**: se hacen sus bases

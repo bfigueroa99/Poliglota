@@ -213,6 +213,23 @@ describe('borrar, cambiar y copiar', () => {
   it('dw en la última palabra de la línea no se come el salto de línea', () => {
     expect(run('uno dos\ntres', 'wdw').text).toBe('uno \ntres');
     expect(run('uno\ndos', 'dw').text).toBe('\ndos');
+    // Con cuenta, solo el último salto se queda en su línea: los de antes cruzan (comparado con Vim 9.1).
+    const cases: [string, string, string, Pos][] = [
+      ['  foo\nbar baz', 'wd2w', '  baz', [0, 2]],
+      ['foo bar  \nbaz qux', 'wd2w', 'foo qux', [0, 4]],
+      ['a b\nc d\ne', 'd3w', 'd\ne', [0, 0]],
+      ['a b\nc d\ne f', 'w2d2w', 'a f', [0, 2]],
+      ['a b\nc d', 'wy2wP', 'a b\nc b\nc d', [0, 2]],
+      ['foo bar  \nbaz', 'wd2w', 'foo ', [0, 3]],
+      // Desde una línea vacía, la borra entera; y una línea de solo blancos no cuenta como palabra.
+      ['a\n\nb c', 'jd2w', 'a\nc', [1, 0]],
+      ['a\n   \nb', 'dw', '\n   \nb', [0, 0]],
+    ];
+    for (const [text, keys, expected, cursor] of cases) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
   });
 
   it('dj, dk, dG y dgg trabajan por líneas', () => {
@@ -325,6 +342,171 @@ describe('borrar, cambiar y copiar', () => {
   });
 });
 
+describe('la búsqueda como movimiento (d/patrón<CR>)', () => {
+  // Cada caso, comparado con Vim 9 (`vim -u NONE`): el texto y el cursor quedan iguales.
+  const cases: [string, string, string, [number, number]][] = [
+    ['uno dos tres cuatro', 'd/tres<CR>', 'tres cuatro', [0, 0]],
+    ['uno dos\ntres cuatro', 'wd/cua<CR>', 'uno cuatro', [0, 4]],
+    ['uno dos tres cuatro', 'c/tres<CR>X <Esc>', 'X tres cuatro', [0, 1]],
+    ['uno dos tres cuatro', 'y/tres<CR>P', 'uno dos uno dos tres cuatro', [0, 7]],
+    // Hacia atrás, sin el carácter del cursor; y una búsqueda que da la vuelta también va hacia atrás.
+    ['uno dos tres cuatro', '$d?dos<CR>', 'uno o', [0, 4]],
+    ['uno dos tres cuatro', 'wd/uno<CR>', 'dos tres cuatro', [0, 0]],
+    ['uno dos tres', '$y?dos<CR>P', 'uno dos tredos tres', [0, 10]],
+    // La cuenta va a la enésima coincidencia, esté antes o después del operador.
+    ['a1 b1 a2 b2 a3', 'd2/a<CR>', 'a3', [0, 0]],
+    ['a1 b1 a2 b2 a3', '2d/a<CR>', 'a3', [0, 0]],
+    ['uno dos tres cuatro', 'c2/s<CR>Z<Esc>', 'Zs cuatro', [0, 0]],
+    // Exclusivo: si termina en la columna 0 de otra línea, termina al final de la anterior (y si empezaba al
+    // principio del texto de su línea, es por líneas).
+    ['uno\ndos\ntres', 'd/tres<CR>', 'tres', [0, 0]],
+    ['uno dos\ntres', 'wd/tres<CR>', 'uno \ntres', [0, 3]],
+    ['uno\ndos\ntres', 'jd?uno<CR>', 'dos\ntres', [0, 0]],
+    // Sin patrón, el de la última búsqueda; y el patrón es una expresión de Vim.
+    ['uno dos tres dos', '/dos<CR>0d/<CR>', 'dos tres dos', [0, 0]],
+    ['a.b a.b', 'd/\\.<CR>', '.b a.b', [0, 0]],
+    ['x a/b', 'd/a\\/b<CR>', 'a/b', [0, 0]],
+    ['uno dos tres', '"ad/tres<CR>$"ap', 'tresuno dos ', [0, 11]],
+    ['uno dos tres', 'gU/tres<CR>', 'UNO DOS tres', [0, 0]],
+    ['uno dos tres', '>/tres<CR>', '    uno dos tres', [0, 4]],
+    // Lo que no se encuentra, o se cancela con Esc o borrando todo, no hace nada: lo que sigue es un comando nuevo.
+    ['uno dos tres', 'd/zzz<CR>', 'uno dos tres', [0, 0]],
+    ['uno dos tres', '3d/zz<CR>x', 'no dos tres', [0, 0]],
+    ['uno dos tres', 'd/tr<Esc>x', 'no dos tres', [0, 0]],
+    ['uno dos tres', 'd/tr<BS><BS><BS>x', 'no dos tres', [0, 0]],
+    // `.` repite con el mismo patrón, aunque después se haya buscado otro; `u` deshace todo de una vez.
+    ['x a x a x a x', 'd/a<CR>.', 'a x a x', [0, 0]],
+    ['a x b y a x b y', 'd/x<CR>/b<CR>.', 'x x b y', [0, 2]],
+    ['uno dos tres cuatro', 'c/tres<CR>X <Esc>w.', 'X X tres cuatro', [0, 3]],
+    ['x a x a x a x', 'd/a<CR>.u', 'a x a x a x', [0, 0]],
+    ['uno dos tres', 'wd/tres<CR>u', 'uno dos tres', [0, 4]],
+    ['uno dos tres', 'c/tres<CR>X <Esc>u', 'uno dos tres', [0, 0]],
+    ['a x a x a x', 'qqd/x<CR>q@q', 'x a x', [0, 0]],
+  ];
+  it('borra, cambia y copia hasta lo encontrado, como Vim', () => {
+    for (const [text, keys, expected, cursor] of cases) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
+  });
+
+  it('en el modo visual, la búsqueda lleva la selección hasta lo encontrado', () => {
+    expect(run('uno dos tres cuatro', 'v/tres<CR>d').text).toBe('res cuatro');
+    expect(run('uno dos tres cuatro', '$v?dos<CR>d').text).toBe('uno ');
+    expect(run('uno\ndos\ntres', 'V/tres<CR>d').text).toBe('');
+    // Esc en la línea de comandos vuelve al modo visual, con la selección de antes.
+    expect(run('uno dos tres', 'v/dos<Esc>d').text).toBe('no dos tres');
+  });
+
+  it('sin operador, la cuenta también va a la enésima coincidencia, en normal y en visual', () => {
+    // Comparado con Vim 9.1; `n` sigue de a una.
+    const cases: [string, string, string, Pos][] = [
+      ['uno x dos x tres x', '2/x<CR>', 'uno x dos x tres x', [0, 10]],
+      ['uno x dos x tres x', '$2?x<CR>', 'uno x dos x tres x', [0, 4]],
+      ['uno x dos x tres x', '4/x<CR>', 'uno x dos x tres x', [0, 4]],
+      ['uno x dos x tres x', '2/x<CR>n', 'uno x dos x tres x', [0, 17]],
+      ['uno x dos x tres x', '2/x<CR>/dos<CR>', 'uno x dos x tres x', [0, 6]],
+      ['uno x dos x tres x', 'v2/x<CR>d', ' tres x', [0, 0]],
+    ];
+    for (const [text, keys, expected, cursor] of cases) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
+  });
+
+  it(':normal descarta el operador que quedó esperando su búsqueda: la siguiente es una búsqueda sola', () => {
+    for (const keys of [':normal d/x<CR>/tres<CR>', ':normal c/x<CR>/tres<CR>', ':normal d/x<CR>v/tres<CR><Esc>']) {
+      const v = run('uno dos tres cuatro', keys);
+      expect(v.text, keys).toBe('uno dos tres cuatro');
+      expect(v.cursor, keys).toEqual([0, 8]);
+      expect(v.mode, keys).toBe('normal');
+    }
+  });
+
+  it('mientras se escribe el patrón, la línea de comandos lo muestra', () => {
+    const v = run('uno dos', 'd/do');
+    expect(v.mode).toBe('cmdline');
+    expect(v.cmdline).toBe('/do');
+  });
+});
+
+describe('objetos de texto con cuenta', () => {
+  // Cada caso, comparado con Vim 9.1 (`vim -u NONE`). Además se comparó una tanda generada de 937 (aw, iw, aW, ip,
+  // ap, i(, a(, i[ y a[, con cuentas de 1 a 3, desde cada columna de textos con puntuación, sangría, líneas vacías y
+  // tildes): difieren solo dos cosas que faltan, `i(` fuera de todo paréntesis (Vim 9.1 busca el siguiente) y `ip`
+  // con cuenta sobre una selección por líneas (Vim la extiende).
+  const cases: [string, string, string, [number, number]][] = [
+    // Palabras: con `aw`, cada una con sus blancos; con `iw`, palabras y blancos cuentan por uno. Cruzan líneas.
+    ['uno dos tres cuatro', 'd2aw', 'tres cuatro', [0, 0]],
+    ['uno dos tres cuatro', '2daw', 'tres cuatro', [0, 0]],
+    ['uno dos tres cuatro', 'wc2iwX<Esc>', 'uno Xtres cuatro', [0, 4]],
+    ['uno dos tres cuatro', 'wd3iw', 'uno  cuatro', [0, 4]],
+    ['uno dos tres', 'wc2awX<Esc>', 'unoX', [0, 3]],
+    ['uno dos tres cuatro', 'y2awP', 'uno dos uno dos tres cuatro', [0, 7]],
+    ['uno dos tres cuatro', '2yawP', 'uno dos uno dos tres cuatro', [0, 7]],
+    ['a b c d e', 'd3aW', 'd e', [0, 0]],
+    ['a.b c.d e', 'd2aW', 'e', [0, 0]],
+    ['a.b c.d e', 'd2aw', 'b c.d e', [0, 0]],
+    ['uno dos\ntres cuatro', 'wd2aw', 'uno cuatro', [0, 4]],
+    ['uno dos\ntres', 'wd2iw', 'uno ', [0, 3]],
+    ['uno\nfoo bar', 'd2aw', 'bar', [0, 0]],
+    ['uno.\nfoo bar', 'fod2aw', '\nfoo bar', [0, 0]],
+    // Sin cuenta también cambian dos cosas: `daw` no se lleva la sangría, y sobre una línea vacía borra líneas enteras.
+    ['  uno', 'wdaw', '  ', [0, 1]],
+    ['uno dos\n\nfoo', 'jdaw', 'uno dos', [0, 0]],
+    ['a\n\n\nb c', '0d2iw', '\nb c', [0, 0]],
+    // Si no hay tantas, no hace nada, pero el cursor queda donde llegó buscándolas (y lo que sigue parte de ahí).
+    ['uno dos tres cuatro', '$d2aw', 'uno dos tres cuatro', [0, 18]],
+    ['uno dos tres cuatro', 'd9aw', 'uno dos tres cuatro', [0, 18]],
+    ['  foo(bar) baz\n\nqux  quux', 'jj0llllc2awX<Esc>', '  foo(bar) baz\n\nqux  qux', [2, 7]],
+    // Paréntesis: el que encierra al que encierra; sin tantos, nada.
+    ['f(a(b)c)', 'fbd2i(', 'f()', [0, 2]],
+    ['f(a(b)c)', 'fbd2a(', 'f', [0, 0]],
+    ['f(a(b)c)', 'fbd3i(', 'f(a(b)c)', [0, 4]],
+    ['f(a(b)c)', 'fbc2i(X<Esc>', 'f(X)', [0, 2]],
+    ['f((a)(b))', 'fbd2i(', 'f()', [0, 2]],
+    ['x {a [b {c} d] e}', 'fcd2i{', 'x {}', [0, 3]],
+    // Sobre un `)`, el par es el suyo (antes salía el de afuera).
+    ['f(a(b(c)d)e)', '0llllllldi(', 'f(a(b()d)e)', [0, 6]],
+    ['f(a(b(c)d)e)', '0lllllllda(', 'f(a(bd)e)', [0, 5]],
+    ['f(a(b(c)d)e)', '0llllllld2i(', 'f(a()e)', [0, 4]],
+    // Comillas: `2i"` se lleva las comillas, sin los blancos de `a"`.
+    ['say "hi" now', 'fhd2i"', 'say  now', [0, 4]],
+    ['say "hi" now', 'fhd3i"', 'say  now', [0, 4]],
+    ['say "hi" now', 'fhd2a"', 'say now', [0, 4]],
+    // Párrafos: con `ip`, párrafos y tramos en blanco cuentan por uno; con `ap`, cada párrafo con su blanco.
+    ['a\n\nb\n\nc', 'd2ap', 'c', [0, 0]],
+    ['a\n\nb\n\nc', 'd3ap', '', [0, 0]],
+    ['a\n\nb\n\nc', 'd3ip', '\nc', [0, 0]],
+    ['a\nb\n\nc', 'd2ap', '', [0, 0]],
+    ['a\n\nb', 'jd2ip', 'a', [0, 0]],
+    ['a\n\nb', 'jd2ap', 'a\n\nb', [1, 0]],
+    ['a\n\nb\n\nc\n\nd', 'y2ipP', 'a\n\na\n\nb\n\nc\n\nd', [0, 0]],
+    // `.` repite con la misma cuenta, y una cuenta nueva la reemplaza entera (`d2w` se guarda como `2dw`).
+    ['uno dos tres cuatro cinco', 'd2aw.', 'cinco', [0, 0]],
+    ['uno dos tres cuatro cinco', 'd2aw3.', '', [0, 0]],
+    ['uno dos tres cuatro cinco seis', 'd2w2.', 'cinco seis', [0, 0]],
+    ['f(a(b)c)', 'fbd2i(.', 'f()', [0, 2]],
+  ];
+  it('abarcan lo mismo que en Vim', () => {
+    for (const [text, keys, expected, cursor] of cases) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
+  });
+
+  it('en el modo visual, la cuenta agranda la selección (y la deja por caracteres)', () => {
+    expect(run('uno dos tres cuatro', 'v2awd').text).toBe('tres cuatro');
+    expect(run('uno dos tres cuatro', 'wv2iwd').text).toBe('uno tres cuatro');
+    expect(run('f(a(b)c)', 'fbv2i(d').text).toBe('f()');
+    expect(run('say "hi" now', 'fhv2i"d').text).toBe('say  now');
+    expect(run('uno dos tres cuatro', 'V2awd').text).toBe('tres cuatro');
+  });
+});
+
 describe('modo insertar', () => {
   it('i, a, I, A, o y O', () => {
     expect(run('ola', 'ih<Esc>').text).toBe('hola');
@@ -410,6 +592,98 @@ describe('modo insertar', () => {
     expect(run('', '3iab<Esc>').text).toBe('ababab');
     expect(run('x', '2ox<Esc>').text).toBe('x\nx\nx');
   });
+
+  it('<C-r>{registro} escribe lo que tiene el registro, como si se tipeara', () => {
+    // Comparado con Vim 9.1 (`ai sw=4 sts=4 et`).
+    const cases: [string, string, string, Pos][] = [
+      ['hola mundo', 'yiwA <C-r>"<Esc>', 'hola mundo hola', [0, 14]],
+      ['hola mundo', '"ayiwo<C-r>a!<Esc>', 'hola mundo\nhola!', [1, 4]],
+      // Una mayúscula lee la minúscula, `0` es lo último copiado y `/`, la última búsqueda.
+      ['uno dos', '"ayiwwi<C-r>A<Esc>', 'uno unodos', [0, 6]],
+      ['a b', 'ywA <C-r>0<Esc>', 'a b a ', [0, 5]],
+      ['ab', '/b<CR>A <C-r>/<Esc>', 'ab b', [0, 3]],
+      // Un registro de líneas termina en un salto de línea, y cada salto trae la sangría automática.
+      ['uno\ndos', 'yyjA <C-r>"<Esc>', 'uno\ndos uno\n', [2, 0]],
+      ['    a', 'yyo<C-r>"<Esc>', '    a\n        a\n', [2, 0]],
+      ['uno\ndos', 'ddi<C-r>"<Esc>', 'uno\ndos', [1, 0]],
+      // Uno vacío o desconocido no escribe nada, y la tecla que lo nombra se consume, aunque sea Esc.
+      ['hola mundo', 'Ahey <C-r>"<Esc>', 'hola mundohey ', [0, 13]],
+      ['ab', 'A<C-r>z<Esc>', 'ab', [0, 1]],
+      ['ab', 'A<C-r><Esc>x<Esc>', 'abx', [0, 2]],
+      // `<C-r><C-r>` también espera el registro; un tercer `<C-r>` ya es el nombre (no es un registro).
+      ['uno dos', 'yiwA <C-r><C-r>"<Esc>', 'uno dos uno', [0, 10]],
+      ['uno\ndos', 'yyjA <C-r><C-r>"<Esc>', 'uno\ndos uno\n', [2, 0]],
+      ['uno dos', 'yiwA <C-r><C-r><C-r>"<Esc>', 'uno dos "', [0, 8]],
+    ];
+    for (const [text, keys, expected, cursor] of cases) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual(cursor);
+      expect(v.mode, keys).toBe('normal');
+    }
+  });
+
+  it('. y la cuenta repiten el texto que entró con <C-r>, no lo que tiene el registro ahora', () => {
+    expect(run('ab\ncd', '"ayiwA-<C-r>a<Esc>j"ayiw.').text).toBe('ab-ab\ncd-ab');
+    expect(run('ab', '"ayiw3A-<C-r>a<Esc>').text).toBe('ab-ab-ab-ab');
+  });
+
+  it('<C-u> y <C-w> se detienen donde empezó lo escrito, y otro toque sigue con lo de antes', () => {
+    // Comparado con Vim 9.1 (`Insstart_orig` en `ins_bs`, con `backspace=indent,eol,start`).
+    const cases: [string, string, string, Pos][] = [
+      ['uno dos', 'A tres<C-u><Esc>', 'uno dos', [0, 6]],
+      ['uno dos', 'A tres<C-u><C-u><Esc>', '', [0, 0]],
+      ['uno dos', 'A tres<C-w><C-w><Esc>', 'uno dos', [0, 6]],
+      ['uno dos', 'A tres<C-w><C-w><C-w><Esc>', 'uno ', [0, 3]],
+      ['foo bar', 'A baz qux<C-w><C-w><C-w><Esc>', 'foo bar', [0, 6]],
+      ['uno dos', '0wi<C-w><Esc>', 'dos', [0, 0]],
+      // `<C-u>` también se detiene en la sangría.
+      ['    foo', 'A bar<C-u><C-u><Esc>', '    ', [0, 3]],
+      ['    foo', 'obar<C-u><Esc>', '    foo\n    ', [1, 3]],
+      ['    foo', 'obar<C-u><C-u><Esc>', '    foo\n', [1, 0]],
+      // Al principio de la línea une con la de arriba, como Backspace; si ahí empezaba lo escrito, ahora empieza donde
+      // se unieron.
+      ['uno dos', 'A tres<CR>cuatro<C-u><C-u><Esc>', 'uno dos tres', [0, 11]],
+      ['uno\ndos', 'jI<BS>ab<C-u><Esc>', 'unodos', [0, 2]],
+      // Borrar más atrás no mueve el comienzo: lo que se escriba después se borra solo hasta ahí.
+      ['uno dos', 'A tres<C-u><C-u>abcdefghij<C-u><Esc>', 'abcdefg', [0, 6]],
+      // Con flechas: si el cursor quedó a la derecha del comienzo, el tope sigue ahí; si no, pasa al cursor.
+      ['uno dos', 'A tres<Left><Left><C-u><Esc>', 'uno doses', [0, 6]],
+      ['uno dos', 'A tres<Left><Left><Right><Right>X<C-u><Esc>', 'uno dos', [0, 6]],
+      ['uno dos', 'A<Left><Left>xy<C-u><Esc>', 'uno dos', [0, 4]],
+      ['uno\ndos', 'jA tres<Up>X<C-u><Esc>', 'uno\ndos tres', [0, 2]],
+    ];
+    for (const [text, keys, expected, cursor] of cases) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
+  });
+
+  it('. repite <C-u> y <C-w> desde donde empieza la inserción nueva', () => {
+    expect(run('uno dos\nseis', 'A tres<CR><C-w>x<Esc>j.').text).toBe('uno dos tresx\nseis tresx');
+    expect(run('uno dos\nseis', 'A tres<CR><C-u>x<Esc>j.').text).toBe('uno dos tresx\nseis tresx');
+  });
+
+  it('deshacer una inserción deja el cursor donde se cambió el texto por primera vez', () => {
+    // Comparado con Vim 9.1: si el comando ya cambió algo antes de escribir (`cw`, `o`), manda eso.
+    const cases: [string, string, Pos][] = [
+      ['uno dos', 'Ax<Esc>u', [0, 6]],
+      ['uno dos', 'wax<Esc>u', [0, 5]],
+      ['uno dos', 'wIx<Esc>u', [0, 0]],
+      ['uno dos', '3Ax<Esc>u', [0, 6]],
+      ['uno dos', 'A<Left><Left>x<Esc>u', [0, 5]],
+      ['uno dos', 'A<BS><BS>x<Esc>u', [0, 6]],
+      ['uno dos\nseis', 'jAx<Esc>ku', [1, 3]],
+      ['uno dos', 'wcwx<Esc>u', [0, 4]],
+      ['uno\ndos', 'ox<Esc>u', [0, 0]],
+    ];
+    for (const [text, keys, cursor] of cases) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(text);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
+  });
 });
 
 describe('deshacer, rehacer y repetir', () => {
@@ -449,6 +723,76 @@ describe('deshacer, rehacer y repetir', () => {
 
   it('. no repite movimientos ni copias', () => {
     expect(run('uno dos tres', 'xwyw.').text).toBe('no os tres');
+  });
+});
+
+describe('deshacer un operador', () => {
+  it('deja el cursor donde empezaba lo que tomó, como Vim', () => {
+    // Comparado con Vim 9.1: lo primero entre el cursor y donde lo dejó el movimiento (`oap->start`).
+    const cases: [string, string, [number, number]][] = [
+      ['uno dos tres', 'wlldbu', [0, 4]],
+      ['uno dos tres', 'wlldiwu', [0, 4]],
+      ['uno dos tres', '$d?dos<CR>u', [0, 4]],
+      ['uno dos tres', 'wlld/tres<CR>u', [0, 6]],
+      ['uno dos', 'wlld0u', [0, 0]],
+      ['f(a(b)c)', 'fbda(u', [0, 3]],
+      ['f(a(b)c)', 'fbd2a(u', [0, 1]],
+      ['uno dos tres', 'wllcawX<Esc>u', [0, 4]],
+      ['uno dos tres', 'wllgUawu', [0, 4]],
+      ['uno dos tres', 'wll>awu', [0, 4]],
+      // Por líneas: hacia arriba, donde quedó el movimiento; `dd` y `>>`, en la columna de antes si estaba antes del
+      // texto (si no, en el primer carácter que no es blanco).
+      ['uno\ndos\ntres', 'jlldku', [0, 2]],
+      ['  a\n  b\n  c', 'jjlld2ku', [0, 2]],
+      ['a\nb\nc', 'jjdggu', [0, 0]],
+      ['uno\ndos\ntres', 'jjld{u', [0, 0]],
+      ['uno\ndos\ntres', 'jllddu', [1, 0]],
+      ['  a\n  b', 'jddu', [1, 0]],
+      ['  a\n  b', 'j>>u', [1, 0]],
+      // `S` es `cc`.
+      ['  foo bar', '$SX<Esc>u', [0, 2]],
+      ['foo bar', '$SX<Esc>u', [0, 0]],
+    ];
+    for (const [text, keys, cursor] of cases) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(text);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
+    // Rehacer y repetir siguen igual.
+    expect(run('uno dos tres', 'wlldbu<C-r>').cursor).toEqual([0, 4]);
+    expect(run('uno dos tres', 'wlldbu.').text).toBe('dos tres');
+  });
+});
+
+describe('la cuenta en visual', () => {
+  it('con > y <, cuántas veces correr las líneas; `.` repite las mismas', () => {
+    // Comparado con Vim 9.1. Con `d`, `y`, `J` o `~`, la cuenta no cambia nada.
+    const cases: [string, string, string, [number, number]][] = [
+      ['a\nb\nc', 'V3>', '            a\nb\nc', [0, 12]],
+      ['a\nb\nc', 'Vj2>', '        a\n        b\nc', [0, 8]],
+      ['a\nb\nc', 'jVk2>', '        a\n        b\nc', [0, 8]],
+      ['        a\n        b\nc', 'Vj2<', 'a\nb\nc', [0, 0]],
+      ['a\nb\nc', 'v2>', '        a\nb\nc', [0, 8]],
+      ['  a\nb', 'V2>', '          a\nb', [0, 10]],
+      ['a\n\nb', 'Vjj2>', '        a\n\n        b', [0, 8]],
+      ['a\nb\nc', 'V2"a>', '        a\nb\nc', [0, 8]],
+      // La cuenta también puede ir después del registro, y dos cuentas se multiplican.
+      ['a\nb\nc\nd', 'Vj"a3>', '            a\n            b\nc\nd', [0, 12]],
+      ['a\nb\nc\nd', 'Vj2"a2>', '                a\n                b\nc\nd', [0, 16]],
+      ['a\nb\nc\nd', 'V"a2jd', 'd', [0, 0]],
+      ['a\nb\nc', 'V3>.', '                        a\nb\nc', [0, 24]],
+      ['a\nb\nc\nd', 'Vj2>j.', '        a\n                b\n        c\nd', [1, 16]],
+      ['a\nb\nc', 'V2>3.', '                a\nb\nc', [0, 16]],
+      ['            a\nb', 'V2<.', 'a\nb', [0, 0]],
+      ['a\nb\nc', 'Vj2>u', 'a\nb\nc', [0, 0]],
+      ['a\nb\nc\nd', 'V2d', 'b\nc\nd', [0, 0]],
+      ['a b c', 'v2~', 'A b c', [0, 0]],
+    ];
+    for (const [text, keys, expected, cursor] of cases) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
   });
 });
 
