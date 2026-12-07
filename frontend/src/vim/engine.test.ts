@@ -443,6 +443,66 @@ describe('modo visual', () => {
     expect(run('uno dos', 'yiwwviwp').text).toBe('uno uno');
   });
 
+  // Lo que esperan estos casos salió de Vim 9.1 (`:h visual-repeat`): el operador se repite sobre la misma cantidad de
+  // texto, desde el cursor.
+  it('. repite un operador visual sobre la misma cantidad de texto', () => {
+    const cases: [string, string, string, Pos][] = [
+      // Por líneas: las mismas líneas; si no alcanzan, hasta el final. La cuenta del `.` no cambia nada.
+      ['a\nb\nc\nd\ne', 'Vjd.', 'e', [0, 0]],
+      ['a\nb\nc\nd\ne', 'Vjdj.', 'c', [0, 0]],
+      ['a\nb\nc', 'jVjdk.', '', [0, 0]],
+      ['a\nb\nc\nd\ne\nf\ng', 'Vjd3.', 'e\nf\ng', [0, 0]],
+      ['a\nb\nc', 'V>.', '        a\nb\nc', [0, 8]],
+      ['a\nb\nc', 'Vj>j.', '    a\n        b\n    c', [1, 8]],
+      ['a\nb\nc\nd\ne\nf', 'VjJj.', 'a b\nc d\ne\nf', [1, 1]],
+      // En una línea: los mismos caracteres, hasta el final de la línea.
+      ['abcdefgh', 'vld.', 'efgh', [0, 0]],
+      ['abcdefgh', 'vlldl.', 'dh', [0, 1]],
+      ['abcdefgh', 'vlld$.', 'defg', [0, 3]],
+      ['abcdefgh ab', 'vlll~w.', 'ABCDefgh AB', [0, 9]],
+      ['abc abc abc', 'vlgUw.', 'ABc ABc abc', [0, 4]],
+      ['abcdef abcdef', 'vlrxw.', 'xxcdef xxcdef', [0, 7]],
+      ['abc\nabc', 'vlrx..j.', 'xxc\nxxc', [1, 0]],
+      // c repite también lo que se escribió.
+      ['one two three four', 'vecX<Esc>w.', 'X X three four', [0, 2]],
+      ['one two three', 'vecXY<Esc>w...', 'XY XXXYee', [0, 6]],
+      ['abcdef abcdef abcdef', 'vlsZ<Esc>w.w.', 'Zcdef Zcdef Zcdef', [0, 12]],
+      // X, D, C y R toman líneas enteras también al repetirse.
+      ['a\nb\nc\nd\ne', 'vjXj.', 'c', [0, 0]],
+      ['a\nb\nc\nd\ne', 'vjCX<Esc>j.', 'X\nX\ne', [1, 0]],
+      ['        a\n        b\n        c', 'Vj<j.', '    a\nb\n    c', [1, 0]],
+      // En varias líneas: las mismas líneas, y en la última, la misma columna.
+      ['abc def\nghi jkl\nmno pqr\nstu vwx', 'lvjd.', 'ao pqr\nstu vwx', [0, 1]],
+      ['abc def\nghi jkl\nmno pqr\nstu vwx', 'lvjdj.', 'ai jkl\nmu vwx', [1, 1]],
+      ['one two\nthree four\nfive six\nseven', 'wvjcX<Esc>j0.', 'one X four\nX', [1, 0]],
+      // p en visual: el . repite solo el borrado, como en Vim.
+      ['a\nb\nc\nd', 'yyjVp.', 'a\nc\nd', [1, 0]],
+      // y no es un cambio: el . no tiene qué repetir.
+      ['abc\nabc\nabc', 'vlyj.', 'abc\nabc\nabc', [1, 0]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor], keys).toEqual([keys, want, cursor]);
+    }
+  });
+
+  it('deshacer un operador visual deja el cursor al principio de la selección, y ahí repite el .', () => {
+    const cases: [string, string, string, Pos][] = [
+      ['ab\ncd\nef\ngh', 'jjVkdu', 'ab\ncd\nef\ngh', [1, 0]],
+      ['  ab\n  cd\nef', 'lljVdu', '  ab\n  cd\nef', [1, 0]],
+      ['abc def ghi', 'wllvhhdu', 'abc def ghi', [0, 4]],
+      ['abc\ndef\nghi', 'jlvjdu', 'abc\ndef\nghi', [1, 1]],
+      ['abc def', 'wvllrxu', 'abc def', [0, 4]],
+      ['a\nb\nc', 'jVj>u', 'a\nb\nc', [1, 0]],
+      ['a\nb\nc\nd', 'Vjjdu.', 'd', [0, 0]],
+      ['abc def\nabc def', 'vlcX<Esc>ju.', 'Xc def\nabc def', [0, 0]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor], keys).toEqual([keys, want, cursor]);
+    }
+  });
+
   it(': en visual abre la línea de comandos con el rango', () => {
     const v = run('a\na\na', 'jVj:');
     expect(v.mode).toBe('cmdline');
