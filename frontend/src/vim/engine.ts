@@ -264,6 +264,18 @@ export class Vim {
    * de la línea y un Backspace que une líneas; un Backspace dentro de la línea, no.
    */
   private autoIndented = false;
+  /**
+   * Dónde empezó lo que se escribe (`Insstart` de Vim) y hasta dónde borran `<C-u>` y `<C-w>` antes de seguir con lo de
+   * antes (`Insstart_orig`). Al seguir escribiendo después de una flecha, lo escrito empieza en el cursor y el tope pasa
+   * ahí, salvo que el cursor haya quedado a la derecha del tope y ya se hubiera escrito algo: entonces queda fijo.
+   */
+  private insStart: Pos = [0, 0];
+  private insStop: Pos = [0, 0];
+  private insStopFixed = false;
+  private arrowUsed = false;
+  private insEdited = false;
+  /** Se tocó `<C-r>` en modo insertar: la tecla que sigue nombra el registro. */
+  private insertRegPending = false;
   private recordingChange: Change | null = null;
   private lastChange: Change | null = null;
   private lastFind: { cmd: string; ch: string } | null = null;
@@ -1028,6 +1040,7 @@ export class Vim {
       case 'O':
         this.openLine(a === 'o');
         this.insertSession = { kind: a, count: n, keys: [] };
+        this.beginInsert();
         return;
       case 'v':
       case 'V':
@@ -1253,6 +1266,36 @@ export class Vim {
     this.clampCursor(true);
     this.insertSession = { kind, count, keys: [] };
     this.autoIndented = false;
+    this.beginInsert();
+  }
+
+  /** Lo que se escriba ahora empieza en el cursor (lo que Vim guarda al entrar a insertar). */
+  private beginInsert(): void {
+    this.insStart = this.cursor;
+    this.insStop = this.cursor;
+    this.insStopFixed = false;
+    this.arrowUsed = false;
+    this.insEdited = false;
+    this.insertRegPending = false;
+  }
+
+  /**
+   * Antes de cambiar el texto (`stop_arrow` de Vim): si se movió el cursor con una flecha, lo escrito empieza de nuevo
+   * en el cursor, y el tope de `<C-u>` y `<C-w>` queda fijo si el cursor está a su derecha y ya se había escrito algo.
+   * Vim compara solo las columnas, aunque el cursor esté en otra línea.
+   */
+  private stopArrow(): void {
+    if (this.arrowUsed) {
+      this.insStart = this.cursor;
+      if (this.insStart[1] > this.insStop[1] && this.insEdited) this.insStopFixed = true;
+      this.arrowUsed = false;
+    }
+    // Deshacer una inserción deja el cursor donde se cambió el texto por primera vez (`A`, `a` o `I` ya lo movieron, y
+    // las flechas también), salvo que el comando ya hubiera cambiado algo antes (`cw`, `o`): ahí manda eso.
+    if (!this.insEdited && this.pendingUndo && sameLines(this.pendingUndo.lines, this.lines)) {
+      this.pendingUndo = { ...this.pendingUndo, cursor: this.cursor };
+    }
+    this.insEdited = true;
   }
 
   private openLine(below: boolean): void {
@@ -1282,14 +1325,27 @@ export class Vim {
   }
 
   private insertKey(key: string): void {
+    if (this.insertRegPending) {
+      this.insertRegPending = false;
+      this.insertRegister(key);
+      return;
+    }
     if (key === 'Esc' || key === 'C-c') {
       this.finishInsert();
       return;
     }
+    // `<C-r>` y el nombre del registro no se guardan: se guarda el texto que entra, como si se hubiera tipeado, y eso
+    // es lo que repiten `.` y la cuenta (también en Vim).
+    if (key === 'C-r') {
+      this.insertRegPending = true;
+      return;
+    }
+    if (!this.insStopFixed) this.insStop = this.insStart;
     if (this.insertSession && !this.replayingInsert) this.insertSession.keys.push(key);
     const line = this.lines[this.row];
     switch (key) {
       case 'CR': {
+        this.stopArrow();
         const before = line.slice(0, this.col);
         const after = line.slice(this.col);
         const indent = indentOf(before);
@@ -1303,18 +1359,14 @@ export class Vim {
       }
       case 'BS':
         if (this.col > 0) {
+          this.stopArrow();
           this.lines[this.row] = line.slice(0, this.col - 1) + line.slice(this.col);
           this.col -= 1;
-        } else if (this.row > 0) {
-          this.autoIndented = false;
-          const prevLen = this.lineLen(this.row - 1);
-          this.lines[this.row - 1] += line;
-          this.lines.splice(this.row, 1);
-          this.row -= 1;
-          this.col = prevLen;
-        }
+          this.lowerInsStop();
+        } else this.joinBack();
         return;
       case 'Del':
+        this.stopArrow();
         this.autoIndented = false;
         if (this.col < line.length) this.lines[this.row] = line.slice(0, this.col) + line.slice(this.col + 1);
         else if (this.row < this.last) {
@@ -1323,37 +1375,26 @@ export class Vim {
         }
         return;
       case 'Tab':
+        this.stopArrow();
         this.insertText(SHIFT);
         return;
-      case 'C-w': {
-        if (this.col === 0) {
-          this.insertKey('BS');
-          return;
-        }
-        let p = this.col;
-        while (p > 0 && /\s/.test(line[p - 1])) p--;
-        if (p > 0) {
-          const cls = charClass(line[p - 1], false);
-          while (p > 0 && charClass(line[p - 1], false) === cls) p--;
-        }
-        this.lines[this.row] = line.slice(0, p) + line.slice(this.col);
-        this.col = p;
-        return;
-      }
+      case 'C-w':
       case 'C-u':
-        this.lines[this.row] = line.slice(this.col);
-        this.col = 0;
+        if (this.col === 0) this.joinBack();
+        else this.deleteBack(key === 'C-u');
         return;
       case 'Left':
         if (this.col > 0) {
           this.col -= 1;
           this.autoIndented = false;
+          this.arrowUsed = true;
         }
         return;
       case 'Right':
         if (this.col < line.length) {
           this.col += 1;
           this.autoIndented = false;
+          this.arrowUsed = true;
         }
         return;
       case 'Up':
@@ -1363,10 +1404,76 @@ export class Vim {
         this.dropAutoIndent();
         this.row = r;
         this.col = Math.min(this.col, this.lineLen(r));
+        this.arrowUsed = true;
         return;
       }
     }
-    if ([...key].length === 1) this.insertText(key);
+    if ([...key].length === 1) {
+      this.stopArrow();
+      this.insertText(key);
+    }
+  }
+
+  /** Backspace, `<C-w>` o `<C-u>` al principio de una línea: la une con la de arriba. */
+  private joinBack(): void {
+    if (this.row === 0) return;
+    this.stopArrow();
+    const line = this.lines[this.row];
+    const prevLen = this.lineLen(this.row - 1);
+    // Si se escribía desde el principio de esta línea, lo escrito pasa a empezar donde se unen (Vim mueve `Insstart`).
+    if (this.row === this.insStart[0]) this.insStart = [this.row - 1, prevLen];
+    this.autoIndented = false;
+    this.lines[this.row - 1] += line;
+    this.lines.splice(this.row, 1);
+    this.row -= 1;
+    this.col = prevLen;
+  }
+
+  /**
+   * `<C-w>` (una palabra) y `<C-u>` (la línea) en modo insertar, como `ins_bs` de Vim: borran hacia atrás al menos un
+   * carácter y se detienen donde empezó lo escrito (`insStop`); otro toque sigue con lo de antes. `<C-u>` además se
+   * detiene en la sangría (con `autoindent`, que este editor tiene siempre).
+   */
+  private deleteBack(wholeLine: boolean): void {
+    this.stopArrow();
+    const line = this.lines[this.row];
+    const indent = indentOf(line).length;
+    const mincol = wholeLine && indent < this.col ? indent : 0;
+    let p = this.col;
+    let cls: number | null = null;
+    do {
+      const ch = line[p - 1];
+      if (!wholeLine) {
+        const space = /\s/.test(ch);
+        if (cls === null) {
+          if (!space) cls = charClass(ch, false);
+        } else if (space || charClass(ch, false) !== cls) break;
+      }
+      p--;
+    } while (p > mincol && !(this.row === this.insStop[0] && p === this.insStop[1]));
+    this.lines[this.row] = line.slice(0, p) + line.slice(this.col);
+    this.col = p;
+    this.lowerInsStop();
+  }
+
+  /** Si se borró antes del tope de `<C-u>` y `<C-w>`, el tope baja al cursor (Vim, al final de `ins_bs`). */
+  private lowerInsStop(): void {
+    if (this.row === this.insStop[0] && this.col < this.insStop[1]) this.insStop = [this.row, this.col];
+  }
+
+  /**
+   * `<C-r>{registro}`: escribe lo que tiene el registro como si se tipeara, con la sangría automática en cada salto de
+   * línea. Un registro de líneas termina en salto de línea. Una mayúscula lee la minúscula, `/` es la última búsqueda, y
+   * un registro vacío o desconocido no escribe nada (la tecla se consume igual).
+   */
+  private insertRegister(name: string): void {
+    let text: string | undefined;
+    if (name === '/') text = this.lastSearch?.pattern;
+    else if ([...name].length === 1) {
+      const reg = this.registers[/^[A-Z]$/.test(name) ? name.toLowerCase() : name];
+      if (reg) text = reg.linewise ? reg.text + '\n' : reg.text;
+    }
+    for (const ch of text ?? '') this.insertKey(ch === '\n' ? 'CR' : ch === '\t' ? 'Tab' : ch);
   }
 
   private finishInsert(): void {

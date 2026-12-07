@@ -549,6 +549,94 @@ describe('modo insertar', () => {
     expect(run('', '3iab<Esc>').text).toBe('ababab');
     expect(run('x', '2ox<Esc>').text).toBe('x\nx\nx');
   });
+
+  it('<C-r>{registro} escribe lo que tiene el registro, como si se tipeara', () => {
+    // Comparado con Vim 9.1 (`ai sw=4 sts=4 et`).
+    const cases: [string, string, string, Pos][] = [
+      ['hola mundo', 'yiwA <C-r>"<Esc>', 'hola mundo hola', [0, 14]],
+      ['hola mundo', '"ayiwo<C-r>a!<Esc>', 'hola mundo\nhola!', [1, 4]],
+      // Una mayúscula lee la minúscula, `0` es lo último copiado y `/`, la última búsqueda.
+      ['uno dos', '"ayiwwi<C-r>A<Esc>', 'uno unodos', [0, 6]],
+      ['a b', 'ywA <C-r>0<Esc>', 'a b a ', [0, 5]],
+      ['ab', '/b<CR>A <C-r>/<Esc>', 'ab b', [0, 3]],
+      // Un registro de líneas termina en un salto de línea, y cada salto trae la sangría automática.
+      ['uno\ndos', 'yyjA <C-r>"<Esc>', 'uno\ndos uno\n', [2, 0]],
+      ['    a', 'yyo<C-r>"<Esc>', '    a\n        a\n', [2, 0]],
+      ['uno\ndos', 'ddi<C-r>"<Esc>', 'uno\ndos', [1, 0]],
+      // Uno vacío o desconocido no escribe nada, y la tecla que lo nombra se consume, aunque sea Esc.
+      ['hola mundo', 'Ahey <C-r>"<Esc>', 'hola mundohey ', [0, 13]],
+      ['ab', 'A<C-r>z<Esc>', 'ab', [0, 1]],
+      ['ab', 'A<C-r><Esc>x<Esc>', 'abx', [0, 2]],
+    ];
+    for (const [text, keys, expected, cursor] of cases) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual(cursor);
+      expect(v.mode, keys).toBe('normal');
+    }
+  });
+
+  it('. y la cuenta repiten el texto que entró con <C-r>, no lo que tiene el registro ahora', () => {
+    expect(run('ab\ncd', '"ayiwA-<C-r>a<Esc>j"ayiw.').text).toBe('ab-ab\ncd-ab');
+    expect(run('ab', '"ayiw3A-<C-r>a<Esc>').text).toBe('ab-ab-ab-ab');
+  });
+
+  it('<C-u> y <C-w> se detienen donde empezó lo escrito, y otro toque sigue con lo de antes', () => {
+    // Comparado con Vim 9.1 (`Insstart_orig` en `ins_bs`, con `backspace=indent,eol,start`).
+    const cases: [string, string, string, Pos][] = [
+      ['uno dos', 'A tres<C-u><Esc>', 'uno dos', [0, 6]],
+      ['uno dos', 'A tres<C-u><C-u><Esc>', '', [0, 0]],
+      ['uno dos', 'A tres<C-w><C-w><Esc>', 'uno dos', [0, 6]],
+      ['uno dos', 'A tres<C-w><C-w><C-w><Esc>', 'uno ', [0, 3]],
+      ['foo bar', 'A baz qux<C-w><C-w><C-w><Esc>', 'foo bar', [0, 6]],
+      ['uno dos', '0wi<C-w><Esc>', 'dos', [0, 0]],
+      // `<C-u>` también se detiene en la sangría.
+      ['    foo', 'A bar<C-u><C-u><Esc>', '    ', [0, 3]],
+      ['    foo', 'obar<C-u><Esc>', '    foo\n    ', [1, 3]],
+      ['    foo', 'obar<C-u><C-u><Esc>', '    foo\n', [1, 0]],
+      // Al principio de la línea une con la de arriba, como Backspace; si ahí empezaba lo escrito, ahora empieza donde
+      // se unieron.
+      ['uno dos', 'A tres<CR>cuatro<C-u><C-u><Esc>', 'uno dos tres', [0, 11]],
+      ['uno\ndos', 'jI<BS>ab<C-u><Esc>', 'unodos', [0, 2]],
+      // Borrar más atrás no mueve el comienzo: lo que se escriba después se borra solo hasta ahí.
+      ['uno dos', 'A tres<C-u><C-u>abcdefghij<C-u><Esc>', 'abcdefg', [0, 6]],
+      // Con flechas: si el cursor quedó a la derecha del comienzo, el tope sigue ahí; si no, pasa al cursor.
+      ['uno dos', 'A tres<Left><Left><C-u><Esc>', 'uno doses', [0, 6]],
+      ['uno dos', 'A tres<Left><Left><Right><Right>X<C-u><Esc>', 'uno dos', [0, 6]],
+      ['uno dos', 'A<Left><Left>xy<C-u><Esc>', 'uno dos', [0, 4]],
+      ['uno\ndos', 'jA tres<Up>X<C-u><Esc>', 'uno\ndos tres', [0, 2]],
+    ];
+    for (const [text, keys, expected, cursor] of cases) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
+  });
+
+  it('. repite <C-u> y <C-w> desde donde empieza la inserción nueva', () => {
+    expect(run('uno dos\nseis', 'A tres<CR><C-w>x<Esc>j.').text).toBe('uno dos tresx\nseis tresx');
+    expect(run('uno dos\nseis', 'A tres<CR><C-u>x<Esc>j.').text).toBe('uno dos tresx\nseis tresx');
+  });
+
+  it('deshacer una inserción deja el cursor donde se cambió el texto por primera vez', () => {
+    // Comparado con Vim 9.1: si el comando ya cambió algo antes de escribir (`cw`, `o`), manda eso.
+    const cases: [string, string, Pos][] = [
+      ['uno dos', 'Ax<Esc>u', [0, 6]],
+      ['uno dos', 'wax<Esc>u', [0, 5]],
+      ['uno dos', 'wIx<Esc>u', [0, 0]],
+      ['uno dos', '3Ax<Esc>u', [0, 6]],
+      ['uno dos', 'A<Left><Left>x<Esc>u', [0, 5]],
+      ['uno dos', 'A<BS><BS>x<Esc>u', [0, 6]],
+      ['uno dos\nseis', 'jAx<Esc>ku', [1, 3]],
+      ['uno dos', 'wcwx<Esc>u', [0, 4]],
+      ['uno\ndos', 'ox<Esc>u', [0, 0]],
+    ];
+    for (const [text, keys, cursor] of cases) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(text);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
+  });
 });
 
 describe('deshacer, rehacer y repetir', () => {
