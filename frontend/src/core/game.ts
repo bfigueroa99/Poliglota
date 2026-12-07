@@ -7,6 +7,7 @@ import {
   advanceQuests,
   BOOST_SESSIONS,
   boostsLeft,
+  clampBoosts,
   mergeMonthly,
   mergeQuests,
   MONTHLY_TARGET,
@@ -636,7 +637,7 @@ function finish(
   if (repair) progress.streakRepair = repair;
   else delete progress.streakRepair;
   if (goal.goal) progress.streakGoal = goal.goal;
-  const boosts = boostsLeft(prev) - (boosted ? 1 : 0) + (boostEarned ? BOOST_SESSIONS : 0);
+  const boosts = clampBoosts(boostsLeft(prev) - (boosted ? 1 : 0) + (boostEarned ? BOOST_SESSIONS : 0));
   if (boosts > 0 || prev.boosts !== undefined) progress.boosts = boosts;
   if (gained > 0 || streakExtended) progress.history = addToHistory(prev.history, today, gained);
   const newAchievements = dueAchievements(progress, tracks);
@@ -1192,7 +1193,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.monthly || b.monthly ? { monthly: mergeMonthly(a.monthly, b.monthly) } : {}),
     // Las partidas con XP doble: las del que tiene más. Si una se gastó sin conexión, puede volver una vez; es
     // mejor eso que perder un premio ganado en el otro dispositivo.
-    ...(a.boosts !== undefined || b.boosts !== undefined ? { boosts: Math.max(a.boosts ?? 0, b.boosts ?? 0) } : {}),
+    ...(a.boosts !== undefined || b.boosts !== undefined ? { boosts: Math.max(boostsLeft(a), boostsLeft(b)) } : {}),
     // Son contadores que solo suben: de cada uno, el mayor.
     ...(a.counts || b.counts ? { counts: { review: Math.max(countsOf(a).review, countsOf(b).review), bugs: Math.max(countsOf(a).bugs, countsOf(b).bugs) } } : {}),
     ...(a.history || b.history ? { history: mergeHistory(a.history, b.history) } : {}),
