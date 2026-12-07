@@ -3,7 +3,7 @@
   "name": "Git",
   "glyph": "Gi",
   "color": "#f05032",
-  "tagline": "Guarda cada versión de tu código, prueba ideas en ramas y trabaja con otros sin pisarse.",
+  "tagline": "Guarda cada versión de tu código, prueba ideas en ramas y trabaja en equipo sin perder nada.",
   "syntax": "bash",
   "area": "tools",
   "worlds": [
@@ -553,7 +553,8 @@
                 ".",
                 "-A",
                 "--all"
-              ]
+              ],
+              "caseSensitive": true
             },
             {
               "kind": "choice",
@@ -963,7 +964,8 @@
                 "git show HEAD^",
                 "git show HEAD^1"
               ],
-              "placeholder": "Escribe el comando"
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
             },
             {
               "kind": "input",
@@ -973,7 +975,8 @@
                 "git log --oneline -- README.md",
                 "git log --oneline README.md"
               ],
-              "placeholder": "Escribe el comando"
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
             },
             {
               "kind": "bug",
@@ -1503,7 +1506,8 @@
                 "HEAD~1~1",
                 "HEAD^1^1"
               ],
-              "placeholder": "HEAD…"
+              "placeholder": "HEAD…",
+              "caseSensitive": true
             },
             {
               "kind": "input",
@@ -1892,9 +1896,13 @@
                 "git branch -d -f buscar",
                 "git branch -df buscar",
                 "git branch -f -d buscar",
-                "git branch --delete --force buscar"
+                "git branch --delete --force buscar",
+                "git branch --force --delete buscar",
+                "git branch -d --force buscar",
+                "git branch --delete -f buscar"
               ],
-              "placeholder": "Escribe el comando"
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
             },
             {
               "kind": "input",
@@ -1965,7 +1973,7 @@
         {
           "id": "fusionar",
           "title": "Fusionar",
-          "lesson": "### Traer el trabajo de otra rama\n\nLa búsqueda ya funciona en `buscar` y quieres llevarla a `main`. Te paras en la rama que **recibe** y nombras la que **traes**:\n\n```bash\ngit switch main\ngit merge buscar\n```\n\n### Avance rápido\n\nSi `main` no avanzó desde que creaste `buscar`, no hay nada que juntar: Git solo mueve `main` hasta el último commit de `buscar`. Lo avisa con `Fast-forward` y no crea ningún commit.\n\n### Commit de fusión\n\nSi las dos avanzaron (en `main` ya fusionaste `arreglo-puerto`), Git junta los cambios y crea un **commit de fusión**, con **dos padres**: el último commit de cada rama. Te abre el editor con el mensaje `Merge branch 'buscar'`, que puedes guardar tal cual, y avisa `Merge made by the 'ort' strategy.` La historia lo muestra:\n\n```bash\ngit log --oneline --graph\n*   c646dd4 (HEAD -> main) Merge branch 'buscar'\n|\\\n| * 305a784 (buscar) Agrega la búsqueda\n* | c205720 (arreglo-puerto) Corrige el puerto\n|/\n* 875439a Agrega el README\n```\n\n`git merge --no-ff buscar` crea el commit de fusión aunque se pueda avanzar rápido: así la historia muestra que esos commits vinieron de una rama.\n\n### Después de fusionar\n\nLa rama ya cumplió: `git branch -d buscar` la borra sin quejarse, porque sus commits ya están en `main`.",
+          "lesson": "### Traer el trabajo de otra rama\n\nLa búsqueda ya funciona en `buscar` y quieres llevarla a `main`. Te paras en la rama que **recibe** y nombras la que **traes**:\n\n```bash\ngit switch main\ngit merge buscar\n```\n\n### Avance rápido\n\nSi `main` no avanzó desde que creaste `buscar`, no hay nada que juntar: Git solo mueve `main` hasta el último commit de `buscar`. Lo avisa con `Fast-forward` y no crea ningún commit.\n\n### Commit de fusión\n\nSi las dos avanzaron (en `main` ya fusionaste `arreglo-puerto`), Git junta los cambios y crea un **commit de fusión**, con **dos padres**: el último commit de cada rama. Te abre el editor con el mensaje `Merge branch 'buscar'`, que puedes guardar tal cual, y avisa `Merge made by the 'ort' strategy.` La historia lo muestra:\n\n```bash\n$ git log --oneline --graph\n*   c646dd4 (HEAD -> main) Merge branch 'buscar'\n|\\\n| * 305a784 (buscar) Agrega la búsqueda\n* | c205720 (arreglo-puerto) Corrige el puerto\n|/\n* 875439a Agrega el README\n```\n\n`git merge --no-ff buscar` crea el commit de fusión aunque se pueda avanzar rápido: así la historia muestra que esos commits vinieron de una rama.\n\n### Después de fusionar\n\nLa rama ya cumplió: `git branch -d buscar` la borra sin quejarse, porque sus commits ya están en `main`.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -2252,7 +2260,8 @@
                 "git branch -d buscar",
                 "git branch --delete buscar"
               ],
-              "placeholder": "Escribe el comando"
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
             },
             {
               "kind": "order",
@@ -2314,7 +2323,7 @@
         {
           "id": "conflictos",
           "title": "Conflictos",
-          "lesson": "### Cuando las dos cambian lo mismo\n\n`favoritos` y `buscar` salieron de `main`, y cada una sumó su ruta en la misma línea de `app.py`. Ya fusionaste `favoritos`; al fusionar `buscar`, Git no sabe con cuál quedarse:\n\n```bash\ngit merge buscar\nAuto-merging app.py\nCONFLICT (content): Merge conflict in app.py\nAutomatic merge failed; fix conflicts and then commit the result.\n```\n\nSi dos ramas cambian partes distintas de un archivo, Git junta los cambios solo. Hay **conflicto** cuando cambian las mismas líneas, o líneas pegadas.\n\n### Los marcadores\n\nLa fusión queda a medias: `git status` lista `app.py` en `Unmerged paths`, como `both modified`. En el archivo, Git dejó las dos versiones:\n\n```python\n<<<<<<< HEAD\nRUTAS = [\"/\", \"/recetas\", \"/favoritos\"]\n=======\nRUTAS = [\"/\", \"/recetas\", \"/buscar\"]\n>>>>>>> buscar\n```\n\nArriba, la de `HEAD`: la rama donde estás. Abajo, la de `buscar`.\n\n### Resolver\n\n- Edita `app.py`: deja lo que tiene que quedar (aquí, las dos rutas) y borra las tres líneas de marcadores.\n- `git add app.py` marca el conflicto como resuelto.\n- `git commit` cierra la fusión: Git abre el editor con el mensaje `Merge branch 'buscar'` ya escrito.\n\nGit no revisa lo que dejaste: si queda un marcador, `git add` lo acepta igual.\n\n> ¿No es buen momento? `git merge --abort` deja todo como antes del `git merge`.",
+          "lesson": "### Cuando las dos cambian lo mismo\n\n`favoritos` y `buscar` salieron de `main`, y cada una sumó su ruta en la misma línea de `app.py`. Ya fusionaste `favoritos`; al fusionar `buscar`, Git no sabe con cuál quedarse:\n\n```bash\n$ git merge buscar\nAuto-merging app.py\nCONFLICT (content): Merge conflict in app.py\nAutomatic merge failed; fix conflicts and then commit the result.\n```\n\nSi dos ramas cambian partes distintas de un archivo, Git junta los cambios solo. Hay **conflicto** cuando cambian las mismas líneas, o líneas pegadas.\n\n### Los marcadores\n\nLa fusión queda a medias: `git status` lista `app.py` en `Unmerged paths`, como `both modified`. En el archivo, Git dejó las dos versiones:\n\n```python\n<<<<<<< HEAD\nRUTAS = [\"/\", \"/recetas\", \"/favoritos\"]\n=======\nRUTAS = [\"/\", \"/recetas\", \"/buscar\"]\n>>>>>>> buscar\n```\n\nArriba, la de `HEAD`: la rama donde estás. Abajo, la de `buscar`.\n\n### Resolver\n\n- Edita `app.py`: deja lo que tiene que quedar (aquí, las dos rutas) y borra las tres líneas de marcadores.\n- `git add app.py` marca el conflicto como resuelto.\n- `git commit` cierra la fusión: Git abre el editor con el mensaje `Merge branch 'buscar'` ya escrito.\n\nGit no revisa lo que dejaste: si queda un marcador, `git add` lo acepta igual.\n\n> ¿No es buen momento? `git merge --abort` deja todo como antes del `git merge`.",
           "demo": {
             "kind": "terminal",
             "steps": [
@@ -2426,13 +2435,13 @@
               "options": [
                 "git add app.py",
                 "git merge buscar",
-                "git restore app.py",
+                "git diff app.py",
                 "git status"
               ],
               "answer": 0,
               "feedback": {
                 "1": "La fusión ya está en marcha: volver a pedirla falla con `error: Merging is not possible because you have unmerged files.`",
-                "2": "Durante un conflicto, `git restore app.py` falla: `error: path 'app.py' is unmerged`.",
+                "2": "`git diff` solo muestra diferencias: `app.py` sigue en `Unmerged paths`.",
                 "3": "`git status` muestra el estado, pero no lo cambia: `app.py` sigue en `Unmerged paths`."
               }
             },
@@ -2485,12 +2494,13 @@
                 "RUTAS = [\"/\", \"/recetas\", \"/favoritos\", \"/buscar\"]",
                 "RUTAS = ['/', '/recetas', '/favoritos', '/buscar']"
               ],
-              "placeholder": "RUTAS = …"
+              "placeholder": "RUTAS = …",
+              "caseSensitive": true
             },
             {
               "kind": "order",
               "prompt": "Estás en `main` y fusionar `buscar` va a chocar en `app.py`. Ordena los pasos para terminar la fusión y borrar la rama.",
-              "explain": "Primero el `git merge`, que se detiene en el conflicto. Lo resuelves en el archivo, lo marcas con `git add` y `git commit` cierra la fusión. Recién entonces `buscar` está en `main` y `git branch -d` la borra.",
+              "explain": "Primero el `git merge`, que se detiene en el conflicto. Lo resuelves en el archivo, lo marcas con `git add` y `git commit` cierra la fusión. Solo entonces `buscar` está en `main` y `git branch -d` la borra.",
               "lines": [
                 "git merge buscar",
                 "# editas app.py: dejas las dos rutas y borras los marcadores",
@@ -2509,7 +2519,8 @@
                 "RUTAS = [\"/\", \"/recetas\", \"/favoritos\", \"/buscar\"]",
                 "=======",
                 "def cargar_recetas():",
-                "    with open(\"recetas.json\") as f:"
+                "    with open(\"recetas.json\") as f:",
+                "        return json.load(f)"
               ],
               "answer": 2,
               "lineFeedback": {
@@ -2519,26 +2530,26 @@
             {
               "kind": "trap",
               "prompt": "La escotilla se abre cuando la fusión queda guardada en un commit. Peuco ya editó `app.py`: dejó las dos rutas y borró los marcadores. ¿Qué va en el hueco?",
-              "explain": "Editar el archivo no basta: `git add app.py` es lo que marca el conflicto como resuelto, y recién ahí `git commit` hace el commit de fusión. `git status` mira sin cambiar nada, `git restore` no trabaja sobre un archivo sin resolver y `git merge --abort` cancela la fusión y se lleva lo que editaste.",
+              "explain": "Editar el archivo no basta: `git add app.py` es lo que marca el conflicto como resuelto, y solo entonces `git commit` hace el commit de fusión. `git status` mira sin cambiar nada, `git merge buscar` falla porque la fusión ya está en marcha y `git merge --abort` cancela la fusión y se lleva lo que editaste.",
               "hint": "¿Qué comando le avisa a Git que `app.py` ya está resuelto?",
               "scene": "compactadora",
               "code": "git merge buscar   # CONFLICT (content): Merge conflict in app.py\n# Peuco edita app.py: deja las dos rutas y borra los marcadores\ngit ___\ngit commit -m \"Fusiona buscar\"",
               "options": [
                 "add app.py",
                 "status",
-                "restore app.py",
+                "merge buscar",
                 "merge --abort"
               ],
               "answer": 0,
               "outputs": [
                 "app.py queda marcado como resuelto → [main a8e09ed] Fusiona buscar → la escotilla se abre",
                 "status solo muestra both modified: app.py → error: Committing is not possible because you have unmerged files.",
-                "error: path 'app.py' is unmerged → error: Committing is not possible because you have unmerged files.",
+                "error: Merging is not possible because you have unmerged files. → error: Committing is not possible because you have unmerged files.",
                 "la fusión se cancela y se pierde lo que editó Peuco → nothing to commit, working tree clean"
               ],
               "feedback": {
                 "1": "`git status` solo informa: `app.py` sigue en `Unmerged paths` y el commit se niega.",
-                "2": "Durante un conflicto, `git restore app.py` falla con `error: path 'app.py' is unmerged`: no marca nada.",
+                "2": "La fusión ya está en marcha: pedirla otra vez falla con `error: Merging is not possible because you have unmerged files.` y no marca nada.",
                 "3": "`git merge --abort` cancela la fusión entera: `app.py` vuelve a como estaba antes del `git merge` y el commit no tiene nada que guardar."
               }
             }
@@ -2547,7 +2558,7 @@
         {
           "id": "rebase",
           "title": "Rebase",
-          "lesson": "### Rehacer tus commits encima\n\nMientras trabajabas en `buscar`, `main` sumó «Corrige el puerto». En vez de fusionar, puedes **hacer rebase**: Git toma los commits de `buscar` y los vuelve a hacer, uno por uno, encima del último commit de `main`.\n\n```bash\ngit switch buscar\ngit rebase main\nSuccessfully rebased and updated refs/heads/buscar.\n```\n\nCada commit rehecho trae el mismo cambio y el mismo mensaje, pero otro padre, así que es un commit nuevo, con **otro hash**: `305a784` pasa a ser `0afc3e0`. La historia queda en línea, como si `buscar` hubiera salido hoy de `main`, y fusionarla en `main` es un avance rápido.\n\n### Conflictos en un rebase\n\nSi un commit choca, el rebase se detiene ahí, con los mismos marcadores. Ojo: ahora `HEAD` es `main` con lo que ya se rehízo, así que arriba va lo de `main` y abajo, tu commit. Resuelves, `git add app.py` y `git rebase --continue`, que hace el commit por ti y sigue con los que faltan. `git rebase --abort` deja todo como antes de empezar.\n\n### La regla\n\nHaz rebase solo de commits que nadie más tiene. Los que ya compartiste, otros los tienen con sus hashes de siempre, y tus copias nuevas les desordenan la historia: ahí, fusiona.\n\n> Cómo se comparten los commits llega en el mundo de trabajo en equipo.",
+          "lesson": "### Rehacer tus commits encima\n\nMientras trabajabas en `buscar`, `main` sumó «Corrige el puerto». En vez de fusionar, puedes **hacer rebase**: Git toma los commits de `buscar` y los vuelve a hacer, uno por uno, encima del último commit de `main`.\n\n```bash\n$ git switch buscar\n$ git rebase main\nSuccessfully rebased and updated refs/heads/buscar.\n```\n\nCada commit rehecho trae el mismo cambio y el mismo mensaje, pero otro padre, así que es un commit nuevo, con **otro hash**: `305a784` pasa a ser `0afc3e0`. La historia queda en línea, como si `buscar` hubiera salido hoy de `main`, y fusionarla en `main` es un avance rápido.\n\n### Conflictos en un rebase\n\nSi un commit choca, el rebase se detiene ahí, con los mismos marcadores. Ojo: ahora `HEAD` es `main` con lo que ya se rehízo, así que arriba va lo de `main` y abajo, tu commit. Resuelves, `git add app.py` y `git rebase --continue`, que hace el commit por ti y sigue con los que faltan. `git rebase --abort` deja todo como antes de empezar.\n\n### La regla\n\nHaz rebase solo de commits que nadie más tiene. Los que ya compartiste, otros los tienen con sus hashes de siempre, y tus copias nuevas les desordenan la historia: ahí, fusiona.\n\n> Cómo se comparten los commits llega en el mundo de trabajo en equipo.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -2841,7 +2852,8 @@
                 "git add .",
                 "git add -A",
                 "git add --all"
-              ]
+              ],
+              "caseSensitive": true
             },
             {
               "kind": "order",
@@ -3053,7 +3065,7 @@
           "exercises": [
             {
               "kind": "choice",
-              "prompt": "Estás en `main`. Corres `git branch buscar` y después `git commit -am \"Agrega la ruta de búsqueda\"`. ¿Qué rama avanza con ese commit?",
+              "prompt": "Estás en `main` y cambiaste `app.py`, que Git ya sigue. Corres `git branch buscar` y después `git commit -am \"Agrega la ruta de búsqueda\"`. ¿Qué rama avanza con ese commit?",
               "explain": "`git branch buscar` crea la rama, pero no te cambia: `HEAD` sigue apuntando a `main`, así que el commit hace avanzar `main`. `buscar` se queda en el commit donde la creaste. Faltaba `git switch buscar`, o crearla directo con `git switch -c buscar`.",
               "options": [
                 "main",
@@ -3151,7 +3163,7 @@
               "kind": "input",
               "prompt": "Ya editaste `app.py`, borraste los marcadores e hiciste `git add app.py`. `git status` mostraba esto antes del `git add`. Escribe el comando que sigue.",
               "explain": "`You are currently rebasing` dice que lo que está a medias es un rebase, no una fusión. Con el conflicto marcado, `git rebase --continue` hace el commit rehecho y sigue con los que faltan. `git commit` cerraría una fusión, no un rebase.",
-              "hint": "Lee la primera línea: ¿qué está a medias?",
+              "hint": "¿Qué dice Git que está a medias: una fusión o un rebase?",
               "code": "You are currently rebasing branch 'buscar' on '7b35809'.\n\nUnmerged paths:\n        both modified:   app.py",
               "answers": [
                 "git rebase --continue"
@@ -3161,7 +3173,7 @@
             {
               "kind": "order",
               "prompt": "Estás en `main` y `app.py` tiene un cambio sin commit. Ordena para guardarlo en un commit de una rama nueva, `buscar`, llevarlo a `main` con un commit de fusión aunque se pudiera avanzar rápido, y borrar la rama.",
-              "explain": "El cambio sin commit viaja contigo a `buscar`, y ahí va el commit. De vuelta en `main`, que no avanzó, `--no-ff` fuerza el commit de fusión. Recién entonces `buscar` está en `main` y `-d` la borra.",
+              "explain": "El cambio sin commit viaja contigo a `buscar`, y ahí va el commit. De vuelta en `main`, que no avanzó, `--no-ff` fuerza el commit de fusión. Solo entonces `buscar` está en `main` y `-d` la borra.",
               "lines": [
                 "git switch -c buscar",
                 "git commit -am \"Agrega la ruta de búsqueda\"",
@@ -3357,7 +3369,8 @@
                 "git reset -- README.md",
                 "git reset HEAD -- README.md"
               ],
-              "placeholder": "Escribe el comando"
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
             },
             {
               "kind": "input",
@@ -3369,7 +3382,8 @@
                 "restore --worktree",
                 "restore -W",
                 "checkout --",
-                "checkout"
+                "checkout",
+                "restore --"
               ]
             },
             {
@@ -3410,11 +3424,12 @@
                 "git reset -- README.md",
                 "git reset HEAD -- README.md"
               ],
-              "placeholder": "Escribe el comando"
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
             },
             {
               "kind": "trap",
-              "prompt": "Peuco hizo `git add .` y quedaron preparados `app.py`, con la orden de abrir la puerta de la nave, y `recetas.json`, con recetas de prueba que quiere conservar en su carpeta, fuera de los commits. La puerta se abre si el commit lleva solo el cambio de `app.py`; si lleva algo más, se abre la compuerta exterior. ¿Qué va en el hueco?",
+              "prompt": "Peuco hizo `git add .` y quedaron preparados `app.py`, con la orden de abrir la puerta de la nave, y `recetas.json`, que ya está en el repositorio, con unas recetas de prueba que no quiere guardar todavía. La puerta se abre si el commit lleva solo el cambio de `app.py`; si lleva algo más, se abre la compuerta exterior. ¿Qué va en el hueco?",
               "explain": "`git restore --staged` saca `recetas.json` del área de preparación y deja su cambio en el árbol de trabajo: el commit lleva solo `app.py`. Sin `--staged`, `restore` va en la otra dirección, de la preparación al árbol, y aquí los dos ya eran iguales.",
               "hint": "Quieres sacarlo del próximo commit sin tocar el archivo.",
               "scene": "esclusa",
@@ -3740,7 +3755,8 @@
                 "git reset HEAD~ --soft",
                 "git reset HEAD^ --soft"
               ],
-              "placeholder": "Escribe el comando"
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
             },
             {
               "kind": "input",
@@ -3753,9 +3769,12 @@
                 "git reset --mixed HEAD~1",
                 "git reset --mixed HEAD~",
                 "git reset --mixed HEAD^",
-                "git reset HEAD~1 --mixed"
+                "git reset HEAD~1 --mixed",
+                "git reset HEAD~ --mixed",
+                "git reset HEAD^ --mixed"
               ],
-              "placeholder": "Escribe el comando"
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
             },
             {
               "kind": "order",
@@ -4015,8 +4034,13 @@
                 "--no-edit HEAD~1",
                 "HEAD~1 --no-edit",
                 "--no-edit HEAD~",
-                "--no-edit HEAD^"
-              ]
+                "--no-edit HEAD^",
+                "HEAD~ --no-edit",
+                "HEAD^ --no-edit",
+                "HEAD^1 --no-edit",
+                "--no-edit HEAD^1"
+              ],
+              "caseSensitive": true
             }
           ]
         },
@@ -4136,7 +4160,7 @@
                 "good": [
                   "arbol"
                 ],
-                "say": "Por eso, `git stash -u`: guarda también `buscar.py`, y el árbol queda limpio para `git switch main`."
+                "say": "Por eso se usa `git stash -u` en vez de `git stash`: guarda también `buscar.py`, y el árbol queda limpio para `git switch main`."
               },
               {
                 "move": {
@@ -4319,7 +4343,8 @@
                 "switch -c rescate HEAD@{1}",
                 "checkout -b rescate 9a2f5c3",
                 "checkout -b rescate HEAD@{1}"
-              ]
+              ],
+              "caseSensitive": true
             },
             {
               "kind": "input",
@@ -4364,7 +4389,7 @@
             },
             {
               "kind": "trap",
-              "prompt": "En la rama `buscar`, Peuco tiene `app.py` cambiado y `buscar.py`, un archivo nuevo, sin commit. Tiene que pasar a `main` con el árbol limpio: la escotilla se abre solo si allá `git status` dice `nothing to commit, working tree clean`. ¿Qué va en el hueco?",
+              "prompt": "En la rama `buscar`, donde `app.py` ya es distinto que en `main`, Peuco tiene `app.py` cambiado y `buscar.py`, un archivo nuevo, sin commit. Tiene que pasar a `main` con el árbol limpio: la escotilla se abre solo si allá `git status` dice `nothing to commit, working tree clean`. ¿Qué va en el hueco?",
               "explain": "`git stash -u` guarda el cambio de `app.py` y también `buscar.py`, que Git no sigue. El árbol queda limpio y `git switch main` no se lleva nada.",
               "hint": "¿Qué hace falta para que se guarde también un archivo nuevo?",
               "scene": "compactadora",
@@ -4384,7 +4409,7 @@
               ],
               "feedback": {
                 "1": "Sin `-u`, `git stash` guarda solo lo de los archivos que Git sigue: `buscar.py` se queda en el árbol y viaja contigo a `main`.",
-                "2": "`git stash list` solo muestra lo guardado; no guarda nada. Con `app.py` cambiado, `git switch` se niega y Peuco sigue en `buscar`.",
+                "2": "`git stash list` solo muestra lo guardado; no guarda nada. Como `app.py` también es distinto en `main`, `git switch` se niega a pisar tu cambio y Peuco sigue en `buscar`.",
                 "3": "`git restore .` descarta para siempre el cambio de `app.py`, y no conoce `buscar.py`, que Git no sigue."
               }
             }
@@ -4393,7 +4418,7 @@
         {
           "id": "jefe-deshacer",
           "title": "Jefe: deshacer",
-          "lesson": "### Lo que vimos en este mundo\n\n- `git restore app.py` tira lo que no preparaste, y eso no se recupera. `git restore --staged app.py` saca el archivo de la preparación y conserva el cambio. Los archivos sin seguir se borran con `git clean -f`, después de mirar con `git clean -n`.\n- `git commit --amend` reemplaza el último commit por uno nuevo, con otro hash.\n- `git reset HEAD~1` saca el último commit de la rama: `--soft` deja sus cambios preparados, `--mixed` (sin opción) sin preparar y `--hard` los borra.\n- `git revert <hash>` deshace un commit con otro commit, sin reescribir nada: es lo que va en una historia compartida.\n- `git stash -u` guarda a un lado todo lo que no está en un commit, también lo nuevo, y `git stash pop` lo devuelve.\n- `git reflog` muestra por dónde pasó `HEAD`: con su hash rescatas un commit que un `reset --hard` se llevó.\n\n```bash\ngit status    # antes de deshacer, mira dónde está cada cambio\n```\n\n> En este jefe, pregúntate siempre dónde está lo que quieres deshacer: en el árbol, en la preparación, en un commit solo tuyo o en uno compartido.",
+          "lesson": "### Lo que vimos en este mundo\n\n- `git restore app.py` tira lo que no preparaste, y eso no se recupera. `git restore --staged app.py` saca el archivo de la preparación y conserva el cambio. Los archivos sin seguir se borran con `git clean -f`, después de mirar con `git clean -n`.\n- `git commit --amend` reemplaza el último commit por uno nuevo, con otro hash.\n- `git reset HEAD~1` saca el último commit de la rama: `--soft` deja sus cambios preparados, `--mixed` (sin opción) sin preparar y `--hard` los borra.\n- `git revert <hash>` deshace un commit con otro commit, sin reescribir nada: es lo que va en una historia compartida.\n- `git stash -u` guarda a un lado todo lo que no está en un commit, también lo nuevo (lo ignorado, como `.env`, se queda), y `git stash pop` lo devuelve.\n- `git reflog` muestra por dónde pasó `HEAD`: con su hash rescatas un commit que un `reset --hard` se llevó.\n\n```bash\ngit status    # antes de deshacer, mira dónde está cada cambio\n```\n\n> En este jefe, pregúntate siempre dónde está lo que quieres deshacer: en el árbol, en la preparación, en un commit solo tuyo o en uno compartido.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -4640,7 +4665,8 @@
                 "git revert --no-edit HEAD",
                 "git revert HEAD --no-edit"
               ],
-              "placeholder": "Escribe el comando"
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
             },
             {
               "kind": "input",
@@ -4650,7 +4676,8 @@
                 "git reset --hard 9a2f5c3",
                 "git reset --hard HEAD@{1}"
               ],
-              "placeholder": "Escribe el comando"
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
             },
             {
               "kind": "order",
@@ -5195,7 +5222,7 @@
             {
               "kind": "choice",
               "prompt": "Tu `git push` responde `! [rejected] main -> main (fetch first)`. ¿Qué pasó?",
-              "explain": "Alguien subió a `main` antes que tú, y tu `main` no tiene esos commits. Si Git aceptara tu push, los de esa persona se perderían, así que lo rechaza: primero `git pull` para juntarlos, después otra vez `git push`.",
+              "explain": "Alguien subió a `main` antes que tú, y tu `main` no tiene esos commits. Si Git aceptara tu push, los de esa persona se perderían, así que lo rechaza: primero `git pull` para juntarlos (la primera vez, Git te pide elegir entre fusionar y rebase con `pull.rebase`), después otra vez `git push`.",
               "options": [
                 "El remoto tiene commits que tú no tienes",
                 "No tienes permiso para subir a ese repositorio",
@@ -5221,7 +5248,7 @@
               ],
               "answer": 0,
               "feedback": {
-                "1": "`git pull` juntaría tus commits viejos, los de antes del rebase, con sus copias nuevas: la historia los tendría dos veces.",
+                "1": "Sin configurar, `git pull` se detiene (`Need to specify how to reconcile divergent branches`); configurado para fusionar, juntaría tus commits viejos, los de antes del rebase, con sus copias nuevas: la historia los tendría dos veces.",
                 "2": "`-u` solo configura el seguimiento: el push se rechaza igual.",
                 "3": "Eso reemplaza `main` en GitHub, que es compartida, y tu rama `buscar` ni siquiera se sube."
               }
@@ -5234,9 +5261,12 @@
                 "git push",
                 "git push origin",
                 "git push origin main",
-                "git push origin HEAD"
+                "git push origin HEAD",
+                "git push -u origin main",
+                "git push --set-upstream origin main"
               ],
-              "placeholder": "Escribe el comando"
+              "placeholder": "Escribe el comando",
+              "caseSensitive": true
             },
             {
               "kind": "input",
@@ -5497,9 +5527,10 @@
                 "hide": [
                   "fav"
                 ],
-                "dim": [
+                "on": [
                   "f1",
-                  "f2"
+                  "f2",
+                  "m"
                 ],
                 "say": "Se borra la rama `favoritos`: sus commits siguen en la historia de `main`."
               },
@@ -5816,7 +5847,7 @@
                     "label": "git pull"
                   }
                 ],
-                "say": "`git pull` trae y fusiona; después, `git push` pasa. Nunca `--force` a una rama compartida."
+                "say": "`git pull` trae y junta, con fusión o rebase, según lo que elegiste con `pull.rebase`; después, `git push` pasa. Nunca `--force` a una rama compartida."
               },
               {
                 "set": {
@@ -5888,7 +5919,7 @@
             {
               "kind": "choice",
               "prompt": "Ana y Bruno cambiaron archivos distintos en `main`, y Ana subió primero. ¿Qué responde el `git push` de Bruno?",
-              "explain": "El remoto solo acepta un push que avance su rama sin perder nada. El commit de Ana no está en la historia de Bruno, así que se rechaza aunque los cambios no choquen. Bruno trae con `git pull`, la fusión sale sin conflictos y después `git push` pasa.",
+              "explain": "El remoto solo acepta un push que avance su rama sin perder nada. El commit de Ana no está en la historia de Bruno, así que se rechaza aunque los cambios no choquen. Bruno trae con `git pull` (si todavía no eligió cómo juntar, Git se lo pide con `pull.rebase`), la fusión sale sin conflictos y después `git push` pasa.",
               "options": [
                 "! [rejected] main -> main (fetch first)",
                 "Sube sin problemas, porque los archivos son distintos",
@@ -5932,7 +5963,10 @@
                 "git switch -t origin/buscar",
                 "git checkout -b buscar origin/buscar",
                 "git checkout --track origin/buscar",
-                "git checkout -t origin/buscar"
+                "git checkout -t origin/buscar",
+                "git switch -c buscar -t origin/buscar",
+                "git checkout -b buscar --track origin/buscar",
+                "git checkout -b buscar -t origin/buscar"
               ],
               "placeholder": "Escribe el comando"
             },
@@ -5950,7 +5984,7 @@
             },
             {
               "kind": "bug",
-              "prompt": "Bruno quería crear `favoritos` desde lo último de GitHub, pero su rama salió sin los commits que Ana subió esta mañana. ¿Qué línea está mal?",
+              "prompt": "Bruno quería poner su `main` al día con GitHub y crear `favoritos` desde ahí, pero su rama salió sin los commits que Ana subió esta mañana. ¿Qué línea está mal?",
               "explain": "`git fetch` trae los commits de Ana a `origin/main`, pero el `main` de Bruno no se mueve, y `git switch -c` crea la rama desde ahí. Con `git pull` en esa línea, `main` llega a lo último y `favoritos` sale de ahí.",
               "hint": "¿Qué comando mueve el `main` de Bruno?",
               "code": [

@@ -696,6 +696,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   `recetas`, que Ana empieza en su computador y en el último mundo sube a GitHub, donde se le suma Bruno.
   - *Los comandos de hoy*: `git switch` y `git restore` primero. `git checkout` y `git reset HEAD <archivo>` se
     nombran una vez, como la forma antigua que sigue funcionando, y se aceptan en las respuestas donde hacen lo mismo.
+  - *Mayúsculas donde Git las distingue*: las respuestas escritas no las miran, salvo en los ejercicios donde cambian
+    el comando (`-d` y `-D` al borrar una rama, `-a` y `-A`, `HEAD`, que Git no reconoce como `head`), que llevan
+    `caseSensitive`.
   - *Comprobado con Git de verdad*: cada salida que muestran las lecciones, las animaciones y los ejercicios, y cada
     opción de las trampas, se corrió antes de escribirla, en Git 2.43, con un repositorio `--bare` local en el papel
     de GitHub y un segundo clon en el de Bruno. Las fechas de los commits van fijas, así que los hashes son de verdad.
