@@ -222,7 +222,8 @@ export class Vim {
   /**
    * La línea del cursor tiene la sangría que puso `autoindent` (al abrir una línea, con Enter o con `cc`) y todavía no
    * se escribió nada en ella. Como en Vim (`:h autoindent`), esa sangría se borra al salir con Esc o Enter o al irse a
-   * otra línea; escribir algo (aunque después se borre) la deja. Backspace no cuenta como escribir.
+   * otra línea. La dejan escribir algo (aunque después se borre), Supr (aunque no borre nada), mover el cursor dentro
+   * de la línea y un Backspace que une líneas; un Backspace dentro de la línea, no.
    */
   private autoIndented = false;
   private recordingChange: Change | null = null;
@@ -1121,9 +1122,10 @@ export class Vim {
   }
 
   private openLine(below: boolean): void {
-    // Al repetir `o` con un conteo, la línea abierta antes queda atrás: se le borra la sangría si quedó sin nada.
-    this.dropAutoIndent();
+    // Al repetir `o` con un conteo, la línea abierta antes queda atrás: se le borra la sangría si quedó sin nada. La
+    // línea nueva copia la sangría de antes de borrarla, como Vim.
     const indent = indentOf(this.lines[this.row]);
+    this.dropAutoIndent();
     const at = below ? this.row + 1 : this.row;
     this.lines.splice(at, 0, indent);
     this.mode = 'insert';
@@ -1170,6 +1172,7 @@ export class Vim {
           this.lines[this.row] = line.slice(0, this.col - 1) + line.slice(this.col);
           this.col -= 1;
         } else if (this.row > 0) {
+          this.autoIndented = false;
           const prevLen = this.lineLen(this.row - 1);
           this.lines[this.row - 1] += line;
           this.lines.splice(this.row, 1);
@@ -1178,6 +1181,7 @@ export class Vim {
         }
         return;
       case 'Del':
+        this.autoIndented = false;
         if (this.col < line.length) this.lines[this.row] = line.slice(0, this.col) + line.slice(this.col + 1);
         else if (this.row < this.last) {
           this.lines[this.row] = line + this.lines[this.row + 1];
@@ -1207,10 +1211,16 @@ export class Vim {
         this.col = 0;
         return;
       case 'Left':
-        if (this.col > 0) this.col -= 1;
+        if (this.col > 0) {
+          this.col -= 1;
+          this.autoIndented = false;
+        }
         return;
       case 'Right':
-        if (this.col < line.length) this.col += 1;
+        if (this.col < line.length) {
+          this.col += 1;
+          this.autoIndented = false;
+        }
         return;
       case 'Up':
       case 'Down': {
