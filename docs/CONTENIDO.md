@@ -15,9 +15,30 @@ Hay dos formas de editar:
   la puerta revisa los retos de Vim, que solo el motor en TypeScript puede ejecutar. Lo que no llegue al repo, el
   próximo despliegue con semillas nuevas lo reemplaza (lo guarda aparte: «El contenido en producción», en
   `backend/README.md`).
-- **A mano en el JSON**: para cambios grandes o pistas nuevas. Sumar una pista es escribir su semilla, agregar su
-  id a `order.json` y darle una etapa en el camino recomendado del inicio (`frontend/src/content/path.ts`, después de
-  las pistas que supone); una prueba exige que el camino nombre cada pista. Fuera de eso, la app no se toca.
+- **A mano en el JSON**: para cambios grandes o pistas nuevas (ver «Sumar una pista»).
+
+## Sumar una pista
+
+Lo que hay que tocar; si falta algo, la puerta lo dice:
+
+1. La semilla, `backend/content/seeds/<id>.json`, con la forma de abajo.
+2. Su id en `order.json`. Es el orden del inicio dentro de su sección (y el del admin y el del turno del reto del día).
+3. Una etapa en el camino recomendado (`frontend/src/content/path.ts`), después de las pistas que supone.
+4. Su insignia en `frontend/src/ui/TrackLogo.tsx`: el logo de `simple-icons` si es un lenguaje o una herramienta que
+   tiene uno, o si no, un ícono propio de `frontend/src/ui/Icons.tsx`.
+5. Si es un lenguaje que la app todavía no resalta, sumarlo en cuatro lugares: en `SYNTAXES`
+   (`frontend/src/core/types.ts`) y su forma de resaltarlo en `frontend/src/ui/Code.tsx` (sin eso se ve como texto
+   plano); y en el backend, en `SYNTAXES` de `backend/content/demo_rules.py` y en `Track.Syntax`
+   (`backend/content/models.py`), con su migración (`python manage.py makemigrations content`). Una prueba de cada lado
+   revisa que las listas coincidan.
+
+Nada más. El índice de la app se arma al compilar desde `order.json`; la pista completa se baja aparte la primera vez
+que se abre; su examen y su certificación salen de sus niveles; y el despliegue la importa al arrancar
+(`import_content --if-changed`, en `backend/entrypoint.sh`). Los talleres van aparte y son opcionales (ver «Los
+talleres»).
+
+Al publicarla, una cosa cambia para todos: el reto del día turna las pistas en el orden de la app, un día cada una
+(`dailyTrackId` en `frontend/src/core/daily.ts`), así que con una pista más el turno se corre desde ese día.
 
 ## La forma de una pista
 
