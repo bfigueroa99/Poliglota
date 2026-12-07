@@ -3,11 +3,18 @@
 
 import type { Pos } from '../core/types';
 
+/**
+ * Los caracteres de palabra: letras (también con tilde, la ñ y la ü), números y `_`. Como clase de una RegExp con la
+ * bandera `u`; la usan los movimientos por palabra y `\<` `\>` en los patrones (pattern.ts).
+ */
+export const WORD_CLASS = '[\\p{L}\\p{N}_]';
+const WORD_CHAR = new RegExp(WORD_CLASS, 'u');
+
 /** 0 = blanco (o fin de línea), 1 = puntuación, 2 = carácter de palabra. Con `big`, todo lo no blanco es 2. */
 export function charClass(ch: string | undefined, big: boolean): number {
   if (ch === undefined || ch === ' ' || ch === '\t') return 0;
   if (big) return 2;
-  return /[\p{L}\p{N}_]/u.test(ch) ? 2 : 1;
+  return WORD_CHAR.test(ch) ? 2 : 1;
 }
 
 function classAt(lines: string[], [r, c]: Pos, big: boolean): number {
@@ -143,6 +150,163 @@ export function wordObject(lines: string[], [r, c]: Pos, big: boolean, around: b
   ];
 }
 
+// ── `aw` e `iw` con cuenta ─────────────────────────────────────────────────────
+// Una copia de `current_word` de Vim (textobject.c), con sus ayudantes. El cursor puede quedar sobre el fin de una
+// línea (la columna `length`, el NUL de Vim), que cuenta como blanco.
+
+interface Cursor {
+  r: number;
+  c: number;
+}
+
+const clsOf = (L: string[], p: Cursor, big: boolean) => charClass(L[p.r][p.c], big);
+
+/** `inc()` de Vim: 0 si avanzó en la línea, 2 si quedó en su fin, 1 si pasó a la siguiente y -1 al final del buffer. */
+function inc(L: string[], p: Cursor): number {
+  if (p.c < L[p.r].length) {
+    p.c++;
+    return p.c < L[p.r].length ? 0 : 2;
+  }
+  if (p.r + 1 < L.length) {
+    p.r++;
+    p.c = 0;
+    return 1;
+  }
+  return -1;
+}
+
+/** `incl()`: como `inc`, sin quedarse en el fin de una línea con texto. */
+function incl(L: string[], p: Cursor): number {
+  let r = inc(L, p);
+  if (r >= 1 && p.c) r = inc(L, p);
+  return r;
+}
+
+function dec(L: string[], p: Cursor): number {
+  if (p.c > 0) {
+    p.c--;
+    return 0;
+  }
+  if (p.r > 0) {
+    p.r--;
+    p.c = L[p.r].length;
+    return 1;
+  }
+  return -1;
+}
+
+function decl(L: string[], p: Cursor): number {
+  let r = dec(L, p);
+  if (r === 1 && p.c) r = dec(L, p);
+  return r;
+}
+
+function oneLeft(p: Cursor): boolean {
+  if (p.c === 0) return false;
+  p.c--;
+  return true;
+}
+
+/** Al principio de la palabra o de los blancos del cursor, sin salir de la línea. */
+function backInLine(L: string[], p: Cursor, big: boolean): void {
+  const start = clsOf(L, p, big);
+  while (p.c > 0) {
+    p.c--;
+    if (clsOf(L, p, big) !== start) {
+      p.c++;
+      return;
+    }
+  }
+}
+
+/** `skip_chars()`: avanza mientras siga la misma clase; true si se acabó el buffer. */
+function skipClass(L: string[], p: Cursor, cls: number, big: boolean): boolean {
+  while (clsOf(L, p, big) === cls) if (inc(L, p) === -1) return true;
+  return false;
+}
+
+/** `end_word()` de una palabra, con `stop` y `empty`: al final de una palabra se queda ahí. */
+function endWordOnce(L: string[], p: Cursor, big: boolean): boolean {
+  const start = clsOf(L, p, big);
+  if (inc(L, p) === -1) return false;
+  if (clsOf(L, p, big) === start && start !== 0) {
+    if (skipClass(L, p, start, big)) return false;
+  } else if (start === 0) {
+    while (clsOf(L, p, big) === 0) {
+      if (p.c === 0 && L[p.r].length === 0) return true;
+      if (inc(L, p) === -1) return false;
+    }
+    if (skipClass(L, p, clsOf(L, p, big), big)) return false;
+  }
+  dec(L, p);
+  return true;
+}
+
+/** `fwd_word()` de una palabra que se detiene en el fin de la línea. */
+function fwdWordOnce(L: string[], p: Cursor, big: boolean): boolean {
+  const start = clsOf(L, p, big);
+  const lastLine = p.r === L.length - 1;
+  let i = inc(L, p);
+  if (i === -1 || (i >= 1 && lastLine)) return false;
+  if (i >= 1) return true;
+  if (start !== 0) {
+    while (clsOf(L, p, big) === start) {
+      i = inc(L, p);
+      if (i !== 0) return true;
+    }
+  }
+  while (clsOf(L, p, big) === 0) {
+    if (p.c === 0 && L[p.r].length === 0) break;
+    i = inc(L, p);
+    if (i !== 0) return true;
+  }
+  return true;
+}
+
+/** Lo que arma `wordObjectCount`: el rango, o dónde quedó el cursor si no había tantas palabras. */
+export type WordObject = { start: Pos; end: Pos; inclusive: boolean } | { failedAt: Pos };
+
+/**
+ * El rango de `{count}aw` o `{count}iw` desde el cursor, como lo arma Vim: con `iw`, cada palabra y cada tramo de
+ * blancos cuenta por uno; con `aw`, cada palabra con sus blancos. Puede cruzar líneas. Si no hay tantas, falla, y
+ * como en Vim el cursor queda donde llegó buscándolas.
+ */
+export function wordObjectCount(L: string[], [r, c]: Pos, big: boolean, around: boolean, count: number): WordObject {
+  const p: Cursor = { r, c };
+  const failed = (): WordObject => ({ failedAt: [p.r, p.c] });
+  backInLine(L, p, big);
+  let start: Pos = [p.r, p.c];
+  let inclusive = true;
+  let includeWhite = false;
+  if ((clsOf(L, p, big) === 0) === around) {
+    if (!endWordOnce(L, p, big)) return failed();
+  } else {
+    fwdWordOnce(L, p, big);
+    if (p.c === 0) decl(L, p);
+    else oneLeft(p);
+    includeWhite = around;
+  }
+  for (let n = count - 1; n > 0; n--) {
+    inclusive = true;
+    if (incl(L, p) === -1) return failed();
+    if (around !== (clsOf(L, p, big) === 0)) {
+      if (!fwdWordOnce(L, p, big) && n > 1) return failed();
+      // Si quedó justo pasado un salto de línea, el primer carácter de esa línea no entra.
+      if (!oneLeft(p)) inclusive = false;
+    } else if (!endWordOnce(L, p, big)) return failed();
+  }
+  // Sin blancos al final, `aw` se lleva los de antes (no la sangría): así `daw` en la última palabra de una frase
+  // no deja un blanco de más.
+  if (includeWhite && (clsOf(L, p, big) !== 0 || (p.c === 0 && !inclusive))) {
+    const q: Cursor = { r: start[0], c: start[1] };
+    if (oneLeft(q)) {
+      backInLine(L, q, big);
+      if (clsOf(L, q, big) === 0 && q.c > 0) start = [q.r, q.c];
+    }
+  }
+  return { start, end: [p.r, p.c], inclusive };
+}
+
 const PAIRS: Record<string, [string, string]> = {
   '(': ['(', ')'],
   ')': ['(', ')'],
@@ -180,17 +344,15 @@ export function matchBracket(lines: string[], pos: Pos): Pos | null {
 }
 
 /** El par de paréntesis que encierra al cursor, para `i(`, `a{`, etc. */
-export function enclosingPair(lines: string[], pos: Pos, open: string, close: string): [Pos, Pos] | null {
+export function enclosingPair(lines: string[], pos: Pos, open: string, close: string, count = 1): [Pos, Pos] | null {
   let p: Pos | null = pos;
   let depth = 0;
   let start: Pos | null = null;
-  // Si el cursor está sobre el cierre, se busca su apertura; si está sobre la apertura, ya está.
+  // Si el cursor está sobre la apertura, ya está; sobre el cierre, se busca hacia atrás sin contarlo: la primera
+  // apertura sin cerrar es la suya (antes se contaba dos veces y salía el par de afuera).
   if (lines[pos[0]][pos[1]] === open) start = pos;
   else {
-    if (lines[pos[0]][pos[1]] === close) {
-      depth = 1;
-      p = prev(lines, pos);
-    }
+    if (lines[pos[0]][pos[1]] === close) p = prev(lines, pos);
     while (p !== null) {
       const c = lines[p[0]][p[1]];
       if (c === close) depth++;
@@ -202,6 +364,23 @@ export function enclosingPair(lines: string[], pos: Pos, open: string, close: st
         depth--;
       }
       p = prev(lines, p);
+    }
+  }
+  // Con cuenta, el que encierra a ese, y así: `d2i(` vacía el paréntesis de afuera.
+  for (let n = 1; start !== null && n < count; n++) {
+    let q = prev(lines, start);
+    let level = 0;
+    start = null;
+    for (; q !== null; q = prev(lines, q)) {
+      const c = lines[q[0]][q[1]];
+      if (c === close) level++;
+      else if (c === open) {
+        if (level === 0) {
+          start = q;
+          break;
+        }
+        level--;
+      }
     }
   }
   if (start === null) return null;

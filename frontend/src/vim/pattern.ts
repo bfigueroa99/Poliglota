@@ -3,13 +3,43 @@
 // Se traduce a una RegExp de JavaScript para cubrir lo que se enseña: literales, `.`, `*`, `[]`, `^`, `$`,
 // grupos `\(…\)`, alternativas `\|`, `\+`, `\=`, `\<` `\>` y las clases `\d` `\w` `\s`.
 
+import { WORD_CLASS } from './text';
+
 export interface CompiledPattern {
   regex: RegExp;
   /** El patrón ya en sintaxis de JavaScript, para tests y mensajes. */
   source: string;
 }
 
+/**
+ * Compila un patrón de Vim. Primero con la bandera `u`, que deja que `\<` y `\>` reconozcan letras con tilde (`\b` de
+ * JavaScript solo conoce las ASCII: `\<está\>` no encontraba nada, ni `*` sobre «está») y que `.` tome un emoji
+ * entero, como Vim. Lo que esa bandera rechaza (un `\{` sin su `\}`, una barra desconocida dentro de `[]`) se compila
+ * como antes, con los límites en ASCII.
+ */
 export function compilePattern(pattern: string, global = true): CompiledPattern | null {
+  for (const unicode of [true, false]) {
+    const { src, ignoreCase } = translate(pattern, unicode);
+    const flags = (global ? 'g' : '') + (ignoreCase ? 'i' : '') + (unicode ? 'u' : '');
+    try {
+      return { regex: new RegExp(src, flags), source: src };
+    } catch {
+      // Con `u` no compiló: sin ella, como antes.
+    }
+  }
+  return null;
+}
+
+/**
+ * Dónde sigue la búsqueda después de una coincidencia vacía en `i`: el carácter siguiente, entero. Avanzar de a una
+ * unidad deja el índice en la mitad de un emoji, y con la bandera `u` la búsqueda vuelve al mismo lugar para siempre.
+ */
+export function nextIndex(line: string, i: number): number {
+  const code = line.codePointAt(i);
+  return i + (code !== undefined && code > 0xffff ? 2 : 1);
+}
+
+function translate(pattern: string, unicode: boolean): { src: string; ignoreCase: boolean } {
   let src = '';
   let ignoreCase = false;
   let i = 0;
@@ -44,8 +74,10 @@ export function compilePattern(pattern: string, global = true): CompiledPattern 
           src += '?';
           break;
         case '<':
+          src += unicode ? `(?<!${WORD_CLASS})(?=${WORD_CLASS})` : '\\b';
+          break;
         case '>':
-          src += '\\b';
+          src += unicode ? `(?<=${WORD_CLASS})(?!${WORD_CLASS})` : '\\b';
           break;
         case 'd':
         case 'D':
@@ -92,17 +124,16 @@ export function compilePattern(pattern: string, global = true): CompiledPattern 
         inClass = true;
         src += ch;
         break;
+      case ']':
+        // Suelto es literal, en Vim y en JavaScript sin `u`; con `u`, sin la barra no compila.
+        src += '\\]';
+        break;
       default:
         src += ch;
     }
     i += 1;
   }
-  try {
-    const flags = (global ? 'g' : '') + (ignoreCase ? 'i' : '');
-    return { regex: new RegExp(src, flags), source: src };
-  } catch {
-    return null;
-  }
+  return { src, ignoreCase };
 }
 
 function escapeRegex(s: string): string {

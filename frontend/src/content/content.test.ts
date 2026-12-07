@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RENAMED_KEYS } from '../core/renamedKeys';
 import { exerciseKey } from '../core/review';
-import type { Demo, Exercise, Track, TrapScene } from '../core/types';
+import { SYNTAXES, type Demo, type Exercise, type Track, type TrapScene } from '../core/types';
 import { BUNDLED_TRACKS } from './index';
 import { toSummary } from './summary';
 import { validateTrack } from './validate';
@@ -84,6 +84,42 @@ describe('validador: trampas', () => {
     expect(validateTrack(level([choice, choice, trap]))).toEqual([]);
     expect(validateTrack(level([choice, trap, choice]))).toEqual(['pista/n: la trampa va al final del nivel']);
     expect(validateTrack(level([choice, trap, trap]))).toEqual(['pista/n: un nivel lleva a lo más una trampa']);
+  });
+});
+
+describe('validador: una pista nueva', () => {
+  const track = (syntax: string): Track => ({
+    id: 'pista',
+    name: 'Pista',
+    glyph: 'P',
+    color: '#123456',
+    tagline: 't',
+    syntax: syntax as Track['syntax'],
+    worlds: [
+      {
+        id: 'm',
+        title: 'M',
+        description: 'd',
+        levels: [{ id: 'n', title: 'N', lesson: 'x'.repeat(50), demo: DEMO, exercises: [1, 2, 3].map((n) => ({ kind: 'choice', prompt: `p${n}`, explain: 'e', options: ['a', 'b'], answer: 0 })) }],
+      },
+    ],
+  });
+
+  it('pide un resaltado que la app conoce: un lenguaje nuevo se suma primero ahí', async () => {
+    // Sin esto, solo el backend lo rechazaba (las opciones del modelo), y la app lo mostraba sin resaltar.
+    const { validateTrack } = await import('./validate');
+    expect(validateTrack(track('java'))).toEqual([]);
+    expect(validateTrack(track('kotlin'))).toEqual([expect.stringContaining('pista/: el resaltado «kotlin» no existe')]);
+  });
+
+  it('la app y el backend conocen los mismos resaltados', () => {
+    // Un lenguaje nuevo se suma en SYNTAXES (core/types.ts), en Code.tsx (cómo se resalta), en SYNTAXES de
+    // backend/content/demo_rules.py y en Track.Syntax (backend/content/models.py, con su migración).
+    const source = readFileSync(join(SEEDS, '..', '..', 'content', 'demo_rules.py'), 'utf8');
+    const tuple = source.match(/^SYNTAXES = \(([^)]*)\)/m);
+    expect(tuple, 'SYNTAXES en demo_rules.py').not.toBeNull();
+    const backend = [...tuple![1].matchAll(/"([a-z]+)"/g)].map((m) => m[1]);
+    expect([...backend].sort()).toEqual([...SYNTAXES].sort());
   });
 });
 

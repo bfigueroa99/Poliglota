@@ -1,7 +1,7 @@
 // Revisa que el contenido de una pista sea jugable: ids únicos, respuestas que existen y retos de Vim
 // que su propia solución de referencia resuelve dentro del par. Lo usan los tests: un error aquí es un nivel roto.
 
-import { TRAP_SCENES, type Exercise, type Track } from '../core/types';
+import { SYNTAXES, TRAP_SCENES, type Exercise, type Track } from '../core/types';
 import { Vim } from '../vim/engine';
 import { keyAllowed, vimGoalReached } from '../vim/goal';
 import { keyCount, parseKeys } from '../vim/keys';
@@ -16,6 +16,7 @@ export function validateTrack(track: Track): string[] {
   if (!/^#[0-9a-fA-F]{6}$/.test(track.color)) err('', 'el color tiene que ser #rrggbb');
   if (track.worlds.length === 0) err('', 'la pista no tiene mundos');
   if (track.area !== undefined && !AREA_IDS.has(track.area)) err('', `el área «${track.area}» no existe (valen: ${[...AREA_IDS].join(', ')})`);
+  if (!(SYNTAXES as readonly string[]).includes(track.syntax)) err('', `el resaltado «${track.syntax}» no existe (valen: ${SYNTAXES.join(', ')})`);
 
   const worldIds = new Set<string>();
   const levelIds = new Set<string>();

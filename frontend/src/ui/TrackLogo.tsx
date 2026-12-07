@@ -2,7 +2,8 @@
 // salen de simple-icons (CC0: los dibujos son de dominio público; las marcas siguen siendo de sus dueños y aquí solo
 // nombran lo que se enseña). Las pistas que no son un lenguaje con logo (Mecanografía, IA, SQL, que no tiene uno
 // oficial, y las de ciencias de la computación) usan un ícono propio.
-// Si una pista nueva no está en ninguna lista, la insignia muestra su `glyph` de texto, como antes.
+// Cada pista del contenido tiene que estar en una de las dos listas (TrackLogo.test.tsx; ver «Sumar una pista» en
+// docs/CONTENIDO.md). El `glyph` de texto queda para una pista que esta versión de la app no conoce.
 
 import { siC, siDocker, siGnubash, siGo, siJavascript, siKubernetes, siPython, siReact, siRust, siTypescript, siVim } from 'simple-icons';
 import type { GlyphName } from './Icons';

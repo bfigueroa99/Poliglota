@@ -6,7 +6,8 @@ import { parseAbility } from './ability';
 import { ACCESSORIES, DEFAULT_LOOK, isMascotId } from './cosmetics';
 import { cleanName, type CertificateRecord, type ExamRecord } from './exams';
 import { emptyProgress, type Progress, type PuzzleRecord } from './game';
-import { renameReviewKeys } from './review';
+import { isDay } from './history';
+import { capLearned, capReview, renameLearnedKeys, renameReviewKeys } from './review';
 import { clampBoosts } from './quests';
 import { parseGoal } from './streakGoal';
 import { parseRepair } from './streakRepair';
@@ -61,8 +62,15 @@ export function parseProgress(raw: string): Progress | null {
       levels: typeof data.levels === 'object' && data.levels ? data.levels : {},
       achievements: typeof data.achievements === 'object' && data.achievements ? data.achievements : {},
     };
-    // Un ejercicio reescrito tiene otra clave: lo que tenía en el repaso pasa a la nueva (renamedKeys.ts).
-    if (progress.review && typeof progress.review === 'object') progress.review = renameReviewKeys(progress.review);
+    // Lo aprendido: solo las entradas con una clave del repaso y un día (el servidor rechazaría el progreso entero).
+    if ('learned' in progress) {
+      const learned = parseLearned(progress.learned);
+      if (learned) progress.learned = capLearned(renameLearnedKeys(learned));
+      else delete progress.learned;
+    }
+    // Un ejercicio reescrito tiene otra clave: lo que tenía en el repaso pasa a la nueva (renamedKeys.ts). Y con el
+    // tope: un repaso guardado antes de que lo hubiera puede traer más.
+    if (progress.review && typeof progress.review === 'object') progress.review = capReview(renameReviewKeys(progress.review));
     // Un día del reto que no es una fecha haría que el servidor rechazara todo el progreso: mejor olvidarlo (a lo
     // más, el reto de hoy se puede volver a jugar).
     if ('challengeDay' in progress && !(typeof progress.challengeDay === 'string' && DAY.test(progress.challengeDay))) delete progress.challengeDay;
@@ -118,6 +126,18 @@ export function parseProgress(raw: string): Progress | null {
   } catch {
     return null;
   }
+}
+
+/** El largo máximo de una clave del repaso, el mismo del servidor (`MAX_REVIEW_KEY` en progress/validation.py). */
+const MAX_REVIEW_KEY = 200;
+/** La forma de una clave del repaso, la misma que pide el servidor (`REVIEW_KEY` en progress/validation.py). */
+const REVIEW_KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*\/[0-9a-f]{8}$/;
+
+/** Lo aprendido de un progreso leído: las entradas que acepta el servidor (clave del repaso, un día que existe). */
+function parseLearned(data: unknown): Record<string, string> | undefined {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return undefined;
+  const out = Object.fromEntries(Object.entries(data).filter(([key, day]) => key.length <= MAX_REVIEW_KEY && REVIEW_KEY.test(key) && isDay(day)));
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 /**

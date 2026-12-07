@@ -17,6 +17,49 @@ export const INTERVALS = [1, 3, 7, 21, 60];
 export const MAX_BOX = INTERVALS.length;
 
 /**
+ * Lo que salió del repaso por aprendido, con el día: `pista/nivel/xxxxxxxx` → `AAAA-MM-DD`. Sin esto, al salir se
+ * borraba y nada lo distinguía de «nunca estuvo»: fusionar con la copia vieja de otro dispositivo lo devolvía, para
+ * hoy. `mergeReview` descarta el estado programado antes de ese día.
+ */
+export type Learned = Record<string, string>;
+/**
+ * Cuántos días se recuerda lo aprendido: el intervalo más largo. Solo una copia de un dispositivo que pasó más que eso
+ * sin conexión puede devolverlo, y entonces vuelve como un repaso más.
+ */
+export const LEARNED_DAYS = INTERVALS[MAX_BOX - 1];
+
+/** Junta lo aprendido de dos dispositivos: de cada ejercicio, el día más nuevo. */
+export function mergeLearned(a: Learned = {}, b: Learned = {}): Learned {
+  const out: Learned = { ...b };
+  for (const [key, day] of Object.entries(a)) if (!out[key] || day > out[key]) out[key] = day;
+  return out;
+}
+
+/**
+ * Cuántos ejercicios guarda el repaso como mucho. Sin tope crecía con cada nivel (los errores y dos aciertos al azar)
+ * hasta pasar el máximo del servidor (`MAX_REVIEW` en progress/validation.py) o el tamaño de una subida
+ * (`MAX_BODY_BYTES` en progress/views.py), y entonces el servidor rechazaba el progreso entero. Con este tope, y el de
+ * lo aprendido, el progreso más grande cabe (budget.test.ts).
+ */
+export const MAX_REVIEW_ITEMS = 2000;
+
+/** El máximo de entradas de lo aprendido: el mismo del repaso, del que sale. */
+export const MAX_LEARNED = MAX_REVIEW_ITEMS;
+
+/** Lo aprendido dentro de MAX_LEARNED: si se pasa, quedan los más nuevos. Sin pasarse, el mismo objeto. */
+export function capLearned(learned: Learned): Learned {
+  const entries = Object.entries(learned);
+  if (entries.length <= MAX_LEARNED) return learned;
+  return Object.fromEntries(entries.sort(([ka, a], [kb, b]) => (a < b ? 1 : a > b ? -1 : ka < kb ? -1 : ka > kb ? 1 : 0)).slice(0, MAX_LEARNED));
+}
+
+/** Olvida lo aprendido hace más de LEARNED_DAYS y, si aun así pasa de MAX_LEARNED, lo más viejo. */
+export function pruneLearned(learned: Learned, today: string): Learned {
+  const since = addDays(today, -LEARNED_DAYS);
+  return capLearned(Object.fromEntries(Object.entries(learned).filter(([, day]) => day >= since)));
+}
+
+/**
  * FNV-1a de 32 bits sobre las unidades UTF-16 del texto: corto, estable y sin dependencias. Con él se arman las
  * claves del repaso (ya guardadas en el progreso de cada jugador: no se cambia) y se elige el reto del día.
  */
@@ -65,16 +108,31 @@ export function addDays(day: string, n: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/**
+ * Qué queda cuando el repaso se llena: lo más frágil (la caja más baja) y, a igual caja, lo programado más tarde. Sale
+ * primero lo casi aprendido y, de lo que costó, lo que lleva más tiempo sin repasarse. La clave desempata, para que
+ * dos dispositivos suelten lo mismo.
+ */
+const keepFirst = ([ka, a]: [string, ReviewItem], [kb, b]: [string, ReviewItem]) =>
+  a.box - b.box || (a.due > b.due ? -1 : a.due < b.due ? 1 : 0) || (ka < kb ? -1 : ka > kb ? 1 : 0);
+
+/** El repaso dentro de MAX_REVIEW_ITEMS (ver `keepFirst`). Sin pasarse, el mismo objeto. */
+export function capReview(review: Record<string, ReviewItem>): Record<string, ReviewItem> {
+  const entries = Object.entries(review);
+  if (entries.length <= MAX_REVIEW_ITEMS) return review;
+  return Object.fromEntries(entries.sort(keepFirst).slice(0, MAX_REVIEW_ITEMS));
+}
+
 /** Algo costó: entra (o vuelve) a la caja 1, para mañana. */
 export function markMissed(review: Record<string, ReviewItem>, key: string, today: string): Record<string, ReviewItem> {
   const prev = review[key];
-  return { ...review, [key]: { box: 1, due: addDays(today, INTERVALS[0]), misses: (prev?.misses ?? 0) + 1 } };
+  return capReview({ ...review, [key]: { box: 1, due: addDays(today, INTERVALS[0]), misses: (prev?.misses ?? 0) + 1 } });
 }
 
 /** Un acierto sin ayuda que conviene recordar más adelante: entra en la caja 2 si no estaba. */
 export function markLearned(review: Record<string, ReviewItem>, key: string, today: string): Record<string, ReviewItem> {
   if (review[key]) return review;
-  return { ...review, [key]: { box: 2, due: addDays(today, INTERVALS[1]), misses: 0 } };
+  return capReview({ ...review, [key]: { box: 2, due: addDays(today, INTERVALS[1]), misses: 0 } });
 }
 
 /** El resultado de repasar un ejercicio: acertado sube de caja (o sale del repaso), errado vuelve a la 1. */
@@ -184,7 +242,22 @@ export function renameReviewKeys(review: Record<string, ReviewItem>, renames: Re
   return mergeReview(moved, kept);
 }
 
-export function mergeReview(a: Record<string, ReviewItem> = {}, b: Record<string, ReviewItem> = {}): Record<string, ReviewItem> {
+/** Lo mismo para lo aprendido: la clave vieja pasa a la nueva, y si quedan dos, el día más nuevo. */
+export function renameLearnedKeys(learned: Learned, renames: Readonly<Record<string, string>> = RENAMED_KEYS): Learned {
+  if (!Object.keys(learned).some((key) => Object.hasOwn(renames, key))) return learned;
+  const out: Learned = {};
+  for (const [key, day] of Object.entries(learned)) {
+    const to = Object.hasOwn(renames, key) ? renames[key] : key;
+    if (!out[to] || day > out[to]) out[to] = day;
+  }
+  return out;
+}
+
+export function mergeReview(
+  a: Record<string, ReviewItem> = {},
+  b: Record<string, ReviewItem> = {},
+  learned: Learned = {},
+): Record<string, ReviewItem> {
   const out: Record<string, ReviewItem> = { ...b };
   for (const [key, ia] of Object.entries(a)) {
     const ib = out[key];
@@ -197,5 +270,11 @@ export function mergeReview(a: Record<string, ReviewItem> = {}, b: Record<string
     const pick = sa > sb ? ia : sb > sa ? ib : ia.box <= ib.box ? ia : ib;
     out[key] = { box: pick.box, due: pick.due, misses: Math.max(ia.misses, ib.misses) };
   }
-  return out;
+  // Lo que salió del repaso un día posterior a su último estado ya se aprendió: ese estado es de una copia vieja. Un
+  // error del mismo día que la salida (en el otro dispositivo) sí queda: lo que costó vuelve.
+  for (const [key, day] of Object.entries(learned)) {
+    if (out[key] && scheduledOn(out[key]) < day) delete out[key];
+  }
+  // Dos repasos llenos de ejercicios distintos juntan el doble.
+  return capReview(out);
 }

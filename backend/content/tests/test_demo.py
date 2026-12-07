@@ -58,6 +58,13 @@ VALID = {
 
 
 class DemoRulesTests(SimpleTestCase):
+    def test_the_same_syntaxes_as_the_model(self):
+        """Un lenguaje nuevo se suma en los dos lados del backend (y en la app: SYNTAXES de src/core/types.ts, que su
+        prueba compara con esta lista)."""
+        from content.models import Syntax
+
+        self.assertEqual(sorted(demo_rules.SYNTAXES), sorted(Syntax.values))
+
     def test_valid_demos_of_every_kind(self):
         for kind, demo in VALID.items():
             with self.subTest(kind=kind):

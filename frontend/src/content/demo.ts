@@ -5,6 +5,7 @@
 import {
   BOARD_SHAPES,
   DEMO_KINDS,
+  SYNTAXES,
   type BoardDemo,
   type CodeDemo,
   type Demo,
@@ -43,8 +44,6 @@ export const DEMO_LIMITS = {
   /** Una tarjeta (`note`) es para una frase: lleva más texto. */
   noteLabel: 90,
 } as const;
-
-const SYNTAXES: readonly SyntaxId[] = ['vim', 'rust', 'python', 'javascript', 'typescript', 'go', 'c', 'sql', 'bash', 'java', 'dockerfile', 'yaml', 'plain'];
 
 const L = DEMO_LIMITS;
 
