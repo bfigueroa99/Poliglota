@@ -1,0 +1,75 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 loop/loop.py *)",
+      "Bash(bash loop/entorno.sh)",
+      "Bash(npm run verificar)",
+      "Bash(npm run e2e *)",
+      "Bash(npm --prefix frontend ci)",
+      "Bash(git fetch *)",
+      "Bash(git checkout *)",
+      "Bash(git switch *)",
+      "Bash(git worktree *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git add *)",
+      "Bash(git commit -q -F *)",
+      "Bash(git commit -F *)",
+      "Bash(git merge --no-ff origin/dev*)",
+      "Bash(git push -u origin loop/*)",
+      "Bash(git push -q -u origin loop/*)",
+      "Bash(git push origin loop/*)",
+      "Bash(gh api repos/bfigueroa99/Poliglota/*)",
+      "mcp__github__create_pull_request",
+      "mcp__github__update_pull_request",
+      "mcp__github__merge_pull_request",
+      "mcp__github__pull_request_read",
+      "mcp__github__list_pull_requests",
+      "mcp__github__list_issues",
+      "mcp__github__issue_read",
+      "mcp__github__issue_write",
+      "mcp__github__add_issue_comment"
+    ],
+    "deny": [
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f *)",
+      "Bash(git push * -f)",
+      "Bash(git push origin master*)",
+      "Bash(git push origin HEAD:master*)",
+      "Bash(git push * master)",
+      "Bash(git push *:master*)",
+      "Bash(git push origin dev*)",
+      "Bash(git push origin HEAD:dev*)",
+      "Bash(git reset --hard*)",
+      "Bash(gh pr merge * --squash*)",
+      "mcp__claude-code-remote__create_trigger",
+      "mcp__claude-code-remote__update_trigger",
+      "mcp__claude-code-remote__delete_trigger",
+      "mcp__claude-code-remote__fire_trigger",
+      "mcp__Claude_Code_Remote__create_trigger",
+      "mcp__Claude_Code_Remote__update_trigger",
+      "mcp__Claude_Code_Remote__delete_trigger",
+      "CronCreate",
+      "CronDelete",
+      "ScheduleWakeup"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|mcp__github__push_files|mcp__github__create_or_update_file|mcp__github__delete_file",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 10,
+            "command": "f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/guardia.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\""
+          }
+        ]
+      }
+    ]
+  }
+}
