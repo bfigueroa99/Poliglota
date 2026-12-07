@@ -190,6 +190,8 @@ export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
       if (i + 1 >= keys.length) return 'incomplete';
       return { ...base, textObj: { around: n === 'a', ch: keys[i + 1] } };
     }
+    // `d/patrón<CR>`: el patrón se escribe en la línea de comandos, y el operador espera allí (`searchOp`).
+    if (n === '/' || n === '?') return i + 1 === keys.length ? { ...base, motion: n } : 'invalid';
     const m = parseMotion(keys, i);
     if (m === 'incomplete' || m === 'invalid') return m;
     if (m.next !== keys.length) return 'invalid';
@@ -250,6 +252,8 @@ export class Vim {
   private visualAnchor: Pos = [0, 0];
   private lastVisual: [number, number] | null = null;
   private cmdlineReturn: Mode = 'normal';
+  /** El operador que espera el patrón de su búsqueda (`d/patrón<CR>`), mientras se escribe en la línea de comandos. */
+  private searchOp: Parsed | null = null;
   private macroRec: { reg: string; keys: string[] } | null = null;
   private macros: Record<string, string[]> = {};
   private lastMacro: string | null = null;
@@ -545,6 +549,12 @@ export class Vim {
         if (cmpPos(p, [r, c]) === 0) return null;
         return { pos: p, type: 'exclusive' };
       }
+      case '/':
+      case '?': {
+        if (arg === undefined) return null;
+        const p = this.searchFrom(arg, motion === '/', n);
+        return p ? { pos: p, type: 'exclusive' } : null;
+      }
       case 'n':
       case 'N': {
         if (!this.lastSearch) return null;
@@ -633,6 +643,13 @@ export class Vim {
   // ── Operadores ──────────────────────────────────────────────────────────────
 
   private execOperator(p: Parsed): void {
+    if ((p.motion === '/' || p.motion === '?') && p.arg === undefined) {
+      this.searchOp = p;
+      this.cmdlineReturn = 'normal';
+      this.cmdline = p.motion;
+      this.mode = 'cmdline';
+      return;
+    }
     const op = p.op!;
     const total = p.count === null && p.opCount === null ? null : (p.count ?? 1) * (p.opCount ?? 1);
     let range: OpRange | null = null;
@@ -1388,6 +1405,13 @@ export class Vim {
       this.visualReplace(keys[i + 1]);
       return;
     }
+    if (k === '/' || k === '?') {
+      done();
+      this.cmdlineReturn = this.mode;
+      this.cmdline = k;
+      this.mode = 'cmdline';
+      return;
+    }
     const ops: Record<string, string> = {
       d: 'd', x: 'd', X: 'D', D: 'D', y: 'y', Y: 'Y', c: 'c', s: 'c', C: 'C', S: 'C', R: 'C',
       '>': '>', '<': '<', '~': '~', u: 'u', U: 'U', J: 'J', p: 'p', P: 'P', ':': ':',
@@ -1513,11 +1537,13 @@ export class Vim {
       case 'Esc':
       case 'C-c':
         this.cmdline = '';
+        this.searchOp = null;
         this.mode = this.cmdlineReturn;
         return;
       case 'BS':
         if (this.cmdline.length <= 1) {
           this.cmdline = '';
+          this.searchOp = null;
           this.mode = this.cmdlineReturn;
         } else this.cmdline = this.cmdline.slice(0, -1);
         return;
@@ -1527,7 +1553,8 @@ export class Vim {
       case 'CR': {
         const line = this.cmdline;
         this.cmdline = '';
-        this.mode = 'normal';
+        // Una búsqueda desde el modo visual vuelve a él, con la selección hasta lo encontrado.
+        this.mode = this.cmdlineReturn;
         this.runCmdline(line);
         return;
       }
@@ -1541,9 +1568,19 @@ export class Vim {
     const kind = line[0];
     const body = line.slice(1);
     if (kind === '/' || kind === '?') {
+      const op = this.searchOp;
+      this.searchOp = null;
       const pattern = body || this.lastSearch?.pattern;
-      if (!pattern) return;
+      if (!pattern) {
+        if (op) this.fail();
+        return;
+      }
       this.lastSearch = { pattern, forward: kind === '/' };
+      // Con un operador esperando, la búsqueda es su movimiento; `.` repite las mismas teclas, con el patrón.
+      if (op) {
+        this.execNormal({ ...op, arg: pattern, body: [...op.body, ...body, 'CR'] });
+        return;
+      }
       const pos = this.searchFrom(pattern, kind === '/', 1);
       if (pos) this.setCursor(pos);
       return;

@@ -325,6 +325,70 @@ describe('borrar, cambiar y copiar', () => {
   });
 });
 
+describe('la búsqueda como movimiento (d/patrón<CR>)', () => {
+  // Cada caso, comparado con Vim 9 (`vim -u NONE`): el texto y el cursor quedan iguales.
+  const cases: [string, string, string, [number, number]][] = [
+    ['uno dos tres cuatro', 'd/tres<CR>', 'tres cuatro', [0, 0]],
+    ['uno dos\ntres cuatro', 'wd/cua<CR>', 'uno cuatro', [0, 4]],
+    ['uno dos tres cuatro', 'c/tres<CR>X <Esc>', 'X tres cuatro', [0, 1]],
+    ['uno dos tres cuatro', 'y/tres<CR>P', 'uno dos uno dos tres cuatro', [0, 7]],
+    // Hacia atrás, sin el carácter del cursor; y una búsqueda que da la vuelta también va hacia atrás.
+    ['uno dos tres cuatro', '$d?dos<CR>', 'uno o', [0, 4]],
+    ['uno dos tres cuatro', 'wd/uno<CR>', 'dos tres cuatro', [0, 0]],
+    ['uno dos tres', '$y?dos<CR>P', 'uno dos tredos tres', [0, 10]],
+    // La cuenta va a la enésima coincidencia, esté antes o después del operador.
+    ['a1 b1 a2 b2 a3', 'd2/a<CR>', 'a3', [0, 0]],
+    ['a1 b1 a2 b2 a3', '2d/a<CR>', 'a3', [0, 0]],
+    ['uno dos tres cuatro', 'c2/s<CR>Z<Esc>', 'Zs cuatro', [0, 0]],
+    // Exclusivo: si termina en la columna 0 de otra línea, termina al final de la anterior (y si empezaba al
+    // principio del texto de su línea, es por líneas).
+    ['uno\ndos\ntres', 'd/tres<CR>', 'tres', [0, 0]],
+    ['uno dos\ntres', 'wd/tres<CR>', 'uno \ntres', [0, 3]],
+    ['uno\ndos\ntres', 'jd?uno<CR>', 'dos\ntres', [0, 0]],
+    // Sin patrón, el de la última búsqueda; y el patrón es una expresión de Vim.
+    ['uno dos tres dos', '/dos<CR>0d/<CR>', 'dos tres dos', [0, 0]],
+    ['a.b a.b', 'd/\\.<CR>', '.b a.b', [0, 0]],
+    ['x a/b', 'd/a\\/b<CR>', 'a/b', [0, 0]],
+    ['uno dos tres', '"ad/tres<CR>$"ap', 'tresuno dos ', [0, 11]],
+    ['uno dos tres', 'gU/tres<CR>', 'UNO DOS tres', [0, 0]],
+    ['uno dos tres', '>/tres<CR>', '    uno dos tres', [0, 4]],
+    // Lo que no se encuentra, o se cancela con Esc o borrando todo, no hace nada: lo que sigue es un comando nuevo.
+    ['uno dos tres', 'd/zzz<CR>', 'uno dos tres', [0, 0]],
+    ['uno dos tres', '3d/zz<CR>x', 'no dos tres', [0, 0]],
+    ['uno dos tres', 'd/tr<Esc>x', 'no dos tres', [0, 0]],
+    ['uno dos tres', 'd/tr<BS><BS><BS>x', 'no dos tres', [0, 0]],
+    // `.` repite con el mismo patrón, aunque después se haya buscado otro; `u` deshace todo de una vez.
+    ['x a x a x a x', 'd/a<CR>.', 'a x a x', [0, 0]],
+    ['a x b y a x b y', 'd/x<CR>/b<CR>.', 'x x b y', [0, 2]],
+    ['uno dos tres cuatro', 'c/tres<CR>X <Esc>w.', 'X X tres cuatro', [0, 3]],
+    ['x a x a x a x', 'd/a<CR>.u', 'a x a x a x', [0, 0]],
+    ['uno dos tres', 'wd/tres<CR>u', 'uno dos tres', [0, 4]],
+    ['uno dos tres', 'c/tres<CR>X <Esc>u', 'uno dos tres', [0, 0]],
+    ['a x a x a x', 'qqd/x<CR>q@q', 'x a x', [0, 0]],
+  ];
+  it('borra, cambia y copia hasta lo encontrado, como Vim', () => {
+    for (const [text, keys, expected, cursor] of cases) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
+  });
+
+  it('en el modo visual, la búsqueda lleva la selección hasta lo encontrado', () => {
+    expect(run('uno dos tres cuatro', 'v/tres<CR>d').text).toBe('res cuatro');
+    expect(run('uno dos tres cuatro', '$v?dos<CR>d').text).toBe('uno ');
+    expect(run('uno\ndos\ntres', 'V/tres<CR>d').text).toBe('');
+    // Esc en la línea de comandos vuelve al modo visual, con la selección de antes.
+    expect(run('uno dos tres', 'v/dos<Esc>d').text).toBe('no dos tres');
+  });
+
+  it('mientras se escribe el patrón, la línea de comandos lo muestra', () => {
+    const v = run('uno dos', 'd/do');
+    expect(v.mode).toBe('cmdline');
+    expect(v.cmdline).toBe('/do');
+  });
+});
+
 describe('modo insertar', () => {
   it('i, a, I, A, o y O', () => {
     expect(run('ola', 'ih<Esc>').text).toBe('hola');
