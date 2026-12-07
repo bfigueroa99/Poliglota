@@ -159,7 +159,12 @@
                 "Escribe la respuesta entera de una vez y después la corrige",
                 "Consulta internet en cada palabra para comprobar que es verdad"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "No guarda frases para buscarlas: arma la respuesta token a token, y por eso puede escribir algo que nadie escribió antes.",
+                "2": "No hay un borrador entero que después se corrige: cada token se elige mirando el texto que ya hay, sin volver atrás.",
+                "3": "Generar no consulta nada afuera: sin una herramienta de búsqueda, el modelo solo usa lo que aprendió y lo que hay en su contexto."
+              }
             },
             {
               "kind": "choice",
@@ -171,7 +176,12 @@
                 "Siempre una sola letra",
                 "Una contraseña para usar el modelo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Una palabra común suele ser un token, pero una larga o rara se parte en varios.",
+                "2": "Si cada letra fuera un token, un texto gastaría muchísimos: el modelo usa trozos frecuentes, casi siempre de varias letras.",
+                "3": "Ese es otro sentido de *token* (una credencial). Aquí es el trozo de texto con que el modelo lee y escribe."
+              }
             },
             {
               "kind": "input",
@@ -205,7 +215,12 @@
                 "La más alta posible, para que piense más",
                 "Da igual: la temperatura solo cambia el idioma"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Con temperatura alta el modelo elige más al azar: el mismo correo podría salir con etiquetas distintas.",
+                "2": "La temperatura no hace pensar más: solo sube el azar al elegir el token, y eso es lo contrario de la consistencia.",
+                "3": "No toca el idioma: regula cuánto azar hay al elegir el siguiente token."
+              }
             },
             {
               "kind": "choice",
@@ -217,7 +232,12 @@
                 "Porque la palabra no cabe en su contexto",
                 "Porque está programado para equivocarse en esas preguntas"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El idioma no es el problema: con una palabra en inglés le pasa lo mismo, porque tampoco ve sus letras sueltas.",
+                "2": "Una palabra ocupa unos pocos tokens: cabe de sobra. Lo difícil es que esos tokens no son letras.",
+                "3": "Nadie lo programa para fallar: es un efecto de leer en trozos de varias letras."
+              }
             },
             {
               "kind": "bug",
@@ -476,7 +496,12 @@
                 "El modelo decidió ignorarte a propósito",
                 "Las reglas de un chat vencen a los cinco minutos"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un modelo no se cansa: cada respuesta es una llamada nueva. Lo que cambia es lo que alcanza a entrar en su contexto.",
+                "2": "No decide ignorarte: si la regla ya no está en el contexto, no tiene cómo verla.",
+                "3": "Las instrucciones no vencen con el tiempo: se pierden cuando quedan fuera del contexto."
+              }
             },
             {
               "kind": "choice",
@@ -488,7 +513,12 @@
                 "Solo los documentos adjuntos",
                 "Todas las conversaciones que tuviste alguna vez con la app"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Tu último mensaje no viaja solo: van también las instrucciones y la conversación anterior, y la respuesta ocupa lugar.",
+                "2": "Los documentos ocupan mucho, pero no son lo único: la conversación, las instrucciones y la respuesta comparten el mismo espacio.",
+                "3": "El modelo no recuerda otras conversaciones: solo ve lo que la app pone en esta llamada."
+              }
             },
             {
               "kind": "bug",
@@ -541,7 +571,12 @@
                 "Pedirle que lo memorice hoy para preguntarle mañana",
                 "Quitarle los espacios para que ocupe menos tokens"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Lo que no cabe no se lee: la app lo recorta, y las partes sobre los plazos pueden ser justo las que quedan fuera.",
+                "2": "El modelo no aprende entre conversaciones: mañana empieza sin nada de lo de hoy.",
+                "3": "Los espacios casi no cuentan como tokens aparte: el informe seguiría sin caber, y quedaría más difícil de leer."
+              }
             },
             {
               "kind": "choice",
@@ -553,7 +588,12 @@
                 "Le pido que olvide las versiones viejas",
                 "Repito el mismo mensaje hasta que entienda"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Pedirle que se concentre no saca nada del contexto: las versiones viejas siguen ahí, compitiendo con la actual.",
+                "2": "Lo que ya está en la conversación sigue en su contexto aunque le pidas olvidarlo: solo una conversación nueva lo deja fuera.",
+                "3": "Repetir el mensaje suma más texto a un contexto que ya está confuso."
+              }
             },
             {
               "kind": "choice",
@@ -769,7 +809,12 @@
                 "Es correcto, porque lo dijo con mucha seguridad",
                 "Es correcto si la respuesta es larga y detallada"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un modelo no aprende mientras lo usas: lo que sabe quedó fijo al terminar su entrenamiento.",
+                "2": "Un modelo suena igual de seguro cuando inventa: la seguridad no es una señal de verdad.",
+                "3": "Inventar detalles es fácil: una respuesta larga y precisa puede ser falsa de principio a fin."
+              }
             },
             {
               "kind": "choice",
@@ -781,7 +826,12 @@
                 "Cuando el modelo se niega a responder",
                 "Una respuesta en un idioma distinto al pedido"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un error de conexión no trae respuesta. Una alucinación sí la trae, bien escrita y falsa.",
+                "2": "Negarse no inventa nada. La alucinación es lo contrario: responder con seguridad algo que no es verdad.",
+                "3": "Responder en otro idioma es no seguir una instrucción. Alucinar es inventar contenido."
+              }
             },
             {
               "kind": "input",
@@ -815,7 +865,12 @@
                 "Actualizo Python hasta tener esa función",
                 "Le pregunto al mismo modelo si existe y me quedo con su respuesta"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un modelo puede escribir un nombre plausible que no existe: `Path` tiene `read_text()`, no `read_all()`.",
+                "2": "Ninguna versión de Python trae `Path.read_all()`: la función es inventada, no nueva.",
+                "3": "El mismo modelo puede confirmar su propio error. Verifica fuera de él: la documentación o una prueba."
+              }
             },
             {
               "kind": "order",
@@ -838,7 +893,12 @@
                 "Pedirle respuestas más largas y detalladas",
                 "Repetir la pregunta hasta que la respuesta te guste"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Pedirle más seguridad cambia el tono, no los hechos: inventaría con más aplomo.",
+                "2": "Más largo es más espacio para inventar: el detalle no hace verdadera una respuesta.",
+                "3": "Repetir hasta que te guste elige la respuesta que te gusta, no la correcta."
+              }
             },
             {
               "kind": "choice",
