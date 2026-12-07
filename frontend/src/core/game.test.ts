@@ -628,6 +628,65 @@ describe('repaso espaciado', () => {
       mergeReview({ k: { box: 3, due: '2026-11-08', misses: 0 } }, { k: { box: 1, due: '2026-11-02', misses: 1 } }),
     ).toEqual({ k: { box: 1, due: '2026-11-02', misses: 1 } });
   });
+
+  describe('lo que salió del repaso no vuelve al fusionar con una copia vieja', () => {
+    // Un dispositivo acierta en la caja 5 y el ejercicio sale del repaso; otro tiene la copia de antes. Una unión
+    // simple lo devolvía, para hoy, en los dos órdenes: se repasaba de nuevo, con su XP y su conteo de «Pato de goma».
+    const key = 't/a/0000000a';
+    const stale: Progress = { ...emptyProgress(), review: { [key]: { box: 5, due: '2026-12-07', misses: 0 } } };
+    const graduated = applySession(stale, [{ key, correct: true, trackId: 't' }], 'review', [track], day('2026-12-07')).progress;
+
+    it('acertar en la caja 5 lo anota como aprendido ese día', () => {
+      expect(graduated.review).toEqual({});
+      expect(graduated.learned).toEqual({ [key]: '2026-12-07' });
+    });
+
+    it('fusionar con la copia vieja no lo devuelve, en ningún orden', () => {
+      for (const [a, b] of [[stale, graduated], [graduated, stale]]) {
+        const m = mergeProgress(a, b);
+        expect(m.review ?? {}).toEqual({});
+        expect(m.learned).toEqual({ [key]: '2026-12-07' });
+      }
+    });
+
+    it('un error de después (o del mismo día, en el otro dispositivo) sí lo devuelve', () => {
+      for (const missedOn of ['2026-12-07', '2026-12-09']) {
+        const missed: Progress = { ...stale, review: markMissed(stale.review!, key, missedOn) };
+        for (const [a, b] of [[missed, graduated], [graduated, missed]]) {
+          expect(mergeProgress(a, b).review, missedOn).toEqual({ [key]: missed.review![key] });
+        }
+      }
+    });
+
+    it('se recuerda 60 días (el intervalo más largo) y después se olvida', () => {
+      const other = 't/a/0000000b';
+      const withOther: Progress = { ...graduated, review: { [other]: { box: 2, due: '2026-12-10', misses: 0 } } };
+      const before = applySession(withOther, [{ key: other, correct: true, trackId: 't' }], 'review', [track], day('2027-02-05')).progress;
+      expect(before.learned).toEqual({ [key]: '2026-12-07' });
+      const after = applySession(withOther, [{ key: other, correct: true, trackId: 't' }], 'review', [track], day('2027-02-06')).progress;
+      expect(after.learned).toBeUndefined();
+    });
+
+    it('un progreso guardado lo lee entrada por entrada', () => {
+      const saved = parseProgress(
+        JSON.stringify({ ...emptyProgress(), learned: { [key]: '2026-12-07', 't/a/xyz': '2026-12-07', 't/a/0000000c': 'ayer' } }),
+      );
+      expect(saved?.learned).toEqual({ [key]: '2026-12-07' });
+      expect(parseProgress(JSON.stringify({ ...emptyProgress(), learned: 'nada' }))).not.toHaveProperty('learned');
+    });
+
+    it('un ejercicio reescrito: lo aprendido con la clave vieja cuenta para la nueva', () => {
+      // Salió del repaso antes de que se reescribiera; la copia vieja lo trae con la clave vieja, que pasa a la nueva.
+      const [from, to] = Object.entries(RENAMED_KEYS)[0];
+      const done: Progress = { ...emptyProgress(), learned: { [from]: '2026-12-07' } };
+      const old: Progress = { ...emptyProgress(), review: { [from]: { box: 5, due: '2026-12-07', misses: 0 } } };
+      for (const merged of [mergeProgress(done, old), mergeProgress(old, done)]) {
+        expect(merged.review ?? {}).toEqual({});
+        expect(merged.learned).toEqual({ [to]: '2026-12-07' });
+      }
+      expect(parseProgress(JSON.stringify(done))?.learned).toEqual({ [to]: '2026-12-07' });
+    });
+  });
 });
 
 describe('prueba para saltar mundos', () => {

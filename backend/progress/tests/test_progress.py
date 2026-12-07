@@ -110,6 +110,7 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
                 "vim/modos/0a1b2c3d": {"box": 1, "due": "2026-12-01", "misses": 2},
                 "rust/hola-mundo/ffffffff": {"box": 5, "due": "2027-02-28", "misses": 0},
             },
+            learned={"vim/modos/12345678": "2026-11-28"},
             freezes=2,
             onboarded=True,
             challengeDay="2026-11-29",
@@ -158,6 +159,19 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
             with self.subTest(expected=expected):
                 cache.clear()  # cada caso es un guardado aparte: el tope de guardados seguidos tiene sus pruebas
                 response = self.api.put(URL, {"progress": sample_progress(review=review)})
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(expected, " | ".join(response.json()["errors"]))
+        for learned, expected in [
+            ({"vim/modos/0A1B2C3D": "2026-12-01"}, "no tiene la forma pista/nivel/hash"),
+            ({"vim/modos": "2026-12-01"}, "no tiene la forma pista/nivel/hash"),
+            ({"vim/modos/0a1b2c3d": "1/12/2026"}, "«learned.vim/modos/0a1b2c3d» tiene que ser una fecha AAAA-MM-DD."),
+            ({"vim/modos/0a1b2c3d": None}, "«learned.vim/modos/0a1b2c3d» tiene que ser una fecha AAAA-MM-DD."),
+            ({f"vim/n{i}/0a1b2c3d": "2026-12-01" for i in range(5001)}, "«learned» tiene 5.001 entradas y el máximo es 5.000."),
+            (["vim/modos/0a1b2c3d"], "«learned» tiene que ser un objeto."),
+        ]:
+            with self.subTest(expected=expected):
+                cache.clear()
+                response = self.api.put(URL, {"progress": sample_progress(learned=learned)})
                 self.assertEqual(response.status_code, 400)
                 self.assertIn(expected, " | ".join(response.json()["errors"]))
         for changes, expected in [

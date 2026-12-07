@@ -69,7 +69,9 @@ Detalles que importan al cliente:
   campo desconocido en cualquier objeto se rechaza, y ningún texto (valor ni clave) puede traer el carácter nulo ni un
   sustituto suelto de UTF-16, que PostgreSQL no guarda en un `jsonb` (con SQLite pasaban, y en producción daban 500).
   Además de los campos de siempre acepta, opcionales, `review`
-  (la cola de repaso: `pista/nivel/hash` → `{box 1..5, due "AAAA-MM-DD", misses}`, hasta 5.000), `freezes` (0 a 2),
+  (la cola de repaso: `pista/nivel/hash` → `{box 1..5, due "AAAA-MM-DD", misses}`, hasta 5.000), `learned` (lo que
+  salió del repaso por aprendido en los últimos 60 días: `pista/nivel/hash` → el día, `"AAAA-MM-DD"`, hasta 5.000; con
+  eso, fusionar con la copia vieja de otro dispositivo no lo devuelve al repaso), `freezes` (0 a 2),
   `streakGoal` (la meta de racha: `{days}` con 7, 14, 30, 50, 100 o 365, y `reached`, `"AAAA-MM-DD"`, si se cumplió),
   `streakRepair` (la racha cortada que se recupera jugando: `{day, count, lastDay, sessions}`, con `day` y `lastDay`
   fechas `"AAAA-MM-DD"`, `count` desde 1 y `sessions` de 0 a 3),

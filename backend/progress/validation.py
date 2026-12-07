@@ -102,6 +102,7 @@ UNSTORABLE = re.compile(r"[\x00\ud800-\udfff]")
 
 TOP_LEVEL_OPTIONAL = (
     "review",
+    "learned",
     "freezes",
     "streakGoal",
     "streakRepair",
@@ -294,6 +295,8 @@ def validate_progress(progress) -> list[str]:
         c.text(p["lastTrack"], "lastTrack", nullable=True)
     if "review" in p:
         _check_review(c, p["review"])
+    if "learned" in p:
+        _check_learned(c, p["learned"])
     if "freezes" in p:
         c.integer(p["freezes"], "freezes", 0, 2)
     if "streakGoal" in p and c.obj(p["streakGoal"], STREAK_GOAL, "streakGoal", STREAK_GOAL_OPTIONAL):
@@ -381,17 +384,34 @@ def _check_review(c: _Checker, review) -> None:
         c.error(f"«review» tiene {format_int(len(review))} entradas y el máximo es {format_int(MAX_REVIEW)}.")
         return
     for key, item in review.items():
-        if len(key) > MAX_REVIEW_KEY or not REVIEW_KEY.fullmatch(key):
-            shown = key if len(key) <= 60 else key[:59] + "…"
-            c.error(
-                f"La clave «{shown}» de «review» no tiene la forma pista/nivel/hash (ids en kebab-case y 8 dígitos "
-                f"hex en minúscula, hasta {MAX_REVIEW_KEY} caracteres)."
-            )
+        _review_key(c, key, "review")
         path = f"review.{key}"
         if c.obj(item, REVIEW_ITEM, path):
             c.integer(item["box"], f"{path}.box", 1, 5)
             c.day(item["due"], f"{path}.due")
             c.integer(item["misses"], f"{path}.misses")
+
+
+def _review_key(c: _Checker, key: str, field: str) -> None:
+    if len(key) > MAX_REVIEW_KEY or not REVIEW_KEY.fullmatch(key):
+        shown = key if len(key) <= 60 else key[:59] + "…"
+        c.error(
+            f"La clave «{shown}» de «{field}» no tiene la forma pista/nivel/hash (ids en kebab-case y 8 dígitos "
+            f"hex en minúscula, hasta {MAX_REVIEW_KEY} caracteres)."
+        )
+
+
+def _check_learned(c: _Checker, learned) -> None:
+    """Lo que salió del repaso por aprendido (`Learned` en src/core/review.ts): `pista/nivel/hash` -> AAAA-MM-DD."""
+    if not isinstance(learned, dict):
+        c.error("«learned» tiene que ser un objeto.")
+        return
+    if len(learned) > MAX_REVIEW:
+        c.error(f"«learned» tiene {format_int(len(learned))} entradas y el máximo es {format_int(MAX_REVIEW)}.")
+        return
+    for key, day in learned.items():
+        _review_key(c, key, "learned")
+        c.day(day, f"learned.{key}")
 
 
 def _check_quests(c: _Checker, quests) -> None:

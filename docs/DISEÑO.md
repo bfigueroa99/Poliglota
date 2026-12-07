@@ -89,6 +89,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   pista al jugarla. El JavaScript inicial no crece con el contenido (de unos 330 KB comprimidos a 115).
 - **Repaso espaciado** (cajas de Leitner, 1-3-7-21-60 días): lo que costó vuelve al día siguiente y después cada vez más espaciado; sin esto, lo
   aprendido en un mundo no volvía nunca.
+  Al acertar en la caja 5 sale del repaso, y queda anotado con el día (`learned`, 60 días): sin eso, fusionar con la
+  copia vieja de otro dispositivo lo devolvía para hoy, porque nada lo distinguía de un ejercicio que el otro
+  dispositivo tenía y este no. Un error del mismo día o posterior sí lo devuelve.
 - **La racha pide aprender**: avanza con un nivel nuevo, mejores estrellas, un repaso o práctica de 5
   ejercicios, o el reto del día; repetir lo dominado no la sostiene y da poca XP. Los protectores de racha se ganan
   (uno cada 7 días, hasta 2), nunca se compran.

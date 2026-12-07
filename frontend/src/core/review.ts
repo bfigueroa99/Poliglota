@@ -17,6 +17,36 @@ export const INTERVALS = [1, 3, 7, 21, 60];
 export const MAX_BOX = INTERVALS.length;
 
 /**
+ * Lo que salió del repaso por aprendido, con el día: `pista/nivel/xxxxxxxx` → `AAAA-MM-DD`. Sin esto, al salir se
+ * borraba y nada lo distinguía de «nunca estuvo»: fusionar con la copia vieja de otro dispositivo lo devolvía, para
+ * hoy. `mergeReview` descarta el estado programado antes de ese día.
+ */
+export type Learned = Record<string, string>;
+/**
+ * Cuántos días se recuerda lo aprendido: el intervalo más largo. Solo una copia de un dispositivo que pasó más que eso
+ * sin conexión puede devolverlo, y entonces vuelve como un repaso más.
+ */
+export const LEARNED_DAYS = INTERVALS[MAX_BOX - 1];
+
+/** Junta lo aprendido de dos dispositivos: de cada ejercicio, el día más nuevo. */
+export function mergeLearned(a: Learned = {}, b: Learned = {}): Learned {
+  const out: Learned = { ...b };
+  for (const [key, day] of Object.entries(a)) if (!out[key] || day > out[key]) out[key] = day;
+  return out;
+}
+
+/** El máximo de entradas de lo aprendido: el mismo que el servidor (`MAX_REVIEW` en progress/validation.py). */
+export const MAX_LEARNED = 5000;
+
+/** Olvida lo aprendido hace más de LEARNED_DAYS y, si aun así pasa de MAX_LEARNED, lo más viejo. */
+export function pruneLearned(learned: Learned, today: string): Learned {
+  const since = addDays(today, -LEARNED_DAYS);
+  const recent = Object.entries(learned).filter(([, day]) => day >= since);
+  if (recent.length > MAX_LEARNED) recent.sort(([, a], [, b]) => (a < b ? 1 : a > b ? -1 : 0)).length = MAX_LEARNED;
+  return Object.fromEntries(recent);
+}
+
+/**
  * FNV-1a de 32 bits sobre las unidades UTF-16 del texto: corto, estable y sin dependencias. Con él se arman las
  * claves del repaso (ya guardadas en el progreso de cada jugador: no se cambia) y se elige el reto del día.
  */
@@ -184,7 +214,22 @@ export function renameReviewKeys(review: Record<string, ReviewItem>, renames: Re
   return mergeReview(moved, kept);
 }
 
-export function mergeReview(a: Record<string, ReviewItem> = {}, b: Record<string, ReviewItem> = {}): Record<string, ReviewItem> {
+/** Lo mismo para lo aprendido: la clave vieja pasa a la nueva, y si quedan dos, el día más nuevo. */
+export function renameLearnedKeys(learned: Learned, renames: Readonly<Record<string, string>> = RENAMED_KEYS): Learned {
+  if (!Object.keys(learned).some((key) => Object.hasOwn(renames, key))) return learned;
+  const out: Learned = {};
+  for (const [key, day] of Object.entries(learned)) {
+    const to = Object.hasOwn(renames, key) ? renames[key] : key;
+    if (!out[to] || day > out[to]) out[to] = day;
+  }
+  return out;
+}
+
+export function mergeReview(
+  a: Record<string, ReviewItem> = {},
+  b: Record<string, ReviewItem> = {},
+  learned: Learned = {},
+): Record<string, ReviewItem> {
   const out: Record<string, ReviewItem> = { ...b };
   for (const [key, ia] of Object.entries(a)) {
     const ib = out[key];
@@ -196,6 +241,11 @@ export function mergeReview(a: Record<string, ReviewItem> = {}, b: Record<string
     const sb = scheduledOn(ib);
     const pick = sa > sb ? ia : sb > sa ? ib : ia.box <= ib.box ? ia : ib;
     out[key] = { box: pick.box, due: pick.due, misses: Math.max(ia.misses, ib.misses) };
+  }
+  // Lo que salió del repaso un día posterior a su último estado ya se aprendió: ese estado es de una copia vieja. Un
+  // error del mismo día que la salida (en el otro dispositivo) sí queda: lo que costó vuelve.
+  for (const [key, day] of Object.entries(learned)) {
+    if (out[key] && scheduledOn(out[key]) < day) delete out[key];
   }
   return out;
 }
