@@ -244,8 +244,8 @@ que es el nombre de cada lenguaje o herramienta) y se ve si el jugador la pide; 
   carácter tiene que poder escribirse en el teclado de la pantalla (Español, Latinoamérica).
 
 El editor de la app es un Vim propio (`frontend/src/vim/engine.ts`, con tests en `engine.test.ts`): modos normal,
-insertar, visual (`v`, `V`) y línea de comandos; `h j k l w b e W B E ge 0 ^ $ g_ gg G f F t T ; , % { } n N * #`;
-operadores `d c y > < g~ gu gU` con movimientos, conteos y objetos de texto (`iw aw iW aW i" a" i' a' i( a( ib
+insertar, visual (`v`, `V`, con cuenta para `>` y `<`: `V3>`) y línea de comandos;
+`h j k l w b e W B E ge 0 ^ $ g_ gg G f F t T ; , % { } n N * #`; operadores `d c y > < g~ gu gU` con movimientos, conteos y objetos de texto (`iw aw iW aW i" a" i' a' i( a( ib
 i[ i{ iB i< ip ap`…, también con cuenta: `d2aw`, `c2i(`, `y3ip`); `x X D C s S Y p P J r ~ u <C-r> . <C-a> <C-x>`;
 inserción con `i a I A o O` y conteo; registros `"a`…`"z`, `"A` (agrega), `"0`, `"_`; marcas `m` + `` ` `` y `'`;
 macros `q` y `@` (`@@`; un comando que falla corta la macro); búsqueda `/ ?`, también como movimiento de un operador

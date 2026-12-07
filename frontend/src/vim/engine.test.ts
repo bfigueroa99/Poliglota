@@ -591,6 +591,69 @@ describe('deshacer, rehacer y repetir', () => {
   });
 });
 
+describe('deshacer un operador', () => {
+  it('deja el cursor donde empezaba lo que tomó, como Vim', () => {
+    // Comparado con Vim 9.1: lo primero entre el cursor y donde lo dejó el movimiento (`oap->start`).
+    const cases: [string, string, [number, number]][] = [
+      ['uno dos tres', 'wlldbu', [0, 4]],
+      ['uno dos tres', 'wlldiwu', [0, 4]],
+      ['uno dos tres', '$d?dos<CR>u', [0, 4]],
+      ['uno dos tres', 'wlld/tres<CR>u', [0, 6]],
+      ['uno dos', 'wlld0u', [0, 0]],
+      ['f(a(b)c)', 'fbda(u', [0, 3]],
+      ['f(a(b)c)', 'fbd2a(u', [0, 1]],
+      ['uno dos tres', 'wllcawX<Esc>u', [0, 4]],
+      ['uno dos tres', 'wllgUawu', [0, 4]],
+      ['uno dos tres', 'wll>awu', [0, 4]],
+      // Por líneas: hacia arriba, donde quedó el movimiento; `dd` y `>>`, en la columna de antes si estaba antes del
+      // texto (si no, en el primer carácter que no es blanco).
+      ['uno\ndos\ntres', 'jlldku', [0, 2]],
+      ['  a\n  b\n  c', 'jjlld2ku', [0, 2]],
+      ['a\nb\nc', 'jjdggu', [0, 0]],
+      ['uno\ndos\ntres', 'jjld{u', [0, 0]],
+      ['uno\ndos\ntres', 'jllddu', [1, 0]],
+      ['  a\n  b', 'jddu', [1, 0]],
+      ['  a\n  b', 'j>>u', [1, 0]],
+    ];
+    for (const [text, keys, cursor] of cases) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(text);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
+    // Rehacer y repetir siguen igual.
+    expect(run('uno dos tres', 'wlldbu<C-r>').cursor).toEqual([0, 4]);
+    expect(run('uno dos tres', 'wlldbu.').text).toBe('dos tres');
+  });
+});
+
+describe('la cuenta en visual', () => {
+  it('con > y <, cuántas veces correr las líneas; `.` repite las mismas', () => {
+    // Comparado con Vim 9.1. Con `d`, `y`, `J` o `~`, la cuenta no cambia nada.
+    const cases: [string, string, string, [number, number]][] = [
+      ['a\nb\nc', 'V3>', '            a\nb\nc', [0, 12]],
+      ['a\nb\nc', 'Vj2>', '        a\n        b\nc', [0, 8]],
+      ['a\nb\nc', 'jVk2>', '        a\n        b\nc', [0, 8]],
+      ['        a\n        b\nc', 'Vj2<', 'a\nb\nc', [0, 0]],
+      ['a\nb\nc', 'v2>', '        a\nb\nc', [0, 8]],
+      ['  a\nb', 'V2>', '          a\nb', [0, 10]],
+      ['a\n\nb', 'Vjj2>', '        a\n\n        b', [0, 8]],
+      ['a\nb\nc', 'V2"a>', '        a\nb\nc', [0, 8]],
+      ['a\nb\nc', 'V3>.', '                        a\nb\nc', [0, 24]],
+      ['a\nb\nc\nd', 'Vj2>j.', '        a\n                b\n        c\nd', [1, 16]],
+      ['a\nb\nc', 'V2>3.', '                a\nb\nc', [0, 16]],
+      ['            a\nb', 'V2<.', 'a\nb', [0, 0]],
+      ['a\nb\nc', 'Vj2>u', 'a\nb\nc', [0, 0]],
+      ['a\nb\nc\nd', 'V2d', 'b\nc\nd', [0, 0]],
+      ['a b c', 'v2~', 'A b c', [0, 0]],
+    ];
+    for (const [text, keys, expected, cursor] of cases) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
+  });
+});
+
 describe('modo visual', () => {
   it('v con movimiento y d, y, c', () => {
     expect(run('uno dos tres', 'vwd').text).toBe('os tres');

@@ -52,6 +52,8 @@ interface OpRange {
   exact?: boolean;
   /** Viene de una selección: lo que se ve es lo que se opera, sin los ajustes de Vim para los movimientos. */
   visual?: boolean;
+  /** Con `>` y `<`: cuántas veces se corre (en visual, la cuenta: `V3>`). */
+  shift?: number;
 }
 
 interface Parsed {
@@ -95,6 +97,8 @@ interface VisualChange {
   lines: number;
   /** En una línea, cuántos caracteres; en varias, la columna final de la última. */
   cols: number;
+  /** Con `>` y `<`, cuántas veces se corrió (`V3>`). `.` repite las mismas, aunque se le dé otra cuenta. */
+  shift?: number;
 }
 
 const SIMPLE_MOTIONS = new Set([
@@ -271,6 +275,8 @@ export class Vim {
   private searchOp: Parsed | null = null;
   /** Dónde quedó el cursor cuando `{n}aw` no encontró tantas palabras: Vim lo deja ahí. */
   private objectFailedAt: Pos | null = null;
+  /** Dónde empieza lo que tomó el último operador: ahí deja el cursor deshacerlo, como en Vim. */
+  private opStart: Pos | null = null;
   private macroRec: { reg: string; keys: string[] } | null = null;
   private macros: Record<string, string[]> = {};
   private lastMacro: string | null = null;
@@ -376,14 +382,18 @@ export class Vim {
   }
 
   private execNormal(p: Parsed): void {
-    const before = this.snapshot();
+    let before = this.snapshot();
     const selfManaged = p.action === 'u' || p.action === 'C-r' || p.action === '.' || p.action === '@';
 
+    this.opStart = null;
     if (p.op) this.execOperator(p);
     else if (p.action) this.execAction(p);
     else if (p.motion) this.moveBy(p.motion, p.arg, p.count);
 
     if (selfManaged) return;
+    // Deshacer un operador deja el cursor donde empezaba lo que tomó (`db` o `d?x` lo dejan antes de donde estaba).
+    if (this.opStart) before = { ...before, cursor: this.opStart };
+    this.opStart = null;
     const repeatable = (p.op !== undefined && p.op !== 'y') || (p.action !== undefined && REPEATABLE.has(p.action));
     if (this.mode === 'insert') {
       this.pendingUndo = before;
@@ -684,6 +694,11 @@ export class Vim {
       this.fail();
       return;
     }
+    // Como `oap->start` de Vim: lo primero entre el cursor y donde lo deja el movimiento. Los dobles (`dd`, `>>`…)
+    // lo dejan en el primer carácter no blanco de su última línea.
+    const after: Pos = p.double ? [range.end[0], this.fnb(range.end[0])] : range.end;
+    const from: Pos = p.double ? this.cursor : range.start;
+    this.opStart = cmpPos(from, after) <= 0 ? from : after;
     this.applyOperator(op, range, p.reg);
   }
 
@@ -853,10 +868,12 @@ export class Vim {
       case '<': {
         const top = linewise ? r1 : start[0];
         const bottom = linewise ? r2 : endEx[0];
+        const times = range.shift ?? 1;
+        const unshift = new RegExp(`^ {1,${SHIFT.length}}|^\\t`);
         for (let i = top; i <= bottom; i++) {
-          const line = this.lines[i];
-          if (op === '>') this.lines[i] = line.length ? SHIFT + line : line;
-          else this.lines[i] = line.replace(new RegExp(`^ {1,${SHIFT.length}}|^\\t`), '');
+          let line = this.lines[i];
+          for (let n = 0; n < times; n++) line = op === '>' ? (line.length ? SHIFT + line : line) : line.replace(unshift, '');
+          this.lines[i] = line;
         }
         this.setCursor([top, this.fnb(top)]);
         return true;
@@ -1161,7 +1178,7 @@ export class Vim {
     this.visualAnchor = [row, col];
     this.setCursor([endRow, Math.max(0, Math.min(endCol, this.lines[endRow].length - 1))]);
     if (v.op === 'r') this.visualReplace(v.ch!, [row, col]);
-    else this.visualOperator(v.op, lc.reg, [row, col]);
+    else this.visualOperator(v.op, lc.reg, [row, col], v.shift);
     this.lastVisual = marks;
     // TypeScript no ve que visualOperator cambia el modo (`c` deja en insertar).
     if ((this.mode as Mode) === 'insert') {
@@ -1481,7 +1498,8 @@ export class Vim {
         this.mode = 'cmdline';
         return;
       }
-      this.visualOperator(op, reg);
+      // En visual, la cuenta solo cuenta para `>` y `<`: cuántas veces correr las líneas.
+      this.visualOperator(op, reg, undefined, op === '>' || op === '<' ? (count ?? 1) : undefined);
       return;
     }
     const m = parseMotion(keys, i);
@@ -1496,10 +1514,10 @@ export class Vim {
     }
   }
 
-  private visualOperator(op: string, reg: string | null, undoAt?: Pos): void {
+  private visualOperator(op: string, reg: string | null, undoAt?: Pos, shift?: number): void {
     const sel = this.selection!;
     const before = this.visualSnapshot(sel, undoAt);
-    const change = this.visualChange(op, sel);
+    const change = { ...this.visualChange(op, sel), ...(shift !== undefined ? { shift } : {}) };
     this.exitVisual();
     let linewise = sel.linewise;
     let theOp = op;
@@ -1529,8 +1547,8 @@ export class Vim {
       }
     } else {
       const range: OpRange = linewise
-        ? { start: [sel.start[0], 0], end: [sel.end[0], 0], type: 'linewise' }
-        : { start: sel.start, end: sel.end, type: 'inclusive', exact: true, visual: true };
+        ? { start: [sel.start[0], 0], end: [sel.end[0], 0], type: 'linewise', shift }
+        : { start: sel.start, end: sel.end, type: 'inclusive', exact: true, visual: true, shift };
       this.applyOperator(theOp, range, reg);
     }
     // Como en Vim, `.` después de `p` en visual repite solo el borrado, al registro sin nombre (después de `P`, al
