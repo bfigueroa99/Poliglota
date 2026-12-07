@@ -274,8 +274,12 @@ export class Vim {
   private insStopFixed = false;
   private arrowUsed = false;
   private insEdited = false;
-  /** Se tocó `<C-r>` en modo insertar: la tecla que sigue nombra el registro. */
-  private insertRegPending = false;
+  /**
+   * Se tocó `<C-r>` en modo insertar: la tecla que sigue nombra el registro. Un segundo `<C-r>` (`<C-r><C-r>`, que en
+   * Vim escribe el registro literal) también espera el nombre; aquí da lo mismo, porque los registros no traen teclas
+   * de control fuera del salto de línea y el Tab, que se escriben igual.
+   */
+  private insertRegPending: 'none' | 'reg' | 'literal' = 'none';
   private recordingChange: Change | null = null;
   private lastChange: Change | null = null;
   private lastFind: { cmd: string; ch: string } | null = null;
@@ -285,6 +289,8 @@ export class Vim {
   private cmdlineReturn: Mode = 'normal';
   /** El operador que espera el patrón de su búsqueda (`d/patrón<CR>`), mientras se escribe en la línea de comandos. */
   private searchOp: Parsed | null = null;
+  /** La cuenta de una búsqueda sin operador (`2/x<CR>` va a la segunda), mientras se escribe el patrón. */
+  private searchCount = 1;
   /** Dónde quedó el cursor cuando `{n}aw` no encontró tantas palabras: Vim lo deja ahí. */
   private objectFailedAt: Pos | null = null;
   /** Dónde empieza lo que tomó el último operador: ahí deja el cursor deshacerlo, como en Vim. */
@@ -725,10 +731,17 @@ export class Vim {
     }
     const res = this.evalMotion(motion, arg, count, true);
     if (!res) return null;
-    // `dw` sobre la última palabra de una línea no se lleva el salto de línea.
+    // Con un operador, el último salto de `w` no pasa a la línea siguiente (`fwd_word` de Vim con `eol`): `dw` sobre la
+    // última palabra de una línea no se lleva el salto de línea, y `d2w` sí cruza con el primero. Desde una línea
+    // vacía, el salto termina al principio de la siguiente, y el ajuste de los exclusivos borra la línea entera.
     if ((motion === 'w' || motion === 'W') && res.pos[0] > start[0]) {
-      const er = res.pos[0] - 1;
-      return { start, end: [er, this.lineLen(er)], type: 'exclusive', exact: true };
+      const n = count ?? 1;
+      const prev = n > 1 ? this.evalMotion(motion, arg, n - 1, true)?.pos : start;
+      if (prev && res.pos[0] > prev[0]) {
+        const er = prev[0];
+        if (this.lineLen(er) === 0) return { start, end: [er + 1, 0], type: 'exclusive' };
+        return { start, end: [er, this.lineLen(er)], type: 'exclusive', exact: true };
+      }
     }
     return { start, end: res.pos, type: res.type };
   }
@@ -982,9 +995,14 @@ export class Vim {
         if (this.lineLen() === 0) this.startInsert('c', 1, this.cursor);
         else this.applyMotionOp('c', 'l', n, p.reg);
         return;
-      case 'S':
-        this.applyOperator('c', { start: this.cursor, end: [Math.min(this.last, this.row + n - 1), 0], type: 'linewise' }, p.reg);
+      case 'S': {
+        // Deshacer lo deja donde `cc`: en el primer carácter no blanco, si el cursor estaba después.
+        const end = Math.min(this.last, this.row + n - 1);
+        const after: Pos = [end, this.fnb(end)];
+        this.opStart = cmpPos(this.cursor, after) <= 0 ? this.cursor : after;
+        this.applyOperator('c', { start: this.cursor, end: [end, 0], type: 'linewise' }, p.reg);
         return;
+      }
       case 'Y':
         this.applyOperator('y', { start: this.cursor, end: [Math.min(this.last, this.row + n - 1), 0], type: 'linewise' }, p.reg);
         return;
@@ -1066,6 +1084,7 @@ export class Vim {
       case '?':
       case ':':
         this.cmdlineReturn = 'normal';
+        this.searchCount = n;
         this.cmdline = a;
         this.mode = 'cmdline';
         return;
@@ -1276,7 +1295,7 @@ export class Vim {
     this.insStopFixed = false;
     this.arrowUsed = false;
     this.insEdited = false;
-    this.insertRegPending = false;
+    this.insertRegPending = 'none';
   }
 
   /**
@@ -1325,8 +1344,12 @@ export class Vim {
   }
 
   private insertKey(key: string): void {
-    if (this.insertRegPending) {
-      this.insertRegPending = false;
+    if (this.insertRegPending !== 'none') {
+      if (this.insertRegPending === 'reg' && key === 'C-r') {
+        this.insertRegPending = 'literal';
+        return;
+      }
+      this.insertRegPending = 'none';
       this.insertRegister(key);
       return;
     }
@@ -1337,7 +1360,7 @@ export class Vim {
     // `<C-r>` y el nombre del registro no se guardan: se guarda el texto que entra, como si se hubiera tipeado, y eso
     // es lo que repiten `.` y la cuenta (también en Vim).
     if (key === 'C-r') {
-      this.insertRegPending = true;
+      this.insertRegPending = 'reg';
       return;
     }
     if (!this.insStopFixed) this.insStop = this.insStart;
@@ -1478,6 +1501,7 @@ export class Vim {
 
   private finishInsert(): void {
     const s = this.insertSession;
+    this.insertRegPending = 'none';
     if (s && s.count > 1 && !this.replayingInsert) {
       this.replayingInsert = true;
       for (let i = 1; i < s.count; i++) {
@@ -1524,6 +1548,10 @@ export class Vim {
       if (i + 1 >= keys.length) return;
       reg = keys[i + 1];
       i += 2;
+      // La cuenta también puede ir después del registro (`"a3>`), y si hay dos se multiplican, como en normal.
+      const [c2, j] = parseCount(keys, i);
+      if (c2 !== null) count = Math.min(MAX_COUNT, (count ?? 1) * c2);
+      i = j;
     }
     if (i >= keys.length) return;
     const k = keys[i];
@@ -1586,6 +1614,7 @@ export class Vim {
     }
     if (k === '/' || k === '?') {
       done();
+      this.searchCount = count ?? 1;
       this.cmdlineReturn = this.mode;
       this.cmdline = k;
       this.mode = 'cmdline';
@@ -1761,7 +1790,7 @@ export class Vim {
         this.execNormal({ ...op, arg: pattern, body: [...op.body, ...body, 'CR'] });
         return;
       }
-      const pos = this.searchFrom(pattern, kind === '/', 1);
+      const pos = this.searchFrom(pattern, kind === '/', this.searchCount);
       if (pos) this.setCursor(pos);
       return;
     }
@@ -1880,7 +1909,9 @@ export class Vim {
           this.mode = 'normal';
           this.cmdline = '';
         }
+        // Lo que quedó a medias se descarta, también un operador que esperaba su búsqueda (`:normal d/x`).
         this.pending = [];
+        this.searchOp = null;
       }
       this.failed = false;
       return;

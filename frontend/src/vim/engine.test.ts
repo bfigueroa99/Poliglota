@@ -213,6 +213,23 @@ describe('borrar, cambiar y copiar', () => {
   it('dw en la última palabra de la línea no se come el salto de línea', () => {
     expect(run('uno dos\ntres', 'wdw').text).toBe('uno \ntres');
     expect(run('uno\ndos', 'dw').text).toBe('\ndos');
+    // Con cuenta, solo el último salto se queda en su línea: los de antes cruzan (comparado con Vim 9.1).
+    const cases: [string, string, string, Pos][] = [
+      ['  foo\nbar baz', 'wd2w', '  baz', [0, 2]],
+      ['foo bar  \nbaz qux', 'wd2w', 'foo qux', [0, 4]],
+      ['a b\nc d\ne', 'd3w', 'd\ne', [0, 0]],
+      ['a b\nc d\ne f', 'w2d2w', 'a f', [0, 2]],
+      ['a b\nc d', 'wy2wP', 'a b\nc b\nc d', [0, 2]],
+      ['foo bar  \nbaz', 'wd2w', 'foo ', [0, 3]],
+      // Desde una línea vacía, la borra entera; y una línea de solo blancos no cuenta como palabra.
+      ['a\n\nb c', 'jd2w', 'a\nc', [1, 0]],
+      ['a\n   \nb', 'dw', '\n   \nb', [0, 0]],
+    ];
+    for (const [text, keys, expected, cursor] of cases) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
   });
 
   it('dj, dk, dG y dgg trabajan por líneas', () => {
@@ -380,6 +397,32 @@ describe('la búsqueda como movimiento (d/patrón<CR>)', () => {
     expect(run('uno\ndos\ntres', 'V/tres<CR>d').text).toBe('');
     // Esc en la línea de comandos vuelve al modo visual, con la selección de antes.
     expect(run('uno dos tres', 'v/dos<Esc>d').text).toBe('no dos tres');
+  });
+
+  it('sin operador, la cuenta también va a la enésima coincidencia, en normal y en visual', () => {
+    // Comparado con Vim 9.1; `n` sigue de a una.
+    const cases: [string, string, string, Pos][] = [
+      ['uno x dos x tres x', '2/x<CR>', 'uno x dos x tres x', [0, 10]],
+      ['uno x dos x tres x', '$2?x<CR>', 'uno x dos x tres x', [0, 4]],
+      ['uno x dos x tres x', '4/x<CR>', 'uno x dos x tres x', [0, 4]],
+      ['uno x dos x tres x', '2/x<CR>n', 'uno x dos x tres x', [0, 17]],
+      ['uno x dos x tres x', '2/x<CR>/dos<CR>', 'uno x dos x tres x', [0, 6]],
+      ['uno x dos x tres x', 'v2/x<CR>d', ' tres x', [0, 0]],
+    ];
+    for (const [text, keys, expected, cursor] of cases) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
+  });
+
+  it(':normal descarta el operador que quedó esperando su búsqueda: la siguiente es una búsqueda sola', () => {
+    for (const keys of [':normal d/x<CR>/tres<CR>', ':normal c/x<CR>/tres<CR>', ':normal d/x<CR>v/tres<CR><Esc>']) {
+      const v = run('uno dos tres cuatro', keys);
+      expect(v.text, keys).toBe('uno dos tres cuatro');
+      expect(v.cursor, keys).toEqual([0, 8]);
+      expect(v.mode, keys).toBe('normal');
+    }
   });
 
   it('mientras se escribe el patrón, la línea de comandos lo muestra', () => {
@@ -567,6 +610,10 @@ describe('modo insertar', () => {
       ['hola mundo', 'Ahey <C-r>"<Esc>', 'hola mundohey ', [0, 13]],
       ['ab', 'A<C-r>z<Esc>', 'ab', [0, 1]],
       ['ab', 'A<C-r><Esc>x<Esc>', 'abx', [0, 2]],
+      // `<C-r><C-r>` también espera el registro; un tercer `<C-r>` ya es el nombre (no es un registro).
+      ['uno dos', 'yiwA <C-r><C-r>"<Esc>', 'uno dos uno', [0, 10]],
+      ['uno\ndos', 'yyjA <C-r><C-r>"<Esc>', 'uno\ndos uno\n', [2, 0]],
+      ['uno dos', 'yiwA <C-r><C-r><C-r>"<Esc>', 'uno dos "', [0, 8]],
     ];
     for (const [text, keys, expected, cursor] of cases) {
       const v = run(text, keys);
@@ -702,6 +749,9 @@ describe('deshacer un operador', () => {
       ['uno\ndos\ntres', 'jllddu', [1, 0]],
       ['  a\n  b', 'jddu', [1, 0]],
       ['  a\n  b', 'j>>u', [1, 0]],
+      // `S` es `cc`.
+      ['  foo bar', '$SX<Esc>u', [0, 2]],
+      ['foo bar', '$SX<Esc>u', [0, 0]],
     ];
     for (const [text, keys, cursor] of cases) {
       const v = run(text, keys);
@@ -726,6 +776,10 @@ describe('la cuenta en visual', () => {
       ['  a\nb', 'V2>', '          a\nb', [0, 10]],
       ['a\n\nb', 'Vjj2>', '        a\n\n        b', [0, 8]],
       ['a\nb\nc', 'V2"a>', '        a\nb\nc', [0, 8]],
+      // La cuenta también puede ir después del registro, y dos cuentas se multiplican.
+      ['a\nb\nc\nd', 'Vj"a3>', '            a\n            b\nc\nd', [0, 12]],
+      ['a\nb\nc\nd', 'Vj2"a2>', '                a\n                b\nc\nd', [0, 16]],
+      ['a\nb\nc\nd', 'V"a2jd', 'd', [0, 0]],
       ['a\nb\nc', 'V3>.', '                        a\nb\nc', [0, 24]],
       ['a\nb\nc\nd', 'Vj2>j.', '        a\n                b\n        c\nd', [1, 16]],
       ['a\nb\nc', 'V2>3.', '                a\nb\nc', [0, 16]],
