@@ -19,6 +19,7 @@ import {
   wordEndBackward,
   wordForward,
   wordObject,
+  wordObjectCount,
 } from './text';
 
 export type Mode = 'normal' | 'insert' | 'visual' | 'visual-line' | 'cmdline';
@@ -49,6 +50,8 @@ interface OpRange {
   type: MotionType;
   /** Los objetos de texto ya traen el rango exacto: no se les aplican los ajustes de los movimientos exclusivos. */
   exact?: boolean;
+  /** Viene de una selección: lo que se ve es lo que se opera, sin los ajustes de Vim para los movimientos. */
+  visual?: boolean;
 }
 
 interface Parsed {
@@ -210,6 +213,18 @@ export function parseNormal(keys: string[]): Parsed | 'incomplete' | 'invalid' {
   return { reg, count, body, motion: m.motion, arg: m.arg };
 }
 
+/**
+ * Lo que `.` repite de un comando. La cuenta del operador va junto a la otra (`d2w` se guarda como `2dw`, igual que
+ * en Vim): así `3.` la reemplaza entera, en vez de multiplicarla.
+ */
+function redoOf(p: Parsed): Change {
+  if (!p.op || p.opCount == null) return { reg: p.reg, count: p.count, keys: [...p.body] };
+  let j = p.op.length;
+  while (j < p.body.length && isDigit(p.body[j])) j++;
+  const keys = [...p.body.slice(0, p.op.length), ...p.body.slice(j)];
+  return { reg: p.reg, count: Math.min(MAX_COUNT, (p.count ?? 1) * p.opCount), keys };
+}
+
 function cmpPos(a: Pos, b: Pos): number {
   return a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1];
 }
@@ -254,6 +269,8 @@ export class Vim {
   private cmdlineReturn: Mode = 'normal';
   /** El operador que espera el patrón de su búsqueda (`d/patrón<CR>`), mientras se escribe en la línea de comandos. */
   private searchOp: Parsed | null = null;
+  /** Dónde quedó el cursor cuando `{n}aw` no encontró tantas palabras: Vim lo deja ahí. */
+  private objectFailedAt: Pos | null = null;
   private macroRec: { reg: string; keys: string[] } | null = null;
   private macros: Record<string, string[]> = {};
   private lastMacro: string | null = null;
@@ -370,12 +387,12 @@ export class Vim {
     const repeatable = (p.op !== undefined && p.op !== 'y') || (p.action !== undefined && REPEATABLE.has(p.action));
     if (this.mode === 'insert') {
       this.pendingUndo = before;
-      this.recordingChange = repeatable ? { reg: p.reg, count: p.count, keys: [...p.body] } : null;
+      this.recordingChange = repeatable ? redoOf(p) : null;
       return;
     }
     if (!sameLines(before.lines, this.lines)) {
       this.pushUndo(before);
-      if (repeatable) this.lastChange = { reg: p.reg, count: p.count, keys: [...p.body] };
+      if (repeatable) this.lastChange = redoOf(p);
     }
   }
 
@@ -657,7 +674,9 @@ export class Vim {
       const n = total ?? 1;
       range = { start: [this.row, 0], end: [Math.min(this.last, this.row + n - 1), 0], type: 'linewise' };
     } else if (p.textObj) {
-      range = this.textObject(p.textObj.around, p.textObj.ch);
+      this.objectFailedAt = null;
+      range = this.textObject(p.textObj.around, p.textObj.ch, total ?? 1);
+      if (!range && this.objectFailedAt) this.setCursor(this.objectFailedAt);
     } else if (p.motion) {
       range = this.motionRange(op, p.motion, p.arg, total);
     }
@@ -687,17 +706,25 @@ export class Vim {
     return { start, end: res.pos, type: res.type };
   }
 
-  private textObject(around: boolean, ch: string): OpRange | null {
+  /** El rango de un objeto de texto; con cuenta, como Vim: más palabras, más párrafos, el paréntesis de afuera. */
+  private textObject(around: boolean, ch: string, count = 1): OpRange | null {
     const L = this.lines;
     const r = this.row;
     if (ch === 'w' || ch === 'W') {
-      const obj = wordObject(L, [r, this.col], ch === 'W', around);
-      return obj ? { start: obj[0], end: obj[1], type: 'inclusive', exact: true } : null;
+      const obj = wordObjectCount(L, [r, this.col], ch === 'W', around, count);
+      if ('failedAt' in obj) {
+        this.objectFailedAt = obj.failedAt;
+        return null;
+      }
+      // Si termina pasado un salto de línea, se ajusta como un movimiento exclusivo (`exact` falso).
+      return { start: obj.start, end: obj.end, type: obj.inclusive ? 'inclusive' : 'exclusive', exact: obj.inclusive };
     }
     if (ch === '"' || ch === "'" || ch === '`') {
       const q = quotePair(L[r], this.col, ch);
       if (!q) return null;
       const [s, e] = q;
+      // `2i"`: con las comillas, pero sin los blancos de `a"`.
+      if (!around && count >= 2) return { start: [r, s], end: [r, e], type: 'inclusive', exact: true };
       if (!around) return { start: [r, s + 1], end: [r, e], type: 'exclusive', exact: true };
       let a = s;
       let b = e;
@@ -709,25 +736,10 @@ export class Vim {
       }
       return { start: [r, a], end: [r, b], type: 'inclusive', exact: true };
     }
-    if (ch === 'p') {
-      const blank = (i: number) => L[i].trim() === '';
-      const kind = blank(r);
-      let a = r;
-      let b = r;
-      while (a > 0 && blank(a - 1) === kind) a--;
-      while (b < this.last && blank(b + 1) === kind) b++;
-      if (around && !kind) {
-        if (b < this.last && blank(b + 1)) {
-          while (b < this.last && blank(b + 1)) b++;
-        } else {
-          while (a > 0 && blank(a - 1)) a--;
-        }
-      }
-      return { start: [a, 0], end: [b, 0], type: 'linewise', exact: true };
-    }
+    if (ch === 'p') return this.paragraphObject(around, count);
     const pair = bracketPair(ch);
     if (!pair) return null;
-    const found = enclosingPair(L, [r, Math.min(this.col, Math.max(0, this.lineLen() - 1))], pair[0], pair[1]);
+    const found = enclosingPair(L, [r, Math.min(this.col, Math.max(0, this.lineLen() - 1))], pair[0], pair[1], count);
     if (!found) return null;
     const [open, close] = found;
     if (around) return { start: open, end: close, type: 'inclusive', exact: true };
@@ -738,6 +750,35 @@ export class Vim {
       return { start: [open[0] + 1, 0], end: [close[0] - 1, 0], type: 'linewise', exact: true };
     }
     return { start: [open[0], open[1] + 1], end: close, type: 'exclusive', exact: true };
+  }
+
+  /**
+   * `ip` y `ap`, como `current_par` de Vim: con `ip` cuentan por uno cada párrafo y cada tramo de líneas en blanco;
+   * con `ap`, cada párrafo con las líneas en blanco que lo siguen (si no hay, las de antes).
+   */
+  private paragraphObject(around: boolean, count: number): OpRange | null {
+    const blank = (i: number) => this.lines[i].trim() === '';
+    const last = this.last;
+    let start = this.row;
+    const whiteInFront = blank(start);
+    while (start > 0 && (whiteInFront ? blank(start - 1) : !blank(start - 1))) start--;
+    let end = start;
+    while (end <= last && blank(end)) end++;
+    end--;
+    let i = count;
+    if (!around && whiteInFront) i--;
+    while (i-- > 0) {
+      if (end === last) return null;
+      const doWhite = !around && blank(end + 1);
+      if (around || !doWhite) {
+        end++;
+        while (end < last && !blank(end + 1)) end++;
+      }
+      if (i === 0 && whiteInFront && around) break;
+      if (around || doWhite) while (end < last && blank(end + 1)) end++;
+    }
+    if (!whiteInFront && !blank(end) && around) while (start > 0 && blank(start - 1)) start--;
+    return { start: [start, 0], end: [end, 0], type: 'linewise', exact: true };
   }
 
   /** Aplica un operador sobre un rango. Devuelve false si no hizo nada. */
@@ -765,6 +806,18 @@ export class Vim {
             r2 = endEx[0];
           }
         }
+      }
+    }
+
+    // `d` por caracteres que cruza líneas, empieza en la sangría y deja solo blancos al final de su línea, borra las
+    // líneas enteras (como `op_delete` de Vim): `daw` sobre una línea vacía no deja una línea vacía de más.
+    if (!linewise && op === 'd' && !range.visual && endEx[0] > start[0]) {
+      const before = this.lines[start[0]].slice(0, start[1]);
+      const after = this.lines[endEx[0]].slice(endEx[1]);
+      if (/^[ \t]*$/.test(before) && /^[ \t]*$/.test(after)) {
+        linewise = true;
+        r1 = start[0];
+        r2 = endEx[0];
       }
     }
 
@@ -1377,13 +1430,15 @@ export class Vim {
     if (k === 'i' || k === 'a') {
       if (rest < 2) return;
       done();
-      const obj = this.textObject(k === 'a', keys[i + 1]);
+      const obj = this.textObject(k === 'a', keys[i + 1], count ?? 1);
       if (!obj) return;
       if (obj.type === 'linewise') {
         this.mode = 'visual-line';
         this.visualAnchor = [obj.start[0], 0];
         this.setCursor([obj.end[0], 0]);
       } else {
+        // Como en Vim, un objeto por caracteres deja la selección por caracteres aunque fuera por líneas.
+        this.mode = 'visual';
         const end: Pos = obj.type === 'exclusive' ? [obj.end[0], Math.max(0, obj.end[1] - 1)] : obj.end;
         this.visualAnchor = obj.start;
         this.setCursor(end);
@@ -1462,7 +1517,7 @@ export class Vim {
       if (!val) return;
       const range: OpRange = linewise
         ? { start: [sel.start[0], 0], end: [sel.end[0], 0], type: 'linewise' }
-        : { start: sel.start, end: sel.end, type: 'inclusive', exact: true };
+        : { start: sel.start, end: sel.end, type: 'inclusive', exact: true, visual: true };
       this.applyOperator('d', range, '_');
       if (linewise && !val.linewise) {
         this.lines.splice(sel.start[0], 0, '');
@@ -1475,7 +1530,7 @@ export class Vim {
     } else {
       const range: OpRange = linewise
         ? { start: [sel.start[0], 0], end: [sel.end[0], 0], type: 'linewise' }
-        : { start: sel.start, end: sel.end, type: 'inclusive', exact: true };
+        : { start: sel.start, end: sel.end, type: 'inclusive', exact: true, visual: true };
       this.applyOperator(theOp, range, reg);
     }
     // Como en Vim, `.` después de `p` en visual repite solo el borrado, al registro sin nombre (después de `P`, al

@@ -389,6 +389,81 @@ describe('la búsqueda como movimiento (d/patrón<CR>)', () => {
   });
 });
 
+describe('objetos de texto con cuenta', () => {
+  // Cada caso, comparado con Vim 9.1 (`vim -u NONE`). Además se comparó una tanda generada de 937 (aw, iw, aW, ip,
+  // ap, i(, a(, i[ y a[, con cuentas de 1 a 3, desde cada columna de textos con puntuación, sangría, líneas vacías y
+  // tildes): difieren solo dos cosas que faltan, `i(` fuera de todo paréntesis (Vim 9.1 busca el siguiente) y `ip`
+  // con cuenta sobre una selección por líneas (Vim la extiende).
+  const cases: [string, string, string, [number, number]][] = [
+    // Palabras: con `aw`, cada una con sus blancos; con `iw`, palabras y blancos cuentan por uno. Cruzan líneas.
+    ['uno dos tres cuatro', 'd2aw', 'tres cuatro', [0, 0]],
+    ['uno dos tres cuatro', '2daw', 'tres cuatro', [0, 0]],
+    ['uno dos tres cuatro', 'wc2iwX<Esc>', 'uno Xtres cuatro', [0, 4]],
+    ['uno dos tres cuatro', 'wd3iw', 'uno  cuatro', [0, 4]],
+    ['uno dos tres', 'wc2awX<Esc>', 'unoX', [0, 3]],
+    ['uno dos tres cuatro', 'y2awP', 'uno dos uno dos tres cuatro', [0, 7]],
+    ['uno dos tres cuatro', '2yawP', 'uno dos uno dos tres cuatro', [0, 7]],
+    ['a b c d e', 'd3aW', 'd e', [0, 0]],
+    ['a.b c.d e', 'd2aW', 'e', [0, 0]],
+    ['a.b c.d e', 'd2aw', 'b c.d e', [0, 0]],
+    ['uno dos\ntres cuatro', 'wd2aw', 'uno cuatro', [0, 4]],
+    ['uno dos\ntres', 'wd2iw', 'uno ', [0, 3]],
+    ['uno\nfoo bar', 'd2aw', 'bar', [0, 0]],
+    ['uno.\nfoo bar', 'fod2aw', '\nfoo bar', [0, 0]],
+    // Sin cuenta también cambian dos cosas: `daw` no se lleva la sangría, y sobre una línea vacía borra líneas enteras.
+    ['  uno', 'wdaw', '  ', [0, 1]],
+    ['uno dos\n\nfoo', 'jdaw', 'uno dos', [0, 0]],
+    ['a\n\n\nb c', '0d2iw', '\nb c', [0, 0]],
+    // Si no hay tantas, no hace nada, pero el cursor queda donde llegó buscándolas (y lo que sigue parte de ahí).
+    ['uno dos tres cuatro', '$d2aw', 'uno dos tres cuatro', [0, 18]],
+    ['uno dos tres cuatro', 'd9aw', 'uno dos tres cuatro', [0, 18]],
+    ['  foo(bar) baz\n\nqux  quux', 'jj0llllc2awX<Esc>', '  foo(bar) baz\n\nqux  qux', [2, 7]],
+    // Paréntesis: el que encierra al que encierra; sin tantos, nada.
+    ['f(a(b)c)', 'fbd2i(', 'f()', [0, 2]],
+    ['f(a(b)c)', 'fbd2a(', 'f', [0, 0]],
+    ['f(a(b)c)', 'fbd3i(', 'f(a(b)c)', [0, 4]],
+    ['f(a(b)c)', 'fbc2i(X<Esc>', 'f(X)', [0, 2]],
+    ['f((a)(b))', 'fbd2i(', 'f()', [0, 2]],
+    ['x {a [b {c} d] e}', 'fcd2i{', 'x {}', [0, 3]],
+    // Sobre un `)`, el par es el suyo (antes salía el de afuera).
+    ['f(a(b(c)d)e)', '0llllllldi(', 'f(a(b()d)e)', [0, 6]],
+    ['f(a(b(c)d)e)', '0lllllllda(', 'f(a(bd)e)', [0, 5]],
+    ['f(a(b(c)d)e)', '0llllllld2i(', 'f(a()e)', [0, 4]],
+    // Comillas: `2i"` se lleva las comillas, sin los blancos de `a"`.
+    ['say "hi" now', 'fhd2i"', 'say  now', [0, 4]],
+    ['say "hi" now', 'fhd3i"', 'say  now', [0, 4]],
+    ['say "hi" now', 'fhd2a"', 'say now', [0, 4]],
+    // Párrafos: con `ip`, párrafos y tramos en blanco cuentan por uno; con `ap`, cada párrafo con su blanco.
+    ['a\n\nb\n\nc', 'd2ap', 'c', [0, 0]],
+    ['a\n\nb\n\nc', 'd3ap', '', [0, 0]],
+    ['a\n\nb\n\nc', 'd3ip', '\nc', [0, 0]],
+    ['a\nb\n\nc', 'd2ap', '', [0, 0]],
+    ['a\n\nb', 'jd2ip', 'a', [0, 0]],
+    ['a\n\nb', 'jd2ap', 'a\n\nb', [1, 0]],
+    ['a\n\nb\n\nc\n\nd', 'y2ipP', 'a\n\na\n\nb\n\nc\n\nd', [0, 0]],
+    // `.` repite con la misma cuenta, y una cuenta nueva la reemplaza entera (`d2w` se guarda como `2dw`).
+    ['uno dos tres cuatro cinco', 'd2aw.', 'cinco', [0, 0]],
+    ['uno dos tres cuatro cinco', 'd2aw3.', '', [0, 0]],
+    ['uno dos tres cuatro cinco seis', 'd2w2.', 'cinco seis', [0, 0]],
+    ['f(a(b)c)', 'fbd2i(.', 'f()', [0, 2]],
+  ];
+  it('abarcan lo mismo que en Vim', () => {
+    for (const [text, keys, expected, cursor] of cases) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
+  });
+
+  it('en el modo visual, la cuenta agranda la selección (y la deja por caracteres)', () => {
+    expect(run('uno dos tres cuatro', 'v2awd').text).toBe('tres cuatro');
+    expect(run('uno dos tres cuatro', 'wv2iwd').text).toBe('uno tres cuatro');
+    expect(run('f(a(b)c)', 'fbv2i(d').text).toBe('f()');
+    expect(run('say "hi" now', 'fhv2i"d').text).toBe('say  now');
+    expect(run('uno dos tres cuatro', 'V2awd').text).toBe('tres cuatro');
+  });
+});
+
 describe('modo insertar', () => {
   it('i, a, I, A, o y O', () => {
     expect(run('ola', 'ih<Esc>').text).toBe('hola');
