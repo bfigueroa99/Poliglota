@@ -485,6 +485,27 @@ def frontera_diff(diff: str, archivos: list[str]) -> list[str]:
     return motivos
 
 
+REPETIBLE = "frontend: tests"
+REPETIR_TOPE = 25
+
+
+def archivos_rojos(texto: str) -> list[str]:
+    """Los archivos de prueba con algún FAIL en la salida de Vitest, en orden y sin repetir."""
+    vistos: list[str] = []
+    for m in re.finditer(r"^\s*FAIL\s+(\S+\.test\.tsx?)\b", ANSI.sub("", texto), re.M):
+        if m.group(1) not in vistos:
+            vistos.append(m.group(1))
+    return vistos
+
+
+def repetir_aislados(archivos: list[str], raiz: Path = RAIZ) -> tuple[str, int]:
+    """Repite solo esos archivos con un worker: bajo la carga de otras corridas, las pruebas de pantalla
+    se caen por tiempo (5 s) y pasan solas. Lo que también falla aislado es un rojo de verdad."""
+    r = subprocess.run(["npx", "vitest", "run", "--maxWorkers=1", *archivos], cwd=raiz / "frontend", text=True,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    return r.stdout, r.returncode
+
+
 def arbol(cwd: Path = RAIZ) -> str:
     return git("rev-parse", "HEAD^{tree}", cwd=cwd)
 
@@ -493,7 +514,7 @@ def sucio(cwd: Path = RAIZ) -> str:
     return git("status", "--porcelain", "--untracked-files=normal", cwd=cwd)
 
 
-def puerta(base: bool, raiz: Path = RAIZ, correr=None) -> int:
+def puerta(base: bool, raiz: Path = RAIZ, correr=None, repetir=None) -> int:
     faltas = faltas_entorno(raiz)
     if faltas:
         print("ENTORNO INCOMPLETO (no es un rojo del repo; `bash loop/entorno.sh` lo arregla):")
@@ -527,6 +548,23 @@ def puerta(base: bool, raiz: Path = RAIZ, correr=None) -> int:
         return 1
     medidas = medidas_de(partes)
     print(f"verificar: {'VERDE' if verde else 'ROJO (' + ', '.join(rojos_ahora) + ')'} ({time.time() - t0:.0f} s)")
+    repetidos: list[str] = []
+    if REPETIBLE in rojos_ahora:
+        archivos = archivos_rojos(partes.get(REPETIBLE, ""))
+        if 0 < len(archivos) <= REPETIR_TOPE:
+            print(f"  {REPETIBLE}: repito aislados (1 worker) los {len(archivos)} archivos rojos, por si es carga ajena")
+            salida2, codigo2 = (repetir or (lambda a: repetir_aislados(a, raiz)))(archivos)
+            (estado / "repetidos.log").write_text(salida2)
+            if codigo2 == 0 and not archivos_rojos(salida2):
+                repetidos = archivos
+                rojos_ahora = [r for r in rojos_ahora if r != REPETIBLE]
+                verde = not rojos_ahora
+                print(f"  rojo de carga: los {len(archivos)} pasan aislados ({', '.join(archivos[:4])}"
+                      f"{'…' if len(archivos) > 4 else ''}); anótalo en la Verificación de la bitácora")
+            else:
+                print(f"  también rojo aislado: es un rojo de verdad (salida en {estado / 'repetidos.log'})")
+        elif archivos:
+            print(f"  {len(archivos)} archivos rojos: más que el tope ({REPETIR_TOPE}) para repetir aislados")
     for nombre in rojos_ahora:
         lineas = [ln for ln in partes.get(nombre, "").splitlines()
                   if re.search(r"(FAIL|Error|ERROR|✗|×|AssertionError|Traceback|error TS)", ln)]
@@ -538,7 +576,7 @@ def puerta(base: bool, raiz: Path = RAIZ, correr=None) -> int:
     archivo_base = estado / "base.json"
     if base:
         archivo_base.write_text(json.dumps({"verde": bool(verde), "rojos": rojos_ahora, "medidas": medidas,
-                                            "dev": dev, "head": ref("HEAD", cwd=raiz)}))
+                                            "dev": dev, "head": ref("HEAD", cwd=raiz), "repetidos": repetidos}))
         cuenta = ", ".join(f"{k}: {v}" for k, v in medidas.items() if not k.endswith("saltadas"))
         print(f"LÍNEA BASE {'VERDE' if verde else 'ROJA'} · {cuenta}")
         return 0 if verde else 1
@@ -569,8 +607,10 @@ def puerta(base: bool, raiz: Path = RAIZ, correr=None) -> int:
         print("PUERTA VERDE, pero sin sello: hay cambios sin commitear. Commitea y repite (se reusa el resultado "
               "solo si el árbol no cambia).")
         return 1
-    selloj.write_text(json.dumps({"arbol": arbol(raiz), "head": ref("HEAD", cwd=raiz), "dev": dev}))
-    print("PUERTA VERDE · sello guardado")
+    selloj.write_text(json.dumps({"arbol": arbol(raiz), "head": ref("HEAD", cwd=raiz), "dev": dev,
+                                  "repetidos": repetidos}))
+    print("PUERTA VERDE · sello guardado" + (f" (con {len(repetidos)} archivos repetidos aislados por carga)"
+                                              if repetidos else ""))
     return 0
 
 

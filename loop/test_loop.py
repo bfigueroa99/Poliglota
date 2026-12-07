@@ -614,6 +614,38 @@ class PuertaCierreTest(RepoVivo):
         self.assertEqual(r, 1)
         self.assertIn("toca la puerta", salida)
 
+    ROJA_POR_CARGA = SALIDA_VERDE.replace("      Tests  1606 passed (1606)",
+                                          " FAIL  src/App.test.tsx > con servidor > entrar\nError: Test timed out in 5000ms.\n"
+                                          " FAIL  src/state.test.tsx > sincronizar > subir\n"
+                                          " FAIL  src/App.test.tsx > con servidor > otra\n"
+                                          "      Tests  3 failed | 1603 passed (1606)").replace(
+        "verificar: VERDE", "verificar: ROJO (frontend: tests)")
+
+    def test_un_rojo_de_carga_se_repite_aislado_y_pasa(self):
+        pedidos = []
+
+        def repetir(archivos):
+            pedidos.append(archivos)
+            return " Test Files  2 passed (2)\n      Tests  40 passed (40)\n", 0
+
+        r, salida = callar(L.puerta, True, self.clon, correr=lambda: (self.ROJA_POR_CARGA, 1), repetir=repetir)
+        self.assertEqual(r, 0, salida)
+        self.assertEqual(pedidos, [["src/App.test.tsx", "src/state.test.tsx"]])
+        self.assertIn("rojo de carga", salida)
+        self.assertIn("frontend: tests: 1606", salida)
+
+    def test_lo_que_falla_aislado_es_rojo_de_verdad(self):
+        r, salida = callar(L.puerta, True, self.clon, correr=lambda: (self.ROJA_POR_CARGA, 1),
+                           repetir=lambda a: (" FAIL  src/App.test.tsx > con servidor > entrar\n", 1))
+        self.assertEqual(r, 1)
+        self.assertIn("rojo de verdad", salida)
+
+    def test_otro_paso_rojo_no_se_repite(self):
+        salida = SALIDA_VERDE.replace("verificar: VERDE", "verificar: ROJO (backend: tests)")
+        r, texto = callar(L.puerta, True, self.clon, correr=lambda: (salida, 1),
+                          repetir=lambda a: self.fail("no debía repetir"))
+        self.assertEqual(r, 1)
+
     def test_sin_commitear_no_sella(self):
         self.assertEqual(self.puerta(True)[0], 0)
         self.reclamar_y_cambiar()
