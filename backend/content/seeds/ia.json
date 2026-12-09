@@ -1411,7 +1411,12 @@
                 "Escribe el mejor correo posible, sé muy creativo.",
                 "Correo cliente retraso URGENTE!!!"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "No dice qué pasó, a quién va ni qué tono usar: el modelo escribirá un correo genérico que no sirve para tu caso.",
+                "2": "\"El mejor\" y \"creativo\" no dan ningún dato: el modelo tiene que inventar la situación, y la creatividad no reemplaza los hechos.",
+                "3": "Dice que hay un retraso, pero no cuánto, ni el tono, ni qué ofrecer. Las mayúsculas dan urgencia, no información."
+              }
             },
             {
               "kind": "input",
@@ -1445,7 +1450,12 @@
                 "Empezar de cero con un prompt completamente distinto",
                 "Escribir \"hazlo mejor\""
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Repetir el pedido no dice qué conservar: cada vuelta lo acorta más y puede perder todavía más datos.",
+                "2": "El resumen solo falló en las fechas. Cambiarlo todo tira lo que ya funcionaba, y no sabrás qué arregló cada cambio.",
+                "3": "\"Mejor\" no dice qué falló: el modelo no sabe que lo que faltaba eran las fechas."
+              }
             },
             {
               "kind": "order",
@@ -1469,7 +1479,12 @@
                 "Porque es más corto y gasta menos tokens",
                 "No hay ninguna diferencia"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Sí la entienden: \"no inventes precios\" es una buena instrucción. Lo que le falta a \"no escribas párrafos largos\" es decir qué escribir en su lugar.",
+                "2": "Una palabra menos no cambia nada: la ventaja es que dice qué hacer, no solo qué evitar.",
+                "3": "Sí la hay: \"no escribas párrafos largos\" admite una lista, una sola línea o párrafos medianos; \"usa párrafos cortos\" dice qué quieres."
+              }
             },
             {
               "kind": "input",
@@ -1703,7 +1718,12 @@
                 "Decirle que es el mayor experto del mundo en reseñas",
                 "Pedirle que se esfuerce mucho"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Gritar la instrucción no muestra el formato: el modelo sigue sin ver una respuesta como la que quieres.",
+                "2": "Un rol orienta el enfoque y el vocabulario, pero no le muestra tu formato ni cómo decides entre tus tres etiquetas.",
+                "3": "Esforzarse no le dice qué formato usar ni dónde está el límite entre una etiqueta y otra: le falta información, no ganas."
+              }
             },
             {
               "kind": "input",
@@ -1741,7 +1761,12 @@
                 "La respuesta exacta que esperas que dé",
                 "La contraseña de la base de datos, para que pueda consultarla"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "La pregunta cambia en cada turno: va en el mensaje del usuario, no en el marco fijo de la conversación.",
+                "2": "Una respuesta fija serviría para una sola pregunta: el system prompt da reglas para todas, no el texto de cada respuesta.",
+                "3": "Tener la contraseña no le da acceso: el modelo no se conecta solo a nada. Solo consigues que pueda repetirla; la consulta la hace tu código, que guarda la credencial."
+              }
             },
             {
               "kind": "choice",
@@ -1753,7 +1778,12 @@
                 "Garantiza que la respuesta sea correcta",
                 "Ninguno: los modelos ignoran los roles"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un rol es texto: no conecta el modelo a nada. Para consultar una base de datos hace falta una herramienta.",
+                "2": "Llamarlo experto no le da lo que no aprendió: puede equivocarse con el mismo tono seguro.",
+                "3": "No lo ignoran: el rol cambia en qué se fija y con qué palabras responde, aunque no le enseñe nada nuevo."
+              }
             },
             {
               "kind": "order",
@@ -1999,7 +2029,12 @@
                 "El formato que el modelo prefiera",
                 "Una tabla decorada con emojis"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un párrafo se lee bien, pero tu programa tendría que adivinar dónde está cada dato, y la redacción cambia de una respuesta a otra.",
+                "2": "Si elige el modelo, el formato puede cambiar de una respuesta a otra y tu código no sabrá qué esperar.",
+                "3": "Una tabla decorada está pensada para ojos humanos: tu código tendría que limpiar los emojis y adivinar dónde empieza cada columna."
+              }
             },
             {
               "kind": "bug",
@@ -2032,7 +2067,12 @@
                 "Agregar \"es muy importante que aciertes\"",
                 "Pedirle que responda lo más rápido posible"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "En una palabra, el modelo tiene que resolver todas las condiciones de una vez, sin pasos escritos que lo ayuden: así falla más, no menos.",
+                "2": "Decir que es importante no le da una forma nueva de resolverlo: el problema sigue igual de difícil.",
+                "3": "Apurarlo empuja a una respuesta corta y sin pasos, que es justo lo que falla en un problema de varias condiciones."
+              }
             },
             {
               "kind": "order",
@@ -2055,7 +2095,12 @@
                 "Hacen que el modelo ejecute el contenido como código",
                 "Cifran el texto para que nadie más lo lea"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "No son obligatorias: un prompt sin etiquetas funciona. Ayudan cuando hay datos largos o varias partes que no deben mezclarse.",
+                "2": "Son solo marcas en el texto: no hacen que nada se ejecute. Dicen dónde empieza y dónde termina cada parte.",
+                "3": "No ocultan nada: lo que va entre etiquetas viaja y se lee igual que el resto del prompt."
+              }
             },
             {
               "kind": "choice",
@@ -2067,7 +2112,12 @@
                 "Quito el formato del prompt para que escriba libre",
                 "Reintento en un bucle infinito hasta que funcione"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "La temperatura cambia el azar, no el formato: no quita el saludo, y con respuestas más variadas el formato se vuelve menos estable.",
+                "2": "Sin un formato pedido, el modelo ya no tiene por qué devolver JSON: `json.loads` fallaría casi siempre.",
+                "3": "Si el modelo insiste en el saludo, un bucle sin límite no termina nunca y gasta en cada vuelta: arregla el pedido y pon un tope de reintentos."
+              }
             },
             {
               "kind": "input",
