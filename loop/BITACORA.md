@@ -72,5 +72,5 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Modelos: contexto, puerta y cierre: comando; VIM: la sesión (opus) · high, al primer intento sí; revisión: subagente `revisor-loop` (opus) · high
 - Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar por la razón esperada antes del cambio); `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor
 - Issues: sin pedidos
-- PR: #52
+- PR: #53
 - Siguiente: `gugu` (y `gUgU`, `g~g~`) deja el cursor donde estaba y Vim lo lleva a la columna 0 (`wgugu` en `a.b,c;d`: Vim 0,0, motor 0,1)
