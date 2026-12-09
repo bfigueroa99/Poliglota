@@ -50,3 +50,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #50
 - Siguiente: el mismo repaso de «saltado no cuenta» en lo que no es logro: `daily.ts` filtra por `firstAt`, y jugar hoy un nivel saltado ayer le pone `firstAt` de hoy (puede mover el reto de hoy)
+
+## Loop 3 · CONTENIDO · 2026-12-09
+- Qué: `feedback` para las 30 opciones equivocadas de los 10 ejercicios de opciones que no lo tenían en el segundo mundo de IA («Escribir buenos prompts»: `claridad-y-contexto` 3, `ejemplos-y-roles` 3, `formato-y-razonamiento` 4). Sin tocar consignas, opciones, respuestas ni ids.
+- Por qué: directiva §1, punto 2, y el «Siguiente» del Loop 1. IA sigue siendo la pista con menos cobertura: opciones, trampas y bugs con `feedback` o `lineFeedback` pasan de 105 a 115 de 175 (66 %; Rust, la siguiente, 124 de 172), contado con un script sobre las semillas.
+- Verificación: `npx vitest run src/content/content.test.ts -t "^contenido > ia$"` → 1 passed. El JSON se edita con `json.dumps(indent=2, ensure_ascii=False)`, que reproduce los bytes del original (`True 357717 357717`); el diff solo agrega claves `feedback`. Línea base: `LÍNEA BASE VERDE · loop: pruebas: 110, frontend: tests: 1643, backend: tests: 265` (2 workers, máquina sin carga). Puerta: `loop.py puerta` → `PUERTA VERDE · sello guardado`, en el commit del cambio y en el de las correcciones, sin rojos de carga.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio): dos hallazgos menores, corregidos en el segundo commit. La explicación de «Una tabla decorada con emojis» decía que el código tendría que adivinar las columnas, pero la lección del nivel pone la tabla entre los formatos que un programa puede leer; y «una palabra menos no cambia nada» exageraba en una pista que enseña que el costo se cuenta en tokens. Comprobó además un import/export real con Django (mismos bytes) y que el JSON sin `feedback` es idéntico al de `dev`.
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento no (dos textos corregidos tras la revisión); revisión: subagente `revisor-loop` (opus) · high
+- Skills: ninguna para el contenido (manda `docs/CONTENIDO.md`, como dice la tabla de la skill); `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor
+- Issues: sin pedidos
+- PR: #51
+- Siguiente: el mismo `feedback` en el mundo «IA para programar» de IA (11 ejercicios de opciones sin él)
