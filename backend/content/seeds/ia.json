@@ -1482,7 +1482,7 @@
               "answer": 0,
               "feedback": {
                 "1": "Sí la entienden: \"no inventes precios\" es una buena instrucción. Lo que le falta a \"no escribas párrafos largos\" es decir qué escribir en su lugar.",
-                "2": "Una palabra menos no cambia nada: la ventaja es que dice qué hacer, no solo qué evitar.",
+                "2": "Se ahorra un token, quizás dos: no es lo que importa. La ventaja es que dice qué hacer, no solo qué evitar.",
                 "3": "Sí la hay: \"no escribas párrafos largos\" admite una lista, una sola línea o párrafos medianos; \"usa párrafos cortos\" dice qué quieres."
               }
             },
@@ -2033,7 +2033,7 @@
               "feedback": {
                 "1": "Un párrafo se lee bien, pero tu programa tendría que adivinar dónde está cada dato, y la redacción cambia de una respuesta a otra.",
                 "2": "Si elige el modelo, el formato puede cambiar de una respuesta a otra y tu código no sabrá qué esperar.",
-                "3": "Una tabla decorada está pensada para ojos humanos: tu código tendría que limpiar los emojis y adivinar dónde empieza cada columna."
+                "3": "Una tabla puede leerse con código, pero los emojis y los adornos son para ojos humanos: tu programa tendría que limpiarlos antes, y no tiene claves fijas que buscar."
               }
             },
             {
