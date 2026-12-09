@@ -122,6 +122,23 @@ describe('movimientos', () => {
     expect(v.cursor).toEqual([2, 0]);
   });
 
+  it('{ y } con una cuenta mayor que los párrafos que quedan fallan, como en Vim', () => {
+    // Lo esperado sale de `vim -Nu NONE -Es` (9.1) con el mismo texto: `findpar` falla si llega al borde del
+    // archivo con cuenta por gastar. Con la cuenta justa, el último paso sí llega al borde.
+    const text = 'a\nb\n\nc\nd\n\ne';
+    expect(run(text, '3}').cursor).toEqual([6, 0]);
+    expect(run(text, '4}').cursor).toEqual([0, 0]);
+    expect(run(text, 'd3}').text).toBe('');
+    expect(run(text, 'd4}').text).toBe(text);
+    expect(run(text, 'G3{').cursor).toEqual([0, 0]);
+    expect(run(text, 'G4{').cursor).toEqual([6, 0]);
+    expect(run(text, 'Gd4{').text).toBe(text);
+    expect(run(text, 'Gd3{').text).toBe('e');
+    const y = run(text, 'y4}P');
+    expect(y.text).toBe(text);
+    expect(y.cursor).toEqual([0, 0]);
+  });
+
   it('búsqueda con / ? n N y *', () => {
     const v = run('uno dos\ntres dos\ncuatro', '/dos<CR>');
     expect(v.cursor).toEqual([0, 4]);

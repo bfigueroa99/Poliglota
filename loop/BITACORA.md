@@ -62,3 +62,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #51
 - Siguiente: el mismo `feedback` en el mundo «IA para programar» de IA (11 ejercicios de opciones sin él)
+
+## Loop 4 · VIM · 2026-12-09
+- Qué: `{` y `}` con una cuenta mayor que los párrafos que quedan fallan, como en Vim: `4}` con tres párrafos por delante ya no salta al final del archivo y `d4}` ya no lo borra entero (el cursor no se mueve y el operador no hace nada). Con la cuenta justa (`3}`) el último paso sigue llegando al borde.
+- Por qué: directiva §1, punto 1 (un comando de Vim que no se comporta como Vim). Lo encontró una comparación aleatoria del motor contra `vim -Nu NONE -Es` (9.1): en 3000 casos de `{`/`}` con cuenta y operadores, las diferencias bajan de 1229 a 52, sin ninguna nueva (las que quedan, como `gU{` en la primera columna, ya estaban).
+- Verificación: prueba nueva en `engine.test.ts` con lo esperado sacado de `vim -Nu NONE -Es -c 'call cursor(1,1)' -c "exe 'normal! KEYS'"` sobre `a\nb\n\nc\nd\n\ne` (`3}` → 6,0; `4}` → 0,0 sin cambio; `d3}` → vacío; `d4}` → sin cambio; `G3{` → 0,0; `G4{` → 6,0; `Gd3{` → `e`; `y4}P` → sin cambio). Sin el cambio: `npx vitest run src/vim/engine.test.ts -t "cuenta mayor que los párrafos"` → `AssertionError: expected [ 6, +0 ] to deeply equal [ +0, +0 ]`; con el cambio, `npx vitest run src/vim/` → 87 passed. Línea base: `LÍNEA BASE VERDE · loop: pruebas: 110, frontend: tests: 1643, backend: tests: 265`. Puerta: `loop.py puerta` → `PUERTA VERDE · sello guardado`.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio): sin hallazgos en el cambio. Comparó 1976 casos (14 textos, blancos al borde, archivo vacío, operadores, `c`, `gU`, `.`, `u`) contra vim 9.1 con 0 diferencias, el visual (`v4}`, `V3}`, `v3{`) igual a Vim, y vio la prueba fallar con el `engine.ts` de `dev`. Anotó dos diferencias previas: `'paragraphs'`/`'sections'` de nroff y `>` con 4 espacios en vez de tab.
+- Modelos: contexto, puerta y cierre: comando; VIM: la sesión (opus) · high, al primer intento sí; revisión: subagente `revisor-loop` (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar por la razón esperada antes del cambio); `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor
+- Issues: sin pedidos
+- PR: #53
+- Siguiente: `gugu` (y `gUgU`, `g~g~`) deja el cursor donde estaba y Vim lo lleva a la columna 0 (`wgugu` en `a.b,c;d`: Vim 0,0, motor 0,1)
