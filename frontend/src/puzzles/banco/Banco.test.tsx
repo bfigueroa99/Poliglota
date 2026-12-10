@@ -125,6 +125,19 @@ describe('el Banco de pruebas', () => {
     expect(onSolved).toHaveBeenCalledWith({ stars: 2, detail: 'con 1 envío fallido' });
     // El comentario del banco sobre `var`.
     expect(screen.getByRole('region', { name: 'Comentarios del banco' })).toHaveTextContent(/Sugerencia Usa let o const en vez de var/);
+    // Los dos envíos quedan en el historial, el más nuevo primero.
+    const sent = within(screen.getByRole('list', { name: 'Tus envíos', hidden: true })).getAllByRole('listitem', { hidden: true });
+    expect(sent).toHaveLength(2);
+    expect(sent[0]).toHaveTextContent('Aceptada');
+    expect(sent[1]).toHaveTextContent('Respuesta equivocada · 3 de 4');
+  });
+
+  it('«Probar» no deja rastro en el historial de envíos', async () => {
+    const { user } = setup();
+    await write(user, RIGHT);
+    await user.click(screen.getByRole('button', { name: 'Probar' }));
+    await screen.findByRole('region', { name: 'Los ejemplos pasan' });
+    expect(screen.queryByText(/Tus envíos/)).not.toBeInTheDocument();
   });
 
   it('una función con otro nombre o un error de sintaxis se explican y no cuentan como envío fallido', async () => {

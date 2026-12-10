@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { analyze, withoutCommentsAndStrings } from './analyzer';
 import type { CaseReport, JudgeOutcome } from './judge';
-import { kataResult, rememberLang, solvedLangs } from './rules';
+import { kataResult, rememberLang, rememberSubmission, solvedLangs, submissionsOf, SUBMISSIONS_KEPT } from './rules';
 import { starterFor } from './starters';
 import type { KataDef } from './types';
 import { checkJs, clip, sameValue, showCall, showValue } from './values';
@@ -129,6 +129,27 @@ describe('lo que se recuerda en este navegador', () => {
     expect(solvedLangs('a')).toEqual([]);
     window.localStorage.setItem('poliglota.banco.langs', JSON.stringify({ a: ['cobol', 'python'] }));
     expect(solvedLangs('a')).toEqual(['python']);
+  });
+
+  it('los envíos de cada kata, del más nuevo al más viejo y con tope', () => {
+    expect(submissionsOf('a')).toEqual([]);
+    rememberSubmission('a', { at: 1, lang: 'python', outcome: 'wrong', passed: 3, total: 4 });
+    expect(rememberSubmission('a', { at: 2, lang: 'python', outcome: 'accepted' })).toEqual([
+      { at: 2, lang: 'python', outcome: 'accepted' },
+      { at: 1, lang: 'python', outcome: 'wrong', passed: 3, total: 4 },
+    ]);
+    expect(submissionsOf('b')).toEqual([]);
+    for (let i = 0; i < SUBMISSIONS_KEPT + 5; i++) rememberSubmission('b', { at: i, lang: 'javascript', outcome: 'error' });
+    expect(submissionsOf('b')).toHaveLength(SUBMISSIONS_KEPT);
+    expect(submissionsOf('b')[0].at).toBe(SUBMISSIONS_KEPT + 4);
+  });
+
+  it('un historial roto o con entradas inventadas no rompe nada', () => {
+    window.localStorage.setItem('poliglota.banco.envios', '{roto');
+    expect(submissionsOf('a')).toEqual([]);
+    const mixed = [{ at: 1, lang: 'cobol', outcome: 'accepted' }, { at: 2, lang: 'python', outcome: 'magia' }, null, { at: 3, lang: 'python', outcome: 'slow' }];
+    window.localStorage.setItem('poliglota.banco.envios', JSON.stringify({ a: mixed }));
+    expect(submissionsOf('a')).toEqual([{ at: 3, lang: 'python', outcome: 'slow' }]);
   });
 });
 

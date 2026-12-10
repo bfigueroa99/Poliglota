@@ -169,3 +169,98 @@
   gap: 8px;
   min-width: 0;
 }
+
+/* ── Vista dividida ───────────────────────────────────────────────────────────
+   En pantallas anchas, el enunciado queda a la izquierda y el editor con su resultado a la derecha, pegado arriba
+   mientras se lee: no hay que subir y bajar entre lo que se pide y lo que se escribe. En pantallas angostas todo va
+   en una columna, en el mismo orden de lectura (que es también el orden del documento). */
+
+.banco-side,
+.banco-work {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-width: 0;
+}
+
+@media (min-width: 1080px) {
+  .puzzle-page.puzzle-wide {
+    max-width: min(1320px, 100%);
+  }
+
+  .banco {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: 28px;
+    align-items: start;
+  }
+
+  .banco > * {
+    grid-column: 1 / -1;
+  }
+
+  .banco > .banco-side {
+    grid-column: 1;
+  }
+
+  .banco > .banco-work {
+    grid-column: 2;
+  }
+
+  /* Lo que sigue a las dos columnas (comentarios, soluciones) toma aire: es otro momento de la kata. */
+  .banco > .banco-work ~ * {
+    margin-top: 12px;
+  }
+
+  .banco .prg-editor,
+  .banco .prg-replay {
+    min-height: clamp(280px, 46vh, 560px);
+  }
+
+  .banco .prg-console {
+    max-height: 200px;
+  }
+}
+
+/* Pegado arriba solo si la ventana tiene alto para mostrarlo entero: si no, taparía sus propios botones. */
+@media (min-width: 1080px) and (min-height: 820px) {
+  .banco > .banco-work {
+    position: sticky;
+    top: 12px;
+  }
+}
+
+/* ── Tus envíos ───────────────────────────────────────────────────────────── */
+
+.banco-history summary {
+  cursor: pointer;
+  min-height: 32px;
+  font: 600 var(--text-sm) var(--font-display);
+}
+
+.banco-history ol {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.banco-history li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+}
+
+.banco-history-what {
+  font-weight: 600;
+}
+
+.banco-history .is-ok .banco-mark,
+.banco-history .is-ok .banco-history-what {
+  color: var(--good-text);
+}
+
+.banco-history .is-ko .banco-mark {
+  color: var(--bad-text);
+}
