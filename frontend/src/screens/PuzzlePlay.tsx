@@ -112,7 +112,7 @@ function PuzzleScreen({ kind, puzzle }: { kind: PuzzleKind; puzzle: PuzzleDef })
   const index = kind.puzzles.findIndex((p) => p.id === puzzle.id);
   const Component = kind.Component;
   return (
-    <main className="page narrow puzzle-page">
+    <main className={`page narrow puzzle-page${kind.id === 'banco' ? ' puzzle-wide' : ''}`}>
       <header className="puzzle-bar">
         <a className="btn ghost small-btn puzzle-exit" href={hrefFor({ name: 'puzzles' })}>
           <span aria-hidden="true">✕</span> Salir

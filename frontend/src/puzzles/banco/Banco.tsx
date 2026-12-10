@@ -14,7 +14,7 @@ import { startRun, type RunHandle } from '../codigo/runner-client';
 import type { PuzzleProps } from '../types';
 import { analyze, type Comment } from './analyzer';
 import { expectedFor, type Batch, type CaseReport, type JudgeOutcome } from './judge';
-import { kataResult, LANG_NAMES, LANGS, rememberLang, solvedLangs, type Attempt } from './rules';
+import { kataResult, LANG_NAMES, LANGS, OUTCOME_NAMES, rememberLang, rememberSubmission, solvedLangs, submissionsOf, type Attempt, type Submission } from './rules';
 import { starterFor } from './starters';
 import type { KataDef } from './types';
 import { showCall, showValue } from './values';
@@ -60,6 +60,7 @@ function Kata({ puzzle: kata, onSolved }: PuzzleProps<KataDef>) {
   const [announce, setAnnounce] = useState('');
   const [solvedIn, setSolvedIn] = useState<Lang[]>(() => solvedLangs(kata.id));
   const [solvedHere, setSolvedHere] = useState(false);
+  const [history, setHistory] = useState<Submission[]>(() => submissionsOf(kata.id));
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -101,6 +102,12 @@ function Kata({ puzzle: kata, onSolved }: PuzzleProps<KataDef>) {
     if (countsAsFailed(batch, verdict)) attempt.current = { ...attempt.current, failed: attempt.current.failed + 1 };
     say({ kind: solved || (verdict.kind === 'passed' && batch === 'examples') ? 'good' : 'bad', text });
     setReport({ batch, verdict, cases, solved });
+    // «Probar» no deja rastro; un envío, sí: el historial muestra el camino hasta la aceptada.
+    if (batch !== 'examples') {
+      const outcome = solved || verdict.kind === 'passed' ? 'accepted' : verdict.kind;
+      const counts = verdict.kind === 'wrong' ? { passed: verdict.passed, total: verdict.total } : {};
+      setHistory(rememberSubmission(kata.id, { at: Date.now(), lang, outcome, ...counts }));
+    }
     setAnnounce(text);
     setPhase('idle');
     setRunning(null);
@@ -202,6 +209,8 @@ function Kata({ puzzle: kata, onSolved }: PuzzleProps<KataDef>) {
 
   return (
     <div className="prg banco">
+      {/* Dos columnas en pantallas anchas (banco.css): lo que se lee a un lado, lo que se escribe al otro. */}
+      <div className="banco-side">
       <div className="banco-brief">
         <Markdown source={kata.story} syntax={lang === 'python' ? 'python' : 'javascript'} />
         <ul className="banco-tags" aria-label="Temas">
@@ -243,7 +252,10 @@ function Kata({ puzzle: kata, onSolved }: PuzzleProps<KataDef>) {
           {others.length > 0 && ` ¿Y en ${others.map((l) => LANG_NAMES[l]).join(' o ')}? Cada lenguaje lo hace a su manera.`}
         </p>
       )}
+      {history.length > 0 && <History history={history} />}
+      </div>
 
+      <div className="banco-work">
       <LangPicker mode={lang} onChange={chooseLang} modes={LANG_MODES} />
       <CodePane
         mode={lang}
@@ -280,6 +292,7 @@ function Kata({ puzzle: kata, onSolved }: PuzzleProps<KataDef>) {
 
       {report && <Results report={report} fnName={name} />}
       <ConsolePane lines={lines} placeholder={`Lo que imprima tu función (${lang === 'python' ? 'print' : 'console.log'}) y el veredicto de cada envío aparecen aquí.`} />
+      </div>
 
       {solvedHere && comments && <Comments comments={comments} />}
       <Solutions kata={kata} lang={lang} open={revealed || solvedHere || solvedBefore} asking={asking} solved={solvedHere} onAsk={() => setAsking(true)} onCancel={() => setAsking(false)} onReveal={reveal} />
@@ -310,6 +323,35 @@ function Examples({ kata, lang }: { kata: KataDef; lang: Lang }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+const WHEN = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+/** Los envíos de esta kata en este navegador, del más nuevo al más viejo: plegado, para no competir con el enunciado. */
+function History({ history }: { history: Submission[] }) {
+  return (
+    <details className="banco-history">
+      <summary>
+        Tus envíos <span className="muted">({history.length})</span>
+      </summary>
+      <ol aria-label="Tus envíos">
+        {history.map((s) => (
+          <li key={s.at} className={s.outcome === 'accepted' ? 'is-ok' : 'is-ko'}>
+            <span className="banco-mark" aria-hidden="true">
+              {s.outcome === 'accepted' ? '✓' : '✗'}
+            </span>
+            <span className="banco-history-what">
+              {OUTCOME_NAMES[s.outcome]}
+              {s.passed !== undefined && s.total !== undefined && ` · ${s.passed} de ${s.total}`}
+            </span>
+            <span className="muted small">
+              {LANG_NAMES[s.lang]} · <time dateTime={new Date(s.at).toISOString()}>{WHEN.format(s.at)}</time>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </details>
   );
 }
 
