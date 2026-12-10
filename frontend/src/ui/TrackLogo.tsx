@@ -5,7 +5,7 @@
 // Cada pista del contenido tiene que estar en una de las dos listas (TrackLogo.test.tsx; ver «Sumar una pista» en
 // docs/CONTENIDO.md). El `glyph` de texto queda para una pista que esta versión de la app no conoce.
 
-import { siC, siDocker, siGnubash, siGo, siJavascript, siKubernetes, siPython, siReact, siRust, siTypescript, siVim } from 'simple-icons';
+import { siC, siDocker, siGit, siGnubash, siGo, siJavascript, siKubernetes, siPython, siReact, siRust, siTypescript, siVim } from 'simple-icons';
 import type { GlyphName } from './Icons';
 
 const LOGOS: Record<string, string> = {
@@ -18,6 +18,7 @@ const LOGOS: Record<string, string> = {
   go: siGo.path,
   c: siC.path,
   bash: siGnubash.path,
+  git: siGit.path,
   docker: siDocker.path,
   kubernetes: siKubernetes.path,
 };

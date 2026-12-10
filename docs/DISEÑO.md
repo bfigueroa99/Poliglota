@@ -689,6 +689,30 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     - el plazo de 600 s de `progressDeadlineSeconds`: se vio con 40 s;
     - un clúster sin controlador de Ingress: se probó con una clase que nadie atiende;
     - `kubectl top`, que necesita metrics-server.
+- **Pista de Git** (2026-12-07), a pedido: «haz Git». Va con las herramientas, como Docker: se usa todos los días y
+  no es un lenguaje. En el camino va al final de «Programar»: supone la terminal (el primer mundo de Bash) y leer un
+  poco de Python, y queda antes de Ingeniería de software, cuyo nivel de Git en equipo pasa a ser un repaso. Cuatro
+  mundos (primeros commits, ramas, deshacer y trabajo en equipo) con el ejemplo de Docker y Kubernetes: el repositorio
+  `recetas`, que Ana empieza en su computador y en el último mundo sube a GitHub, donde se le suma Bruno.
+  - *Los comandos de hoy*: `git switch` y `git restore` primero. `git checkout` y `git reset HEAD <archivo>` se
+    nombran una vez, como la forma antigua que sigue funcionando, y se aceptan en las respuestas donde hacen lo mismo.
+  - *Mayúsculas donde Git las distingue*: las respuestas escritas no las miran, salvo en los ejercicios donde cambian
+    el comando (`-d` y `-D` al borrar una rama, `-a` y `-A`, `HEAD`, que Git no reconoce como `head`), que llevan
+    `caseSensitive`.
+  - *Comprobado con Git de verdad*: cada salida que muestran las lecciones, las animaciones y los ejercicios, y cada
+    opción de las trampas, se corrió antes de escribirla, en Git 2.43, con un repositorio `--bare` local en el papel
+    de GitHub y un segundo clon en el de Bruno. Las fechas de los commits van fijas, así que los hashes son de verdad.
+    Las salidas van en inglés, como las imprime Git, recortadas a las líneas que importan y con las tabulaciones como
+    espacios. Cosas que no se adivinan y que el contenido cuenta así:
+    - `git commit -a` deja fuera los archivos nuevos, y `git stash` también, si no lleva `-u`.
+    - `.gitignore` no afecta a un archivo que Git ya sigue: hace falta `git rm --cached`.
+    - `git restore` vuelve a lo preparado, no al último commit.
+    - `git reset --hard` borra los archivos nuevos que estaban preparados, pero no los que nunca se prepararon.
+    - Sin configurar nada, `git pull` con las historias separadas se detiene (`Need to specify how to reconcile
+      divergent branches`): la lección enseña a fijarlo una vez, y `git pull --rebase` funciona sin configurar nada.
+    - `git log` muestra `(HEAD -> main)` en una terminal; redirigido a un archivo, no.
+  - *Lo que no se pudo comprobar*: GitHub. Abrir, revisar y fusionar un pull request se cuenta sin salidas, y las de
+    `git clone` y `git push` van recortadas a lo que imprime Git, sin los mensajes del servidor.
 - **Pruebas de pantallas con Testing Library, no instantáneas**: cada pantalla se juega en jsdom como la juega
   alguien (por rol y nombre, con teclas de verdad) y pasa axe. Lo que jsdom no ve (contraste, diseño, scroll) se
   revisa en un navegador. Las instantáneas del DOM se descartaron: se rompen con cada cambio de estilo y no dicen
