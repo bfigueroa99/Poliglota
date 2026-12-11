@@ -64,7 +64,12 @@ const DEFS = Object.values(MASCOT_DEFS);
 /** Lo que dibuja la mascota en una cara: el contenido del <svg>, sin lo que pone la entrada (sus clases). */
 function figure(id: MascotId, mood: MascotMood): string {
   const { container, unmount } = render(<Mascot mascot={id} mood={mood} />);
-  const html = container.querySelector('svg')!.innerHTML;
+  const svg = container.querySelector('svg')!;
+  let html = svg.innerHTML;
+  // Los identificadores de los degradados cambian por instancia, aunque el dibujo sea el mismo.
+  svg.querySelectorAll('defs [id]').forEach(({ id }, index) => {
+    html = html.replaceAll(`id="${id}"`, `id="art-${index}"`).replaceAll(`url(#${id})`, `url(#art-${index})`);
+  });
   unmount();
   return html;
 }
