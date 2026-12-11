@@ -771,7 +771,9 @@ export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: TrackLike[
   const record: LevelRecord = {
     stars: Math.max(stars, played ? played.stars : 0),
     completions: (played ? played.completions : 0) + 1,
-    firstAt: played ? played.firstAt : iso,
+    // Desde cuándo está el nivel, también si llegó saltado con la prueba: el reto del día cuenta lo abierto antes de
+    // hoy (`daily.ts`), y jugar hoy un saltado no debe cambiar el de hoy.
+    firstAt: before ? before.firstAt : iso,
     lastAt: iso,
     mastery,
   };

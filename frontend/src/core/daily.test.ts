@@ -8,7 +8,7 @@ import {
   isDailyDone,
   type DailyChallenge,
 } from './daily';
-import { addDays, applyOutcome, emptyProgress, type Progress } from './game';
+import { addDays, applyOutcome, applyPlacement, emptyProgress, type Progress } from './game';
 import type { Exercise, Track, TypingExercise, VimExercise } from './types';
 
 // Pistas de juguete: tres mundos de dos niveles. El id de cada nivel dice su mundo (`vim-m2-n1`, mundo 2).
@@ -101,6 +101,19 @@ describe('reto del día: qué toca', () => {
     expect(dailyChallenge(after, '2026-11-30', IDS, TRACKS)).toEqual(dailyChallenge(before, '2026-11-30', IDS, TRACKS));
     const tomorrow = days('2026-12-01', 40).map((d) => worldOf(dailyChallenge(after, d, IDS, TRACKS).vim!.levelId));
     expect(new Set(tomorrow)).toEqual(new Set([2, 3]));
+  });
+
+  it('jugar hoy un nivel saltado ayer con la prueba no cambia el reto de hoy', () => {
+    const vimBoss = vim.worlds[1].levels[1];
+    for (const day of days('2026-11-30', 20)) {
+      const yesterday = addDays(day, -1);
+      // Ayer pasó la prueba de los dos primeros mundos: abrió el tercero.
+      const before = applyPlacement(emptyProgress(), vim, 1, 0, [], TRACKS, at(yesterday)).progress;
+      // Hoy juega de verdad el último nivel saltado, el que abre el tercer mundo.
+      const after = applyOutcome(before, { trackId: 'vim', levelId: vimBoss.id, boss: false, exercises: 3, mistakes: 0, overPar: 0, underPar: 0, maxCombo: 3 }, TRACKS, at(day)).progress;
+      expect(after.levels[`vim/${vimBoss.id}`].skipped).toBeUndefined();
+      expect(dailyChallenge(after, day, IDS, TRACKS), day).toEqual(dailyChallenge(before, day, IDS, TRACKS));
+    }
   });
 
   it('es el mismo para quienes van en el mismo punto, y cambia con los días', () => {
