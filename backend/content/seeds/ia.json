@@ -5050,7 +5050,12 @@
                 "Hubo un error de red",
                 "El modelo terminó con normalidad"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Si se hubiera negado, `stop_reason` no diría `max_tokens`: el texto se cortó al llegar al tope.",
+                "2": "Con un error de red no llega ninguna respuesta que traiga `stop_reason`.",
+                "3": "Al terminar con normalidad, `stop_reason` vale `\"end_turn\"`, no `\"max_tokens\"`."
+              }
             },
             {
               "kind": "choice",
@@ -5062,7 +5067,12 @@
                 "En max_tokens",
                 "En el nombre del modelo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un mensaje `assistant` es lo que respondió el modelo: una regla ahí parece algo que él mismo ya dijo.",
+                "2": "`max_tokens` es un número, el tope de largo de la respuesta; no lleva instrucciones.",
+                "3": "El nombre del modelo solo elige cuál responde; no lleva instrucciones."
+              }
             },
             {
               "kind": "order",
@@ -5086,7 +5096,12 @@
                 "Para que el modelo piense más",
                 "Para enviar varios prompts a la vez"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Con o sin streaming se generan los mismos tokens, y se cobran igual.",
+                "2": "El streaming cambia cómo llegan los tokens, no cuánto razona el modelo.",
+                "3": "Cada llamada sigue trayendo una sola respuesta; varios prompts son varias llamadas."
+              }
             },
             {
               "kind": "input",
@@ -5379,7 +5394,12 @@
                 "system",
                 "tool"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El mensaje `assistant` es el que pidió las herramientas; los resultados los aporta tu programa.",
+                "2": "En la API de Anthropic, `system` es un parámetro aparte, no un rol de los mensajes.",
+                "3": "Ese rol existe en otras APIs; en la de Anthropic, los mensajes solo son `user` o `assistant`."
+              }
             },
             {
               "kind": "bug",
@@ -5404,7 +5424,12 @@
                 "Solo el primero, y los otros se ignoran",
                 "Dentro del system prompt"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El mensaje que sigue al que pidió las herramientas tiene que traer los tres resultados; repartirlos deja llamadas sin respuesta.",
+                "2": "Cada `tool_use` espera su `tool_result`: si faltan dos, la API rechaza el mensaje.",
+                "3": "El system prompt lleva instrucciones fijas; los resultados son parte de la conversación."
+              }
             },
             {
               "kind": "choice",
@@ -5416,7 +5441,12 @@
                 "Devuelvo un resultado vacío, como si todo hubiera ido bien",
                 "Quito esa herramienta de la lista y reinicio la conversación"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un archivo que falta es un error que el modelo podía resolver; caerse detiene al agente entero.",
+                "2": "Un resultado vacío le hace creer que el archivo existe y no tiene nada.",
+                "3": "Reiniciar pierde lo hecho, y sin la herramienta el modelo ya no puede probar otra ruta."
+              }
             },
             {
               "kind": "input",
@@ -5683,7 +5713,12 @@
                 "Solo la respuesta del modelo",
                 "Solo el system prompt"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El modelo no recuerda llamadas anteriores: el historial se vuelve a enviar y se cuenta cada vez.",
+                "2": "La respuesta son los tokens de salida; los de entrada son lo que tú envías.",
+                "3": "El `system` es solo una parte: el historial y las herramientas también se procesan."
+              }
             },
             {
               "kind": "input",
@@ -5717,7 +5752,12 @@
                 "Le pregunto al modelo si el prompt nuevo es mejor",
                 "Lo publico y espero a ver si hay quejas"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un solo caso, elegido en el momento, no muestra cómo le va con el resto.",
+                "2": "El modelo no sabe cómo rinde el prompt en tus casos: opinaría sin medir.",
+                "3": "Las quejas llegan tarde y no cuentan los errores que nadie reporta."
+              }
             },
             {
               "kind": "order",
@@ -5741,7 +5781,12 @@
                 "Contar las palabras del resumen",
                 "Ninguno: eso no se puede evaluar"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un buen resumen puede decir lo mismo con otras palabras y no coincidir con la referencia.",
+                "2": "El largo no dice si el resumen inventó algo.",
+                "3": "Sí se puede: una rúbrica concreta convierte «fiel» en preguntas que se responden."
+              }
             },
             {
               "kind": "choice",
@@ -5753,7 +5798,12 @@
                 "Nada: el historial no se cobra",
                 "El tamaño del modelo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Cada paso genera su propia salida, que no se acumula como el historial que reenvías.",
+                "2": "El historial va en la entrada de cada llamada, y la entrada se cobra.",
+                "3": "El modelo es el mismo en los 30 pasos; lo que crece es lo que le envías."
+              }
             },
             {
               "kind": "input",
