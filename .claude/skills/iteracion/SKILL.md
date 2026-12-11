@@ -56,11 +56,12 @@ incompleto: arréglalo con `loop/entorno.sh` o trabaja solo en lo que la puerta 
 ## 2. Reclamar
 
 ```sh
-python3 loop/loop.py reclamar --item "<modo, o issue #K>"
+python3 loop/loop.py reclamar --item "<modo, issue #K o TERMINAR loop/N>"
 # 0 tuya · 2 ocupada · 4 retomar la tuya · 5 sin remoto · 6 sin permiso
 ```
 
-Con 2, termina: otra sesión tiene el reclamo. Con 4, retoma tu `loop/N` desde lo empujado. Con 5 o 6, termina
+Con 2, termina: el tope de iteraciones simultáneas está lleno o el ítem ya lo tomó otra corrida (`LOOP.md`
+§3). Puede haber otras iteraciones corriendo a la vez: trabaja siempre en tu worktree y no toques sus ramas. Con 4, retoma tu `loop/N` desde lo empujado. Con 5 o 6, termina
 y dilo: no reclames a mano (en la nube, crear la rama a mano puede empujar la rama por defecto entera).
 
 ## 3. Un cambio

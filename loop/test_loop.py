@@ -145,6 +145,35 @@ class TurnoTest(unittest.TestCase):
         self.assertFalse(L.modo_seco(ruta, cambio_desde=False))
         self.assertFalse(L.modo_seco(None, cambio_desde=False))
 
+    def test_lo_que_tomo_otra_corrida_vigente_no_se_elige(self):
+        modo, motivo = L.turno(L.Estado(pesos=PESOS, tomados={"CONTENIDO"}))
+        self.assertNotEqual(modo, "CONTENIDO")
+        self.assertIn("CONTENIDO lo tiene otra corrida", motivo)
+        self.assertEqual(L.turno(L.Estado(varadas=["loop/3"], tomados={"loop/3"}, pesos=PESOS))[0], "CONTENIDO")
+        self.assertEqual(L.turno(L.Estado(dev_rojo=True, tomados={"REPARAR"}, pesos=PESOS))[0], "REPOSO")
+
+    def test_con_el_tope_lleno_es_reposo(self):
+        self.assertEqual(L.turno(L.Estado(pesos=PESOS, lleno="2 reclamos vigentes"))[0], "REPOSO")
+
+    def test_claves_de_item(self):
+        self.assertEqual(L.claves_item("issue #12"), {"#12"})
+        self.assertEqual(L.claves_item("CONTENIDO"), {"CONTENIDO"})
+        self.assertEqual(L.claves_item("contenido: pista ia"), {"CONTENIDO"})
+        self.assertEqual(L.claves_item("TERMINAR loop/5"), {"loop/5"})
+        self.assertEqual(L.claves_item(""), set())
+
+    def test_el_tope_de_paralelo_sale_del_entorno(self):
+        guardado = os.environ.pop("LOOP_MAX_PARALELO", None)
+        try:
+            self.assertEqual(L.paralelo_max(), L.PARALELO)
+            for valor, esperado in (("3", 3), ("1", 1), ("0", 1), ("dos", 1), ("-2", 1)):
+                os.environ["LOOP_MAX_PARALELO"] = valor
+                self.assertEqual(L.paralelo_max(), esperado, valor)
+        finally:
+            os.environ.pop("LOOP_MAX_PARALELO", None)
+            if guardado is not None:
+                os.environ["LOOP_MAX_PARALELO"] = guardado
+
     def test_los_pesos_de_loop_md_se_leen(self):
         pesos = L.leer_pesos((L.RAIZ / "LOOP.md").read_text())
         self.assertTrue(pesos)
@@ -454,9 +483,11 @@ class RepoVivo(unittest.TestCase):
         git(semilla, "push", "-q", "origin", "HEAD:dev")
         self.clon = self.clonar("clon")
         self.guardado = os.environ.pop("LOOP_SESION", None)
+        os.environ.pop("LOOP_MAX_PARALELO", None)
 
     def tearDown(self):
         os.environ.pop("LOOP_SESION", None)
+        os.environ.pop("LOOP_MAX_PARALELO", None)
         if self.guardado is not None:
             os.environ["LOOP_SESION"] = self.guardado
         shutil.rmtree(self.tmp)
@@ -485,9 +516,67 @@ class ReclamarTest(RepoVivo):
         self.assertIn("Ítem: issue #12", cuerpo)
 
     def test_otra_sesion_vigente_es_ocupada(self):
+        os.environ["LOOP_MAX_PARALELO"] = "1"
         self.assertEqual(callar(L.reclamar, self.clon, time.time(), sid="sesion-a")[0], 0)
         git(self.clon, "checkout", "-q", "--detach", "origin/dev")
         self.assertEqual(callar(L.reclamar, self.clon, time.time(), sid="sesion-b")[0], 2)
+
+    def test_bajo_el_tope_dos_sesiones_reclaman_a_la_vez_y_la_tercera_espera(self):
+        os.environ["LOOP_MAX_PARALELO"] = "2"
+        self.assertEqual(callar(L.reclamar, self.clon, time.time(), item="CONTENIDO", sid="a")[0], 0)
+        git(self.clon, "checkout", "-q", "--detach", "origin/dev")
+        self.assertEqual(callar(L.reclamar, self.clon, time.time(), item="VIM", sid="b")[0], 0)
+        git(self.clon, "checkout", "-q", "--detach", "origin/dev")
+        r, salida = callar(L.reclamar, self.clon, time.time(), item="QA", sid="c")
+        self.assertEqual(r, 2, salida)
+        self.assertIn("tope de 2", salida)
+        cabezas = git(self.clon, "ls-remote", "--heads", "origin", "loop/*")
+        self.assertEqual(re.findall(r"loop/\d+", cabezas), ["loop/5", "loop/6"])
+
+    def test_el_mismo_item_no_lo_toman_dos_corridas(self):
+        os.environ["LOOP_MAX_PARALELO"] = "3"
+        self.assertEqual(callar(L.reclamar, self.clon, time.time(), item="issue #7", sid="a")[0], 0)
+        git(self.clon, "checkout", "-q", "--detach", "origin/dev")
+        r, salida = callar(L.reclamar, self.clon, time.time(), item="issue #7 (otra vez)", sid="b")
+        self.assertEqual(r, 2, salida)
+        self.assertIn("#7", salida)
+        self.assertEqual(callar(L.reclamar, self.clon, time.time(), item="issue #8", sid="b")[0], 0)
+
+    def test_procesos_en_paralelo_contra_un_remoto_falso_no_repiten_numero_ni_item(self):
+        # Tres procesos de verdad reclaman a la vez con `reclamar --remoto` (cada uno en su clon temporal):
+        # con tope 2 entran dos, con números distintos, y el tercero sale 2; el mismo ítem entra una vez.
+        env = dict(os.environ, LOOP_MAX_PARALELO="2", PYTHONDONTWRITEBYTECODE="1")
+        env.pop("LOOP_SESION", None)
+        orden = [sys.executable, str(L.RAIZ / "loop/loop.py"), "reclamar", "--remoto", str(self.remoto)]
+        procesos = [subprocess.Popen(orden + ["--item", item], env=dict(env, LOOP_SESION=f"p{i}"), text=True,
+                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=self.tmp)
+                    for i, item in enumerate(["CONTENIDO", "JUEGO", "VIM"])]
+        codigos = sorted(p.wait(timeout=120) for p in procesos)
+        salidas = [p.stdout.read() for p in procesos]
+        for p in procesos:
+            p.stdout.close()
+        self.assertEqual(codigos, [0, 0, 2], salidas)
+        cabezas = re.findall(r"refs/heads/(loop/\d+)", git(self.clon, "ls-remote", "--heads", "origin", "loop/*"))
+        self.assertEqual(sorted(cabezas), ["loop/5", "loop/6"], salidas)
+        # El mismo ítem desde dos procesos a la vez: uno solo lo toma.
+        env["LOOP_MAX_PARALELO"] = "5"
+        procesos = [subprocess.Popen(orden + ["--item", "issue #9"], env=dict(env, LOOP_SESION=f"q{i}"), text=True,
+                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=self.tmp)
+                    for i in range(2)]
+        codigos = sorted(p.wait(timeout=120) for p in procesos)
+        for p in procesos:
+            p.stdout.close()
+        self.assertEqual(codigos, [0, 2])
+        git(self.clon, "fetch", "-q", "origin", "+refs/heads/loop/*:refs/remotes/origin/loop/*")
+        cuerpos = [git(self.clon, "log", "-1", "--format=%B", sha)
+                   for sha, _, _ in (l.partition("\t") for l in git(self.clon, "ls-remote", "--heads", "origin",
+                                                                     "loop/*").splitlines())]
+        self.assertEqual(sum("Ítem: issue #9" in c for c in cuerpos), 1)
+
+    def test_el_ensayo_no_acepta_un_remoto_de_red(self):
+        r, salida = callar(L.reclamar_en, "https://github.com/bfigueroa99/Poliglota.git", "CONTENIDO", "x")
+        self.assertEqual(r, 1)
+        self.assertIn("remoto local", salida)
 
     def test_la_propia_se_retoma(self):
         self.assertEqual(callar(L.reclamar, self.clon, time.time(), sid="sesion-a")[0], 0)
@@ -510,6 +599,7 @@ class ReclamarTest(RepoVivo):
             return [] if len(llamadas) == 1 else original(cwd)
 
         L.ramas_abiertas = ciega
+        os.environ["LOOP_MAX_PARALELO"] = "1"
         try:
             self.assertEqual(callar(L.reclamar, self.clon, time.time(), sid="sesion-b")[0], 2)
         finally:
@@ -803,6 +893,10 @@ class CheckTest(unittest.TestCase):
     def test_el_reclamo_tiene_que_vencer_antes_del_disparo(self):
         self.editar("loop/PROGRAMADOR.md", "Cadencia mínima entre disparos | 4 h", "Cadencia mínima entre disparos | 3 h")
         self.ve("VENCE_HORAS")
+
+    def test_el_tope_de_paralelo_de_la_ficha_es_el_del_codigo(self):
+        self.editar("loop/PROGRAMADOR.md", "Iteraciones simultáneas | hasta 2", "Iteraciones simultáneas | hasta 3")
+        self.ve("simultáneas")
 
     def test_skill_nombrada_que_no_existe(self):
         self.editar(".claude/skills/iteracion/SKILL.md", "`.claude/skills/systematic-debugging/SKILL.md`",

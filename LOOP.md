@@ -79,6 +79,14 @@ revisión con ojos frescos → entrada en la bitácora, PR y `loop.py cierre N` 
 - **Una iteración por reclamo**, y el reclamo nombra lo que toma (`--item «issue #K»`): el turno salta el
   issue que ya nombra una rama abierta.
 - **Si a la sesión le sobra reloj**, puede encadenar otra iteración completa; nunca deja una a medias.
+- **Iteraciones simultáneas** (hasta `PARALELO`, ver `loop/PROGRAMADOR.md`): cada corrida trabaja en su
+  propio worktree desde `origin/dev` y reclama con `--item` (el modo, `issue #K` o `TERMINAR loop/N`). El
+  número `loop/N` es el candado: el push de un número que ya existe falla y `reclamar` reevalúa. Con el tope
+  lleno o el ítem ya tomado por otra corrida vigente, `reclamar` sale 2; `loop.py turno` salta lo tomado. El
+  estado local (`.git/loop-estado/`, la línea base, el sello, `esperar`) es de cada worktree. La fusión se
+  serializa en GitHub: si `dev` avanzó, `git merge --no-ff origin/dev`, puerta y cierre otra vez (§7 de la
+  skill). Ensayo sin tocar `origin`: `git clone --bare . /tmp/f.git` y varios
+  `LOOP_SESION=sN python3 loop/loop.py reclamar --remoto /tmp/f.git --item …` a la vez.
 
 ## 4. La puerta
 

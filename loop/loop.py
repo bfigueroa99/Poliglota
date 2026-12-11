@@ -40,6 +40,9 @@ VENDORIZADAS = ".claude/skills/VENDORIZADAS.md"
 GUARDIA = ".claude/hooks/guardia.py"
 # Antes del disparo siguiente (loop/PROGRAMADOR.md, «Cadencia mínima»); `check` lo compara con la ficha.
 VENCE_HORAS = 3.5
+# Iteraciones simultáneas: cuántos reclamos vigentes de otras sesiones puede haber a la vez, contando el nuevo.
+# `LOOP_MAX_PARALELO` lo cambia para una corrida; `check` compara este valor con loop/PROGRAMADOR.md.
+PARALELO = 2
 MODOS = ["REPARAR", "TERMINAR", "ISSUE", "CONTENIDO", "JUEGO", "VIM", "QA", "BACKEND", "META"]
 MODOS_DIRECTIVA = ["CONTENIDO", "JUEGO", "VIM", "QA", "BACKEND", "META"]
 # Lo que mira cada modo: si su última pasada no rindió y nada de esto cambió en dev desde entonces, está seco.
@@ -101,6 +104,25 @@ def sesion_id() -> str:
         if os.environ.get(var):
             return os.environ[var]
     return "anonima-" + uuid.uuid4().hex[:12]
+
+
+def paralelo_max() -> int:
+    """El tope de iteraciones simultáneas: `LOOP_MAX_PARALELO` (entero ≥ 1) o PARALELO. Un valor que no es
+    un entero positivo no abre la puerta: vale 1 (una a la vez, como antes)."""
+    v = os.environ.get("LOOP_MAX_PARALELO", "").strip()
+    if not v:
+        return PARALELO
+    return int(v) if v.isdigit() and int(v) >= 1 else 1
+
+
+def claves_item(item: str) -> set[str]:
+    """Lo que toma un reclamo, normalizado para comparar: `#K` (un issue), `loop/N` (una rama varada que
+    TERMINAR rescata) y los nombres de modo. Dos reclamos vigentes no pueden compartir una clave."""
+    claves = {f"#{k}" for k in re.findall(r"#(\d+)", item)}
+    claves |= set(re.findall(r"\bloop/\d+\b", item))
+    if not claves:  # «issue #3» no toma el modo ISSUE entero; «CONTENIDO» sí toma su modo
+        claves |= {m for m in MODOS if re.search(rf"\b{m}\b", item.upper())}
+    return claves
 
 
 def dir_estado(cwd: Path = RAIZ) -> Path:
@@ -330,14 +352,22 @@ class Estado:
     cambio_dueno: bool = False  # commits en dev, fuera del loop, después de la última entrada
     secos: set = field(default_factory=set)  # modos cuya última pasada no rindió y su zona no cambió
     sin_requisito: dict = field(default_factory=dict)  # modo → lo que le falta al entorno para medir
+    tomados: set = field(default_factory=set)  # claves de ítem (`claves_item`) de reclamos ajenos vigentes
+    lleno: str = ""  # si los reclamos ajenos vigentes ya llenan el tope de paralelo, el motivo
 
 
 def turno(e: Estado) -> tuple[str, str]:
-    """La escalera de LOOP.md §2. Devuelve (modo, motivo)."""
+    """La escalera de LOOP.md §2. Devuelve (modo, motivo). Lo que ya tomó otra corrida vigente
+    (`e.tomados`) no se elige: dos iteraciones simultáneas no hacen lo mismo."""
+    if e.lleno:
+        return "REPOSO", e.lleno
     if e.dev_rojo:
+        if "REPARAR" in e.tomados:
+            return "REPOSO", "dev está rojo y otra corrida vigente ya lo repara; despierta cuando se fusione"
         return "REPARAR", "la línea base sale roja recién salida de dev"
-    if e.varadas:
-        return "TERMINAR", "ramas del loop varadas, sin fusionar ni veredicto: " + ", ".join(e.varadas)
+    varadas = [v for v in e.varadas if v not in e.tomados]
+    if varadas:
+        return "TERMINAR", "ramas del loop varadas, sin fusionar ni veredicto: " + ", ".join(varadas)
     if e.issues_pedido:
         return "ISSUE", f"{e.issues_pedido} issue(s) del dueño esperando"
     reales = [x for x in e.entradas if x.modo in MODOS]
@@ -355,6 +385,9 @@ def turno(e: Estado) -> tuple[str, str]:
             continue
         if modo in e.secos:
             saltados.append(f"{modo} seco")
+            continue
+        if modo in e.tomados:
+            saltados.append(f"{modo} lo tiene otra corrida")
             continue
         if modo in e.sin_requisito:
             saltados.append(f"{modo} sin {e.sin_requisito[modo]}")
@@ -676,19 +709,37 @@ def fusionada(n: int, raiz: Path = RAIZ) -> int:
 # ---------------------------------------------------------------- reclamar
 
 
-def evaluar_reclamos(cwd: Path, sid: str, ahora: float) -> tuple[int, str, list[Rama]]:
-    """(código, mensaje, ramas abiertas): 0 libre · 2 ocupada por otra sesión · 4 retomar la propia. El
-    número se calcula con la misma foto del remoto que decidió «libre», para no reclamar el siguiente de una
-    rama que otra sesión empujó entre medio (ese caso lo decide el push: el número ya existe y se reevalúa)."""
+def tope_lleno(vigentes: list[Rama], tope: int | None = None) -> str:
+    """El motivo, si los reclamos ajenos vigentes ya llenan el tope de iteraciones simultáneas; si no, ""."""
+    tope = tope or paralelo_max()
+    if len(vigentes) < tope:
+        return ""
+    nombres = ", ".join(f"loop/{r.n}" for r in vigentes)
+    return (f"OCUPADA: {len(vigentes)} reclamo(s) ajeno(s) vigente(s) ({nombres}) llenan el tope de {tope} "
+            f"iteración(es) simultánea(s) (LOOP_MAX_PARALELO); un reclamo vence a las {VENCE_HORAS} h de su "
+            "último push")
+
+
+def evaluar_reclamos(cwd: Path, sid: str, ahora: float, item: str = "") -> tuple[int, str, list[Rama]]:
+    """(código, mensaje, ramas abiertas): 0 libre · 2 ocupada (el tope de paralelo lleno, o el ítem ya lo
+    tomó otra corrida vigente) · 4 retomar la propia. El número se calcula con la misma foto del remoto que
+    decidió «libre»; si otra sesión empujó ese número entre medio, el push falla y se reevalúa: el número es
+    el candado atómico, y la reevaluación ve el ítem ya tomado."""
     sh(["git", "fetch", "-q", "origin", INTEGRACION], cwd=cwd)
     abiertas = ramas_abiertas(cwd)
     g = clasificar_ramas(abiertas, sid, ahora)
     if g["propias"]:
         r = g["propias"][-1]
         return 4, f"RETOMAR loop/{r.n}: el reclamo es de esta sesión ({r.sha[:9]})", abiertas
-    if g["vigentes"]:
-        r = g["vigentes"][0]
-        return 2, f"OCUPADA: loop/{r.n} es de otra sesión y su último push tiene menos de {VENCE_HORAS} h", abiertas
+    lleno = tope_lleno(g["vigentes"])
+    if lleno:
+        return 2, lleno, abiertas
+    mias = claves_item(item)
+    for r in g["vigentes"]:
+        comunes = mias & claves_item(r.item)
+        if comunes:
+            return 2, (f"OCUPADA: loop/{r.n}, de otra sesión y vigente, ya tomó {', '.join(sorted(comunes))}; "
+                       "elige otro modo o issue (`loop.py turno` ya lo salta)"), abiertas
     return 0, "", abiertas
 
 
@@ -696,7 +747,7 @@ def reclamar(cwd: Path = RAIZ, ahora: float | None = None, item: str = "", sid: 
     ahora = ahora if ahora is not None else time.time()
     sid = sid or sesion_id()
     for _ in range(3):
-        codigo, mensaje, abiertas = evaluar_reclamos(cwd, sid, ahora)
+        codigo, mensaje, abiertas = evaluar_reclamos(cwd, sid, ahora, item)
         if codigo:
             print(mensaje)
             return codigo
@@ -727,6 +778,26 @@ def reclamar(cwd: Path = RAIZ, ahora: float | None = None, item: str = "", sid: 
         # Otra sesión entró primero con ese número: se vuelve a evaluar (su reclamo vigente → OCUPADA).
     print("OCUPADA: perdí tres carreras seguidas por el número")
     return 2
+
+
+# Prueba de carga para iteraciones simultáneas (LOOP.md §3): `reclamar --remoto <ruta>` reclama contra un
+# remoto falso (un `git clone --bare`) desde un clon temporal propio, sin tocar origin ni el checkout.
+
+
+def reclamar_en(remoto: str, item: str, sid: str | None = None) -> int:
+    """Reclama en un clon temporal de `remoto` (ruta local) y lo borra: para ensayar corridas en paralelo."""
+    import tempfile
+    if re.match(r"^[\w+.-]+://|^[^/]+@[^:]+:", remoto) or not Path(remoto).is_dir():
+        print(f"--remoto acepta solo la ruta de un remoto local (git clone --bare), no {remoto!r}")
+        return 1
+    with tempfile.TemporaryDirectory(prefix="loop-ensayo-") as d:
+        r = sh(["git", "clone", "-q", "-b", INTEGRACION, remoto, d + "/c"], cwd=d)
+        if r.returncode != 0:
+            print(f"no pude clonar {remoto}: {r.stderr.strip()[:200]}")
+            return 5
+        for k, v in (("user.name", "ensayo"), ("user.email", "ensayo@ejemplo.invalid"), ("commit.gpgsign", "false")):
+            sh(["git", "config", k, v], cwd=d + "/c")
+        return reclamar(Path(d + "/c"), item=item, sid=sid)
 
 
 # ---------------------------------------------------------------- salud
@@ -830,6 +901,11 @@ def check(raiz: Path = RAIZ) -> list[str]:
         errores.append(f"{PROGRAMADOR}: falta la fila «Cadencia mínima entre disparos | N h»")
     elif VENCE_HORAS >= float(cad.group(1).replace(",", ".")):
         errores.append(f"VENCE_HORAS ({VENCE_HORAS}) no vence antes del disparo siguiente ({cad.group(1)} h)")
+    par = re.search(r"Iteraciones simultáneas \| hasta (\d+)\b", leer(PROGRAMADOR))
+    if not par:
+        errores.append(f"{PROGRAMADOR}: falta la fila «Iteraciones simultáneas | hasta N»")
+    elif int(par.group(1)) != PARALELO:
+        errores.append(f"{PROGRAMADOR} dice hasta {par.group(1)} iteraciones simultáneas y PARALELO es {PARALELO}")
     # Skills: la de la iteración se activa sola; las vendorizadas no, y cada una tiene su paso y su registro.
     skill = leer(SKILL)
     frente = skill.split("---")[1] if skill.startswith("---") and skill.count("---") >= 2 else ""
@@ -974,6 +1050,7 @@ def estado_actual(con_issues: bool, desde: str = "") -> tuple[Estado, dict, str,
     g = clasificar_ramas(abiertas, os.environ.get("LOOP_SESION") or os.environ.get("CLAUDE_CODE_SESSION_ID") or
                          os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or "", time.time())
     tomados = {m for r in g["propias"] + g["vigentes"] for m in re.findall(r"#(\d+)", r.item)}
+    claves = set().union(*(claves_item(r.item) for r in g["vigentes"])) if g["vigentes"] else set()
     if con_issues:
         items, nota = leer_issues()
         if items is not None:
@@ -999,7 +1076,8 @@ def estado_actual(con_issues: bool, desde: str = "") -> tuple[Estado, dict, str,
             secos.add(modo)
     e = Estado(dev_rojo=rojo, varadas=[f"loop/{r.n}" for r in g["varadas"]], issues_pedido=pedido,
                entradas=entradas, pesos=leer_pesos(git("show", f"{dev}:{LOOP_MD}") or "sin LOOP.md"),
-               cambio_dueno=bool(ajenos), secos=secos, sin_requisito=requisitos_modo())
+               cambio_dueno=bool(ajenos), secos=secos, sin_requisito=requisitos_modo(), tomados=claves,
+               lleno="" if g["propias"] else tope_lleno(g["vigentes"]).replace("OCUPADA: ", "", 1))
     return e, g, nota, esperando
 
 
@@ -1058,6 +1136,8 @@ def main(argv=None) -> int:
     sub.add_parser("entorno", help="LISTO o lo que falta (sale 3 si falta algo)")
     rc = sub.add_parser("reclamar", help="crea y empuja loop/N")
     rc.add_argument("--item", default="", help="lo que toma la iteración (p. ej. «issue #12»), para el detector")
+    rc.add_argument("--remoto", default="", help="ensayo: reclama contra un remoto local (git clone --bare), "
+                                                 "nunca contra origin")
     p = sub.add_parser("puerta", help="npm run verificar, con línea base, frontera y sello")
     p.add_argument("--base", action="store_true", help="línea base en dev limpio, antes del cambio")
     for nombre in ("cierre", "fusionada"):
@@ -1093,7 +1173,7 @@ def main(argv=None) -> int:
         print("LISTO" if not faltas else "ENTORNO INCOMPLETO")
         return 0 if not faltas else 3
     if a.orden == "reclamar":
-        return reclamar(item=a.item)
+        return reclamar_en(a.remoto, a.item) if a.remoto else reclamar(item=a.item)
     if a.orden == "puerta":
         return puerta(a.base)
     if a.orden == "cierre":
