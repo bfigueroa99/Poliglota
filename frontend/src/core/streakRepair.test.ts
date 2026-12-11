@@ -3,6 +3,12 @@ import { mergeRepairs, parseRepair, REPAIR_MAX_MISSED, REPAIR_MIN, REPAIR_SESSIO
 
 const lost = (count: number, lastDay: string, freezes = 0) => ({ streak: { count, best: count, lastDay }, freezes });
 
+describe('oferta al recuperar progreso dañado', () => {
+  it('una fecha previa inválida no impide abrir la pantalla ni ofrece recuperación', () => {
+    expect(repairOffer({ streak: { count: 5, best: 5, lastDay: 'zzzz' } }, '2026-12-01')).toBeNull();
+  });
+});
+
 describe('recuperar la racha', () => {
   it('se ofrece el día de la vuelta, si la racha valía algo y faltaron más días que los protectores, pero pocos', () => {
     // Faltó el 2: sin protectores, se cortó.

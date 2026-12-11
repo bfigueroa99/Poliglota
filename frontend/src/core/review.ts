@@ -214,6 +214,8 @@ export function upcomingExercises(review: Record<string, ReviewItem> | undefined
  */
 function scheduledOn(item: ReviewItem): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(item.due)) return '';
+  const parsed = new Date(`${item.due}T00:00:00Z`);
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== item.due) return '';
   const box = Math.min(MAX_BOX, Math.max(1, Math.round(item.box) || 1));
   return addDays(item.due, -INTERVALS[box - 1]);
 }
@@ -272,8 +274,9 @@ export function mergeReview(
   }
   // Lo que salió del repaso un día posterior a su último estado ya se aprendió: ese estado es de una copia vieja. Un
   // error del mismo día que la salida (en el otro dispositivo) sí queda: lo que costó vuelve.
-  for (const [key, day] of Object.entries(learned)) {
-    if (out[key] && scheduledOn(out[key]) < day) delete out[key];
+  for (const [key, item] of Object.entries(out)) {
+    const day = scheduledOn(item);
+    if (!day || (learned[key] && day < learned[key])) delete out[key];
   }
   // Dos repasos llenos de ejercicios distintos juntan el doble.
   return capReview(out);
