@@ -343,7 +343,7 @@ export function matchBracket(lines: string[], pos: Pos): Pos | null {
   return null;
 }
 
-/** El par de paréntesis que encierra al cursor, para `i(`, `a{`, etc. */
+/** El par de paréntesis que encierra al cursor (o, si no hay, el siguiente), para `i(`, `a{`, etc. */
 export function enclosingPair(lines: string[], pos: Pos, open: string, close: string, count = 1): [Pos, Pos] | null {
   let p: Pos | null = pos;
   let depth = 0;
@@ -366,6 +366,7 @@ export function enclosingPair(lines: string[], pos: Pos, open: string, close: st
       p = prev(lines, p);
     }
   }
+  const enclosed = start !== null;
   // Con cuenta, el que encierra a ese, y así: `d2i(` vacía el paréntesis de afuera.
   for (let n = 1; start !== null && n < count; n++) {
     let q = prev(lines, start);
@@ -383,9 +384,32 @@ export function enclosingPair(lines: string[], pos: Pos, open: string, close: st
       }
     }
   }
-  if (start === null) return null;
-  const end = matchBracket(lines, start);
-  if (end === null) return null;
+  // Si ninguno lo encierra, Vim 9.1 (`current_block`) busca hacia adelante el siguiente que abre, también en otras
+  // líneas: un cierre suelto en el camino empareja la próxima apertura, que no cuenta. Con cuenta, cada búsqueda
+  // parte de la apertura anterior, así que `d2i(` vacía el siguiente que viene, adentro o al lado.
+  if (!enclosed) {
+    let from: Pos = pos;
+    for (let n = 0; n < count; n++) {
+      let q = next(lines, from);
+      let level = 0;
+      start = null;
+      for (; q !== null; q = next(lines, q)) {
+        const c = lines[q[0]][q[1]];
+        if (c === close) level++;
+        else if (c === open) {
+          if (level === 0) {
+            start = q;
+            break;
+          }
+          level--;
+        }
+      }
+      if (start === null) return null;
+      from = start;
+    }
+  }
+  const end = start === null ? null : matchBracket(lines, start);
+  if (start === null || end === null) return null;
   return [start, end];
 }
 
