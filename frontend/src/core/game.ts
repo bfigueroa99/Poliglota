@@ -771,7 +771,8 @@ export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: TrackLike[
   const record: LevelRecord = {
     stars: Math.max(stars, played ? played.stars : 0),
     completions: (played ? played.completions : 0) + 1,
-    firstAt: played ? played.firstAt : iso,
+    // El reto diario necesita conservar la fecha en que se abrió, aunque haya sido por la prueba de salto.
+    firstAt: before?.firstAt ?? iso,
     lastAt: iso,
     mastery,
   };
