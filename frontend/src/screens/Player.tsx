@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { dailyShareText, gradeDaily, type DailyChallenge, type DailyOutcome } from '../core/daily';
-import { MASCOTS, THEMES } from '../core/cosmetics';
+import { MASCOTS } from '../core/cosmetics';
 import {
   applyDaily,
   applyExam,
@@ -1171,12 +1171,10 @@ export function DayChips({ result }: { result: AppliedResult }) {
   );
 }
 
-/** Lo que un logro abre en la vitrina (core/cosmetics.ts): una mascota («Probarla») o un tema («Probarlo»). */
+/** Lo que un logro abre en la vitrina (core/cosmetics.ts): una mascota («Probarla»). */
 function opensWith(achievementId: string): { what: string; cta: string } | null {
   const mascot = MASCOTS.find((m) => m.unlock.by === 'achievement' && m.unlock.id === achievementId);
-  if (mascot) return { what: `Abre la mascota ${mascot.name}`, cta: 'Probarla' };
-  const theme = THEMES.find((t) => t.unlock.by === 'achievement' && t.unlock.id === achievementId);
-  return theme ? { what: `Abre el tema ${theme.name}`, cta: 'Probarlo' } : null;
+  return mascot ? { what: `Abre la mascota ${mascot.name}`, cta: 'Probarla' } : null;
 }
 
 export function NewAchievements({ result }: { result: AppliedResult }) {

@@ -85,7 +85,7 @@ describe('el estante de medallas', () => {
 
   it('una destacada que ya no se respalda no se marca', () => {
     // La medalla de Rust guardada como destacada, sin el jefe vencido: el look la ignora (currentLook).
-    seedProgress({ ...bronzeInVim(), look: { theme: 'papel', mascot: 'peuco', medal: 'rust' } });
+    seedProgress({ ...bronzeInVim(), look: { theme: 'atlas', mascot: 'peuco', medal: 'rust' } });
     renderWithGame(<Profile />);
     expect(screen.getByRole('button', { name: 'Destacar la medalla de bronce de Vim' })).toHaveAttribute('aria-pressed', 'false');
   });

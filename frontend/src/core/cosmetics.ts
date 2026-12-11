@@ -6,7 +6,7 @@ import type { Progress } from './game';
 import { medalGrade } from './medals';
 import type { TrackLike } from './types';
 
-export type ThemeId = 'atlas' | 'cristal' | 'papel' | 'holograma' | 'mision';
+export type ThemeId = 'atlas';
 export type MascotId = 'peuco';
 /** Lo que la mascota puesta lleva encima (uno a la vez): se compra en la tienda y le queda a cualquiera. */
 export type AccessoryId = 'lentes' | 'bufanda' | 'gorro' | 'corona';
@@ -14,14 +14,16 @@ export type AccessoryId = 'lentes' | 'bufanda' | 'gorro' | 'corona';
 /** Cómo se abre algo: ya viene dado, se gana con un logro o se compra en la tienda. */
 export type Unlock = { by: 'default' } | { by: 'achievement'; id: string } | { by: 'shop'; item: ShopItemId };
 
-// Atlas es el tema de entrada. Los temas anteriores siguen disponibles con sus reglas de desbloqueo.
-export const THEMES: { id: ThemeId; name: string; unlock: Unlock }[] = [
-  { id: 'atlas', name: 'Atlas', unlock: { by: 'default' } },
-  { id: 'cristal', name: 'Cristal', unlock: { by: 'default' } },
-  { id: 'papel', name: 'Papel', unlock: { by: 'default' } },
-  { id: 'holograma', name: 'Holograma', unlock: { by: 'shop', item: 'holograma' } },
-  { id: 'mision', name: 'Misión espacial', unlock: { by: 'achievement', id: 'mundo' } },
-];
+// El tema es uno solo, Atlas (2026-12-11, a pedido: «solo deja ese diseño, los demás bórralos»). Los de antes (Cristal,
+// Papel, Holograma y Misión espacial) se quitaron, y un look guardado con uno de ellos se lee como Atlas (`isThemeId`, al
+// leer el progreso, y `currentLook`), igual que en el servidor (`RETIRED_THEMES` en backend/progress/validation.py).
+export const THEMES: { id: ThemeId; name: string; unlock: Unlock }[] = [{ id: 'atlas', name: 'Atlas', unlock: { by: 'default' } }];
+
+/** Los temas que hubo antes: un progreso guardado puede traer uno. Los mismos que `RETIRED_THEMES` en el servidor. */
+export const RETIRED_THEMES = ['cristal', 'papel', 'holograma', 'mision'] as const;
+
+/** Un tema que existe hoy: un look de antes puede traer el id de uno que ya no está. */
+export const isThemeId = (id: unknown): id is ThemeId => THEMES.some((t) => t.id === id);
 
 // La mascota es una sola, Peuco, y viene dada: las que hubo antes (Prisma, Cursi, Termi y las demás) se quitaron, y un
 // look guardado con una de ellas se lee como Peuco (`isMascotId`, al leer el progreso, y `currentLook`).

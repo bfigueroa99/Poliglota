@@ -242,7 +242,7 @@ describe('las mascotas', () => {
   it.each([
     ['sin nada puesto', {}],
     // Un look guardado antes de que se quitaran las doce de antes: se lee como Peuco.
-    ['con Termi puesta, de antes de Peuco', { look: { theme: 'papel', mascot: 'termi' as unknown as MascotId, medal: null } }],
+    ['con Termi puesta, de antes de Peuco', { look: { theme: 'atlas', mascot: 'termi' as unknown as MascotId, medal: null } }],
   ] as const)('%s, la dice Peuco, la de entrada', (_, patch) => {
     seedProgress({ onboarded: false, ...patch });
     renderWithGame(<Home />);

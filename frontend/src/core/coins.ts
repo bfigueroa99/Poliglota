@@ -5,21 +5,27 @@ import { allLevels, levelKey, type Progress } from './game';
 import { gradeCount, medalGrades } from './medals';
 import type { TrackLike } from './types';
 
-export type ShopItemId = 'holograma' | 'lentes' | 'bufanda' | 'gorro' | 'corona';
+export type ShopItemId = 'lentes' | 'bufanda' | 'gorro' | 'corona';
 
 /**
  * Los precios, del lado del navegador. El servidor tiene los suyos (`SHOP_ITEMS` en backend/progress/validation.py):
  * la prueba compartida (backend/progress/tests/fixtures/catalogo.json, que corren las dos suites) ata los dos lados, así
- * que un precio se cambia en los dos. Qué tema abre cada artículo lo dice `THEMES`; qué accesorio, `ACCESSORIES`
- * (core/cosmetics.ts). Los accesorios valen menos que un tema, un par de días de misiones; la corona, la más cara.
+ * que un precio se cambia en los dos. Qué accesorio abre cada artículo lo dice `ACCESSORIES` (core/cosmetics.ts). Cada
+ * uno vale un par de días de misiones; la corona, la más cara.
  */
 export const SHOP_ITEMS: Record<ShopItemId, { name: string; price: number }> = {
-  holograma: { name: 'Holograma', price: 150 },
   lentes: { name: 'Lentes redondos', price: 40 },
   bufanda: { name: 'Bufanda', price: 50 },
   gorro: { name: 'Gorro de lana', price: 60 },
   corona: { name: 'Corona', price: 120 },
 };
+
+/**
+ * Lo que se vendió y ya no está: el tema Holograma (quedó solo Atlas). Su compra guardada se conserva, pero no cuenta
+ * como gastada (quien lo compró recupera sus monedas) y no se puede volver a comprar. Igual en el servidor
+ * (`RETIRED_SHOP_ITEMS`).
+ */
+export const RETIRED_SHOP_ITEMS = ['holograma'] as const;
 
 export const COINS_PER_QUEST = 5;
 export const COINS_PER_GRADE = 10;
@@ -39,9 +45,9 @@ export function coinsEarned(p: Progress, tracks: TrackLike[]): number {
   return stars + quests * COINS_PER_QUEST + grades * COINS_PER_GRADE;
 }
 
-/** Lo gastado: la suma de lo que costó cada compra cuando se hizo. */
+/** Lo gastado: la suma de lo que costó cada compra cuando se hizo, sin lo que ya no se vende (`RETIRED_SHOP_ITEMS`). */
 export function coinsSpent(p: Progress): number {
-  return Object.values(p.purchases ?? {}).reduce((sum, c) => sum + (c?.price ?? 0), 0);
+  return Object.entries(p.purchases ?? {}).reduce((sum, [item, c]) => sum + (item in SHOP_ITEMS ? (c?.price ?? 0) : 0), 0);
 }
 
 /** Lo que se puede gastar. Nunca es negativo: si lo ganado bajó de lo gastado, queda en 0 y lo comprado sigue. */

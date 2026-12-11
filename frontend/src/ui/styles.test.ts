@@ -1,6 +1,6 @@
-// El diseño es una base común (styles.css: la estructura y los componentes, solo con tokens) más una capa por tema
-// (themes/<id>.css) con su paleta, sus letras y sus detalles, todo bajo :root[data-skin='<id>']. Cada capa es oscura
-// primero: su modo oscuro vive en :root[data-skin='<id>'] y el claro se declara dos veces, según el sistema (@media
+// El diseño es una base común (styles.css: la estructura y los componentes, solo con tokens) más la capa del tema
+// (themes/<id>.css; hoy uno solo, Atlas) con su paleta, sus letras y sus detalles, todo bajo :root[data-skin='<id>']. La
+// capa es oscura primero: su modo oscuro vive en :root[data-skin='<id>'] y el claro se declara dos veces, según el sistema (@media
 // prefers-color-scheme: light) y forzado con data-theme="light", que pone desde afuera el visor de artefactos donde también
 // se publica la app (o el jugador, si elige el modo). CSS no deja juntar una consulta de medios y un selector en una sola
 // regla, así que los dos bloques se copian a mano: esta prueba avisa si se separan, en cada capa.
@@ -103,11 +103,10 @@ it('la comparación nota una variable que falta o un valor distinto', () => {
   expect(Object.fromEntries(b)).not.toEqual(Object.fromEntries(a));
 });
 
-// Las capas que se bajan a demanda (Holograma, Misión espacial y Cristal) ganan con el prefijo :root[data-skin='<id>'],
-// que suma especificidad: una regla general de la capa sobre una pieza (.progress-fill) también le gana a los estados de
-// la base sobre esa pieza (.quest.done .progress-fill), si no son más específicos. Por eso la capa repite el estado
-// cuando pisa una propiedad que el estado cambia (o una variable que el estado usaría). En Papel solo cuentan las reglas
-// con el prefijo entero (las que corrigen el CSS de los puzzles): las de :where(…) no suman especificidad.
+// Las reglas de una capa con el prefijo :root[data-skin='<id>'] suman especificidad: una regla general de la capa sobre
+// una pieza (.progress-fill) también le gana a los estados de la base sobre esa pieza (.quest.done .progress-fill), si no
+// son más específicos. Por eso la capa repite el estado cuando pisa una propiedad que el estado cambia (o una variable
+// que el estado usaría). Las de :where(…) no suman especificidad.
 type Rule = { selector: string; decls: Map<string, string>; media: string; body: string };
 
 /** Separa por comas de primer nivel (no las de adentro de :not(…) o :is(…)). */
@@ -252,17 +251,8 @@ function hiddenStates(file: string): string[] {
 
 // Los que ya se sabe que faltan, anotados en la revisión de la Tarea 10 para arreglarlos aparte. Si uno se arregla,
 // esta prueba pide sacarlo de aquí.
-const KNOWN_HIDDEN: Record<string, string[]> = {
-  'cristal.css': [
-    '.btn tapa .btn.danger (--btn-line)',
-    '.btn tapa .btn.success (--btn-line)',
-    '.streak-badge tapa .streak-badge.lit (border-color)',
-    '.track-card tapa .track-card:active (border-color)',
-    '.track-card tapa .track-card:active (border-top-color)',
-    '.world-head [@media (prefers-reduced-transparency: reduce)] tapa .world.is-current .world-head (background)',
-    '.world-head [@media (prefers-reduced-transparency: reduce)] tapa .world.is-locked .world-head (background)',
-  ],
-};
+// Hoy no hay ninguno (los que se sabía que faltaban eran de Cristal, que se quitó).
+const KNOWN_HIDDEN: Record<string, string[]> = {};
 
 describe.each(layers)('themes/%s: los estados de la base', (file) => {
   it('una regla general de la capa no tapa un estado de la base: si pisa lo que el estado cambia, lo repite', () => {
@@ -270,18 +260,13 @@ describe.each(layers)('themes/%s: los estados de la base', (file) => {
   });
 });
 
-// Cada capa escribe todas sus reglas bajo su prefijo, también dentro de @media y @supports y en cada parte de un
-// selector con comas: Papel con :where(:root[data-skin='papel']) (sus bloques de tokens y las correcciones del CSS de
-// los puzzles llevan el prefijo entero, :root[data-skin='papel']); las demás, con :root[data-skin='<id>']. Una regla
-// fuera del prefijo se aplicaría con cualquier tema puesto. Y una capa mal escrita pierde reglas en silencio: un
-// comentario sin cerrar, uno con otro «/*» adentro (el que cierra es el primer «*/» y lo que sigue queda suelto) o
-// texto que cae en un selector o entre las declaraciones hacen que el navegador descarte esa regla. Así se perdió en
-// 589a35d el panel del resultado de Holograma y de Misión espacial; las pruebas de arriba no lo vieron porque leen las
-// capas sin comentarios y solo miran las reglas con el prefijo.
-const prefixesOf = (file: string): string[] => {
-  const id = file.replace(/\.css$/, '');
-  return id === 'papel' ? [":where(:root[data-skin='papel'])", ":root[data-skin='papel']"] : [`:root[data-skin='${id}']`];
-};
+// Cada capa escribe todas sus reglas bajo su prefijo, :root[data-skin='<id>'], también dentro de @media y @supports y en
+// cada parte de un selector con comas: una regla fuera del prefijo se aplicaría sin el tema puesto. Y una capa mal
+// escrita pierde reglas en silencio: un comentario sin cerrar, uno con otro «/*» adentro (el que cierra es el primer «*/»
+// y lo que sigue queda suelto) o texto que cae en un selector o entre las declaraciones hacen que el navegador descarte
+// esa regla. Así se perdió en 589a35d el panel del resultado de dos temas de antes (Holograma y Misión espacial); las
+// pruebas de arriba no lo vieron porque leen las capas sin comentarios y solo miran las reglas con el prefijo.
+const prefixesOf = (file: string): string[] => [`:root[data-skin='${file.replace(/\.css$/, '')}']`];
 
 /** Separa las declaraciones de una regla por los «;» de primer nivel (no los de adentro de url(…) o de un texto). */
 function declarationsOf(body: string): string[] {
@@ -363,10 +348,7 @@ it('la revisión de lo escrito nota lo que el navegador descartaría', () => {
   expect(layerProblems('x.css', ":root[data-skin='x'] .a { b: c; texto suelto; d: e }")).toEqual([
     "«:root[data-skin='x'] .a»: «texto suelto» no es una declaración",
   ]);
-  expect(layerProblems('papel.css', ":where(:root[data-skin='papel']) .a { b: c } :root[data-skin='papel'] .fg { d: e }")).toEqual([]);
-  expect(layerProblems('papel.css', ":root[data-skin='mision'] .a { b: c }")).toEqual([
-    "«:root[data-skin='mision'] .a» no va bajo :where(:root[data-skin='papel'])",
-  ]);
+  expect(layerProblems('x.css', ":root[data-skin='y'] .a { b: c }")).toEqual(["«:root[data-skin='y'] .a» no va bajo :root[data-skin='x']"]);
 });
 
 it('la búsqueda de estados tapados nota un empate de especificidad y lo da por resuelto cuando la capa lo repite', () => {

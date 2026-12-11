@@ -1,10 +1,7 @@
-// La insignia de una pista lleva el logo de su lenguaje, y cada tema la dibuja a su manera. La regla de contraste
-// depende de cómo:
-// - «pantalla»: una pantallita oscura (--screen, igual en los dos modos) con el logo en el color de la pista. Cada
-//   color del contenido tiene que llegar a 3:1 contra esa pantalla (un gráfico que identifica la pista, WCAG 1.4.11).
-// - «relleno»: el color de la pista de fondo y el logo en su tinta: casi negra (el 22 % del color de la pista) o,
-//   donde esa no llega a 4.5:1, la que elige badgeInk (ui/common.tsx).
-// Cada capa nueva (themes/<id>.css) dice en BADGES cuál usa.
+// La insignia de una pista lleva el logo de su lenguaje, y cada tema la dibuja a su manera. Atlas, el único hoy, la
+// dibuja de «relleno»: el color de la pista de fondo y el logo en su tinta, casi negra (el 22 % del color de la pista)
+// o, donde esa no llega a 4.5:1, la que elige badgeInk (ui/common.tsx). Una capa nueva (themes/<id>.css) dice en
+// BADGES cómo la dibuja; si fuera de otra manera (Holograma la dibujaba en una pantallita oscura), trae su prueba.
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -15,11 +12,7 @@ const seeds = fileURLToPath(new URL('../../../backend/content/seeds/', import.me
 const themesDir = fileURLToPath(new URL('../themes/', import.meta.url));
 const layers = readdirSync(themesDir).filter((f) => f.endsWith('.css'));
 
-const BADGES: Record<string, 'pantalla' | 'relleno'> = {
-  'holograma.css': 'pantalla',
-  'papel.css': 'relleno',
-  'mision.css': 'relleno',
-  'cristal.css': 'relleno',
+const BADGES: Record<string, 'relleno'> = {
   'atlas.css': 'relleno',
 };
 
@@ -30,13 +23,6 @@ const lum = (c: number[]) => {
 };
 const ratio = (a: number[], b: number[]) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
 
-/** El valor de una variable (la primera vez que aparece en la hoja). */
-function token(css: string, name: string): string {
-  const m = new RegExp(`${name}:\\s*(#[0-9a-f]{6})\\s*;`, 'i').exec(css);
-  if (!m) throw new Error(`No está ${name}`);
-  return m[1];
-}
-
 /** El color de cada pista del contenido. */
 const trackColors = () =>
   readdirSync(seeds)
@@ -44,7 +30,7 @@ const trackColors = () =>
     .map((f) => (JSON.parse(readFileSync(seeds + f, 'utf8')) as { color: string }).color);
 
 it('cada capa de tema dice cómo dibuja la insignia', () => {
-  expect(layers).toContain('holograma.css');
+  expect(layers).toContain('atlas.css');
   for (const file of layers) expect(BADGES[file], file).toBeDefined();
 });
 
@@ -70,28 +56,7 @@ describe('badgeInk', () => {
   });
 });
 
-const drawnAs = (kind: 'pantalla' | 'relleno') => layers.filter((f) => BADGES[f] === kind);
-
-describe.each(drawnAs('pantalla'))('las insignias de pista en themes/%s (pantalla)', (file) => {
-  const css = readFileSync(themesDir + file, 'utf8');
-
-  it('la pantalla de la insignia no cambia con el modo: solo se declara una vez', () => {
-    expect(css.match(/--screen:\s/g)).toHaveLength(1);
-  });
-
-  it('cada logo del contenido llega a 3:1 contra la pantalla', () => {
-    const screen = rgb(token(css, '--screen'));
-    const colors = trackColors();
-    expect(colors.length).toBeGreaterThan(5);
-    for (const color of colors) expect(ratio(rgb(color), screen), color).toBeGreaterThanOrEqual(3);
-  });
-
-  it('el cian y el magenta de las insignias de Práctica y Puzzles también', () => {
-    const screen = rgb(token(css, '--screen'));
-    expect(ratio(rgb(token(css, '--neon-cyan')), screen)).toBeGreaterThanOrEqual(3);
-    expect(ratio(rgb(token(css, '--neon-magenta')), screen)).toBeGreaterThanOrEqual(3);
-  });
-});
+const drawnAs = (kind: 'relleno') => layers.filter((f) => BADGES[f] === kind);
 
 describe.each(drawnAs('relleno'))('las insignias de pista en themes/%s (relleno)', (file) => {
   it('la capa pinta el logo con la tinta de abajo: la de badgeInk o el 22 % del color de la pista', () => {

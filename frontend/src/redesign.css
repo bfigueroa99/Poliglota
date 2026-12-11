@@ -36,6 +36,21 @@
   --hero-ink: #233013;
 }
 
+/* Los caracteres de la bienvenida (ui/ascii.ts) van en la tinta clara del héroe, sobre su violeta, y el velo es de ese
+   violeta. Cuando dibujan, reemplazan la trama de puntos detrás de Peuco; quedan los dos anillos que lo enmarcan. */
+:where([data-skin='atlas']) .hero-welcome {
+  --ascii-hero-ink: var(--hero-muted);
+  --ascii-veil: var(--hero-bg);
+}
+
+:where([data-skin='atlas']) .hero-back {
+  --ascii-veil: color-mix(in srgb, var(--accent-soft), var(--surface) 60%);
+}
+
+:where([data-skin='atlas']) .hero-welcome.ascii-ground .hero-mascot::before {
+  background: radial-gradient(ellipse at center, transparent 0 41%, var(--hero-line) 41.3% 41.8%, transparent 42.1% 56%, var(--hero-line) 56.3% 56.8%, transparent 57.1%);
+}
+
 :where([data-skin='atlas']) .page {
   padding-inline: clamp(16px, 3vw, 44px);
 }

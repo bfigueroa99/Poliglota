@@ -29,7 +29,7 @@ it('Empezar lleva el foco a la elección de pista sin cambiar de pantalla', asyn
 
 describe('el inicio de quien ya juega', () => {
   it('la mascota puesta lo recibe con una frase de saludo y la tarjeta lleva al nivel que sigue', async () => {
-    seedProgress({ xp: 120, lastTrack: 'vim', levels: played('vim', 2), look: { theme: 'cristal', mascot: 'peuco', medal: null } });
+    seedProgress({ xp: 120, lastTrack: 'vim', levels: played('vim', 2), look: { theme: 'atlas', mascot: 'peuco', medal: null } });
     renderApp();
     expect(await screen.findByRole('heading', { level: 1, name: '¡Sigamos!' })).toBeInTheDocument();
     // El saludo es texto de la página, de la mascota puesta (Peuco), no la bienvenida de la primera vez.

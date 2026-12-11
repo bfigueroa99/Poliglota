@@ -1,10 +1,11 @@
-/* Políglota: la base común de los temas. Aquí va la estructura de cada pantalla y sus componentes, escrita una vez
-   y con tokens (variables) para todo lo que cambia con el tema: colores, letras, radios y sombras. Cada tema es una
-   capa aparte (src/themes/<id>.css) que, bajo :root[data-skin='<id>'], declara esos tokens en oscuro y en claro (según
-   el sistema, o forzado con data-theme), sus letras y sus detalles propios (el fondo, los brillos, las esquinas, la voz
-   de los rótulos). src/themes/index.ts elige la capa; ui/styles.test.ts revisa las reglas de cada una.
+/* Políglota: la base común del tema. Aquí va la estructura de cada pantalla y sus componentes, escrita una vez y con
+   tokens (variables) para todo lo que cambia con el tema: colores, letras, radios y sombras. El tema es una capa
+   aparte que, bajo :root[data-skin='<id>'], declara esos tokens en oscuro y en claro (según el sistema, o forzado con
+   data-theme), sus letras y sus detalles propios. Hoy hay uno, Atlas (src/themes/atlas.css y src/redesign.css); hasta
+   el 2026-12-11 hubo cuatro más (Cristal, Papel, Holograma y Misión espacial), y algunos comentarios de abajo los
+   nombran como ejemplo de lo que una capa puede cambiar. ui/styles.test.ts revisa las reglas de la capa.
 
-   Una pantalla nueva se escribe aquí y sale en todos los temas. Si algo solo tiene sentido en un tema, va en su capa. */
+   Una pantalla nueva se escribe aquí. Si algo solo tiene sentido en un tema, va en su capa. */
 
 /* ── Tokens ─────────────────────────────────────────────────────────────────────
    Aquí solo lo que es igual en todos los temas: el movimiento, la escala de letra y los anchos de página. El resto lo
@@ -41,6 +42,16 @@
   /* Anchos de página: la normal (inicio, práctica) y la de lectura (mapa, lección, partida, perfil, ranking). */
   --page-w: 1120px;
   --narrow-w: 760px;
+  /* Las tintas de los caracteres de asciify-engine (ui/ascii.ts), sacadas de los colores de cada tema: así siguen al
+     tema y al modo sin una capa propia. Gris apagado por omisión; los colores, solo para un resultado (bien, aviso,
+     mal). El héroe que tiene su propio fondo (la bienvenida de Atlas) pone su tinta y su velo. */
+  --ascii-ink: color-mix(in oklab, var(--muted) 72%, var(--bg));
+  --ascii-ink-strong: color-mix(in oklab, var(--text) 92%, var(--bg));
+  --ascii-success: var(--good);
+  --ascii-warning: var(--gold);
+  --ascii-error: var(--bad);
+  --ascii-hero-ink: var(--ascii-ink);
+  --ascii-veil: var(--bg);
 }
 
 *,
@@ -1194,6 +1205,35 @@ html:has(.topbar) {
   .hero-stats .stat:not(.wide) {
     grid-column: 1 / -1;
   }
+}
+
+/* El fondo de caracteres de la portada (ui/ascii.ts), cuando dibuja: el kit pone su lienzo bajo el contenido y lo
+   despeja alrededor del texto. Encima, un velo esmerilado del color del fondo, que se desvanece hacia afuera, para que
+   los caracteres se aquieten hacia las palabras en vez de cortarse en un borde (y el texto no quede sobre caracteres
+   crudos). La portada recorta lo que sobresale, el velo incluido: en un teléfono de 360 px no puede ensanchar la
+   página. El margen del recorte deja ver entero el anillo de foco de un botón pegado al borde. Sin WebGL2 no hay
+   clase ni lienzo: la portada de siempre. */
+.hero.ascii-ground {
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+
+.hero.ascii-ground .hero-text {
+  position: relative;
+  isolation: isolate;
+}
+
+.hero.ascii-ground .hero-text::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -28px -48px;
+  pointer-events: none;
+  background: color-mix(in oklab, var(--ascii-veil) 62%, transparent);
+  -webkit-backdrop-filter: blur(9px) saturate(1.1);
+  backdrop-filter: blur(9px) saturate(1.1);
+  -webkit-mask-image: radial-gradient(closest-side, #000 52%, rgb(0 0 0 / 60%) 74%, transparent);
+  mask-image: radial-gradient(closest-side, #000 52%, rgb(0 0 0 / 60%) 74%, transparent);
 }
 
 /* Quien ya juega: a la izquierda el saludo y por dónde seguir; a la derecha la mascota que lo recibe, sobre los
@@ -3694,11 +3734,7 @@ a.path-link:hover {
   gap: 10px;
 }
 
-/* Los temas, de a dos en el teléfono y los cuatro en fila en la columna del perfil; las mascotas, de a una o de a tres. */
-.look-themes {
-  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
-}
-
+/* Las mascotas y los accesorios, de a uno o de a tres. */
 .look-mascots,
 .look-accessories {
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -3717,12 +3753,6 @@ a.path-link:hover {
   transition-property: transform, background-color, border-color;
   transition-duration: var(--dur-base);
   transition-timing-function: var(--ease-out);
-}
-
-.look-themes .look-tile {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
 }
 
 .look-tile:hover:not(.is-locked, .is-worn) {
@@ -3784,16 +3814,6 @@ a.path-link:hover {
   opacity: 0.6;
 }
 
-/* La miniatura de un tema: la ventana de la app en chico, con su propio fondo y una línea fina alrededor. */
-.skin-art {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 5 / 3;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-}
-
 .look-text {
   display: flex;
   flex-direction: column;
@@ -3853,23 +3873,13 @@ a.path-link:hover {
   font-weight: 600;
 }
 
-/* El aviso de un tema que no se pudo bajar. Está siempre (un aviso que aparece se anuncia mejor si su región ya
-   estaba), sin ocupar lugar mientras no dice nada. */
-.look-status {
-  margin: 0;
-}
-
-.look-status:not(:empty) {
-  margin-top: 10px;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .look-tile:active:not(.is-locked) {
     transform: scale(0.98);
   }
 }
 
-/* La tienda: el saldo, cómo se gana y lo que se vende, cada artículo con su miniatura y su botón. */
+/* La tienda: el saldo, cómo se gana y lo que se vende, cada artículo con su mascota de muestra y su botón. */
 .shop {
   display: flex;
   flex-direction: column;
@@ -3907,13 +3917,13 @@ a.path-link:hover {
   line-height: 0;
 }
 
-/* Un accesorio: la mascota de quien juega con él puesto, centrada en el mismo ancho que la miniatura de un tema. */
+/* Un accesorio: la mascota de quien juega con él puesto, centrada. */
 .shop-art.is-accessory {
   display: flex;
   justify-content: center;
 }
 
-/* En el teléfono no cabe al lado de la miniatura con un ancho que se lea: baja, a todo el ancho. */
+/* En el teléfono no cabe al lado de la muestra con un ancho que se lea: baja, a todo el ancho. */
 .shop-info {
   flex: 1 1 180px;
   display: flex;

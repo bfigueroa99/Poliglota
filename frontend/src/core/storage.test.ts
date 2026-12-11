@@ -91,19 +91,19 @@ describe('lo que ya se vio en la vitrina del perfil', () => {
   it('se guarda en su propia clave y vuelve igual', () => {
     const store = memoryStorage();
     expect(loadSeen()).toEqual(new Set());
-    saveSeen(new Set(['theme:cristal', 'mascot:peuco']));
+    saveSeen(new Set(['mascot:otra', 'mascot:peuco']));
     expect([...store.keys()]).toEqual(['poliglota:vitrina-vista:v1']);
-    expect(loadSeen()).toEqual(new Set(['theme:cristal', 'mascot:peuco']));
+    expect(loadSeen()).toEqual(new Set(['mascot:otra', 'mascot:peuco']));
   });
 
   it('lo que no entiende es como no haber visto nada; de una lista, solo los textos', () => {
     const store = memoryStorage();
-    for (const raw of ['no es json', '{}', '"theme:cristal"', 'null']) {
+    for (const raw of ['no es json', '{}', '"mascot:otra"', 'null']) {
       store.set('poliglota:vitrina-vista:v1', raw);
       expect(loadSeen()).toEqual(new Set());
     }
-    store.set('poliglota:vitrina-vista:v1', '["theme:cristal", 5, null, "mascot:peuco"]');
-    expect(loadSeen()).toEqual(new Set(['theme:cristal', 'mascot:peuco']));
+    store.set('poliglota:vitrina-vista:v1', '["mascot:otra", 5, null, "mascot:peuco"]');
+    expect(loadSeen()).toEqual(new Set(['mascot:otra', 'mascot:peuco']));
   });
 
   it('sin almacenamiento, no se vio nada y guardar no falla', () => {
@@ -112,20 +112,20 @@ describe('lo que ya se vio en la vitrina del perfil', () => {
     };
     vi.stubGlobal('localStorage', { getItem: fail, setItem: fail });
     expect(loadSeen()).toEqual(new Set());
-    expect(() => saveSeen(new Set(['theme:cristal']))).not.toThrow();
+    expect(() => saveSeen(new Set(['mascot:otra']))).not.toThrow();
   });
 });
 
 describe('el look de un progreso leído', () => {
   it('un accesorio que no es del catálogo se lee como ninguno, y uno que sí, se conserva', () => {
     const leer = (accessory: unknown) =>
-      parseProgress(JSON.stringify({ version: 1, xp: 0, look: { theme: 'cristal', mascot: 'peuco', medal: null, accessory } }))?.look?.accessory;
+      parseProgress(JSON.stringify({ version: 1, xp: 0, look: { theme: 'atlas', mascot: 'peuco', medal: null, accessory } }))?.look?.accessory;
     expect(leer('sombrero')).toBeNull();
     expect(leer(7)).toBeNull();
     expect(leer('gorro')).toBe('gorro');
     expect(leer(null)).toBeNull();
     // Un look de antes de los accesorios queda como estaba: sin el campo.
-    expect(parseProgress(JSON.stringify({ version: 1, xp: 0, look: { theme: 'cristal', mascot: 'peuco', medal: null } }))?.look).not.toHaveProperty('accessory');
+    expect(parseProgress(JSON.stringify({ version: 1, xp: 0, look: { theme: 'atlas', mascot: 'peuco', medal: null } }))?.look).not.toHaveProperty('accessory');
   });
 
   it('el repaso de un ejercicio reescrito pasa a su clave nueva, y el resto queda igual', () => {
@@ -140,10 +140,18 @@ describe('el look de un progreso leído', () => {
     // El servidor rechaza un look con una mascota que no conoce: así el progreso guardado con Prisma o Michi se sigue
     // subiendo entero.
     const leer = (mascot: unknown) =>
-      parseProgress(JSON.stringify({ version: 1, xp: 0, look: { theme: 'papel', mascot, medal: 'vim', accessory: 'gorro', at: '2026-12-01T12:00:00.000Z' } }))?.look;
+      parseProgress(JSON.stringify({ version: 1, xp: 0, look: { theme: 'atlas', mascot, medal: 'vim', accessory: 'gorro', at: '2026-12-01T12:00:00.000Z' } }))?.look;
     for (const old of ['prisma', 'cursi', 'termi', 'michi', 'semi', 'perro', 3]) {
-      expect(leer(old)).toEqual({ theme: 'papel', mascot: 'peuco', medal: 'vim', accessory: 'gorro', at: '2026-12-01T12:00:00.000Z' });
+      expect(leer(old)).toEqual({ theme: 'atlas', mascot: 'peuco', medal: 'vim', accessory: 'gorro', at: '2026-12-01T12:00:00.000Z' });
     }
     expect(leer('peuco')?.mascot).toBe('peuco');
+  });
+
+  it('un tema de antes de quedar solo Atlas (o uno que no existe) se lee como Atlas, sin tocar el resto del look', () => {
+    const leer = (theme: unknown) =>
+      parseProgress(JSON.stringify({ version: 1, xp: 0, look: { theme, mascot: 'peuco', medal: 'vim', accessory: 'gorro', at: '2026-12-01T12:00:00.000Z' } }))?.look;
+    for (const old of ['cristal', 'papel', 'holograma', 'mision', 'neon', 3]) {
+      expect(leer(old)).toEqual({ theme: 'atlas', mascot: 'peuco', medal: 'vim', accessory: 'gorro', at: '2026-12-01T12:00:00.000Z' });
+    }
   });
 });

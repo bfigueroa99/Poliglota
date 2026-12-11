@@ -3,12 +3,11 @@
 
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { loadBundledTrack } from './content';
 import { dayOf, emptyProgress, type Progress } from './core/game';
 import { exerciseKey } from './core/review';
 import { network, renderApp, savedProgress, seedProgress } from './test/utils';
-import { DEFAULT_SKIN, skinLayers } from './themes';
 
 /**
  * Como en una red de verdad, el progreso del servidor tarda en llegar: React alcanza a dibujar la sesión antes.
@@ -131,21 +130,14 @@ describe('lo que el progreso ya ganó', () => {
 });
 
 describe('lo que el servidor no guardó', () => {
-  const realLayers = { ...skinLayers };
-  afterEach(() => {
-    Object.assign(skinLayers, realLayers);
-    document.documentElement.removeAttribute('data-skin');
-  });
-
   it('una compra que no alcanzó se adopta tal como quedó, y el progreso se sigue guardando', async () => {
-    // Holograma comprado en este navegador, pero el servidor calcula menos monedas (otro contenido, otro precio): lo
-    // guarda sin la compra y con lo de entrada en vez del tema. Antes respondía 400, y cada guardado siguiente también.
-    skinLayers.holograma = () => Promise.resolve();
+    // La corona comprada en este navegador, pero el servidor calcula menos monedas (otro contenido, otro precio): lo
+    // guarda sin la compra y sin el accesorio. Antes respondía 400, y cada guardado siguiente también.
     seedProgress({
       xp: 40,
       monthly: { '2026-11': { quests: 30 } },
-      purchases: { holograma: { at: '2026-11-30T12:00:00.000Z', price: 150 } },
-      look: { theme: 'holograma', mascot: 'peuco', medal: null },
+      purchases: { corona: { at: '2026-11-30T12:00:00.000Z', price: 120 } },
+      look: { theme: 'atlas', mascot: 'peuco', medal: null, accessory: 'corona' },
     });
     const uploads: Progress[] = [];
     network.routes = {
@@ -157,20 +149,19 @@ describe('lo que el servidor no guardó', () => {
         const sent = (body as { progress: Progress }).progress;
         uploads.push(sent);
         const { purchases: _dropped, ...saved } = sent;
-        return { status: 200, json: { progress: { ...saved, look: saved.look && { ...saved.look, theme: DEFAULT_SKIN } }, updated_at: '2026-11-30T12:00:00Z' } };
+        return { status: 200, json: { progress: { ...saved, look: saved.look && { ...saved.look, accessory: null } }, updated_at: '2026-11-30T12:00:00Z' } };
       },
     };
     const user = userEvent.setup();
     renderApp('#perfil');
     await waitFor(() => expect(savedProgress().purchases).toBeUndefined(), { timeout: 3000 });
-    expect(savedProgress().look?.theme).toBe(DEFAULT_SKIN);
-    await waitFor(() => expect(document.documentElement.dataset.skin).toBe(DEFAULT_SKIN));
+    expect(savedProgress().look?.accessory).toBeNull();
 
     // El guardado siguiente ya no la trae: el navegador y el servidor quedaron de acuerdo.
     await user.selectOptions(screen.getByLabelText('Meta diaria'), '100');
     await waitFor(() => expect(uploads.at(-1)?.dailyGoal).toBe(100), { timeout: 3000 });
     expect(uploads.at(-1)).not.toHaveProperty('purchases');
-    expect(uploads.at(-1)?.look?.theme).toBe(DEFAULT_SKIN);
+    expect(uploads.at(-1)?.look?.accessory).toBeNull();
     expect(screen.getByText('guardado en el servidor')).toBeInTheDocument();
     expect(network.unhandled).toEqual([]);
   });
@@ -193,28 +184,5 @@ describe('la app abierta en dos pestañas', () => {
     await user.selectOptions(screen.getByLabelText('Meta diaria'), '100');
     expect(savedProgress().dailyGoal).toBe(100);
     expect(savedProgress().xp).toBe(900);
-  });
-});
-
-describe('el tema puesto', () => {
-  const realLayers = { ...skinLayers };
-  afterEach(() => {
-    Object.assign(skinLayers, realLayers);
-    document.documentElement.removeAttribute('data-skin');
-  });
-
-  it('se aplica al abrir y otra vez cuando el progreso cambia (aquí, desde otra pestaña)', async () => {
-    // Papel, abierto para todos. Su capa se simula: aquí importa qué tema se pone, no cómo se ve.
-    skinLayers.papel = () => Promise.resolve();
-    seedProgress({ look: { theme: 'papel', mascot: 'peuco', medal: null } });
-    renderApp('#perfil');
-    await waitFor(() => expect(document.documentElement.dataset.skin).toBe('papel'));
-
-    // Otra pestaña vuelve a Atlas: esta lo adopta y el tema cambia con el progreso.
-    const next = JSON.stringify({ ...emptyProgress(), onboarded: true, look: { theme: DEFAULT_SKIN, mascot: 'peuco', medal: null } });
-    const before = localStorage.getItem('poliglota:progreso:v1');
-    localStorage.setItem('poliglota:progreso:v1', next);
-    window.dispatchEvent(new StorageEvent('storage', { key: 'poliglota:progreso:v1', oldValue: before, newValue: next, storageArea: localStorage }));
-    await waitFor(() => expect(document.documentElement.dataset.skin).toBe(DEFAULT_SKIN));
   });
 });
