@@ -55,7 +55,8 @@ describe('temas y mascotas', () => {
     expect(tile('Holograma')).toBeDisabled();
     expect(tile('Holograma')).toHaveAccessibleDescription(/Se compra en la tienda/);
     // Lo de entrada está abierto y puesto; Papel, el de entrada de antes, abierto.
-    expect(tile('Cristal')).toHaveAttribute('aria-pressed', 'true');
+    expect(tile('Atlas')).toHaveAttribute('aria-pressed', 'true');
+    expect(tile('Cristal')).toBeEnabled();
     expect(tile('Papel')).toBeEnabled();
     expect(tile('Peuco')).toHaveAttribute('aria-pressed', 'true');
     expect(tile('Peuco')).toHaveAccessibleDescription(/En uso/);
@@ -84,7 +85,7 @@ describe('temas y mascotas', () => {
     finish();
     await waitFor(() => expect(root.dataset.skin).toBe('papel'));
     expect(tile('Papel')).toHaveAccessibleDescription(/En uso/);
-    expect(tile('Cristal')).toHaveAttribute('aria-pressed', 'false');
+    expect(tile('Atlas')).toHaveAttribute('aria-pressed', 'false');
     expect(savedProgress().look?.theme).toBe('papel');
   });
 
@@ -93,22 +94,22 @@ describe('temas y mascotas', () => {
     seedProgress({ look: { theme: 'papel', mascot: 'peuco', medal: null } });
     const user = userEvent.setup();
     renderWithGame(<Profile />);
-    const failed = 'No se pudo bajar Papel: se ve Cristal hasta que recargues la página.';
+    const failed = 'No se pudo bajar Papel: se ve Atlas hasta que recargues la página.';
     expect(await screen.findByText(failed)).toHaveAttribute('role', 'status');
-    expect(root.dataset.skin).toBe('cristal');
+    expect(root.dataset.skin).toBe('atlas');
     expect(tile('Papel')).toHaveAttribute('aria-pressed', 'false');
-    expect(tile('Cristal')).toHaveAttribute('aria-pressed', 'true');
+    expect(tile('Atlas')).toHaveAttribute('aria-pressed', 'true');
 
     // Volver a elegirlo no lo pone (la capa no se pide de nuevo hasta recargar): lo sigue diciendo.
     await user.click(tile('Papel'));
     expect(screen.getByText(failed)).toBeInTheDocument();
     expect(tile('Papel')).toHaveAttribute('aria-pressed', 'false');
-    expect(root.dataset.skin).toBe('cristal');
+    expect(root.dataset.skin).toBe('atlas');
 
-    // Con Cristal, lo que se ve es lo puesto: el aviso se va.
-    await user.click(tile('Cristal'));
+    // Con Atlas, lo que se ve es lo puesto: el aviso se va.
+    await user.click(tile('Atlas'));
     await waitFor(() => expect(screen.queryByText(failed)).not.toBeInTheDocument());
-    expect(tile('Cristal')).toHaveAttribute('aria-pressed', 'true');
+    expect(tile('Atlas')).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('lo recién abierto lleva «Nuevo» solo la primera vez', () => {

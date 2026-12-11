@@ -114,9 +114,9 @@ export function LessonDemo({ demo, syntax }: { demo: Demo; syntax: SyntaxId }) {
         <button type="button" className="btn ghost demo-btn" onClick={prev} disabled={step === 0 && !frame.end && !playing} aria-label="Paso anterior">
           ‹
         </button>
-        <button type="button" className="btn ghost demo-btn demo-play" onClick={togglePlay} aria-label={playing ? 'Pausar la animación' : finished ? 'Ver la animación de nuevo' : 'Reproducir la animación'}>
-          {playing ? '❚❚' : finished ? '↺' : '▶'}
-          <span className="demo-btn-text">{playing ? 'Pausa' : finished ? 'De nuevo' : 'Ver'}</span>
+        <button type="button" className="btn ghost demo-btn demo-play" onClick={togglePlay} aria-label={playing ? 'Pausar la animación' : finished ? 'Ver de nuevo la animación' : 'Reproducir la animación'}>
+          <span aria-hidden="true">{playing ? '❚❚' : finished ? '↺' : '▶'}</span>
+          <span className="demo-btn-text">{playing ? 'Pausar' : finished ? 'Ver de nuevo' : 'Reproducir'}</span>
         </button>
         <button type="button" className="btn ghost demo-btn" onClick={next} disabled={step === total - 1 && frame.end && !playing} aria-label="Paso siguiente">
           ›

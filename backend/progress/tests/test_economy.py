@@ -306,7 +306,7 @@ class LoPuestoQueNoSeTiene(ApiTestCase):
     respuesta."""
 
     def look(self, **changes):
-        return {"theme": "cristal", "mascot": "peuco", "medal": None, **changes}
+        return {**DEFAULT_LOOK, "medal": None, **changes}
 
     def test_se_guarda_con_lo_de_entrada(self):
         response = self.put(look=self.look(theme="holograma", medal="vim", at=NOW))

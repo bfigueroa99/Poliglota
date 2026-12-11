@@ -51,18 +51,20 @@ export function TrackMap({ trackId }: { trackId: string }) {
 
   return (
     <main className="page narrow" style={{ '--track': track.color } as CSSProperties}>
-      <header className="track-head">
-        <TrackBadge track={track} size={56} />
-        <div>
-          <h1>{track.name}</h1>
-          <p className="muted">{track.tagline}</p>
+      <div className="track-overview">
+        <header className="track-head">
+          <TrackBadge track={track} size={56} />
+          <div>
+            <h1>{track.name}</h1>
+            <p className="muted">{track.tagline}</p>
+          </div>
+        </header>
+        <div className="track-progress">
+          <ProgressBar value={stats.done} max={stats.total} color={track.color} label="Niveles terminados" />
+          <span className="muted small">
+            {stats.done}/{stats.total} niveles · {stats.stars}/{stats.maxStars} ★
+          </span>
         </div>
-      </header>
-      <div className="track-progress">
-        <ProgressBar value={stats.done} max={stats.total} color={track.color} label="Niveles terminados" />
-        <span className="muted small">
-          {stats.done}/{stats.total} niveles · {stats.stars}/{stats.maxStars} ★
-        </span>
       </div>
       <CertificationLink track={track} />
 

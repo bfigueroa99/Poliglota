@@ -17,7 +17,7 @@ import { WORKSHOP_LIST } from './workshops/list';
 import { hrefFor, useGame, useRoute, type Route } from './state';
 import { Bolt, Flame } from './ui/common';
 import { focusScreenTitle, focusSection } from './ui/focus';
-import { Glyph } from './ui/Icons';
+import { Glyph, type GlyphName } from './ui/Icons';
 import { Mascot } from './ui/Mascot';
 
 // La sección Puzzles se baja al entrar: sus tipos (el simulador de Bash, el crucigrama, el laberinto, la carrera, el
@@ -193,6 +193,14 @@ function toShopAgain(e: MouseEvent<HTMLAnchorElement>) {
   focusSection('tienda');
 }
 
+const NAVIGATION = [
+  { route: 'dojo', label: 'Práctica', icon: 'target' },
+  { route: 'workshops', label: 'Talleres', icon: 'terminal' },
+  { route: 'puzzles', label: 'Puzzles', icon: 'puzzle' },
+  { route: 'ranking', label: 'Ranking', icon: 'trophy' },
+  { route: 'profile', label: 'Perfil', icon: 'badge' },
+] as const satisfies ReadonlyArray<{ route: Route['name']; label: string; icon: GlyphName }>;
+
 function TopBar({ active }: { active: string }) {
   const { progress, tracks } = useGame();
   const bar = useTopBarHeight();
@@ -204,16 +212,17 @@ function TopBar({ active }: { active: string }) {
   const coins = coinBalance(progress, tracks);
   return (
     <header className="topbar" ref={bar}>
-      <a className="brand" href={hrefFor({ name: 'home' })}>
+      <a className="brand" aria-current={active === 'home' ? 'page' : undefined} href={hrefFor({ name: 'home' })}>
         <span className="brand-mark" aria-hidden>{'{ }'}</span>
         Políglota
       </a>
       <nav className="topnav" aria-label="Principal">
-        <a className={active === 'dojo' ? 'active' : ''} aria-current={active === 'dojo' ? 'page' : undefined} href={hrefFor({ name: 'dojo' })}>Práctica</a>
-        <a className={active === 'workshops' ? 'active' : ''} aria-current={active === 'workshops' ? 'page' : undefined} href={hrefFor({ name: 'workshops' })}>Talleres</a>
-        <a className={active === 'puzzles' ? 'active' : ''} aria-current={active === 'puzzles' ? 'page' : undefined} href={hrefFor({ name: 'puzzles' })}>Puzzles</a>
-        <a className={active === 'ranking' ? 'active' : ''} aria-current={active === 'ranking' ? 'page' : undefined} href={hrefFor({ name: 'ranking' })}>Ranking</a>
-        <a className={active === 'profile' ? 'active' : ''} aria-current={active === 'profile' ? 'page' : undefined} href={hrefFor({ name: 'profile' })}>Perfil</a>
+        {NAVIGATION.map(({ route, label, icon }) => (
+          <a key={route} className={active === route ? 'active' : ''} aria-current={active === route ? 'page' : undefined} href={hrefFor({ name: route })}>
+            <span className="nav-icon"><Glyph name={icon} size={20} /></span>
+            {label}
+          </a>
+        ))}
       </nav>
       {/* En el inicio estos números ya están, más grandes: aquí sobrarían. */}
       {active !== 'home' && (

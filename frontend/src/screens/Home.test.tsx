@@ -3,6 +3,7 @@
 // pistas en curso, arriba de la lista de todas.
 
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { BUNDLED_TRACKS } from '../content';
 import { dayOf, type LevelRecord } from '../core/game';
@@ -17,6 +18,14 @@ const levelsOf = (id: string) => track(id).worlds.flatMap((w) => w.levels);
 function played(id: string, n: number, lastAt = AT): Record<string, LevelRecord> {
   return Object.fromEntries(levelsOf(id).slice(0, n).map((l) => [`${id}/${l.id}`, { stars: 3, completions: 1, firstAt: AT, lastAt }]));
 }
+
+it('Empezar lleva el foco a la elección de pista sin cambiar de pantalla', async () => {
+  renderApp();
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: /^Empezar$/ }));
+  expect(screen.getByRole('heading', { name: '¿Por dónde empiezas?' })).toHaveFocus();
+  expect(screen.getByRole('heading', { name: 'Aprende a programar jugando' })).toBeInTheDocument();
+});
 
 describe('el inicio de quien ya juega', () => {
   it('la mascota puesta lo recibe con una frase de saludo y la tarjeta lleva al nivel que sigue', async () => {

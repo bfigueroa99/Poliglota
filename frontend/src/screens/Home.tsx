@@ -10,6 +10,7 @@ import type { LevelSummary, TrackSummary } from '../core/types';
 import { PUZZLE_CATALOG, PUZZLE_KIND_IDS } from '../puzzles/catalog';
 import { hrefFor, useGame } from '../state';
 import { Bolt, Flame, ProgressBar, Ring, TrackBadge } from '../ui/common';
+import { focusSection } from '../ui/focus';
 import { Glyph } from '../ui/Icons';
 import { MascotSays, useMascotLine } from '../ui/Mascot';
 import { StreakGoalStat } from '../ui/StreakGoal';
@@ -38,7 +39,7 @@ export function Home() {
   const goalMet = today >= goal;
 
   return (
-    <main className="page">
+    <main className="page home-page">
       <section className={welcome ? 'hero hero-solo hero-welcome' : 'hero hero-back'}>
         <div className="hero-text">
           <h1>{fresh ? 'Aprende a programar jugando' : '¡Sigamos!'}</h1>
@@ -47,6 +48,12 @@ export function Home() {
               ? 'Elige una pista, lee una lección corta y supera sus retos. Cada nivel te da XP y estrellas; cada día que juegas suma a tu racha.'
               : `Rango ${lvl.level} · ${lvl.title}. ${goalMet ? 'Ya cumpliste la meta de hoy: todo lo demás es extra.' : `Te faltan ${goal - today} XP para la meta de hoy.`}`}
           </p>
+          {welcome && (
+            <div className="welcome-actions">
+              <button className="btn primary big" type="button" onClick={() => focusSection('catalogo-bienvenida')}>Empezar</button>
+              <span className="muted">{plural(tracks.length, 'pista')} para explorar</span>
+            </div>
+          )}
           {resume && lastTrack && !welcome && <ResumeCard track={lastTrack} level={resume} primary={due === 0} />}
           {due > 0 && (
             <div className="hero-actions">
@@ -275,7 +282,7 @@ function Welcome() {
   const stages = pathStages(tracks);
   const firstOnPath = stages[0]?.tracks[0];
   return (
-    <section className="welcome" aria-labelledby="bienvenida">
+    <section className="welcome" id="catalogo-bienvenida" aria-labelledby="bienvenida">
       <h2 id="bienvenida">¿Por dónde empiezas?</h2>
       {!track ? (
         <>

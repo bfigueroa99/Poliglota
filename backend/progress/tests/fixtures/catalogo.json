@@ -7,10 +7,16 @@
     "corona": 120
   },
   "default": {
-    "theme": "cristal",
+    "theme": "atlas",
     "mascot": "peuco"
   },
   "themes": [
+    {
+      "id": "atlas",
+      "unlock": {
+        "by": "default"
+      }
+    },
     {
       "id": "cristal",
       "unlock": {
