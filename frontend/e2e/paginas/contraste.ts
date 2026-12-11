@@ -49,7 +49,7 @@ export async function medirContraste(page: Page, nodos: SinDecidir[]): Promise<M
     type Rgba = { r: number; g: number; b: number; a: number };
     const TRANSPARENTE: Rgba = { r: 0, g: 0, b: 0, a: 0 };
     const BLANCO: Rgba = { r: 255, g: 255, b: 255, a: 1 };
-    const COLOR = /rgba?\([^)]*\)|color\(srgb [^)]*\)|transparent/g;
+    const COLOR = /rgba?\([^)]*\)|color\(srgb [^)]*\)|okl(?:ab|ch)\([^)]*\)|transparent/g;
 
     class NoSeMide extends Error {}
 
@@ -58,6 +58,27 @@ export async function medirContraste(page: Page, nodos: SinDecidir[]): Promise<M
       if (m) return { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] };
       m = /^color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.]+))?\)$/.exec(texto);
       if (m) return { r: +m[1] * 255, g: +m[2] * 255, b: +m[3] * 255, a: m[4] === undefined ? 1 : +m[4] };
+      // Oklab y Oklch (un `color-mix(in oklab, …)` se calcula así): a sRGB con las matrices de Björn Ottosson, que
+      // definen el espacio, y la curva de sRGB. Lo que cae fuera de sRGB se recorta, como lo pinta la pantalla.
+      // Un componente `none` (el tono de un gris en Oklch, que Chromium deja así tras un `color-mix`) vale 0.
+      m = /^okl(ab|ch)\(([-\d.e]+|none) ([-\d.e]+|none) ([-\d.e]+|none)(?: \/ ([\d.]+))?\)$/.exec(texto);
+      if (m) {
+        const [L, x, y] = [m[2], m[3], m[4]].map((v) => (v === 'none' ? 0 : +v));
+        const [a, b] = m[1] === 'ab' ? [x, y] : [x * Math.cos((y * Math.PI) / 180), x * Math.sin((y * Math.PI) / 180)];
+        const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+        const mm = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+        const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+        const lineal = [
+          4.0767416621 * l - 3.3077115913 * mm + 0.2309699292 * s,
+          -1.2684380046 * l + 2.6097574011 * mm - 0.3413193965 * s,
+          -0.0041960863 * l - 0.7034186147 * mm + 1.707614701 * s,
+        ];
+        const [r, g, bb] = lineal.map((x) => {
+          const v = Math.min(1, Math.max(0, x));
+          return 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+        });
+        return { r, g, b: bb, a: m[5] === undefined ? 1 : +m[5] };
+      }
       if (texto === 'transparent') return TRANSPARENTE;
       throw new NoSeMide(`un color que no sé leer: ${texto}`);
     };
@@ -160,7 +181,7 @@ export async function medirContraste(page: Page, nodos: SinDecidir[]): Promise<M
         if (!/^(repeating-)?(linear|radial|conic)-gradient\(/.test(imagen)) {
           throw new NoSeMide(`una imagen de fondo: ${imagen.slice(0, 60)}`);
         }
-        // Un color en otra sintaxis (oklch(), oklab(), color(display-p3 …), currentcolor…) no se salta: no se mide.
+        // Un color en otra sintaxis (color(display-p3 …), lab(), currentcolor…) no se salta: no se mide.
         const resto = imagen.slice(imagen.indexOf('(') + 1).replace(new RegExp(COLOR.source, 'g'), '');
         const extrano = /(?<![\w-])(?!(?:calc|min|max|clamp)\()[a-z-]+\(|currentcolor/i.exec(resto);
         if (extrano) throw new NoSeMide(`un color que no sé leer en un degradé: ${imagen.slice(0, 80)}`);

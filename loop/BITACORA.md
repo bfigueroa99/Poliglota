@@ -74,3 +74,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #53
 - Siguiente: `gugu` (y `gUgU`, `g~g~`) deja el cursor donde estaba y Vim lo lleva a la columna 0 (`wgugu` en `a.b,c;d`: Vim 0,0, motor 0,1)
+
+## Loop 5 · QA · 2026-12-11
+- Qué: la medida de contraste de las e2e (`frontend/e2e/paginas/contraste.ts`) ahora lee `oklab(…)` y `oklch(…)`, también con un componente `none`. Las dos e2e de temas que estaban rojas en `dev` vuelven a verde, y el texto de la portada sobre su velo se mide y pasa WCAG en light y en dark.
+- Por qué: directiva §1, punto 3 (la app probada como la usa un jugador). La portada nueva (5d045c8) pinta el velo de detrás del título con `color-mix(in oklab, …)`, y la medida, que solo leía `rgb()` y `color(srgb …)`, lo daba por «un color que no sé leer». Como las e2e no entran en la puerta, `dev` quedó con dos rojas que nadie vio.
+- Verificación: en `dev`, `npm run e2e -- --project estatico` dio `2 failed · 49 passed` («Atlas en light/dark: axe sin faltas…», con `un color que no sé leer: oklab(0.268602 0.0177679 -0.0574108 / 0.62)` en `a[href$="#repaso"]`). La conversión se comparó con el canvas de Chromium en 5 colores (el del velo incluido) y dio igual píxel por píxel; el `none` también se probó, con `color-mix(in oklch, #333 50%, #eee)` → `oklch(0.635102 0.0000315913 none)` → 139,138,139. Con el cambio, `npx playwright test e2e/estatico/temas.e2e.ts --project=estatico` da `6 passed` y `npm run e2e` (los dos proyectos) da `57 passed`. Línea base: `LÍNEA BASE VERDE · loop: pruebas: 110, frontend: tests: 1617, backend: tests: 267`. Puerta: `PUERTA VERDE · sello guardado`.
+- Rinde: evidencia
+- Revisión: subagente (`revisor-loop`, worktree propio). Vio la prueba fallar con el `contraste.ts` de `dev` y comparó 8 colores más contra Chromium (exactos, o ±1 por el redondeo del alfa). Encontró dos menores: un comentario que todavía nombraba Oklab y Oklch entre lo que no se mide, y el `none` de Oklch sin leer. Los dos quedaron arreglados en el segundo commit.
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · medium, al primer intento sí; revisión: subagente `revisor-loop` (opus) · high
+- Skills: `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor. No hubo cambio de pantalla, así que `accessibility-review` no aplicó.
+- Issues: sin pedidos
+- PR: #57
+- Siguiente: las e2e no entran en la puerta, y un rediseño las dejó rojas sin que nadie lo viera. QA podría correr `npm run e2e` cada vez, antes de buscar otra cosa.
