@@ -539,15 +539,19 @@ export class Vim {
       case '^':
         return { pos: [r, this.fnb()], type: 'exclusive' };
       case '$': {
+        // Como `cursor_down` de Vim: bajar desde la última línea falla; si queda alguna, la cuenta se corta ahí.
+        if (n > 1 && r >= this.last) return null;
         const nr = Math.min(this.last, r + n - 1);
         return { pos: [nr, Math.max(0, this.lineLen(nr) - 1)], type: 'inclusive' };
       }
       case 'g_': {
+        if (n > 1 && r >= this.last) return null;
         const nr = Math.min(this.last, r + n - 1);
         const m = /\S\s*$/.exec(L[nr]);
         return { pos: [nr, m ? m.index : 0], type: 'inclusive' };
       }
       case '_': {
+        if (n > 1 && r >= this.last) return null;
         const nr = Math.min(this.last, r + n - 1);
         return { pos: [nr, this.fnb(nr)], type: 'linewise' };
       }
@@ -716,7 +720,10 @@ export class Vim {
     let range: OpRange | null = null;
     if (p.double) {
       const n = total ?? 1;
-      range = { start: [this.row, 0], end: [Math.min(this.last, this.row + n - 1), 0], type: 'linewise' };
+      // `2dd`, `2>>`… en la última línea fallan, como `cursor_down` de Vim; antes de ella, se cortan en la última.
+      if (n === 1 || this.row < this.last) {
+        range = { start: [this.row, 0], end: [Math.min(this.last, this.row + n - 1), 0], type: 'linewise' };
+      }
     } else if (p.textObj) {
       this.objectFailedAt = null;
       range = this.textObject(p.textObj.around, p.textObj.ch, total ?? 1);
@@ -1007,7 +1014,8 @@ export class Vim {
         this.applyMotionOp('d', '$', n, p.reg);
         return;
       case 'C':
-        if (this.lineLen() === 0) this.startInsert('c', 1, this.cursor);
+        if (n > 1 && this.row >= this.last) this.fail();
+        else if (this.lineLen() === 0) this.startInsert('c', 1, this.cursor);
         else this.applyMotionOp('c', '$', n, p.reg);
         return;
       case 's':
@@ -1015,6 +1023,10 @@ export class Vim {
         else this.applyMotionOp('c', 'l', n, p.reg);
         return;
       case 'S': {
+        if (n > 1 && this.row >= this.last) {
+          this.fail(); // como `2cc` en la última línea
+          return;
+        }
         // Deshacer lo deja donde `cc`: en el primer carácter no blanco, si el cursor estaba después.
         const end = Math.min(this.last, this.row + n - 1);
         const after: Pos = [end, this.fnb(end)];
@@ -1023,7 +1035,8 @@ export class Vim {
         return;
       }
       case 'Y':
-        this.applyOperator('y', { start: this.cursor, end: [Math.min(this.last, this.row + n - 1), 0], type: 'linewise' }, p.reg);
+        if (n > 1 && this.row >= this.last) this.fail(); // como `2yy` en la última línea
+        else this.applyOperator('y', { start: this.cursor, end: [Math.min(this.last, this.row + n - 1), 0], type: 'linewise' }, p.reg);
         return;
       case 'p':
       case 'P':

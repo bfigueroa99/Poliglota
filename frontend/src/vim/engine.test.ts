@@ -139,6 +139,23 @@ describe('movimientos', () => {
     expect(y.cursor).toEqual([0, 0]);
   });
 
+  it('una cuenta que baja desde la última línea falla, como en Vim; desde antes, se corta en la última', () => {
+    // Lo esperado sale de `vim -Nu NONE -Es` (9.1, con `set sw=4 et ai`) sobre el mismo texto: `cursor_down` falla
+    // si el cursor ya está en la última línea y la cuenta pide bajar, y entonces el comando no hace nada (ni llena
+    // el registro). Si queda alguna línea por debajo, la cuenta se corta en la última.
+    const text = 'a\nb\nc';
+    for (const keys of ['2dd', '2yy', '2cc', '2>>', '2<<', '2gUU', '2Y', '2S', '2D', '2C', '2$', '2_', '2g_', 'd2$', 'y2_']) {
+      const v = run(text, `G${keys}`);
+      expect([keys, v.text, v.cursor, v.mode, v.registers['"']]).toEqual([keys, text, [2, 0], 'normal', undefined]);
+    }
+    expect(run(text, 'j5dd').text).toBe('a');
+    expect(run(text, 'j5>>').text).toBe('a\n    b\n    c');
+    expect(run(text, 'j5Y').registers['"']).toEqual({ text: 'b\nc', linewise: true });
+    expect(run(text, 'j3D').text).toBe('a');
+    expect(run(text, 'j5$').cursor).toEqual([2, 0]);
+    expect(run(text, 'G1dd').text).toBe('a\nb');
+  });
+
   it('búsqueda con / ? n N y *', () => {
     const v = run('uno dos\ntres dos\ncuatro', '/dos<CR>');
     expect(v.cursor).toEqual([0, 4]);
