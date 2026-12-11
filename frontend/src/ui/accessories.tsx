@@ -4,7 +4,7 @@
 // decorativos, como la mascota.
 //
 // Los colores son de cada accesorio y no cambian con el tema; el contorno es el de la mascota (--mascot-stroke). El
-// marco de los lentes es azul y no de la tinta: tiene que verse sobre el café oscuro de Peuco.
+// marco de los lentes es azul para que se distinga sobre la silueta de Peuco.
 
 import type { CSSProperties } from 'react';
 import type { AccessoryId } from '../core/cosmetics';
@@ -35,13 +35,23 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 
 function Glasses({ eyes }: { eyes: MascotAnchors['eyes'] }) {
   const { l, r, size } = eyes;
+  const lens = <circle className="acc-lens" cx={l[0]} cy={l[1]} r={size} />;
+  if (!r) {
+    const y = r1(l[1] - size * 0.2);
+    return (
+      <>
+        {lens}
+        <path className="acc-frame-line" d={`M${r1(l[0] - size)} ${y}l-8 -3M${r1(l[0] + size)} ${y}l4 0.5`} />
+      </>
+    );
+  }
   // El puente, de un lente al otro, un poco arriba del centro; las patillas, cortas hacia afuera.
   const midY = r1(Math.min(l[1], r[1]) - size * 0.35);
   const bridge = `M${r1(l[0] + size)} ${r1(l[1] - size * 0.2)}Q${r1((l[0] + r[0]) / 2)} ${midY} ${r1(r[0] - size)} ${r1(r[1] - size * 0.2)}`;
   const arms = `M${r1(l[0] - size)} ${r1(l[1] - size * 0.2)}l-5 -2M${r1(r[0] + size)} ${r1(r[1] - size * 0.2)}l5 -2`;
   return (
     <>
-      <circle className="acc-lens" cx={l[0]} cy={l[1]} r={size} />
+      {lens}
       <circle className="acc-lens" cx={r[0]} cy={r[1]} r={size} />
       <path className="acc-frame-line" d={`${bridge}${arms}`} />
     </>

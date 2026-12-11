@@ -25,13 +25,13 @@ export type LineCategory =
 
 /**
  * Dónde se apoya un accesorio en el dibujo (en el lienzo de 120 × 120), para una cara: lo alto de la cabeza (el
- * centro y el ancho donde va un gorro o una corona), los centros de los dos ojos y el radio de un lente, y el cuello
+ * centro y el ancho donde va un gorro o una corona), el centro de cada ojo visible y el radio de un lente, y el cuello
  * (el centro y el ancho de una bufanda). Cada mascota sabe dónde tiene los suyos: así un accesorio le queda a todas sin
  * dibujar uno por mascota.
  */
 export interface MascotAnchors {
   head: { x: number; y: number; w: number };
-  eyes: { l: [number, number]; r: [number, number]; size: number };
+  eyes: { l: [number, number]; r?: [number, number]; size: number };
   neck: { x: number; y: number; w: number };
 }
 
