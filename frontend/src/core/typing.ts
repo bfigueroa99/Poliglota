@@ -223,7 +223,7 @@ function wordsFor(key: string, tokens: string[]): string[] {
  * semilla da el mismo texto. null si ninguna tecla aparece en los textos.
  */
 export function weakKeyText(keys: readonly string[], texts: readonly string[], seed: number): string | null {
-  const tokens = texts.flatMap((t) => t.split(/\s+/)).filter(Boolean);
+  const tokens = texts.flatMap((t) => t.split(/\s+/)).filter((word) => word.length > 0 && word.length <= PRACTICE_MAX_CHARS);
   const pools = keys.map((k) => wordsFor(k, tokens)).filter((p) => p.length > 0);
   if (pools.length === 0) return null;
   const rand = seededRandom(seed);
