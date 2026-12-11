@@ -274,8 +274,9 @@ export function mergeReview(
   }
   // Lo que salió del repaso un día posterior a su último estado ya se aprendió: ese estado es de una copia vieja. Un
   // error del mismo día que la salida (en el otro dispositivo) sí queda: lo que costó vuelve.
-  for (const [key, day] of Object.entries(learned)) {
-    if (out[key] && scheduledOn(out[key]) < day) delete out[key];
+  for (const [key, item] of Object.entries(out)) {
+    const day = scheduledOn(item);
+    if (!day || (learned[key] && day < learned[key])) delete out[key];
   }
   // Dos repasos llenos de ejercicios distintos juntan el doble.
   return capReview(out);
