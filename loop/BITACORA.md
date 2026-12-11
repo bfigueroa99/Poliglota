@@ -86,3 +86,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #57
 - Siguiente: las e2e no entran en la puerta, y un rediseño las dejó rojas sin que nadie lo viera. QA podría correr `npm run e2e` cada vez, antes de buscar otra cosa.
+
+## Loop 6 · CONTENIDO · 2026-12-11
+- Qué: `feedback` para las 33 opciones equivocadas de los 11 ejercicios de opciones que no lo tenían en el mundo «IA para programar» de IA (`asistentes-de-codigo` 3, `dar-contexto` 4, `agentes-en-la-terminal` 4). Sin tocar consignas, opciones, respuestas ni ids.
+- Por qué: directiva §1, punto 2, y el «Siguiente» del Loop 3. En IA, las opciones, trampas y bugs con `feedback` o `lineFeedback` pasan de 115 a 126 de 175 (72 %). Lo conté con un script sobre las semillas de `dev` y de la rama.
+- Verificación: `npx vitest run src/content/content.test.ts -t "^contenido > ia$"` → 1 passed. El JSON se escribe con `json.dumps(indent=2, ensure_ascii=False)`, y el script comprueba antes de escribir que eso reproduce el original. Línea base: `LÍNEA BASE VERDE · loop: pruebas: 110, frontend: tests: 1617, backend: tests: 267`. Puerta: `PUERTA VERDE · sello guardado`, en el commit del cambio y en el de las correcciones.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos. Comprobó que, sin `feedback`, el JSON es idéntico al de `dev` y que las claves 1 a 3 no tocan la respuesta. Hubo cuatro hallazgos menores; tres quedaron corregidos en el segundo commit:
+  - Tres textos repetían casi palabra por palabra el `explain`, que se muestra justo debajo.
+  - Uno decía que `CLAUDE.md` se escribe «a mano», y `/init` lo genera.
+  - Uno afirmaba que todo número es igual a sí mismo, y `NaN` no lo es.
+  - El cuarto (mayúsculas en `dar-contexto` #3) no necesitó cambio.
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento no (cinco textos corregidos tras la revisión); revisión: subagente `revisor-loop` (opus) · high
+- Skills: ninguna para el contenido: manda `docs/CONTENIDO.md`, como dice la tabla de la skill. `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: sin pedidos
+- PR: #58
+- Siguiente: el mismo `feedback` en los mundos «Agentes y herramientas», «Construir con la API» y «Riesgos y buen uso» de IA (30 ejercicios de opciones sin él)

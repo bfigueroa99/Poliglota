@@ -2566,7 +2566,12 @@
                 "Le pregunto al asistente si está bien y confío en lo que diga",
                 "La subo y espero a ver si alguien se queja"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Que se importe sin errores no dice qué devuelve: una función puede cargar bien y dar un resultado equivocado con el primer caso borde.",
+                "2": "El asistente que escribió el código no es un revisor independiente: puede decir que está bien con la misma seguridad con que se equivocó.",
+                "3": "Que nadie se queje no prueba nada, y el error que llega a otros cuesta más que leer y probar la función ahora."
+              }
             },
             {
               "kind": "bug",
@@ -2601,7 +2606,12 @@
                 "Ninguno: el test es correcto",
                 "Falla siempre porque price es un número"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El test se ejecuta sin importar nada: el problema no es cómo se corre, sino lo que compara.",
+                "2": "Pasa, pero no prueba nada: `price == price` es verdad aunque `apply_discount` devuelva un precio equivocado.",
+                "3": "Comparar un precio consigo mismo da verdadero, así que el test pasa siempre, no falla. Justo por eso no detecta nada."
+              }
             },
             {
               "kind": "order",
@@ -2626,7 +2636,12 @@
                 "Copiar su explicación en un comentario sin probar nada",
                 "Borrarla porque es difícil de leer"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Así cambias una línea que no entiendes por otra que tampoco entiendes: no sabes si hacen lo mismo.",
+                "2": "Una explicación sin probar puede ser falsa, y en un comentario queda como si fuera cierta para el siguiente que lea.",
+                "3": "Difícil de leer no es lo mismo que inútil: si la borras, el programa deja de filtrar los usuarios activos."
+              }
             },
             {
               "kind": "choice",
@@ -2881,7 +2896,12 @@
                 "Pego todo el repositorio sin decir qué pasa",
                 "Pego solo la última línea del error"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Sin el error ni el código, el asistente solo puede adivinar. «No anda» no dice qué esperabas ni qué pasó.",
+                "2": "Demasiado sin guía: el asistente no sabe qué falla ni dónde buscar entre todos los archivos.",
+                "3": "La última línea dice el tipo de error, pero no dónde ocurrió: el traceback completo muestra el camino hasta la línea que falla."
+              }
             },
             {
               "kind": "bug",
@@ -2916,7 +2936,12 @@
                 "Python no puede abrir archivos JSON sin una librería externa",
                 "El nombre del archivo tiene mayúsculas"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un archivo dañado daría otro error al leerlo. `FileNotFoundError` dice que Python no lo encontró en la ruta donde lo buscó.",
+                "2": "Python lee JSON con el módulo `json`, que viene incluido. Además, el error ocurre al abrir el archivo, antes de leer su contenido.",
+                "3": "El mensaje muestra el nombre tal como lo pediste, y el archivo existe con ese nombre en la raíz: lo que cambia es la carpeta desde donde se busca."
+              }
             },
             {
               "kind": "choice",
@@ -2928,7 +2953,12 @@
                 "Le pido al asistente que la olvide",
                 "Nada: solo la vio el modelo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Borrar el mensaje no deshace que alguien lo haya visto o copiado: la clave sigue sirviendo hasta que la revocas.",
+                "2": "Un modelo no puede prometer olvidar: la conversación puede quedar guardada en registros. Solo revocarla la deja inservible.",
+                "3": "No sabes quién más ve ese chat ni dónde queda guardado. Una clave expuesta se da por comprometida."
+              }
             },
             {
               "kind": "order",
@@ -2952,7 +2982,12 @@
                 "Aceptar la librería nueva sin revisarla",
                 "Pedirle que use la librería más popular que conozca"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Los signos de exclamación no agregan información: el asistente sigue sin saber qué librerías tiene tu proyecto.",
+                "2": "Aceptarla sin mirar es sumar al proyecto código que nadie eligió: puede traer otra licencia, fallos de seguridad o dejar de mantenerse.",
+                "3": "Lo más popular es justo lo que el asistente eligió sin que se lo pidieras. Lo que faltaba era decir qué usa tu proyecto."
+              }
             },
             {
               "kind": "choice",
@@ -3208,7 +3243,12 @@
                 "El archivo donde se guarda la clave de la API",
                 "Un manual de usuario para los clientes"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "No guarda conversaciones: lo escribe y lo mantiene el equipo, con las reglas del proyecto.",
+                "2": "Una clave nunca va en un archivo que se versiona con el código: quedaría a la vista de todos los que clonen el repositorio.",
+                "3": "No es para clientes: le habla al agente (y al equipo) sobre cómo trabajar en el proyecto."
+              }
             },
             {
               "kind": "input",
@@ -3230,7 +3270,12 @@
                 "Le pido que no corra los tests, para ir más rápido",
                 "Le doy la tarea sin contexto, para que no se confunda"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Todo de una vez y con todos los permisos es lo más difícil de revisar y de deshacer si el agente entendió mal.",
+                "2": "Los tests son lo que te avisa si el cambio rompió algo. Saltarlos en una parte delicada es ir rápido a ciegas.",
+                "3": "Sin contexto el agente adivina, y en una parte delicada adivinar sale caro. El contexto evita confusiones, no las causa."
+              }
             },
             {
               "kind": "bug",
@@ -3267,7 +3312,12 @@
                 "Da igual: un agente no ejecuta comandos de verdad",
                 "El más rápido, y reviso todo al final del día"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Aprobar todo sin preguntar en un repositorio que no conoces es dejar que un comando real se ejecute sin que lo veas.",
+                "2": "Un agente en la terminal sí ejecuta comandos de verdad: pueden borrar archivos, instalar paquetes o tocar servicios.",
+                "3": "Al final del día, un comando que borró algo ya lo borró. Revisar antes es lo que evita el daño."
+              }
             },
             {
               "kind": "choice",
@@ -3279,7 +3329,12 @@
                 "Le pido que lo diga con más seguridad",
                 "Cierro la terminal y sigo con otra cosa"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "«Listo» es un resumen, no una prueba. Sin mirar el diff ni correr los tests, haces push de algo que no comprobaste.",
+                "2": "Decirlo con más seguridad no lo hace más cierto. Lo que comprueba si funciona son los tests.",
+                "3": "Te quedas sin saber qué cambió: el agente pudo editar un test para que pase, y eso solo se ve en el diff."
+              }
             },
             {
               "kind": "choice",
