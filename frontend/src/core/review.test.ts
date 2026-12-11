@@ -173,3 +173,11 @@ describe('el tope del repaso', () => {
     expect(Object.keys(mergeReview(b, a)).sort()).toEqual(Object.keys(ab).sort());
   });
 });
+
+it('descarta un repaso con fecha imposible aunque no tenga otra copia', () => {
+  const invalid = { box: 2, due: '2026-02-31', misses: 3 };
+  const valid = { box: 1, due: '2026-03-01', misses: 1 };
+  expect(mergeReview({ bad: invalid }, { good: valid })).toEqual({ good: valid });
+  expect(mergeReview({ good: valid }, { bad: invalid })).toEqual({ good: valid });
+  expect(mergeReview({ same: invalid }, { same: valid }).same).toEqual({ ...valid, misses: 3 });
+});
