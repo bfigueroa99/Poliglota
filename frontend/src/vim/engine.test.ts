@@ -473,8 +473,8 @@ describe('la búsqueda como movimiento (d/patrón<CR>)', () => {
 describe('objetos de texto con cuenta', () => {
   // Cada caso, comparado con Vim 9.1 (`vim -u NONE`). Además se comparó una tanda generada de 937 (aw, iw, aW, ip,
   // ap, i(, a(, i[ y a[, con cuentas de 1 a 3, desde cada columna de textos con puntuación, sangría, líneas vacías y
-  // tildes): difieren solo dos cosas que faltan, `i(` fuera de todo paréntesis (Vim 9.1 busca el siguiente) y `ip`
-  // con cuenta sobre una selección por líneas (Vim la extiende).
+  // tildes): difería `i(` fuera de todo paréntesis (Vim 9.1 busca el siguiente), que ya está, y falta `ip` con cuenta
+  // sobre una selección por líneas (Vim la extiende).
   const cases: [string, string, string, [number, number]][] = [
     // Palabras: con `aw`, cada una con sus blancos; con `iw`, palabras y blancos cuentan por uno. Cruzan líneas.
     ['uno dos tres cuatro', 'd2aw', 'tres cuatro', [0, 0]],
@@ -510,6 +510,25 @@ describe('objetos de texto con cuenta', () => {
     ['f(a(b(c)d)e)', '0llllllldi(', 'f(a(b()d)e)', [0, 6]],
     ['f(a(b(c)d)e)', '0lllllllda(', 'f(a(bd)e)', [0, 5]],
     ['f(a(b(c)d)e)', '0llllllld2i(', 'f(a()e)', [0, 4]],
+    // Fuera de todo paréntesis, Vim 9.1 busca el siguiente que abre, también en otra línea. Con cuenta, cada vez el
+    // siguiente desde el anterior (adentro o al lado, no el de afuera); un `)` suelto antes lo empareja y no cuenta.
+    ['foo(bar) x', 'di(', 'foo() x', [0, 4]],
+    ['foo(bar) x', 'da(', 'foo x', [0, 3]],
+    ['foo(bar) x', 'ci(Z<Esc>', 'foo(Z) x', [0, 4]],
+    ['foo(bar) x', 'yi(P', 'foo(barbar) x', [0, 6]],
+    ['foo x\nbar(baz)', 'di(', 'foo x\nbar()', [1, 4]],
+    ['foo x\n  bar{baz}', 'di{', 'foo x\n  bar{}', [1, 6]],
+    ['foo x[1] (y)', 'di[', 'foo x[] (y)', [0, 6]],
+    ['x f(\n  a\n)', 'di(', 'x f(\n)', [1, 0]],
+    ['f(a(b)c)', 'd2i(', 'f(a()c)', [0, 4]],
+    ['f(a(b)c)', 'd2a(', 'f(ac)', [0, 3]],
+    ['f(a(b)c)', 'd3i(', 'f(a(b)c)', [0, 0]],
+    ['x f(a) g(b)', 'd2i(', 'x f(a) g(b)', [0, 0]],
+    ['x) f(a)', 'di(', 'x) f(a)', [0, 0]],
+    ['x) f(a)', 'ldi(', 'x) f()', [0, 5]],
+    ['x (f(a)', 'lldi(', 'x (f(a)', [0, 2]],
+    ['foo(bar) x', '$di(', 'foo(bar) x', [0, 9]],
+    ['f(a) g(b)', 'di(w.', 'f() g()', [0, 6]],
     // Comillas: `2i"` se lleva las comillas, sin los blancos de `a"`.
     ['say "hi" now', 'fhd2i"', 'say  now', [0, 4]],
     ['say "hi" now', 'fhd3i"', 'say  now', [0, 4]],
@@ -540,6 +559,9 @@ describe('objetos de texto con cuenta', () => {
     expect(run('uno dos tres cuatro', 'v2awd').text).toBe('tres cuatro');
     expect(run('uno dos tres cuatro', 'wv2iwd').text).toBe('uno tres cuatro');
     expect(run('f(a(b)c)', 'fbv2i(d').text).toBe('f()');
+    // Fuera de todo paréntesis, `vi(` selecciona el de más adelante, como en Vim.
+    expect(run('f(a) x', 'vi(d').text).toBe('f() x');
+    expect(run('ab (cd)', 'vlli(d').text).toBe('ab ()');
     expect(run('say "hi" now', 'fhv2i"d').text).toBe('say  now');
     expect(run('uno dos tres cuatro', 'V2awd').text).toBe('tres cuatro');
   });
