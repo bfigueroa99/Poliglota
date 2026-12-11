@@ -913,6 +913,20 @@ class CheckTest(unittest.TestCase):
     def test_la_copia_pasa(self):
         self.assertEqual(self.errores(), [])
 
+    def test_lo_que_crea_el_entorno_no_es_una_ruta_que_falta(self):
+        # Un clon o un worktree nuevo (cada iteración simultánea abre uno) no tiene node_modules ni .venv.
+        for g in L.GENERADAS:
+            shutil.rmtree(self.tmp / g, ignore_errors=True)
+        self.assertEqual(self.errores(), [])
+        self.editar("LOOP.md", "`backend/.venv`", "`backend/.venvv`")
+        self.ve("backend/.venvv")
+
+    def test_las_generadas_las_ignora_git(self):
+        ignorado = (L.RAIZ / ".gitignore").read_text()
+        for g in L.GENERADAS:
+            nombre = g.rsplit("/", 1)[-1]
+            self.assertTrue(re.search(rf"^(/?{re.escape(g)}|{re.escape(nombre)})/?$", ignorado, re.M), g)
+
     def test_prompt_con_un_hecho_que_envejece(self):
         self.editar("loop/PROMPT.md", "Nadie mira", "Corre con cron 7 */4. Nadie mira")
         self.ve("envejece")

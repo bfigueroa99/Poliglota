@@ -879,6 +879,9 @@ def salud_texto(entradas: list[Entrada], muertas: list[Rama], esperando: list[di
 # ---------------------------------------------------------------- check (validador del loop)
 
 
+# Lo que crea `loop/entorno.sh` y git ignora: un clon o un worktree recién hecho no lo tiene, y no por eso
+# el protocolo nombra una ruta que no existe.
+GENERADAS = ("frontend/node_modules", "backend/.venv")
 RUTA_EN_TEXTO = re.compile(r"`((?:loop|\.claude|scripts|docs|frontend|backend)/[^`\s<>*{}]+)`")
 
 
@@ -910,6 +913,8 @@ def check(raiz: Path = RAIZ) -> list[str]:
             errores.append(f"{doc} pesa {len(t.encode())} bytes (tope {tope}: una lectura)")
         for ruta in RUTA_EN_TEXTO.findall(t):
             if re.fullmatch(r"loop/(N|\d+)|loop/bitacora/N\.md", ruta):  # ramas y plantillas, no rutas
+                continue
+            if any(ruta == g or ruta.startswith(g + "/") for g in GENERADAS):
                 continue
             if not (raiz / ruta).exists():
                 errores.append(f"{doc} nombra `{ruta}`, que no existe")
