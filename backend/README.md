@@ -92,22 +92,23 @@ Detalles que importan al cliente:
   - `counts`: `{review, bugs}`, enteros de 0 a 1.000.000 (los dos juntos). Los ejercicios acertados en el repaso y los
     errores encontrados en «Encuentra el error»; desde que salió esta versión, porque nada los medía antes. Los
     usan los logros «Pato de goma» y «Cazabichos».
-  - `look`: lo que el jugador lleva puesto, `{theme, mascot, medal, at, accessory}`. `theme` es `cristal`, `papel`,
-    `holograma` o `mision`; `mascot`, `peuco` (también se aceptan las doce de antes,
+  - `look`: lo que el jugador lleva puesto, `{theme, mascot, medal, at, accessory}`. `theme` es `atlas` (también se aceptan
+    los de antes, `cristal`, `papel`, `holograma` y `mision`, y se guardan como `atlas`); `mascot`, `peuco` (también se aceptan las doce de antes,
     `prisma`, `cursi`, `termi`, `tilde`, `patito`, `bichi`, `michi`, `rulo`, `pulpi`, `moka`, `axo` y `semi`, y se
     guardan como `peuco`); `medal`, `null` o
     el id (kebab-case) de la pista cuya medalla destaca; `at`, opcional, la fecha y hora ISO en que se eligió (hasta 40
     caracteres): al fusionar dos dispositivos, la app se queda con la elección más nueva; `accessory`, opcional, `null`
     o `lentes`, `bufanda`, `gorro` o `corona` (un look de antes de los accesorios no lo trae). Un tema, una mascota o
     un accesorio que el jugador no tiene (el logro que lo abre no está en `achievements`, o su compra no está en
-    `purchases`) no da 400: se guarda `cristal`, `peuco` o `null` en su lugar, después de revisar las compras, y la
+    `purchases`) no da 400: se guarda `atlas`, `peuco` o `null` en su lugar, después de revisar las compras, y la
     respuesta lo trae. Que la pista
     de la medalla exista y tenga grado necesita el contenido, y no se rechaza: al guardar se calcula la medalla que el
     progreso respalda y, si no la respalda, el ranking muestra `null` (el contenido puede cambiar sin que el jugador
     haga nada).
   - `purchases`: lo comprado en la tienda, `artículo` → `{at, price}` (la fecha y hora ISO de la compra y lo que
-    costó). Los artículos son `holograma` (150 monedas) y los accesorios `lentes` (40), `bufanda` (50), `gorro` (60) y
-    `corona` (120); otra clave se rechaza.
+    costó). Los artículos son los accesorios `lentes` (40), `bufanda` (50), `gorro` (60) y `corona` (120). También se
+    acepta `holograma`, el tema que se vendía hasta diciembre de 2026: su compra guardada queda, pero no cuenta como
+    gastada (quien lo compró recupera sus monedas) y no se puede volver a comprar. Otra clave se rechaza.
 
   Con los talleres y la certificación, tres más, también opcionales (las claves son ids en kebab-case de hasta 100
   caracteres, y cada campo admite hasta 200 entradas):

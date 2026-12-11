@@ -13,7 +13,17 @@ from content.models import Level
 from content.tests.helpers import import_fixtures, make_level
 from progress.economy import GRADES, coins_earned, content_index, medal_grade, settle_purchases
 from progress.models import Progress
-from progress.validation import ACCESSORIES, DEFAULT_LOOK, MASCOT_UNLOCK, MASCOTS, SHOP_ITEMS, THEME_UNLOCK, THEMES
+from progress.validation import (
+    ACCESSORIES,
+    DEFAULT_LOOK,
+    MASCOT_UNLOCK,
+    MASCOTS,
+    RETIRED_SHOP_ITEMS,
+    RETIRED_THEMES,
+    SHOP_ITEMS,
+    THEME_UNLOCK,
+    THEMES,
+)
 
 from .helpers import ApiClient, sample_progress
 
@@ -23,7 +33,9 @@ LEADERBOARD = "/api/leaderboard/"
 FIXTURE = Path(__file__).parent / "fixtures" / "economia.json"
 CATALOG = Path(__file__).parent / "fixtures" / "catalogo.json"
 NOW = "2026-12-01T10:00:00.000Z"
-HOLOGRAMA = {"holograma": {"at": NOW, "price": 150}}
+# Un artículo de mentira de 150 monedas, para probar las compras: los saldos de abajo están calibrados a ese precio, y
+# lo que vende la tienda de hoy cuesta menos. Las clases que lo usan lo agregan a SHOP_ITEMS.
+ARTICULO = {"articulo": {"at": NOW, "price": 150}}
 
 
 def load_cases() -> list[dict]:
@@ -150,6 +162,7 @@ class ApiTestCase(TestCase):
         return (api or self.api).put(URL, {"progress": sample_progress(xp=100, **changes)})
 
 
+@mock.patch.dict("progress.validation.SHOP_ITEMS", {"articulo": 150})
 class Compras(ApiTestCase):
     """Una compra nueva se cobra a lo que cuesta hoy si lo ganado alcanza; si no, se guarda el progreso sin ella. Las
     compras nunca dan un 400: el resto del progreso (la XP, los niveles, la racha) se guarda igual, y el navegador
@@ -177,46 +190,46 @@ class Compras(ApiTestCase):
         for changes, balance in cases:
             with self.subTest(balance=balance):
                 Progress.objects.filter(user=self.user).delete()
-                response = self.put(purchases=HOLOGRAMA, **changes)
+                response = self.put(purchases=ARTICULO, **changes)
                 self.assertEqual(response.status_code, 200)
                 self.assertNotIn("purchases", response.json()["progress"])
                 self.assertNotIn("purchases", self.saved())
                 self.assertEqual(self.saved()["xp"], 100)
 
     def test_una_compra_con_saldo_se_guarda(self):
-        response = self.put(levels=LEVELS_FOR_150, monthly=MONTHLY_FOR_150, purchases=HOLOGRAMA)
+        response = self.put(levels=LEVELS_FOR_150, monthly=MONTHLY_FOR_150, purchases=ARTICULO)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(self.saved()["purchases"], HOLOGRAMA)
+        self.assertEqual(self.saved()["purchases"], ARTICULO)
 
     def test_un_precio_distinto_no_bloquea_la_xp(self):
         # Una pestaña abierta antes de que cambiara el precio: la compra llega con otro número. Se cobra lo de hoy, que
         # alcanza, y la XP que subió se guarda con ella.
         self.assertEqual(self.put_xp(100, levels=LEVELS_FOR_150, monthly=MONTHLY_FOR_150).status_code, 200)
         response = self.put_xp(
-            150, levels=LEVELS_FOR_150, monthly=MONTHLY_FOR_150, purchases={"holograma": {"at": NOW, "price": 149}}
+            150, levels=LEVELS_FOR_150, monthly=MONTHLY_FOR_150, purchases={"articulo": {"at": NOW, "price": 149}}
         )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["progress"]["purchases"], HOLOGRAMA)
-        self.assertEqual(self.saved()["purchases"], HOLOGRAMA)
+        self.assertEqual(response.json()["progress"]["purchases"], ARTICULO)
+        self.assertEqual(self.saved()["purchases"], ARTICULO)
         self.assertEqual(Progress.objects.get(user=self.user).xp, 150)
 
     def test_sin_saldo_tampoco_bloquea_la_xp(self):
         self.assertEqual(self.put_xp(100).status_code, 200)
         for xp in (150, 200):  # y el guardado siguiente, igual
             with self.subTest(xp=xp):
-                response = self.put_xp(xp, purchases=HOLOGRAMA)
+                response = self.put_xp(xp, purchases=ARTICULO)
                 self.assertEqual(response.status_code, 200)
                 self.assertNotIn("purchases", response.json()["progress"])
                 self.assertEqual((Progress.objects.get(user=self.user).xp, self.saved()["xp"]), (xp, xp))
 
     def test_una_compra_vieja_no_se_revisa_otra_vez(self):
-        progress = {"levels": LEVELS_FOR_150, "monthly": MONTHLY_FOR_150, "purchases": HOLOGRAMA}
+        progress = {"levels": LEVELS_FOR_150, "monthly": MONTHLY_FOR_150, "purchases": ARTICULO}
         self.assertEqual(self.put(**progress).status_code, 200)
         # Vim suma un nivel: baja de épica a bronce y lo ganado, de 150 a 120.
         make_level("vim", "insertar", "al-principio")
         response = self.put(**progress)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["progress"]["purchases"], HOLOGRAMA)
+        self.assertEqual(response.json()["progress"]["purchases"], ARTICULO)
         # La misma compra, nueva para otro jugador, ya no alcanza: su progreso se guarda sin ella.
         other_user = User.objects.create_user("bruno", password="x")
         response = self.put(api=ApiClient(other_user), **progress)
@@ -229,74 +242,77 @@ class Compras(ApiTestCase):
         for price in (0, 149, 151):
             with self.subTest(price=price):
                 Progress.objects.filter(user=self.user).delete()
-                response = self.put(monthly=monthly, purchases={"holograma": {"at": NOW, "price": price}})
+                response = self.put(monthly=monthly, purchases={"articulo": {"at": NOW, "price": price}})
                 self.assertEqual(response.status_code, 200)
-                self.assertEqual(response.json()["progress"]["purchases"], HOLOGRAMA)
-                self.assertEqual(self.saved()["purchases"], HOLOGRAMA)
+                self.assertEqual(response.json()["progress"]["purchases"], ARTICULO)
+                self.assertEqual(self.saved()["purchases"], ARTICULO)
 
     def test_una_compra_ya_guardada_no_lee_el_contenido(self):
-        self.put(levels=LEVELS_FOR_150, monthly=MONTHLY_FOR_150, purchases=HOLOGRAMA)
+        self.put(levels=LEVELS_FOR_150, monthly=MONTHLY_FOR_150, purchases=ARTICULO)
         # sesión, usuario, SAVEPOINT, bloquear la fila (con sus compras), UPDATE y RELEASE: ni la versión del
         # contenido ni sus niveles, porque no hay compra nueva que revisar.
         with self.assertNumQueries(6):
-            response = self.put(levels=LEVELS_FOR_150, monthly=MONTHLY_FOR_150, purchases=HOLOGRAMA)
+            response = self.put(levels=LEVELS_FOR_150, monthly=MONTHLY_FOR_150, purchases=ARTICULO)
         self.assertEqual(response.status_code, 200)
 
 
-@mock.patch.dict("progress.validation.SHOP_ITEMS", {"otro": 40})
 class PrecioGuardado(ApiTestCase):
     """El precio (y la fecha) de una compra ya guardada no se reescribe: si no, se podría lavar lo gastado en dos
     pasos (bajar a 0 el precio guardado y después comprar otra cosa con esas monedas). `otro` es un segundo artículo
-    de mentira: hoy la tienda tiene uno solo."""
+    de mentira, como `articulo`."""
 
     LATER = "2026-12-05T10:00:00.000Z"
 
     def setUp(self):
         super().setUp()
-        # 155 monedas: alcanza para Holograma y sobran 5, que no alcanzan para `otro` (40).
+        # En setUp, que también compra: un decorador de la clase solo cubre los métodos de prueba.
+        shop = mock.patch.dict("progress.validation.SHOP_ITEMS", {"articulo": 150, "otro": 40})
+        shop.start()
+        self.addCleanup(shop.stop)
+        # 155 monedas: alcanza para el artículo y sobran 5, que no alcanzan para `otro` (40).
         self.base = {"levels": LEVELS_FOR_150, "monthly": {"2026-12": {"quests": 4}}}
-        self.assertEqual(self.put(purchases=HOLOGRAMA, **self.base).status_code, 200)
+        self.assertEqual(self.put(purchases=ARTICULO, **self.base).status_code, 200)
 
     def stored_purchases(self):
         return Progress.objects.get(user=self.user).data["purchases"]
 
     def test_gana_el_registro_guardado(self):
-        rewritten = {"holograma": {"at": self.LATER, "price": 0}}
+        rewritten = {"articulo": {"at": self.LATER, "price": 0}}
         response = self.put(purchases=rewritten, **self.base)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(self.stored_purchases(), HOLOGRAMA)
-        self.assertEqual(response.json()["progress"]["purchases"], HOLOGRAMA)
+        self.assertEqual(self.stored_purchases(), ARTICULO)
+        self.assertEqual(response.json()["progress"]["purchases"], ARTICULO)
 
     def test_el_lavado_en_dos_pasos_no_compra(self):
-        self.put(purchases={"holograma": {"at": NOW, "price": 0}}, **self.base)
-        for holograma_price in (0, 150):  # con el precio reescrito y sin reescribir: lo mismo
-            with self.subTest(holograma_price=holograma_price):
-                purchases = {"holograma": {"at": NOW, "price": holograma_price}, "otro": {"at": NOW, "price": 40}}
+        self.put(purchases={"articulo": {"at": NOW, "price": 0}}, **self.base)
+        for articulo_price in (0, 150):  # con el precio reescrito y sin reescribir: lo mismo
+            with self.subTest(articulo_price=articulo_price):
+                purchases = {"articulo": {"at": NOW, "price": articulo_price}, "otro": {"at": NOW, "price": 40}}
                 response = self.put(purchases=purchases, **self.base)
                 self.assertEqual(response.status_code, 200)
-                self.assertEqual(response.json()["progress"]["purchases"], HOLOGRAMA)
-        self.assertEqual(self.stored_purchases(), HOLOGRAMA)
+                self.assertEqual(response.json()["progress"]["purchases"], ARTICULO)
+        self.assertEqual(self.stored_purchases(), ARTICULO)
 
     def test_lo_gastado_cuenta_el_precio_guardado(self):
         # Sin pasar por la API: aunque el progreso nuevo traiga el precio reescrito, cuenta el guardado.
         new = sample_progress(
-            purchases={"holograma": {"at": NOW, "price": 0}, "otro": {"at": NOW, "price": 40}}, **self.base
+            purchases={"articulo": {"at": NOW, "price": 0}, "otro": {"at": NOW, "price": 40}}, **self.base
         )
-        stored = {"purchases": HOLOGRAMA}
+        stored = {"purchases": ARTICULO}
         settled = settle_purchases(new, stored, content_index())
-        self.assertEqual(list(settled["purchases"]), ["holograma"])
+        self.assertEqual(list(settled["purchases"]), ["articulo"])
 
     def test_lo_que_alcanza_paga_lo_de_hoy_aunque_mande_otro_precio(self):
-        # 12 misiones: 195 monedas; después de Holograma quedan 45, que alcanzan para `otro`.
+        # 12 misiones: 195 monedas; después del artículo quedan 45, que alcanzan para `otro`.
         base = {**self.base, "monthly": {"2026-12": {"quests": 12}}}
         for price in (1, 400):
             with self.subTest(price=price):
-                purchases = {**HOLOGRAMA, "otro": {"at": self.LATER, "price": price}}
+                purchases = {**ARTICULO, "otro": {"at": self.LATER, "price": price}}
                 response = self.put(purchases=purchases, **base)
                 self.assertEqual(response.status_code, 200)
-                self.assertEqual(self.stored_purchases(), {**HOLOGRAMA, "otro": {"at": self.LATER, "price": 40}})
-                # De vuelta a solo Holograma guardado: en la vuelta siguiente, `otro` es nuevo otra vez.
-                stored = sample_progress(xp=100, purchases=HOLOGRAMA, **base)
+                self.assertEqual(self.stored_purchases(), {**ARTICULO, "otro": {"at": self.LATER, "price": 40}})
+                # De vuelta a solo el artículo guardado: en la vuelta siguiente, `otro` es nuevo otra vez.
+                stored = sample_progress(xp=100, purchases=ARTICULO, **base)
                 Progress.objects.filter(user=self.user).update(data=stored)
 
 
@@ -308,18 +324,18 @@ class LoPuestoQueNoSeTiene(ApiTestCase):
     def look(self, **changes):
         return {**DEFAULT_LOOK, "medal": None, **changes}
 
-    def test_se_guarda_con_lo_de_entrada(self):
-        response = self.put(look=self.look(theme="holograma", medal="vim", at=NOW))
-        self.assertEqual(response.status_code, 200)
-        expected = self.look(medal="vim", at=NOW)
-        self.assertEqual(response.json()["progress"]["look"], expected)
-        self.assertEqual(Progress.objects.get(user=self.user).data["look"], expected)
-
-    def test_papel_el_de_entrada_de_antes_sigue_abierto_para_todos(self):
-        look = self.look(theme="papel")
-        response = self.put(look=look)
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["progress"]["look"], look)
+    def test_un_tema_de_antes_se_guarda_como_atlas(self):
+        # Quedó solo Atlas (2026-12-11). Un navegador que todavía no recargó, o un progreso guardado con uno de los temas
+        # de antes, no se rechaza: se guarda con Atlas, y el resto del look igual. También quien compró Holograma o ganó
+        # Misión espacial.
+        for theme in ("cristal", "papel", "holograma", "mision"):
+            with self.subTest(theme=theme):
+                Progress.objects.filter(user=self.user).delete()
+                response = self.put(achievements={"mundo": NOW}, look=self.look(theme=theme, medal="vim", at=NOW))
+                self.assertEqual(response.status_code, 200)
+                expected = self.look(medal="vim", at=NOW)
+                self.assertEqual(response.json()["progress"]["look"], expected)
+                self.assertEqual(Progress.objects.get(user=self.user).data["look"], expected)
 
     def test_una_mascota_de_antes_de_peuco_se_guarda_como_peuco(self):
         # Las doce de antes se quitaron. Un navegador que todavía no recargó, o un progreso guardado con una de ellas,
@@ -327,15 +343,15 @@ class LoPuestoQueNoSeTiene(ApiTestCase):
         for mascot in ("prisma", "cursi", "termi", "michi", "semi"):
             with self.subTest(mascot=mascot):
                 Progress.objects.filter(user=self.user).delete()
-                response = self.put(achievements={"mundo": NOW, "michi": NOW}, look=self.look(theme="mision", mascot=mascot, at=NOW))
+                response = self.put(achievements={"michi": NOW}, look=self.look(mascot=mascot, medal="vim", at=NOW))
                 self.assertEqual(response.status_code, 200)
-                expected = self.look(theme="mision", at=NOW)
+                expected = self.look(medal="vim", at=NOW)
                 self.assertEqual(response.json()["progress"]["look"], expected)
                 self.assertEqual(Progress.objects.get(user=self.user).data["look"], expected)
 
     def test_lo_que_se_tiene_queda_puesto(self):
-        look = self.look(theme="mision")
-        response = self.put(achievements={"mundo": NOW}, look=look)
+        look = self.look(medal="vim", at=NOW)
+        response = self.put(look=look)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["progress"]["look"], look)
 
@@ -360,12 +376,34 @@ class LoPuestoQueNoSeTiene(ApiTestCase):
         self.assertNotIn("purchases", progress)
         self.assertEqual(progress["look"], self.look(accessory=None))
 
-    def test_el_tema_de_una_compra_que_no_alcanza_tampoco_queda(self):
-        response = self.put(purchases=HOLOGRAMA, look=self.look(theme="holograma"))
+
+class LoQueYaNoSeVende(ApiTestCase):
+    """El tema Holograma se compraba en la tienda y ya no está (quedó solo Atlas). Su compra guardada no se rechaza ni se
+    borra, pero no cuenta como gastada: quien lo compró recupera sus 150 monedas. Y no se puede comprar otra vez."""
+
+    HOLOGRAMA = {"holograma": {"at": NOW, "price": 150}}
+
+    def saved(self):
+        return Progress.objects.get(user=self.user).data
+
+    def test_la_compra_guardada_queda_y_devuelve_sus_monedas(self):
+        # 155 monedas. Con Holograma guardado y contado como gastado quedarían 5, y la corona (120) no alcanzaría.
+        base = {"levels": LEVELS_FOR_150, "monthly": {"2026-12": {"quests": 4}}}
+        self.assertEqual(self.put(**base).status_code, 200)
+        Progress.objects.filter(user=self.user).update(data=sample_progress(purchases=self.HOLOGRAMA, **base))
+        corona = {"corona": {"at": NOW, "price": 120}}
+        response = self.put(purchases={**self.HOLOGRAMA, **corona}, **base)
         self.assertEqual(response.status_code, 200)
-        progress = response.json()["progress"]
-        self.assertNotIn("purchases", progress)
-        self.assertEqual(progress["look"], self.look())
+        self.assertEqual(self.saved()["purchases"], {**self.HOLOGRAMA, **corona})
+
+    def test_no_se_compra_otra_vez(self):
+        # Un navegador que todavía no recargó la pide: el progreso se guarda sin ella, con la XP que trae.
+        monthly = {f"2026-0{m}": {"quests": 93} for m in range(1, 6)}
+        response = self.put(monthly=monthly, purchases=self.HOLOGRAMA)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("purchases", response.json()["progress"])
+        self.assertNotIn("purchases", self.saved())
+        self.assertEqual(self.saved()["xp"], 100)
 
 
 class CatalogoCompartido(TestCase):
@@ -378,6 +416,10 @@ class CatalogoCompartido(TestCase):
 
     def test_los_precios(self):
         self.assertEqual(SHOP_ITEMS, self.catalog["shop"])
+
+    def test_lo_que_ya_no_esta(self):
+        self.assertEqual(list(RETIRED_THEMES), self.catalog["retiredThemes"])
+        self.assertEqual(list(RETIRED_SHOP_ITEMS), self.catalog["retiredShop"])
 
     def test_los_temas_y_las_mascotas_con_lo_que_abre_cada_uno(self):
         for name, ids, unlocks in (("themes", THEMES, THEME_UNLOCK), ("mascots", MASCOTS, MASCOT_UNLOCK)):
@@ -412,7 +454,7 @@ class MedallaDelRanking(ApiTestCase):
         return response.json()
 
     def test_la_medalla_destacada_sale_en_el_ranking(self):
-        look = {"theme": "papel", "mascot": "peuco", "medal": "vim"}
+        look = {"theme": "atlas", "mascot": "peuco", "medal": "vim"}
         response = self.put(levels={"vim/jefe-primeros-pasos": played(stars=2)}, look=look)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Progress.objects.get(user=self.user).medal, "vim:bronce")
@@ -424,7 +466,7 @@ class MedallaDelRanking(ApiTestCase):
                 self.assertEqual(body["me"], {"rank": 1, "xp": 100, "medal": bronce})
 
     def test_con_la_hora_de_la_eleccion_la_medalla_sale_igual(self):
-        look = {"theme": "papel", "mascot": "peuco", "medal": "vim", "at": NOW}
+        look = {"theme": "atlas", "mascot": "peuco", "medal": "vim", "at": NOW}
         response = self.put(levels={"vim/jefe-primeros-pasos": played(stars=2)}, look=look)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["progress"]["look"], look)
@@ -433,13 +475,13 @@ class MedallaDelRanking(ApiTestCase):
 
     def test_una_medalla_sin_respaldo_no_sale(self):
         levels = {"vim/jefe-primeros-pasos": played()}
-        self.put(levels=levels, look={"theme": "papel", "mascot": "peuco", "medal": "vim"})
+        self.put(levels=levels, look={"theme": "atlas", "mascot": "peuco", "medal": "vim"})
         self.assertEqual(Progress.objects.get(user=self.user).medal, "vim:bronce")
         # Rust sin jugar no tiene grado, y «python» no es una pista del contenido: se guarda igual, sin medalla.
         for medal in ("rust", "python"):
             with self.subTest(medal=medal):
                 cache.clear()
-                response = self.put(levels=levels, look={"theme": "papel", "mascot": "peuco", "medal": medal})
+                response = self.put(levels=levels, look={"theme": "atlas", "mascot": "peuco", "medal": medal})
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(Progress.objects.get(user=self.user).medal, "")
                 for period in ("week", "all"):

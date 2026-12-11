@@ -1,11 +1,13 @@
 {
   "shop": {
-    "holograma": 150,
     "lentes": 40,
     "bufanda": 50,
     "gorro": 60,
     "corona": 120
   },
+  "retiredShop": [
+    "holograma"
+  ],
   "default": {
     "theme": "atlas",
     "mascot": "peuco"
@@ -16,33 +18,13 @@
       "unlock": {
         "by": "default"
       }
-    },
-    {
-      "id": "cristal",
-      "unlock": {
-        "by": "default"
-      }
-    },
-    {
-      "id": "papel",
-      "unlock": {
-        "by": "default"
-      }
-    },
-    {
-      "id": "holograma",
-      "unlock": {
-        "by": "shop",
-        "item": "holograma"
-      }
-    },
-    {
-      "id": "mision",
-      "unlock": {
-        "by": "achievement",
-        "id": "mundo"
-      }
     }
+  ],
+  "retiredThemes": [
+    "cristal",
+    "papel",
+    "holograma",
+    "mision"
   ],
   "mascots": [
     {

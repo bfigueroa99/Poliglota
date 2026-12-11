@@ -1,19 +1,19 @@
 // El contraste que axe deja sin decidir, medido con los colores calculados.
 //
 // axe se abstiene cuando no sabe qué hay detrás de un texto: un seudoelemento grande (el cuerpo de los botones, que
-// la base dibuja en .btn::before; las esquinas de los paneles de Holograma, un ::after que los cubre) o un degradé (el
-// papel cuadriculado de Papel). Aquí cada uno de esos textos se mide contra lo que el navegador pinta detrás de él,
-// capa por capa, desde <html> hasta el texto:
+// la base dibuja en .btn::before, o un ::after que cubre un panel) o un degradé. Aquí cada uno de esos textos se mide
+// contra lo que el navegador pinta detrás de él, capa por capa, desde <html> hasta el texto:
 //
 // - el color de fondo de cada elemento, y sus degradés (sin decidir dónde cae el texto: se prueba cada color del
 //   degradé, también sus partes transparentes, y gana el peor);
-// - los seudoelementos que van debajo de su contenido (z-index negativo): el cuerpo del botón, la capa fija del fondo
-//   de la página (el resplandor de Holograma, la nebulosa de Misión, la aurora de Cristal);
+// - los seudoelementos que van debajo de su contenido (z-index negativo): el cuerpo del botón, una capa fija del fondo
+//   de la página;
 // - la opacidad de cada elemento, que mezcla todo lo suyo con lo de abajo.
 //
-// Lo que no cuenta como fondo, a propósito: los trazos de 2 px o menos (la cuadrícula, las estrellas), las piezas chicas
-// sin repetir de una esquina (el corte de los botones de Holograma) y los seudoelementos que van encima del contenido
-// (las esquinas de los paneles de Holograma): son dibujos alrededor del texto, no lo que tiene detrás.
+// Lo que no cuenta como fondo, a propósito: los trazos de 2 px o menos (una cuadrícula, los puntos del halo de la
+// portada), las piezas chicas sin repetir de una esquina (un corte en la esquina de un botón) y los seudoelementos que
+// van encima del contenido (unas esquinas dibujadas sobre un panel): son dibujos alrededor del texto, no lo que tiene
+// detrás.
 //
 // Una banda sin repetir de un borde (de todo el alto o todo el ancho, como las sombras de desplazamiento de un bloque
 // de código) se mide solo si toca lo que se ve del texto: su rectángulo, según su posición y si se desplaza con el

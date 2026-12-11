@@ -1,14 +1,13 @@
-// Las diez paletas (cinco temas, cada uno en claro y en oscuro) en el build de producción, en un teléfono de 360 px:
-// cada tema puesto de verdad (comprado o ganado, y su capa cargada) y, en cada pantalla, axe sin faltas (con el
-// contraste), el contraste del texto que axe deja sin decidir medido aparte (paginas/contraste.ts) y nada que se
-// desborde a lo ancho. Las pantallas son las de siempre más las que trajo dev: el inicio con las pistas por área, una
-// trampa de las lecciones (desde el repaso), y el Invernadero, la Fábrica, el Banco de pruebas y las Transmisiones,
-// cada uno en su índice y jugado (los programas corren en el worker de verdad, sin servidor).
+// Las dos paletas de Atlas, el único tema (en claro y en oscuro), en el build de producción, en un teléfono de 360 px:
+// el modo puesto como lo dejó el jugador y, en cada pantalla, axe sin faltas (con el contraste), el contraste del texto
+// que axe deja sin decidir medido aparte (paginas/contraste.ts) y nada que se desborde a lo ancho. Las pantallas son
+// las de siempre más las que trajo dev: el inicio con las pistas por área, una trampa de las lecciones (desde el
+// repaso), y el Invernadero, la Fábrica, el Banco de pruebas y las Transmisiones, cada uno en su índice y jugado (los
+// programas corren en el worker de verdad, sin servidor).
 
 import type { Page } from '@playwright/test';
 import type { Leaderboard } from '../../src/api';
 import { SHOP_ITEMS } from '../../src/core/coins';
-import { THEMES } from '../../src/core/cosmetics';
 import { KATAS } from '../../src/puzzles/banco/katas';
 import { FABRICA } from '../../src/puzzles/fabrica/puzzles';
 import { INVERNADERO } from '../../src/puzzles/invernadero/puzzles';
@@ -25,7 +24,7 @@ import { Perfil } from '../paginas/Perfil';
 import { Practica } from '../paginas/Practica';
 import { Puzzles } from '../paginas/Puzzles';
 import { Ranking, simularServidor } from '../paginas/Ranking';
-import { archivosDeLasCapas, capasEnLaPagina, esperarTema, saldo, sembrarTema, TRAMPA, type Modo } from '../paginas/temas';
+import { capasEnLaPagina, esperarModo, otroModo, saldo, sembrar, TRAMPA, type Modo } from '../paginas/temas';
 import { visible } from '../paginas/texto';
 
 const ANCHO = 360;
@@ -180,6 +179,8 @@ const RUTAS: { nombre: string; abrir: (page: Page) => Promise<void> }[] = [
       // El chip de la barra dice el mismo saldo que la tienda.
       const monedas = /^(\d+) monedas?$/.exec((await new App(page).monedas.textContent())?.trim() ?? '')?.[1];
       await expect(perfil.vitrina.getByText(`Tienes ${monedas} monedas.`)).toBeVisible();
+      // La Corona, comprada y puesta: la tienda la da por suya.
+      await expect(perfil.vitrina.getByText('Ya es tuyo')).toBeVisible();
     },
   },
   {
@@ -239,70 +240,65 @@ async function revisar(page: Page, pantalla: string): Promise<{ sinDecidir: numb
   return { sinDecidir: contrasteSinDecidir.length, masBajo: medida.masBajo, aceptados: medida.aceptados };
 }
 
-for (const { id: theme } of THEMES) {
-  for (const modo of ['light', 'dark'] satisfies Modo[]) {
-    test(`${theme} en ${modo}: axe sin faltas y sin scroll horizontal en ${ANCHO} px`, async ({ page }) => {
-      await sembrarTema(page, theme, modo);
-      const sinDecidir: string[] = [];
-      const aceptados: string[] = [];
-      let masBajo: MedidaDeContraste['masBajo'] = null;
-      for (const ruta of RUTAS) {
-        await ruta.abrir(page);
-        await esperarTema(page, theme, modo);
-        const medida = await revisar(page, `${theme}/${modo} ${ruta.nombre}`);
-        sinDecidir.push(`${ruta.nombre} ${medida.sinDecidir}`);
-        aceptados.push(...medida.aceptados.map((a) => `${ruta.nombre}: ${a}`));
-        if (medida.masBajo && medida.masBajo.ratio < (masBajo?.ratio ?? Infinity)) masBajo = medida.masBajo;
-      }
-      // Para el informe de Playwright: cuánto dejó axe sin decidir en cada pantalla, lo más bajo que se midió aparte y
-      // lo que la medida dejó fuera a propósito.
-      test.info().annotations.push({ type: 'contraste sin decidir por axe', description: sinDecidir.join(', ') });
-      test.info().annotations.push({ type: 'el más bajo medido aparte', description: masBajo?.linea ?? 'nada' });
-      test.info().annotations.push({ type: 'fuera de la medida, a propósito', description: aceptados.join('; ') || 'nada' });
-    });
-  }
+const MODOS = ['light', 'dark'] satisfies Modo[];
+
+for (const modo of MODOS) {
+  test(`Atlas en ${modo}: axe sin faltas y sin scroll horizontal en ${ANCHO} px`, async ({ page }) => {
+    await sembrar(page, modo);
+    const sinDecidir: string[] = [];
+    const aceptados: string[] = [];
+    let masBajo: MedidaDeContraste['masBajo'] = null;
+    for (const ruta of RUTAS) {
+      await ruta.abrir(page);
+      await esperarModo(page, modo);
+      const medida = await revisar(page, `${modo} ${ruta.nombre}`);
+      sinDecidir.push(`${ruta.nombre} ${medida.sinDecidir}`);
+      aceptados.push(...medida.aceptados.map((a) => `${ruta.nombre}: ${a}`));
+      if (medida.masBajo && medida.masBajo.ratio < (masBajo?.ratio ?? Infinity)) masBajo = medida.masBajo;
+    }
+    // En la página no quedan reglas de los temas que se quitaron (Cristal, Papel, Holograma y Misión espacial).
+    expect(await capasEnLaPagina(page), 'los temas con reglas en la página').toEqual(['atlas']);
+    // Para el informe de Playwright: cuánto dejó axe sin decidir en cada pantalla, lo más bajo que se midió aparte y
+    // lo que la medida dejó fuera a propósito.
+    test.info().annotations.push({ type: 'contraste sin decidir por axe', description: sinDecidir.join(', ') });
+    test.info().annotations.push({ type: 'el más bajo medido aparte', description: masBajo?.linea ?? 'nada' });
+    test.info().annotations.push({ type: 'fuera de la medida, a propósito', description: aceptados.join('; ') || 'nada' });
+  });
+
+  // La tienda sin saldo: el botón dice cuánto falta, deshabilitado. El jugador de las pantallas ya compró la Corona
+  // («Ya es tuyo»); este no la alcanza.
+  test(`Atlas en ${modo}: la tienda sin saldo, sin faltas ni scroll horizontal en ${ANCHO} px`, async ({ page }) => {
+    await sembrar(page, modo, { jugador: 'sinSaldo' });
+    const monedas = saldo({ jugador: 'sinSaldo' });
+    const { name, price } = SHOP_ITEMS.corona;
+    expect(monedas, 'el jugador sin saldo no alcanza a comprar').toBeLessThan(price);
+    await new App(page).abrir('#perfil-estilo');
+    await esperarModo(page, modo);
+    // El chip de arriba dice el saldo; la tienda, lo mismo y cuánto falta.
+    await expect(new App(page).monedas).toHaveAccessibleName(`${monedas} monedas`);
+    const vitrina = new Perfil(page).vitrina;
+    await expect(vitrina.getByText(`Tienes ${monedas} monedas.`)).toBeVisible();
+    await expect(vitrina.getByRole('button', { name: `Te faltan ${price - monedas} monedas para ${name}` })).toBeDisabled();
+    await revisar(page, `${modo} tienda sin saldo`);
+  });
 }
 
-// La tienda sin saldo: el botón dice cuánto falta, deshabilitado. El jugador de las pantallas tiene saldo para Holograma;
-// este, no. Holograma no entra: es lo único que vende la tienda, y quien lo tiene puesto ya lo compró («Ya es tuyo»).
-for (const { id: theme } of THEMES.filter((t) => t.unlock.by !== 'shop')) {
-  for (const modo of ['light', 'dark'] satisfies Modo[]) {
-    test(`${theme} en ${modo}: la tienda sin saldo, sin faltas ni scroll horizontal en ${ANCHO} px`, async ({ page }) => {
-      await sembrarTema(page, theme, modo, { jugador: 'sinSaldo' });
-      const monedas = saldo(theme, { jugador: 'sinSaldo' });
-      const { name, price } = SHOP_ITEMS.holograma;
-      expect(monedas, 'el jugador sin saldo no alcanza a comprar').toBeLessThan(price);
-      await new App(page).abrir('#perfil-estilo');
-      await esperarTema(page, theme, modo);
-      // El chip de arriba dice el saldo; la tienda, lo mismo y cuánto falta.
-      await expect(new App(page).monedas).toHaveAccessibleName(`${monedas} monedas`);
-      const vitrina = new Perfil(page).vitrina;
-      await expect(vitrina.getByText(`Tienes ${monedas} monedas.`)).toBeVisible();
-      await expect(vitrina.getByRole('button', { name: `Te faltan ${price - monedas} monedas para ${name}` })).toBeDisabled();
-      await revisar(page, `${theme}/${modo} tienda sin saldo`);
-    });
-  }
-}
-
-test('el tema elegido sigue al recargar', async ({ page }) => {
-  // Papel, abierto para todos pero todavía sin poner: se elige en la vitrina del perfil, y el modo en «Ajustes».
-  await sembrarTema(page, 'papel', 'light', { puesto: false });
+test('el modo elegido sigue al recargar', async ({ page }) => {
+  // En claro, con el sistema en oscuro; el modo se elige en «Ajustes».
+  await sembrar(page, 'light');
   const perfil = new Perfil(page);
   await perfil.abrir();
-  await esperarTema(page, 'atlas', 'light');
-  await expect(perfil.tarjeta('Atlas')).toHaveAttribute('aria-pressed', 'true');
-  await perfil.tarjeta('Papel').click();
-  await esperarTema(page, 'papel', 'light');
-  await expect(perfil.tarjeta('Papel')).toHaveAttribute('aria-pressed', 'true');
+  await esperarModo(page, 'light');
+  await expect(perfil.modo).toHaveValue('light');
   await perfil.modo.selectOption('Oscuro');
-  await esperarTema(page, 'papel', 'dark');
+  await esperarModo(page, 'dark');
 
-  // Al recargar no se siembra nada: la app tiene que encontrar el tema y el modo en lo que quedó guardado.
+  // Al recargar no se siembra nada, y el sistema pide ahora el otro modo: la app tiene que encontrar el elegido en lo
+  // que quedó guardado.
+  await page.emulateMedia({ colorScheme: otroModo('dark') });
   await page.reload();
-  await esperarTema(page, 'papel', 'dark');
-  await expect(perfil.tarjeta('Papel')).toHaveAttribute('aria-pressed', 'true');
+  await esperarModo(page, 'dark');
   await expect(perfil.modo).toHaveValue('dark');
-  expect((await new App(page).progreso())?.look?.theme).toBe('papel');
 });
 
 // En un computador: con el teléfono simulado (isMobile) no se reproduce.
@@ -316,11 +312,12 @@ test.describe('en un computador', () => {
       await new Promise((listo) => setTimeout(listo, 700));
       await pedido.continue();
     });
-    await sembrarTema(page, 'holograma', 'dark');
+    await sembrar(page, 'dark');
     await new Perfil(page).abrir();
-    await esperarTema(page, 'holograma', 'dark');
+    await esperarModo(page, 'dark');
+    // Los <select> heredan la letra del texto de Atlas (--font, Inter).
     await expect
-      .poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.includes('Atkinson') && f.status === 'loaded')))
+      .poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.includes('Inter') && f.status === 'loaded')))
       .toBe(true);
     await page.evaluate(() => document.fonts.ready);
     // La meta diaria, la meta de racha y el modo: los tres tienen que volver a dibujarse.
@@ -337,71 +334,4 @@ test.describe('en un computador', () => {
       expect(visto.equals(await select.screenshot()), `el <select> con «${await select.inputValue()}» se ve como recién dibujado`).toBe(true);
     }
   });
-});
-
-test('con Atlas, el de entrada, no se baja nada de los otros temas: ni sus capas ni sus letras', async ({ page }) => {
-  const capas = archivosDeLasCapas();
-  // Cada capa tiene su hoja aparte: si entrara al paquete principal, la bajaría todo el que abre la app.
-  expect(capas.filter((c) => c.hoja === undefined).map((c) => c.theme), 'temas sin hoja propia en el build').toEqual([]);
-  expect(capas.every((c) => c.letras.length > 0), 'cada capa trae letras propias').toBe(true);
-  const ajenos = new Set(capas.flatMap((c) => [c.hoja!, ...c.letras]));
-  const pedidos: string[] = [];
-  page.on('request', (pedido) => {
-    const archivo = new URL(pedido.url()).pathname.split('/').pop()!;
-    if (ajenos.has(archivo)) pedidos.push(archivo);
-  });
-  await sembrarTema(page, 'atlas', 'light');
-  for (const ruta of RUTAS) {
-    await ruta.abrir(page);
-    await esperarTema(page, 'atlas', 'light');
-    await page.evaluate(() => document.fonts.ready);
-  }
-  expect(pedidos, 'lo que se bajó de las capas de otros temas').toEqual([]);
-  expect(await capasEnLaPagina(page), 'los temas con reglas en la página').toEqual(['atlas']);
-});
-
-test('si la capa del tema no baja, queda el tema por defecto', async ({ page, vigilancia }) => {
-  // La hoja de Papel no llega (una red que corta un pedido); su módulo, sí.
-  vigilancia.permitir(/^consola \(error\): Failed to load resource: .*\/assets\/papel-[^/]*\.css\]$/);
-  await page.route(/\/assets\/papel-[^/]*\.css$/, (ruta) => ruta.abort());
-  await sembrarTema(page, 'papel', 'dark');
-  // Cada vez que la app pone un tema: lo pide dos veces al abrir (main.tsx y el estado del juego), y la segunda no
-  // puede dar por puesta la capa que la primera no pudo bajar. Se anota el valor de antes de cada cambio (varios
-  // cambios pueden llegar juntos al observador).
-  await page.addInitScript(() => {
-    const anteriores: (string | null)[] = [];
-    Object.assign(window, { temasAnteriores: anteriores });
-    new MutationObserver((cambios) => anteriores.push(...cambios.map((c) => c.oldValue))).observe(document, {
-      subtree: true,
-      attributeFilter: ['data-skin'],
-      attributeOldValue: true,
-    });
-  });
-  await new App(page).abrir();
-  // Lo que se puso en cada cambio: el valor de antes del cambio siguiente y, en el último, el que quedó.
-  const puestos = () =>
-    page.evaluate(() => {
-      const anteriores = (window as unknown as { temasAnteriores: string[] }).temasAnteriores;
-      return [...anteriores.slice(1), document.documentElement.dataset.skin];
-    });
-  await expect.poll(async () => (await puestos()).length).toBeGreaterThanOrEqual(2);
-  expect(await puestos()).toEqual(['atlas', 'atlas']);
-  await esperarTema(page, 'atlas', 'dark');
-
-  // La app sigue andando, y la vitrina no da por puesto lo que no se ve: deja marcado Atlas y lo dice.
-  await new App(page).ir('Perfil');
-  const perfil = new Perfil(page);
-  const aviso = page.getByRole('status').filter({ hasText: 'No se pudo bajar Papel: se ve Atlas hasta que recargues la página.' });
-  await expect(aviso).toBeVisible();
-  await expect(perfil.tarjeta('Atlas')).toHaveAttribute('aria-pressed', 'true');
-  await expect(perfil.tarjeta('Papel')).toHaveAttribute('aria-pressed', 'false');
-  // Volver a elegirlo no lo pone: la capa no se pide de nuevo hasta recargar. Ni directo, ni pasando por Atlas.
-  await perfil.tarjeta('Papel').click();
-  await perfil.tarjeta('Atlas').click();
-  await expect(aviso).toBeHidden();
-  await perfil.tarjeta('Papel').click();
-  await expect(aviso).toBeVisible();
-  await expect(perfil.tarjeta('Atlas')).toHaveAttribute('aria-pressed', 'true');
-  await esperarTema(page, 'atlas', 'dark');
-  expect(new Set(await puestos()), 'lo que se puso en <html> mientras tanto').toEqual(new Set(['atlas']));
 });

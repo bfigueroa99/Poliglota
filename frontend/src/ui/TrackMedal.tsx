@@ -1,10 +1,10 @@
 // La medalla de una pista: el logo del lenguaje (el de su insignia, TrackLogo.tsx) sobre un disco del material del
 // grado, con su cinta. Grande y con peso: el estante del perfil, el festejo al ganarla y, en chico, el ranking.
 //
-// Como las mascotas: la forma y los colores del grado son de la medalla (bronce, plata y oro, iguales en todos los
-// temas y en los dos modos; la épica, con el color de su pista y un brillo que la recorre). El trazo y los efectos los
-// pone cada tema con las variables --track-medal-* de su capa (ver «Las medallas de las pistas» en styles.css): en
-// Papel, una calcomanía con borde a mano; en Holograma, un holograma que brilla. Ningún tema le cambia el color al grado.
+// Como las mascotas: la forma y los colores del grado son de la medalla (bronce, plata y oro, iguales en los dos modos;
+// la épica, con el color de su pista y un brillo que la recorre). El trazo y los efectos los pone el tema con las
+// variables --track-medal-* de su capa (ver «Las medallas de las pistas» en styles.css). Atlas apaga dos que encendían
+// temas de antes, el borde de calcomanía y la trama de holograma: quedan en el dibujo para un tema que los quiera.
 //
 // Es decorativa (aria-hidden): el texto que la nombra va al lado, en la página («Medalla de oro de Rust», medalLabel).
 
@@ -72,7 +72,7 @@ const FACE = 26;
 // La sombra de la cara, una media luna abajo a la derecha: de arriba a la derecha a abajo a la izquierda por el borde, y
 // de vuelta por un arco más abierto.
 const SHADE = 'M69.92 46.29A26 26 0 0 1 30.08 79.71A32 32 0 0 0 69.92 46.29Z';
-// Las líneas de la trama del holograma (las muestra solo el tema que las enciende).
+// Las líneas de la trama del holograma (las muestra solo un tema que las encienda; Atlas no).
 const HOLO = Array.from({ length: 18 }, (_, i) => `M20 ${37.5 + i * 3}H80`).join('');
 
 // En chico (la fila del ranking, unos 28 px), el dibujo entero dejaba el logo en 7 px: hasta este lado la medalla se
@@ -122,7 +122,7 @@ export function TrackMedal({ trackId, grade, size, locked = false }: TrackMedalP
           <circle cx={CX} cy={CY} r={FACE} />
         </clipPath>
       </defs>
-      {/* El borde de calcomanía (Papel): la misma forma, más gruesa, detrás. */}
+      {/* El borde de calcomanía: la misma forma, más gruesa, detrás (Atlas no lo muestra). */}
       <g className="track-medal-backing">{shape}</g>
       <polygon className="track-medal-strap" points={STRAP_LEFT} />
       <polygon className="track-medal-stripe" points={STRIPE_LEFT} />

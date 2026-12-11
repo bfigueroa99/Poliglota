@@ -605,7 +605,7 @@ class LookAndPurchasesTests(TestCase):
     NOW = "2026-12-01T12:00:00.000Z"
 
     def look(self, **changes):
-        return {"theme": "papel", "mascot": "peuco", "medal": None, **changes}
+        return {"theme": "atlas", "mascot": "peuco", "medal": None, **changes}
 
     def test_look_valido(self):
         self.assertEqual(validate_progress(sample_progress(look=self.look(medal="vim"))), [])
@@ -616,7 +616,14 @@ class LookAndPurchasesTests(TestCase):
 
     def test_look_con_algo_que_no_se_tiene_vale_por_su_forma(self):
         # Que lo tenga se revisa al guardar, después de las compras: se cambia por lo de entrada (test_economy.py).
-        self.assertEqual(validate_progress(sample_progress(look=self.look(theme="holograma"))), [])
+        self.assertEqual(validate_progress(sample_progress(look=self.look(accessory="corona"))), [])
+
+    def test_look_con_un_tema_de_antes_vale_por_su_forma(self):
+        # Quedó solo Atlas, pero un progreso guardado con uno de los temas de antes no se rechaza: al guardar, se cambia
+        # por Atlas (test_economy.py).
+        for theme in ("cristal", "papel", "holograma", "mision"):
+            with self.subTest(theme=theme):
+                self.assertEqual(validate_progress(sample_progress(look=self.look(theme=theme))), [])
 
     def test_look_con_una_mascota_de_antes_de_peuco_vale_por_su_forma(self):
         # Las doce de antes se quitaron, pero un progreso guardado con una de ellas no se rechaza: al guardar, se cambia
@@ -628,8 +635,8 @@ class LookAndPurchasesTests(TestCase):
     def test_look_con_lo_ganado_y_lo_comprado(self):
         p = sample_progress(
             achievements={"mundo": self.NOW},
-            purchases={"holograma": {"at": self.NOW, "price": 150}},
-            look=self.look(theme="holograma", medal="vim"),
+            purchases={"corona": {"at": self.NOW, "price": 120}},
+            look=self.look(accessory="corona", medal="vim"),
         )
         self.assertEqual(validate_progress(p), [])
 
@@ -640,15 +647,11 @@ class LookAndPurchasesTests(TestCase):
                 p = sample_progress(purchases={"gorro": {"at": self.NOW, "price": 60}}, look=self.look(accessory=accessory))
                 self.assertEqual(validate_progress(p), [])
 
-    def test_look_con_el_logro_del_tema(self):
-        p = sample_progress(achievements={"mundo": self.NOW}, look=self.look(theme="mision"))
-        self.assertEqual(validate_progress(p), [])
-
     def test_look_mal_formado(self):
         cases = [
-            ({"theme": "papel", "mascot": "peuco"}, "Falta el campo «look.medal»."),
+            ({"theme": "atlas", "mascot": "peuco"}, "Falta el campo «look.medal»."),
             (self.look(extra=1), "Campo desconocido: «look.extra»."),
-            (self.look(theme="neon"), "«look.theme» tiene que ser uno de"),
+            (self.look(theme="neon"), "«look.theme» tiene que ser uno de: atlas."),
             (self.look(mascot="perro"), "«look.mascot» tiene que ser uno de: peuco."),
             (self.look(theme=None), "«look.theme» tiene que ser uno de"),
             (self.look(medal="Vim Mal"), "«look.medal» tiene que ser null o el id de una pista"),
@@ -667,14 +670,14 @@ class LookAndPurchasesTests(TestCase):
                 self.assertTrue(any(e.startswith(expected) for e in errors), errors)
 
     def test_compras_desconocidas_o_mal_formadas(self):
-        ok = {"at": self.NOW, "price": 150}
+        ok = {"at": self.NOW, "price": 120}
         cases = [
             ({"oro": {"at": self.NOW, "price": 1}}, "La clave «oro» de «purchases» no es un artículo de la tienda"),
-            ({"holograma": {"at": self.NOW}}, "Falta el campo «purchases.holograma.price»."),
-            ({"holograma": {"at": self.NOW, "price": -5}}, "«purchases.holograma.price» tiene que ser un entero entre 0 y 100.000."),
-            ({"holograma": {"at": self.NOW, "price": 100_001}}, "«purchases.holograma.price» tiene que ser un entero entre 0 y 100.000."),
-            ({"holograma": {**ok, "at": "ayer"}}, "«purchases.holograma.at» tiene que ser una fecha y hora ISO"),
-            ({"holograma": {**ok, "extra": 1}}, "Campo desconocido: «purchases.holograma.extra»."),
+            ({"corona": {"at": self.NOW}}, "Falta el campo «purchases.corona.price»."),
+            ({"corona": {"at": self.NOW, "price": -5}}, "«purchases.corona.price» tiene que ser un entero entre 0 y 100.000."),
+            ({"corona": {"at": self.NOW, "price": 100_001}}, "«purchases.corona.price» tiene que ser un entero entre 0 y 100.000."),
+            ({"corona": {**ok, "at": "ayer"}}, "«purchases.corona.at» tiene que ser una fecha y hora ISO"),
+            ({"corona": {**ok, "extra": 1}}, "Campo desconocido: «purchases.corona.extra»."),
             ([], "«purchases» tiene que ser un objeto."),
         ]
         for purchases, expected in cases:
@@ -683,6 +686,11 @@ class LookAndPurchasesTests(TestCase):
                 self.assertTrue(any(e.startswith(expected) for e in errors), errors)
 
     def test_compra_valida(self):
+        self.assertEqual(validate_progress(sample_progress(purchases={"corona": {"at": self.NOW, "price": 120}})), [])
+
+    def test_la_compra_de_lo_que_ya_no_se_vende_vale_por_su_forma(self):
+        # El tema Holograma se compraba en la tienda. Esa compra guardada no se rechaza: queda, sin contar como gastada
+        # y sin volver a venderse (test_economy.py).
         self.assertEqual(validate_progress(sample_progress(purchases={"holograma": {"at": self.NOW, "price": 150}})), [])
 
 
