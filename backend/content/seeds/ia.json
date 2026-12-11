@@ -3832,7 +3832,12 @@
                 "El usuario, siempre a mano",
                 "Nadie: la herramienta se describe, pero no se ejecuta"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El modelo genera la solicitud; no ejecuta la llamada al servicio.",
+                "2": "El usuario puede autorizarla; tu programa la ejecuta.",
+                "3": "Describirla no la ejecuta. Tu programa procesa la solicitud y decide si llama."
+              }
             },
             {
               "kind": "order",
@@ -3872,7 +3877,12 @@
                 "Leer la política de devoluciones",
                 "Buscar el nombre de un producto"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Consultar solo lee el estado; no mueve dinero.",
+                "2": "Leer una política no cambia el pedido ni el saldo.",
+                "3": "Buscar un producto devuelve información; no cambia ninguna cuenta."
+              }
             },
             {
               "kind": "input",
@@ -3894,7 +3904,12 @@
                 "Un modelo con la temperatura más alta",
                 "Un system prompt más largo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Más herramientas no impiden que repita la búsqueda.",
+                "2": "Más variación no garantiza el fin del bucle.",
+                "3": "Un prompt largo no pone un tope real; el programa debe aplicarlo."
+              }
             },
             {
               "kind": "choice",
@@ -4196,7 +4211,12 @@
                 "Herramienta número 1.",
                 "Función útil para muchas cosas."
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "«Busca» no dice en qué datos ni cuándo usarla.",
+                "2": "Un número no revela qué hace ni qué argumentos necesita.",
+                "3": "Una descripción amplia no distingue esa herramienta de otras."
+              }
             },
             {
               "kind": "input",
@@ -4218,7 +4238,12 @@
                 "Un formato de archivo para guardar prompts",
                 "Un lenguaje de programación para escribir agentes"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "MCP no predice texto: conecta la app con servidores de herramientas.",
+                "2": "No guarda prompts: da una interfaz común para descubrir y llamar herramientas.",
+                "3": "No exige un lenguaje nuevo; tu aplicación habla un protocolo común."
+              }
             },
             {
               "kind": "choice",
@@ -4230,7 +4255,12 @@
                 "Un resultado inventado para que pueda seguir",
                 "El error interno completo, con rutas del servidor y claves"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Sin resultado el modelo no sabe si falló o sigue esperando.",
+                "2": "Inventar un resultado oculta el error y puede producir una respuesta falsa.",
+                "3": "Devuelve solo lo útil: que no se encontró la ciudad, sin rutas ni claves."
+              }
             },
             {
               "kind": "order",
@@ -4471,7 +4501,12 @@
                 "Arreglar un bug descrito de forma vaga en un repositorio grande",
                 "Explorar un código desconocido para responder una pregunta abierta"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Una falla intermitente requiere pasos que dependen de lo observado.",
+                "2": "En un pedido vago, primero hay que localizar el problema; no hay dos pasos fijos.",
+                "3": "La pregunta abierta cambia los pasos según lo que encuentres."
+              }
             },
             {
               "kind": "choice",
@@ -4483,7 +4518,12 @@
                 "Para que el agente principal no necesite herramientas",
                 "Para saltarse las aprobaciones humanas"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un subagente tiene su propio contexto y también consume recursos.",
+                "2": "Delegar filtra el contexto, no elimina las herramientas necesarias.",
+                "3": "Delegar no cambia quién puede autorizar la acción."
+              }
             },
             {
               "kind": "order",
@@ -4533,7 +4573,12 @@
                 "La calidad mejora siempre",
                 "El modelo se niega a hacerlo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Cada subagente usa tokens, aunque haga trabajo repetido.",
+                "2": "Paralelizar ayuda con tareas separables, no mejora siempre una simple.",
+                "3": "No tiene por qué negarse; el problema es gastar más sin ganar calidad."
+              }
             },
             {
               "kind": "choice",
