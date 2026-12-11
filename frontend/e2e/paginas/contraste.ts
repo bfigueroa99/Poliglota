@@ -60,10 +60,11 @@ export async function medirContraste(page: Page, nodos: SinDecidir[]): Promise<M
       if (m) return { r: +m[1] * 255, g: +m[2] * 255, b: +m[3] * 255, a: m[4] === undefined ? 1 : +m[4] };
       // Oklab y Oklch (un `color-mix(in oklab, …)` se calcula así): a sRGB con las matrices de Björn Ottosson, que
       // definen el espacio, y la curva de sRGB. Lo que cae fuera de sRGB se recorta, como lo pinta la pantalla.
-      m = /^okl(ab|ch)\(([-\d.e]+) ([-\d.e]+) ([-\d.e]+)(?: \/ ([\d.]+))?\)$/.exec(texto);
+      // Un componente `none` (el tono de un gris en Oklch, que Chromium deja así tras un `color-mix`) vale 0.
+      m = /^okl(ab|ch)\(([-\d.e]+|none) ([-\d.e]+|none) ([-\d.e]+|none)(?: \/ ([\d.]+))?\)$/.exec(texto);
       if (m) {
-        const L = +m[2];
-        const [a, b] = m[1] === 'ab' ? [+m[3], +m[4]] : [+m[3] * Math.cos((+m[4] * Math.PI) / 180), +m[3] * Math.sin((+m[4] * Math.PI) / 180)];
+        const [L, x, y] = [m[2], m[3], m[4]].map((v) => (v === 'none' ? 0 : +v));
+        const [a, b] = m[1] === 'ab' ? [x, y] : [x * Math.cos((y * Math.PI) / 180), x * Math.sin((y * Math.PI) / 180)];
         const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
         const mm = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
         const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
@@ -180,7 +181,7 @@ export async function medirContraste(page: Page, nodos: SinDecidir[]): Promise<M
         if (!/^(repeating-)?(linear|radial|conic)-gradient\(/.test(imagen)) {
           throw new NoSeMide(`una imagen de fondo: ${imagen.slice(0, 60)}`);
         }
-        // Un color en otra sintaxis (oklch(), oklab(), color(display-p3 …), currentcolor…) no se salta: no se mide.
+        // Un color en otra sintaxis (color(display-p3 …), lab(), currentcolor…) no se salta: no se mide.
         const resto = imagen.slice(imagen.indexOf('(') + 1).replace(new RegExp(COLOR.source, 'g'), '');
         const extrano = /(?<![\w-])(?!(?:calc|min|max|clamp)\()[a-z-]+\(|currentcolor/i.exec(resto);
         if (extrano) throw new NoSeMide(`un color que no sé leer en un degradé: ${imagen.slice(0, 80)}`);
