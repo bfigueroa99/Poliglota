@@ -4781,7 +4781,7 @@
         {
           "id": "objetos-delimitadores",
           "title": "Comillas y paréntesis",
-          "lesson": "### Entre dos signos\n\nLos objetos más útiles son los que están entre un par de signos. Funcionan igual que [[i]][[w]] y [[a]][[w]]:\n\n- [[i]][[\"]] lo de adentro de las comillas; [[a]][[\"]] con las comillas. También [[i]][[']] y [[a]][[']].\n- [[i]][[(]] lo de adentro de los paréntesis; [[a]][[(]] con los paréntesis. [[i]][[)]] y [[i]][[b]] son lo mismo.\n- [[i]][[[]] corchetes, [[i]][[{]] llaves, [[i]][[<]] signos de menor y mayor.\n\n```\nprint(\"hola mundo\")     ci\"  ->  print(\"|\")\ncalcular(a, b, c)       di(  ->  calcular()\nmanejar(evento)         da(  ->  manejar\n```\n\nCon las comillas, Vim es generoso: si el cursor está antes de ellas en la línea, busca el primer par que viene. Con los paréntesis, el cursor tiene que estar adentro (o encima de uno).\n\n> [[c]][[i]][[\"]] es probablemente el objeto de texto más usado: cambiar el contenido de un texto entre comillas sin tocar las comillas.",
+          "lesson": "### Entre dos signos\n\nLos objetos más útiles son los que están entre un par de signos. Funcionan igual que [[i]][[w]] y [[a]][[w]]:\n\n- [[i]][[\"]] lo de adentro de las comillas; [[a]][[\"]] con las comillas. También [[i]][[']] y [[a]][[']].\n- [[i]][[(]] lo de adentro de los paréntesis; [[a]][[(]] con los paréntesis. [[i]][[)]] y [[i]][[b]] son lo mismo.\n- [[i]][[[]] corchetes, [[i]][[{]] llaves, [[i]][[<]] signos de menor y mayor.\n\n```\nprint(\"hola mundo\")     ci\"  ->  print(\"|\")\ncalcular(a, b, c)       di(  ->  calcular()\nmanejar(evento)         da(  ->  manejar\n```\n\nVim es generoso: si el cursor no está adentro, busca el primer par que viene. Con las comillas, en la misma línea; con los paréntesis, también en las líneas que siguen.\n\n> [[c]][[i]][[\"]] es probablemente el objeto de texto más usado: cambiar el contenido de un texto entre comillas sin tocar las comillas.",
           "demo": {
             "kind": "vim",
             "start": "print(\"hola mundo\")\ncalcular(a, b, c)\nmanejar(evento)",
@@ -4849,7 +4849,7 @@
             {
               "kind": "vim",
               "prompt": "Borra todos los argumentos de la llamada.",
-              "explain": "Con los paréntesis, el cursor tiene que estar adentro o encima de uno: [[f]][[(]] te pone sobre el que abre. Después, [[d]][[i]][[(]] vacía los paréntesis con todo lo que tengan adentro, comas incluidas.",
+              "explain": "[[f]][[(]] te pone sobre el que abre, para que se vea cuál va a tocar (desde afuera, Vim también busca el siguiente). Después, [[d]][[i]][[(]] vacía los paréntesis con todo lo que tengan adentro, comas incluidas.",
               "start": "calcular(precio, cantidad, descuento)",
               "cursor": [
                 0,
@@ -5237,8 +5237,8 @@
             {
               "kind": "vim",
               "prompt": "Reemplaza la condición entera por `listo`.",
-              "explain": "El cursor tiene que estar dentro de los paréntesis (o sobre uno): [[f]][[(]] te pone encima y [[c]][[i]][[(]] cambia todo lo de adentro.",
-              "hint": "Con los paréntesis, el cursor tiene que estar adentro o encima de uno.",
+              "explain": "[[f]][[(]] te pone sobre el paréntesis y [[c]][[i]][[(]] cambia todo lo de adentro. Desde afuera también sirve: Vim busca el siguiente paréntesis.",
+              "hint": "Los paréntesis tienen su objeto de texto: lo de adentro, sin los paréntesis.",
               "start": "if (x > 10 && y < 5) {",
               "cursor": [
                 0,
@@ -5333,7 +5333,7 @@
             {
               "kind": "vim",
               "prompt": "Cambia el tipo del vector: de `i32` a `String`.",
-              "explain": "[[f]][[<]] te pone sobre el signo que abre: como con los paréntesis, hay que estar adentro o encima. Después, [[c]][[i]][[<]] cambia lo que hay entre ellos, como los genéricos de Rust.",
+              "explain": "[[f]][[<]] te pone sobre el signo que abre (desde afuera, Vim también busca el siguiente, como con los paréntesis). Después, [[c]][[i]][[<]] cambia lo que hay entre ellos, como los genéricos de Rust.",
               "hint": "Los signos de menor y mayor también forman un par.",
               "start": "let v: Vec<i32> = Vec::new();",
               "cursor": [
@@ -6070,7 +6070,7 @@
               "kind": "vim",
               "prompt": "Copia los argumentos de `max` dentro de los paréntesis de `min`.",
               "explain": "[[f]][[(]] te pone sobre el paréntesis y [[v]][[i]][[(]][[y]] copia `a, b`, con el cursor al comienzo de lo copiado. Al bajar con [[j]], la línea es más corta y el cursor cae sobre el `)`: [[P]] pega antes.",
-              "hint": "Entra a los paréntesis antes de seleccionar lo de adentro.",
+              "hint": "Selecciona lo de adentro de los paréntesis con su objeto de texto.",
               "start": "max(a, b)\nmin()",
               "cursor": [
                 0,

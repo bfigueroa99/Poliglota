@@ -1603,6 +1603,8 @@ export class Vim {
       done();
       const obj = this.textObject(k === 'a', keys[i + 1], count ?? 1);
       if (!obj) return;
+      // `i(` sobre un par vacío no tiene nada que seleccionar: Vim falla y deja la selección como estaba.
+      if (bracketPair(keys[i + 1]) && obj.type === 'exclusive' && cmpPos(obj.end, obj.start) <= 0) return;
       if (obj.type === 'linewise') {
         this.mode = 'visual-line';
         this.visualAnchor = [obj.start[0], 0];

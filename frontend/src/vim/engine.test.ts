@@ -562,6 +562,9 @@ describe('objetos de texto con cuenta', () => {
     // Fuera de todo paréntesis, `vi(` selecciona el de más adelante, como en Vim.
     expect(run('f(a) x', 'vi(d').text).toBe('f() x');
     expect(run('ab (cd)', 'vlli(d').text).toBe('ab ()');
+    // Sobre un par vacío, `vi(` falla y la selección queda como estaba.
+    expect(run('foo() x', 'vi(d').text).toBe('oo() x');
+    expect(run('foo() x', 'f(vi(d').text).toBe('foo) x');
     expect(run('say "hi" now', 'fhv2i"d').text).toBe('say  now');
     expect(run('uno dos tres cuatro', 'V2awd').text).toBe('tres cuatro');
   });
