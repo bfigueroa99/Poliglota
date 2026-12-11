@@ -11,7 +11,7 @@ export const HISTORY_DAYS = 365;
 export function addToHistory(history: Record<string, number> | undefined, today: string, xp: number): Record<string, number> {
   const out: Record<string, number> = {};
   const oldest = addDays(today, -(HISTORY_DAYS - 1));
-  for (const [day, n] of Object.entries(history ?? {})) if (day >= oldest && day <= today) out[day] = n;
+  for (const [day, n] of Object.entries(history ?? {})) if (isDay(day) && day >= oldest && day <= today) out[day] = n;
   out[today] = (out[today] ?? 0) + xp;
   return out;
 }
