@@ -3,11 +3,8 @@
 // lanzarse: Peuco aprende igual, con calma, en equipo y mirando el camino entero. Es atento y sereno; celebra abriendo
 // las alas y consuela con paciencia, sin sermones.
 //
-// El dibujo se lee primero por la silueta, también a 48 px: la cabeza ancha de techo plano, las alas plegadas que bajan
-// hasta la cola larga y las patas cortas. Lleva solo las marcas del peuco: el café oscuro, los hombros castaños, la cola
-// con la punta blanca y el amarillo de la cera, las patas y el anillo de los ojos. La cara es de rapaz y no de búho: ojos
-// oscuros y chicos con su anillo amarillo, una ceja que los corta desde arriba (es lo que más cambia entre una cara y
-// otra) y un pico corto que no baja de la cabeza.
+// La cabeza ancha y el pico ganchudo dibujan el perfil. El hombro cobrizo y la banda clara de la cola forman manchas
+// grandes para que se distingan también en el mapa, a 46 px. Las cejas, la mirada y las alas cambian con la expresión.
 //
 // Un solo contorno, el de afuera: la silueta se dibuja primero en el trazo del tema y más ancha (`.mz-outline`), y
 // encima van los rellenos sin trazo. Así no quedan líneas del tema cruzando el cuerpo donde una pieza tapa a otra.
@@ -18,33 +15,37 @@ import { Alarm, BigEyes, Eye, Spark, Thought, Zs } from './parts';
 
 /** Los colores del peuco, iguales en todos los temas y en los dos modos. */
 const C = {
-  body: '#5f3c29',
-  chest: '#6f4733',
-  wing: '#44291c',
-  quill: '#2e1b12',
-  brow: '#26170f',
-  chestnut: '#bd6430',
-  tail: '#2b1d16',
-  tip: '#f5efe2',
+  head: '#68432e',
+  crown: '#8f5a3a',
+  body: '#503224',
+  chest: '#87593f',
+  wing: '#43291f',
+  quill: '#2c1a15',
+  brow: '#322016',
+  chestnut: '#c16a3e',
+  shoulder: '#e29359',
+  tail: '#332219',
+  tip: '#fbebd5',
   yellow: '#f4b73a',
-  beak: '#56607a',
-  beakTip: '#2f3546',
+  iris: '#efbf69',
+  beak: '#717c92',
+  beakTip: '#383a4e',
 };
 
 /** Los ojos: el cercano (a la izquierda) y el lejano, junto al pico, un poco más chico. */
-const L: [number, number] = [49, 36];
-const R: [number, number] = [64, 35.5];
+const L: [number, number] = [46.5, 38.5];
+const R: [number, number] = [66, 37.5];
 /** El ala lejana es la cercana en espejo, detrás del cuerpo. */
 const FAR = 'translate(114 0) scale(-1 1)';
 /** El hombro, desde donde giran las alas. */
-const SHOULDER = '43.5 57';
+const SHOULDER = '43.5 58';
 
 const SHAPES = {
-  tail: 'M51 86L47 110Q56 113.5 65 110L61.5 86Z',
-  body: 'M56 51C71 51 78.5 59 78 68C77.5 81 68 94 57 99C46 94 36 81 35.5 68C35 59 41 51 56 51Z',
-  wing: 'M43.5 54.5C34 56 29.5 63 30 72C30.5 84 36.5 96 46 104.5C47 95 48 84 48 74C48 64 46.8 57.5 43.5 54.5Z',
-  head: 'M57 18.5C70 18.5 78 26.5 78.5 37C79 48 70 55.5 57 55.5C44 55.5 35.5 48 36 37C36.5 26.5 44 18.5 57 18.5Z',
-  beak: 'M73.5 37Q80.5 35.8 84.5 40.5Q87 44 84.6 49.8Q83.8 51.5 83 49.6Q82.6 46.4 78.5 45.6L73 45.4Z',
+  tail: 'M48.5 85H64.5L69 106Q62 112 56.5 112Q50 112 43.5 106Z',
+  body: 'M56 52C72 51 82 60 80 73C78 87 68 98 57 98C45 98 34 87 33.5 73C33 61 42 53 56 52Z',
+  wing: 'M43.5 55C32 55 24 64 25 74C26 86 32 97 44 102L42 94L47 97C49 86 50.5 73 48 63Q46.5 56 43.5 55Z',
+  head: 'M56 17C70 16 81 23.5 83 35C85.4 46.5 75 57 61 59C49 61 38 56.5 31.5 50L35.5 49C29 44.5 28 37.5 31.5 31C36 22 44.5 18 56 17Z',
+  beak: 'M76 36.5Q86 34.5 91 41.5Q95 47 89 52.5Q87.5 53.8 87.5 51.2Q87.5 46.8 81 46.5L74 46Z',
 };
 
 /** Cuánto giran las alas desde el hombro: plegadas, arriba al celebrar, un poco abiertas de sorpresa. */
@@ -67,8 +68,9 @@ function Wing() {
   return (
     <>
       <path fill={C.wing} d={SHAPES.wing} />
-      <path fill={C.chestnut} d="M43.5 54.5C35 56 30.5 62 30.2 69.5C37 69 43.5 66 48 61.5C47.8 58 46.4 55.8 43.5 54.5Z" />
-      <path className="mz-tube" stroke={C.quill} strokeWidth="1.6" d="M37.5 88L44 84.5M41 96L46.5 92.5" />
+      <path fill={C.chestnut} d="M43.5 55C32 55 24 64 25 74C33 74 42 70 48.8 66.5C47.5 60 46.5 57 43.5 55Z" />
+      <path fill={C.shoulder} d="M43.5 55C34 55 27 61 25.5 68C30 64 37 61 46 60.5Q45 57 43.5 55Z" />
+      <path className="mz-tube" stroke={C.quill} strokeWidth="2" d="M33 83Q39 82 44 77M37 91Q42 90 46.5 85" />
     </>
   );
 }
@@ -87,7 +89,7 @@ function Outline({ mood }: { mood: MascotMood }) {
     <g className="mz-outline">
       <g transform={FAR}>{wing}</g>
       <path d={SHAPES.tail} />
-      <path className="mz-edge" strokeWidth="7.4" d={LEGS} />
+      <path className="mz-edge" strokeWidth="7.6" d={LEGS} />
       <path d={SHAPES.body} />
       {wing}
       <path d={SHAPES.head} />
@@ -115,33 +117,43 @@ const BROWS: Record<MascotMood, [number, number, number, number]> = {
   durmiendo: [-1, 0, -1, 0],
 };
 
-/** Los ojos: oscuros con su brillo, el lejano más chico; cerrados, un arco claro (arriba al celebrar, abajo al dormir). */
+/** El iris ámbar rodea la pupila. Al pensar, solo se desplazan la pupila y el brillo. */
+function PeucoEye({ center: [x, y], rx, ry, look }: { center: [number, number]; rx: number; ry: number; look: number }) {
+  return (
+    <>
+      <ellipse cx={x} cy={y} rx={rx + 1.6} ry={ry + 1.4} fill={C.iris} />
+      <Eye x={x} y={y} rx={rx} ry={ry} look={look} />
+    </>
+  );
+}
+
 function Eyes({ mood }: { mood: MascotMood }) {
   if (mood === 'celebrando' || mood === 'durmiendo') {
     const arc = ([x, y]: [number, number], w: number) =>
-      mood === 'celebrando' ? `M${x - w} ${y + 2}Q${x} ${y - 4} ${x + w} ${y + 2}` : `M${x - w} ${y}Q${x} ${y + 4} ${x + w} ${y}`;
-    return <path className="mz-tube" stroke={C.tip} strokeWidth="2.8" d={`${arc(L, 4.6)}${arc(R, 3.8)}`} />;
+      mood === 'celebrando' ? `M${x - w} ${y + 2}Q${x} ${y - 5} ${x + w} ${y + 2}` : `M${x - w} ${y}Q${x} ${y + 4} ${x + w} ${y}`;
+    return <path className="mz-tube" stroke={C.tip} strokeWidth="2.8" d={`${arc(L, 5.2)}${arc(R, 4.4)}`} />;
   }
-  if (mood === 'sorprendido') return <BigEyes l={L} r={R} size={5.6} />;
-  const look = mood === 'pensando' ? 1.2 : 0;
+  if (mood === 'sorprendido') return <BigEyes l={L} r={R} size={6.2} />;
+  const look = mood === 'pensando' ? 0.9 : 0;
   return (
     <g className={look ? undefined : 'mascot-eyes'}>
-      <Eye x={L[0]} y={L[1]} rx={4.4} ry={5} look={look} />
-      <Eye x={R[0] + look} y={R[1]} rx={3.7} ry={4.4} look={look} />
+      <PeucoEye center={L} rx={4.8} ry={5.4} look={look} />
+      <PeucoEye center={R} rx={4.25} ry={4.7} look={look} />
     </g>
   );
 }
 
-/** El pico de perfil: la cera amarilla y el gancho gris pizarra que baja. Se abre al celebrar y de sorpresa. */
+/** El pico de perfil, con la cera amarilla y el gancho gris. */
 function Beak({ mood }: { mood: MascotMood }) {
-  const open = mood === 'celebrando' ? 4 : mood === 'sorprendido' ? 2.5 : 0;
+  const open = mood === 'celebrando' ? 4.5 : mood === 'sorprendido' ? 2.8 : 0;
   return (
     <>
-      {open > 0 && <path className="mz-ink" d={`M73 45L80 45.6Q78 ${48 + open} 73.5 ${47 + open}Z`} />}
-      <path fill={C.beakTip} d={`M73 45.2L79 45.6Q77.6 ${48.6 + open} 73.6 ${48.4 + open}Z`} />
+      {open > 0 && <path className="mz-ink" d={`M75 45L86 45.5Q83 ${48 + open} 75 ${47 + open}Z`} />}
+      <path fill={C.beakTip} d={`M75 45.6L84 46Q81 ${48.6 + open} 75 ${48.6 + open}Z`} />
       <path fill={C.beak} d={SHAPES.beak} />
-      <path fill={C.beakTip} d="M82.6 44.2Q86.3 45 84.6 49.8Q83.8 51.5 83 49.6Q82.8 46.6 81.2 45.6Z" />
-      <path fill={C.yellow} d="M69 37.2Q72 35 75.5 36.8Q76.6 40 75.5 43Q72 44 69 42.6Q68 40 69 37.2Z" />
+      <path fill={C.beakTip} d="M87 42Q91 42.8 92.4 45Q92.7 49 89 52.5Q87.5 53.8 87.5 51.2Q87.5 46.8 83.5 46Z" />
+      <path fill={C.yellow} d="M74 36.7Q78.3 34.7 81.8 37Q83 40.8 81 45Q77 46.8 73.7 43.7Q72.5 40.4 74 36.7Z" />
+      <ellipse cx="78.7" cy="39" rx="1.2" ry="0.85" fill={C.brow} />
     </>
   );
 }
@@ -150,12 +162,14 @@ function Head({ mood }: { mood: MascotMood }) {
   const [nu, nt, fu, ft] = BROWS[mood];
   return (
     <>
-      <path fill={C.body} d={SHAPES.head} />
+      <path fill={C.head} d={SHAPES.head} />
+      <path fill={C.crown} d="M31 35C34 24 43 19 56 18C66 17.5 77.5 22 81 31C72 26 64 27 55.5 27.5C46 28 39 29 31 35Z" />
+      <path fill={C.chest} d="M32 44Q41 49 52 46.8Q63 53 78.5 48.5C70.5 59 47 63 32 49.8L36 48.8Z" />
       <Beak mood={mood} />
       <Eyes mood={mood} />
-      <g className="mz-tube" stroke={C.brow} strokeWidth="3.4">
-        <path d={brow(L, 6.5, nu, nt)} />
-        <path d={brow(R, 5, fu, ft)} />
+      <g className="mz-tube" stroke={C.brow} strokeWidth="3.2">
+        <path d={brow(L, 6.4, nu, nt)} />
+        <path d={brow(R, 5.5, fu, ft)} />
       </g>
     </>
   );
@@ -163,7 +177,7 @@ function Head({ mood }: { mood: MascotMood }) {
 
 /** Las patas, cortas, con sus dedos sobre el piso: salen de debajo del pecho. */
 const LEGS =
-  'M51 92V105.5M62 92V105.5M51 105.5l-4.5 2.2M51 105.5v2.6M51 105.5l4.5 2.2M62 105.5l-4.5 2.2M62 105.5v2.6M62 105.5l4.5 2.2';
+  'M50 91l-1 14m0 0l-4.5 2m4.5-2v3m0-3l4.5 2M64 91l1 14m0 0l-4.5 2m4.5-2v3m0-3l4.5 2';
 
 function Extras({ mood }: { mood: MascotMood }) {
   switch (mood) {
@@ -176,11 +190,11 @@ function Extras({ mood }: { mood: MascotMood }) {
         </>
       );
     case 'pensando':
-      return <Thought x={86} y={26} />;
+      return <Thought x={90} y={26} />;
     case 'sorprendido':
-      return <Alarm l={[36, 20]} r={[80, 20]} top={[57, 12]} />;
+      return <Alarm l={[31, 20]} r={[84, 19]} top={[57, 12]} />;
     case 'durmiendo':
-      return <Zs x={84} y={22} />;
+      return <Zs x={87} y={20} />;
     default:
       return null;
   }
@@ -200,9 +214,9 @@ function PeucoFigure({ mood }: { mood: MascotMood; size: number }) {
           </Turned>
         </g>
         <path fill={C.tail} d={SHAPES.tail} />
-        <path fill={C.tip} d="M47.4 107.2Q56 109.8 64.6 107.2L65 110Q56 113.5 47 110Z" />
+        <path fill={C.tip} d="M45 100Q56.5 106 67.6 100L69 106Q62 112 56.5 112Q50 112 43.5 106Z" />
         <path fill={C.body} d={SHAPES.body} />
-        <path fill={C.chest} d="M60 58C69 58 73 65 72.5 73C72 82 66.5 89 59 92.5C52.5 89 48.5 82 48.5 73C48.5 65 52 58 60 58Z" />
+        <path fill={C.chest} d="M58 59C70 55.5 76 62 76 72C76 83 68 92 57 95Q45 88 45 74C45 65 50 60 58 59Z" />
         <path className="mz-tube" stroke={C.yellow} strokeWidth="3.6" d={LEGS} />
         <Turned mood={mood}>
           <Wing />
@@ -219,11 +233,10 @@ export const PEUCO: MascotDef = {
   name: 'Peuco',
   tagline: 'Un peuco, la rapaz de Chile que caza en familia: mira el camino desde lo alto y nunca vuela sin su equipo.',
   Figure: PeucoFigure,
-  // La cabeza es la coronilla, el techo plano; el cuello, donde la cabeza toca el cuerpo, bajo el pico.
   anchors: (mood) => ({
-    head: { x: 57, y: 21, w: 40 },
-    eyes: { l: L, r: R, size: mood === 'sorprendido' ? 7.4 : 7 },
-    neck: { x: 57, y: 55, w: 30 },
+    head: { x: 56, y: 27.5, w: 43 },
+    eyes: { l: L, r: R, size: mood === 'sorprendido' ? 8.4 : 8.1 },
+    neck: { x: 57, y: 57, w: 38 },
   }),
   lines: {
     bienvenida: [
