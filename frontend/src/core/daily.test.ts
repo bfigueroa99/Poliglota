@@ -8,7 +8,7 @@ import {
   isDailyDone,
   type DailyChallenge,
 } from './daily';
-import { addDays, applyOutcome, emptyProgress, type Progress } from './game';
+import { addDays, applyOutcome, applyPlacement, emptyProgress, type Progress } from './game';
 import type { Exercise, Track, TypingExercise, VimExercise } from './types';
 
 // Pistas de juguete: tres mundos de dos niveles. El id de cada nivel dice su mundo (`vim-m2-n1`, mundo 2).
@@ -101,6 +101,13 @@ describe('reto del día: qué toca', () => {
     expect(dailyChallenge(after, '2026-11-30', IDS, TRACKS)).toEqual(dailyChallenge(before, '2026-11-30', IDS, TRACKS));
     const tomorrow = days('2026-12-01', 40).map((d) => worldOf(dailyChallenge(after, d, IDS, TRACKS).vim!.levelId));
     expect(new Set(tomorrow)).toEqual(new Set([2, 3]));
+  });
+
+  it('jugar hoy niveles saltados ayer no mueve el reto que ya estaba abierto', () => {
+    const before = applyPlacement(emptyProgress(), vim, 1, 0, [], TRACKS, at('2026-11-29')).progress;
+    const after = finishWorlds(before, vim, 2, '2026-11-30');
+    expect(dailyChallenge(after, '2026-11-30', IDS, TRACKS)).toEqual(dailyChallenge(before, '2026-11-30', IDS, TRACKS));
+    expect(after.levels['vim/vim-m2-n2'].skipped).toBeUndefined();
   });
 
   it('es el mismo para quienes van en el mismo punto, y cambia con los días', () => {
