@@ -2568,7 +2568,7 @@
               ],
               "answer": 0,
               "feedback": {
-                "1": "Importarse sin errores solo dice que la sintaxis es válida. Una función puede importarse bien y devolver un resultado equivocado.",
+                "1": "Que se importe sin errores no dice qué devuelve: una función puede cargar bien y dar un resultado equivocado con el primer caso borde.",
                 "2": "El asistente que escribió el código no es un revisor independiente: puede decir que está bien con la misma seguridad con que se equivocó.",
                 "3": "Que nadie se queje no prueba nada, y el error que llega a otros cuesta más que leer y probar la función ahora."
               }
@@ -2608,9 +2608,9 @@
               ],
               "answer": 0,
               "feedback": {
-                "1": "pytest no necesita importarse para usar `assert`: el test se ejecuta. El problema es lo que compara.",
-                "2": "Pasa, pero no prueba nada: `price == price` es verdad aunque `apply_discount` devuelva cualquier número.",
-                "3": "Un número es igual a sí mismo, así que el test pasa siempre, no falla. Justo por eso no detecta nada."
+                "1": "El test se ejecuta sin importar nada: el problema no es cómo se corre, sino lo que compara.",
+                "2": "Pasa, pero no prueba nada: `price == price` es verdad aunque `apply_discount` devuelva un precio equivocado.",
+                "3": "Comparar un precio consigo mismo da verdadero, así que el test pasa siempre, no falla. Justo por eso no detecta nada."
               }
             },
             {
@@ -2985,7 +2985,7 @@
               "answer": 0,
               "feedback": {
                 "1": "Los signos de exclamación no agregan información: el asistente sigue sin saber qué librerías tiene tu proyecto.",
-                "2": "Una dependencia nueva es una decisión del equipo (licencia, mantenimiento, seguridad), no algo que se acepta sin mirar.",
+                "2": "Aceptarla sin mirar es sumar al proyecto código que nadie eligió: puede traer otra licencia, fallos de seguridad o dejar de mantenerse.",
                 "3": "Lo más popular es justo lo que el asistente eligió sin que se lo pidieras. Lo que faltaba era decir qué usa tu proyecto."
               }
             },
@@ -3245,7 +3245,7 @@
               ],
               "answer": 0,
               "feedback": {
-                "1": "No es un registro automático: lo escribe el equipo, a mano, con las reglas del proyecto.",
+                "1": "No guarda conversaciones: lo escribe y lo mantiene el equipo, con las reglas del proyecto.",
                 "2": "Una clave nunca va en un archivo que se versiona con el código: quedaría a la vista de todos los que clonen el repositorio.",
                 "3": "No es para clientes: le habla al agente (y al equipo) sobre cómo trabajar en el proyecto."
               }
