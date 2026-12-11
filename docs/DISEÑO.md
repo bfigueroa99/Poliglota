@@ -220,12 +220,23 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   que dieron XP, para que repetir lo de hoy no las cumpla.
 - **Accesible**: el editor Vim y la mecanografía anuncian lo que pasa a un lector de pantalla; nada se comunica
   solo con color; todo se puede jugar con teclado (revisión con WCAG 2.2).
-- **Identidad visual: cuatro temas sobre una base común** (`docs/superpowers/specs/2026-12-01-personalizacion-design.md`).
+- **Identidad visual: un tema, Atlas, sobre una base común** (`docs/superpowers/specs/2026-12-01-personalizacion-design.md`).
   El dueño pidió una sensación futurista y eligió Holograma entre tres maquetas (Holograma, Misión espacial y Cristal).
-  Después pidió que la app fuera personalizable de punta a punta, así que Holograma dejó de ser «la» identidad: hoy hay
-  cuatro temas (**Cristal**, el de por defecto; **Papel**, el cuaderno de programador; **Holograma** y **Misión
-  espacial**), cada uno en claro y en oscuro, y se eligen en la vitrina del perfil. Lo que sigue explica por qué está
-  hecho así; el detalle de Holograma, que fue el primero, queda más abajo.
+  Después pidió que la app fuera personalizable de punta a punta y hubo cuatro temas (**Cristal**, **Papel**,
+  **Holograma** y **Misión espacial**), más **Atlas**, que llegó después como el de entrada. Hoy queda solo Atlas.
+  - *Un solo tema: Atlas* (2026-12-11), a pedido. Puestos lado a lado con el fondo de caracteres nuevo, el dueño pidió
+    «solo deja el diseño de abajo a la izquierda (Atlas), los demás bórralos». Se borraron las capas de los otros
+    cuatro, el grupo «Temas» de la vitrina (con uno solo no hay nada que elegir) y la maquinaria que bajaba una capa a
+    demanda: Atlas viene en el paquete principal y `index.html` ya trae su `data-skin`. Queda la base común
+    (`styles.css`, solo con tokens) más la capa de Atlas (`themes/atlas.css` y `redesign.css`), así que un tema nuevo
+    sigue siendo un archivo. El modo claro u oscuro no cambia.
+    Lo guardado sigue valiendo, como con las mascotas retiradas: un `look` con `cristal`, `papel`, `holograma` o
+    `mision` se lee como Atlas en el navegador (`isThemeId` al leer el progreso) y el servidor lo acepta y lo guarda
+    como `atlas` (`RETIRED_THEMES`). Holograma se vendía por 150 monedas. Su compra guardada se conserva, pero ya no
+    cuenta como gastada (`RETIRED_SHOP_ITEMS`, en los dos lados): quien lo compró recupera sus monedas, porque lo que
+    pagó ya no existe. No se puede volver a comprar. El revisor de contraste y de desborde en el navegador
+    (`temas.e2e.ts`) prueba Atlas en claro y en oscuro.
+    Lo que sigue, hasta el detalle de Holograma, queda como registro de cómo fueron los cuatro temas.
   - *Cristal, el de por defecto* (2026-12-02): el dueño pidió cambiar la identidad, las vistas y la mascota, y entre los
     tres temas futuristas puestos lado a lado eligió Cristal (vidrio esmerilado sobre una aurora de menta, cielo y
     durazno, botones de tinta). Pasó a ser el de entrada para todos y su capa a venir en el paquete principal; Papel, el
@@ -290,8 +301,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     destinos que apenas caben en 360 px); el saldo, en la barra de arriba; la medalla destacada, junto al nombre en el
     ranking. En el celular, si la barra de arriba lleva números, se esconde «Políglota» y queda el logo, y si los chips
     no caben van en dos filas.
-  - *El tema Holograma* (el primero de los futuristas, `themes/holograma.css`) se describe a continuación. Fue la
-    identidad única de la app por poco tiempo; hoy es uno de los cuatro temas.
+  - *El tema Holograma* (el primero de los futuristas, `themes/holograma.css`, borrado el 2026-12-11) se describe a
+    continuación. Fue la identidad única de la app por poco tiempo y después uno de los cuatro temas; queda como
+    registro.
   - *Oscura primero* (`themes/holograma.css`, la capa del tema sobre la base común de `styles.css`): el modo oscuro
     vive en `:root[data-skin='holograma']` y el claro lo redefine (según el sistema con `prefers-color-scheme: light`
     y forzado con `data-theme="light"`; `ui/styles.test.ts` exige que los dos bloques sean idénticos y que estén en su
@@ -442,6 +454,25 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   - *El registro queda*: `MASCOTS` y `MASCOT_DEFS` siguen siendo listas y la vitrina dice «Mascota» en singular
     mientras haya una sola; sumar otra es escribir su archivo y su fila del catálogo (y del fixture que comparte con el
     backend).
+- **Caracteres con un trabajo** (2026-12-11; `frontend/src/ui/ascii.ts`), a pedido: «actualizar el estilo y diseño
+  teniendo en cuenta asciify-engine» (la skill está en `.claude/skills/asciify-engine`, de skillsf99). La portada de
+  Atlas tiene un fondo de caracteres, con el kit de `asciify-engine` (versión fija), y el resto de la app no.
+  - *Uno por página, y con un trabajo*: la portada es la pantalla que más se repite y la única con un héroe grande.
+    Para alguien nuevo es un halo que respira alrededor de Peuco, escrito con símbolos de código (` .:;=+*{}#`), y el
+    titular se descifra una vez pasando por varios alfabetos y por símbolos de código, porque la app es políglota. Para
+    quien ya juega son curvas de nivel lentas y tenues, que se ven en los huecos entre las tarjetas. Los dos se encienden
+    bajo el puntero y mandan un anillo al tocarlos. No hay caracteres en cada tarjeta ni en las pantallas de juego, que
+    son para leer y escribir.
+  - *Tintas de los tokens*: `--ascii-ink` y `--ascii-ink-strong` salen del texto y del fondo de cada tema (`styles.css`),
+    así se ven en claro y en oscuro sin otra paleta. La bienvenida de Atlas usa la tinta clara de su héroe violeta
+    (`--hero-muted`). El texto queda despejado (`clear`) y además tiene detrás un velo esmerilado del color del héroe.
+  - *Pensado para Atlas*: su héroe violeta y alto deja lugar al halo al lado del texto. Mientras hubo otros temas, el
+    fondo era solo de Atlas: los demás traían su propio fondo y un héroe bajo, casi todo texto, donde el campo no se veía.
+  - *Sin romper nada*: el kit se baja con un `import()` aparte, solo en la portada (en el build, un paquete propio de unos
+    117 KB comprimidos; el principal no lo lleva). Sin WebGL2 (y en jsdom) queda la portada de antes. Si la GPU es
+    emulada, el kit dibuja en un canvas 2D a 12 cuadros por segundo. El titular es un `span` propio, para que React no
+    escriba encima de lo que el kit está descifrando. Con movimiento reducido el kit deja una imagen quieta. La CSP no
+    cambia (el campo corre en el hilo de la página, sin workers de `blob:`).
 - **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): ocho juegos que usan
   lo aprendido en las pistas de otra forma, ocho puzzles cada uno (doce las Transmisiones): el Laberinto Vim, el
   Crucigrama de regex, las Tuberías de Bash, la Carrera contra el fantasma, el Invernadero, la Fábrica, el Banco de
@@ -689,6 +720,30 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     - el plazo de 600 s de `progressDeadlineSeconds`: se vio con 40 s;
     - un clúster sin controlador de Ingress: se probó con una clase que nadie atiende;
     - `kubectl top`, que necesita metrics-server.
+- **Pista de Git** (2026-12-07), a pedido: «haz Git». Va con las herramientas, como Docker: se usa todos los días y
+  no es un lenguaje. En el camino va al final de «Programar»: supone la terminal (el primer mundo de Bash) y leer un
+  poco de Python, y queda antes de Ingeniería de software, cuyo nivel de Git en equipo pasa a ser un repaso. Cuatro
+  mundos (primeros commits, ramas, deshacer y trabajo en equipo) con el ejemplo de Docker y Kubernetes: el repositorio
+  `recetas`, que Ana empieza en su computador y en el último mundo sube a GitHub, donde se le suma Bruno.
+  - *Los comandos de hoy*: `git switch` y `git restore` primero. `git checkout` y `git reset HEAD <archivo>` se
+    nombran una vez, como la forma antigua que sigue funcionando, y se aceptan en las respuestas donde hacen lo mismo.
+  - *Mayúsculas donde Git las distingue*: las respuestas escritas no las miran, salvo en los ejercicios donde cambian
+    el comando (`-d` y `-D` al borrar una rama, `-a` y `-A`, `HEAD`, que Git no reconoce como `head`), que llevan
+    `caseSensitive`.
+  - *Comprobado con Git de verdad*: cada salida que muestran las lecciones, las animaciones y los ejercicios, y cada
+    opción de las trampas, se corrió antes de escribirla, en Git 2.43, con un repositorio `--bare` local en el papel
+    de GitHub y un segundo clon en el de Bruno. Las fechas de los commits van fijas, así que los hashes son de verdad.
+    Las salidas van en inglés, como las imprime Git, recortadas a las líneas que importan y con las tabulaciones como
+    espacios. Cosas que no se adivinan y que el contenido cuenta así:
+    - `git commit -a` deja fuera los archivos nuevos, y `git stash` también, si no lleva `-u`.
+    - `.gitignore` no afecta a un archivo que Git ya sigue: hace falta `git rm --cached`.
+    - `git restore` vuelve a lo preparado, no al último commit.
+    - `git reset --hard` borra los archivos nuevos que estaban preparados, pero no los que nunca se prepararon.
+    - Sin configurar nada, `git pull` con las historias separadas se detiene (`Need to specify how to reconcile
+      divergent branches`): la lección enseña a fijarlo una vez, y `git pull --rebase` funciona sin configurar nada.
+    - `git log` muestra `(HEAD -> main)` en una terminal; redirigido a un archivo, no.
+  - *Lo que no se pudo comprobar*: GitHub. Abrir, revisar y fusionar un pull request se cuenta sin salidas, y las de
+    `git clone` y `git push` van recortadas a lo que imprime Git, sin los mensajes del servidor.
 - **Pruebas de pantallas con Testing Library, no instantáneas**: cada pantalla se juega en jsdom como la juega
   alguien (por rol y nombre, con teclas de verdad) y pasa axe. Lo que jsdom no ve (contraste, diseño, scroll) se
   revisa en un navegador. Las instantáneas del DOM se descartaron: se rompen con cada cambio de estilo y no dicen

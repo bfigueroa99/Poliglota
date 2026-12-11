@@ -159,7 +159,12 @@
                 "Escribe la respuesta entera de una vez y después la corrige",
                 "Consulta internet en cada palabra para comprobar que es verdad"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "No guarda frases para buscarlas: arma la respuesta token a token, y por eso puede escribir algo que nadie escribió antes.",
+                "2": "No hay un borrador entero que después se corrige: cada token se elige mirando el texto que ya hay, sin volver atrás.",
+                "3": "Generar no consulta nada afuera: sin una herramienta de búsqueda, el modelo solo usa lo que aprendió y lo que hay en su contexto."
+              }
             },
             {
               "kind": "choice",
@@ -171,7 +176,12 @@
                 "Siempre una sola letra",
                 "Una contraseña para usar el modelo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Una palabra común suele ser un token, pero una larga o rara se parte en varios.",
+                "2": "Si cada letra fuera un token, un texto gastaría muchísimos: el modelo usa trozos frecuentes, casi siempre de varias letras.",
+                "3": "Ese es otro sentido de *token* (una credencial). Aquí es el trozo de texto con que el modelo lee y escribe."
+              }
             },
             {
               "kind": "input",
@@ -205,7 +215,12 @@
                 "La más alta posible, para que piense más",
                 "Da igual: la temperatura solo cambia el idioma"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Con temperatura alta el modelo elige más al azar: el mismo correo podría salir con etiquetas distintas.",
+                "2": "La temperatura no hace pensar más: solo sube el azar al elegir el token, y eso es lo contrario de la consistencia.",
+                "3": "No toca el idioma: regula cuánto azar hay al elegir el siguiente token."
+              }
             },
             {
               "kind": "choice",
@@ -217,7 +232,12 @@
                 "Porque la palabra no cabe en su contexto",
                 "Porque está programado para equivocarse en esas preguntas"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El idioma no es el problema: con una palabra en inglés le pasa lo mismo, porque tampoco ve sus letras sueltas.",
+                "2": "Una palabra ocupa unos pocos tokens: cabe de sobra. Lo difícil es que esos tokens no son letras.",
+                "3": "Nadie lo programa para fallar: es un efecto de leer en trozos de varias letras."
+              }
             },
             {
               "kind": "bug",
@@ -476,7 +496,12 @@
                 "El modelo decidió ignorarte a propósito",
                 "Las reglas de un chat vencen a los cinco minutos"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un modelo no se cansa: cada respuesta es una llamada nueva. Lo que cambia es lo que alcanza a entrar en su contexto.",
+                "2": "No decide ignorarte: si la regla ya no está en el contexto, no tiene cómo verla.",
+                "3": "Las instrucciones no vencen con el tiempo: se pierden cuando quedan fuera del contexto."
+              }
             },
             {
               "kind": "choice",
@@ -488,7 +513,12 @@
                 "Solo los documentos adjuntos",
                 "Todas las conversaciones que tuviste alguna vez con la app"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Tu último mensaje no viaja solo: van también las instrucciones y la conversación anterior, y la respuesta ocupa lugar.",
+                "2": "Los documentos ocupan mucho, pero no son lo único: la conversación, las instrucciones y la respuesta comparten el mismo espacio.",
+                "3": "El modelo no recuerda otras conversaciones: solo ve lo que la app pone en esta llamada."
+              }
             },
             {
               "kind": "bug",
@@ -541,7 +571,12 @@
                 "Pedirle que lo memorice hoy para preguntarle mañana",
                 "Quitarle los espacios para que ocupe menos tokens"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Lo que no cabe no se lee: la app lo recorta, y las partes sobre los plazos pueden ser justo las que quedan fuera.",
+                "2": "El modelo no aprende entre conversaciones: mañana empieza sin nada de lo de hoy.",
+                "3": "Los espacios casi no cuentan como tokens aparte: el informe seguiría sin caber, y quedaría más difícil de leer."
+              }
             },
             {
               "kind": "choice",
@@ -553,7 +588,12 @@
                 "Le pido que olvide las versiones viejas",
                 "Repito el mismo mensaje hasta que entienda"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Pedirle que se concentre no saca nada del contexto: las versiones viejas siguen ahí, compitiendo con la actual.",
+                "2": "Lo que ya está en la conversación sigue en su contexto aunque le pidas olvidarlo: solo una conversación nueva lo deja fuera.",
+                "3": "Repetir el mensaje suma más texto a un contexto que ya está confuso."
+              }
             },
             {
               "kind": "choice",
@@ -769,7 +809,12 @@
                 "Es correcto, porque lo dijo con mucha seguridad",
                 "Es correcto si la respuesta es larga y detallada"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un modelo no aprende mientras lo usas: lo que sabe quedó fijo al terminar su entrenamiento.",
+                "2": "Un modelo suena igual de seguro cuando inventa: la seguridad no es una señal de verdad.",
+                "3": "Inventar detalles es fácil: una respuesta larga y precisa puede ser falsa de principio a fin."
+              }
             },
             {
               "kind": "choice",
@@ -781,7 +826,12 @@
                 "Cuando el modelo se niega a responder",
                 "Una respuesta en un idioma distinto al pedido"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un error de conexión no trae respuesta. Una alucinación sí la trae, bien escrita y falsa.",
+                "2": "Negarse no inventa nada. La alucinación es lo contrario: responder con seguridad algo que no es verdad.",
+                "3": "Responder en otro idioma es no seguir una instrucción. Alucinar es inventar contenido."
+              }
             },
             {
               "kind": "input",
@@ -815,7 +865,12 @@
                 "Actualizo Python hasta tener esa función",
                 "Le pregunto al mismo modelo si existe y me quedo con su respuesta"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un modelo puede escribir un nombre plausible que no existe: `Path` tiene `read_text()`, no `read_all()`.",
+                "2": "Ninguna versión de Python trae `Path.read_all()`: la función es inventada, no nueva.",
+                "3": "El mismo modelo puede confirmar su propio error. Verifica fuera de él: la documentación o una prueba."
+              }
             },
             {
               "kind": "order",
@@ -838,7 +893,12 @@
                 "Pedirle respuestas más largas y detalladas",
                 "Repetir la pregunta hasta que la respuesta te guste"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Pedirle más seguridad cambia el tono, no los hechos: inventaría con más aplomo.",
+                "2": "Más largo es más espacio para inventar: el detalle no hace verdadera una respuesta.",
+                "3": "Repetir hasta que te guste elige la respuesta que te gusta, no la correcta."
+              }
             },
             {
               "kind": "choice",
@@ -1351,7 +1411,12 @@
                 "Escribe el mejor correo posible, sé muy creativo.",
                 "Correo cliente retraso URGENTE!!!"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "No dice qué pasó, a quién va ni qué tono usar: el modelo escribirá un correo genérico que no sirve para tu caso.",
+                "2": "\"El mejor\" y \"creativo\" no dan ningún dato: el modelo tiene que inventar la situación, y la creatividad no reemplaza los hechos.",
+                "3": "Dice que hay un retraso, pero no cuánto, ni el tono, ni qué ofrecer. Las mayúsculas dan urgencia, no información."
+              }
             },
             {
               "kind": "input",
@@ -1385,7 +1450,12 @@
                 "Empezar de cero con un prompt completamente distinto",
                 "Escribir \"hazlo mejor\""
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Repetir el pedido no dice qué conservar: cada vuelta lo acorta más y puede perder todavía más datos.",
+                "2": "El resumen solo falló en las fechas. Cambiarlo todo tira lo que ya funcionaba, y no sabrás qué arregló cada cambio.",
+                "3": "\"Mejor\" no dice qué falló: el modelo no sabe que lo que faltaba eran las fechas."
+              }
             },
             {
               "kind": "order",
@@ -1409,7 +1479,12 @@
                 "Porque es más corto y gasta menos tokens",
                 "No hay ninguna diferencia"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Sí la entienden: \"no inventes precios\" es una buena instrucción. Lo que le falta a \"no escribas párrafos largos\" es decir qué escribir en su lugar.",
+                "2": "Se ahorra un token, quizás dos: no es lo que importa. La ventaja es que dice qué hacer, no solo qué evitar.",
+                "3": "Sí la hay: \"no escribas párrafos largos\" admite una lista, una sola línea o párrafos medianos; \"usa párrafos cortos\" dice qué quieres."
+              }
             },
             {
               "kind": "input",
@@ -1643,7 +1718,12 @@
                 "Decirle que es el mayor experto del mundo en reseñas",
                 "Pedirle que se esfuerce mucho"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Gritar la instrucción no muestra el formato: el modelo sigue sin ver una respuesta como la que quieres.",
+                "2": "Un rol orienta el enfoque y el vocabulario, pero no le muestra tu formato ni cómo decides entre tus tres etiquetas.",
+                "3": "Esforzarse no le dice qué formato usar ni dónde está el límite entre una etiqueta y otra: le falta información, no ganas."
+              }
             },
             {
               "kind": "input",
@@ -1681,7 +1761,12 @@
                 "La respuesta exacta que esperas que dé",
                 "La contraseña de la base de datos, para que pueda consultarla"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "La pregunta cambia en cada turno: va en el mensaje del usuario, no en el marco fijo de la conversación.",
+                "2": "Una respuesta fija serviría para una sola pregunta: el system prompt da reglas para todas, no el texto de cada respuesta.",
+                "3": "Tener la contraseña no le da acceso: el modelo no se conecta solo a nada. Solo consigues que pueda repetirla; la consulta la hace tu código, que guarda la credencial."
+              }
             },
             {
               "kind": "choice",
@@ -1693,7 +1778,12 @@
                 "Garantiza que la respuesta sea correcta",
                 "Ninguno: los modelos ignoran los roles"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un rol es texto: no conecta el modelo a nada. Para consultar una base de datos hace falta una herramienta.",
+                "2": "Llamarlo experto no le da lo que no aprendió: puede equivocarse con el mismo tono seguro.",
+                "3": "No lo ignoran: el rol cambia en qué se fija y con qué palabras responde, aunque no le enseñe nada nuevo."
+              }
             },
             {
               "kind": "order",
@@ -1939,7 +2029,12 @@
                 "El formato que el modelo prefiera",
                 "Una tabla decorada con emojis"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un párrafo se lee bien, pero tu programa tendría que adivinar dónde está cada dato, y la redacción cambia de una respuesta a otra.",
+                "2": "Si elige el modelo, el formato puede cambiar de una respuesta a otra y tu código no sabrá qué esperar.",
+                "3": "Una tabla puede leerse con código, pero los emojis y los adornos son para ojos humanos: tu programa tendría que limpiarlos antes, y no tiene claves fijas que buscar."
+              }
             },
             {
               "kind": "bug",
@@ -1972,7 +2067,12 @@
                 "Agregar \"es muy importante que aciertes\"",
                 "Pedirle que responda lo más rápido posible"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "En una palabra, el modelo tiene que resolver todas las condiciones de una vez, sin pasos escritos que lo ayuden: así falla más, no menos.",
+                "2": "Decir que es importante no le da una forma nueva de resolverlo: el problema sigue igual de difícil.",
+                "3": "Apurarlo empuja a una respuesta corta y sin pasos, que es justo lo que falla en un problema de varias condiciones."
+              }
             },
             {
               "kind": "order",
@@ -1995,7 +2095,12 @@
                 "Hacen que el modelo ejecute el contenido como código",
                 "Cifran el texto para que nadie más lo lea"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "No son obligatorias: un prompt sin etiquetas funciona. Ayudan cuando hay datos largos o varias partes que no deben mezclarse.",
+                "2": "Son solo marcas en el texto: no hacen que nada se ejecute. Dicen dónde empieza y dónde termina cada parte.",
+                "3": "No ocultan nada: lo que va entre etiquetas viaja y se lee igual que el resto del prompt."
+              }
             },
             {
               "kind": "choice",
@@ -2007,7 +2112,12 @@
                 "Quito el formato del prompt para que escriba libre",
                 "Reintento en un bucle infinito hasta que funcione"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "La temperatura cambia el azar, no el formato: no quita el saludo, y con respuestas más variadas el formato se vuelve menos estable.",
+                "2": "Sin un formato pedido, el modelo ya no tiene por qué devolver JSON: `json.loads` fallaría casi siempre.",
+                "3": "Si el modelo insiste en el saludo, un bucle sin límite no termina nunca y gasta en cada vuelta: arregla el pedido y pon un tope de reintentos."
+              }
             },
             {
               "kind": "input",
@@ -2456,7 +2566,12 @@
                 "Le pregunto al asistente si está bien y confío en lo que diga",
                 "La subo y espero a ver si alguien se queja"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Que se importe sin errores no dice qué devuelve: una función puede cargar bien y dar un resultado equivocado con el primer caso borde.",
+                "2": "El asistente que escribió el código no es un revisor independiente: puede decir que está bien con la misma seguridad con que se equivocó.",
+                "3": "Que nadie se queje no prueba nada, y el error que llega a otros cuesta más que leer y probar la función ahora."
+              }
             },
             {
               "kind": "bug",
@@ -2491,7 +2606,12 @@
                 "Ninguno: el test es correcto",
                 "Falla siempre porque price es un número"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El test se ejecuta sin importar nada: el problema no es cómo se corre, sino lo que compara.",
+                "2": "Pasa, pero no prueba nada: `price == price` es verdad aunque `apply_discount` devuelva un precio equivocado.",
+                "3": "Comparar un precio consigo mismo da verdadero, así que el test pasa siempre, no falla. Justo por eso no detecta nada."
+              }
             },
             {
               "kind": "order",
@@ -2516,7 +2636,12 @@
                 "Copiar su explicación en un comentario sin probar nada",
                 "Borrarla porque es difícil de leer"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Así cambias una línea que no entiendes por otra que tampoco entiendes: no sabes si hacen lo mismo.",
+                "2": "Una explicación sin probar puede ser falsa, y en un comentario queda como si fuera cierta para el siguiente que lea.",
+                "3": "Difícil de leer no es lo mismo que inútil: si la borras, el programa deja de filtrar los usuarios activos."
+              }
             },
             {
               "kind": "choice",
@@ -2771,7 +2896,12 @@
                 "Pego todo el repositorio sin decir qué pasa",
                 "Pego solo la última línea del error"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Sin el error ni el código, el asistente solo puede adivinar. «No anda» no dice qué esperabas ni qué pasó.",
+                "2": "Demasiado sin guía: el asistente no sabe qué falla ni dónde buscar entre todos los archivos.",
+                "3": "La última línea dice el tipo de error, pero no dónde ocurrió: el traceback completo muestra el camino hasta la línea que falla."
+              }
             },
             {
               "kind": "bug",
@@ -2806,7 +2936,12 @@
                 "Python no puede abrir archivos JSON sin una librería externa",
                 "El nombre del archivo tiene mayúsculas"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un archivo dañado daría otro error al leerlo. `FileNotFoundError` dice que Python no lo encontró en la ruta donde lo buscó.",
+                "2": "Python lee JSON con el módulo `json`, que viene incluido. Además, el error ocurre al abrir el archivo, antes de leer su contenido.",
+                "3": "El mensaje muestra el nombre tal como lo pediste, y el archivo existe con ese nombre en la raíz: lo que cambia es la carpeta desde donde se busca."
+              }
             },
             {
               "kind": "choice",
@@ -2818,7 +2953,12 @@
                 "Le pido al asistente que la olvide",
                 "Nada: solo la vio el modelo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Borrar el mensaje no deshace que alguien lo haya visto o copiado: la clave sigue sirviendo hasta que la revocas.",
+                "2": "Un modelo no puede prometer olvidar: la conversación puede quedar guardada en registros. Solo revocarla la deja inservible.",
+                "3": "No sabes quién más ve ese chat ni dónde queda guardado. Una clave expuesta se da por comprometida."
+              }
             },
             {
               "kind": "order",
@@ -2842,7 +2982,12 @@
                 "Aceptar la librería nueva sin revisarla",
                 "Pedirle que use la librería más popular que conozca"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Los signos de exclamación no agregan información: el asistente sigue sin saber qué librerías tiene tu proyecto.",
+                "2": "Aceptarla sin mirar es sumar al proyecto código que nadie eligió: puede traer otra licencia, fallos de seguridad o dejar de mantenerse.",
+                "3": "Lo más popular es justo lo que el asistente eligió sin que se lo pidieras. Lo que faltaba era decir qué usa tu proyecto."
+              }
             },
             {
               "kind": "choice",
@@ -3098,7 +3243,12 @@
                 "El archivo donde se guarda la clave de la API",
                 "Un manual de usuario para los clientes"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "No guarda conversaciones: lo escribe y lo mantiene el equipo, con las reglas del proyecto.",
+                "2": "Una clave nunca va en un archivo que se versiona con el código: quedaría a la vista de todos los que clonen el repositorio.",
+                "3": "No es para clientes: le habla al agente (y al equipo) sobre cómo trabajar en el proyecto."
+              }
             },
             {
               "kind": "input",
@@ -3120,7 +3270,12 @@
                 "Le pido que no corra los tests, para ir más rápido",
                 "Le doy la tarea sin contexto, para que no se confunda"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Todo de una vez y con todos los permisos es lo más difícil de revisar y de deshacer si el agente entendió mal.",
+                "2": "Los tests son lo que te avisa si el cambio rompió algo. Saltarlos en una parte delicada es ir rápido a ciegas.",
+                "3": "Sin contexto el agente adivina, y en una parte delicada adivinar sale caro. El contexto evita confusiones, no las causa."
+              }
             },
             {
               "kind": "bug",
@@ -3157,7 +3312,12 @@
                 "Da igual: un agente no ejecuta comandos de verdad",
                 "El más rápido, y reviso todo al final del día"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Aprobar todo sin preguntar en un repositorio que no conoces es dejar que un comando real se ejecute sin que lo veas.",
+                "2": "Un agente en la terminal sí ejecuta comandos de verdad: pueden borrar archivos, instalar paquetes o tocar servicios.",
+                "3": "Al final del día, un comando que borró algo ya lo borró. Revisar antes es lo que evita el daño."
+              }
             },
             {
               "kind": "choice",
@@ -3169,7 +3329,12 @@
                 "Le pido que lo diga con más seguridad",
                 "Cierro la terminal y sigo con otra cosa"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "«Listo» es un resumen, no una prueba. Sin mirar el diff ni correr los tests, haces push de algo que no comprobaste.",
+                "2": "Decirlo con más seguridad no lo hace más cierto. Lo que comprueba si funciona son los tests.",
+                "3": "Te quedas sin saber qué cambió: el agente pudo editar un test para que pase, y eso solo se ve en el diff."
+              }
             },
             {
               "kind": "choice",
@@ -3667,7 +3832,12 @@
                 "El usuario, siempre a mano",
                 "Nadie: la herramienta se describe, pero no se ejecuta"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El modelo genera la solicitud; no ejecuta la llamada al servicio.",
+                "2": "El usuario puede autorizarla; tu programa la ejecuta.",
+                "3": "Describirla no la ejecuta. Tu programa procesa la solicitud y decide si llama."
+              }
             },
             {
               "kind": "order",
@@ -3707,7 +3877,12 @@
                 "Leer la política de devoluciones",
                 "Buscar el nombre de un producto"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Consultar solo lee el estado; no mueve dinero.",
+                "2": "Leer una política no cambia el pedido ni el saldo.",
+                "3": "Buscar un producto devuelve información; no cambia ninguna cuenta."
+              }
             },
             {
               "kind": "input",
@@ -3729,7 +3904,12 @@
                 "Un modelo con la temperatura más alta",
                 "Un system prompt más largo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Más herramientas no impiden que repita la búsqueda.",
+                "2": "Más variación no garantiza el fin del bucle.",
+                "3": "Un prompt largo no pone un tope real; el programa debe aplicarlo."
+              }
             },
             {
               "kind": "choice",
@@ -4031,7 +4211,12 @@
                 "Herramienta número 1.",
                 "Función útil para muchas cosas."
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "«Busca» no dice en qué datos ni cuándo usarla.",
+                "2": "Un número no revela qué hace ni qué argumentos necesita.",
+                "3": "Una descripción amplia no distingue esa herramienta de otras."
+              }
             },
             {
               "kind": "input",
@@ -4053,7 +4238,12 @@
                 "Un formato de archivo para guardar prompts",
                 "Un lenguaje de programación para escribir agentes"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "MCP no predice texto: conecta la app con servidores de herramientas.",
+                "2": "No guarda prompts: da una interfaz común para descubrir y llamar herramientas.",
+                "3": "No exige un lenguaje nuevo; tu aplicación habla un protocolo común."
+              }
             },
             {
               "kind": "choice",
@@ -4065,7 +4255,12 @@
                 "Un resultado inventado para que pueda seguir",
                 "El error interno completo, con rutas del servidor y claves"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Sin resultado el modelo no sabe si falló o sigue esperando.",
+                "2": "Inventar un resultado oculta el error y puede producir una respuesta falsa.",
+                "3": "Devuelve solo lo útil: que no se encontró la ciudad, sin rutas ni claves."
+              }
             },
             {
               "kind": "order",
@@ -4306,7 +4501,12 @@
                 "Arreglar un bug descrito de forma vaga en un repositorio grande",
                 "Explorar un código desconocido para responder una pregunta abierta"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Una falla intermitente requiere pasos que dependen de lo observado.",
+                "2": "En un pedido vago, primero hay que localizar el problema; no hay dos pasos fijos.",
+                "3": "La pregunta abierta cambia los pasos según lo que encuentres."
+              }
             },
             {
               "kind": "choice",
@@ -4318,7 +4518,12 @@
                 "Para que el agente principal no necesite herramientas",
                 "Para saltarse las aprobaciones humanas"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un subagente tiene su propio contexto y también consume recursos.",
+                "2": "Delegar filtra el contexto, no elimina las herramientas necesarias.",
+                "3": "Delegar no cambia quién puede autorizar la acción."
+              }
             },
             {
               "kind": "order",
@@ -4368,7 +4573,12 @@
                 "La calidad mejora siempre",
                 "El modelo se niega a hacerlo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Cada subagente usa tokens, aunque haga trabajo repetido.",
+                "2": "Paralelizar ayuda con tareas separables, no mejora siempre una simple.",
+                "3": "No tiene por qué negarse; el problema es gastar más sin ganar calidad."
+              }
             },
             {
               "kind": "choice",

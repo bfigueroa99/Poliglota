@@ -1,6 +1,6 @@
 # Políglota
 
-Una app para aprender **Vim**, **mecanografía**, **IA y agentes**, **Docker**, **Kubernetes**, lenguajes de programación (**Rust**,
+Una app para aprender **Vim**, **mecanografía**, **IA y agentes**, **Git**, **Docker**, **Kubernetes**, lenguajes de programación (**Rust**,
 **Python**, **JavaScript**, **TypeScript**, **Go**, **C**, **SQL** y **Bash**), **React** y las áreas de la ingeniería en
 **ciencias de la computación** (matemáticas, algoritmos, teoría de la computación, arquitectura de computadores,
 sistemas operativos, redes, bases de datos, lenguajes y compiladores, ingeniería de software, seguridad, sistemas
@@ -14,7 +14,7 @@ y una fábrica que armas con código, en el lenguaje que quieras), talleres para
 labs, una certificación por pista con examen y certificado verificable, temas, una mascota con accesorios para personalizarla,
 medallas por pista, monedas con una tienda, cuentas y un ranking semanal.
 
-Contenido: 32 pistas, 144 mundos, 558 niveles y 6291 ejercicios (52 de ellos, trampas), con más de 8400 explicaciones
+Contenido: 33 pistas, 148 mundos, 577 niveles y 6507 ejercicios (64 de ellos, trampas), con más de 8700 explicaciones
 para las respuestas equivocadas típicas. El inicio agrupa las pistas en tres secciones: herramientas, lenguajes y
 ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
 
@@ -100,15 +100,14 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   su dificultad y sus mejores estrellas (de 10 a 50 XP): la primera vez da su valor y mejorar las estrellas da la
   diferencia, así que resolverlo perfecto a la primera rinde lo mismo que mejorar de a poco; repetirlo no da nada.
   Resolver por primera vez o mejorar suma a la racha.
-- **Personalizar**: en el perfil, la vitrina «Tu estilo» (`#perfil-estilo`) deja elegir cómo se ve la app y qué lleva
-  puesto Peuco, con un toque. El modo claro, oscuro o automático está aparte, en los ajustes del mismo perfil, y siempre
-  es libre. Lo que no tienes sale con candado, el reto que lo abre y cuánto te falta. Al ganar algo, el aviso de
+- **Personalizar**: en el perfil, la vitrina «Tu estilo» (`#perfil-estilo`) deja elegir qué lleva puesto Peuco, con
+  un toque. El modo claro, oscuro o automático está aparte, en los ajustes del mismo perfil, y siempre es libre. Lo que no tienes sale con candado, el reto que lo abre y cuánto te falta. Al ganar algo, el aviso de
   fin de partida lo dice y trae un enlace «Probarlo» a la vitrina.
-  - **Temas**: Cristal (el de por defecto: paneles de vidrio sobre una aurora de menta, cielo y durazno), Papel (un
-    cuaderno de programador, el de por defecto hasta diciembre de 2026 y abierto para todos), Holograma y Misión
-    espacial, cada uno en claro y en oscuro. Un tema cambia los colores, las letras y los detalles, nunca los textos ni
-    la navegación. Misión espacial se abre al jugar todos los niveles de un mundo (el logro «Explorador»). Holograma se
-    compra en la tienda.
+  - **Tema**: uno solo, Atlas, en claro y en oscuro: una barra de navegación a la izquierda y una portada violeta con
+    un fondo de caracteres de código que respira alrededor de Peuco (con
+    [asciify-engine](https://github.com/ayangabryl/asciify-engine)). Hasta diciembre de 2026 hubo cuatro más (Cristal,
+    Papel, Holograma y Misión espacial). Un progreso guardado con uno de ellos se ve con Atlas, y quien compró Holograma
+    recupera sus monedas.
   - **Mascota**: Peuco, un peuco (*Parabuteo unicinctus*), la rapaz de Chile que caza en familia. Es la única y viene
     puesta desde el comienzo; hasta diciembre de 2026 hubo doce (un look guardado con una de ellas se lee como Peuco).
     Tiene su voz y sus frases, te recibe en el inicio, te acompaña en cada ejercicio (pensando mientras eliges, celebra
@@ -123,8 +122,8 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   - **Monedas y tienda**: el saldo está en la barra de arriba. Se ganan jugando: 1 por cada estrella de un nivel (la
     mejor marca de cada nivel; repetirlo no da más, y los niveles saltados con la prueba no dan), 1 por cada estrella
     de un puzzle, 5 por cada misión del día cumplida y 10 por cada grado de medalla. No se guardan como un saldo: se
-    calculan con tu progreso, así que quien ya jugó tiene monedas desde el primer día. En la tienda, Holograma cuesta
-    150 monedas y los accesorios, de 40 a 120; comprar pide confirmación, lo comprado se pone al tiro y queda para
+    calculan con tu progreso, así que quien ya jugó tiene monedas desde el primer día. En la tienda, los accesorios
+    cuestan de 40 a 120 monedas; comprar pide confirmación, lo comprado se pone al tiro y queda para
     siempre. No hay dinero real.
 - **Talleres** (`#talleres`): armar un programa de verdad, paso a paso, en JavaScript o en Python. Cada paso trae sus
   instrucciones (una idea, con un ejemplo), el código del paso anterior ya resuelto y sus **pruebas**, que miran lo
@@ -230,7 +229,7 @@ cuenta con un servidor simulado) y pasan [axe](https://github.com/dequelabs/axe-
 
 Lo que jsdom no ve se prueba en Chromium con [Playwright](https://playwright.dev) (`frontend/e2e/`): el build de
 producción con la CSP de nginx, el teclado de verdad en el editor Vim y en la mecanografía, el Web Worker de la zona
-de código, el diseño a 390 px, los cuatro temas en claro y en oscuro (axe con el contraste y el diseño a 360 px) y las
+de código, el diseño a 390 px, el tema en claro y en oscuro (axe con el contraste y el diseño a 360 px) y las
 cuentas, el progreso y el ranking contra Django. No entran a la puerta, porque necesitan un navegador y el backend:
 
 ```bash

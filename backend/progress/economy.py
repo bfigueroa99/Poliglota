@@ -107,8 +107,9 @@ def coins_earned(progress: dict, index: dict[str, Worlds]) -> int:
 
 
 def coins_spent(progress: dict) -> int:
-    """La suma de lo que costó cada compra cuando se hizo (no de lo que cuesta hoy)."""
-    return sum(purchase["price"] for purchase in progress.get("purchases", {}).values())
+    """La suma de lo que costó cada compra cuando se hizo (no de lo que cuesta hoy). Lo que ya no se vende
+    (`RETIRED_SHOP_ITEMS`) no cuenta: el jugador recupera esas monedas."""
+    return sum(purchase["price"] for item, purchase in progress.get("purchases", {}).items() if item in SHOP_ITEMS)
 
 
 def new_purchases(new: dict, stored: dict | None) -> list[str]:
@@ -149,9 +150,13 @@ def settle_purchases(new: dict, stored: dict | None, index: dict[str, Worlds]) -
         return new
     old = (stored or {}).get("purchases") or {}
     purchases = dict(new["purchases"])
-    spent = sum(old[item]["price"] for item in purchases if item in old)
+    spent = sum(old[item]["price"] for item in purchases if item in old and item in SHOP_ITEMS)
     earned = coins_earned(new, index)
     for item in fresh:
+        if item not in SHOP_ITEMS:
+            # Un artículo que ya no se vende (lo pide un navegador que todavía no recargó): no se compra.
+            del purchases[item]
+            continue
         price = SHOP_ITEMS[item]
         if spent + price <= earned:
             purchases[item] = {**purchases[item], "price": price}
@@ -185,7 +190,7 @@ def wearable_look(progress: dict) -> dict:
     if not look:
         return progress
     worn = {
-        # Una mascota de antes de Peuco (RETIRED_MASCOTS) no está en el catálogo: vuelve a la de entrada.
+        # Un tema o una mascota de antes (RETIRED_THEMES, RETIRED_MASCOTS) no está en el catálogo: vuelve a lo de entrada.
         field: look[field] if look[field] in unlocks and owns(unlocks[look[field]], progress) else DEFAULT_LOOK[field]
         for field, unlocks in (("theme", THEME_UNLOCK), ("mascot", MASCOT_UNLOCK))
     }

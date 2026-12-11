@@ -49,3 +49,61 @@ export function rememberLang(kataId: string, lang: Lang): Lang[] {
   }
   return next;
 }
+
+export type SubmissionOutcome = 'accepted' | 'wrong' | 'slow' | 'error' | 'missing';
+
+/** Un envío (no un «Probar»): cuándo, en qué lenguaje y cómo salió. */
+export interface Submission {
+  at: number;
+  lang: Lang;
+  outcome: SubmissionOutcome;
+  /** Solo en una respuesta equivocada: cuántas pruebas pasaron, de cuántas. */
+  passed?: number;
+  total?: number;
+}
+
+export const OUTCOME_NAMES: Record<SubmissionOutcome, string> = {
+  accepted: 'Aceptada',
+  wrong: 'Respuesta equivocada',
+  slow: 'Tiempo límite',
+  error: 'Error',
+  missing: 'Falta la función',
+};
+
+const SUBMISSIONS_KEY = 'poliglota.banco.envios';
+/** Los últimos envíos de cada kata que se guardan: alcanza para ver el camino sin llenar el almacenamiento. */
+export const SUBMISSIONS_KEPT = 20;
+
+function isSubmission(v: unknown): v is Submission {
+  if (typeof v !== 'object' || v === null) return false;
+  const s = v as Record<string, unknown>;
+  return typeof s.at === 'number' && LANGS.includes(s.lang as Lang) && typeof s.outcome === 'string' && s.outcome in OUTCOME_NAMES;
+}
+
+function allSubmissions(): Record<string, unknown> {
+  try {
+    const all: unknown = JSON.parse(window.localStorage.getItem(SUBMISSIONS_KEY) ?? '{}');
+    return typeof all === 'object' && all !== null ? (all as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Los envíos de una kata en este navegador, del más nuevo al más viejo. Como los lenguajes resueltos, es una
+ * comodidad local: no viaja al servidor ni cambia las estrellas.
+ */
+export function submissionsOf(kataId: string): Submission[] {
+  const list = allSubmissions()[kataId];
+  return Array.isArray(list) ? list.filter(isSubmission).slice(0, SUBMISSIONS_KEPT) : [];
+}
+
+export function rememberSubmission(kataId: string, submission: Submission): Submission[] {
+  const next = [submission, ...submissionsOf(kataId)].slice(0, SUBMISSIONS_KEPT);
+  try {
+    window.localStorage.setItem(SUBMISSIONS_KEY, JSON.stringify({ ...allSubmissions(), [kataId]: next }));
+  } catch {
+    // Sin almacenamiento: el historial dura lo que dure la página.
+  }
+  return next;
+}

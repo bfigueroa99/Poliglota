@@ -125,7 +125,7 @@ describe('la animación de la lección', () => {
     // El editor dibuja el cursor aparte del resto de la línea: se mira el texto entero del buffer.
     expect(document.querySelector('.vim-buffer')).toHaveTextContent('una web');
     expect(screen.getByRole('button', { name: 'Paso siguiente' })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Ver la animación de nuevo' }));
+    await user.click(screen.getByRole('button', { name: 'Ver de nuevo la animación' }));
     expect(count()).toBe('Paso 1 de 3');
     expect(screen.getByRole('button', { name: 'Pausar la animación' })).toBeInTheDocument();
   });

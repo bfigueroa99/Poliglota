@@ -742,6 +742,28 @@ describe('prueba para saltar mundos', () => {
     expect(r.newAchievements.map((a) => a.id)).not.toContain('mundo');
   });
 
+  it('saltar mundos no da «Primer paso», «Bilingüe» ni «Políglota»: esos piden terminar niveles, y jugarlos sí los da', () => {
+    // Cinco pistas iguales, cada una con su primer mundo saltado con la prueba: ningún nivel jugado todavía.
+    const five = ['t1', 't2', 't3', 't4', 't5'].map((id) => ({ ...track, id }));
+    const ids = ['primer-paso', 'bilingue', 'poliglota'];
+    let p = emptyProgress();
+    for (const t of five) {
+      const r = applyPlacement(p, t, 0, 0, [], five, day('2026-11-30'));
+      expect(r.newAchievements.map((a) => a.id).filter((id) => ids.includes(id)), t.id).toEqual([]);
+      p = r.progress;
+    }
+    // Tampoco al ponerse al día (al abrir la app, al importar o al fusionar con otro dispositivo).
+    expect(Object.keys(catchUpAchievements(p, five, day('2026-11-30')).achievements).filter((id) => ids.includes(id))).toEqual([]);
+    // Jugar un nivel de cada pista los va dando, como a quien no saltó nada.
+    const earned: string[] = [];
+    for (const t of five) {
+      const r = applyOutcome(p, outcome({ trackId: t.id }), five, day('2026-12-01'));
+      earned.push(...r.newAchievements.map((a) => a.id).filter((id) => ids.includes(id)));
+      p = r.progress;
+    }
+    expect(earned).toEqual(ids);
+  });
+
   it('con dos errores no salta nada', () => {
     const r = applyPlacement(emptyProgress(), track, 0, 2, [], [track], day('2026-11-30'));
     expect(r.passed).toBe(false);

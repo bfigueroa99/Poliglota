@@ -48,7 +48,7 @@ export class Perfil {
     await expect(this.cuenta).toContainText('guardado en el servidor');
   }
 
-  /** La tarjeta de un tema o de una mascota en la vitrina: un botón con su nombre (aria-pressed el puesto). */
+  /** La tarjeta de una mascota o de un accesorio en la vitrina: un botón con su nombre (aria-pressed el puesto). */
   tarjeta(nombre: string) {
     return this.page.getByRole('button', { name: nombre, exact: true });
   }

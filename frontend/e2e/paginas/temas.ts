@@ -1,12 +1,11 @@
-// Un tema y un modo puestos como los tendría un jugador, sembrados antes de que cargue la app: el progreso con lo que
-// abre el tema (la compra, pagada con monedas ganadas, o el logro) y el tema puesto, y el modo elegido en este
-// navegador. Así el primer dibujo ya sale con ese tema (main.tsx), como cuando el jugador vuelve a abrir la app.
+// Atlas, el único tema, en el modo que eligió un jugador, sembrado antes de que cargue la app: el progreso del jugador
+// (con lo que compró en la tienda, pagado con monedas ganadas, y lo que lleva puesto) y el modo elegido en este
+// navegador. Atlas viene en el paquete principal y index.html lo pone en <html>; el modo lo pone main.tsx antes del
+// primer dibujo, como cuando el jugador vuelve a abrir la app.
 
-import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
 import { buy, coinBalance } from '../../src/core/coins';
-import { currentLook, DEFAULT_LOOK, owns, setLook, THEMES, type ThemeId } from '../../src/core/cosmetics';
+import { currentLook, DEFAULT_LOOK, setLook } from '../../src/core/cosmetics';
 import { ACHIEVEMENTS, emptyProgress, LEGENDARY_BONUS, xpFor, type LevelRecord, type Progress } from '../../src/core/game';
 import { exerciseKey } from '../../src/core/review';
 import type { TrapExercise } from '../../src/core/types';
@@ -48,9 +47,10 @@ const PRIMEROS: Progress['levels'] = {
 /**
  * Los jugadores sembrados, por lo que jugaron:
  * - `conMedallas`, el de las pantallas: una medalla de cada grado en el estante (bronce de Python, plata de TypeScript,
- *   oro de C y épica de Bash, que destaca) y las demás pistas en silueta. Le alcanza para Holograma.
- * - `sinSaldo`: Bash entero con 3 estrellas (su oro), sin legendarios. Sus logros abren Misión espacial, y no
- *   le alcanza para Holograma: la tienda dice cuánto le falta.
+ *   oro de C y épica de Bash, que destaca) y las demás pistas en silueta. Compró la Corona y la lleva puesta: la mascota
+ *   sale con ella y la tienda dice «Ya es tuyo».
+ * - `sinSaldo`: Bash entero con 3 estrellas (su oro), sin legendarios ni compras. No le alcanza para la Corona: la
+ *   tienda dice cuánto le falta.
  */
 export type Jugador = 'conMedallas' | 'sinSaldo';
 
@@ -135,61 +135,55 @@ function jugador(levels: Progress['levels']): Progress {
 }
 
 interface Opciones {
-  /** Con `false`, el tema queda abierto pero sin poner. */
-  puesto?: boolean;
   jugador?: Jugador;
 }
 
 /**
- * El progreso de ese jugador con el tema abierto y, salvo `puesto: false`, puesto. Lo que lo abre sale del catálogo
- * (THEMES): un logro, que tiene que salir de lo jugado (aquí no se regala), o la compra en la tienda, pagada con sus
- * monedas. Compra y elección pasan por las mismas reglas que usa la app (`buy` y `setLook`): si el jugador no pudiera
- * pagarlo o no lo tuviera, aquí falla, antes de abrir la página. El de las medallas destaca la épica de Bash.
+ * El progreso de ese jugador. El de las medallas compra la Corona y se la pone, y destaca la épica de Bash; compra y
+ * elección pasan por las mismas reglas que usa la app (`buy` y `setLook`): si no pudiera pagarla o no la tuviera, aquí
+ * falla, antes de abrir la página. El que no tiene saldo no compra nada y lleva lo de por defecto.
  */
-export function progresoConTema(theme: ThemeId, { puesto = true, jugador: quien = 'conMedallas' }: Opciones = {}): Progress {
+export function progresoDe({ jugador: quien = 'conMedallas' }: Opciones = {}): Progress {
   let p = jugador(NIVELES[quien]());
-  const { unlock } = THEMES.find((t) => t.id === theme)!;
-  if (unlock.by === 'shop') {
-    const comprado = buy(p, unlock.item, PISTAS, new Date(FECHA));
-    if (!comprado) throw new Error(`El jugador «${quien}» no alcanza a comprar ${unlock.item}`);
-    p = comprado;
-  }
-  expect(owns(p, unlock), `el jugador «${quien}» tiene ${theme}`).toBe(true);
-  if (!puesto) {
-    expect(setLook(p, { theme }, PISTAS, AHORA).look?.theme, `el jugador sembrado puede ponerse ${theme}`).toBe(theme);
+  if (quien === 'sinSaldo') {
+    expect(currentLook(p, PISTAS), 'el jugador sin saldo lleva lo de por defecto').toEqual(DEFAULT_LOOK);
     return p;
   }
-  p = setLook(p, { theme, ...(quien === 'conMedallas' ? { medal: 'bash' } : {}) }, PISTAS, AHORA);
-  expect(currentLook(p, PISTAS), `el jugador sembrado tiene puesto ${theme}`).toMatchObject({ theme, medal: quien === 'conMedallas' ? 'bash' : null });
+  const comprado = buy(p, 'corona', PISTAS, new Date(FECHA));
+  if (!comprado) throw new Error(`El jugador «${quien}» no alcanza a comprar la Corona`);
+  p = setLook(comprado, { accessory: 'corona', medal: 'bash' }, PISTAS, AHORA);
+  expect(currentLook(p, PISTAS), `el jugador «${quien}» lleva puesta la Corona y destaca Bash`).toEqual({ ...DEFAULT_LOOK, accessory: 'corona', medal: 'bash' });
   return p;
 }
 
-/** Las monedas que le quedan a ese jugador con ese tema: lo que muestran el chip de la barra y la tienda. */
-export function saldo(theme: ThemeId, opciones: Opciones = {}): number {
-  return coinBalance(progresoConTema(theme, opciones), PISTAS);
+/** Las monedas que le quedan a ese jugador: lo que muestran el chip de la barra y la tienda. */
+export function saldo(opciones: Opciones = {}): number {
+  return coinBalance(progresoDe(opciones), PISTAS);
 }
 
 /**
- * Siembra el tema (abierto y, salvo `puesto: false`, puesto) y el modo antes de que cargue la app. Solo la primera vez:
- * al recargar, la app tiene que encontrar lo que quedó guardado. El sistema pide el otro modo, así lo que se ve es el que
- * eligió el jugador.
+ * Siembra el jugador y el modo antes de que cargue la app. Solo la primera vez: al recargar, la app tiene que encontrar
+ * lo que quedó guardado. El sistema pide el otro modo, así lo que se ve es el que eligió el jugador.
  */
-export async function sembrarTema(page: Page, theme: ThemeId, modo: Modo, opciones: Opciones = {}): Promise<void> {
+export async function sembrar(page: Page, modo: Modo, opciones: Opciones = {}): Promise<void> {
   await page.clock.setFixedTime(AHORA);
-  await page.emulateMedia({ colorScheme: modo === 'dark' ? 'light' : 'dark' });
+  await page.emulateMedia({ colorScheme: otroModo(modo) });
   await page.addInitScript(
     ({ claveProgreso, claveModo, progreso, modo }) => {
       if (localStorage.getItem(claveProgreso) !== null) return;
       localStorage.setItem(claveProgreso, JSON.stringify(progreso));
       localStorage.setItem(claveModo, modo);
     },
-    { claveProgreso: CLAVE_PROGRESO, claveModo: CLAVE_MODO, progreso: progresoConTema(theme, opciones), modo },
+    { claveProgreso: CLAVE_PROGRESO, claveModo: CLAVE_MODO, progreso: progresoDe(opciones), modo },
   );
 }
 
+/** El modo contrario: el que pide el sistema cuando se quiere ver que manda el que eligió el jugador. */
+export const otroModo = (modo: Modo): Modo => (modo === 'dark' ? 'light' : 'dark');
+
 /**
- * Los temas que tienen reglas en las hojas de la página (cada capa escribe las suyas bajo `[data-skin="<id>"]`). Una
- * hoja que no bajó no deja leer sus reglas: no cuenta.
+ * Los temas que tienen reglas en las hojas de la página (la capa de un tema escribe las suyas bajo
+ * `[data-skin="<id>"]`). Una hoja que no bajó no deja leer sus reglas: no cuenta.
  */
 export async function capasEnLaPagina(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -212,31 +206,12 @@ export async function capasEnLaPagina(page: Page): Promise<string[]> {
 }
 
 /**
- * Que el tema y el modo quedaron puestos de verdad. Pedirlo no basta: applySkin deja el tema por defecto si la capa no
- * baja. Y `data-skin` tampoco basta: dice lo que la app puso, no que la hoja haya llegado (el cargador de Vite puede
- * dar por bajada una hoja que falló; ver skinLoads en src/themes/index.ts). Por eso mira también que las reglas de la
- * capa estén en la página.
+ * Que Atlas y el modo quedaron puestos de verdad: `data-skin` (de index.html) y `data-theme` (de main.tsx o de
+ * «Ajustes») en <html>, y las reglas de la capa de Atlas en la página, que `data-skin` solo no garantiza.
  */
-export async function esperarTema(page: Page, theme: ThemeId, modo: Modo): Promise<void> {
+export async function esperarModo(page: Page, modo: Modo): Promise<void> {
   const html = page.locator('html');
-  await expect(html).toHaveAttribute('data-skin', theme);
+  await expect(html).toHaveAttribute('data-skin', DEFAULT_LOOK.theme);
   await expect(html).toHaveAttribute('data-theme', modo);
-  expect(await capasEnLaPagina(page), `la capa de ${theme} está en la página`).toContain(theme);
-}
-
-/** Los archivos del build de las e2e (`vite build` a e2e/dist, ver playwright.config.ts). */
-const ASSETS = fileURLToPath(new URL('../dist/assets/', import.meta.url));
-
-/**
- * Lo que se baja con la capa de cada tema que no es el de entrada (DEFAULT_LOOK, cuya capa viene en el paquete
- * principal), según el build: su hoja (`<id>-*.css`, o `undefined` si no tiene una propia) y las letras que solo nombran
- * las capas (las que no nombra ninguna otra hoja).
- */
-export function archivosDeLasCapas(): { theme: ThemeId; hoja: string | undefined; letras: string[] }[] {
-  const hojas = readdirSync(ASSETS).filter((f) => f.endsWith('.css'));
-  const letrasDe = (hoja: string) => [...readFileSync(ASSETS + hoja, 'utf8').matchAll(/url\(\.\/([^)]+)\)/g)].map((m) => m[1]);
-  const capas = THEMES.filter((t) => t.id !== DEFAULT_LOOK.theme).map(({ id }) => ({ theme: id, hoja: hojas.find((h) => h.startsWith(`${id}-`)) }));
-  const deLasCapas = new Set(capas.map((c) => c.hoja));
-  const compartidas = new Set(hojas.filter((h) => !deLasCapas.has(h)).flatMap(letrasDe));
-  return capas.map((c) => ({ ...c, letras: c.hoja ? letrasDe(c.hoja).filter((l) => !compartidas.has(l)) : [] }));
+  expect(await capasEnLaPagina(page), 'la capa de Atlas está en la página').toContain(DEFAULT_LOOK.theme);
 }

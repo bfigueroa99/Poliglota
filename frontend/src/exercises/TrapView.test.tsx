@@ -104,7 +104,7 @@ describe('una trampa', () => {
     // puente»). La escena lo dibuja a él, sin el gorro que el jugador le puso, para que nada tape la escena.
     const user = await start({
       purchases: { gorro: { at: '2026-11-30T12:00:00.000Z', price: 60 } },
-      look: { theme: 'papel', mascot: 'peuco', medal: null, accessory: 'gorro' },
+      look: { theme: 'atlas', mascot: 'peuco', medal: null, accessory: 'gorro' },
     });
     expect(screen.getByText('Salva a Peuco')).toBeInTheDocument();
     const scene = document.querySelector('.trap-svg') as SVGElement;

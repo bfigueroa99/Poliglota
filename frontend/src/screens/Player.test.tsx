@@ -449,8 +449,9 @@ describe('el cierre: la medalla nueva, las monedas y lo que se abre', () => {
     }
   });
 
-  it('un logro que abre un tema invita a probarlo', async () => {
-    // El resto del primer mundo de Vim ya jugado: «Modos» lo completa y gana «Explorador», que abre Misión espacial.
+  it('«Explorador», que abría el tema Misión espacial, se gana igual, sin invitar a probar nada', async () => {
+    // El resto del primer mundo de Vim ya jugado: «Modos» lo completa y gana «Explorador». Abría Misión espacial, que
+    // se quitó al quedar solo Atlas (docs/DISEÑO.md): el logro queda, sin enlace a la vitrina.
     const [mundo] = VIM.worlds;
     const at = '2026-11-30T12:00:00.000Z';
     const levels = Object.fromEntries(
@@ -458,7 +459,7 @@ describe('el cierre: la medalla nueva, las monedas y lo que se abre', () => {
     );
     await playLevel('modos', { levels, stats: { perfectLevels: 9, underPar: 0, correct: 0, bosses: 1 } });
     const logro = screen.getByText('Explorador').closest('.achievement') as HTMLElement;
-    expect(logro).toHaveTextContent('Abre el tema Misión espacial');
-    expect(within(logro).getByRole('link', { name: 'Probarlo' })).toHaveAttribute('href', '#perfil-estilo');
+    expect(logro).not.toHaveTextContent(/Abre el tema/);
+    expect(within(logro).queryByRole('link')).toBeNull();
   });
 });

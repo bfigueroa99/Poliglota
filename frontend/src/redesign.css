@@ -1,0 +1,414 @@
+/* Atlas usa los mismos componentes y estados de juego, con una navegación y una portada propias. */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Inter;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+}
+
+.nav-icon,
+.welcome-actions {
+  display: none;
+}
+
+:root:where([data-skin='atlas']) {
+  --page-w: 1220px;
+  --rail-width: 208px;
+  --hero-bg: #2a205a;
+  --hero-text: #f8f5ff;
+  --hero-muted: #e2d9ff;
+  --hero-line: rgb(220 208 255 / 34%);
+  --hero-action: #dcf597;
+  --hero-ink: #233013;
+}
+
+/* Los caracteres de la bienvenida (ui/ascii.ts) van en la tinta clara del héroe, sobre su violeta, y el velo es de ese
+   violeta. Cuando dibujan, reemplazan la trama de puntos detrás de Peuco; quedan los dos anillos que lo enmarcan. */
+:where([data-skin='atlas']) .hero-welcome {
+  --ascii-hero-ink: var(--hero-muted);
+  --ascii-veil: var(--hero-bg);
+}
+
+:where([data-skin='atlas']) .hero-back {
+  --ascii-veil: color-mix(in srgb, var(--accent-soft), var(--surface) 60%);
+}
+
+:where([data-skin='atlas']) .hero-welcome.ascii-ground .hero-mascot::before {
+  background: radial-gradient(ellipse at center, transparent 0 41%, var(--hero-line) 41.3% 41.8%, transparent 42.1% 56%, var(--hero-line) 56.3% 56.8%, transparent 57.1%);
+}
+
+:where([data-skin='atlas']) .page {
+  padding-inline: clamp(16px, 3vw, 44px);
+}
+
+:where([data-skin='atlas']) .topbar {
+  background: var(--surface);
+  backdrop-filter: none;
+  min-height: 60px;
+}
+
+:where([data-skin='atlas']) .brand {
+  font-size: 1.22rem;
+  font-weight: 750;
+  letter-spacing: -0.045em;
+}
+
+:where([data-skin='atlas']) .brand-mark {
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
+  color: var(--accent-ink);
+}
+
+:where([data-skin='atlas']) .nav-icon {
+  display: flex;
+  flex-shrink: 0;
+}
+
+:where([data-skin='atlas']) .topnav .active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+:where([data-skin='atlas']) .btn::before {
+  border-radius: var(--radius-sm);
+}
+
+:where([data-skin='atlas']) .btn:hover:not(:disabled)::before {
+  background: color-mix(in srgb, var(--btn-bg), var(--btn-ink) 9%);
+}
+
+:where([data-skin='atlas']) .card,
+:where([data-skin='atlas']) .stat,
+:where([data-skin='atlas']) .track-card {
+  box-shadow: none;
+}
+
+:where([data-skin='atlas']) .home-page .hero {
+  border-radius: var(--radius-lg);
+}
+
+:where([data-skin='atlas']) .home-page .hero h1 {
+  font-size: clamp(2.6rem, 5.9vw, 5.3rem);
+  font-weight: 750;
+  line-height: 0.98;
+  letter-spacing: -0.067em;
+  text-wrap: pretty;
+}
+
+:where([data-skin='atlas']) .home-page .hero-welcome {
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 12px;
+  padding: clamp(24px, 4.8vw, 64px);
+  min-height: 365px;
+  background: var(--hero-bg);
+  color: var(--hero-text);
+}
+
+:where([data-skin='atlas']) .hero-welcome .hero-text > p {
+  color: var(--hero-muted);
+  margin: 1.2rem 0 1.65rem;
+  line-height: 1.55;
+}
+
+:where([data-skin='atlas']) .welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+}
+
+:where([data-skin='atlas']) .welcome-actions .primary {
+  --btn-bg: var(--hero-action);
+  --btn-line: var(--hero-action);
+  --btn-ink: var(--hero-ink);
+}
+
+:where([data-skin='atlas']) .welcome-actions .primary:focus-visible {
+  outline-color: var(--hero-action);
+}
+
+:where([data-skin='atlas']) .welcome-actions .muted {
+  color: var(--hero-muted);
+  font-size: var(--text-sm);
+}
+
+:where([data-skin='atlas']) .hero-welcome .hero-mascot {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  align-content: center;
+  min-height: 256px;
+}
+
+:where([data-skin='atlas']) .hero-welcome .hero-mascot::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at center, transparent 0 41%, var(--hero-line) 41.3% 41.8%, transparent 42.1% 56%, var(--hero-line) 56.3% 56.8%, transparent 57.1%),
+    radial-gradient(circle, var(--hero-line) 1px, transparent 1.5px) center / 19px 19px;
+  mask-image: radial-gradient(ellipse, #000 50%, transparent 77%);
+}
+
+:where([data-skin='atlas']) .hero-welcome .mascot {
+  width: min(68%, 220px);
+  height: auto;
+}
+
+:where([data-skin='atlas']) .hero-welcome .mascot-bubble {
+  background: #35266b;
+  border-color: var(--hero-line);
+  color: var(--hero-text);
+  max-width: 29ch;
+  text-align: center;
+  margin: 0;
+}
+
+:where([data-skin='atlas']) .hero-welcome .mascot-bubble::before,
+:where([data-skin='atlas']) .hero-welcome .mascot-bubble::after {
+  display: none;
+}
+
+:where([data-skin='atlas']) .home-page .hero-back {
+  padding: clamp(20px, 3vw, 38px);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--accent-soft), var(--surface) 60%);
+}
+
+:where([data-skin='atlas']) .home-page .hero-back h1 {
+  font-size: clamp(2.6rem, 5vw, 4.5rem);
+  margin-bottom: 1rem;
+}
+
+:where([data-skin='atlas']) .home-page .hero-back .resume-card {
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: none;
+}
+
+:where([data-skin='atlas']) .home-page :is(.welcome h2, .section-title) {
+  font-size: clamp(1.6rem, 3vw, 2.35rem);
+  font-weight: 720;
+  letter-spacing: -0.045em;
+  margin-block: 2rem 1rem;
+}
+
+:where([data-skin='atlas']) .home-page .area-title {
+  font-size: var(--text-base);
+  color: var(--text);
+  text-transform: none;
+  letter-spacing: 0;
+  margin-block: 1.3rem 0.65rem;
+}
+
+:where([data-skin='atlas']) .home-page .track-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 216px), 1fr));
+  gap: 12px;
+}
+
+:where([data-skin='atlas']) .home-page .track-grid .track-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  justify-items: start;
+  align-content: start;
+  padding: 17px;
+}
+
+:where([data-skin='atlas']) .home-page .track-grid .track-card-body {
+  align-self: stretch;
+  width: 100%;
+}
+
+:where([data-skin='atlas']) .home-page .track-grid .track-card-title {
+  font-size: var(--text-lg);
+}
+
+:where([data-skin='atlas']) .home-page .track-grid .track-card:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--surface), var(--accent-soft) 40%);
+}
+
+:where([data-skin='atlas']) :is(.page:not(.home-page), .play-page) h1 {
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+
+:where([data-skin='atlas']) .track-overview {
+  --track-tint: color-mix(in srgb, var(--track) 12%, var(--surface));
+  padding: clamp(16px, 3vw, 30px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--track-tint);
+}
+
+:where([data-skin='atlas']) .track-overview .track-head {
+  margin-bottom: 18px;
+}
+
+:where([data-skin='atlas']) .track-overview .track-head h1 {
+  font-size: clamp(2rem, 4vw, 3.4rem);
+}
+
+:where([data-skin='atlas']) .track-overview .track-progress {
+  flex-wrap: wrap;
+  margin-bottom: 0;
+}
+
+:where([data-skin='atlas']) .world.is-current .world-head {
+  border-color: var(--accent);
+}
+
+:where([data-skin='atlas']) .lesson-page h1 {
+  margin-block: 0.35rem 1.3rem;
+  font-size: clamp(1.9rem, 4.5vw, 3.5rem);
+}
+
+:where([data-skin='atlas']) .lesson-page .lesson {
+  padding: clamp(16px, 3vw, 30px);
+}
+
+:where([data-skin='atlas']) .profile-page .profile-card {
+  background: var(--accent-soft);
+}
+
+:where([data-skin='atlas']) .profile-card .lvl-badge {
+  border-radius: var(--radius-md);
+}
+
+@media (min-width: 1000px) {
+  :where([data-skin='atlas']) #root:has(> .topbar) {
+    padding-inline-start: var(--rail-width);
+  }
+
+  :where([data-skin='atlas']) .topbar .brand {
+    position: fixed;
+    z-index: 11;
+    inset: 22px auto auto 20px;
+  }
+
+  :where([data-skin='atlas']) .topnav {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--rail-width);
+    flex-direction: column;
+    gap: 5px;
+    padding: 86px 14px 18px;
+    overflow-y: auto;
+    background: var(--surface);
+    border-inline-end: 1px solid var(--border);
+  }
+
+  :where([data-skin='atlas']) .topnav a {
+    gap: 11px;
+    min-height: 46px;
+    padding-inline: 12px;
+    font-size: var(--text-base);
+  }
+
+  :where([data-skin='atlas']) .topbar:not(:has(.chips)) {
+    min-height: 0;
+    border: 0;
+    padding-block: 0;
+  }
+
+  html:where([data-skin='atlas']):has(.topbar:not(:has(.chips))) {
+    scroll-padding-top: 16px;
+  }
+}
+
+@media (max-width: 760px) {
+  :where([data-skin='atlas']) .home-page .hero-welcome {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :where([data-skin='atlas']) .hero-welcome .hero-mascot {
+    min-height: 148px;
+    gap: 4px;
+  }
+
+  :where([data-skin='atlas']) .hero-welcome .mascot {
+    width: min(43%, 144px);
+  }
+}
+
+@media (max-width: 560px) {
+  :where([data-skin='atlas']) .topbar:has(.chips) .brand {
+    font-size: 0;
+  }
+
+  :where([data-skin='atlas']) .topnav {
+    gap: 2px;
+    background: var(--surface);
+  }
+
+  :where([data-skin='atlas']) .topnav a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 50px;
+    line-height: 1.1;
+  }
+
+  :where([data-skin='atlas']) .home-page .hero-back {
+    padding: 16px;
+  }
+
+  :where([data-skin='atlas']) .home-page .hero-welcome {
+    min-height: 0;
+  }
+
+  :where([data-skin='atlas']) .hero-welcome .hero-text > p {
+    font-size: var(--text-base);
+  }
+
+  :where([data-skin='atlas']) .hero-welcome .hero-mascot {
+    grid-template-columns: minmax(64px, 0.65fr) minmax(0, 1.35fr);
+    align-items: center;
+    gap: 8px;
+    min-height: 112px;
+  }
+
+  :where([data-skin='atlas']) .hero-welcome .mascot {
+    width: min(100%, 104px);
+  }
+
+  :where([data-skin='atlas']) .hero-welcome .mascot-bubble {
+    padding: 8px 10px;
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    text-align: start;
+  }
+
+  :where([data-skin='atlas']) .home-page .track-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  :where([data-skin='atlas']) .home-page .track-grid .track-card {
+    padding: 12px;
+  }
+
+  :where([data-skin='atlas']) .home-page .track-grid .track-card-title {
+    font-size: var(--text-base);
+    overflow-wrap: anywhere;
+  }
+}

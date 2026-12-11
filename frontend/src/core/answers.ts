@@ -8,6 +8,7 @@ import type { InputExercise } from './types';
  */
 export function normalizeAnswer(s: string, caseSensitive = false): string {
   const t = s
+    .normalize('NFC')
     .trim()
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')

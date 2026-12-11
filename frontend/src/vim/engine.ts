@@ -582,15 +582,25 @@ export class Vim {
         const m = matchBracket(L, [r, i]);
         return m ? { pos: m, type: 'inclusive' } : null;
       }
+      // Como `findpar` de Vim: si un paso llega al borde del archivo y todavía queda cuenta, el movimiento falla
+      // (`4}` con tres párrafos no se mueve, y `d4}` no borra nada). Solo el último paso puede quedarse en el borde.
       case '}': {
         let p: Pos = [r, c];
-        for (let i = 0; i < n; i++) p = this.paragraphForward(p[0]);
+        for (let i = 0; i < n; i++) {
+          const next = this.paragraphForward(p[0]);
+          if (next === null && i < n - 1) return null;
+          p = next === null ? [this.last, this.lineLen(this.last)] : [next, 0];
+        }
         if (cmpPos(p, [r, c]) === 0) return null;
         return { pos: p, type: 'exclusive' };
       }
       case '{': {
         let p: Pos = [r, c];
-        for (let i = 0; i < n; i++) p = this.paragraphBackward(p[0]);
+        for (let i = 0; i < n; i++) {
+          const next = this.paragraphBackward(p[0]);
+          if (next === null && i < n - 1) return null;
+          p = [next ?? 0, 0];
+        }
         if (cmpPos(p, [r, c]) === 0) return null;
         return { pos: p, type: 'exclusive' };
       }
@@ -639,19 +649,25 @@ export class Vim {
     return { pos: [this.row, col], type: cmd === 'f' || cmd === 't' ? 'inclusive' : 'exclusive' };
   }
 
-  private paragraphForward(r: number): Pos {
+  /**
+   * La línea en blanco que cierra el párrafo desde `r` hacia abajo, o `null` si se llega al final del archivo sin
+   * pasar por una línea con texto y luego una en blanco (el borde, en `findpar` de Vim).
+   */
+  private paragraphForward(r: number): number | null {
     let i = r;
     while (i < this.last && this.lines[i] === '') i++;
+    const passedText = this.lines[i] !== '';
     while (i < this.last && this.lines[i] !== '') i++;
-    if (this.lines[i] === '' && i !== r) return [i, 0];
-    return [this.last, this.lineLen(this.last)];
+    return passedText && this.lines[i] === '' && i !== r ? i : null;
   }
 
-  private paragraphBackward(r: number): Pos {
+  /** Como `paragraphForward`, hacia arriba: la línea en blanco que abre el párrafo, o `null` en el borde. */
+  private paragraphBackward(r: number): number | null {
     let i = r;
     while (i > 0 && this.lines[i] === '') i--;
+    const passedText = this.lines[i] !== '';
     while (i > 0 && this.lines[i] !== '') i--;
-    return [i, 0];
+    return passedText && this.lines[i] === '' && i !== r ? i : null;
   }
 
   private allMatches(pattern: string): Pos[] {
@@ -716,8 +732,11 @@ export class Vim {
     // lo dejan en el primer carácter no blanco de su última línea.
     const after: Pos = p.double ? [range.end[0], this.fnb(range.end[0])] : range.end;
     const from: Pos = p.double ? this.cursor : range.start;
-    this.opStart = cmpPos(from, after) <= 0 ? from : after;
+    const opStart = cmpPos(from, after) <= 0 ? from : after;
+    this.opStart = opStart;
     this.applyOperator(op, range, p.reg);
+    // `guu`, `gUU` y `g~~` dejan el cursor ahí mismo: en el primer no blanco de la línea o, con un conteo, donde estaba.
+    if (p.double && (op === 'gu' || op === 'gU' || op === 'g~')) this.setCursor(opStart);
   }
 
   private motionRange(op: string, motion: string, arg: string | undefined, count: number | null): OpRange | null {

@@ -123,7 +123,7 @@ function checkFeedback(fb: Record<string, string> | undefined, size: number, ans
   const errors: string[] = [];
   for (const [key, text] of Object.entries(fb)) {
     const i = Number(key);
-    if (!/^\d+$/.test(key) || i >= size) errors.push(`${field}: «${key}» no es un índice válido`);
+    if (!/^\d+$/.test(key) || String(i) !== key || i >= size) errors.push(`${field}: «${key}» no es un índice válido`);
     else if (i === answer) errors.push(`${field}: «${key}» es la respuesta correcta`);
     if (typeof text !== 'string' || !text.trim()) errors.push(`${field}: el texto de «${key}» está vacío`);
   }

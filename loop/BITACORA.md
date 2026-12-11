@@ -23,7 +23,93 @@ por la cola (`tail -n 60`) o con `grep`, nunca entera. El REPOSO no escribe aqu�
 Formato: `L-n · visto k · disparador → regla · evidencia (iteración, archivo)`. Vista dos veces, se
 promueve a una prueba o a una guarda de `loop/loop.py`, y la entrada que lo hace lo dice.
 
-(ninguna todavía)
+L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms`, `findByRole` sin encontrar) con la máquina compartida por otros 12 loops (carga 25 a 31 en 4 CPU), y la repetición aislada también cae → bajar a `VERIFICAR_HILOS=1` (`loop/PROGRAMADOR.md`, «Carga») y repetir la base antes de tomar REPARAR: el conjunto de archivos rojos cambia de una corrida a otra · tres bases rojas (12, 15 y 3 archivos) y la cuarta verde con un rojo de carga (Loop 1, `loop/loop.py puerta --base`)
 
 ## Iteraciones
 
+## Loop 1 · CONTENIDO · 2026-12-07
+- Qué: `feedback` para las 12 opciones de `choice` que no lo tenían en el primer mundo de IA («Qué es un modelo de lenguaje»: `tokens-y-prediccion`, `ventana-de-contexto` y `entrenamiento-y-alucinaciones`, 4 por nivel); 36 explicaciones, una por opción equivocada. Sin tocar consignas, opciones, respuestas ni ids.
+- Por qué: directiva §1, punto 2. IA era la pista con menos cobertura: 93 de 175 ejercicios de opciones o trampas con `feedback` (53 %; Rust, la siguiente, 72 %), contado con un script sobre las semillas; ahora 105 de 175.
+- Verificación: `npx vitest run src/content/content.test.ts -t "^contenido > ia$"` → 1 passed. Línea base: tres rojas por carga (`verificar: ROJO (frontend: tests)`, 12, 15 y 3 archivos rojos por tiempo, distintos cada vez) y la cuarta, con `VERIFICAR_HILOS=1`, `LÍNEA BASE VERDE · loop: pruebas: 110, frontend: tests: 1642, backend: tests: 265` con un rojo de carga (`src/screens/Puzzles.test.tsx` pasa aislado). Puerta: `VERIFICAR_HILOS=1 loop.py puerta` → `PUERTA VERDE · sello guardado (con 1 archivos repetidos aislados por carga)`, rojo de carga en `src/screens/Puzzles.test.tsx` (pasa aislado).
+- Rinde: producto
+- Revisión: propia (la corrida es un subagente sin la herramienta Agent): cada `feedback` leído contra su consigna, su opción y su `explain`; ninguno contradice la explicación ni habla de la respuesta correcta; el diff solo agrega claves `feedback` y el archivo conserva el formato de `export_content`. Sin hallazgos.
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento sí; revisión: propia, en la sesión (opus) · high
+- Skills: `elegir-modelo` y `elegir-skills` de skillsf99 (el catálogo no trae una skill de contenido didáctico; manda `docs/CONTENIDO.md`); `.claude/skills/engineering-code-review/SKILL.md` en la revisión propia
+- Issues: sin pedidos
+- PR: #49
+- Siguiente: el mismo `feedback` en el mundo «Escribir buenos prompts» de IA (10 ejercicios sin él)
+
+## Loop 2 · JUEGO · 2026-12-08
+- Qué: «Primer paso», «Bilingüe» y «Políglota» cuentan solo niveles jugados (`playedKeys` en `frontend/src/core/game.ts`): los saltados con la prueba de un mundo ya no los dan. Lo ya ganado se queda (un logro anotado no se vuelve a revisar).
+- Por qué: directiva §1, punto 1 (una regla del juego que no hace lo que promete). Los tres dicen «Termina…», pero contaban cualquier entrada de `levels`: pasar la prueba de cinco pistas daba «Políglota» sin terminar un nivel. Contradice la regla escrita en `game.ts` («para los logros, un nivel saltado con la prueba no cuenta como jugado»), el título de la prueba de saltar mundos («sin contar para los logros») y lo que ya hacen «Gato en el teclado», «Dedos con tilde», «Explorador», las medallas y las monedas.
+- Verificación: prueba nueva en `game.test.ts` («saltar mundos no da…»): sin el cambio, `npx vitest run src/core/game.test.ts -t "saltar mundos no da"` → `AssertionError: t1: expected [ 'primer-paso' ] to deeply equal []`; con solo `primer-paso` arreglado → `t2: expected [ 'bilingue' ] to deeply equal []`; con el cambio, `npx vitest run src/core/` → 18 archivos, 350 pruebas verdes. Línea base: `LÍNEA BASE VERDE · loop: pruebas: 110, frontend: tests: 1642, backend: tests: 265`, con un rojo de carga (`src/screens/Puzzles.test.tsx` y `src/puzzles/transmisiones/days.test.ts` pasan aislados). Puerta: `loop.py puerta` → `PUERTA VERDE · sello guardado (con 10 archivos repetidos aislados por carga)`, rojo de carga: `src/App.test.tsx`, `src/state.test.tsx`, `src/screens/Constancia.test.tsx`, `src/screens/MetaDeRacha.test.tsx`, `src/screens/Profile.test.tsx`, `src/screens/Puzzles.test.tsx`, `src/workshops/run.test.ts`, `src/puzzles/transmisiones/days.test.ts`, `src/screens/profile/MedalShelf.test.tsx` y `src/screens/profile/Showcase.test.tsx` (aislados: 10 archivos, 164 pruebas verdes).
+- Rinde: ruta
+- Revisión: propia (la corrida es un subagente sin la herramienta Agent): el diff entero contra las reglas del revisor; la prueba falla sin cada mitad del cambio; ningún otro uso de `Object.keys(p.levels)` decide un logro; las pruebas de pantalla y las e2e no esperan esos logros tras saltar un mundo; nada toca `Progress` ni el backend. Sin hallazgos.
+- Modelos: contexto, puerta y cierre: comando; JUEGO: la sesión · high, al primer intento sí; revisión: propia, la sesión · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` sin abrir el archivo (la prueba vista fallar por la razón esperada antes del cambio, y otra vez con cada mitad revertida); `.claude/skills/engineering-code-review/SKILL.md`, leída, en la revisión propia (seguridad, rendimiento: `playedKeys` es lineal en los niveles y corre solo mientras el logro falta; bordes: un registro nulo ya rompía `played`, así que no es nuevo)
+- Issues: sin pedidos
+- PR: #50
+- Siguiente: el mismo repaso de «saltado no cuenta» en lo que no es logro: `daily.ts` filtra por `firstAt`, y jugar hoy un nivel saltado ayer le pone `firstAt` de hoy (puede mover el reto de hoy)
+
+## Loop 3 · CONTENIDO · 2026-12-09
+- Qué: `feedback` para las 30 opciones equivocadas de los 10 ejercicios de opciones que no lo tenían en el segundo mundo de IA («Escribir buenos prompts»: `claridad-y-contexto` 3, `ejemplos-y-roles` 3, `formato-y-razonamiento` 4). Sin tocar consignas, opciones, respuestas ni ids.
+- Por qué: directiva §1, punto 2, y el «Siguiente» del Loop 1. IA sigue siendo la pista con menos cobertura: opciones, trampas y bugs con `feedback` o `lineFeedback` pasan de 105 a 115 de 175 (66 %; Rust, la siguiente, 124 de 172), contado con un script sobre las semillas.
+- Verificación: `npx vitest run src/content/content.test.ts -t "^contenido > ia$"` → 1 passed. El JSON se edita con `json.dumps(indent=2, ensure_ascii=False)`, que reproduce los bytes del original (`True 357717 357717`); el diff solo agrega claves `feedback`. Línea base: `LÍNEA BASE VERDE · loop: pruebas: 110, frontend: tests: 1643, backend: tests: 265` (2 workers, máquina sin carga). Puerta: `loop.py puerta` → `PUERTA VERDE · sello guardado`, en el commit del cambio y en el de las correcciones, sin rojos de carga.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio): dos hallazgos menores, corregidos en el segundo commit. La explicación de «Una tabla decorada con emojis» decía que el código tendría que adivinar las columnas, pero la lección del nivel pone la tabla entre los formatos que un programa puede leer; y «una palabra menos no cambia nada» exageraba en una pista que enseña que el costo se cuenta en tokens. Comprobó además un import/export real con Django (mismos bytes) y que el JSON sin `feedback` es idéntico al de `dev`.
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento no (dos textos corregidos tras la revisión); revisión: subagente `revisor-loop` (opus) · high
+- Skills: ninguna para el contenido (manda `docs/CONTENIDO.md`, como dice la tabla de la skill); `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor
+- Issues: sin pedidos
+- PR: #51
+- Siguiente: el mismo `feedback` en el mundo «IA para programar» de IA (11 ejercicios de opciones sin él)
+
+## Loop 4 · VIM · 2026-12-09
+- Qué: `{` y `}` con una cuenta mayor que los párrafos que quedan fallan, como en Vim: `4}` con tres párrafos por delante ya no salta al final del archivo y `d4}` ya no lo borra entero (el cursor no se mueve y el operador no hace nada). Con la cuenta justa (`3}`) el último paso sigue llegando al borde.
+- Por qué: directiva §1, punto 1 (un comando de Vim que no se comporta como Vim). Lo encontró una comparación aleatoria del motor contra `vim -Nu NONE -Es` (9.1): en 3000 casos de `{`/`}` con cuenta y operadores, las diferencias bajan de 1229 a 52, sin ninguna nueva (las que quedan, como `gU{` en la primera columna, ya estaban).
+- Verificación: prueba nueva en `engine.test.ts` con lo esperado sacado de `vim -Nu NONE -Es -c 'call cursor(1,1)' -c "exe 'normal! KEYS'"` sobre `a\nb\n\nc\nd\n\ne` (`3}` → 6,0; `4}` → 0,0 sin cambio; `d3}` → vacío; `d4}` → sin cambio; `G3{` → 0,0; `G4{` → 6,0; `Gd3{` → `e`; `y4}P` → sin cambio). Sin el cambio: `npx vitest run src/vim/engine.test.ts -t "cuenta mayor que los párrafos"` → `AssertionError: expected [ 6, +0 ] to deeply equal [ +0, +0 ]`; con el cambio, `npx vitest run src/vim/` → 87 passed. Línea base: `LÍNEA BASE VERDE · loop: pruebas: 110, frontend: tests: 1643, backend: tests: 265`. Puerta: `loop.py puerta` → `PUERTA VERDE · sello guardado`.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio): sin hallazgos en el cambio. Comparó 1976 casos (14 textos, blancos al borde, archivo vacío, operadores, `c`, `gU`, `.`, `u`) contra vim 9.1 con 0 diferencias, el visual (`v4}`, `V3}`, `v3{`) igual a Vim, y vio la prueba fallar con el `engine.ts` de `dev`. Anotó dos diferencias previas: `'paragraphs'`/`'sections'` de nroff y `>` con 4 espacios en vez de tab.
+- Modelos: contexto, puerta y cierre: comando; VIM: la sesión (opus) · high, al primer intento sí; revisión: subagente `revisor-loop` (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar por la razón esperada antes del cambio); `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor
+- Issues: sin pedidos
+- PR: #53
+- Siguiente: `gugu` (y `gUgU`, `g~g~`) deja el cursor donde estaba y Vim lo lleva a la columna 0 (`wgugu` en `a.b,c;d`: Vim 0,0, motor 0,1)
+
+## Loop 5 · QA · 2026-12-11
+- Qué: la medida de contraste de las e2e (`frontend/e2e/paginas/contraste.ts`) ahora lee `oklab(…)` y `oklch(…)`, también con un componente `none`. Las dos e2e de temas que estaban rojas en `dev` vuelven a verde, y el texto de la portada sobre su velo se mide y pasa WCAG en light y en dark.
+- Por qué: directiva §1, punto 3 (la app probada como la usa un jugador). La portada nueva (5d045c8) pinta el velo de detrás del título con `color-mix(in oklab, …)`, y la medida, que solo leía `rgb()` y `color(srgb …)`, lo daba por «un color que no sé leer». Como las e2e no entran en la puerta, `dev` quedó con dos rojas que nadie vio.
+- Verificación: en `dev`, `npm run e2e -- --project estatico` dio `2 failed · 49 passed` («Atlas en light/dark: axe sin faltas…», con `un color que no sé leer: oklab(0.268602 0.0177679 -0.0574108 / 0.62)` en `a[href$="#repaso"]`). La conversión se comparó con el canvas de Chromium en 5 colores (el del velo incluido) y dio igual píxel por píxel; el `none` también se probó, con `color-mix(in oklch, #333 50%, #eee)` → `oklch(0.635102 0.0000315913 none)` → 139,138,139. Con el cambio, `npx playwright test e2e/estatico/temas.e2e.ts --project=estatico` da `6 passed` y `npm run e2e` (los dos proyectos) da `57 passed`. Línea base: `LÍNEA BASE VERDE · loop: pruebas: 110, frontend: tests: 1617, backend: tests: 267`. Puerta: `PUERTA VERDE · sello guardado`.
+- Rinde: evidencia
+- Revisión: subagente (`revisor-loop`, worktree propio). Vio la prueba fallar con el `contraste.ts` de `dev` y comparó 8 colores más contra Chromium (exactos, o ±1 por el redondeo del alfa). Encontró dos menores: un comentario que todavía nombraba Oklab y Oklch entre lo que no se mide, y el `none` de Oklch sin leer. Los dos quedaron arreglados en el segundo commit.
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · medium, al primer intento sí; revisión: subagente `revisor-loop` (opus) · high
+- Skills: `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor. No hubo cambio de pantalla, así que `accessibility-review` no aplicó.
+- Issues: sin pedidos
+- PR: #57
+- Siguiente: las e2e no entran en la puerta, y un rediseño las dejó rojas sin que nadie lo viera. QA podría correr `npm run e2e` cada vez, antes de buscar otra cosa.
+
+## Loop 6 · CONTENIDO · 2026-12-11
+- Qué: `feedback` para las 33 opciones equivocadas de los 11 ejercicios de opciones que no lo tenían en el mundo «IA para programar» de IA (`asistentes-de-codigo` 3, `dar-contexto` 4, `agentes-en-la-terminal` 4). Sin tocar consignas, opciones, respuestas ni ids.
+- Por qué: directiva §1, punto 2, y el «Siguiente» del Loop 3. En IA, las opciones, trampas y bugs con `feedback` o `lineFeedback` pasan de 115 a 126 de 175 (72 %). Lo conté con un script sobre las semillas de `dev` y de la rama.
+- Verificación: `npx vitest run src/content/content.test.ts -t "^contenido > ia$"` → 1 passed. El JSON se escribe con `json.dumps(indent=2, ensure_ascii=False)`, y el script comprueba antes de escribir que eso reproduce el original. Línea base: `LÍNEA BASE VERDE · loop: pruebas: 110, frontend: tests: 1617, backend: tests: 267`. Puerta: `PUERTA VERDE · sello guardado`, en el commit del cambio y en el de las correcciones.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos. Comprobó que, sin `feedback`, el JSON es idéntico al de `dev` y que las claves 1 a 3 no tocan la respuesta. Hubo cuatro hallazgos menores; tres quedaron corregidos en el segundo commit:
+  - Tres textos repetían casi palabra por palabra el `explain`, que se muestra justo debajo.
+  - Uno decía que `CLAUDE.md` se escribe «a mano», y `/init` lo genera.
+  - Uno afirmaba que todo número es igual a sí mismo, y `NaN` no lo es.
+  - El cuarto (mayúsculas en `dar-contexto` #3) no necesitó cambio.
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento no (cinco textos corregidos tras la revisión); revisión: subagente `revisor-loop` (opus) · high
+- Skills: ninguna para el contenido: manda `docs/CONTENIDO.md`, como dice la tabla de la skill. `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: sin pedidos
+- PR: #58
+- Siguiente: el mismo `feedback` en los mundos «Agentes y herramientas», «Construir con la API» y «Riesgos y buen uso» de IA (30 ejercicios de opciones sin él)
+
+## Loop 7 · JUEGO · 2026-12-11
+- Qué: jugar hoy un nivel que se saltó con la prueba ya no cambia el reto del día de hoy. Al jugarlo, el nivel conserva el `firstAt` del salto (`applyOutcome` en `frontend/src/core/game.ts`) en vez de tomar la fecha de hoy, así que el reto (`daily.ts`, que cuenta lo abierto antes de hoy) ya no baja de mundo a mitad del día. Además, el campo `firstAt` queda documentado.
+- Por qué: directiva §1, punto 1, y el «Siguiente» del Loop 2. El README y `docs/DISEÑO.md` dicen que lo que se abre hoy cambia el reto de mañana, no el de hoy. Con un salto ayer de los mundos 1 y 2, jugar hoy el último nivel saltado bajaba la parte de Vim de `vim-m3-n2` a `vim-m2-n2`. También dejaba distinto el progreso local del fusionado con el servidor (`mergeProgress` toma el `firstAt` más antiguo).
+- Verificación: prueba nueva en `daily.test.ts` («jugar hoy un nivel saltado ayer con la prueba no cambia el reto de hoy», 20 días seguidos). Sin el cambio, `npx vitest run src/core/daily.test.ts -t "saltado ayer"` → `1 failed`, con la parte de Vim en `vim-m2-n2` en vez de `vim-m3-n2`. Con el cambio, `npx vitest run src/core/` → `Test Files 18 passed (18)`, `Tests 353 passed (353)`. Línea base: `LÍNEA BASE VERDE · loop: pruebas: 110, frontend: tests: 1617, backend: tests: 267`, con un rojo de carga en `src/screens/Puzzles.test.tsx`, que pasa aislado. Puerta: `PUERTA VERDE · sello guardado`, en el commit del cambio y en el de la documentación.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos. Vio la prueba fallar con el `game.ts` de `dev` y comprobó que ningún otro código lee `firstAt`. Lo revisó en el frontend, en el backend (`validation.py` solo exige texto) y en las pantallas. El único hallazgo fue menor: faltaba documentar el campo, y quedó corregido en el segundo commit.
+- Modelos: contexto, puerta y cierre: comando; JUEGO: la sesión (opus) · high, al primer intento sí; revisión: subagente `revisor-loop` (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md`: la prueba se vio fallar por la razón esperada antes del cambio. `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: sin pedidos
+- PR: #62

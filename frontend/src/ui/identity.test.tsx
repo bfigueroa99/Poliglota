@@ -64,7 +64,15 @@ const DEFS = Object.values(MASCOT_DEFS);
 /** Lo que dibuja la mascota en una cara: el contenido del <svg>, sin lo que pone la entrada (sus clases). */
 function figure(id: MascotId, mood: MascotMood): string {
   const { container, unmount } = render(<Mascot mascot={id} mood={mood} />);
-  const html = container.querySelector('svg')!.innerHTML;
+  const svg = container.querySelector('svg')!;
+  let html = svg.innerHTML;
+  // Los identificadores de los recortes cambian por instancia, aunque el dibujo sea el mismo.
+  svg.querySelectorAll('defs [id]').forEach(({ id }, index) => {
+    html = html
+      .replaceAll(`id="${id}"`, `id="art-${index}"`)
+      .replaceAll(`href="#${id}"`, `href="#art-${index}"`)
+      .replaceAll(`url(#${id})`, `url(#art-${index})`);
+  });
   unmount();
   return html;
 }
@@ -166,7 +174,9 @@ describe('las mascotas', () => {
         expect(svg).toHaveAttribute('aria-hidden', 'true');
         // Los puntos de apoyo caen en el lienzo: un accesorio no queda flotando fuera del dibujo.
         const a = m.anchors(mood);
-        for (const [x, y] of [[a.head.x, a.head.y], a.eyes.l, a.eyes.r, [a.neck.x, a.neck.y]]) {
+        const points = [[a.head.x, a.head.y], a.eyes.l, [a.neck.x, a.neck.y]];
+        if (a.eyes.r) points.push(a.eyes.r);
+        for (const [x, y] of points) {
           expect(x).toBeGreaterThanOrEqual(0);
           expect(x).toBeLessThanOrEqual(120);
           expect(y).toBeGreaterThanOrEqual(0);
@@ -193,39 +203,46 @@ describe('las mascotas', () => {
   });
 
   it('Peuco abre las alas al celebrar, las abre un poco de sorpresa y las pliega contento', () => {
-    expect(figure('peuco', 'celebrando')).toMatch(/rotate\(130 /);
-    expect(figure('peuco', 'sorprendido')).toMatch(/rotate\(35 /);
-    expect(figure('peuco', 'contento')).not.toMatch(/rotate\(/);
+    const wings = (mood: MascotMood) => {
+      const { container, unmount } = render(<Mascot mascot="peuco" mood={mood} />);
+      const shape = container.querySelector('.peuco-wings')?.getAttribute('d');
+      unmount();
+      return shape;
+    };
+    expect(wings('celebrando')).toBeTruthy();
+    expect(wings('sorprendido')).toBeTruthy();
+    expect(wings('celebrando')).not.toBe(wings('sorprendido'));
+    expect(wings('contento')).toBeUndefined();
   });
 
-  it('Peuco cierra los ojos al dormir y al celebrar: sin pupilas, un arco claro', () => {
+  it('Peuco muestra un ojo de perfil y lo cierra al dormir y al celebrar', () => {
     const pupils = (mood: MascotMood) => {
       const { container, unmount } = render(<Mascot mascot="peuco" mood={mood} />);
-      const n = container.querySelectorAll('ellipse.mz-ink, circle.mz-ink').length;
+      const n = container.querySelectorAll('.peuco-pupil').length;
       unmount();
       return n;
     };
     expect(pupils('durmiendo')).toBe(0);
     expect(pupils('celebrando')).toBe(0);
-    expect(pupils('contento')).toBe(2);
+    expect(pupils('contento')).toBe(1);
   });
 
-  // El contorno del tema va una sola vez, por fuera: una pieza con su propio trazo dejaría líneas del tema cruzando el
-  // cuerpo donde tapa a otra (el ala sobre el pecho, la cabeza sobre el cuerpo), que era lo que lo hacía ver como sticker.
-  it.each(MOODS)('Peuco tiene un solo contorno, el de la silueta, también %s', (mood) => {
-    const { container } = render(<Mascot mascot="peuco" mood={mood} />);
-    const figureEl = container.querySelector('.mascot-figure')!;
-    expect(figureEl.querySelectorAll('.mz-outline')).toHaveLength(1);
-    expect(figureEl.firstElementChild).toHaveClass('mz-outline');
-    // Lo demás que lleva el trazo del tema dentro de la figura (el borde de las patas) va en esa silueta, al fondo.
-    const themed = [...figureEl.querySelectorAll('.mz-edge, .mz-line')];
-    expect(themed.filter((el) => !el.closest('.mz-outline'))).toEqual([]);
+  it.each(MOODS)('Peuco deja ver el fondo entre las plumas también %s', (mood) => {
+    const { container } = render(<><Mascot mascot="peuco" mood={mood} /><Mascot mascot="peuco" /></>);
+    const drawings = [...container.querySelectorAll('svg')];
+    const masks = drawings.map((svg) => {
+      const mask = svg.querySelector('mask')!;
+      expect(mask.querySelector('path[fill="black"]')).not.toBeNull();
+      expect(svg.querySelector('.mascot-figure [mask]')).toHaveAttribute('mask', `url(#${mask.id})`);
+      return mask.id;
+    });
+    expect(masks[0]).not.toBe(masks[1]);
   });
 
   it.each([
     ['sin nada puesto', {}],
     // Un look guardado antes de que se quitaran las doce de antes: se lee como Peuco.
-    ['con Termi puesta, de antes de Peuco', { look: { theme: 'papel', mascot: 'termi' as unknown as MascotId, medal: null } }],
+    ['con Termi puesta, de antes de Peuco', { look: { theme: 'atlas', mascot: 'termi' as unknown as MascotId, medal: null } }],
   ] as const)('%s, la dice Peuco, la de entrada', (_, patch) => {
     seedProgress({ onboarded: false, ...patch });
     renderWithGame(<Home />);

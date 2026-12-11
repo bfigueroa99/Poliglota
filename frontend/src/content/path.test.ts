@@ -35,6 +35,8 @@ describe('el camino recomendado', () => {
       ['c', 'sistemas-operativos'],
       ['c', 'sistemas-embebidos'],
       ['bash', 'redes'],
+      ['bash', 'git'],
+      ['git', 'ingenieria-de-software'],
       ['go', 'sistemas-distribuidos'],
       ['redes', 'seguridad'],
     ];

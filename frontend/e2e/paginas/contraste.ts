@@ -1,19 +1,19 @@
 // El contraste que axe deja sin decidir, medido con los colores calculados.
 //
 // axe se abstiene cuando no sabe qué hay detrás de un texto: un seudoelemento grande (el cuerpo de los botones, que
-// la base dibuja en .btn::before; las esquinas de los paneles de Holograma, un ::after que los cubre) o un degradé (el
-// papel cuadriculado de Papel). Aquí cada uno de esos textos se mide contra lo que el navegador pinta detrás de él,
-// capa por capa, desde <html> hasta el texto:
+// la base dibuja en .btn::before, o un ::after que cubre un panel) o un degradé. Aquí cada uno de esos textos se mide
+// contra lo que el navegador pinta detrás de él, capa por capa, desde <html> hasta el texto:
 //
 // - el color de fondo de cada elemento, y sus degradés (sin decidir dónde cae el texto: se prueba cada color del
 //   degradé, también sus partes transparentes, y gana el peor);
-// - los seudoelementos que van debajo de su contenido (z-index negativo): el cuerpo del botón, la capa fija del fondo
-//   de la página (el resplandor de Holograma, la nebulosa de Misión, la aurora de Cristal);
+// - los seudoelementos que van debajo de su contenido (z-index negativo): el cuerpo del botón, una capa fija del fondo
+//   de la página;
 // - la opacidad de cada elemento, que mezcla todo lo suyo con lo de abajo.
 //
-// Lo que no cuenta como fondo, a propósito: los trazos de 2 px o menos (la cuadrícula, las estrellas), las piezas chicas
-// sin repetir de una esquina (el corte de los botones de Holograma) y los seudoelementos que van encima del contenido
-// (las esquinas de los paneles de Holograma): son dibujos alrededor del texto, no lo que tiene detrás.
+// Lo que no cuenta como fondo, a propósito: los trazos de 2 px o menos (una cuadrícula, los puntos del halo de la
+// portada), las piezas chicas sin repetir de una esquina (un corte en la esquina de un botón) y los seudoelementos que
+// van encima del contenido (unas esquinas dibujadas sobre un panel): son dibujos alrededor del texto, no lo que tiene
+// detrás.
 //
 // Una banda sin repetir de un borde (de todo el alto o todo el ancho, como las sombras de desplazamiento de un bloque
 // de código) se mide solo si toca lo que se ve del texto: su rectángulo, según su posición y si se desplaza con el
@@ -49,7 +49,7 @@ export async function medirContraste(page: Page, nodos: SinDecidir[]): Promise<M
     type Rgba = { r: number; g: number; b: number; a: number };
     const TRANSPARENTE: Rgba = { r: 0, g: 0, b: 0, a: 0 };
     const BLANCO: Rgba = { r: 255, g: 255, b: 255, a: 1 };
-    const COLOR = /rgba?\([^)]*\)|color\(srgb [^)]*\)|transparent/g;
+    const COLOR = /rgba?\([^)]*\)|color\(srgb [^)]*\)|okl(?:ab|ch)\([^)]*\)|transparent/g;
 
     class NoSeMide extends Error {}
 
@@ -58,6 +58,27 @@ export async function medirContraste(page: Page, nodos: SinDecidir[]): Promise<M
       if (m) return { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] };
       m = /^color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.]+))?\)$/.exec(texto);
       if (m) return { r: +m[1] * 255, g: +m[2] * 255, b: +m[3] * 255, a: m[4] === undefined ? 1 : +m[4] };
+      // Oklab y Oklch (un `color-mix(in oklab, …)` se calcula así): a sRGB con las matrices de Björn Ottosson, que
+      // definen el espacio, y la curva de sRGB. Lo que cae fuera de sRGB se recorta, como lo pinta la pantalla.
+      // Un componente `none` (el tono de un gris en Oklch, que Chromium deja así tras un `color-mix`) vale 0.
+      m = /^okl(ab|ch)\(([-\d.e]+|none) ([-\d.e]+|none) ([-\d.e]+|none)(?: \/ ([\d.]+))?\)$/.exec(texto);
+      if (m) {
+        const [L, x, y] = [m[2], m[3], m[4]].map((v) => (v === 'none' ? 0 : +v));
+        const [a, b] = m[1] === 'ab' ? [x, y] : [x * Math.cos((y * Math.PI) / 180), x * Math.sin((y * Math.PI) / 180)];
+        const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+        const mm = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+        const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+        const lineal = [
+          4.0767416621 * l - 3.3077115913 * mm + 0.2309699292 * s,
+          -1.2684380046 * l + 2.6097574011 * mm - 0.3413193965 * s,
+          -0.0041960863 * l - 0.7034186147 * mm + 1.707614701 * s,
+        ];
+        const [r, g, bb] = lineal.map((x) => {
+          const v = Math.min(1, Math.max(0, x));
+          return 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+        });
+        return { r, g, b: bb, a: m[5] === undefined ? 1 : +m[5] };
+      }
       if (texto === 'transparent') return TRANSPARENTE;
       throw new NoSeMide(`un color que no sé leer: ${texto}`);
     };
@@ -160,7 +181,7 @@ export async function medirContraste(page: Page, nodos: SinDecidir[]): Promise<M
         if (!/^(repeating-)?(linear|radial|conic)-gradient\(/.test(imagen)) {
           throw new NoSeMide(`una imagen de fondo: ${imagen.slice(0, 60)}`);
         }
-        // Un color en otra sintaxis (oklch(), oklab(), color(display-p3 …), currentcolor…) no se salta: no se mide.
+        // Un color en otra sintaxis (color(display-p3 …), lab(), currentcolor…) no se salta: no se mide.
         const resto = imagen.slice(imagen.indexOf('(') + 1).replace(new RegExp(COLOR.source, 'g'), '');
         const extrano = /(?<![\w-])(?!(?:calc|min|max|clamp)\()[a-z-]+\(|currentcolor/i.exec(resto);
         if (extrano) throw new NoSeMide(`un color que no sé leer en un degradé: ${imagen.slice(0, 80)}`);

@@ -1,14 +1,14 @@
 <!doctype html>
-<!-- data-skin: el tema por defecto (DEFAULT_SKIN en src/themes/index.ts), para que lo primero que se pinta ya tenga sus
-     colores; la app lo cambia por el del jugador antes de dibujar. data-theme no va: es del modo claro u oscuro. -->
-<html lang="es" data-skin="cristal">
+<!-- data-skin: el tema de la app, Atlas (DEFAULT_SKIN en src/themes/index.ts), para que lo primero que se pinta ya tenga
+     sus colores. data-theme no va: es del modo claro u oscuro. -->
+<html lang="es" data-skin="atlas">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Aprende Vim, mecanografía, IA y lenguajes de programación jugando." />
     <!-- El color de la barra del navegador: el fondo del tema por defecto (Cristal), en claro y en oscuro. -->
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef3f7" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a121b" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5fc" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111225" />
     <!-- El ícono es la cabeza de Peuco, la mascota: el café, los ojos bajo sus cejas de rapaz y el pico ganchudo con su
          cera amarilla (ui/mascots/peuco.tsx). -->
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='33 15.5 56 56'%3E%3Cg fill='%23221f2e' stroke='%23221f2e' stroke-width='4.4' stroke-linejoin='round'%3E%3Cpath d='M56 51C71 51 78.5 59 78 68C77.5 81 68 94 57 99C46 94 36 81 35.5 68C35 59 41 51 56 51Z'/%3E%3Cpath d='M57 18.5C70 18.5 78 26.5 78.5 37C79 48 70 55.5 57 55.5C44 55.5 35.5 48 36 37C36.5 26.5 44 18.5 57 18.5Z'/%3E%3Cpath d='M73.5 37Q80.5 35.8 84.5 40.5Q87 44 84.6 49.8Q83.8 51.5 83 49.6Q82.6 46.4 78.5 45.6L73 45.4Z'/%3E%3C/g%3E%3Cpath d='M56 51C71 51 78.5 59 78 68C77.5 81 68 94 57 99C46 94 36 81 35.5 68C35 59 41 51 56 51Z' fill='%235f3c29'/%3E%3Cpath d='M43.5 54.5C35 56 30.5 62 30.2 69.5C37 69 43.5 66 48 61.5C47.8 58 46.4 55.8 43.5 54.5Z' fill='%23bd6430'/%3E%3Cpath d='M57 18.5C70 18.5 78 26.5 78.5 37C79 48 70 55.5 57 55.5C44 55.5 35.5 48 36 37C36.5 26.5 44 18.5 57 18.5Z' fill='%235f3c29'/%3E%3Cpath d='M73.5 37Q80.5 35.8 84.5 40.5Q87 44 84.6 49.8Q83.8 51.5 83 49.6Q82.6 46.4 78.5 45.6L73 45.4Z' fill='%2356607a'/%3E%3Cpath d='M82.6 44.2Q86.3 45 84.6 49.8Q83.8 51.5 83 49.6Q82.8 46.6 81.2 45.6Z' fill='%232f3546'/%3E%3Cpath d='M73 45.2L79 45.6Q77.6 48.6 73.6 48.4Z' fill='%232f3546'/%3E%3Cpath d='M69 37.2Q72 35 75.5 36.8Q76.6 40 75.5 43Q72 44 69 42.6Q68 40 69 37.2Z' fill='%23f4b73a'/%3E%3Cellipse cx='49' cy='36' rx='4.4' ry='5' fill='%23221f2e'/%3E%3Ccircle cx='50.5' cy='33.7' r='1.6' fill='%23fff'/%3E%3Cellipse cx='64' cy='35.5' rx='3.7' ry='4.4' fill='%23221f2e'/%3E%3Ccircle cx='65.5' cy='33.2' r='1.6' fill='%23fff'/%3E%3Cpath d='M42.5 30Q49 26.5 55.5 30.8M59 29.5Q64 26 69 30.2' fill='none' stroke='%2326170f' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E" />

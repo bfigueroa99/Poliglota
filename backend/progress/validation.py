@@ -51,23 +51,24 @@ ISO_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:
 # Lo que se personaliza (src/core/cosmetics.ts y src/core/coins.ts): los mismos ids, precios y reglas de desbloqueo que
 # en el navegador, escritos dos veces; progress/tests/fixtures/catalogo.json, que corren las pruebas de los dos lados,
 # los ata. `None` es lo que se tiene desde el principio; ("achievement", id) pide ese logro; ("shop", item), esa compra.
-THEMES = ("cristal", "papel", "holograma", "mision")
+THEMES = ("atlas",)
+# Los temas que hubo antes de quedar solo Atlas (2026-12-11). Un progreso guardado con uno de ellos no se rechaza por
+# eso: se acepta su forma y, al guardar, se cambia por el de entrada (`wearable_look`), como las mascotas de antes.
+RETIRED_THEMES = ("cristal", "papel", "holograma", "mision")
 MASCOTS = ("peuco",)
 # Las mascotas que hubo antes de Peuco. Un progreso guardado con una de ellas (aquí, o en un navegador que todavía no
 # recargó) no se rechaza por eso: se acepta su forma y, al guardar, se cambia por la de entrada (`wearable_look`).
 RETIRED_MASCOTS = ("prisma", "cursi", "termi", "tilde", "patito", "bichi", "michi", "rulo", "pulpi", "moka", "axo", "semi")
-SHOP_ITEMS = {"holograma": 150, "lentes": 40, "bufanda": 50, "gorro": 60, "corona": 120}
+SHOP_ITEMS = {"lentes": 40, "bufanda": 50, "gorro": 60, "corona": 120}
+# Lo que se vendió y ya no está (el tema Holograma). Su compra guardada se acepta y se guarda, pero no se cuenta como
+# gastada (devuelve sus monedas, `coins_spent`) y no se puede volver a comprar (`settle_purchases` la quita).
+RETIRED_SHOP_ITEMS = ("holograma",)
 # Los accesorios de la mascota (`ACCESSORIES` en src/core/cosmetics.ts): cada uno se abre con su compra, del mismo id.
 ACCESSORIES = ("lentes", "bufanda", "gorro", "corona")
-THEME_UNLOCK = {
-    "cristal": None,
-    "papel": None,
-    "holograma": ("shop", "holograma"),
-    "mision": ("achievement", "mundo"),
-}
+THEME_UNLOCK = {"atlas": None}
 MASCOT_UNLOCK = {"peuco": None}
 # Lo de entrada (`DEFAULT_LOOK` en src/core/cosmetics.ts): lo que se pone en lugar de lo que el jugador no tiene.
-DEFAULT_LOOK = {"theme": "cristal", "mascot": "peuco"}
+DEFAULT_LOOK = {"theme": "atlas", "mascot": "peuco"}
 MAX_PRICE = 100_000
 
 TOP_LEVEL = ("version", "xp", "levels", "streak", "daily", "dailyGoal", "achievements", "stats", "lastTrack")
@@ -519,7 +520,7 @@ def _check_purchases(c: _Checker, purchases) -> None:
         c.error("«purchases» tiene que ser un objeto.")
         return
     for key, record in purchases.items():
-        if key not in SHOP_ITEMS:
+        if key not in SHOP_ITEMS and key not in RETIRED_SHOP_ITEMS:
             c.error(f"La clave «{key}» de «purchases» no es un artículo de la tienda ({', '.join(SHOP_ITEMS)}).")
         path = f"purchases.{key}"
         if c.obj(record, PURCHASE, path):
@@ -542,7 +543,7 @@ def _check_look(c: _Checker, look) -> None:
             c.error(f"«look.at» tiene que ser una fecha y hora ISO de hasta {MAX_INSTANT} caracteres.")
         else:
             c.instant(look["at"], "look.at")
-    for field, ids, retired in (("theme", THEMES, ()), ("mascot", MASCOTS, RETIRED_MASCOTS)):
+    for field, ids, retired in (("theme", THEMES, RETIRED_THEMES), ("mascot", MASCOTS, RETIRED_MASCOTS)):
         value = look[field]
         if not isinstance(value, str) or value not in ids + retired:
             c.error(f"«look.{field}» tiene que ser uno de: {', '.join(ids)}.")

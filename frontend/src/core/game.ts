@@ -49,6 +49,7 @@ import type { WorkshopKind } from '../workshops/types';
 export interface LevelRecord {
   stars: number;
   completions: number;
+  /** Desde cuándo está el nivel en el progreso, jugado o saltado con la prueba (lo usa el reto del día). */
   firstAt: string;
   lastAt: string;
   /** Se dio por sabido con la prueba para saltar mundos, sin jugarlo. */
@@ -410,8 +411,11 @@ function counted(a: Omit<Achievement, 'check' | 'goal'> & { goal: NonNullable<Ac
   };
 }
 
-const tracksStarted = (p: Progress) => new Set(Object.keys(p.levels).map((k) => k.split('/')[0])).size;
-// Para los logros, un nivel saltado con la prueba no cuenta como jugado.
+// Para los logros, un nivel saltado con la prueba no cuenta como jugado: los que dicen «Termina…» piden jugarlo, como
+// las medallas y las monedas.
+/** Las claves `pista/nivel` de los niveles jugados. */
+const playedKeys = (p: Progress) => Object.keys(p.levels).filter((k) => !p.levels[k].skipped);
+const tracksStarted = (p: Progress) => new Set(playedKeys(p).map((k) => k.split('/')[0])).size;
 const played = (p: Progress, trackId: string, levelId: string) => {
   const rec = p.levels[levelKey(trackId, levelId)];
   return rec !== undefined && !rec.skipped;
@@ -444,7 +448,7 @@ const furthestWorld = (p: Progress, tracks: TrackLike[]): Goal => {
 };
 
 export const ACHIEVEMENTS: Achievement[] = [
-  { id: 'primer-paso', icon: '👣', title: 'Primer paso', description: 'Termina tu primer nivel.', check: (p) => Object.keys(p.levels).length >= 1 },
+  { id: 'primer-paso', icon: '👣', title: 'Primer paso', description: 'Termina tu primer nivel.', check: (p) => playedKeys(p).length >= 1 },
   { id: 'impecable', icon: '⭐', title: 'Impecable', description: 'Termina un nivel con 3 estrellas.', check: (p) => p.stats.perfectLevels >= 1 },
   counted({ id: 'perfeccionista', icon: '🌟', title: 'Perfeccionista', description: 'Termina diez niveles con 3 estrellas.', goal: (p) => toward(10, p.stats.perfectLevels) }),
   { id: 'golfista', icon: '⛳', title: 'Golfista', description: 'Resuelve un reto de Vim bajo el par o supera con holgura la meta de mecanografía.', check: (p) => p.stats.underPar >= 1 },
@@ -768,7 +772,9 @@ export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: TrackLike[
   const record: LevelRecord = {
     stars: Math.max(stars, played ? played.stars : 0),
     completions: (played ? played.completions : 0) + 1,
-    firstAt: played ? played.firstAt : iso,
+    // Desde cuándo está el nivel, también si llegó saltado con la prueba: el reto del día cuenta lo abierto antes de
+    // hoy (`daily.ts`), y jugar hoy un saltado no debe cambiar el de hoy.
+    firstAt: before ? before.firstAt : iso,
     lastAt: iso,
     mastery,
   };
