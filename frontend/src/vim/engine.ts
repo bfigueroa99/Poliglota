@@ -732,9 +732,11 @@ export class Vim {
     // lo dejan en el primer carácter no blanco de su última línea.
     const after: Pos = p.double ? [range.end[0], this.fnb(range.end[0])] : range.end;
     const from: Pos = p.double ? this.cursor : range.start;
-    this.opStart = cmpPos(from, after) <= 0 ? from : after;
+    const opStart = cmpPos(from, after) <= 0 ? from : after;
+    this.opStart = opStart;
     this.applyOperator(op, range, p.reg);
-    if (p.double && (op === 'gu' || op === 'gU' || op === 'g~')) this.setCursor([range.start[0], 0]);
+    // `guu`, `gUU` y `g~~` dejan el cursor ahí mismo: en el primer no blanco de la línea o, con un conteo, donde estaba.
+    if (p.double && (op === 'gu' || op === 'gU' || op === 'g~')) this.setCursor(opStart);
   }
 
   private motionRange(op: string, motion: string, arg: string | undefined, count: number | null): OpRange | null {
