@@ -698,6 +698,59 @@ class BitacoraPorArchivoTest(RepoVivo):
         self.assertEqual(r, 0, salida)
 
 
+class ReusarTest(unittest.TestCase):
+    """Un worktree por iteración simultánea: reusa las dependencias del checkout principal si el lockfile es
+    el mismo, sin npm ci; si cambió, no las toca."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="loop-reusar-"))
+        self.principal = self.tmp / "principal"
+        self.principal.mkdir()
+        git(self.principal, "init", "-q", "-b", "dev")
+        for k, v in (("user.name", "prueba"), ("user.email", "prueba@ejemplo.invalid"), ("commit.gpgsign", "false")):
+            git(self.principal, "config", k, v)
+        (self.principal / "frontend").mkdir()
+        (self.principal / "backend").mkdir()
+        (self.principal / "frontend/package-lock.json").write_text('{"v": 1}\n')
+        (self.principal / "backend/requirements.txt").write_text("Django==6.1.3\n")
+        (self.principal / ".gitignore").write_text("node_modules/\nbackend/.venv/\n")
+        git(self.principal, "add", "-A")
+        git(self.principal, "commit", "-qm", "base")
+        (self.principal / "frontend/node_modules/paquete").mkdir(parents=True)
+        (self.principal / "frontend/node_modules/paquete/index.js").write_text("module.exports = 1\n")
+        (self.principal / "frontend/node_modules/.vite").mkdir()
+        (self.principal / "frontend/node_modules/.vite/cache.json").write_text("{}")
+        (self.principal / "backend/.venv/bin").mkdir(parents=True)
+        (self.principal / "backend/.venv/bin/python").symlink_to(sys.executable)
+        (self.principal / "backend/.venv/pyvenv.cfg").write_text("home = /usr/bin\n")
+        self.wt = self.tmp / "wt"
+        git(self.principal, "worktree", "add", "-q", "--detach", str(self.wt), "HEAD")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def test_un_worktree_reusa_las_dependencias_con_el_mismo_lockfile(self):
+        hechos = L.reusar_dependencias(self.wt)
+        self.assertEqual(len(hechos), 2, hechos)
+        js = self.wt / "frontend/node_modules/paquete/index.js"
+        self.assertEqual(js.read_text(), "module.exports = 1\n")
+        self.assertEqual(js.stat().st_ino, (self.principal / "frontend/node_modules/paquete/index.js").stat().st_ino)
+        self.assertFalse((self.wt / "frontend/node_modules/.vite").exists())  # la caché no se comparte
+        self.assertTrue((self.principal / "frontend/node_modules/.vite/cache.json").exists())
+        self.assertTrue((self.wt / "backend/.venv/bin/python").is_symlink())
+        self.assertEqual(L.reusar_dependencias(self.wt), [])  # idempotente: lo que existe no se toca
+
+    def test_un_lockfile_distinto_no_se_reusa(self):
+        (self.wt / "frontend/package-lock.json").write_text('{"v": 2}\n')
+        hechos = L.reusar_dependencias(self.wt)
+        self.assertFalse((self.wt / "frontend/node_modules").exists())
+        self.assertTrue(any("difiere" in h for h in hechos), hechos)
+        self.assertTrue((self.wt / "backend/.venv").exists())
+
+    def test_el_checkout_principal_no_se_copia_a_si_mismo(self):
+        self.assertEqual(L.reusar_dependencias(self.principal), [])
+
+
 class PuertaCierreTest(RepoVivo):
     """La puerta con `npm run verificar` reemplazado por una salida fija; el resto (línea base, frontera,
     sello, cierre y fusionada) corre de verdad sobre git."""

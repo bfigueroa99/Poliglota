@@ -2,8 +2,9 @@
 """Herramienta del loop de Políglota (sin dependencias: solo la biblioteca estándar).
 
 El protocolo es LOOP.md; esta herramienta decide con código lo que allí se dice en prosa. Órdenes:
-contexto, turno, entorno, reclamar, puerta, cierre, fusionada, salud, issues, check, formato y esperar.
-Las que solo leen no escriben nada en el árbol; `reclamar` empuja una rama y `puerta` guarda su estado en
+contexto, turno, entorno, reusar, reclamar, puerta, cierre, fusionada, salud, issues, check, formato y
+esperar. Las que solo leen no escriben nada en el árbol; `reusar` copia dependencias a un worktree, `reclamar`
+empuja una rama y `puerta` guarda su estado en
 el directorio git del checkout (`.git/loop-estado/`, o el del worktree).
 
 Códigos de salida:
@@ -474,6 +475,55 @@ def faltas_entorno(raiz: Path = RAIZ) -> list[str]:
     if not ref(f"origin/{INTEGRACION}", cwd=raiz):
         faltas.append(f"falta origin/{INTEGRACION}: git fetch -q origin {INTEGRACION}")
     return faltas
+
+
+# Lo que un worktree nuevo puede reusar del checkout principal, con el archivo que fija su contenido.
+REUSABLES = [("frontend/node_modules", "frontend/package-lock.json"), ("backend/.venv", "backend/requirements.txt")]
+CACHES_NODE = (".vite", ".vitest", ".cache")
+
+
+def checkout_principal(cwd: Path = RAIZ) -> Path | None:
+    """El checkout principal (el primero de `git worktree list`), si `cwd` es un worktree enlazado."""
+    salida = git("worktree", "list", "--porcelain", cwd=cwd)
+    m = re.match(r"worktree (.+)", salida)
+    if not m:
+        return None
+    principal = Path(m.group(1))
+    return None if principal.resolve() == cwd.resolve() else principal
+
+
+def reusar_dependencias(raiz: Path = RAIZ) -> list[str]:
+    """En un worktree propio (cada iteración simultánea abre uno), copia del checkout principal
+    `frontend/node_modules` y `backend/.venv` si su lockfile es idéntico: con enlaces duros (segundos) o, si
+    el worktree está en otro disco, con una copia. Así N corridas no pagan N `npm ci`. Lo que ya existe o
+    cambió de lockfile no se toca: `entorno.sh` lo instala. Las cachés de Vite/Vitest no se comparten.
+    El `pip` del venv copiado sigue apuntando al venv principal (su shebang): no se instala con él."""
+    principal = checkout_principal(raiz)
+    if principal is None:
+        return []
+    hechos = []
+    for dep, lock in REUSABLES:
+        destino, origen = raiz / dep, principal / dep
+        if destino.exists() or not origen.is_dir():
+            continue
+        mio, suyo = raiz / lock, principal / lock
+        if not mio.exists() or not suyo.exists() or mio.read_bytes() != suyo.read_bytes():
+            hechos.append(f"{dep}: {lock} difiere del checkout principal; se instala aparte")
+            continue
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        como = "enlaces duros"
+        if sh(["cp", "-al", str(origen), str(destino)], cwd=raiz).returncode != 0:
+            shutil.rmtree(destino, ignore_errors=True)
+            como = "copia (otro disco)"
+            if sh(["cp", "-a", str(origen), str(destino)], cwd=raiz).returncode != 0:
+                shutil.rmtree(destino, ignore_errors=True)
+                hechos.append(f"{dep}: no pude copiarlo del checkout principal; se instala aparte")
+                continue
+        if dep.endswith("node_modules"):
+            for cache in CACHES_NODE:
+                shutil.rmtree(destino / cache, ignore_errors=True)
+        hechos.append(f"{dep}: reusado de {principal} ({como})")
+    return hechos
 
 
 # ---------------------------------------------------------------- puerta
@@ -1182,7 +1232,7 @@ def contexto(desde: str = "") -> int:
 
 # ---------------------------------------------------------------- CLI
 
-ORDENES = ["contexto", "turno", "entorno", "reclamar", "puerta", "cierre", "fusionada", "salud", "issues", "check",
+ORDENES = ["contexto", "turno", "entorno", "reusar", "reclamar", "puerta", "cierre", "fusionada", "salud", "issues", "check",
            "formato", "esperar"]
 
 
@@ -1195,6 +1245,7 @@ def main(argv=None) -> int:
     for s in (c, t):
         s.add_argument("--desde", default="", help="leer la directiva y la bitácora de otra ref (p. ej. HEAD)")
     sub.add_parser("entorno", help="LISTO o lo que falta (sale 3 si falta algo)")
+    sub.add_parser("reusar", help="en un worktree, reusa node_modules y .venv del checkout principal")
     rc = sub.add_parser("reclamar", help="crea y empuja loop/N")
     rc.add_argument("--item", default="", help="lo que toma la iteración (p. ej. «issue #12»), para el detector")
     rc.add_argument("--remoto", default="", help="ensayo: reclama contra un remoto local (git clone --bare), "
@@ -1233,6 +1284,10 @@ def main(argv=None) -> int:
             print(f"aviso: el modo {m} no puede medir aquí (falta {falta})")
         print("LISTO" if not faltas else "ENTORNO INCOMPLETO")
         return 0 if not faltas else 3
+    if a.orden == "reusar":
+        for linea in reusar_dependencias():
+            print("reusar:", linea)
+        return 0
     if a.orden == "reclamar":
         return reclamar_en(a.remoto, a.item) if a.remoto else reclamar(item=a.item)
     if a.orden == "puerta":

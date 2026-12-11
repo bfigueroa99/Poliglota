@@ -83,7 +83,9 @@ revisión con ojos frescos → entrada en la bitácora, PR y `loop.py cierre N` 
   propio worktree desde `origin/dev` y reclama con `--item` (el modo, `issue #K` o `TERMINAR loop/N`). El
   número `loop/N` es el candado: el push de un número que ya existe falla y `reclamar` reevalúa. Con el tope
   lleno o el ítem ya tomado por otra corrida vigente, `reclamar` sale 2; `loop.py turno` salta lo tomado. El
-  estado local (`.git/loop-estado/`, la línea base, el sello, `esperar`) es de cada worktree. La fusión se
+  estado local (`.git/loop-estado/`, la línea base, el sello, `esperar`) es de cada worktree, y
+  `loop/entorno.sh` le copia del checkout principal `node_modules` y `.venv` con el mismo lockfile
+  (`loop.py reusar`, enlaces duros) en vez de un `npm ci` por corrida. La fusión se
   serializa en GitHub: si `dev` avanzó, `git merge --no-ff origin/dev`, puerta y cierre otra vez (§7 de la
   skill). Ensayo sin tocar `origin`: `git clone --bare . /tmp/f.git` y varios
   `LOOP_SESION=sN python3 loop/loop.py reclamar --remoto /tmp/f.git --item …` a la vez.

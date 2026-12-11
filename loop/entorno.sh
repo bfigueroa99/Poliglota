@@ -16,6 +16,10 @@ timeout 120 git fetch -q origin dev || echo "entorno: no pude traer origin/dev"
 # que tenga un worktree (en esos casos git sale distinto de 0 y aquí solo se avisa).
 git fetch -q . refs/remotes/origin/dev:refs/heads/dev 2>/dev/null || echo "entorno: no adelanté la rama dev local (tiene commits propios o está en un worktree)"
 
+# En un worktree propio (iteraciones simultáneas), las dependencias del checkout principal con el mismo
+# lockfile se reusan antes de instalar: segundos en vez de un npm ci por corrida.
+timeout 600 python3 loop/loop.py reusar || echo "entorno: no pude reusar las dependencias del checkout principal"
+
 if [ ! -d frontend/node_modules ]; then
   timeout 900 npm --prefix frontend ci --no-audit --no-fund >/dev/null 2>&1 || echo "entorno: npm ci falló"
 fi
