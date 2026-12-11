@@ -734,6 +734,7 @@ export class Vim {
     const from: Pos = p.double ? this.cursor : range.start;
     this.opStart = cmpPos(from, after) <= 0 ? from : after;
     this.applyOperator(op, range, p.reg);
+    if (p.double && (op === 'gu' || op === 'gU' || op === 'g~')) this.setCursor([range.start[0], 0]);
   }
 
   private motionRange(op: string, motion: string, arg: string | undefined, count: number | null): OpRange | null {
