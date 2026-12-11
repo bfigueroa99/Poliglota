@@ -198,6 +198,21 @@ describe('movimientos', () => {
 });
 
 describe('borrar, cambiar y copiar', () => {
+  it('los operadores de mayúsculas dobles vuelven al inicio de la línea', () => {
+    for (const [keys, expected] of [
+      ['wgugu', 'a.b,c;d'],
+      ['wgUgU', 'A.B,C;D'],
+      ['wg~g~', 'A.b,C;d'],
+    ] as const) {
+      const v = run('a.B,c;D', keys);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual([0, 0]);
+    }
+    const counted = run('a.B,c;D\nx.Y', 'w2gugu');
+    expect(counted.text).toBe('a.b,c;d\nx.y');
+    expect(counted.cursor).toEqual([0, 0]);
+    expect(run('a.B,c;D', 'wguw').cursor).toEqual([0, 1]);
+  });
   it('x, X, dd y D', () => {
     expect(run('hola', 'x').text).toBe('ola');
     expect(run('hola', '3x').text).toBe('a');
