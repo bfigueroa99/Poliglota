@@ -45,7 +45,7 @@ export function repairOffer(p: StreakState, today: string): StreakRepair | null 
   // Vale mientras la racha de hoy siga siendo la nueva: otro dispositivo pudo haberla recuperado ya.
   if (saved?.day === today) return p.streak.lastDay === today && p.streak.count <= saved.count ? saved : null;
   const { count, lastDay } = p.streak;
-  if (!lastDay || count < REPAIR_MIN) return null;
+  if (!isDay(lastDay) || count < REPAIR_MIN) return null;
   // Las mismas cuentas que `advanceStreak`: se corta si los días perdidos son más que los protectores.
   if (today <= addDays(lastDay, (p.freezes ?? 0) + 1) || today > addDays(lastDay, REPAIR_MAX_MISSED + 1)) return null;
   return { day: today, count, lastDay, sessions: 0 };
