@@ -110,8 +110,8 @@ export function monthCalendar(
  * unión de los dos pasaría el tope que acepta el servidor.
  */
 export function mergeHistory(a: Record<string, number> = {}, b: Record<string, number> = {}): Record<string, number> {
-  const all = { ...b };
-  for (const [day, n] of Object.entries(a)) all[day] = Math.max(n, all[day] ?? 0);
+  const all = Object.fromEntries(Object.entries(b).filter(([day]) => isDay(day)));
+  for (const [day, n] of Object.entries(a)) if (isDay(day)) all[day] = Math.max(n, all[day] ?? 0);
   const latest = Object.keys(all).sort().pop();
   if (!latest) return all;
   const oldest = addDays(latest, -(HISTORY_DAYS - 1));
@@ -122,7 +122,7 @@ export function mergeHistory(a: Record<string, number> = {}, b: Record<string, n
 
 /** Los días cubiertos de los dos dispositivos, sin repetir y solo del último año (contado desde el más reciente). */
 export function mergeFrozenDays(a: string[] = [], b: string[] = []): string[] {
-  const all = [...new Set([...a, ...b])].sort();
+  const all = [...new Set([...a, ...b])].filter(isDay).sort();
   const latest = all[all.length - 1];
   return latest ? all.filter((d) => d >= addDays(latest, -(HISTORY_DAYS - 1))) : all;
 }
