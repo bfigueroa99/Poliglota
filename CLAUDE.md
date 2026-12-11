@@ -6,7 +6,7 @@ son las semillas JSON de `backend/content/seeds/`. Qué hace y cómo se corre: `
 `docs/DISEÑO.md`. Todo va en español: textos, comentarios, commits y PR; los identificadores, en inglés.
 
 - **Loop**: una iteración sigue `.claude/skills/iteracion/SKILL.md` (o `/iteracion`); el protocolo y la directiva
-  vigente están en `LOOP.md`, lo hecho en `loop/BITACORA.md` y quién lo dispara en `loop/PROGRAMADOR.md`.
+  vigente están en `LOOP.md`, lo hecho en `loop/bitacora/` (una entrada por archivo) y `loop/BITACORA.md` y quién lo dispara en `loop/PROGRAMADOR.md`.
   `loop/loop.py` hace lo mecánico (`contexto`, `turno`, `reclamar`, `puerta`, `cierre`, `fusionada`, `check`) y sus
   pruebas entran en la puerta. El loop trabaja en ramas `loop/N` y fusiona su PR en `dev` con commit de merge; toma
   los issues de `OWNER`, `MEMBER` o `COLLABORATOR`. Una sesión que no es del loop no reclama ni toca la bitácora.

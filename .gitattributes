@@ -1,0 +1,4 @@
+# Registro del loop que crece por líneas sueltas: al juntar dos ramas (git merge origin/dev en la skill,
+# paso 7) se quedan las líneas de las dos en vez de un conflicto. Las entradas de la bitácora van en
+# loop/bitacora/N.md, una por archivo, y no lo necesitan.
+loop/VEREDICTOS.md merge=union

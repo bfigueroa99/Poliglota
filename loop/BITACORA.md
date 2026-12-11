@@ -1,8 +1,10 @@
 # Bitácora del loop
 
-Una entrada por iteración, al final de «Iteraciones», con este formato (el que imprime
-`python3 loop/loop.py formato`; `loop.py check` falla si este bloque y el script dicen otra cosa). Se lee
-por la cola (`tail -n 60`) o con `grep`, nunca entera. El REPOSO no escribe aquí.
+Una entrada por iteración, cada una en su propio archivo `loop/bitacora/N.md` (así dos iteraciones
+simultáneas no editan el mismo archivo); las de los Loops 1 a 7 quedaron abajo, en «Iteraciones». Con este
+formato (el que imprime `python3 loop/loop.py formato`; `loop.py check` falla si este bloque y el script dicen
+otra cosa). Se lee por la cola (`ls loop/bitacora | sort -n | tail`) o con `grep -r`, nunca entera. El REPOSO
+no escribe aquí. Las lecciones siguen en este archivo.
 
 ```text
 ## Loop N · MODO · AAAA-MM-DD   (MODO: REPARAR | TERMINAR | ISSUE | CONTENIDO | JUEGO | VIM | QA | BACKEND | META)

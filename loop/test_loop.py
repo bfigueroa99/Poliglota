@@ -629,6 +629,75 @@ class ReclamarTest(RepoVivo):
         self.assertIn("refs/heads/loop/6", cabezas)
 
 
+class BitacoraPorArchivoTest(RepoVivo):
+    """Una entrada por archivo (`loop/bitacora/N.md`): dos iteraciones simultáneas no se pisan."""
+
+    def rama_con_entrada(self, clon, n, modo, sid):
+        self.assertEqual(callar(L.reclamar, clon, time.time(), item=modo, sid=sid)[0], 0)
+        (clon / "loop/bitacora").mkdir(exist_ok=True)
+        (clon / f"loop/bitacora/{n}.md").write_text(ENTRADA.format(n=n, modo=modo, rinde="ruta", dia=2, rev="propia"))
+        with (clon / "loop/VEREDICTOS.md").open("a") as f:
+            f.write(f"loop/{90 + n} {'a' * 9} MUERTO prueba {n}\n")
+        git(clon, "add", "-A")
+        git(clon, "commit", "-qm", f"Bitácora {n}")
+        git(clon, "push", "-q", "origin", f"loop/{n}")
+
+    def test_dos_iteraciones_simultaneas_se_fusionan_sin_conflicto_y_se_leen(self):
+        os.environ["LOOP_MAX_PARALELO"] = "2"
+        semilla = self.clonar("semilla2")
+        (semilla / "loop/VEREDICTOS.md").write_text("# V\n\n")
+        shutil.copy(L.RAIZ / ".gitattributes", semilla / ".gitattributes")
+        git(semilla, "add", "-A")
+        git(semilla, "commit", "-qm", "veredictos y atributos")
+        git(semilla, "push", "-q", "origin", "HEAD:dev")
+        otro = self.clonar("otro")
+        git(self.clon, "pull", "-q", "origin", "dev")
+        self.rama_con_entrada(self.clon, 5, "CONTENIDO", "a")
+        self.rama_con_entrada(otro, 6, "JUEGO", "b")
+        # Las dos llegan a dev una tras otra, como en GitHub: la segunda junta dev antes (paso 7 de la skill).
+        git(self.clon, "checkout", "-q", "-B", "integra", "origin/dev")
+        git(self.clon, "merge", "-q", "--no-ff", "-m", "PR 5", "origin/loop/5")
+        git(self.clon, "push", "-q", "origin", "HEAD:dev")
+        git(otro, "fetch", "-q", "origin")
+        r = subprocess.run(["git", "merge", "--no-ff", "-m", "junta dev", "origin/dev"], cwd=otro,
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        veredictos = (otro / "loop/VEREDICTOS.md").read_text()
+        self.assertIn("loop/95", veredictos)
+        self.assertIn("loop/96", veredictos)
+        git(otro, "push", "-q", "origin", "HEAD:loop/6")
+        git(self.clon, "fetch", "-q", "origin")
+        git(self.clon, "merge", "-q", "--no-ff", "-m", "PR 6", "origin/loop/6")
+        git(self.clon, "push", "-q", "origin", "HEAD:dev")
+        git(self.clon, "fetch", "-q", "origin")
+        dev = L.ref("origin/dev", cwd=self.clon)
+        self.assertEqual([(e.n, e.modo) for e in L.bitacora_de(dev, self.clon)],
+                         [(4, "QA"), (5, "CONTENIDO"), (6, "JUEGO")])
+        self.assertEqual(callar(L.fusionada, 6, self.clon)[0], 0)
+        # El número siguiente cuenta las entradas por archivo.
+        git(self.clon, "checkout", "-q", "--detach", "origin/dev")
+        self.assertEqual(callar(L.reclamar, self.clon, time.time(), item="VIM", sid="c")[0], 0)
+        self.assertIn("refs/heads/loop/7", git(self.clon, "ls-remote", "origin"))
+
+    def test_cierre_ve_la_entrada_en_su_archivo_y_deja_escribirla_tras_el_sello(self):
+        self.assertEqual(callar(L.puerta, True, self.clon, correr=lambda: (SALIDA_VERDE, 0))[0], 0)
+        self.assertEqual(callar(L.reclamar, self.clon, time.time(), sid="s")[0], 0)
+        (self.clon / "app.txt").write_text("v2\n")
+        git(self.clon, "commit", "-qam", "Cambia la app")
+        self.assertEqual(callar(L.puerta, False, self.clon, correr=lambda: (SALIDA_VERDE, 0))[0], 0)
+        r, salida = callar(L.cierre, 5, self.clon, solo_formato=True)
+        self.assertEqual(r, 1)
+        self.assertIn("loop/bitacora/5.md", salida)
+        (self.clon / "loop/bitacora").mkdir()
+        (self.clon / "loop/bitacora/5.md").write_text(ENTRADA.format(n=5, modo="JUEGO", rinde="ruta", dia=2,
+                                                                     rev="propia"))
+        git(self.clon, "add", "-A")
+        git(self.clon, "commit", "-qm", "Bitácora")
+        git(self.clon, "push", "-q", "origin", "loop/5")
+        r, salida = callar(L.cierre, 5, self.clon)
+        self.assertEqual(r, 0, salida)
+
+
 class PuertaCierreTest(RepoVivo):
     """La puerta con `npm run verificar` reemplazado por una salida fija; el resto (línea base, frontera,
     sello, cierre y fusionada) corre de verdad sobre git."""
@@ -897,6 +966,22 @@ class CheckTest(unittest.TestCase):
     def test_el_tope_de_paralelo_de_la_ficha_es_el_del_codigo(self):
         self.editar("loop/PROGRAMADOR.md", "Iteraciones simultáneas | hasta 2", "Iteraciones simultáneas | hasta 3")
         self.ve("simultáneas")
+
+    def test_una_entrada_por_archivo_de_la_bitacora(self):
+        antes = self.errores()
+        (self.tmp / "loop/bitacora/8.md").write_text(ENTRADA.format(n=8, modo="QA", rinde="ruta", dia=1, rev="propia"))
+        self.assertEqual(self.errores(), antes)
+        (self.tmp / "loop/bitacora/9.md").write_text(ENTRADA.format(n=8, modo="QA", rinde="ruta", dia=1, rev="propia"))
+        self.ve("una sola entrada")
+        (self.tmp / "loop/bitacora/9.md").unlink()
+        (self.tmp / "loop/bitacora/notas.txt").write_text("x")
+        self.ve("solo van entradas")
+        (self.tmp / "loop/bitacora/notas.txt").unlink()
+        (self.tmp / "loop/bitacora/1.md").write_text(ENTRADA.format(n=1, modo="QA", rinde="ruta", dia=1, rev="propia"))
+        self.ve("ya tiene entrada")
+        (self.tmp / "loop/bitacora/1.md").unlink()
+        (self.tmp / "loop/bitacora/8.md").write_text(ENTRADA.format(n=8, modo="QA", rinde="tal vez", dia=1, rev="propia"))
+        self.ve("Rinde")
 
     def test_skill_nombrada_que_no_existe(self):
         self.editar(".claude/skills/iteracion/SKILL.md", "`.claude/skills/systematic-debugging/SKILL.md`",

@@ -157,14 +157,15 @@ típicas, un banco que no llega a 12, un texto copiado (todo es propio: CC BY-SA
 
 ## 8. Registro
 
-Una entrada por iteración al final de `loop/BITACORA.md`, con el formato que imprime `loop.py formato` (los
+Una entrada por iteración en su propio archivo de `loop/bitacora/` (`N.md`, el número de su rama; las
+viejas siguen en `loop/BITACORA.md`), con el formato que imprime `loop.py formato` (los
 campos los exige `cierre` y viven solo en el script; `loop.py cierre N --solo-formato` los revisa antes de la
 puerta cara). Cada cifra sale de una salida que la corrida vio. `Rinde` dice hacia dónde fue el valor:
 `producto` (algo nuevo para el jugador), `ruta` (un error que el jugador veía), `evidencia` (una prueba o una
 medida nueva), `borde`, `loop` o `nada`. Tres seguidas en `borde` o `nada` llevan al reposo. `Revisión` dice
 `subagente` o `propia` (sin la herramienta Agent); `loop.py salud` cuenta las propias seguidas.
 
-Las lecciones van en la sección «Lecciones» de la misma bitácora: `L-n · visto k · disparador → regla ·
+Las lecciones van en la sección «Lecciones» de `loop/BITACORA.md`: `L-n · visto k · disparador → regla ·
 evidencia`. Vista dos veces, se promueve a una prueba o a una guarda de `loop.py`.
 
 ## 9. Issues de GitHub

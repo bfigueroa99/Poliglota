@@ -31,6 +31,11 @@ REPO = "bfigueroa99/Poliglota"
 INTEGRACION = "dev"
 RELEASE = "master"
 BITACORA = "loop/BITACORA.md"
+# Una entrada por archivo (`loop/bitacora/N.md`): dos iteraciones simultáneas no editan el mismo archivo, así
+# que sus PR se fusionan sin conflicto. Las entradas viejas siguen en BITACORA.md; se leen las dos fuentes.
+BITACORA_DIR = "loop/bitacora"
+FRAGMENTO = re.compile(r"^loop/bitacora/(\d+)\.md$")
+LEEME_BITACORA = "loop/bitacora/LEEME.md"
 VEREDICTOS = "loop/VEREDICTOS.md"
 PROMPT = "loop/PROMPT.md"
 PROGRAMADOR = "loop/PROGRAMADOR.md"
@@ -61,7 +66,7 @@ SIN_VALOR = {"borde", "nada"}
 CAMPOS = ["Qué", "Por qué", "Verificación", "Rinde", "Revisión", "Modelos", "Skills", "Issues", "PR"]
 OPCIONALES = ["Siguiente"]
 REVISION = ["subagente", "propia"]  # «propia» es el modo degradado (sin la herramienta Agent)
-REGISTRO = {BITACORA, VEREDICTOS}  # lo único que puede cambiar después del sello
+REGISTRO = {BITACORA, VEREDICTOS}  # lo único que puede cambiar después del sello (más los fragmentos)
 PROMPT_TOPE = 2500
 TOPES = {LOOP_MD: 28000, SKILL: 16000}
 # Hechos que envejecen y no pueden ir en el prompt: se pudren y contradicen al protocolo.
@@ -163,6 +168,37 @@ def leer_bitacora(texto: str) -> list[Entrada]:
         if entradas and c and entradas[-1].n >= 0:
             entradas[-1].campos[c.group(1).strip()] = c.group(2).strip()
     return [e for e in entradas if e.n >= 0]
+
+
+def es_registro(ruta: str) -> bool:
+    return ruta in REGISTRO or bool(FRAGMENTO.match(ruta))
+
+
+def unir_bitacora(principal: str, fragmentos: dict[int, str]) -> list[Entrada]:
+    """Las entradas de BITACORA.md y de cada `loop/bitacora/N.md`, en orden de N (el de los reclamos)."""
+    entradas = leer_bitacora(principal)
+    for _, texto in sorted(fragmentos.items()):
+        entradas += leer_bitacora(texto)
+    return sorted(entradas, key=lambda e: e.n)
+
+
+def bitacora_de(rev: str, cwd: Path = RAIZ) -> list[Entrada]:
+    """La bitácora entera tal como está en una ref (p. ej. origin/dev)."""
+    if not rev:
+        return []
+    fragmentos = {}
+    for nombre in git("ls-tree", "--name-only", rev, BITACORA_DIR + "/", cwd=cwd).splitlines():
+        m = FRAGMENTO.match(nombre)
+        if m:
+            fragmentos[int(m.group(1))] = git("show", f"{rev}:{nombre}", cwd=cwd)
+    return unir_bitacora(git("show", f"{rev}:{BITACORA}", cwd=cwd), fragmentos)
+
+
+def bitacora_en(raiz: Path = RAIZ) -> list[Entrada]:
+    """La bitácora entera del árbol de trabajo."""
+    principal = (raiz / BITACORA).read_text() if (raiz / BITACORA).exists() else ""
+    fragmentos = {int(p.stem): p.read_text() for p in (raiz / BITACORA_DIR).glob("*.md") if p.stem.isdigit()}
+    return unir_bitacora(principal, fragmentos)
 
 
 def faltas_entrada(e: Entrada) -> list[str]:
@@ -652,9 +688,10 @@ def puerta(base: bool, raiz: Path = RAIZ, correr=None, repetir=None) -> int:
 
 def cierre(n: int, raiz: Path = RAIZ, solo_formato: bool = False) -> int:
     faltas = []
-    entradas = [e for e in leer_bitacora((raiz / BITACORA).read_text()) if e.n == n]
+    entradas = [e for e in bitacora_en(raiz) if e.n == n]
     if not entradas:
-        faltas.append(f"no hay entrada «## Loop {n} · MODO · AAAA-MM-DD» en {BITACORA} (`loop.py formato`)")
+        faltas.append(f"no hay entrada «## Loop {n} · MODO · AAAA-MM-DD» en {BITACORA_DIR}/{n}.md "
+                      "(`loop.py formato`)")
     else:
         faltas += faltas_entrada(entradas[-1])
     if not solo_formato:
@@ -667,7 +704,7 @@ def cierre(n: int, raiz: Path = RAIZ, solo_formato: bool = False) -> int:
         else:
             sello = json.loads(selloj.read_text())
             otros = [f for f in git("diff", "--name-only", sello["arbol"], "HEAD", cwd=raiz).splitlines()
-                     if f and f not in REGISTRO]
+                     if f and not es_registro(f)]
             if otros:
                 faltas.append("cambió algo después del sello además del registro: " + ", ".join(otros[:5]))
             if not ancestro(sello.get("head", ""), "HEAD", raiz):
@@ -699,7 +736,7 @@ def fusionada(n: int, raiz: Path = RAIZ) -> int:
         ok = ancestro(punta, dev, raiz)
         print(f"loop/{n}: {'en dev' if ok else 'NO está en dev'} ({punta[:9]})")
         return 0 if ok else 1
-    if any(e.n == n for e in leer_bitacora(git("show", f"{dev}:{BITACORA}", cwd=raiz))):
+    if any(e.n == n for e in bitacora_de(dev, raiz)):
         print(f"loop/{n}: sin rama, pero su entrada está en la bitácora de dev")
         return 0
     print(f"loop/{n}: no encuentro la rama ni su entrada en dev")
@@ -755,7 +792,7 @@ def reclamar(cwd: Path = RAIZ, ahora: float | None = None, item: str = "", sid: 
         if not dev:
             print(f"SIN REMOTO: no encuentro origin/{INTEGRACION}")
             return 5
-        hechos = [e.n for e in leer_bitacora(git("show", f"{dev}:{BITACORA}", cwd=cwd))]
+        hechos = [e.n for e in bitacora_de(dev, cwd)]
         n = max([0] + [r.n for r in abiertas] + hechos) + 1
         rama = f"loop/{n}"
         cuerpo = f"Reclama la iteración {n} del loop\n\nSesión: {sid}\n" + (f"Ítem: {item}\n" if item else "")
@@ -872,7 +909,7 @@ def check(raiz: Path = RAIZ) -> list[str]:
         if len(t.encode()) > tope:
             errores.append(f"{doc} pesa {len(t.encode())} bytes (tope {tope}: una lectura)")
         for ruta in RUTA_EN_TEXTO.findall(t):
-            if re.fullmatch(r"loop/(N|\d+)", ruta):  # nombres de rama, no rutas
+            if re.fullmatch(r"loop/(N|\d+)|loop/bitacora/N\.md", ruta):  # ramas y plantillas, no rutas
                 continue
             if not (raiz / ruta).exists():
                 errores.append(f"{doc} nombra `{ruta}`, que no existe")
@@ -895,6 +932,24 @@ def check(raiz: Path = RAIZ) -> list[str]:
     for e in leer_bitacora(leer(BITACORA)):
         for f in faltas_entrada(e):
             errores.append(f"{BITACORA} Loop {e.n}: {f}")
+    vistos = {e.n for e in leer_bitacora(leer(BITACORA))}
+    if not (raiz / LEEME_BITACORA).exists():
+        errores.append(f"falta {LEEME_BITACORA} (la carpeta de una entrada por iteración)")
+    for p in sorted((raiz / BITACORA_DIR).glob("*")):
+        ruta = f"{BITACORA_DIR}/{p.name}"
+        if ruta == LEEME_BITACORA:
+            continue
+        if not FRAGMENTO.match(ruta):
+            errores.append(f"{ruta}: en {BITACORA_DIR}/ solo van entradas `N.md` (y {LEEME_BITACORA})")
+            continue
+        es = leer_bitacora(p.read_text())
+        if len(es) != 1 or es[0].n != int(p.stem):
+            errores.append(f"{ruta}: tiene que traer una sola entrada, «## Loop {p.stem} · MODO · AAAA-MM-DD»")
+            continue
+        if es[0].n in vistos:
+            errores.append(f"{ruta}: Loop {es[0].n} ya tiene entrada en {BITACORA}")
+        for f in faltas_entrada(es[0]):
+            errores.append(f"{ruta}: {f}")
     # El vencimiento del reclamo, antes del disparo siguiente.
     cad = re.search(r"Cadencia mínima entre disparos \| (\d+(?:[.,]\d+)?) h", leer(PROGRAMADOR))
     if not cad:
@@ -1062,15 +1117,16 @@ def estado_actual(con_issues: bool, desde: str = "") -> tuple[Estado, dict, str,
     if base.exists():  # solo cuenta una línea base tomada sobre el dev de ahora
         b = json.loads(base.read_text())
         rojo = not b.get("verde", True) and b.get("dev") == ref(f"origin/{INTEGRACION}")
-    entradas = leer_bitacora(git("show", f"{dev}:{BITACORA}"))
-    ultima = git("log", "-1", "--format=%H", dev, "--", BITACORA)
+    entradas = bitacora_de(dev)
+    ultima = git("log", "-1", "--format=%H", dev, "--", BITACORA, BITACORA_DIR)
     ajenos = git("log", "--no-merges", "--format=%H", dev, f"^{ultima}") if ultima else ""
     secos = set()
     for modo, rutas in RUTAS_MODO.items():
         previas = [x for x in entradas if x.modo == modo]
         if not previas:
             continue
-        donde = git("log", "-1", "--format=%H", f"-S## Loop {previas[-1].n} · ", dev, "--", BITACORA)
+        donde = git("log", "-1", "--format=%H", f"-S## Loop {previas[-1].n} · ", dev, "--", BITACORA,
+                    BITACORA_DIR)
         cambio = bool(git("rev-list", "-1", dev, f"^{donde}", "--", *rutas)) if donde else True
         if modo_seco(previas[-1], cambio):
             secos.add(modo)
