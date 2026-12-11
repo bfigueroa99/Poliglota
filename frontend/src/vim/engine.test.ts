@@ -198,6 +198,27 @@ describe('movimientos', () => {
 });
 
 describe('borrar, cambiar y copiar', () => {
+  it('los operadores de mayúsculas dobles dejan el cursor donde Vim', () => {
+    // Como `oap->start`: lo primero entre el cursor y el primer no blanco de la última línea. Cada caso, comparado con
+    // Vim 9.1.
+    for (const [text, keys, expected, cursor] of [
+      ['a.B,c;D', 'wgugu', 'a.b,c;d', [0, 0]],
+      ['a.B,c;D', 'wgUgU', 'A.B,C;D', [0, 0]],
+      ['a.B,c;D', 'wg~g~', 'A.b,C;d', [0, 0]],
+      ['   a.B,c;D', '^lgugu', '   a.b,c;d', [0, 3]],
+      ['   a.B,c;D', '^lgUU', '   A.B,C;D', [0, 3]],
+      ['   a.B,c;D', 'lg~~', '   A.b,C;d', [0, 1]],
+      ['a.B\n  x.Y', 'j$gugu', 'a.B\n  x.y', [1, 2]],
+      // Con un conteo, el cursor queda donde estaba: va antes que la última línea.
+      ['a.B,c;D\nx.Y', 'w2gugu', 'a.b,c;d\nx.y', [0, 1]],
+      ['a.B\n  x.Y\nzZ', 'j$k2gUgU', 'A.B\n  X.Y\nzZ', [0, 2]],
+    ] as const) {
+      const v = run(text, keys);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
+    expect(run('a.B,c;D', 'wguw').cursor).toEqual([0, 1]);
+  });
   it('x, X, dd y D', () => {
     expect(run('hola', 'x').text).toBe('ola');
     expect(run('hola', '3x').text).toBe('a');

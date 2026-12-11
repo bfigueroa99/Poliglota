@@ -190,6 +190,12 @@ describe('mecanografía: práctica de teclas débiles', () => {
     expect(weakKeyText(['a', 'o'], texts, 42)).toBe(weakKeyText(['a', 'o'], texts, 42));
   });
 
+  it('no admite una palabra de más de 150 caracteres, ni siquiera como primera', () => {
+    const oversized = 'a'.repeat(151);
+    expect(weakKeyText(['a'], [oversized], 1)).toBeNull();
+    expect(weakKeyText(['a'], [oversized, 'mar'], 1)!.split(' ').every((w) => w === 'mar')).toBe(true);
+  });
+
   it('sin palabras para esas teclas, no hay texto', () => {
     expect(weakKeyText(['ç'], texts, 1)).toBeNull();
     expect(weakKeyText([], texts, 1)).toBeNull();

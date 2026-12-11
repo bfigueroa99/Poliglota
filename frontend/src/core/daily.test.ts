@@ -116,6 +116,13 @@ describe('reto del día: qué toca', () => {
     }
   });
 
+  it('jugar hoy niveles saltados ayer no mueve el reto que ya estaba abierto', () => {
+    const before = applyPlacement(emptyProgress(), vim, 1, 0, [], TRACKS, at('2026-11-29')).progress;
+    const after = finishWorlds(before, vim, 2, '2026-11-30');
+    expect(dailyChallenge(after, '2026-11-30', IDS, TRACKS)).toEqual(dailyChallenge(before, '2026-11-30', IDS, TRACKS));
+    expect(after.levels['vim/vim-m2-n2'].skipped).toBeUndefined();
+  });
+
   it('es el mismo para quienes van en el mismo punto, y cambia con los días', () => {
     const other = { ...emptyProgress(), xp: 999, dailyGoal: 120, lastTrack: 'go' };
     expect(dailyChallenge(other, '2026-11-30', IDS, TRACKS)).toEqual(dailyChallenge(emptyProgress(), '2026-11-30', IDS, TRACKS));
