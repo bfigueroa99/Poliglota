@@ -214,6 +214,8 @@ export function upcomingExercises(review: Record<string, ReviewItem> | undefined
  */
 function scheduledOn(item: ReviewItem): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(item.due)) return '';
+  const parsed = new Date(`${item.due}T00:00:00Z`);
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== item.due) return '';
   const box = Math.min(MAX_BOX, Math.max(1, Math.round(item.box) || 1));
   return addDays(item.due, -INTERVALS[box - 1]);
 }
