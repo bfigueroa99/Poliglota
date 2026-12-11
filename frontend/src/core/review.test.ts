@@ -32,6 +32,15 @@ const track: Track = {
 const [k1, k2, k3] = track.worlds[0].levels[0].exercises.map((ex) => exerciseKey('t', 'a', ex));
 const [k4, k5] = track.worlds[1].levels[0].exercises.map((ex) => exerciseKey('t', 'b', ex));
 
+describe('fusiones de repaso con fechas dañadas', () => {
+  it('una fecha imposible no desplaza un repaso válido', () => {
+    const invalid = { box: 4, due: '2026-02-31', misses: 3 };
+    const valid = { box: 1, due: '2026-01-10', misses: 1 };
+    expect(mergeReview({ x: invalid }, { x: valid }).x).toEqual({ ...valid, misses: 3 });
+    expect(mergeReview({ x: valid }, { x: invalid }).x).toEqual({ ...valid, misses: 3 });
+  });
+});
+
 describe('FNV-1a', () => {
   it('da los valores de referencia de FNV-1a de 32 bits', () => {
     expect(fnv1a('')).toBe(0x811c9dc5);
