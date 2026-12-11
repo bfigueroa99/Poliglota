@@ -436,10 +436,19 @@ function Shop({ onBuy }: { onBuy: (item: ShopItemId) => boolean }) {
 type Pair = [light: string, dark: string];
 type ArtColor =
   | 'bg' | 'panel' | 'border' | 'text' | 'muted' | 'accent' | 'accentFill'
-  | 'marker' | 'special' | 'bgGlow' | 'corner' | 'nebula' | 'star' | 'rivet'
+  | 'accentSoft' | 'marker' | 'special' | 'bgGlow' | 'corner' | 'nebula' | 'star' | 'rivet'
   | 'aurora1' | 'aurora2' | 'aurora3' | 'glassEdge' | 'glassShine';
 
 export const SKIN_ART: Record<ThemeId, Partial<Record<ArtColor, Pair>>> = {
+  atlas: {
+    bg: ['#f5f5fc', '#111225'],
+    panel: ['#ffffff', '#1b1d34'],
+    border: ['#dad9ee', '#363958'],
+    text: ['#202043', '#f6f5ff'],
+    muted: ['#515476', '#babddd'],
+    accentFill: ['#4e32c1', '#b7a8ff'],
+    accentSoft: ['#ebe5ff', '#332656'],
+  },
   papel: {
     bg: ['#f7f2e8', '#171512'],
     panel: ['#fffdf8', '#211e1a'],
@@ -522,6 +531,19 @@ export function SkinArt({ theme }: { theme: ThemeId }) {
   return (
     <svg className="skin-art" viewBox="0 0 160 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <rect width="160" height="96" {...fill('bg')} />
+      {theme === 'atlas' && (
+        <>
+          <rect width="36" height="96" {...fill('panel', 'border')} />
+          <rect x="8" y="13" width="20" height="14" rx="4" {...fill('accentFill')} />
+          <path d="M10 39h16M10 49h16M10 59h16" {...stroke('muted')} strokeWidth="2" strokeLinecap="round" />
+          <rect x="45" y="13" width="105" height="42" rx="8" {...fill('accentSoft')} />
+          <path d="M54 24h45M54 31h30" {...stroke('text')} strokeWidth="3" strokeLinecap="round" />
+          <rect x="54" y="39" width="27" height="8" rx="4" {...fill('accentFill')} />
+          {[45, 81, 117].map((x) => (
+            <rect key={x} x={x} y="64" width="33" height="22" rx="4" {...fill('panel', 'border')} />
+          ))}
+        </>
+      )}
       {theme === 'papel' && (
         <>
           {/* La cuadrícula del cuaderno, la hoja con su esquina doblada, el resaltador y el canto del botón. */}

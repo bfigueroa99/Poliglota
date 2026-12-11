@@ -51,7 +51,7 @@ ISO_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:
 # Lo que se personaliza (src/core/cosmetics.ts y src/core/coins.ts): los mismos ids, precios y reglas de desbloqueo que
 # en el navegador, escritos dos veces; progress/tests/fixtures/catalogo.json, que corren las pruebas de los dos lados,
 # los ata. `None` es lo que se tiene desde el principio; ("achievement", id) pide ese logro; ("shop", item), esa compra.
-THEMES = ("cristal", "papel", "holograma", "mision")
+THEMES = ("atlas", "cristal", "papel", "holograma", "mision")
 MASCOTS = ("peuco",)
 # Las mascotas que hubo antes de Peuco. Un progreso guardado con una de ellas (aquí, o en un navegador que todavía no
 # recargó) no se rechaza por eso: se acepta su forma y, al guardar, se cambia por la de entrada (`wearable_look`).
@@ -60,6 +60,7 @@ SHOP_ITEMS = {"holograma": 150, "lentes": 40, "bufanda": 50, "gorro": 60, "coron
 # Los accesorios de la mascota (`ACCESSORIES` en src/core/cosmetics.ts): cada uno se abre con su compra, del mismo id.
 ACCESSORIES = ("lentes", "bufanda", "gorro", "corona")
 THEME_UNLOCK = {
+    "atlas": None,
     "cristal": None,
     "papel": None,
     "holograma": ("shop", "holograma"),
@@ -67,7 +68,7 @@ THEME_UNLOCK = {
 }
 MASCOT_UNLOCK = {"peuco": None}
 # Lo de entrada (`DEFAULT_LOOK` en src/core/cosmetics.ts): lo que se pone en lugar de lo que el jugador no tiene.
-DEFAULT_LOOK = {"theme": "cristal", "mascot": "peuco"}
+DEFAULT_LOOK = {"theme": "atlas", "mascot": "peuco"}
 MAX_PRICE = 100_000
 
 TOP_LEVEL = ("version", "xp", "levels", "streak", "daily", "dailyGoal", "achievements", "stats", "lastTrack")

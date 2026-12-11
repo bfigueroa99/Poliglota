@@ -31,6 +31,7 @@ const withLook = (theme: 'papel' | 'holograma'): Progress => ({ ...emptyProgress
 describe('catálogo', () => {
   it('trae los temas con sus nombres', () => {
     expect(THEMES.map((t) => [t.id, t.name])).toEqual([
+      ['atlas', 'Atlas'],
       ['cristal', 'Cristal'],
       ['papel', 'Papel'],
       ['holograma', 'Holograma'],

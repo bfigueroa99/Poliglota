@@ -65,7 +65,7 @@ function breakLocalStorage() {
 describe('applySkin', () => {
   it('cada tema que no es el de por defecto tiene su capa a demanda: applySkin la baja y pone data-skin', async () => {
     const others = THEMES.map((t) => t.id).filter((id) => id !== DEFAULT_SKIN);
-    expect(others).toEqual(['papel', 'holograma', 'mision']);
+    expect(Object.keys(skinLayers).sort()).toEqual(others.sort());
     for (const id of others) {
       expect(skinLayers[id], id).toBeTypeOf('function');
       await applySkin(DEFAULT_SKIN);
@@ -180,11 +180,11 @@ async function startMain(): Promise<{ renders: () => number; layers: typeof skin
 }
 
 describe('main.tsx, antes del primer dibujo', () => {
-  it('sin look guardado, la app arranca con Cristal', async () => {
+  it('sin look guardado, la app arranca con Atlas', async () => {
     const app = await startMain();
     await import('../main');
     await vi.waitFor(() => expect(app.renders()).toBe(1));
-    expect(root.dataset.skin).toBe('cristal');
+    expect(root.dataset.skin).toBe('atlas');
   });
 
   it('no espera sin plazo a una capa: si no llega, dibuja con el tema por defecto', async () => {

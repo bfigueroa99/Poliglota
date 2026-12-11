@@ -1,4 +1,4 @@
-// Las ocho paletas (cuatro temas, cada uno en claro y en oscuro) en el build de producción, en un teléfono de 360 px:
+// Las diez paletas (cinco temas, cada uno en claro y en oscuro) en el build de producción, en un teléfono de 360 px:
 // cada tema puesto de verdad (comprado o ganado, y su capa cargada) y, en cada pantalla, axe sin faltas (con el
 // contraste), el contraste del texto que axe deja sin decidir medido aparte (paginas/contraste.ts) y nada que se
 // desborde a lo ancho. Las pantallas son las de siempre más las que trajo dev: el inicio con las pistas por área, una
@@ -289,8 +289,8 @@ test('el tema elegido sigue al recargar', async ({ page }) => {
   await sembrarTema(page, 'papel', 'light', { puesto: false });
   const perfil = new Perfil(page);
   await perfil.abrir();
-  await esperarTema(page, 'cristal', 'light');
-  await expect(perfil.tarjeta('Cristal')).toHaveAttribute('aria-pressed', 'true');
+  await esperarTema(page, 'atlas', 'light');
+  await expect(perfil.tarjeta('Atlas')).toHaveAttribute('aria-pressed', 'true');
   await perfil.tarjeta('Papel').click();
   await esperarTema(page, 'papel', 'light');
   await expect(perfil.tarjeta('Papel')).toHaveAttribute('aria-pressed', 'true');
@@ -339,7 +339,7 @@ test.describe('en un computador', () => {
   });
 });
 
-test('con Cristal, el de entrada, no se baja nada de los otros temas: ni sus capas ni sus letras', async ({ page }) => {
+test('con Atlas, el de entrada, no se baja nada de los otros temas: ni sus capas ni sus letras', async ({ page }) => {
   const capas = archivosDeLasCapas();
   // Cada capa tiene su hoja aparte: si entrara al paquete principal, la bajaría todo el que abre la app.
   expect(capas.filter((c) => c.hoja === undefined).map((c) => c.theme), 'temas sin hoja propia en el build').toEqual([]);
@@ -350,14 +350,14 @@ test('con Cristal, el de entrada, no se baja nada de los otros temas: ni sus cap
     const archivo = new URL(pedido.url()).pathname.split('/').pop()!;
     if (ajenos.has(archivo)) pedidos.push(archivo);
   });
-  await sembrarTema(page, 'cristal', 'light');
+  await sembrarTema(page, 'atlas', 'light');
   for (const ruta of RUTAS) {
     await ruta.abrir(page);
-    await esperarTema(page, 'cristal', 'light');
+    await esperarTema(page, 'atlas', 'light');
     await page.evaluate(() => document.fonts.ready);
   }
   expect(pedidos, 'lo que se bajó de las capas de otros temas').toEqual([]);
-  expect(await capasEnLaPagina(page), 'los temas con reglas en la página').toEqual(['cristal']);
+  expect(await capasEnLaPagina(page), 'los temas con reglas en la página').toEqual(['atlas']);
 });
 
 test('si la capa del tema no baja, queda el tema por defecto', async ({ page, vigilancia }) => {
@@ -385,23 +385,23 @@ test('si la capa del tema no baja, queda el tema por defecto', async ({ page, vi
       return [...anteriores.slice(1), document.documentElement.dataset.skin];
     });
   await expect.poll(async () => (await puestos()).length).toBeGreaterThanOrEqual(2);
-  expect(await puestos()).toEqual(['cristal', 'cristal']);
-  await esperarTema(page, 'cristal', 'dark');
+  expect(await puestos()).toEqual(['atlas', 'atlas']);
+  await esperarTema(page, 'atlas', 'dark');
 
-  // La app sigue andando, y la vitrina no da por puesto lo que no se ve: deja marcado Cristal y lo dice.
+  // La app sigue andando, y la vitrina no da por puesto lo que no se ve: deja marcado Atlas y lo dice.
   await new App(page).ir('Perfil');
   const perfil = new Perfil(page);
-  const aviso = page.getByRole('status').filter({ hasText: 'No se pudo bajar Papel: se ve Cristal hasta que recargues la página.' });
+  const aviso = page.getByRole('status').filter({ hasText: 'No se pudo bajar Papel: se ve Atlas hasta que recargues la página.' });
   await expect(aviso).toBeVisible();
-  await expect(perfil.tarjeta('Cristal')).toHaveAttribute('aria-pressed', 'true');
+  await expect(perfil.tarjeta('Atlas')).toHaveAttribute('aria-pressed', 'true');
   await expect(perfil.tarjeta('Papel')).toHaveAttribute('aria-pressed', 'false');
-  // Volver a elegirlo no lo pone: la capa no se pide de nuevo hasta recargar. Ni directo, ni pasando por Cristal.
+  // Volver a elegirlo no lo pone: la capa no se pide de nuevo hasta recargar. Ni directo, ni pasando por Atlas.
   await perfil.tarjeta('Papel').click();
-  await perfil.tarjeta('Cristal').click();
+  await perfil.tarjeta('Atlas').click();
   await expect(aviso).toBeHidden();
   await perfil.tarjeta('Papel').click();
   await expect(aviso).toBeVisible();
-  await expect(perfil.tarjeta('Cristal')).toHaveAttribute('aria-pressed', 'true');
-  await esperarTema(page, 'cristal', 'dark');
-  expect(new Set(await puestos()), 'lo que se puso en <html> mientras tanto').toEqual(new Set(['cristal']));
+  await expect(perfil.tarjeta('Atlas')).toHaveAttribute('aria-pressed', 'true');
+  await esperarTema(page, 'atlas', 'dark');
+  expect(new Set(await puestos()), 'lo que se puso en <html> mientras tanto').toEqual(new Set(['atlas']));
 });

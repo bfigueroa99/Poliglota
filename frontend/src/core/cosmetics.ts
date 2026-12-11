@@ -6,7 +6,7 @@ import type { Progress } from './game';
 import { medalGrade } from './medals';
 import type { TrackLike } from './types';
 
-export type ThemeId = 'cristal' | 'papel' | 'holograma' | 'mision';
+export type ThemeId = 'atlas' | 'cristal' | 'papel' | 'holograma' | 'mision';
 export type MascotId = 'peuco';
 /** Lo que la mascota puesta lleva encima (uno a la vez): se compra en la tienda y le queda a cualquiera. */
 export type AccessoryId = 'lentes' | 'bufanda' | 'gorro' | 'corona';
@@ -14,9 +14,9 @@ export type AccessoryId = 'lentes' | 'bufanda' | 'gorro' | 'corona';
 /** Cómo se abre algo: ya viene dado, se gana con un logro o se compra en la tienda. */
 export type Unlock = { by: 'default' } | { by: 'achievement'; id: string } | { by: 'shop'; item: ShopItemId };
 
-// Cristal es el de entrada (el que elige el dueño para la identidad de la app); Papel, el de entrada hasta entonces,
-// sigue abierto para todos: quien lo tenía puesto lo conserva.
+// Atlas es el tema de entrada. Los temas anteriores siguen disponibles con sus reglas de desbloqueo.
 export const THEMES: { id: ThemeId; name: string; unlock: Unlock }[] = [
+  { id: 'atlas', name: 'Atlas', unlock: { by: 'default' } },
   { id: 'cristal', name: 'Cristal', unlock: { by: 'default' } },
   { id: 'papel', name: 'Papel', unlock: { by: 'default' } },
   { id: 'holograma', name: 'Holograma', unlock: { by: 'shop', item: 'holograma' } },
@@ -55,7 +55,7 @@ export interface Look {
   at?: string;
 }
 
-export const DEFAULT_LOOK: Look = { theme: 'cristal', mascot: 'peuco', medal: null, accessory: null };
+export const DEFAULT_LOOK: Look = { theme: 'atlas', mascot: 'peuco', medal: null, accessory: null };
 
 export function owns(p: Progress, unlock: Unlock): boolean {
   switch (unlock.by) {

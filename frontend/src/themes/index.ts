@@ -7,17 +7,18 @@
 // teléfono de noche y claro en el computador. data-theme también lo pone desde afuera el visor de artefactos donde se
 // publica la app; por eso el tema no usa ese atributo.
 
-import type { ThemeId } from '../core/cosmetics';
+import { DEFAULT_LOOK, type ThemeId } from '../core/cosmetics';
 
-/** El tema que se ve si el elegido no tiene capa o su capa no cargó: Cristal, el vidrio sobre la aurora. */
-export const DEFAULT_SKIN: ThemeId = 'cristal';
+/** El tema que se ve si la capa elegida no cargó. */
+export const DEFAULT_SKIN = DEFAULT_LOOK.theme;
 
 /**
- * Cómo se baja la capa de cada tema que no viene en el paquete principal (hoy, los tres que no son el de por defecto).
+ * Cómo se baja la capa de cada tema que no viene en el paquete principal.
  * Un tema sin entrada no tendría capa: se vería el de por defecto. Las pruebas reemplazan entradas para simular una
  * capa lenta, una que no carga o un tema sin capa (y olvidan lo ya pedido con forgetSkinLoads).
  */
 export const skinLayers: Partial<Record<ThemeId, () => Promise<unknown>>> = {
+  cristal: () => import('./cristal.css'),
   papel: () => import('./papel.css'),
   holograma: () => import('./holograma.css'),
   mision: () => import('./mision.css'),
@@ -26,7 +27,7 @@ export const skinLayers: Partial<Record<ThemeId, () => Promise<unknown>>> = {
 // La capa de cada tema se pide una sola vez por página: los pedidos que siguen esperan la misma promesa, así una capa
 // que no bajó sigue sin estar hasta recargar. No se puede volver a pedir: el cargador de Vite recuerda el pedido de
 // una hoja que falló como terminado, y la segunda vez resuelve sin haber puesto nada. El tema quedaría en data-skin
-// sin sus reglas, y la página sin ningún color (las de Cristal solo valen con data-skin="cristal").
+// sin sus reglas, y la página sin ningún color (cada capa solo vale con su data-skin).
 const skinLoads = new Map<ThemeId, Promise<unknown>>();
 
 /**

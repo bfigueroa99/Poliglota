@@ -20,6 +20,7 @@ const BADGES: Record<string, 'pantalla' | 'relleno'> = {
   'papel.css': 'relleno',
   'mision.css': 'relleno',
   'cristal.css': 'relleno',
+  'atlas.css': 'relleno',
 };
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
