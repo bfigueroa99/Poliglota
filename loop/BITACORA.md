@@ -102,3 +102,14 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #58
 - Siguiente: el mismo `feedback` en los mundos «Agentes y herramientas», «Construir con la API» y «Riesgos y buen uso» de IA (30 ejercicios de opciones sin él)
+
+## Loop 7 · JUEGO · 2026-12-11
+- Qué: jugar hoy un nivel que se saltó con la prueba ya no cambia el reto del día de hoy. Al jugarlo, el nivel conserva el `firstAt` del salto (`applyOutcome` en `frontend/src/core/game.ts`) en vez de tomar la fecha de hoy, así que el reto (`daily.ts`, que cuenta lo abierto antes de hoy) ya no baja de mundo a mitad del día. Además, el campo `firstAt` queda documentado.
+- Por qué: directiva §1, punto 1, y el «Siguiente» del Loop 2. El README y `docs/DISEÑO.md` dicen que lo que se abre hoy cambia el reto de mañana, no el de hoy. Con un salto ayer de los mundos 1 y 2, jugar hoy el último nivel saltado bajaba la parte de Vim de `vim-m3-n2` a `vim-m2-n2`. También dejaba distinto el progreso local del fusionado con el servidor (`mergeProgress` toma el `firstAt` más antiguo).
+- Verificación: prueba nueva en `daily.test.ts` («jugar hoy un nivel saltado ayer con la prueba no cambia el reto de hoy», 20 días seguidos). Sin el cambio, `npx vitest run src/core/daily.test.ts -t "saltado ayer"` → `1 failed`, con la parte de Vim en `vim-m2-n2` en vez de `vim-m3-n2`. Con el cambio, `npx vitest run src/core/` → `Test Files 18 passed (18)`, `Tests 353 passed (353)`. Línea base: `LÍNEA BASE VERDE · loop: pruebas: 110, frontend: tests: 1617, backend: tests: 267`, con un rojo de carga en `src/screens/Puzzles.test.tsx`, que pasa aislado. Puerta: `PUERTA VERDE · sello guardado`, en el commit del cambio y en el de la documentación.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos. Vio la prueba fallar con el `game.ts` de `dev` y comprobó que ningún otro código lee `firstAt`. Lo revisó en el frontend, en el backend (`validation.py` solo exige texto) y en las pantallas. El único hallazgo fue menor: faltaba documentar el campo, y quedó corregido en el segundo commit.
+- Modelos: contexto, puerta y cierre: comando; JUEGO: la sesión (opus) · high, al primer intento sí; revisión: subagente `revisor-loop` (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md`: la prueba se vio fallar por la razón esperada antes del cambio. `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: sin pedidos
+- PR: #62
