@@ -68,7 +68,10 @@ function figure(id: MascotId, mood: MascotMood): string {
   let html = svg.innerHTML;
   // Los identificadores de los recortes cambian por instancia, aunque el dibujo sea el mismo.
   svg.querySelectorAll('defs [id]').forEach(({ id }, index) => {
-    html = html.replaceAll(`id="${id}"`, `id="art-${index}"`).replaceAll(`url(#${id})`, `url(#art-${index})`);
+    html = html
+      .replaceAll(`id="${id}"`, `id="art-${index}"`)
+      .replaceAll(`href="#${id}"`, `href="#art-${index}"`)
+      .replaceAll(`url(#${id})`, `url(#art-${index})`);
   });
   unmount();
   return html;

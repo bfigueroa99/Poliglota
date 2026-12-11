@@ -1,26 +1,13 @@
-// Peuco, la mascota de Políglota. El emblema usa la tinta del tema y deja pasar el fondo entre las plumas.
+// Peuco, la mascota de Políglota. El emblema elegido usa la tinta del tema y deja pasar el fondo entre las plumas.
 
 import { useId } from 'react';
 import type { MascotDef, MascotMood } from './types';
 import { Alarm, Spark, Thought, Zs } from './parts';
+import { PEUCO_EMBLEM } from './peuco-emblem';
 
-const EYE: [number, number] = [79.5, 36];
-
-const PROFILE = 'M8 109C10 87 25 66 44 51L34 55C43 46 50 29 65 21C80 13 98 16 107 29C113 33 116 40 113 47C111 52 106 57 100 59C103 55 105 50 102 47C96 43 90 47 85 52C80 58 83 65 80 74C76 89 66 101 55 108Q60 100 61 93C51 103 39 109 27 111Q33 106 37 98C27 105 16 109 8 109Z';
-
-// Los cortes forman la ceja, la mejilla y tres plumas largas. Son transparentes también sobre fondos con textura.
-const CUTS = [
-  'M65 27C76 22 93 23 103 28C99 30 94 29 88 27.7C81 26 73 25.8 65 27Z',
-  'M57 35C65 30 77 30 88 33C95 35 101 34 105 31.5C106 36 104 39 100 40.5C94 42 89 44 84 48C78 53 76 61 74 68C69 65 68 59 70 53Q66 56 61 58Q63 52 67 49C63 45 59 40 57 35Z',
-  'M17 98C26 81 42 69 62 63C47 71 29 86 17 98Z',
-  'M29 100C40 84 54 76 67 69C59 78 43 92 29 100Z',
-  'M48 98C58 88 64 81 69 74C68 84 59 94 48 98Z',
-].join(' ');
-
-const MOUTH = {
-  closed: 'M91 44.5C98 41.5 105 43 109 49C104 45 99 44 91 44.5Z',
-  open: 'M89 44C97 39.7 107 42.4 110 50C105 47 97 46 91 48.4Z',
-};
+const EYE: [number, number] = [86, 29.2];
+// El mismo recorte separa el ojo del emblema para que pueda parpadear o cambiar de expresión.
+const EYE_CUT = 'M76.4 25.9C79.5 25.65 81.2 25.8 83 26.25C87.5 27.45 90.8 28.35 94.75 29.15L94.6 35.5H77.1Z';
 
 const WINGS = {
   celebrando: {
@@ -33,23 +20,22 @@ const WINGS = {
   },
 };
 
-function Eye({ mood }: { mood: MascotMood }) {
+function Eye({ mood }: { mood: Exclude<MascotMood, 'contento'> }) {
   if (mood === 'celebrando' || mood === 'durmiendo') {
     const lid = mood === 'celebrando'
-      ? 'M72 39Q78 31 85 37Q78 35 72 39Z'
-      : 'M72 35Q78 40 86 36Q81 43 75 38Z';
+      ? 'M78.7 31.8Q84.7 24.4 92 29.9Q85.1 28.6 78.7 31.8Z'
+      : 'M78.6 28.3Q84.4 33.3 92 29.3Q87.3 35.8 81.9 31.9Z';
     return <path d={lid} />;
   }
 
   const surprised = mood === 'sorprendido';
-  const thinking = mood === 'pensando';
   const rim = surprised
-    ? 'M73 36.5A6.3 6.3 0 1 0 85.6 36.5A6.3 6.3 0 1 0 73 36.5ZM75 36.5A4.3 4.3 0 1 1 83.6 36.5A4.3 4.3 0 1 1 75 36.5Z'
-    : 'M71 33Q78 31 87 35C85 42 79 44 74 39Q72 37 71 33ZM74.5 34.5Q79 33.8 84.5 35.6C82.5 40 79 40.5 76.5 38Q75 36.7 74.5 34.5Z';
+    ? 'M80.2 29.5A5.6 5.25 0 1 0 91.4 29.5A5.6 5.25 0 1 0 80.2 29.5ZM82 29.5A3.8 3.45 0 1 1 89.6 29.5A3.8 3.45 0 1 1 82 29.5Z'
+    : 'M77.7 25.9Q86.5 25.6 93.8 29.3C90.5 35.8 81.1 36.6 77.7 25.9ZM81 26.9Q86.5 27 91.4 29.45C88.4 33.1 83.3 33.8 81 26.9Z';
   return (
-    <g className={mood === 'contento' ? 'mascot-eyes' : undefined}>
+    <g>
       <path d={rim} fillRule="evenodd" />
-      <circle className="peuco-pupil" cx={thinking ? 78.5 : 80} cy={surprised ? 36.7 : 35.2} r={surprised ? 1.85 : 2.45} />
+      <circle className="peuco-pupil" cx={surprised ? 85.8 : 87.7} cy={surprised ? 29.5 : 27.8} r={surprised ? 1.75 : 2.35} />
     </g>
   );
 }
@@ -64,9 +50,9 @@ function Extras({ mood }: { mood: MascotMood }) {
         </>
       );
     case 'pensando':
-      return <Thought x={94} y={24} />;
+      return <Thought x={97.5} y={23} />;
     case 'sorprendido':
-      return <Alarm l={[52, 19]} r={[102, 20]} top={[78, 12]} />;
+      return <Alarm l={[48, 18]} r={[105, 20]} top={[75, 10.5]} />;
     case 'durmiendo':
       return <Zs x={97} y={19} />;
     default:
@@ -75,25 +61,36 @@ function Extras({ mood }: { mood: MascotMood }) {
 }
 
 function PeucoFigure({ mood }: { mood: MascotMood }) {
-  const cutouts = useId();
+  const id = useId();
+  const emblem = `${id}-emblema`;
+  const cutouts = `${id}-recorte`;
+  const eye = `${id}-ojo`;
   const wings = mood === 'celebrando' || mood === 'sorprendido' ? WINGS[mood] : null;
   return (
     <g fill="var(--mascot-stroke)">
       <defs>
+        <path id={emblem} d={PEUCO_EMBLEM} fillRule="evenodd" />
+        <clipPath id={eye}>
+          <path d={EYE_CUT} />
+        </clipPath>
         <mask id={cutouts} maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120">
           <rect width="120" height="120" fill="white" />
-          <path fill="black" d={CUTS} />
-          <path fill="black" d={wings ? MOUTH.open : MOUTH.closed} />
+          <path fill="black" d={EYE_CUT} />
           {wings && <path fill="black" d={wings.cuts} />}
         </mask>
       </defs>
       <g className="mascot-figure">
         <g mask={`url(#${cutouts})`}>
           {wings && <path className="peuco-wings" d={wings.shape} />}
-          <path d={PROFILE} />
+          <use href={`#${emblem}`} />
         </g>
-        <Eye mood={mood} />
-        <path d="M95 37.9Q96.5 35 100 36.6Q98.3 37 97.6 38.1Q95.9 38.3 95 37.9Z" />
+        {mood === 'contento' ? (
+          <g className="mascot-eyes" style={{ transformBox: 'view-box', transformOrigin: `${EYE[0]}px ${EYE[1]}px` }}>
+            <g clipPath={`url(#${eye})`}>
+              <use className="peuco-pupil" href={`#${emblem}`} />
+            </g>
+          </g>
+        ) : <Eye mood={mood} />}
       </g>
       <Extras mood={mood} />
     </g>
@@ -106,9 +103,9 @@ export const PEUCO: MascotDef = {
   tagline: 'Un peuco, la rapaz de Chile que caza en familia: mira el camino desde lo alto y nunca vuela sin su equipo.',
   Figure: PeucoFigure,
   anchors: () => ({
-    head: { x: 77.5, y: 27, w: 38 },
-    eyes: { l: EYE, size: 8.4 },
-    neck: { x: 69, y: 53, w: 32 },
+    head: { x: 74, y: 23.4, w: 28 },
+    eyes: { l: EYE, size: 9 },
+    neck: { x: 70, y: 56, w: 34 },
   }),
   lines: {
     bienvenida: [
