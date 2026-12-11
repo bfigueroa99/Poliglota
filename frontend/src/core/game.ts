@@ -49,6 +49,7 @@ import type { WorkshopKind } from '../workshops/types';
 export interface LevelRecord {
   stars: number;
   completions: number;
+  /** Desde cuándo está el nivel en el progreso, jugado o saltado con la prueba (lo usa el reto del día). */
   firstAt: string;
   lastAt: string;
   /** Se dio por sabido con la prueba para saltar mundos, sin jugarlo. */
