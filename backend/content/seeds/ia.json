@@ -6334,7 +6334,12 @@
                 "El archivo .env del servidor de producción",
                 "El informe médico de un compañero"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Nombres y teléfonos identifican a personas que no aceptaron que sus datos salieran de la empresa.",
+                "2": "Un .env guarda claves y contraseñas: pegarlo es entregar las llaves del servidor.",
+                "3": "Un informe médico es de los datos más sensibles que hay, y además es de otra persona."
+              }
             },
             {
               "kind": "bug",
@@ -6374,7 +6379,12 @@
                 "Cualquiera: todos tratan los datos igual",
                 "Los dos, para comparar los resultados"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Que responda mejor no dice nada de qué hace con los datos de tus clientes.",
+                "2": "Si todos fueran iguales no haría falta aprobar ninguno: la aprobación existe porque no lo son.",
+                "3": "Usar los dos igual manda los datos al gratuito: el riesgo es el mismo que elegirlo solo."
+              }
             },
             {
               "kind": "order",
@@ -6397,7 +6407,12 @@
                 "Se borra en el instante en que cierras la pestaña, siempre",
                 "Lo lee solo el modelo, que no es una persona, así que no importa"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un asistente en la nube corre en los servidores del proveedor: tu texto viaja hasta allá.",
+                "2": "Cerrar la pestaña no borra nada del lado del proveedor; cuánto guarda lo dicen sus condiciones.",
+                "3": "El modelo corre en servidores ajenos: lo que escribes ya salió de tu control, lo lea quien lo lea."
+              }
             },
             {
               "kind": "choice",
@@ -6656,7 +6671,12 @@
                 "Escribir un prompt demasiado largo",
                 "Un ataque que solo afecta a bases de datos SQL"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un prompt mal escrito puede dar una mala respuesta, pero nadie lo está atacando.",
+                "2": "Un prompt largo puede costar más o confundir, pero no es un ataque de nadie.",
+                "3": "Se parece a la inyección SQL en la idea, pero el blanco aquí es el modelo, no una base de datos."
+              }
             },
             {
               "kind": "bug",
@@ -6680,7 +6700,12 @@
                 "Lectura y escritura en todos los sistemas",
                 "Acceso a la base completa de clientes, para que tenga contexto"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "«Por si acaso» es justo lo que aprovecha un ticket con instrucciones escondidas: puede usar todo ese poder.",
+                "2": "Para sugerir respuestas no necesita escribir en ningún sistema; cada permiso de más es daño posible de más.",
+                "3": "Más datos a su alcance es más datos que una inyección puede sacar."
+              }
             },
             {
               "kind": "input",
@@ -6714,7 +6739,12 @@
                 "Para que el modelo genere mejor código",
                 "Para no tener que revisar nada nunca más"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Aislar no acelera nada; a veces lo hace un poco más lento.",
+                "2": "El sandbox no cambia lo que el modelo escribe, solo hasta dónde llega lo que se ejecuta.",
+                "3": "El sandbox achica el daño posible, pero lo que el agente propone igual se revisa."
+              }
             },
             {
               "kind": "choice",
@@ -6726,7 +6756,12 @@
                 "Confiar en que el modelo siempre detecta los engaños",
                 "Desactivar los registros para que no quede rastro"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Un correo hecho para engañar puede saltarse ese aviso: el prompt no es una barrera.",
+                "2": "Ningún modelo detecta todos los engaños; este correo está escrito para parecer normal.",
+                "3": "Sin registros no podrías ver qué pasó ni deshacerlo: es lo contrario de una defensa."
+              }
             },
             {
               "kind": "input",
@@ -6936,7 +6971,12 @@
                 "Pedirle al modelo que no tenga sesgos, y confiar",
                 "No contarle a nadie que usas un modelo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El modelo aprendió de decisiones pasadas, con sus sesgos: que sea una máquina no lo hace objetivo.",
+                "2": "Una instrucción no borra lo que el modelo aprendió de sus datos: el sesgo sigue ahí.",
+                "3": "Ocultarlo impide que alguien revise o reclame una decisión que afecta a personas."
+              }
             },
             {
               "kind": "bug",
@@ -6961,7 +7001,12 @@
                 "Digo que no lo usé",
                 "Lo declaro solo si me preguntan"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Si el curso pide declararlo, callarlo rompe la regla aunque hayas reescrito el texto.",
+                "2": "Negarlo es mentir sobre cómo hiciste el trabajo, aunque usarlo estuviera permitido.",
+                "3": "La regla del curso es declararlo, no esperar a que te pregunten."
+              }
             },
             {
               "kind": "input",
@@ -6987,7 +7032,12 @@
                 "Le cambio los nombres de las variables y listo",
                 "Lo uso sin decírselo a nadie"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Que lo haya generado un modelo no lo libera: si copia el original, la licencia del original sigue valiendo.",
+                "2": "Renombrar variables no cambia de quién es el código: sigue siendo una copia.",
+                "3": "Esconderlo no resuelve el problema de licencia; solo lo deja para cuando alguien lo descubra."
+              }
             },
             {
               "kind": "order",
@@ -7010,7 +7060,12 @@
                 "Lo dejo así, porque son solo ejemplos",
                 "Dejo de usar ejemplos en el material"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Repite los estereotipos de sus datos, no la realidad: en todas esas profesiones hay personas de todo género.",
+                "2": "En un material educativo, los ejemplos también enseñan: un estereotipo repetido se aprende.",
+                "3": "Sin ejemplos, el material pierde lo que los hace útiles: el problema era cuáles, no que hubiera."
+              }
             },
             {
               "kind": "choice",
