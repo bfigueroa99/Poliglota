@@ -5426,7 +5426,7 @@
               ],
               "answer": 0,
               "feedback": {
-                "1": "El mensaje que sigue al que pidió las herramientas tiene que traer los tres resultados; repartirlos deja llamadas sin respuesta.",
+                "1": "Las tres llamadas son del mismo turno: sus resultados van juntos en el mensaje que sigue, no repartidos en varios.",
                 "2": "Cada `tool_use` espera su `tool_result`: si faltan dos, la API rechaza el mensaje.",
                 "3": "El system prompt lleva instrucciones fijas; los resultados son parte de la conversación."
               }
