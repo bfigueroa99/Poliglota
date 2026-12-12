@@ -6382,7 +6382,7 @@
               "answer": 0,
               "feedback": {
                 "1": "Que responda mejor no dice nada de qué hace con los datos de tus clientes.",
-                "2": "No: cada servicio y cada plan fija sus propias reglas sobre cuánto guarda y para qué.",
+                "2": "Si todos fueran iguales no haría falta aprobar ninguno: la aprobación existe porque no lo son.",
                 "3": "Usar los dos igual manda los datos al gratuito: el riesgo es el mismo que elegirlo solo."
               }
             },
@@ -6411,7 +6411,7 @@
               "feedback": {
                 "1": "Un asistente en la nube corre en los servidores del proveedor: tu texto viaja hasta allá.",
                 "2": "Cerrar la pestaña no borra nada del lado del proveedor; cuánto guarda lo dicen sus condiciones.",
-                "3": "Lo que recibe el proveedor puede guardarse, revisarse o usarse para entrenar, aunque primero lo lea un modelo."
+                "3": "El modelo corre en servidores ajenos: lo que escribes ya salió de tu control, lo lea quien lo lea."
               }
             },
             {
@@ -6674,7 +6674,7 @@
               "answer": 0,
               "feedback": {
                 "1": "Un prompt mal escrito puede dar una mala respuesta, pero nadie lo está atacando.",
-                "2": "El largo no es el problema: el peligro son instrucciones ajenas metidas en lo que el modelo lee.",
+                "2": "Un prompt largo puede costar más o confundir, pero no es un ataque de nadie.",
                 "3": "Se parece a la inyección SQL en la idea, pero el blanco aquí es el modelo, no una base de datos."
               }
             },
@@ -6704,7 +6704,7 @@
               "feedback": {
                 "1": "«Por si acaso» es justo lo que aprovecha un ticket con instrucciones escondidas: puede usar todo ese poder.",
                 "2": "Para sugerir respuestas no necesita escribir en ningún sistema; cada permiso de más es daño posible de más.",
-                "3": "Más datos a su alcance es más datos que una inyección puede sacar. Le basta el ticket que está leyendo."
+                "3": "Más datos a su alcance es más datos que una inyección puede sacar."
               }
             },
             {
@@ -6974,7 +6974,7 @@
               "answer": 0,
               "feedback": {
                 "1": "El modelo aprendió de decisiones pasadas, con sus sesgos: que sea una máquina no lo hace objetivo.",
-                "2": "Pedirlo no cambia lo que aprendió; solo midiendo los resultados por grupo sabes si trata distinto a alguien.",
+                "2": "Una instrucción no borra lo que el modelo aprendió de sus datos: el sesgo sigue ahí.",
                 "3": "Ocultarlo impide que alguien revise o reclame una decisión que afecta a personas."
               }
             },
@@ -7064,7 +7064,7 @@
               "feedback": {
                 "1": "Repite los estereotipos de sus datos, no la realidad: en todas esas profesiones hay personas de todo género.",
                 "2": "En un material educativo, los ejemplos también enseñan: un estereotipo repetido se aprende.",
-                "3": "Sacar los ejemplos empobrece el material; basta con pedirlos variados y revisarlos."
+                "3": "Sin ejemplos, el material pierde lo que los hace útiles: el problema era cuáles, no que hubiera."
               }
             },
             {
