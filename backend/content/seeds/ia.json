@@ -5100,7 +5100,7 @@
               "feedback": {
                 "1": "Con o sin streaming se generan los mismos tokens, y se cobran igual.",
                 "2": "El streaming cambia cómo llegan los tokens, no cuánto razona el modelo.",
-                "3": "Cada llamada sigue trayendo una sola respuesta; varios prompts son varias llamadas."
+                "3": "Mandar muchos prompts juntos es otra cosa (los lotes); el streaming solo cambia cómo llega una respuesta."
               }
             },
             {
@@ -5426,7 +5426,7 @@
               ],
               "answer": 0,
               "feedback": {
-                "1": "Las tres llamadas son del mismo turno: sus resultados van juntos en el mensaje que sigue, no repartidos en varios.",
+                "1": "Repartidos, en la conversación parecen turnos separados, y el modelo aprende a dejar de pedir herramientas en paralelo.",
                 "2": "Cada `tool_use` espera su `tool_result`: si faltan dos, la API rechaza el mensaje.",
                 "3": "El system prompt lleva instrucciones fijas; los resultados son parte de la conversación."
               }
