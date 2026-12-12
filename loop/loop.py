@@ -161,14 +161,28 @@ def faltas_entrada(e: Entrada) -> list[str]:
     return faltas
 
 
-TOMADO = re.compile(r"«Siguiente» del Loop (\d+)")
+# Cómo una entrada dice que tomó un «Siguiente»: por su número («el «Siguiente» del Loop K») o por su modo («el
+# último «Siguiente» de VIM», el último que ese modo dejó antes de la entrada). Con o sin comillas, en cualquier caja.
+TOMADO = re.compile(r"[«\"]?siguiente[»\"]? (?:del loop (\d+)|de ([A-ZÁÉÍÓÚ]{3,})\b)", re.I)
 
 
 def siguiente_pendiente(entradas: list[Entrada], modo: str) -> Entrada | None:
-    """La última entrada de `modo` con «Siguiente», si ninguna entrada lo tomó todavía. Una entrada que lo toma
-    lo dice en un campo («el «Siguiente» del Loop K»), sea del modo que sea. No baja a uno más viejo: ese ya
-    envejeció, y ofrecerlo hace gastar la iteración en comprobar que estaba hecho (Loop 8)."""
-    tomados = {int(k) for x in entradas for v in x.campos.values() for k in TOMADO.findall(v)}
+    """La última entrada de `modo` con «Siguiente», si ninguna entrada lo tomó todavía (`TOMADO`, en cualquier
+    campo salvo el propio «Siguiente», que habla del futuro). No baja a uno más viejo: ese ya envejeció, y
+    ofrecerlo hace gastar la iteración en comprobar que estaba hecho (Loop 8)."""
+    tomados: set[int] = set()
+    ultimo: dict[str, int] = {}  # el último «Siguiente» de cada modo, hasta la entrada que se lee
+    for x in entradas:
+        for campo, valor in x.campos.items():
+            if campo == "Siguiente":
+                continue
+            for numero, de_modo in TOMADO.findall(valor):
+                if numero:
+                    tomados.add(int(numero))
+                elif de_modo.upper() in ultimo:
+                    tomados.add(ultimo[de_modo.upper()])
+        if x.campos.get("Siguiente"):
+            ultimo[x.modo] = x.n
     previas = [x for x in entradas if x.modo == modo and x.campos.get("Siguiente")]
     if not previas or previas[-1].n in tomados:
         return None

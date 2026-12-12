@@ -215,6 +215,23 @@ class BitacoraTest(unittest.TestCase):
         self.assertIsNone(L.siguiente_pendiente(e, "VIM"))
         self.assertIsNone(L.siguiente_pendiente(e, "QA"))
 
+    def test_el_siguiente_tomado_por_su_modo_o_sin_comillas_tambien_cuenta(self):
+        e = entradas(("VIM", "ruta"), ("QA", "ruta"), ("VIM", "ruta"))
+        e[0].campos["Siguiente"] = "gugu"
+        # El texto literal del Loop 8 de loop/BITACORA.md, que nombra el «Siguiente» por su modo.
+        e[2].campos["Por qué"] = ("directiva §1, punto 1. El último «Siguiente» de VIM (`gugu`) ya estaba resuelto "
+                                  "en `dev` (#63).")
+        self.assertIsNone(L.siguiente_pendiente(e, "VIM"))
+        e[2].campos["Por qué"] = "lo de siempre"
+        e[1].campos["Verificación"] = "hecho el siguiente del loop 1"
+        self.assertIsNone(L.siguiente_pendiente(e, "VIM"))  # en cualquier campo, sin comillas ni mayúsculas
+
+    def test_el_campo_siguiente_no_toma_un_siguiente(self):
+        e = entradas(("JUEGO", "ruta"), ("QA", "ruta"))
+        e[0].campos["Siguiente"] = "daily.ts"
+        e[1].campos["Siguiente"] = "retomar el «Siguiente» del Loop 1 si queda tiempo"
+        self.assertEqual(L.siguiente_pendiente(e, "JUEGO").n, 1)
+
     def test_el_formato_trae_cada_campo_que_cierre_exige(self):
         salida = subprocess.run([sys.executable, "loop/loop.py", "formato"], cwd=L.RAIZ, capture_output=True,
                                 text=True).stdout
