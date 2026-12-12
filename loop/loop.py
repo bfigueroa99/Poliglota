@@ -161,6 +161,20 @@ def faltas_entrada(e: Entrada) -> list[str]:
     return faltas
 
 
+TOMADO = re.compile(r"«Siguiente» del Loop (\d+)")
+
+
+def siguiente_pendiente(entradas: list[Entrada], modo: str) -> Entrada | None:
+    """La última entrada de `modo` con «Siguiente», si ninguna entrada lo tomó todavía. Una entrada que lo toma
+    lo dice en un campo («el «Siguiente» del Loop K»), sea del modo que sea. No baja a uno más viejo: ese ya
+    envejeció, y ofrecerlo hace gastar la iteración en comprobar que estaba hecho (Loop 8)."""
+    tomados = {int(k) for x in entradas for v in x.campos.values() for k in TOMADO.findall(v)}
+    previas = [x for x in entradas if x.modo == modo and x.campos.get("Siguiente")]
+    if not previas or previas[-1].n in tomados:
+        return None
+    return previas[-1]
+
+
 def texto_formato() -> str:
     lineas = ["## Loop N · MODO · AAAA-MM-DD   (MODO: " + " | ".join(MODOS) + ")"]
     for c in CAMPOS:
@@ -1031,9 +1045,9 @@ def contexto(desde: str = "") -> int:
             print("  ajenos (no se abren):", ", ".join(f"#{i['number']}" for i in gi["ajenos"]))
         if not any(gi.values()):
             print("Issues: ninguno abierto (lectura comprobada con el control positivo)")
-    previas = [x for x in e.entradas if x.modo == modo and x.campos.get("Siguiente")]
-    if previas:
-        print(f"Último «Siguiente» de {modo}: {previas[-1].campos['Siguiente']}")
+    pendiente = siguiente_pendiente(e.entradas, modo)
+    if pendiente:
+        print(f"Último «Siguiente» de {modo} (Loop {pendiente.n}): {pendiente.campos['Siguiente']}")
     for m, falta in e.sin_requisito.items():
         print(f"Modo {m} sin poder medir aquí: falta {falta}")
     faltas = faltas_entorno()
