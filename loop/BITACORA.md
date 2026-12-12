@@ -164,3 +164,14 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #69
 - Siguiente: el validador de similitud de Django dice «demasiado similar a la de nombre de usuario»; un mensaje propio para él, como los de este loop
+
+## Loop 12 · BACKEND · 2026-12-12
+- Qué: el registro dice «La contraseña se parece demasiado a tu nombre de usuario.», en el tú de la app, cuando la contraseña se parece al nombre. Antes salía la traducción de Django, «La contraseña es demasiado similar a la de nombre de usuario.». Los demás errores del mismo envío (como «demasiado común») siguen saliendo.
+- Por qué: el parte dio BACKEND (más deuda, 12). El cambio es el «Siguiente» del Loop 11 y la directiva §1, punto 3: un error se prueba por lo que lee la persona.
+- Verificación: sin el cambio, `manage.py test accounts.tests.RegisterValidationTests` → `FAILED (failures=1)`, con 'La contraseña es demasiado similar a la de nombre de usuario.' != 'La contraseña se parece demasiado a tu nombre de usuario.'. Con el cambio, `manage.py test accounts` → OK. Línea base `LÍNEA BASE VERDE · loop: pruebas: 110, frontend: tests: 1629, backend: tests: 267`. Puerta: `PUERTA VERDE · sello guardado`.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin hallazgos. Vio la prueba fallar con el `forms.py` de `dev` y comprobó que `validate_password` solo se llama en el registro. Nombró un caso que no es de este diff: si el nombre falla su propia validación (por ejemplo, porque ya existe), la similitud no se revisa.
+- Modelos: contexto, puerta y cierre: comando; BACKEND: la sesión (opus) · high, al primer intento sí; revisión: subagente `revisor-loop` (opus) · high
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar por la razón esperada); `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: sin pedidos
+- PR: #70
