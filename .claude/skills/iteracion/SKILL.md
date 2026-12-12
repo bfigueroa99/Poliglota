@@ -96,7 +96,8 @@ python3 loop/loop.py formato            # los campos que cierre exige
 python3 loop/loop.py cierre N --solo-formato
 ```
 
-Agrega la entrada al final de `loop/BITACORA.md`, commit y push. Abre el PR `loop/N` → `dev` (comprueba que la
+Agrega la entrada al final de `loop/BITACORA.md`, commit y push. Si tomaste un «Siguiente», el «Por
+qué» lo dice («el «Siguiente» del Loop K»): así el parte deja de ofrecerlo (LOOP.md §2). Abre el PR `loop/N` → `dev` (comprueba que la
 base sea `dev`), título en español, cuerpo con qué, por qué y la verificación, y los issues con `Refs #K`,
 nunca `Closes`.
 

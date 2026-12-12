@@ -196,6 +196,42 @@ class BitacoraTest(unittest.TestCase):
         texto = texto_entradas(("QA", "ruta")) + "\n## Lecciones\n- Siguiente: no es de la entrada\n"
         self.assertNotIn("Siguiente", L.leer_bitacora(texto)[0].campos)
 
+    def test_el_siguiente_que_otra_entrada_ya_tomo_no_vuelve_al_parte(self):
+        # Loop 2 (JUEGO) deja un «Siguiente»; Loop 3 (de otro modo) lo toma y lo dice en su «Por qué». El parte
+        # del próximo JUEGO no debe ofrecerlo otra vez (pasó con el Loop 11 de QA, que tomó el Loop 12).
+        e = entradas(("JUEGO", "ruta"), ("JUEGO", "ruta"), ("BACKEND", "ruta"))
+        e[0].campos["Siguiente"] = "lo viejo"
+        e[1].campos["Siguiente"] = "lo de daily.ts"
+        self.assertEqual(L.siguiente_pendiente(e, "JUEGO").n, 2)
+        e[2].campos["Por qué"] = "el turno dio BACKEND; el cambio es el «Siguiente» del Loop 2"
+        self.assertIsNone(L.siguiente_pendiente(e, "JUEGO"))  # no baja al del Loop 1: lo más viejo envejece
+
+    def test_el_siguiente_solo_sale_de_la_ultima_entrada_del_modo_que_lo_trae(self):
+        e = entradas(("VIM", "ruta"), ("VIM", "ruta"))
+        self.assertIsNone(L.siguiente_pendiente(e, "VIM"))
+        e[0].campos["Siguiente"] = "gugu"
+        self.assertEqual(L.siguiente_pendiente(e, "VIM").n, 1)
+        e[1].campos["Por qué"] = "directiva §1; el «Siguiente» del Loop 1 ya estaba hecho"
+        self.assertIsNone(L.siguiente_pendiente(e, "VIM"))
+        self.assertIsNone(L.siguiente_pendiente(e, "QA"))
+
+    def test_el_siguiente_tomado_por_su_modo_o_sin_comillas_tambien_cuenta(self):
+        e = entradas(("VIM", "ruta"), ("QA", "ruta"), ("VIM", "ruta"))
+        e[0].campos["Siguiente"] = "gugu"
+        # El texto literal del Loop 8 de loop/BITACORA.md, que nombra el «Siguiente» por su modo.
+        e[2].campos["Por qué"] = ("directiva §1, punto 1. El último «Siguiente» de VIM (`gugu`) ya estaba resuelto "
+                                  "en `dev` (#63).")
+        self.assertIsNone(L.siguiente_pendiente(e, "VIM"))
+        e[2].campos["Por qué"] = "lo de siempre"
+        e[1].campos["Verificación"] = "hecho el siguiente del loop 1"
+        self.assertIsNone(L.siguiente_pendiente(e, "VIM"))  # en cualquier campo, sin comillas ni mayúsculas
+
+    def test_el_campo_siguiente_no_toma_un_siguiente(self):
+        e = entradas(("JUEGO", "ruta"), ("QA", "ruta"))
+        e[0].campos["Siguiente"] = "daily.ts"
+        e[1].campos["Siguiente"] = "retomar el «Siguiente» del Loop 1 si queda tiempo"
+        self.assertEqual(L.siguiente_pendiente(e, "JUEGO").n, 1)
+
     def test_el_formato_trae_cada_campo_que_cierre_exige(self):
         salida = subprocess.run([sys.executable, "loop/loop.py", "formato"], cwd=L.RAIZ, capture_output=True,
                                 text=True).stdout

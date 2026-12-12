@@ -175,3 +175,14 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar por la razón esperada); `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
 - Issues: sin pedidos
 - PR: #70
+
+## Loop 13 · META · 2026-12-12
+- Qué: el parte (`loop.py contexto`) deja de ofrecer un «Siguiente» que otra entrada ya tomó. `siguiente_pendiente` toma el último «Siguiente» del modo del turno y lo descarta si alguna entrada lo nombra como tomado, por su número («el «Siguiente» del Loop K») o por su modo («el último «Siguiente» de VIM»). LOOP.md §2 y el paso 6 de la skill piden decirlo así.
+- Por qué: el parte dio META (más deuda, 13). Medido sobre la bitácora: el próximo JUEGO habría recibido el «Siguiente» del Loop 2 (hecho en el Loop 7) y el próximo QA el del Loop 11 (hecho en el Loop 12), y el Loop 8 gastó parte de su iteración en ver que el de VIM (`gugu`) ya estaba hecho. Convierte esa nota en una guarda del código (LOOP.md §10).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 110, frontend: tests: 1629, backend: tests: 268`. Sin la función, `python3 -m unittest loop.test_loop -k siguiente` → `FAILED (errors=2)`; con ella, 5 OK. Con la bitácora real, `siguiente_pendiente` da CONTENIDO → Loop 10, VIM → Loop 8 y nada en JUEGO y QA (antes, Loop 2 y Loop 11). `loop.py check` → `check: ok`. Puerta: `PUERTA VERDE · sello guardado`, en los dos commits.
+- Rinde: loop
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos. Probó cuatro mutantes de la función (tres los matan las pruebas) y comprobó la regex contra las siete tomas reales de la bitácora. Encontró que no reconocía la forma del Loop 8 («el último «Siguiente» de VIM»), que el propio campo «Siguiente» contaba como toma y que la convención no estaba en la skill: los tres arreglados en el segundo commit, con el texto literal del Loop 8 como prueba.
+- Modelos: contexto, puerta y cierre: comando; META: la sesión (opus) · high, al primer intento no (la forma «de MODO» se agregó tras la revisión); revisión: subagente `revisor-loop` (opus) · high
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar antes del cambio); `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: sin pedidos
+- PR: #71

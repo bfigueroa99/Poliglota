@@ -161,6 +161,34 @@ def faltas_entrada(e: Entrada) -> list[str]:
     return faltas
 
 
+# Cómo una entrada dice que tomó un «Siguiente»: por su número («el «Siguiente» del Loop K») o por su modo («el
+# último «Siguiente» de VIM», el último que ese modo dejó antes de la entrada). Con o sin comillas, en cualquier caja.
+TOMADO = re.compile(r"[«\"]?siguiente[»\"]? (?:del loop (\d+)|de ([A-ZÁÉÍÓÚ]{3,})\b)", re.I)
+
+
+def siguiente_pendiente(entradas: list[Entrada], modo: str) -> Entrada | None:
+    """La última entrada de `modo` con «Siguiente», si ninguna entrada lo tomó todavía (`TOMADO`, en cualquier
+    campo salvo el propio «Siguiente», que habla del futuro). No baja a uno más viejo: ese ya envejeció, y
+    ofrecerlo hace gastar la iteración en comprobar que estaba hecho (Loop 8)."""
+    tomados: set[int] = set()
+    ultimo: dict[str, int] = {}  # el último «Siguiente» de cada modo, hasta la entrada que se lee
+    for x in entradas:
+        for campo, valor in x.campos.items():
+            if campo == "Siguiente":
+                continue
+            for numero, de_modo in TOMADO.findall(valor):
+                if numero:
+                    tomados.add(int(numero))
+                elif de_modo.upper() in ultimo:
+                    tomados.add(ultimo[de_modo.upper()])
+        if x.campos.get("Siguiente"):
+            ultimo[x.modo] = x.n
+    previas = [x for x in entradas if x.modo == modo and x.campos.get("Siguiente")]
+    if not previas or previas[-1].n in tomados:
+        return None
+    return previas[-1]
+
+
 def texto_formato() -> str:
     lineas = ["## Loop N · MODO · AAAA-MM-DD   (MODO: " + " | ".join(MODOS) + ")"]
     for c in CAMPOS:
@@ -1031,9 +1059,9 @@ def contexto(desde: str = "") -> int:
             print("  ajenos (no se abren):", ", ".join(f"#{i['number']}" for i in gi["ajenos"]))
         if not any(gi.values()):
             print("Issues: ninguno abierto (lectura comprobada con el control positivo)")
-    previas = [x for x in e.entradas if x.modo == modo and x.campos.get("Siguiente")]
-    if previas:
-        print(f"Último «Siguiente» de {modo}: {previas[-1].campos['Siguiente']}")
+    pendiente = siguiente_pendiente(e.entradas, modo)
+    if pendiente:
+        print(f"Último «Siguiente» de {modo} (Loop {pendiente.n}): {pendiente.campos['Siguiente']}")
     for m, falta in e.sin_requisito.items():
         print(f"Modo {m} sin poder medir aquí: falta {falta}")
     faltas = faltas_entorno()

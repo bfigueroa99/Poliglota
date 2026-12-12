@@ -61,6 +61,8 @@ desde su última vez × peso). No `N mod k`: una casilla perdida tardaría `k` i
   despertaría: un issue o un commit en `dev` fuera del loop (por ejemplo, un cambio de esta directiva).
 - **El «Siguiente» es opcional**: obligatorio, el loop se alimenta de sí mismo con el borde siguiente de lo
   mismo.
+- **Quien toma un «Siguiente» lo dice** en su entrada («el «Siguiente» del Loop K»): el parte ofrece solo el
+  último de cada modo y deja de ofrecerlo cuando alguna entrada lo nombra así (`siguiente_pendiente`).
 
 ## 3. Una iteración
 
