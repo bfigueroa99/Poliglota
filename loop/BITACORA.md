@@ -140,3 +140,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #67
 - Siguiente: el mismo `feedback` en los mundos «Agentes y herramientas» y «Riesgos y buen uso» de IA
+
+## Loop 10 · CONTENIDO · 2026-12-12
+- Qué: `feedback` para las 33 opciones equivocadas de los 11 ejercicios de opciones del mundo «Riesgos y buen uso» de IA que no lo tenían (`privacidad-y-datos` 3, `inyeccion-de-prompts` 4, `sesgos-y-criterio` 4), sin tocar consignas, opciones, respuestas ni ids. Con esto, todo ejercicio `choice` o `trap` de la pista de IA tiene `feedback`.
+- Por qué: directiva §1, punto 2, y el «Siguiente» del Loop 9. Un conteo sobre `ia.json` en `dev` dio «Agentes y herramientas» ya completo (20 de 20) y «Riesgos y buen uso» con 11 de 23 sin `feedback`.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 110, frontend: tests: 1629, backend: tests: 267`. `npx vitest run src/content/content.test.ts -t "^contenido > ia$"` → `Tests 1 passed | 40 skipped (41)`. Volcar `ia.json` con `json.dumps(…, ensure_ascii=False, indent=2)` da los mismos bytes. Puerta: `PUERTA VERDE · sello guardado`, en el commit del cambio y en el de las correcciones de la revisión.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos. Comparó los 273 ejercicios contra `dev`: solo cambia `feedback`, ninguna clave apunta a `answer`, y `manage.py test content.tests.test_seeds content.tests.test_rules` → 40 OK. Encontró seis textos menores, que repetían el `explain` o decían la respuesta correcta en vez de explicar el error, y los seis quedaron corregidos.
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento no (seis textos corregidos tras la revisión); revisión: subagente `revisor-loop` (opus) · high
+- Skills: ninguna para el contenido: manda `docs/CONTENIDO.md`. `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: sin pedidos
+- PR: #68
+- Siguiente: `lineFeedback` en los ejercicios `bug` del mundo «Riesgos y buen uso» de IA (el índice 1 de `privacidad-y-datos`, `inyeccion-de-prompts` y `sesgos-y-criterio`)
