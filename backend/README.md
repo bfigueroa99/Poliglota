@@ -48,7 +48,7 @@ de la cookie `csrftoken` (la cookie se lee desde JavaScript).
 |---|---|
 | `GET /api/csrf/` | 204. Deja puesta la cookie `csrftoken`. |
 | `GET /api/auth/me/` | `{"user": {"username": "ana"}}` o `{"user": null}`. |
-| `POST /api/auth/register/` `{"username", "password"}` | 201 `{"user": {…}}` y la sesión iniciada; 400 `{"errors": {"username": […], "password": […]}}` con los validadores de Django, en español (el nombre, de hasta 150 caracteres: letras, números y `@ . + - _`; la contraseña, de hasta 256; esos tres mensajes son propios, en el tú de la app); 429 `{"errors": {"__all__": ["Demasiados registros desde esta conexión. Prueba más tarde."]}}` pasadas 10 cuentas en una hora desde la misma IP. |
+| `POST /api/auth/register/` `{"username", "password"}` | 201 `{"user": {…}}` y la sesión iniciada; 400 `{"errors": {"username": […], "password": […]}}` con los validadores de Django, en español (el nombre, de hasta 150 caracteres: letras (también con tilde o ñ), números y `@ . + - _`; la contraseña, de hasta 256; esos tres mensajes son propios, en el tú de la app); 429 `{"errors": {"__all__": ["Demasiados registros desde esta conexión. Prueba más tarde."]}}` pasadas 10 cuentas en una hora desde la misma IP. |
 | `POST /api/auth/login/` `{"username", "password"}` | 200 `{"user": {…}}`; 400 `{"errors": {"__all__": ["Usuario o contraseña incorrectos."]}}`; 429 `{"errors": {"__all__": ["Demasiados intentos. Espera 10 minutos."]}}` tras 8 fallos con ese nombre en 10 minutos. |
 | `POST /api/auth/logout/` | 200 `{"user": null}`. |
 | `GET /api/progress/` | `{"progress": <Progress o null>, "updated_at": <ISO o null>}`; 401 `{"error": "Inicia sesión para guardar tu progreso."}` sin sesión. |

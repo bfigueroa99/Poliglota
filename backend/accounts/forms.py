@@ -14,7 +14,9 @@ MAX_PASSWORD_LENGTH = 256
 USERNAME_TAKEN = "Ya existe un usuario con ese nombre."
 # Los mensajes que el jugador lee bajo el formulario, en el tú de la app. Los de Django en español tienen una errata
 # («Introduza») y dicen «menos de 150 caracteres» cuando 150 sí vale.
-USERNAME_INVALID = "El nombre de usuario solo puede tener letras, números y los caracteres @ . + - _ (sin espacios)."
+USERNAME_INVALID = (
+    "El nombre de usuario solo puede tener letras (también con tilde o ñ), números y los caracteres @ . + - _, sin espacios."
+)
 
 
 class RegisterForm(forms.ModelForm):
