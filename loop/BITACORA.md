@@ -125,3 +125,18 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #66
 - Siguiente: `i(` y `%` no respetan las comillas al emparejar, como Vim (`x f(")") y` con `di(`: Vim `x f() y`, motor `x f()") y`)
+
+## Loop 9 · TERMINAR · 2026-12-12
+- Qué: rescate de `loop/9`, una iteración de CONTENIDO cuya corrida (2026-12-11, 20:30Z) se cortó después de empujar el cambio. El cambio agrega `feedback` a las 30 opciones equivocadas de los 10 ejercicios de opciones del mundo «Construir con la API» de IA (`primera-llamada` 3, `herramientas-en-codigo` 3, `costos-y-evaluaciones` 4). Sin tocar consignas, opciones, respuestas ni ids. En el rescate corregí dos textos: el de los `tool_result` repartidos y el del streaming. Anoté `loop/9 4c598ed RECUPERADO` en `loop/VEREDICTOS.md`.
+- Por qué: el parte dio TERMINAR (`loop/9` [CONTENIDO] varada, sin fusionar ni veredicto). El cambio sigue la directiva §1, punto 2, y el «Siguiente» del Loop 6. Ahora todo ejercicio `choice` o `trap` de ese mundo tiene `feedback` (lo comprobó el revisor con un script).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 110, frontend: tests: 1629, backend: tests: 267`. Puerta: `PUERTA VERDE · sello guardado`, en el commit de rescate y en el de las correcciones de la revisión. El revisor corrió `npx vitest run src/content/content.test.ts -t "^contenido > ia$"` → 1 passed y `manage.py test content` → 93 OK.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos. Comprobó que, sin `feedback`, el JSON es idéntico al de `dev`, que volver a volcarlo da los mismos bytes y que ninguna clave apunta a `answer`. Encontró tres hallazgos, los tres corregidos:
+  - El texto que yo había corregido repetía el `explain`.
+  - Un texto del streaming negaba que existieran los lotes.
+  - El motivo del veredicto decía «opción» en vez de `feedback`.
+- Modelos: contexto, puerta y cierre: comando; TERMINAR/CONTENIDO: la sesión (opus) · medium, al primer intento no (un texto corregido antes de la revisión y dos después); revisión: subagente `revisor-loop` (opus) · high
+- Skills: ninguna para el contenido: manda `docs/CONTENIDO.md`. `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: sin pedidos
+- PR: #67
+- Siguiente: el mismo `feedback` en los mundos «Agentes y herramientas» y «Riesgos y buen uso» de IA
