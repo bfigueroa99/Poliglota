@@ -1,5 +1,6 @@
 """El registro: nombre de usuario y contraseña, con los validadores de Django. Los mensajes de la contraseña son los
-de Django en español; los del nombre y los topes de largo, propios (ver USERNAME_INVALID)."""
+de Django en español, salvo el de similitud con el nombre; ese, los del nombre y los topes de largo son propios (ver
+USERNAME_INVALID y PASSWORD_TOO_SIMILAR)."""
 
 from django import forms
 from django.contrib.auth import get_user_model, password_validation
@@ -17,6 +18,15 @@ USERNAME_TAKEN = "Ya existe un usuario con ese nombre."
 USERNAME_INVALID = (
     "El nombre de usuario solo puede tener letras (también con tilde o ñ), números y los caracteres @ . + - _, sin espacios."
 )
+# La traducción de Django dice «La contraseña es demasiado similar a la de nombre de usuario.».
+PASSWORD_TOO_SIMILAR = "La contraseña se parece demasiado a tu nombre de usuario."
+
+
+def own_password_message(error):
+    """El mensaje propio de un error de los validadores de contraseña, si lo tiene; si no, el de Django."""
+    if error.code == "password_too_similar":
+        return ValidationError(PASSWORD_TOO_SIMILAR, code=error.code)
+    return error
 
 
 class RegisterForm(forms.ModelForm):
@@ -52,7 +62,7 @@ class RegisterForm(forms.ModelForm):
             try:
                 password_validation.validate_password(password, self.instance)
             except ValidationError as error:
-                self.add_error("password", error)
+                self.add_error("password", [own_password_message(item) for item in error.error_list])
 
     def save(self, commit=True):
         user = super().save(commit=False)

@@ -9,7 +9,7 @@ from django.core.cache import cache
 from django.db import connection
 from django.test import Client, TestCase
 
-from accounts.forms import USERNAME_INVALID
+from accounts.forms import PASSWORD_TOO_SIMILAR, USERNAME_INVALID
 
 User = get_user_model()
 GOOD_PASSWORD = "caracol-azul-1987"
@@ -155,7 +155,18 @@ class RegisterValidationTests(CacheIsolationMixin, TestCase):
         self.assertIn("completamente numérica", text)
         self.assertIn("demasiado común", " ".join(self.errors({"username": "ana", "password": "password"})["password"]))
         similar = self.errors({"username": "maradona10", "password": "maradona10"})["password"]
-        self.assertIn("demasiado similar", " ".join(similar))
+        self.assertIn("demasiado común", " ".join(similar))
+
+    def test_password_similar_to_username(self):
+        # La traducción de Django dice «demasiado similar a la de nombre de usuario»: el mensaje es propio, en el tú
+        # de la app, y no deja de lado los demás que caen en el mismo envío.
+        errors = self.errors({"username": "maradona10", "password": "maradona10"})
+        self.assertEqual(list(errors), ["password"])
+        self.assertEqual(errors["password"][0], PASSWORD_TOO_SIMILAR)
+        self.assertIn("Esta contraseña es demasiado común.", errors["password"])
+        self.assertNotIn("la de nombre de usuario", " ".join(errors["password"]))
+        errors = self.errors({"username": "caracolazul", "password": "caracolazul1"})
+        self.assertEqual(errors, {"password": [PASSWORD_TOO_SIMILAR]})
 
     def test_username_validators(self):
         # Los mensajes son los que lee el jugador bajo el formulario: en el tú de la app y sin la errata de la
