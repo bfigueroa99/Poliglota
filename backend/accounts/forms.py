@@ -1,4 +1,5 @@
-"""El registro: nombre de usuario y contraseña, con los validadores de Django (y sus mensajes en español)."""
+"""El registro: nombre de usuario y contraseña, con los validadores de Django. Los mensajes de la contraseña son los
+de Django en español; los del nombre y los topes de largo, propios (ver USERNAME_INVALID)."""
 
 from django import forms
 from django.contrib.auth import get_user_model, password_validation
@@ -11,15 +12,30 @@ User = get_user_model()
 # cientos de KB que alguien mande solo para cargar el servidor. El login aplica el mismo tope (accounts/views.py).
 MAX_PASSWORD_LENGTH = 256
 USERNAME_TAKEN = "Ya existe un usuario con ese nombre."
+# Los mensajes que el jugador lee bajo el formulario, en el tú de la app. Los de Django en español tienen una errata
+# («Introduza») y dicen «menos de 150 caracteres» cuando 150 sí vale.
+USERNAME_INVALID = (
+    "El nombre de usuario solo puede tener letras (también con tilde o ñ), números y los caracteres @ . + - _, sin espacios."
+)
 
 
 class RegisterForm(forms.ModelForm):
-    password = forms.CharField(strip=False, max_length=MAX_PASSWORD_LENGTH)
+    password = forms.CharField(
+        strip=False,
+        max_length=MAX_PASSWORD_LENGTH,
+        error_messages={"max_length": "La contraseña puede tener hasta %(limit_value)d caracteres (tiene %(show_value)d)."},
+    )
 
     class Meta:
         model = User
         fields = ["username"]
         field_classes = {"username": UsernameField}
+        error_messages = {
+            "username": {
+                "invalid": USERNAME_INVALID,
+                "max_length": "El nombre de usuario puede tener hasta %(limit_value)d caracteres (tiene %(show_value)d).",
+            }
+        }
 
     def clean_username(self):
         username = self.cleaned_data["username"]

@@ -9,6 +9,8 @@ from django.core.cache import cache
 from django.db import connection
 from django.test import Client, TestCase
 
+from accounts.forms import USERNAME_INVALID
+
 User = get_user_model()
 GOOD_PASSWORD = "caracol-azul-1987"
 LOGIN = "/api/auth/login/"
@@ -156,16 +158,18 @@ class RegisterValidationTests(CacheIsolationMixin, TestCase):
         self.assertIn("demasiado similar", " ".join(similar))
 
     def test_username_validators(self):
+        # Los mensajes son los que lee el jugador bajo el formulario: en el tú de la app y sin la errata de la
+        # traducción de Django («Introduza»), que además decía «menos de 150» cuando 150 sí vale.
         errors = self.errors({"username": "ana maría", "password": GOOD_PASSWORD})
-        self.assertIn("username", errors)
-        self.assertNotIn("password", errors)
+        self.assertEqual(errors, {"username": [USERNAME_INVALID]})
         errors = self.errors({"username": "a" * 151, "password": GOOD_PASSWORD})
-        self.assertIn("150", errors["username"][0])
+        self.assertEqual(errors, {"username": ["El nombre de usuario puede tener hasta 150 caracteres (tiene 151)."]})
+        response = self.api.post(REGISTER, {"username": "a" * 150, "password": GOOD_PASSWORD})
+        self.assertEqual(response.status_code, 201)
 
     def test_password_at_most_256_characters(self):
         errors = self.errors({"username": "ana", "password": "caracol-" + "x" * 249})
-        self.assertEqual(list(errors), ["password"])
-        self.assertIn("256", errors["password"][0])
+        self.assertEqual(errors, {"password": ["La contraseña puede tener hasta 256 caracteres (tiene 257)."]})
         response = self.api.post(REGISTER, {"username": "ana", "password": "caracol-" + "x" * 248})
         self.assertEqual(response.status_code, 201)
 

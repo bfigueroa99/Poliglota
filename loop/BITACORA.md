@@ -152,3 +152,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #68
 - Siguiente: `lineFeedback` en los ejercicios `bug` del mundo «Riesgos y buen uso» de IA (el índice 1 de `privacidad-y-datos`, `inyeccion-de-prompts` y `sesgos-y-criterio`)
+
+## Loop 11 · QA · 2026-12-12
+- Qué: el registro del perfil muestra mensajes propios, en el tú de la app, para el nombre inválido («solo puede tener letras (también con tilde o ñ), números y los caracteres @ . + - _, sin espacios»), el nombre de más de 150 y la contraseña de más de 256 («puede tener hasta N caracteres (tiene M)»). Antes salían los de Django en español: «Introduza un nombre de usuario válido…» (errata) y «Asegúrese de que este valor tenga menos de 150 caracteres», de usted y falso (150 sí vale).
+- Por qué: directiva §1, punto 3, y LOOP.md §7 (un dato inválido por formulario, y leer el mensaje). Primero, el «Siguiente» del Loop 5: `npm run e2e` en `dev` dio `57 passed (2.2m)`, sin rojos escondidos.
+- Verificación: recorrido propio en Chromium a 390 px contra `vite preview` + `e2e/servidores/django.mjs`, 7 envíos inválidos al formulario de cuenta, leídos antes y después (`["ana bad!","corta"] => El nombre de usuario solo puede tener letras…`; `scrollWidth 390`). Sin el cambio, `manage.py test accounts.tests.RegisterValidationTests` → `FAILED (failures=2)` con «Introduza…» y «Asegúrese…»; con él, `manage.py test accounts` → OK. Línea base `LÍNEA BASE VERDE · loop: pruebas: 110, frontend: tests: 1629, backend: tests: 267`. Puerta: `PUERTA VERDE · sello guardado`, en los dos commits.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos. Vio las dos pruebas fallar con el `forms.py` de `dev` y comprobó que los tres mensajes aplican por los dos caminos (validador del modelo y del campo). Encontró dos menores: el mensaje no decía que valen tildes y ñ (arreglado en el segundo commit) y «La contraseña es demasiado similar a la de nombre de usuario.», traducción torpe de Django que queda para otra pasada.
+- Modelos: contexto, puerta y cierre: comando; QA: la sesión (opus) · medium, al primer intento no (el mensaje del nombre corregido tras la revisión); revisión: subagente `revisor-loop` (opus) · high
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar por la razón esperada); `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor. Sin cambio de pantalla: `accessibility-review` no aplicó.
+- Issues: sin pedidos
+- PR: #69
+- Siguiente: el validador de similitud de Django dice «demasiado similar a la de nombre de usuario»; un mensaje propio para él, como los de este loop
