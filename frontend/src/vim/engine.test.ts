@@ -129,6 +129,13 @@ describe('movimientos', () => {
     expect(run("f('\\)') x", '%', [0, 1]).cursor).toEqual([0, 6]);
   });
 
+  it('% sigue las comillas de una línea que termina en \\ (o detrás de una que termina así)', () => {
+    expect(run('"(a\\)\n")\\', '%%', [1, 0]).cursor).toEqual([0, 1]);
+    expect(run(')(" ) \\\n a)', '%', [1, 1]).cursor).toEqual([0, 1]);
+    expect(run('"(\\\n\\()"(', '%', [1, 2]).cursor).toEqual([0, 1]);
+    expect(run('f("\\)",\n)x', '%', [0, 1]).cursor).toEqual([1, 0]);
+  });
+
   it('% empareja un paréntesis escapado solo con otro escapado', () => {
     expect(run('f(\\)) x', '%', [0, 1]).cursor).toEqual([0, 4]);
     expect(run('\\(a(b)\\) x', '%', [0, 1]).cursor).toEqual([0, 7]);
@@ -557,7 +564,13 @@ describe('objetos de texto con cuenta', () => {
     // `\(` no es un paréntesis que `i(` busque, ni para abrir ni para cerrar.
     ['x( a\\()', '5|di(', 'x()', [0, 2]],
     ['(")" \\)x""x', 'lvi(d', '()" \\)x""x', [0, 1]],
-    // Una línea con un número impar de comillas detrás de otra que termina en `\` sigue sus comillas (como Vim).
+    ['x \\(a (c)', 'di(', 'x \\(a ()', [0, 7]],
+    ['f("\\")") y', 'di(', 'f() y', [0, 2]],
+    // Sobre un `\(`, Vim avanza una columna antes de buscar: no toma el `(` que lo sigue.
+    ['\\(()a', 'ldi(', '\\(()a', [0, 1]],
+    ['\\((  ()', 'l2di(', '\\((  ()', [0, 1]],
+    ['"\\(")()"', 'lldi(', '"\\(")()"', [0, 2]],
+    // Una línea con un número impar de comillas detrás de otra que termina en `\` (ya andaba; que no se rompa).
     ['\\\\\n(\'"b)b', 'jdi(', '\\\\\n()b', [1, 1]],
     // Comillas: `2i"` se lleva las comillas, sin los blancos de `a"`.
     ['say "hi" now', 'fhd2i"', 'say  now', [0, 4]],

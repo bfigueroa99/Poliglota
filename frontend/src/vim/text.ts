@@ -439,9 +439,13 @@ export function enclosingPair(lines: string[], pos: Pos, open: string, close: st
   let p: Pos | null = pos;
   let depth = 0;
   let start: Pos | null = null;
+  // Sobre una apertura escapada (`\(`), Vim avanza una columna igual que sobre una que no lo está, y busca desde ahí:
+  // hacia atrás, sin contar el `\(`; hacia adelante, sin ver el `(` que lo sigue.
+  const escapedOpen = lines[pos[0]][pos[1]] === open && at(pos) !== open;
+  if (escapedOpen) pos = [pos[0], pos[1] + 1];
   // Si el cursor está sobre la apertura, ya está; sobre el cierre, se busca hacia atrás sin contarlo: la primera
   // apertura sin cerrar es la suya (antes se contaba dos veces y salía el par de afuera).
-  if (at(pos) === open) start = pos;
+  if (!escapedOpen && at(pos) === open) start = pos;
   else {
     if (lines[pos[0]][pos[1]] === close) p = prev(lines, pos);
     while (p !== null) {
