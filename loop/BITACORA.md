@@ -233,3 +233,14 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #75
 - Siguiente: una guarda de contenido que exija `caseSensitive` a las respuestas de teclas de Vim en las pistas `plain`
+
+## Loop 18 · CONTENIDO · 2026-12-13
+- Qué: `lineFeedback` en los cuatro ejercicios `bug` de «Construir con la API» que no lo tenían (`primera-llamada` 1, `herramientas-en-codigo` 1 y 4, `costos-y-evaluaciones` 2; 11 líneas en total). Al elegir una línea sin el error, el jugador lee por qué esa línea está bien. Sin tocar consignas, código, respuestas ni ids. Con esto, todos los `bug` del mundo tienen `lineFeedback`.
+- Por qué: el parte dio CONTENIDO (más deuda, 9). Es el «Siguiente» del Loop 15 y la directiva §1, punto 2.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 114, frontend: tests: 1637, backend: tests: 269`. `npx vitest run src/content/content.test.ts -t "^contenido > ia$"` → `Tests 1 passed | 40 skipped (41)`. `manage.py test content.tests.test_seeds content.tests.test_rules` → OK. Volcar `ia.json` con `json.dumps(…, ensure_ascii=False, indent=2)` da los mismos bytes. Puerta: `PUERTA VERDE · sello guardado`, en el commit del cambio y en el de la corrección de la revisión.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos. Comprobó con un script los 38 `bug` con `lineFeedback` de ia.json (ninguna clave es `answer` ni cae fuera de `code`), cada texto contra la lección del nivel, el formato de `export_content` y las pruebas de contenido (1 passed; 40 OK). Un menor: la línea 4 de la caché sonaba a que el orden de la unión era la culpa; corregido a que `header` cambia en cada llamada.
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento no (un texto corregido tras la revisión); revisión: subagente `revisor-loop` (opus) · high
+- Skills: ninguna para el contenido: manda `docs/CONTENIDO.md`. `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: sin pedidos
+- PR: #76

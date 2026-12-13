@@ -5038,7 +5038,12 @@
                 "    ],",
                 ")"
               ],
-              "answer": 4
+              "answer": 4,
+              "lineFeedback": {
+                "1": "El nombre del modelo va en `model`, como texto: esta línea está bien.",
+                "2": "`max_tokens` es obligatorio y aquí está: 1024 es un tope válido.",
+                "3": "`messages` es una lista de mensajes; abrirla así está bien. El problema está en el rol del mensaje que trae."
+              }
             },
             {
               "kind": "choice",
@@ -5370,7 +5375,12 @@
                 "            \"content\": output,",
                 "        })"
               ],
-              "answer": 5
+              "answer": 5,
+              "lineFeedback": {
+                "1": "Filtrar por `type == \"tool_use\"` es justo lo que hay que hacer: no todos los bloques son llamadas a herramientas.",
+                "2": "Para ejecutar la herramienta sí se usan su nombre (`block.name`) y sus argumentos (`block.input`).",
+                "4": "El tipo del bloque de respuesta es `tool_result`: esta línea está bien."
+              }
             },
             {
               "kind": "order",
@@ -5412,7 +5422,12 @@
                 "    messages.append({\"role\": \"user\", \"content\": run_tools(response.content)})",
                 "    response = ask(messages)"
               ],
-              "answer": 1
+              "answer": 1,
+              "lineFeedback": {
+                "0": "La primera llamada, antes del bucle, está bien: el bucle mira su `stop_reason`.",
+                "2": "La respuesta del modelo se guarda con rol `assistant`, como debe ser.",
+                "3": "Los resultados de las herramientas van en un mensaje `user`: esta línea está bien."
+              }
             },
             {
               "kind": "choice",
@@ -5740,7 +5755,11 @@
                 "    header = f\"Hora actual: {datetime.now()}\"",
                 "    return header + \"\\n\" + MANUAL"
               ],
-              "answer": 3
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Que el manual sea igual en cada llamada es justo lo que permite cachearlo.",
+                "4": "Esta línea solo une los textos; el problema es que `header` trae la hora, que cambia en cada llamada, y por eso queda delante del manual algo distinto cada vez."
+              }
             },
             {
               "kind": "choice",
