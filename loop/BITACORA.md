@@ -186,3 +186,14 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar antes del cambio); `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
 - Issues: sin pedidos
 - PR: #71
+
+## Loop 14 · JUEGO · 2026-12-13
+- Qué: la ronda de hoy que abre un mundo ya no cambia el reto del día de hoy. Cada nivel guarda cuándo su dominio abrió el siguiente (`unlockedAt` en `frontend/src/core/game.ts`, en `applyOutcome` y `applyLegendary`; la fusión se queda con la primera vez y no inventa fecha para lo de antes o lo saltado), y `daily.ts` lee el nivel como estaba antes de hoy (`asBefore`). El backend valida el campo nuevo (`validation.py`, con su prueba) y `backend/README.md` lo documenta.
+- Por qué: directiva §1, punto 1. El README y `docs/DISEÑO.md` dicen que lo que se abre hoy cambia el reto de mañana, no el de hoy. El reto filtraba por `firstAt` (Loop 7), pero miraba el dominio de ahora: una segunda ronda hoy (o el legendario) del último nivel de un mundo jugado ayer con dominio 1 lo subía a 2, abría el mundo siguiente y la parte de Vim pasaba de `vim-m1-n2` a `vim-m2-n2` a mitad del día.
+- Verificación: prueba nueva en `daily.test.ts` («la ronda de hoy que abre el mundo siguiente…», 20 días, ronda normal y legendario). Sin el cambio, `npx vitest run src/core/daily.test.ts -t "abre el mundo siguiente"` → `1 failed`, `levelId` `vim-m1-n2` esperado y `vim-m2-n2` recibido; sin solo la parte del legendario, falla en su aserción (línea 137). Prueba nueva en `game.test.ts` (la fecha y la fusión). Con el cambio, `npx vitest run src/core/` → `Test Files 20 passed (20)`, `Tests 364 passed (364)`; `manage.py test progress` → `OK (skipped=2)`. Línea base: `LÍNEA BASE VERDE · loop: pruebas: 114, frontend: tests: 1629, backend: tests: 268`. Puerta: `PUERTA VERDE · sello guardado`.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos ni arreglos. Revisó los cuatro caminos que escriben niveles, probó seis mutantes (todos los matan las pruebas) y corrió `vitest` entero (1631 verdes), `tsc -b` y el backend (129 OK). Una nota menor sin cambio: fusionar un saltado de hoy con un abierto hoy deja el registro sin fecha, como antes del cambio.
+- Modelos: contexto, puerta y cierre: comando; JUEGO: la sesión (opus) · high, al primer intento no (la prueba del legendario pedía 3 estrellas con dominio 1); revisión: subagente `revisor-loop` (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar por la razón esperada, y con cada mitad revertida); `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: sin pedidos
+- PR: #72
