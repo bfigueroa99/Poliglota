@@ -6696,7 +6696,7 @@
               "answer": 2,
               "lineFeedback": {
                 "0": "Definir el rol no le da poder a nadie más: solo dice para qué sirve el asistente.",
-                "1": "Marcar dónde empieza y termina el correo es una defensa: separa los datos de las instrucciones.",
+                "1": "Marcar dónde empieza y termina el correo es una defensa: ayuda a separar los datos de las instrucciones.",
                 "3": "Pedir un formato de salida no abre ninguna puerta al contenido del correo."
               }
             },
