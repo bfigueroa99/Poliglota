@@ -136,6 +136,21 @@ describe('el reproductor de un nivel', () => {
     expect(await axeViolations()).toEqual([]);
   });
 
+  it('una respuesta de palabras con el punto final del teclado del teléfono cuenta como acierto', async () => {
+    // El doble espacio de iOS y de Gboard escribe «. »: quien juega desde el teléfono manda «negarte. ».
+    const verbo: InputExercise = {
+      kind: 'input',
+      prompt: '¿Qué puedes hacer respecto a participar? Responde con un verbo.',
+      answers: ['negarte', 'negarse'],
+      explain: 'Puedes negarte a participar.',
+    };
+    const user = await startLevel({ items: [{ exercise: verbo, key: 'etica/prueba/0', trackId: 'etica-y-profesion', levelId: 'prueba', syntax: 'plain' }] });
+    await user.type(screen.getByRole('textbox', { name: 'Tu respuesta' }), 'negarte. {Enter}');
+    expect(screen.queryByText('Uy, no')).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '3 de 3 vidas' })).toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it('Enter sobre el botón de salir no comprueba la respuesta: pregunta antes de salir', async () => {
     const user = await startLevel();
     await user.click(option('4'));

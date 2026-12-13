@@ -46,10 +46,10 @@ export function isAnswered(ex: Exercise, v: AnswerValue | null): boolean {
   }
 }
 
-export function grade(ex: Exercise, v: AnswerValue | null): boolean {
+export function grade(ex: Exercise, v: AnswerValue | null, syntax?: SyntaxId): boolean {
   if (!v) return false;
   if ((ex.kind === 'choice' || ex.kind === 'trap') && v.kind === 'choice') return v.index === ex.answer;
-  if (ex.kind === 'input' && v.kind === 'input') return checkInput(ex, v.text);
+  if (ex.kind === 'input' && v.kind === 'input') return checkInput(ex, v.text, syntax);
   if (ex.kind === 'order' && v.kind === 'order') return v.picked.every((idx, i) => idx === i) && v.picked.length === ex.lines.length;
   if (ex.kind === 'bug' && v.kind === 'bug') return v.line === ex.answer;
   return false;

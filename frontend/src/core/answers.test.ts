@@ -13,4 +13,37 @@ describe('respuestas escritas', () => {
     expect(normalizeAnswer('Á', true)).not.toBe(normalizeAnswer('á', true));
     expect(normalizeAnswer('café')).not.toBe(normalizeAnswer('cafe'));
   });
+
+  it('acepta el punto final que pone el teclado del teléfono en una respuesta de palabras', () => {
+    // El doble espacio de iOS y de Gboard escribe «. »: «negarte» llega como «negarte.».
+    const ex = { kind: 'input', prompt: 'Responde con un verbo.', explain: 'Negarte.', answers: ['negarte', 'negarte a participar'] } as const;
+    const input = { ...ex, answers: [...ex.answers] };
+    expect(checkInput(input, 'negarte.', 'plain')).toBe(true);
+    expect(checkInput(input, 'Negarte a participar. ', 'plain')).toBe(true);
+    expect(checkInput({ ...input, answers: ['3'] }, '3.', 'plain')).toBe(true);
+    // Uno solo, y sin dejar pasar una respuesta que no está.
+    expect(checkInput(input, 'negarte..', 'plain')).toBe(false);
+    expect(checkInput(input, '.', 'plain')).toBe(false);
+    expect(checkInput(input, 'callar.', 'plain')).toBe(false);
+  });
+
+  it('no ignora el punto final en el código, en una orden ni cuando alguna respuesta lleva punto', () => {
+    // En un hueco de código, `5.` es otro valor que `5` (un float en Rust).
+    const code = { kind: 'input', prompt: 'Completa', explain: 'Cinco.', code: 'let x = ___;', answers: ['5'] } as const;
+    expect(checkInput({ ...code, answers: [...code.answers] }, '5.', 'plain')).toBe(false);
+    // Con un punto en alguna respuesta, el punto es parte de lo que se pregunta: van todas las variantes escritas.
+    const dots = { kind: 'input', prompt: 'Nombre', explain: 'FQDN.', answers: ['db', 'db.svc'] } as const;
+    expect(checkInput({ ...dots, answers: [...dots.answers] }, 'db.', 'plain')).toBe(false);
+    // Una orden con símbolos, o una de Vim (`caseSensitive`), no se escribe con punto final.
+    const ls = { kind: 'input', prompt: '¿Qué comando?', explain: 'ls.', answers: ['ls -a'] } as const;
+    expect(checkInput({ ...ls, answers: [...ls.answers] }, 'ls -a.', 'plain')).toBe(false);
+    const vim = { kind: 'input', prompt: '¿Qué tecla?', explain: 'dd.', answers: ['dd'], caseSensitive: true } as const;
+    expect(checkInput({ ...vim, answers: [...vim.answers] }, 'dd.', 'plain')).toBe(false);
+    // Fuera de una pista de prosa, una respuesta de solo palabras puede ser una orden o un número de código.
+    const merge = { kind: 'input', prompt: 'Escribe el comando', explain: 'Fusiona.', answers: ['git merge buscar'] } as const;
+    expect(checkInput({ ...merge, answers: [...merge.answers] }, 'git merge buscar.', 'bash')).toBe(false);
+    expect(checkInput({ ...merge, answers: [...merge.answers] }, 'git merge buscar.')).toBe(false);
+    const u8 = { kind: 'input', prompt: '¿El más grande en un u8?', explain: '255.', answers: ['255'] } as const;
+    expect(checkInput({ ...u8, answers: [...u8.answers] }, '255.', 'rust')).toBe(false);
+  });
 });

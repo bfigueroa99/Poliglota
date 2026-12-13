@@ -267,7 +267,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
 
   const check = useCallback(() => {
     if (turn.revealed || ex.kind === 'vim' || ex.kind === 'typing' || !isAnswered(ex, turn.value)) return;
-    const ok = grade(ex, turn.value);
+    const ok = grade(ex, turn.value, item.syntax);
     noteResult(turn.index, ok && !turn.hint, ok);
     setTurn((t) => ({ ...t, revealed: true, correct: ok }));
     if (ok) {
@@ -278,7 +278,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
       play('bad');
       loseHeart();
     }
-  }, [turn, ex, loseHeart, gainCombo, noteResult]);
+  }, [turn, ex, item.syntax, loseHeart, gainCombo, noteResult]);
 
   const onVimSolved = useCallback(
     ({ keys }: VimSolved) => {
