@@ -197,3 +197,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar por la razón esperada, y con cada mitad revertida); `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
 - Issues: sin pedidos
 - PR: #72
+
+## Loop 15 · CONTENIDO · 2026-12-13
+- Qué: `lineFeedback` en los tres ejercicios `bug` del mundo «Riesgos y buen uso» de IA que no lo tenían (el índice 1 de `privacidad-y-datos`, `inyeccion-de-prompts` y `sesgos-y-criterio`, 10 líneas en total). Al elegir una línea sin el error, el jugador lee por qué esa línea está bien. Sin tocar consignas, código, respuestas ni ids. Con esto, todos los `bug` del mundo tienen `lineFeedback`.
+- Por qué: el parte dio CONTENIDO (más deuda, 15). Es el «Siguiente» del Loop 10 y la directiva §1, punto 2.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 114, frontend: tests: 1631, backend: tests: 269`. `npx vitest run src/content/content.test.ts -t "^contenido > ia$"` → `Tests 1 passed | 40 skipped (41)`. Volcar `ia.json` con `json.dumps(…, ensure_ascii=False, indent=2)` da los mismos bytes. Puerta: `PUERTA VERDE · sello guardado`, en el commit del cambio y en el de la corrección de la revisión.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos. Comprobó que ninguna clave apunta a `answer`, el formato de `export_content`, la numeración de pasos contra los índices, y corrió el contenido de IA (1 passed) y `manage.py test content.tests.test_seeds content.tests.test_rules` (40 OK). Un menor: el texto de las etiquetas del correo decía que «separa» los datos de las instrucciones, más de lo que la lección sostiene; corregido a «ayuda a separar».
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento no (un texto corregido tras la revisión); revisión: subagente `revisor-loop` (opus) · high
+- Skills: ninguna para el contenido: manda `docs/CONTENIDO.md`. `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: sin pedidos
+- PR: #73
+- Siguiente: `lineFeedback` en los `bug` de «Construir con la API» que no lo tienen (`primera-llamada` 1, `herramientas-en-codigo` 1 y 4, `costos-y-evaluaciones` 2)
