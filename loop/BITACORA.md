@@ -209,3 +209,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #73
 - Siguiente: `lineFeedback` en los `bug` de «Construir con la API» que no lo tienen (`primera-llamada` 1, `herramientas-en-codigo` 1 y 4, `costos-y-evaluaciones` 2)
+
+## Loop 16 · VIM · 2026-12-13
+- Qué: `%` y los objetos de paréntesis (`i(`, `a(`, `i[`, `i{`, `i<`) emparejan como Vim 9.1: lo que está entre comillas dobles no cuenta (si la línea tiene un número par; desde adentro de unas, lo de afuera no cuenta), los caracteres entre comillas simples (`'('`) se saltan y un `\(` solo empareja con otro escapado. `i(` busca la apertura sin mirar las comillas y el cierre como `%`, como `current_block`. `di(` en `x f(")") y` deja `x f() y` (antes `x f()") y`).
+- Por qué: el parte dio VIM (más deuda, 16). Es el «Siguiente» del Loop 8 y la directiva §1, punto 1 (un comando de Vim que no se comporta como Vim).
+- Verificación: lo esperado, de `vim -Nu NONE -i NONE -Es` (9.1). Sin el cambio, `npx vitest run src/vim/engine.test.ts` → `Tests 3 failed | 83 passed (86)` (`expected [ +0, 3 ] to deeply equal [ +0, 5 ]`, `di(: expected 'x f()") y' to be 'x f() y'`); con él, 87 passed. Comparación aleatoria contra vim con `( ) " ' \` y `%`, `%%`, `di(`, `da(`, `2di(`, `vi(d`, `di[`: 8000 casos, de 224 diferencias en `dev` a 22 (202 arregladas, 0 nuevas); las que quedan son de `i(` en varias líneas con el `(` al final de una línea. Cada mutación de las ramas nuevas (comilla escapada, línea que termina en `\` y la anterior, `atStart`, `\(` que no abre, avanzar sobre `\(`) hace caer al menos una prueba. Línea base `LÍNEA BASE VERDE · loop: pruebas: 114, frontend: tests: 1631, backend: tests: 269`. Puerta: `PUERTA VERDE · sello guardado`, en los dos commits.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio, unos 19.000 casos contra vim). Sin bloqueos. Encontró un desvío nuevo (con el cursor sobre `\(` seguido de `(`, `di(` tomaba el `(` siguiente), seis mutaciones que las pruebas no mataban y una fila cuyo comentario no decía lo que probaba: los tres arreglados en el segundo commit, con casos de vim.
+- Modelos: contexto, puerta y cierre: comando; VIM: la sesión (opus) · high, al primer intento no (el desvío sobre `\(` y las pruebas de cada rama, tras la revisión); revisión: subagente (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md` (las pruebas vistas fallar con el `text.ts` de `dev`); `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: sin pedidos
+- PR: #74
+- Siguiente: el «Precisión quirúrgica» de la pista de Vim todavía dice que un objeto de paréntesis «no los busca más adelante» (falso desde el Loop 8); y `di(` en varias líneas cuando el `(` termina una línea y el `)` no está solo

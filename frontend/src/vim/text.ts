@@ -320,41 +320,136 @@ const PAIRS: Record<string, [string, string]> = {
   '>': ['<', '>'],
 };
 
+/** Si el carácter de la columna `col` tiene delante un número impar de `\` seguidos. */
+function isEscaped(line: string, col: number): boolean {
+  let n = 0;
+  while (col - n - 1 >= 0 && line[col - n - 1] === '\\') n++;
+  return n % 2 === 1;
+}
+
 export function bracketPair(ch: string): [string, string] | null {
   return PAIRS[ch] ?? null;
 }
 
-/** Desde un paréntesis, el que le corresponde (para `%`). */
-export function matchBracket(lines: string[], pos: Pos): Pos | null {
+/**
+ * Desde un paréntesis, el que le corresponde (para `%` y para cerrar `i(`). Sigue a `findmatchlimit` de Vim con
+ * 'cpoptions' sin `%`: lo que está entre comillas dobles no cuenta, salvo que la línea tenga un número impar de
+ * ellas (no se sabe qué está adentro) o que se parta de adentro de unas; una comilla precedida de un número impar de
+ * `\` no abre ni cierra, y una línea que termina en `\` sigue en la siguiente. Los caracteres entre comillas
+ * simples (`'('`, `'\)'`) se saltan. Sin `M` en 'cpoptions', un paréntesis escapado (`\(`, con un número impar de `\`)
+ * solo empareja con otro escapado: `escaped` dice cuál se busca (para `%`, el del punto de partida; para `i(`, no).
+ */
+export function matchBracket(lines: string[], pos: Pos, escaped = isEscaped(lines[pos[0]], pos[1])): Pos | null {
   const ch = lines[pos[0]][pos[1]];
   const pair = PAIRS[ch];
   if (!pair || ch === 'b' || ch === 'B') return null;
   const [open, close] = pair;
-  const forward = ch === open;
-  let depth = 0;
-  let p: Pos | null = pos;
-  while (p !== null) {
-    const c = lines[p[0]][p[1]];
-    if (c === open) depth += forward ? 1 : -1;
-    else if (c === close) depth += forward ? -1 : 1;
-    if (depth === 0) return p;
-    p = forward ? next(lines, p) : prev(lines, p);
+  const backwards = ch === close;
+  let [r, c] = pos;
+  let line = lines[r];
+  let doQuotes = -1; // -1: la línea todavía no se contó; 1: número par de comillas; 0: impar
+  let inquote = false;
+  let startInQuotes: boolean | null = null; // null: todavía no se sabe (el MAYBE de Vim)
+  let count = 0;
+  for (;;) {
+    if (backwards) {
+      if (c === 0) {
+        if (r === 0) return null;
+        line = lines[--r];
+        c = line.length;
+        doQuotes = -1;
+      } else c--;
+    } else if (c >= line.length) {
+      if (r === lines.length - 1) return null;
+      line = lines[++r];
+      c = 0;
+      doQuotes = -1;
+    } else c++;
+
+    if (doQuotes === -1) {
+      // Cuenta las comillas de la línea, sin las de `\"` ni `'"'`. `atStart` copia a Vim tal cual: vale 1 si hasta el
+      // punto de partida hay un número par (su cuenta parte de -1), y -1 si no llegó a mirarlo.
+      let quotes = 0;
+      let atStart = -1;
+      for (let i = 0; i < line.length; i++) {
+        if (i === c + (backwards ? 1 : 0)) atStart = quotes % 2 === 0 ? 1 : 0;
+        if (line[i] === '"' && (i === 0 || line[i - 1] !== "'" || line[i + 1] !== "'")) quotes++;
+        if (line[i] === '\\' && i + 1 < line.length) i++;
+      }
+      doQuotes = quotes % 2 === 0 ? 1 : 0;
+      if (!doQuotes) {
+        inquote = false;
+        if (line.endsWith('\\')) {
+          doQuotes = 1;
+          if (startInQuotes === null) {
+            inquote = true;
+            startInQuotes = true;
+          } else if (backwards) inquote = true;
+        }
+        if (r > 0 && lines[r - 1].endsWith('\\')) {
+          doQuotes = 1;
+          if (startInQuotes === null) {
+            inquote = atStart !== 0;
+            if (inquote) startInQuotes = true;
+          } else if (!backwards) inquote = true;
+        }
+      }
+    }
+    if (startInQuotes === null) startInQuotes = false;
+
+    const k = line[c];
+    if (k === undefined) {
+      // Fin de línea sin `\`: se sale de las comillas.
+      if (c === 0 || line[c - 1] !== '\\') {
+        inquote = false;
+        startInQuotes = false;
+      }
+    } else if (k === '"') {
+      if (doQuotes) {
+        let b = c - 1;
+        while (b >= 0 && line[b] === '\\') b--;
+        if ((c - 1 - b) % 2 === 0) {
+          inquote = !inquote;
+          startInQuotes = false;
+        }
+      }
+    } else if (k === "'") {
+      if (backwards) {
+        if (c > 1) {
+          if (line[c - 2] === "'") c -= 2;
+          else if (line[c - 2] === '\\' && c > 2 && line[c - 3] === "'") c -= 3;
+        }
+      } else if (c + 1 < line.length) {
+        if (line[c + 1] === '\\' && c + 2 < line.length && line[c + 3] === "'") c += 3;
+        else if (line[c + 2] === "'") c += 2;
+      }
+    } else if ((!inquote || startInQuotes) && (k === open || k === close) && isEscaped(line, c) === escaped) {
+      if (k === ch) count++;
+      else if (count === 0) return [r, c];
+      else count--;
+    }
   }
-  return null;
 }
 
 /** El par de paréntesis que encierra al cursor (o, si no hay, el siguiente), para `i(`, `a{`, etc. */
 export function enclosingPair(lines: string[], pos: Pos, open: string, close: string, count = 1): [Pos, Pos] | null {
+  // Como `current_block`, que busca con 'cpoptions' en `%`: las comillas no cuentan, pero un paréntesis escapado
+  // (`\(`) no es de los que se buscan.
+  const at = (q: Pos) => (isEscaped(lines[q[0]], q[1]) ? '' : lines[q[0]][q[1]]);
   let p: Pos | null = pos;
   let depth = 0;
   let start: Pos | null = null;
+  // Sobre una apertura escapada (`\(`), Vim avanza una columna igual que sobre una que no lo está, y busca desde ahí:
+  // hacia atrás, sin contar el `\(`; hacia adelante, sin ver el `(` que lo sigue.
+  const escapedOpen = lines[pos[0]][pos[1]] === open && at(pos) !== open;
+  if (escapedOpen) pos = [pos[0], pos[1] + 1];
   // Si el cursor está sobre la apertura, ya está; sobre el cierre, se busca hacia atrás sin contarlo: la primera
   // apertura sin cerrar es la suya (antes se contaba dos veces y salía el par de afuera).
-  if (lines[pos[0]][pos[1]] === open) start = pos;
+  if (!escapedOpen && at(pos) === open) start = pos;
   else {
     if (lines[pos[0]][pos[1]] === close) p = prev(lines, pos);
     while (p !== null) {
-      const c = lines[p[0]][p[1]];
+      const c = at(p);
       if (c === close) depth++;
       else if (c === open) {
         if (depth === 0) {
@@ -373,7 +468,7 @@ export function enclosingPair(lines: string[], pos: Pos, open: string, close: st
     let level = 0;
     start = null;
     for (; q !== null; q = prev(lines, q)) {
-      const c = lines[q[0]][q[1]];
+      const c = at(q);
       if (c === close) level++;
       else if (c === open) {
         if (level === 0) {
@@ -394,7 +489,7 @@ export function enclosingPair(lines: string[], pos: Pos, open: string, close: st
       let level = 0;
       start = null;
       for (; q !== null; q = next(lines, q)) {
-        const c = lines[q[0]][q[1]];
+        const c = at(q);
         if (c === close) level++;
         else if (c === open) {
           if (level === 0) {
@@ -408,7 +503,7 @@ export function enclosingPair(lines: string[], pos: Pos, open: string, close: st
       from = start;
     }
   }
-  const end = start === null ? null : matchBracket(lines, start);
+  const end = start === null ? null : matchBracket(lines, start, false);
   if (start === null || end === null) return null;
   return [start, end];
 }
