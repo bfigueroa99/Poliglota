@@ -4,7 +4,7 @@ racha cortada que se está recuperando (`streakRepair`), `onboarded`, el día de
 (`challengeDay`), las misiones del día (`quests`), el desafío de cada mes (`monthly`), las partidas con XP doble
 (`boosts`), los aciertos del repaso y los errores encontrados que cuentan sus logros (`counts`), el historial
 (`history`, `frozenDays` y `repairedDays`), los puzzles resueltos (`puzzles`), `skipped`, `legendary` y el dominio de
-las rondas (`mastery`) en cada nivel, lo que lleva puesto (`look`: tema, mascota, medalla y cuándo se eligió), las
+las rondas (`mastery`, y `unlockedAt`, cuándo abrió el siguiente) en cada nivel, lo que lleva puesto (`look`: tema, mascota, medalla y cuándo se eligió), las
 compras de la tienda (`purchases`), los talleres empezados (`workshops`), el examen de cada certificación (`exams`), los
 certificados reclamados (`certificates`) y la habilidad en cada pista (`ability`).
 
@@ -133,7 +133,7 @@ STREAK_GOAL_OPTIONAL = ("reached",)
 STREAK_REPAIR = ("day", "count", "lastDay", "sessions")
 REPAIR_SESSIONS = 3
 LEVEL_RECORD = ("stars", "completions", "firstAt", "lastAt")
-LEVEL_RECORD_OPTIONAL = ("skipped", "legendary", "mastery")
+LEVEL_RECORD_OPTIONAL = ("skipped", "legendary", "mastery", "unlockedAt")
 LEVEL_FLAGS = ("skipped", "legendary")
 QUESTS = ("day", "list", "counts", "done")
 QUEST = ("metric", "target")
@@ -274,6 +274,8 @@ def validate_progress(progress) -> list[str]:
                             c.boolean(record[flag], f"{path}.{flag}")
                     if "mastery" in record:
                         c.integer(record["mastery"], f"{path}.mastery", 1, MASTERY_MAX)
+                    if "unlockedAt" in record:
+                        c.text(record["unlockedAt"], f"{path}.unlockedAt")
     if "streak" in p and c.obj(p["streak"], STREAK, "streak"):
         c.integer(p["streak"]["count"], "streak.count")
         c.integer(p["streak"]["best"], "streak.best")

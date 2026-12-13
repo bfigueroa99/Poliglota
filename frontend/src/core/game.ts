@@ -61,6 +61,12 @@ export interface LevelRecord {
    * MASTERY_TO_UNLOCK se abre el siguiente. Falta en lo jugado antes de que hubiera rondas (ver `masteryOf`).
    */
   mastery?: number;
+  /**
+   * Cuándo el dominio llegó a MASTERY_TO_UNLOCK y abrió el nivel siguiente. El reto del día cuenta lo abierto antes de
+   * hoy (`daily.ts`): sin esto, una ronda de hoy que abre un mundo cambiaba el reto de hoy. Falta en lo que se abrió
+   * antes de que existiera, en lo saltado con la prueba (lo dice `firstAt`) y en lo que todavía no abre nada.
+   */
+  unlockedAt?: string;
 }
 
 export interface Progress {
@@ -333,6 +339,25 @@ export function masteryOf(rec: LevelRecord | undefined): number {
   if (!rec) return 0;
   if (rec.skipped || rec.mastery === undefined) return MASTERY_TO_UNLOCK;
   return Math.min(MASTERY_MAX, Math.max(1, rec.mastery));
+}
+
+/**
+ * Desde cuándo abre el siguiente un nivel que queda con este dominio: lo guardado si ya lo abría, el instante de la
+ * ronda si esta lo abre, y nada si todavía no lo abre o lo abría desde antes de que esto se guardara.
+ */
+function opensAt(before: LevelRecord | undefined, mastery: number, iso: string): string | undefined {
+  if (mastery < MASTERY_TO_UNLOCK) return undefined;
+  if (before && masteryOf(before) >= MASTERY_TO_UNLOCK) return before.skipped ? undefined : before.unlockedAt;
+  return iso;
+}
+
+/** El registro con su `unlockedAt` al día (ver `opensAt`). */
+function withOpensAt(record: LevelRecord, before: LevelRecord | undefined, iso: string): LevelRecord {
+  const at = opensAt(before, masteryOf(record), iso);
+  const out = { ...record };
+  if (at) out.unlockedAt = at;
+  else delete out.unlockedAt;
+  return out;
 }
 
 /**
@@ -779,6 +804,8 @@ export function applyOutcome(prev: Progress, o: LevelOutcome, tracks: TrackLike[
     mastery,
   };
   if (played?.legendary) record.legendary = true;
+  const unlockedAt = opensAt(before, mastery, iso);
+  if (unlockedAt) record.unlockedAt = unlockedAt;
   const next: Progress = {
     ...prev,
     levels: { ...prev.levels, [key]: record },
@@ -831,7 +858,7 @@ export function applyLegendary(prev: Progress, o: LevelOutcome, tracks: TrackLik
   const next: Progress = {
     ...prev,
     // De memoria y sin errores es dominarlo.
-    levels: { ...prev.levels, [key]: { ...before, completions: before.completions + 1, lastAt: now.toISOString(), legendary: true, mastery: MASTERY_MAX } },
+    levels: { ...prev.levels, [key]: withOpensAt({ ...before, completions: before.completions + 1, lastAt: now.toISOString(), legendary: true, mastery: MASTERY_MAX }, before, now.toISOString()) },
     stats: {
       ...prev.stats,
       underPar: prev.stats.underPar + o.underPar,
@@ -1181,6 +1208,12 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     if (ra.mastery !== undefined || rb.mastery !== undefined) {
       const m = Math.max(masteryOf(ra), masteryOf(rb));
       if (!merged.skipped) merged.mastery = m;
+    }
+    // Desde cuándo abre el siguiente: lo antes que lo abrió alguno. Si uno lo abría sin fecha (de antes, o saltado),
+    // no hay fecha: se abrió antes.
+    const opening = [ra, rb].filter((r) => masteryOf(r) >= MASTERY_TO_UNLOCK);
+    if (!merged.skipped && opening.length > 0 && opening.every((r) => r.unlockedAt !== undefined)) {
+      merged.unlockedAt = opening.map((r) => r.unlockedAt!).sort()[0];
     }
     levels[key] = merged;
   }

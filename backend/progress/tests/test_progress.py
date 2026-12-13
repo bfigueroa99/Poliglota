@@ -562,10 +562,18 @@ class MasteryAndAbilityTests(FreshCountersMixin, TestCase):
         progress = sample_progress(ability={"vim": {"rating": 1.25, "answers": 40}, "rust": {"rating": -0.5, "answers": 0}, "sql": {"rating": 4, "answers": 3}})
         progress["levels"]["vim/modos"]["mastery"] = 3
         progress["levels"]["rust/hola-mundo"]["mastery"] = 1
+        progress["levels"]["vim/modos"]["unlockedAt"] = "2026-11-30T14:05:00.000Z"
         self.assertEqual(validate_progress(progress), [])
         response = self.api.put(URL, {"progress": progress})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.api.get(URL).json()["progress"], progress)
+
+    def test_apertura_mal_formada(self):
+        for value in (None, 1, True, []):
+            with self.subTest(value=value):
+                progress = sample_progress()
+                progress["levels"]["vim/modos"]["unlockedAt"] = value
+                self.assertIn("«levels.vim/modos.unlockedAt» tiene que ser texto.", validate_progress(progress))
 
     def test_un_entero_es_un_rating_valido(self):
         self.assertEqual(validate_progress(sample_progress(ability={"vim": {"rating": 0, "answers": 1}})), [])
