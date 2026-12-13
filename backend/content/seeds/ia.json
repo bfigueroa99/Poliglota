@@ -5758,7 +5758,7 @@
               "answer": 3,
               "lineFeedback": {
                 "0": "Que el manual sea igual en cada llamada es justo lo que permite cachearlo.",
-                "4": "Unir los dos textos no rompe la caché por sí solo: la rompe que `header` traiga la hora, que cambia en cada llamada, y quede al principio."
+                "4": "Esta línea solo une los textos; el problema es que `header` trae la hora, que cambia en cada llamada, y por eso queda delante del manual algo distinto cada vez."
               }
             },
             {
