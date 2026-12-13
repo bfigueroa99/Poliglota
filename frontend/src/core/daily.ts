@@ -65,6 +65,15 @@ function startedBefore(record: LevelRecord, today: string): boolean {
   return Number.isNaN(t) || dayOf(new Date(t)) < today;
 }
 
+/**
+ * El nivel como estaba antes de hoy, para lo que abre: si abrió el siguiente hoy (`unlockedAt`), antes tenía el dominio
+ * de una ronda, que no abre nada.
+ */
+function asBefore(record: LevelRecord, today: string): LevelRecord {
+  if (record.unlockedAt === undefined || startedBefore({ ...record, firstAt: record.unlockedAt }, today)) return record;
+  return { ...record, mastery: 1 };
+}
+
 /** El mundo más avanzado que está abierto (su primer nivel se puede jugar); el primero siempre lo está. */
 function frontier(p: Progress, track: Track): number {
   let last = 0;
@@ -95,7 +104,7 @@ function partOf<E extends Exercise>(p: Progress, track: Track | undefined, day: 
  * `tracks`, las completas que ya se cargaron (ver `dailyTrackIds`). Una pista que falta deja su parte en null.
  */
 export function dailyChallenge(p: Progress, day: string, trackIds: readonly string[], tracks: readonly Track[]): DailyChallenge {
-  const seen: Progress = { ...p, levels: Object.fromEntries(Object.entries(p.levels).filter(([, r]) => startedBefore(r, day))) };
+  const seen: Progress = { ...p, levels: Object.fromEntries(Object.entries(p.levels).filter(([, r]) => startedBefore(r, day)).map(([k, r]) => [k, asBefore(r, day)])) };
   const find = (id: string | null) => (id === null ? undefined : tracks.find((t) => t.id === id));
   return {
     day,

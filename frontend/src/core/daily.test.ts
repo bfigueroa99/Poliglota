@@ -8,7 +8,7 @@ import {
   isDailyDone,
   type DailyChallenge,
 } from './daily';
-import { addDays, applyOutcome, applyPlacement, emptyProgress, type Progress } from './game';
+import { addDays, applyLegendary, applyOutcome, applyPlacement, emptyProgress, type Progress } from './game';
 import type { Exercise, Track, TypingExercise, VimExercise } from './types';
 
 // Pistas de juguete: tres mundos de dos niveles. El id de cada nivel dice su mundo (`vim-m2-n1`, mundo 2).
@@ -114,6 +114,31 @@ describe('reto del día: qué toca', () => {
       expect(after.levels[`vim/${vimBoss.id}`].skipped).toBeUndefined();
       expect(dailyChallenge(after, day, IDS, TRACKS), day).toEqual(dailyChallenge(before, day, IDS, TRACKS));
     }
+  });
+
+  it('la ronda de hoy que abre el mundo siguiente no cambia el reto de hoy; mañana, sí', () => {
+    const [n1, n2] = vim.worlds[0].levels;
+    const round = (levelId: string, mistakes: number, missed: string[] = []) => ({ trackId: 'vim', levelId, boss: false, exercises: 3, mistakes, overPar: 0, underPar: 0, maxCombo: 3, missed });
+    let changedTomorrow = false;
+    for (const day of days('2026-11-30', 20)) {
+      const yesterday = addDays(day, -1);
+      // Ayer: el primer nivel limpio (dominio 2) y el último del mundo 1 sin errores pero pidiendo ayuda (3 estrellas,
+      // dominio 1): el mundo 2 sigue cerrado.
+      let before = applyOutcome(emptyProgress(), round(n1.id, 0), TRACKS, at(yesterday)).progress;
+      before = applyOutcome(before, round(n2.id, 0, [`vim/${n2.id}/ayuda`]), TRACKS, at(yesterday)).progress;
+      expect(before.levels[`vim/${n2.id}`]).toMatchObject({ stars: 3, mastery: 1 });
+      // Hoy, otra ronda del último nivel le sube el dominio a 2 y abre el mundo 2.
+      const after = applyOutcome(before, round(n2.id, 1), TRACKS, at(day)).progress;
+      expect(after.levels[`vim/${n2.id}`].mastery).toBe(2);
+      expect(dailyChallenge(after, day, IDS, TRACKS), day).toEqual(dailyChallenge(before, day, IDS, TRACKS));
+      // Lo mismo con el modo legendario, que lleva el dominio al máximo de una vez.
+      const legend = applyLegendary(before, round(n2.id, 0), TRACKS, at(day));
+      expect(legend.passed).toBe(true);
+      expect(dailyChallenge(legend.progress, day, IDS, TRACKS), day).toEqual(dailyChallenge(before, day, IDS, TRACKS));
+      const tomorrow = addDays(day, 1);
+      if (worldOf(dailyChallenge(after, tomorrow, IDS, TRACKS).vim!.levelId) === 2) changedTomorrow = true;
+    }
+    expect(changedTomorrow).toBe(true);
   });
 
   it('jugar hoy niveles saltados ayer no mueve el reto que ya estaba abierto', () => {
