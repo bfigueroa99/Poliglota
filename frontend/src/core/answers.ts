@@ -1,6 +1,6 @@
 // Corrección de respuestas escritas y utilidades para barajar.
 
-import type { InputExercise } from './types';
+import type { InputExercise, SyntaxId } from './types';
 
 /**
  * Normaliza una respuesta escrita: sin espacios a los lados, uno solo entre palabras y ninguno junto a los
@@ -17,16 +17,21 @@ export function normalizeAnswer(s: string, caseSensitive = false): string {
   return caseSensitive ? t : t.toLowerCase();
 }
 
-export function checkInput(ex: InputExercise, value: string): boolean {
+/**
+ * Corrige una respuesta escrita. `syntax` es la de la pista: solo en las de prosa (`plain`) el punto final que pone el
+ * teclado del teléfono no cuenta; en las demás, una respuesta sin símbolos puede ser una orden (`git merge buscar`)
+ * o un número de código (`255`, y `255.` es un float en Rust), y ahí el punto cambia lo que se escribió.
+ */
+export function checkInput(ex: InputExercise, value: string, syntax?: SyntaxId): boolean {
   const v = normalizeAnswer(value, ex.caseSensitive);
   if (v === '') return false;
   const answers = ex.answers.map((a) => normalizeAnswer(a, ex.caseSensitive));
   if (answers.includes(v)) return true;
   // El doble espacio del teclado del teléfono (iOS, Gboard) escribe «. »: «negarte» llega como «negarte.». Ese
-  // punto final no cuenta en una respuesta hecha solo de palabras. Sí cuenta en un hueco de código (`5.` es otro
-  // valor que `5`), en una orden con símbolos (`:w.`, `ls -a.`), con `caseSensitive` (Vim) y cuando alguna respuesta
-  // lleva punto: ahí el punto es parte de lo que se pregunta.
-  if (ex.code || ex.caseSensitive || answers.some((a) => a.includes('.')) || !v.endsWith('.')) return false;
+  // punto final no cuenta en una pista de prosa, en una respuesta hecha solo de palabras. Sí cuenta en las demás
+  // pistas, en un hueco de código (`5.` es otro valor que `5`), en una orden con símbolos (`:w.`), con `caseSensitive`
+  // (teclas de Vim: `dd.` borra dos líneas) y cuando alguna respuesta lleva punto: ahí es parte de lo que se pregunta.
+  if (syntax !== 'plain' || ex.code || ex.caseSensitive || answers.some((a) => a.includes('.')) || !v.endsWith('.')) return false;
   const bare = v.slice(0, -1);
   return /^[\p{L}\p{N}]+( [\p{L}\p{N}]+)*$/u.test(bare) && answers.includes(bare);
 }

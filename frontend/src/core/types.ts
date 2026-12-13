@@ -32,7 +32,7 @@ export interface InputExercise extends ExerciseBase {
   code?: string;
   /**
    * Respuestas aceptadas. Se comparan sin importar espacios alrededor de símbolos ni mayúsculas; en una respuesta de
-   * solo palabras, tampoco el punto final que pone el teclado del teléfono (las condiciones, en `checkInput`).
+   * solo palabras de una pista de prosa, tampoco el punto final que pone el teclado del teléfono (`checkInput`).
    */
   answers: string[];
   placeholder?: string;

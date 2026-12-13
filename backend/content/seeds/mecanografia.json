@@ -2657,7 +2657,8 @@
               "explain": "La d espera un movimiento: dw borra una palabra y dd, la línea entera. La línea borrada queda guardada, y con p se pega en otro lugar.",
               "answers": [
                 "dd"
-              ]
+              ],
+              "caseSensitive": true
             },
             {
               "kind": "typing",
