@@ -30,7 +30,10 @@ export interface InputExercise extends ExerciseBase {
   kind: 'input';
   /** Código con el hueco marcado como `___`. */
   code?: string;
-  /** Respuestas aceptadas. Se comparan sin importar espacios alrededor de símbolos ni mayúsculas. */
+  /**
+   * Respuestas aceptadas. Se comparan sin importar espacios alrededor de símbolos ni mayúsculas; en una respuesta de
+   * solo palabras, tampoco el punto final que pone el teclado del teléfono (las condiciones, en `checkInput`).
+   */
   answers: string[];
   placeholder?: string;
   /** Si las mayúsculas importan (por ejemplo, `G` y `g` en Vim). */

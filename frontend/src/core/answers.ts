@@ -20,7 +20,15 @@ export function normalizeAnswer(s: string, caseSensitive = false): string {
 export function checkInput(ex: InputExercise, value: string): boolean {
   const v = normalizeAnswer(value, ex.caseSensitive);
   if (v === '') return false;
-  return ex.answers.some((a) => normalizeAnswer(a, ex.caseSensitive) === v);
+  const answers = ex.answers.map((a) => normalizeAnswer(a, ex.caseSensitive));
+  if (answers.includes(v)) return true;
+  // El doble espacio del teclado del teléfono (iOS, Gboard) escribe «. »: «negarte» llega como «negarte.». Ese
+  // punto final no cuenta en una respuesta hecha solo de palabras. Sí cuenta en un hueco de código (`5.` es otro
+  // valor que `5`), en una orden con símbolos (`:w.`, `ls -a.`), con `caseSensitive` (Vim) y cuando alguna respuesta
+  // lleva punto: ahí el punto es parte de lo que se pregunta.
+  if (ex.code || ex.caseSensitive || answers.some((a) => a.includes('.')) || !v.endsWith('.')) return false;
+  const bare = v.slice(0, -1);
+  return /^[\p{L}\p{N}]+( [\p{L}\p{N}]+)*$/u.test(bare) && answers.includes(bare);
 }
 
 /** Un generador pseudoaleatorio con semilla, para que el orden barajado no cambie entre renders. */
