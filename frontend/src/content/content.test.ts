@@ -133,3 +133,33 @@ describe('validador: retroalimentación por opción', () => {
     expect(validateExercise({ ...base, feedback: { '1': ' ' } })).toHaveLength(1);
   });
 });
+
+describe('validador: teclas de Vim en una pista de prosa', () => {
+  // En una pista `plain`, checkInput no distingue mayúsculas y perdona el punto final del teléfono: `DD` o `dd.`
+  // valdrían por `dd`, y en Vim son otra cosa. Una pregunta de Vim cuyas respuestas son teclas lleva `caseSensitive`.
+  const keys = { kind: 'input' as const, prompt: 'En Vim, ¿qué teclas borran la línea?', explain: 'e', answers: ['dd'] };
+  const track = (syntax: string, ex: Exercise): Track => ({
+    id: 'pista',
+    name: 'Pista',
+    glyph: 'P',
+    color: '#123456',
+    tagline: 't',
+    syntax: syntax as Track['syntax'],
+    worlds: [{ id: 'm', title: 'M', description: 'd', levels: [{ id: 'n', title: 'N', lesson: 'x'.repeat(50), demo: DEMO, exercises: [ex, ex, ex] }] }],
+  });
+
+  it('pide `caseSensitive` a las teclas de Vim de una pista de prosa', async () => {
+    const { validateTrack } = await import('./validate');
+    const msg = 'pista/n#1: una pregunta de Vim con teclas por respuesta lleva caseSensitive: en Vim, DD y dd. son otra cosa';
+    expect(validateTrack(track('plain', keys))).toContain(msg);
+    expect(validateTrack(track('plain', { ...keys, prompt: 'En vim, ¿qué comando guarda y sale?', answers: [':wq', 'ZZ'] }))).toContain(msg);
+    expect(validateTrack(track('plain', { ...keys, caseSensitive: true }))).toEqual([]);
+  });
+
+  it('no la pide a una respuesta en palabras, a una pregunta que no es de Vim ni fuera de la prosa', async () => {
+    const { validateTrack } = await import('./validate');
+    expect(validateTrack(track('plain', { ...keys, prompt: '¿Cómo se llama el modo de Vim?', answers: ['normal', 'modo normal'] }))).toEqual([]);
+    expect(validateTrack(track('plain', { ...keys, prompt: '¿Qué letra queda encima de la J?', answers: ['u'] }))).toEqual([]);
+    expect(validateTrack(track('vim', { ...keys, answers: ['Esc', '<Esc>'] }))).toEqual([]);
+  });
+});
