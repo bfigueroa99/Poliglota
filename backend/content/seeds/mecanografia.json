@@ -73,7 +73,7 @@
               "answer": 0,
               "feedback": {
                 "1": "Los pulgares también trabajan: pulsan la barra espaciadora sin que el resto de la mano se mueva.",
-                "2": "Las Alt quedan a los lados de la barra y casi no se usan al tipear; los pulgares van sobre la barra.",
+                "2": "Las AltGr de los lados de la barra se pulsan con el pulgar solo para algunos signos; mientras tanto, los pulgares descansan sobre la barra.",
                 "3": "La B y la N son de los índices, que se estiran hacia abajo; los pulgares van más abajo, en la barra."
               }
             },
@@ -951,7 +951,7 @@
               ],
               "answer": 0,
               "feedback": {
-                "1": "Cada error cuesta más que el tiempo que ahorraste, y acelerar con errores los graba en los dedos.",
+                "1": "Los errores aceptados no desaparecen: se repiten, y los dedos terminan aprendiendo el camino equivocado.",
                 "2": "Los acelerones rompen el ritmo: la palabra difícil que viene después sale peor.",
                 "3": "Dos dedos es un hábito que después cuesta dejar: con diez dedos se aprende desde la primera tecla."
               }
@@ -1356,7 +1356,7 @@
               "feedback": {
                 "1": "El medio derecho pulsa la coma, a la izquierda del punto.",
                 "2": "El meñique derecho pulsa el guion, a la derecha del punto.",
-                "3": "El índice derecho se queda con la N y la M; el punto está dos columnas más a la derecha."
+                "3": "El índice derecho se queda con la N y la M; el punto está más a la derecha, pasada la coma."
               }
             },
             {
