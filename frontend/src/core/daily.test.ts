@@ -216,6 +216,12 @@ describe('reto del día: calificar y compartir', () => {
     expect(gradeDaily(challenge, { vimKeys: 9, vimHelp: false, typing: { wpm: 31, accuracy: 0.96 }, typingHelp: true }).map((r) => r.ok)).toEqual([true, false]);
   });
 
+  it('el texto para compartir dice qué parte fue con ayuda', () => {
+    expect(dailyShareText(challenge, { vimKeys: 7, vimHelp: true, typing: { wpm: 41.4, accuracy: 0.981 }, typingHelp: true, trackCorrect: true })).toBe(
+      'Reto del día 30/11 · Vim: 7 teclas (par 9) con ayuda · Mecanografía: 41 PPM, 98 % con ayuda · Rust ✓',
+    );
+  });
+
   it('una parte sin resultado no cuenta', () => {
     expect(gradeDaily(challenge, { trackCorrect: true }).map((r) => r.trackId)).toEqual(['rust']);
     expect(gradeDaily({ ...challenge, vim: null }, { vimKeys: 3, trackCorrect: true }).map((r) => r.trackId)).toEqual(['rust']);

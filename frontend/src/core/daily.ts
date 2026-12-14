@@ -161,9 +161,9 @@ export function dailyShareText(c: DailyChallenge, o: DailyOutcome): string {
   if (c.vim && o.vimKeys !== undefined) {
     const { trackName } = c.vim;
     const par = c.vim.exercise.par;
-    parts.push(o.vimKeys === null ? `${trackName} ✗ (par ${par})` : `${trackName}: ${o.vimKeys} ${o.vimKeys === 1 ? 'tecla' : 'teclas'} (par ${par})`);
+    parts.push(o.vimKeys === null ? `${trackName} ✗ (par ${par})` : `${trackName}: ${o.vimKeys} ${o.vimKeys === 1 ? 'tecla' : 'teclas'} (par ${par})${o.vimHelp ? ' con ayuda' : ''}`);
   }
-  if (c.typing && o.typing) parts.push(`${c.typing.trackName}: ${Math.round(o.typing.wpm)} PPM, ${Math.round(o.typing.accuracy * 100)} %`);
+  if (c.typing && o.typing) parts.push(`${c.typing.trackName}: ${Math.round(o.typing.wpm)} PPM, ${Math.round(o.typing.accuracy * 100)} %${o.typingHelp ? ' con ayuda' : ''}`);
   if (c.track && o.trackCorrect !== undefined) parts.push(`${c.track.trackName} ${o.trackCorrect ? '✓' : '✗'}`);
   return parts.join(' · ');
 }

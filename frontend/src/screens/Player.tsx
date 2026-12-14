@@ -497,6 +497,7 @@ export function Player({ spec }: { spec: PlaySpec }) {
       solvedSet.current = new Set();
       vimKeysAt.current = new Map();
       typingAt.current = new Map();
+      helped.current = new Set();
       setSolved(0);
       setMistakes(0);
       setOverPar(0);
