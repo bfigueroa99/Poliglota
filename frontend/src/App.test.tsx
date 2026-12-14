@@ -488,15 +488,15 @@ describe('con servidor', () => {
     expect(network.unhandled).toEqual([]);
   });
 
-  it('el teclado del teléfono no le pone mayúscula ni corrige el usuario, que el login compara letra por letra', async () => {
-    // El registro rechaza «Ana» si ya existe «ana», pero el login de Django distingue mayúsculas: con la mayúscula
-    // inicial que pone iOS en un campo de texto, quien creó «ana» no podría entrar desde el teléfono.
+  it('el teclado del teléfono no le pone mayúscula ni corrige el usuario', async () => {
+    // El servidor ya no distingue mayúsculas en el nombre (accounts/backends.py), pero el autocorrector puede
+    // cambiar letras, y «Ana» en vez de «ana» muestra en la pantalla otro nombre que el que se creó.
     seedProgress();
     server(0);
     renderApp('#perfil');
 
     const usuario = await screen.findByLabelText('Usuario');
-    expect(usuario).toHaveAttribute('autocapitalize', 'none');
+    expect(usuario).toHaveAttribute('autocapitalize', 'off');
     expect(usuario).toHaveAttribute('autocorrect', 'off');
     expect(usuario).toHaveAttribute('spellcheck', 'false');
     expect(usuario).toHaveAttribute('autocomplete', 'username');

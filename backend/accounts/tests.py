@@ -95,6 +95,37 @@ class AuthFlowTests(CacheIsolationMixin, TestCase):
         self.assertEqual(response.json(), {"user": {"username": "ana"}})
         self.assertEqual(self.api.get("/api/auth/me/").json(), {"user": {"username": "ana"}})
 
+    def test_login_ignores_the_case_of_the_name(self):
+        # El registro no deja crear «Ana» si existe «ana»: el nombre es uno solo. El teclado del teléfono pone la
+        # mayúscula inicial (o la quita), y eso no puede dejar fuera a nadie.
+        User.objects.create_user("ana", password=GOOD_PASSWORD)
+        User.objects.create_user("Bruno", password=GOOD_PASSWORD)
+        for typed, stored in (("Ana", "ana"), ("ANA", "ana"), ("bruno", "Bruno"), ("Bruno", "Bruno")):
+            with self.subTest(typed=typed):
+                api = ApiClient()
+                api.get("/api/csrf/")
+                response = api.post(LOGIN, {"username": typed, "password": GOOD_PASSWORD})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json(), {"user": {"username": stored}})
+        api = ApiClient()
+        api.get("/api/csrf/")
+        self.assertEqual(api.post(LOGIN, {"username": "Ana", "password": "otra-cosa-123"}).status_code, 400)
+
+    def test_two_old_names_that_differ_only_in_case_still_log_in_exactly(self):
+        # Cuentas de antes de que el registro mirara las mayúsculas: cada una entra con su nombre exacto.
+        User.objects.create_user("ana", password=GOOD_PASSWORD)
+        User.objects.create_user("Ana", password="Otra-Clave-987")
+        for typed, password, stored in (("ana", GOOD_PASSWORD, "ana"), ("Ana", "Otra-Clave-987", "Ana")):
+            with self.subTest(typed=typed):
+                api = ApiClient()
+                api.get("/api/csrf/")
+                response = api.post(LOGIN, {"username": typed, "password": password})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json(), {"user": {"username": stored}})
+        api = ApiClient()
+        api.get("/api/csrf/")
+        self.assertEqual(api.post(LOGIN, {"username": "ANA", "password": GOOD_PASSWORD}).status_code, 400)
+
     def test_inactive_user_cannot_log_in(self):
         User.objects.create_user("ana", password=GOOD_PASSWORD, is_active=False)
         self.api.get("/api/csrf/")

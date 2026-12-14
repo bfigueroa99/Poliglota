@@ -8,9 +8,9 @@ test('crea una cuenta desde el perfil: la sesión sobrevive a recargar y se pued
   const perfil = new Perfil(page);
   const usuario = nombreUnico('ana');
   await perfil.abrir();
-  // El login distingue mayúsculas: el teclado del teléfono no tiene que ponerle una ni corregir el usuario.
+  // El teclado del teléfono no le pone mayúscula ni corrige el usuario.
   const campo = page.getByLabel('Usuario');
-  await expect(campo).toHaveAttribute('autocapitalize', 'none');
+  await expect(campo).toHaveAttribute('autocapitalize', 'off');
   await expect(campo).toHaveAttribute('autocorrect', 'off');
   await expect(campo).toHaveAttribute('spellcheck', 'false');
   await perfil.crearCuenta(usuario, CLAVE);
@@ -28,4 +28,10 @@ test('crea una cuenta desde el perfil: la sesión sobrevive a recargar y se pued
   await page.reload();
   await expect(page.getByRole('button', { name: 'Crear cuenta' })).toBeVisible();
   expect(await (await page.request.get('/api/auth/me/')).json()).toEqual({ user: null });
+
+  // Con la mayúscula que pone otro teclado también entra, a la misma cuenta.
+  await page.getByLabel('Usuario').fill(usuario.toUpperCase());
+  await page.getByLabel('Contraseña').fill(CLAVE);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await perfil.esperarSesion(usuario);
 });

@@ -379,11 +379,11 @@ function AccountCard() {
         }}
       >
         <label htmlFor="cuenta-usuario">Usuario</label>
-        {/* Sin mayúscula ni autocorrector del teclado del teléfono: el login compara el usuario letra por letra. */}
+        {/* Sin mayúscula ni autocorrector del teclado del teléfono: el usuario es un nombre, no una frase. */}
         <input
           id="cuenta-usuario"
           autoComplete="username"
-          autoCapitalize="none"
+          autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}
           value={username}
