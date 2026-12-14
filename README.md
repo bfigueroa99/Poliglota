@@ -53,8 +53,9 @@ ciencias de la computación (18 pistas, 296 niveles y 3330 ejercicios).
   intervalos que crecen.
 - **Reto del día**: un reto de Vim, un texto para escribir y un ejercicio de la pista del día (las de lenguajes se
   turnan), el mismo para todos y sin servidor. Sale de los mundos que ya abriste, da 10 XP por parte que sale bien
-  (una vez al día) y se puede copiar el resultado para compartirlo: «Reto del día 30/11 · Vim: 7 teclas (par 9) ·
-  Mecanografía: 41 PPM, 98 % · Rust ✓». Si un día no lo juegas, no pierdes nada.
+  sin pedir ayuda (una vez al día; lo que costó vuelve al repaso) y se puede copiar el resultado para compartirlo:
+  «Reto del día 30/11 · Vim: 7 teclas (par 9) · Mecanografía: 41 PPM, 98 % · Rust ✓». Si un día no lo juegas, no
+  pierdes nada.
 - **Racha**: avanza con algo nuevo (un nivel, mejores estrellas, un repaso o una práctica de 5 ejercicios, o el reto
   del día). Cada 7 días seguidos se gana un protector, que cubre un día sin jugar. El perfil muestra la XP de la
   semana y el calendario de la racha, con los días que cubrió un protector y los que recuperaste jugando.

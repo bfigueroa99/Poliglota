@@ -123,25 +123,30 @@ export function isDailyDone(p: Progress, today: string): boolean {
 export interface DailyOutcome {
   /** Teclas con que se resolvió el reto de Vim; null si no se resolvió (se rindió o vio la solución). */
   vimKeys?: number | null;
+  /** Pidió ayuda en el reto de Vim: aunque quede dentro del par, costó y vuelve al repaso. */
+  vimHelp?: boolean;
   typing?: { wpm: number; accuracy: number };
+  /** Pidió ayuda en el texto de mecanografía: aunque llegue a la meta, costó y vuelve al repaso. */
+  typingHelp?: boolean;
   /** El ejercicio de la pista salió bien al primer intento. */
   trackCorrect?: boolean;
 }
 
 /**
  * Califica cada parte jugada para `applyDaily`: bien es Vim dentro del par, mecanografía en la meta del texto
- * (`typingVerdict`) y el ejercicio de la pista al primer intento, como en un nivel.
+ * (`typingVerdict`) y el ejercicio de la pista al primer intento, siempre sin pedir ayuda, como en un nivel: lo que
+ * costó (un error, pedir ayuda, ver la solución) vuelve al repaso.
  */
 export function gradeDaily(c: DailyChallenge, o: DailyOutcome): DailyPartResult[] {
   const out: DailyPartResult[] = [];
   if (c.vim && o.vimKeys !== undefined) {
     const keys = o.vimKeys;
     const par = c.vim.exercise.par;
-    out.push({ key: c.vim.key, trackId: c.vim.trackId, ok: keys !== null && keys <= par, underPar: keys !== null && keys < par });
+    out.push({ key: c.vim.key, trackId: c.vim.trackId, ok: keys !== null && keys <= par && !o.vimHelp, underPar: keys !== null && keys < par });
   }
   if (c.typing && o.typing) {
     const verdict = typingVerdict(o.typing, c.typing.exercise);
-    out.push({ key: c.typing.key, trackId: c.typing.trackId, ok: verdict !== 'over', underPar: verdict === 'under' });
+    out.push({ key: c.typing.key, trackId: c.typing.trackId, ok: verdict !== 'over' && !o.typingHelp, underPar: verdict === 'under' });
   }
   if (c.track && o.trackCorrect !== undefined) {
     out.push({ key: c.track.key, trackId: c.track.trackId, ok: o.trackCorrect, underPar: false });
@@ -156,9 +161,9 @@ export function dailyShareText(c: DailyChallenge, o: DailyOutcome): string {
   if (c.vim && o.vimKeys !== undefined) {
     const { trackName } = c.vim;
     const par = c.vim.exercise.par;
-    parts.push(o.vimKeys === null ? `${trackName} ✗ (par ${par})` : `${trackName}: ${o.vimKeys} ${o.vimKeys === 1 ? 'tecla' : 'teclas'} (par ${par})`);
+    parts.push(o.vimKeys === null ? `${trackName} ✗ (par ${par})` : `${trackName}: ${o.vimKeys} ${o.vimKeys === 1 ? 'tecla' : 'teclas'} (par ${par})${o.vimHelp ? ' con ayuda' : ''}`);
   }
-  if (c.typing && o.typing) parts.push(`${c.typing.trackName}: ${Math.round(o.typing.wpm)} PPM, ${Math.round(o.typing.accuracy * 100)} %`);
+  if (c.typing && o.typing) parts.push(`${c.typing.trackName}: ${Math.round(o.typing.wpm)} PPM, ${Math.round(o.typing.accuracy * 100)} %${o.typingHelp ? ' con ayuda' : ''}`);
   if (c.track && o.trackCorrect !== undefined) parts.push(`${c.track.trackName} ${o.trackCorrect ? '✓' : '✗'}`);
   return parts.join(' · ');
 }

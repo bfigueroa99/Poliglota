@@ -927,7 +927,7 @@ export interface DailyPartResult {
   /** La clave del ejercicio en el repaso. */
   key: string;
   trackId: string;
-  /** Salió bien: Vim dentro del par, mecanografía en la meta, el ejercicio de la pista al primer intento. */
+  /** Salió bien: Vim dentro del par, mecanografía en la meta, el ejercicio de la pista al primer intento; sin pedir ayuda. */
   ok: boolean;
   /** Vim bajo el par o mecanografía muy sobre la meta (cuenta para «Golfista»). */
   underPar: boolean;

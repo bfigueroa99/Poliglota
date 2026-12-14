@@ -120,6 +120,44 @@ describe('el reto del día', () => {
     expect(within(next).queryByText(expected)).not.toBeInTheDocument();
   });
 
+  it('pedir ayuda en el reto de Vim lo cumple, pero no da XP y lo trae al repaso, como dice el botón', async () => {
+    let found: { day: string; c: DailyChallenge } | undefined;
+    for (let i = 0; i < 60 && !found; i++) {
+      const day = addDays('2026-12-01', i);
+      const c = await challengeOn(day);
+      if (c.vim?.exercise.hint && c.track?.exercise.kind === 'input') found = { day, c };
+    }
+    if (!found) throw new Error('Ningún día de diciembre trae un reto de Vim con ayuda y un ejercicio de escribir');
+    const { day, c } = found;
+    today(day);
+    seedProgress();
+    const user = userEvent.setup();
+    renderApp('#reto');
+
+    const editor = await screen.findByRole('textbox', { name: /Editor Vim/ });
+    await user.click(screen.getByRole('button', { name: /¿Necesitas ayuda\?.*volverá en el repaso/ }));
+    expect(screen.getByText('Ayuda:')).toBeInTheDocument();
+    await user.click(editor);
+    await user.keyboard(vimTyped(c.vim!.exercise.solution));
+    await user.click(continuar());
+    await user.keyboard(typed(c.typing!.exercise.text));
+    await user.click(continuar());
+    await user.click(screen.getByRole('textbox', { name: 'Tu respuesta' }));
+    await user.paste(c.track!.exercise.kind === 'input' ? c.track!.exercise.answers[0] : '');
+    await user.keyboard('{Enter}');
+    await user.click(continuar());
+
+    // Dentro del par, pero con ayuda: sin XP, y lo dice con palabras. Solo la pista dio XP.
+    const parts = screen.getByRole('list', { name: 'Cómo te fue' });
+    expect(within(parts).getAllByRole('listitem')[0]).toHaveTextContent(/ · con ayuda ✗ sin XP$/);
+    expect(screen.getByText(`+${DAILY_XP} XP`)).toBeInTheDocument();
+    expect(screen.getByText('Lo que no salió vuelve mañana al repaso.')).toBeInTheDocument();
+    const saved = savedProgress();
+    expect(saved.xp).toBe(DAILY_XP);
+    expect(saved.review?.[c.vim!.key]).toMatchObject({ box: 1, due: addDays(day, 1) });
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it('si con el reto se cumple una misión del día, el resultado suma su XP aparte', async () => {
     const { day, c } = await dayWithInput();
     today(day);
