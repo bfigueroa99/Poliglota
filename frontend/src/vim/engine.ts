@@ -54,6 +54,8 @@ interface OpRange {
   visual?: boolean;
   /** Con `>` y `<`: cuántas veces se corre (en visual, la cuenta: `V3>`). */
   shift?: number;
+  /** Lo de adentro de un par: dónde está el cierre (para la selección visual). */
+  close?: Pos;
 }
 
 interface Parsed {
@@ -802,13 +804,46 @@ export class Vim {
     if (!found) return null;
     const [open, close] = found;
     if (around) return { start: open, end: close, type: 'inclusive', exact: true };
-    const openAtEol = open[1] === L[open[0]].length - 1;
-    const closeAlone = L[close[0]].slice(0, close[1]).trim() === '';
-    if (openAtEol && closeAlone && close[0] > open[0]) {
-      if (close[0] - open[0] < 2) return null;
-      return { start: [open[0] + 1, 0], end: [close[0] - 1, 0], type: 'linewise', exact: true };
+    return this.innerBlock(open, close);
+  }
+
+  /**
+   * Lo de adentro de un par, como `current_block` de Vim: empieza después de la apertura (al principio de la línea
+   * siguiente si la apertura la termina) y termina antes del cierre, sin la sangría que lo precede. Si el cierre
+   * está al principio de su línea o detrás de pura sangría (`sol`), el rango es exclusivo hasta el comienzo de la
+   * línea siguiente al último carácter y se ajusta como un movimiento exclusivo: `di(` deja `f(\n)` si el `)` está
+   * solo, y `f(\n)` con lo que siga al `)` si no lo está. Sin nada adentro, el rango queda vacío en la apertura.
+   */
+  private innerBlock(open: Pos, close: Pos): OpRange {
+    const L = this.lines;
+    const len = (r: number) => L[r].length;
+    // `incl`: un carácter más, saltando el fin de una línea que no está vacía.
+    let start: Pos = [open[0], open[1] + 1];
+    if (start[1] >= len(start[0]) && start[0] < this.last) start = [start[0] + 1, 0];
+    // `decl`: un carácter menos, también desde el comienzo de una línea al último de la anterior. Verdadero solo si
+    // no hay antes o si cayó en una línea vacía (el `!= 0` de Vim, que corta ahí la vuelta por la sangría).
+    const decl = (p: Pos): [Pos, boolean] => {
+      if (p[1] > 0) return [[p[0], p[1] - 1], false];
+      if (p[0] === 0) return [p, true];
+      const r = p[0] - 1;
+      return [[r, Math.max(0, len(r) - 1)], len(r) === 0];
+    };
+    const indent = (r: number) => /^[ \t]*/.exec(L[r])![0].length;
+    let sol = close[1] === 0;
+    let [end] = decl(close);
+    while (end[1] + 1 <= indent(end[0])) {
+      sol = true;
+      const [p, crossed] = decl(end);
+      end = p;
+      if (crossed) break;
     }
-    return { start: [open[0], open[1] + 1], end: close, type: 'exclusive', exact: true };
+    if (sol) {
+      // `incl` desde el fin: el rango llega al comienzo de la línea siguiente y el ajuste de los exclusivos decide.
+      const next: Pos = end[1] + 1 < len(end[0]) ? [end[0], end[1] + 1] : end[0] < this.last ? [end[0] + 1, 0] : [end[0], len(end[0])];
+      return { start, end: next, type: 'exclusive', close };
+    }
+    if (cmpPos(start, end) <= 0) return { start, end, type: 'inclusive', exact: true };
+    return { start, end: start, type: 'exclusive', exact: true };
   }
 
   /**
@@ -1605,6 +1640,23 @@ export class Vim {
       if (!obj) return;
       // `i(` sobre un par vacío no tiene nada que seleccionar: Vim falla y deja la selección como estaba.
       if (bracketPair(keys[i + 1]) && obj.type === 'exclusive' && cmpPos(obj.end, obj.start) <= 0) return;
+      // Lo de adentro que llega hasta el salto de línea de su última línea: Vim lo selecciona por caracteres con el
+      // salto incluido. La selección no tiene columna para el salto: desde el comienzo de una línea se toma por
+      // líneas (borra lo mismo); si no, llega hasta antes del cierre, como antes (un `a(` siguiente la agranda).
+      if (bracketPair(keys[i + 1]) && obj.type === 'exclusive' && !obj.exact && obj.end[1] === 0 && obj.close) {
+        const r = obj.end[0] - 1;
+        if (obj.start[1] === 0) {
+          this.mode = 'visual-line';
+          this.visualAnchor = [obj.start[0], 0];
+          this.setCursor([r, 0]);
+        } else {
+          const c = obj.close;
+          this.mode = 'visual';
+          this.visualAnchor = obj.start;
+          this.setCursor(c[1] > 0 ? [c[0], c[1] - 1] : [c[0] - 1, Math.max(0, this.lineLen(c[0] - 1) - 1)]);
+        }
+        return;
+      }
       if (obj.type === 'linewise') {
         this.mode = 'visual-line';
         this.visualAnchor = [obj.start[0], 0];

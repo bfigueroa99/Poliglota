@@ -548,6 +548,23 @@ describe('objetos de texto con cuenta', () => {
     ['foo x\n  bar{baz}', 'di{', 'foo x\n  bar{}', [1, 6]],
     ['foo x[1] (y)', 'di[', 'foo x[] (y)', [0, 6]],
     ['x f(\n  a\n)', 'di(', 'x f(\n)', [1, 0]],
+    // Lo de adentro en varias líneas, como `current_block`: si el `(` termina su línea, empieza en la siguiente, y si el
+    // `)` tiene delante solo sangría, termina antes de ella; el resto se ajusta como un movimiento exclusivo.
+    ['x f(\n  a)', 'jdi(', 'x f(\n)', [1, 0]],
+    ['f(\n  a,\n  b) x', 'jdi(', 'f(\n) x', [1, 0]],
+    ['f(\n  a, b)', 'jci(Z<Esc>', 'f(\nZ)', [1, 0]],
+    ['f(a\n  ) x', 'lldi(', 'f(\n  ) x', [0, 1]],
+    ['  g(\n    a\n  ) x', 'jdi(', '  g(\n  ) x', [1, 2]],
+    ['  g(\n    a\n  ) x', 'jci(Z<Esc>', '  g(\n    Z\n  ) x', [1, 4]],
+    ['{\n\ta\n\t} x', 'jldi{', '{\n\t} x', [1, 1]],
+    ['f(\n  a)', 'jllyi(P', 'f(\n  a  a)', [1, 2]],
+    ['f(\n\n  )', 'ldi(', 'f(\n  )', [1, 2]],
+    // Adentro solo hay blancos o nada: no se borra nada, y `ci(` escribe al principio de la línea del `)`.
+    ['f(\n  \n  )', 'jdi(', 'f(\n  \n  )', [1, 0]],
+    ['f(\n)', 'lci(Z<Esc>', 'f(\nZ)', [1, 0]],
+    ['f(\n  a\n)', 'jvi(d', 'f(\n)', [1, 0]],
+    // En visual, si el `)` tiene sangría delante y el `(` no termina su línea, un `a(` siguiente agranda al par de afuera.
+    ['x(a\n  g()\n  ) x', 'llvi(a(d', 'x x', [0, 1]],
     ['f(a(b)c)', 'd2i(', 'f(a()c)', [0, 4]],
     ['f(a(b)c)', 'd2a(', 'f(ac)', [0, 3]],
     ['f(a(b)c)', 'd3i(', 'f(a(b)c)', [0, 0]],
