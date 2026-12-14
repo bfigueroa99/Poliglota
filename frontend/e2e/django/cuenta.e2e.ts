@@ -8,6 +8,11 @@ test('crea una cuenta desde el perfil: la sesión sobrevive a recargar y se pued
   const perfil = new Perfil(page);
   const usuario = nombreUnico('ana');
   await perfil.abrir();
+  // El login distingue mayúsculas: el teclado del teléfono no tiene que ponerle una ni corregir el usuario.
+  const campo = page.getByLabel('Usuario');
+  await expect(campo).toHaveAttribute('autocapitalize', 'none');
+  await expect(campo).toHaveAttribute('autocorrect', 'off');
+  await expect(campo).toHaveAttribute('spellcheck', 'false');
   await perfil.crearCuenta(usuario, CLAVE);
   // Recién creada, la cuenta recibe el progreso de este navegador.
   await perfil.esperarGuardado();

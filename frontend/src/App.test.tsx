@@ -487,4 +487,18 @@ describe('con servidor', () => {
     expect(network.calls.some((c) => c.method === 'PUT')).toBe(false);
     expect(network.unhandled).toEqual([]);
   });
+
+  it('el teclado del teléfono no le pone mayúscula ni corrige el usuario, que el login compara letra por letra', async () => {
+    // El registro rechaza «Ana» si ya existe «ana», pero el login de Django distingue mayúsculas: con la mayúscula
+    // inicial que pone iOS en un campo de texto, quien creó «ana» no podría entrar desde el teléfono.
+    seedProgress();
+    server(0);
+    renderApp('#perfil');
+
+    const usuario = await screen.findByLabelText('Usuario');
+    expect(usuario).toHaveAttribute('autocapitalize', 'none');
+    expect(usuario).toHaveAttribute('autocorrect', 'off');
+    expect(usuario).toHaveAttribute('spellcheck', 'false');
+    expect(usuario).toHaveAttribute('autocomplete', 'username');
+  });
 });

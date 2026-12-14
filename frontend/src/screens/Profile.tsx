@@ -379,7 +379,17 @@ function AccountCard() {
         }}
       >
         <label htmlFor="cuenta-usuario">Usuario</label>
-        <input id="cuenta-usuario" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required />
+        {/* Sin mayúscula ni autocorrector del teclado del teléfono: el login compara el usuario letra por letra. */}
+        <input
+          id="cuenta-usuario"
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          required
+        />
         <label htmlFor="cuenta-clave">Contraseña</label>
         <input id="cuenta-clave" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         {errors.length > 0 && (
