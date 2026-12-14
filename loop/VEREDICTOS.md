@@ -5,3 +5,4 @@ motivo`. Lo juzgado no se reevalúa (`loop.py contexto` la salta mientras su pun
 no exige borrar la rama: el proxy puede negar `push --delete`.
 
 loop/9 4c598ed RECUPERADO la corrida se cortó tras empujar el cambio; rescatada por la iteración siguiente (un texto de `feedback` corregido)
+loop/22 88d7157 RECUPERADO la corrida se cortó tras empujar el cambio; rescatada por el turno siguiente (la guarda de `caseSensitive` para teclas de Vim en la prosa)

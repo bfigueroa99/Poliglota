@@ -160,6 +160,8 @@ describe('validador: teclas de Vim en una pista de prosa', () => {
     const { validateTrack } = await import('./validate');
     expect(validateTrack(track('plain', { ...keys, prompt: '¿Cómo se llama el modo de Vim?', answers: ['normal', 'modo normal'] }))).toEqual([]);
     expect(validateTrack(track('plain', { ...keys, prompt: '¿Qué letra queda encima de la J?', answers: ['u'] }))).toEqual([]);
+    // «vim» dentro de otra palabra no es Vim: «movimiento» no vuelve tecla a la respuesta.
+    expect(validateTrack(track('plain', { ...keys, prompt: '¿Qué tecla repite el último movimiento del dedo?', answers: ['x'] }))).toEqual([]);
     expect(validateTrack(track('vim', { ...keys, answers: ['Esc', '<Esc>'] }))).toEqual([]);
   });
 });
