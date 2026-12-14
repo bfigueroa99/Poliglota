@@ -244,3 +244,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: ninguna para el contenido: manda `docs/CONTENIDO.md`. `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
 - Issues: sin pedidos
 - PR: #76
+
+## Loop 19 · JUEGO · 2026-12-14
+- Qué: en el reto del día, pedir ayuda en la parte de Vim o en la de mecanografía ya no cuenta como «salió bien». Esa parte no da sus 10 XP y vuelve al repaso, como en un nivel y como la parte de la pista. Lo hace `gradeDaily` (`frontend/src/core/daily.ts`, con `vimHelp` y `typingHelp`), y `Player.tsx` anota en qué ejercicio se pidió ayuda. El resultado y el texto para compartir lo dicen («con ayuda»). El README lo explica.
+- Por qué: directiva §1, punto 1 (una regla del juego que no hace lo que el README promete). El README dice que lo que costó (un error, pedir ayuda, ver la solución) vuelve al día siguiente, y el botón de ayuda dice «este ejercicio volverá en el repaso». En el reto del día, un Vim resuelto dentro del par después de pedir ayuda daba 10 XP y no entraba al repaso. La parte de la pista, en cambio, ya lo trataba como no salido.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 114, frontend: tests: 1637, backend: tests: 269`. Prueba nueva en `daily.test.ts`: sin el cambio, `npx vitest run src/core/daily.test.ts -t "pedir ayuda"` → `1 failed` (`ok: true` donde se esperaba `false`). Prueba de pantalla nueva en `Daily.test.tsx` (pide ayuda en el reto de Vim y lo juega entero): sin el cambio de `Player.tsx` → `1 failed` en `toHaveTextContent`; con el cambio, `Tests 5 passed (5)`. `npx vitest run src/core/daily.test.ts src/screens/Daily.test.tsx` → `Tests 23 passed (23)`. Puerta: `PUERTA VERDE · sello guardado`, en el commit del cambio y en el de la corrección de la revisión.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos. Con `daily.ts` y `Player.tsx` de `dev`, las dos pruebas nuevas fallan (`2 failed | 20 passed`). Dejó tres menores, los tres arreglados en el segundo commit: el texto para compartir no decía la ayuda (ahora tiene su prueba), el comentario de `DailyPartResult.ok` no nombraba la regla y `restart` no vaciaba `helped`.
+- Modelos: contexto, puerta y cierre: comando; JUEGO: la sesión (opus) · high, al primer intento sí; revisión: subagente `revisor-loop` (opus) · high
+- Skills: el ciclo de `.claude/skills/test-driven-development/SKILL.md`: cada prueba se vio fallar por la razón esperada antes del cambio. `.claude/skills/engineering-code-review/SKILL.md` y `accessibility-review` las leyó el revisor (axe da `[]` en la prueba nueva).
+- Issues: sin pedidos
+- PR: #77
+- Siguiente: el calendario de la racha marca como jugado un día que dio XP pero no sumó a la racha (por ejemplo, solo repetir un nivel de ayer); decidir si ese día cuenta como jugado
