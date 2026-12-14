@@ -54,6 +54,8 @@ interface OpRange {
   visual?: boolean;
   /** Con `>` y `<`: cuántas veces se corre (en visual, la cuenta: `V3>`). */
   shift?: number;
+  /** Lo de adentro de un par: dónde está el cierre (para la selección visual). */
+  close?: Pos;
 }
 
 interface Parsed {
@@ -838,7 +840,7 @@ export class Vim {
     if (sol) {
       // `incl` desde el fin: el rango llega al comienzo de la línea siguiente y el ajuste de los exclusivos decide.
       const next: Pos = end[1] + 1 < len(end[0]) ? [end[0], end[1] + 1] : end[0] < this.last ? [end[0] + 1, 0] : [end[0], len(end[0])];
-      return { start, end: next, type: 'exclusive' };
+      return { start, end: next, type: 'exclusive', close };
     }
     if (cmpPos(start, end) <= 0) return { start, end, type: 'inclusive', exact: true };
     return { start, end: start, type: 'exclusive', exact: true };
@@ -1639,17 +1641,19 @@ export class Vim {
       // `i(` sobre un par vacío no tiene nada que seleccionar: Vim falla y deja la selección como estaba.
       if (bracketPair(keys[i + 1]) && obj.type === 'exclusive' && cmpPos(obj.end, obj.start) <= 0) return;
       // Lo de adentro que llega hasta el salto de línea de su última línea: Vim lo selecciona por caracteres con el
-      // salto incluido. Sin columna para el salto, desde el comienzo de una línea se toma por líneas (borra lo mismo).
-      if (bracketPair(keys[i + 1]) && obj.type === 'exclusive' && !obj.exact && obj.end[1] === 0) {
+      // salto incluido. La selección no tiene columna para el salto: desde el comienzo de una línea se toma por
+      // líneas (borra lo mismo); si no, llega hasta antes del cierre, como antes (un `a(` siguiente la agranda).
+      if (bracketPair(keys[i + 1]) && obj.type === 'exclusive' && !obj.exact && obj.end[1] === 0 && obj.close) {
         const r = obj.end[0] - 1;
         if (obj.start[1] === 0) {
           this.mode = 'visual-line';
           this.visualAnchor = [obj.start[0], 0];
           this.setCursor([r, 0]);
         } else {
+          const c = obj.close;
           this.mode = 'visual';
           this.visualAnchor = obj.start;
-          this.setCursor([r, Math.max(0, this.lineLen(r) - 1)]);
+          this.setCursor(c[1] > 0 ? [c[0], c[1] - 1] : [c[0] - 1, Math.max(0, this.lineLen(c[0] - 1) - 1)]);
         }
         return;
       }

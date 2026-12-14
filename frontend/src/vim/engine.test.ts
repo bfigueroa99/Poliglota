@@ -563,6 +563,8 @@ describe('objetos de texto con cuenta', () => {
     ['f(\n  \n  )', 'jdi(', 'f(\n  \n  )', [1, 0]],
     ['f(\n)', 'lci(Z<Esc>', 'f(\nZ)', [1, 0]],
     ['f(\n  a\n)', 'jvi(d', 'f(\n)', [1, 0]],
+    // En visual, si el `)` tiene sangría delante y el `(` no termina su línea, un `a(` siguiente agranda al par de afuera.
+    ['x(a\n  g()\n  ) x', 'llvi(a(d', 'x x', [0, 1]],
     ['f(a(b)c)', 'd2i(', 'f(a()c)', [0, 4]],
     ['f(a(b)c)', 'd2a(', 'f(ac)', [0, 3]],
     ['f(a(b)c)', 'd3i(', 'f(a(b)c)', [0, 0]],
