@@ -489,8 +489,8 @@ describe('con servidor', () => {
   });
 
   it('el teclado del teléfono no le pone mayúscula ni corrige el usuario', async () => {
-    // El servidor ya no distingue mayúsculas en el nombre (accounts/backends.py), pero el autocorrector puede
-    // cambiar letras, y «Ana» en vez de «ana» muestra en la pantalla otro nombre que el que se creó.
+    // El servidor ya no distingue mayúsculas en el nombre (accounts/backends.py), pero el autocorrector del
+    // teléfono puede cambiar otras letras del usuario, y entonces no entra.
     seedProgress();
     server(0);
     renderApp('#perfil');

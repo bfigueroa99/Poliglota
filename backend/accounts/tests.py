@@ -111,6 +111,15 @@ class AuthFlowTests(CacheIsolationMixin, TestCase):
         api.get("/api/csrf/")
         self.assertEqual(api.post(LOGIN, {"username": "Ana", "password": "otra-cosa-123"}).status_code, 400)
 
+    def test_a_session_opened_before_the_case_insensitive_login_stays_open(self):
+        # Django guarda en la sesión qué backend hizo el login y la descarta si ese backend ya no está en la lista:
+        # sin ModelBackend en AUTHENTICATION_BACKENDS, desplegar este cambio cerraría la sesión de todos.
+        User.objects.create_user("ana", password=GOOD_PASSWORD)
+        with self.settings(AUTHENTICATION_BACKENDS=["django.contrib.auth.backends.ModelBackend"]):
+            self.api.get("/api/csrf/")
+            self.assertEqual(self.api.post(LOGIN, {"username": "ana", "password": GOOD_PASSWORD}).status_code, 200)
+        self.assertEqual(self.api.get("/api/auth/me/").json(), {"user": {"username": "ana"}})
+
     def test_two_old_names_that_differ_only_in_case_still_log_in_exactly(self):
         # Cuentas de antes de que el registro mirara las mayúsculas: cada una entra con su nombre exacto.
         User.objects.create_user("ana", password=GOOD_PASSWORD)

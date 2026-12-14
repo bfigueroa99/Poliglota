@@ -6,9 +6,13 @@ creó «ana» no entraba escribiendo «Ana», y quien creó «Ana» no entraba e
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import ModelBackend
+from django.core.exceptions import PermissionDenied
 
 
 class CaseInsensitiveModelBackend(ModelBackend):
+    """Tiene la última palabra: si dice que no, `authenticate` no prueba el ModelBackend que sigue en la lista
+    (está solo para que valgan las sesiones abiertas con él), que repetiría la consulta y el hash."""
+
     def authenticate(self, request, username=None, password=None, **kwargs):
         User = get_user_model()
         if username is None:
@@ -24,8 +28,8 @@ class CaseInsensitiveModelBackend(ModelBackend):
         if len(matches) != 1:
             # Hashear igual, para que no se sepa por el tiempo de respuesta si el nombre existe (como ModelBackend).
             User().set_password(password)
-            return None
+            raise PermissionDenied
         user = matches[0]
         if user.check_password(password) and self.user_can_authenticate(user):
             return user
-        return None
+        raise PermissionDenied
