@@ -268,3 +268,14 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #78
 - Siguiente: que la selección visual pueda llegar al salto de línea (columna `lineLen`), para `vi(` multilínea por caracteres y `v$`, como Vim
+
+## Loop 21 · CONTENIDO · 2026-12-14
+- Qué: `feedback` en las ocho preguntas de opción de Mecanografía que no lo tenían (`postura` 2, `fila-base` 2, `primeras-palabras` 2, `e-i-r-u` 1, `t-y-o-p-q-w` 2, `frases-fila-superior` 3, `coma-punto-guion` 2, `lineas-de-codigo` 3; 24 textos). Al elegir una opción equivocada, el jugador lee qué dedo pulsa de verdad esa tecla, o por qué ese hábito frena el aprendizaje. Sin tocar consignas, opciones, respuestas ni ids. Con esto, las 38 preguntas de la pista tienen feedback.
+- Por qué: el parte dio CONTENIDO (más deuda, 9). Directiva §1, punto 2. Mecanografía era la única pista con preguntas de opción sin feedback (30 de 38).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 114, frontend: tests: 1640, backend: tests: 269`. `npx vitest run src/content/content.test.ts -t "mecanografia"` → `Tests 1 passed | 40 skipped (41)`. Volcar `mecanografia.json` con `json.dumps(…, ensure_ascii=False, indent=2)` da los mismos bytes. Puerta: `PUERTA VERDE · sello guardado`, en el commit del cambio y en el de la corrección de la revisión.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio). Nada que bloquee. Comprobó cada dedo y cada posición contra el mapa `ROWS` de `Keyboard.tsx`, cada texto contra la lección de su nivel, el formato de `export_content` y `npx vitest run src/content` (99 passed). Dejó tres menores, los tres corregidos en el segundo commit: un feedback repetía el `explain`, «Alt» donde el teclado de la pantalla dice AltGr, y «dos columnas» se podía contar de dos formas.
+- Modelos: contexto, puerta y cierre: comando; CONTENIDO: la sesión (opus) · medium, al primer intento no (tres textos corregidos tras la revisión); revisión: subagente `revisor-loop` (opus) · high
+- Skills: ninguna para el contenido: manda `docs/CONTENIDO.md`. `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: sin pedidos
+- PR: #79
