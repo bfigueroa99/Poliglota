@@ -279,3 +279,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: ninguna para el contenido: manda `docs/CONTENIDO.md`. `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
 - Issues: sin pedidos
 - PR: #79
+
+## Loop 22 · TERMINAR · 2026-12-14
+- Qué: rescate de `loop/22`, una iteración de CONTENIDO cuya corrida (2026-12-14, 07:30Z) se cortó después de empujar el cambio. `validateTrack` exige `caseSensitive` a una pregunta escrita de una pista de prosa (`plain`) cuya consigna nombra Vim y cuyas respuestas no llevan espacios: sin eso, `DD` o `dd.` valdrían por `dd`, y en Vim son otra cosa. `docs/CONTENIDO.md` lo dice. Las dos semillas que hoy caen en la regla (mecanografía, `terminal-y-vim#11` y `jefe-programadores#8`) ya la cumplen. En el rescate agregué la prueba de que «vim» dentro de otra palabra («movimiento») no cuenta, y anoté `loop/22 88d7157 RECUPERADO` en `loop/VEREDICTOS.md`.
+- Por qué: el parte dio TERMINAR (`loop/22` varada, sin fusionar ni veredicto). El cambio es el «Siguiente» del Loop 17 y la nota menor de su revisión; directiva §1, punto 1.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 114, frontend: tests: 1640, backend: tests: 269`. Con el `validate.ts` de `dev`, `npx vitest run src/content/content.test.ts -t "teclas de Vim"` → `1 failed | 1 passed`; con el cambio, `npx vitest run src/content/` → `Tests 101 passed (101)`. Con `/vim/i` en lugar de `/\bvim\b/i`, la prueba nueva del rescate → `1 failed | 1 passed`; con el código de la rama, `Tests 43 passed (43)`. Puerta: `PUERTA VERDE · sello guardado`, en la punta rescatada y en el commit del rescate.
+- Rinde: evidencia
+- Revisión: subagente (`revisor-loop`, worktree propio, un script sobre las semillas reales y siete mutantes). Sin bloqueos. En las 4 pistas `plain` (169 `input`) la guarda marca 2 ejercicios, los dos ya con `caseSensitive`; ningún falso negativo con teclas de Vim. Dejó tres menores: sobrevivían los mutantes sin `\b` (arreglado con su prueba) y sin `trim` (no cambia nada con las semillas), y una respuesta de una sola palabra («normal») en una pregunta que nombra Vim también pediría `caseSensitive` (hoy no hay ninguna).
+- Modelos: contexto, puerta y cierre: comando; TERMINAR: la sesión (opus) · medium, al primer intento sí; revisión: subagente (opus) · high
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (la prueba vista fallar con el `validate.ts` de `dev` y con el mutante); `.claude/skills/engineering-code-review/SKILL.md` la leyó el revisor.
+- Issues: sin pedidos
+- PR: #80
+- Siguiente: que la guarda mire si la respuesta tiene forma de tecla (`:`, `<…>`, mayúsculas, una a tres letras) y no solo la falta de espacios, para no pedir `caseSensitive` a una palabra como «normal»
