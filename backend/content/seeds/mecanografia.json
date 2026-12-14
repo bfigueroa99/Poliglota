@@ -70,7 +70,12 @@
                 "Sobre las teclas Alt",
                 "Sobre la B y la N"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Los pulgares también trabajan: pulsan la barra espaciadora sin que el resto de la mano se mueva.",
+                "2": "Las Alt quedan a los lados de la barra y casi no se usan al tipear; los pulgares van sobre la barra.",
+                "3": "La B y la N son de los índices, que se estiran hacia abajo; los pulgares van más abajo, en la barra."
+              }
             },
             {
               "kind": "typing",
@@ -227,7 +232,12 @@
                 "Meñique derecho",
                 "Índice derecho"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El medio derecho va en la K, a la izquierda de la L.",
+                "2": "El meñique derecho va en la Ñ, a la derecha de la L.",
+                "3": "El índice derecho va en la J, dos teclas a la izquierda de la L."
+              }
             },
             {
               "kind": "typing",
@@ -367,7 +377,12 @@
                 "Medio izquierdo",
                 "Cualquiera de los dos índices"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El índice derecho se estira hacia la H, no hacia la G: la G queda del lado izquierdo, junto a la F.",
+                "2": "El medio izquierdo va en la D; la G está dos teclas más allá, hacia el centro.",
+                "3": "Cada tecla tiene un solo dedo: así la mano aprende un camino fijo. La G es del índice izquierdo."
+              }
             },
             {
               "kind": "typing",
@@ -628,7 +643,12 @@
                 "Anular izquierdo",
                 "Medio derecho"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El índice izquierdo sube a la R, que está sobre la F; la E queda una columna más a la izquierda.",
+                "2": "El anular izquierdo sube a la W, sobre la S; la E queda una columna más a la derecha.",
+                "3": "El medio derecho sube a la I, sobre la K: es la E de la otra mano, en espejo."
+              }
             },
             {
               "kind": "typing",
@@ -778,7 +798,12 @@
                 "Índice derecho",
                 "Meñique izquierdo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El anular derecho sube a la O, sobre la L; la P queda una columna más a la derecha.",
+                "2": "El índice derecho se ocupa de la U y la Y, en el otro extremo de la mano.",
+                "3": "El meñique izquierdo pulsa la Q, en el extremo izquierdo de la fila: la P es su espejo, en la mano derecha."
+              }
             },
             {
               "kind": "typing",
@@ -924,7 +949,12 @@
                 "Acelerar en las palabras fáciles para ganar tiempo",
                 "Tipear con dos dedos hasta tener más práctica"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Cada error cuesta más que el tiempo que ahorraste, y acelerar con errores los graba en los dedos.",
+                "2": "Los acelerones rompen el ritmo: la palabra difícil que viene después sale peor.",
+                "3": "Dos dedos es un hábito que después cuesta dejar: con diez dedos se aprende desde la primera tecla."
+              }
             },
             {
               "kind": "typing",
@@ -1322,7 +1352,12 @@
                 "Meñique derecho",
                 "Índice derecho"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "El medio derecho pulsa la coma, a la izquierda del punto.",
+                "2": "El meñique derecho pulsa el guion, a la derecha del punto.",
+                "3": "El índice derecho se queda con la N y la M; el punto está dos columnas más a la derecha."
+              }
             },
             {
               "kind": "typing",
@@ -2457,7 +2492,12 @@
                 "No hace falta: se pone sola",
                 "Con el guion bajo"
               ],
-              "answer": 0
+              "answer": 0,
+              "feedback": {
+                "1": "Tab escribe una tabulación, y estos textos no tienen ninguna: la sangría son espacios, con el pulgar.",
+                "2": "Aquí nada se pone solo: se tipea todo a propósito, también la sangría.",
+                "3": "El guion bajo es un carácter más (como en `get_name`), no sangría: la sangría son espacios."
+              }
             },
             {
               "kind": "typing",
