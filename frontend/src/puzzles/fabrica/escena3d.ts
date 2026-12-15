@@ -26,6 +26,8 @@ export const FORMA: Record<Item, { malla: MallaId; escala: [number, number, numb
   module: { malla: 'caja', escala: [0.34, 0.14, 0.34], color: 'vim-green', brillo: 0.3 },
 };
 
+/** La pieza que le falta a una mezcladora, sobre su tapa: una silueta casi negra. */
+export const SILUETA = '#17151c';
 /** Qué tan chicas van, sobre la tapa de la mezcladora, las piezas de su receta. */
 export const MINIATURA = 0.7;
 
@@ -36,7 +38,9 @@ export const MINIATURA = 0.7;
  */
 function carga(clave: string, b: Placement, estado: { inputs: Item[]; making: Item | null }, x: number, z: number): Pieza[] {
   const arriba = ALTO_PISO + 0.44;
-  const mini = (item: Item, pos: [number, number, number], lleno: boolean, k: string): Pieza => {
+  // La que falta es una silueta oscura y la que tiene, a todo color y encendida: se distinguen sin saber de qué
+  // color es cada pieza (un lingote apagado se parecía a uno de verdad). La que está mezclando gira.
+  const mini = (item: Item, pos: [number, number, number], lleno: boolean, k: string, anim?: Pieza['anim']): Pieza => {
     const forma = FORMA[item];
     return {
       clave: `${clave}-${k}`,
@@ -44,13 +48,14 @@ function carga(clave: string, b: Placement, estado: { inputs: Item[]; making: It
       pos,
       escala: [forma.escala[0] * MINIATURA, forma.escala[1] * MINIATURA, forma.escala[2] * MINIATURA],
       giro: GIRO_X[b.dir],
-      color: forma.color,
-      tono: lleno ? 1 : 0.3,
-      brillo: lleno ? Math.max(0.2, forma.brillo ?? 0) : 0,
+      color: lleno ? forma.color : SILUETA,
+      tono: 1,
+      brillo: lleno ? Math.max(0.35, forma.brillo ?? 0) : 0,
+      anim,
       sombra: false,
     };
   };
-  if (estado.making) return [mini(estado.making, [x, arriba, z], true, 'mezcla')];
+  if (estado.making) return [mini(estado.making, [x, arriba, z], true, 'mezcla', 'gira')];
   const receta = recipeOf(b);
   if (!receta) return [];
   const [px, pz] = PASO[b.dir];

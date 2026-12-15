@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { buildFactory } from '../fabrica/layout';
-import { escenaFabrica, FORMA, puntosFabrica } from '../fabrica/escena3d';
+import { escenaFabrica, FORMA, puntosFabrica, SILUETA } from '../fabrica/escena3d';
 import { FABRICA } from '../fabrica/puzzles';
 import { runFactoryProgram } from '../fabrica/run';
 import { Factory } from '../fabrica/sim';
@@ -350,10 +350,12 @@ describe('la Fábrica en 3D', () => {
             } else {
               expect(mezcla).toBeUndefined();
               expect(cargas).toHaveLength(2);
-              // Encendida la que ya tiene; apagada la que le falta.
+              // A todo color y encendida la que ya tiene; la que le falta, una silueta oscura.
               for (const c of cargas) {
                 const item = c.clave.split('-carga-')[1] as keyof typeof FORMA;
-                expect(c.tono, `${clave} ${item}`).toBe(estado.inputs.includes(item) ? 1 : 0.3);
+                const tiene = estado.inputs.includes(item);
+                expect(c.color, `${clave} ${item}`).toBe(tiene ? FORMA[item].color : SILUETA);
+                expect(c.brillo! > 0, `${clave} ${item}`).toBe(tiene);
               }
             }
             vistas++;

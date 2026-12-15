@@ -224,6 +224,8 @@ fn superficie(s: Salida, dp: vec2f, dl: vec2f, suave: f32) -> vec3f {
   // Las derivadas del uv, también en flujo uniforme: con ellas el atlas elige su nivel de detalle.
   let duvx = dpdx(s.uv) / g.atlas.xy;
   let duvy = dpdy(s.uv) / g.atlas.xy;
+  // Cuántos píxeles del nivel más fino (64 por letra) caen en un píxel de pantalla: 1 o menos, la letra se ve grande.
+  let pie = max(length(dpdx(s.uv)), length(dpdy(s.uv))) * 64.0;
   var alfa = s.datos.x;
   var c: vec3f;
   let glifo = s.datos.y;
@@ -232,9 +234,12 @@ fn superficie(s: Salida, dp: vec2f, dl: vec2f, suave: f32) -> vec3f {
     let celda = vec2f(glifo % cols, floor(glifo / cols));
     let uv = (celda + clamp(s.uv, vec2f(0.02), vec2f(0.98))) / g.atlas.xy;
     let t = textureSampleGrad(atlas, muestreo, uv, duvx, duvy).a;
-    // Un poco más de contraste en el borde: la letra se lee nítida también chica.
-    let a = smoothstep(0.25, 0.75, t);
-    alfa = alfa * a;
+    // Más contraste en el borde mientras la letra es grande, para que se lea nítida; cuando se achica, el borde se
+    // ablanda (con el contraste fijo, los trazos de una letra chica salían duros, rotos y distintos en cada cuadro), y
+    // muy lejos se apaga un poco en vez de chisporrotear.
+    let w = mix(0.25, 0.5, smoothstep(1.0, 3.0, pie));
+    let a = smoothstep(0.5 - w, 0.5 + w, t);
+    alfa = alfa * a * mix(1.0, 0.7, smoothstep(6.0, 14.0, pie));
     let n = normalize(s.normal);
     let ndl = max(dot(n, g.sol.xyz), 0.0) * sombra(s.mundo, n);
     c = s.color.rgb * (0.55 + 0.45 * ndl) + s.color.rgb * s.color.a * 1.6;

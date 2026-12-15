@@ -24,8 +24,12 @@ import { GLOBALES_FLOATS, POR_INSTANCIA, WGSL } from './shaders';
 const MUESTRAS = 4;
 /** Instancias por tramo (una malla en un tipo de pase). */
 const CAPACIDAD = 1024;
-/** Los tres tipos de pase de cada malla: opaco que echa sombra, opaco sin sombra y con cobertura alfa. */
-const TIPOS = 3;
+/**
+ * Los cuatro tipos de pase de cada malla: opaco que echa sombra, opaco sin sombra, translúcido con cobertura alfa y
+ * los glifos, mezclados con su alfa de verdad (con la cobertura de 4 muestras, el borde de una letra chica tenía solo
+ * cinco tonos y se veía dentado). Los glifos van planos sobre su baldosa y no se pisan entre ellos: no hay que ordenar.
+ */
+const TIPOS = 4;
 const TRAMOS = MALLAS.length * TIPOS;
 const PARTICULAS = 192;
 /** La meta del mundo en una GPU integrada, en ms de GPU por cuadro (la página también dibuja lo suyo). */
@@ -55,6 +59,7 @@ interface Recursos {
   sombra: GPURenderPipeline;
   opaco: GPURenderPipeline;
   cobertura: GPURenderPipeline;
+  glifos: GPURenderPipeline;
   atlas: GPUTexture;
   muestreo: GPUSampler;
   compara: GPUSampler;
@@ -143,18 +148,34 @@ async function crearRecursos(): Promise<Recursos> {
     primitive,
     depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less', depthBias: 2, depthBiasSlopeScale: 2.5 },
   });
-  const principal = (entryPoint: string, coberturaAlfa: boolean): GPURenderPipeline =>
+  const principal = (entryPoint: string, modo: 'opaco' | 'cobertura' | 'mezcla'): GPURenderPipeline =>
     device.createRenderPipeline({
-      label: entryPoint,
+      label: `${entryPoint} ${modo}`,
       layout,
       vertex: { module: modulo, entryPoint: 'vs', buffers },
-      fragment: { module: modulo, entryPoint, targets: [{ format: formato }] },
-      primitive: coberturaAlfa ? { topology: 'triangle-list', cullMode: 'none' } : primitive,
-      depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' },
-      multisample: { count: MUESTRAS, alphaToCoverageEnabled: coberturaAlfa },
+      fragment: {
+        module: modulo,
+        entryPoint,
+        targets: [
+          modo === 'mezcla'
+            ? {
+                format: formato,
+                blend: {
+                  color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
+                  alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
+                },
+              }
+            : { format: formato },
+        ],
+      },
+      primitive: modo === 'opaco' ? primitive : { topology: 'triangle-list', cullMode: 'none' },
+      // Los glifos no escriben profundidad: el borde casi transparente de una letra no tapa lo que venga detrás.
+      depthStencil: { format: 'depth24plus', depthWriteEnabled: modo !== 'mezcla', depthCompare: 'less' },
+      multisample: { count: MUESTRAS, alphaToCoverageEnabled: modo === 'cobertura' },
     });
-  const opaco = principal('fs', false);
-  const cobertura = principal('fsCobertura', true);
+  const opaco = principal('fs', 'opaco');
+  const cobertura = principal('fsCobertura', 'cobertura');
+  const glifos = principal('fsCobertura', 'mezcla');
   const fallo = await device.popErrorScope();
   if (fallo) {
     console.error('mundo3d, pipeline:', fallo.message);
@@ -178,6 +199,7 @@ async function crearRecursos(): Promise<Recursos> {
     sombra,
     opaco,
     cobertura,
+    glifos,
     atlas,
     muestreo,
     compara,
@@ -533,7 +555,7 @@ class MotorWebGPU implements Motor {
       f.malla = MALLAS.indexOf(p.malla);
       const translucido = (p.alfa ?? 1) < 0.999 || p.glifo !== undefined;
       const sombra = p.sombra ?? (!translucido && p.malla !== 'plano');
-      f.tipo = translucido ? 2 : sombra ? 0 : 1;
+      f.tipo = p.glifo !== undefined ? 3 : translucido ? 2 : sombra ? 0 : 1;
       f.glifo = p.glifo !== undefined ? indiceGlifo(p.glifo) : -1;
       f.material = MATERIALES.indexOf(p.material ?? 'liso');
       f.corre = p.corre ? 1 : 0;
@@ -1025,6 +1047,9 @@ class MotorWebGPU implements Motor {
     pp.setPipeline(this.r.opaco);
     this.dibujarTramos(pp, 0);
     this.dibujarTramos(pp, 1);
+    // Los glifos antes que lo translúcido: el fantasma, que escribe su profundidad, los tapa si pasa por delante.
+    pp.setPipeline(this.r.glifos);
+    this.dibujarTramos(pp, 3);
     pp.setPipeline(this.r.cobertura);
     this.dibujarTramos(pp, 2);
     pp.end();

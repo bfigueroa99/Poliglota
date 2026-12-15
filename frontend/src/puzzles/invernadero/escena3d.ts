@@ -87,6 +87,14 @@ function borde(cell: Cell, deSiempre: { color: string; tono: number }): { color:
   if (cell.pest) return BORDE_PLAGA;
   return lista(cell) ? BORDE_LISTA : deSiempre;
 }
+/** El follaje del tomate: matas de distinto tamaño y altura alrededor del tallo (x, alto, z y tamaño). */
+const MATAS_TOMATE: readonly (readonly [number, number, number, number])[] = [
+  [0, 0.28, 0, 0.26],
+  [0.1, 0.2, 0.05, 0.2],
+  [-0.1, 0.22, -0.04, 0.21],
+  [0.02, 0.17, -0.11, 0.18],
+  [-0.05, 0.33, 0.07, 0.16],
+];
 /** Las hojas de la lechuga: ángulo, distancia al centro, tamaño y capa (0 afuera, 1 adentro). */
 const HOJAS_LECHUGA: readonly (readonly [number, number, number, number])[] = [
   [0.2, 0.16, 1.05, 0],
@@ -163,21 +171,44 @@ function planta(piezas: Pieza[], clave: string, cell: Cell, x: number, y: number
     }
     piezas.push({ clave: `${base}-cogollo`, malla: 'esfera', pos: [x, y + 0.05 * s, z], escala: [0.15 * s, 0.13 * s, 0.15 * s], color: corazon, tono: cell.pest ? tono * 1.2 : tono, brillo });
   } else if (cell.crop === 'tomato') {
-    // Una mata alta: tallo, follaje arriba y tomates colgando por fuera, que se ponen rojos al madurar.
-    piezas.push({ clave: `${base}-tallo`, malla: 'cilindro', pos: [x, y, z], escala: [0.05, 0.5 * s, 0.05], color: verde, tono: tono * 0.5 });
-    piezas.push({ clave: `${base}-follaje`, malla: 'esfera', pos: [x, y + 0.3 * s, z], escala: [0.34 * s, 0.26 * s, 0.34 * s], color: verde, tono: tono * 0.55, brillo: brillo * 0.5, anim: 'mece' });
+    // Una mata: tallo, un follaje de matas de distinto tamaño en dos verdes, hojas que salen hacia afuera abajo y
+    // tomates chicos colgando por fuera, cada uno con su cáliz verde, que se ponen rojos al madurar (una esfera lisa
+    // con frutos pegados parecía un modelo de moléculas).
+    const [oscuro, claro] = cell.pest ? ['vim-amber', 'vim-amber'] : ['#2b6f2e', '#3f9a3a'];
+    piezas.push({ clave: `${base}-tallo`, malla: 'cilindro', pos: [x, y, z], escala: [0.05, 0.4 * s, 0.05], color: oscuro, tono: tono * 0.8 });
+    for (let k = 0; k < MATAS_TOMATE.length; k++) {
+      const [ox, oy, oz, t] = MATAS_TOMATE[k];
+      piezas.push({ clave: `${base}-follaje-${k}`, malla: 'esfera', pos: [x + ox * s, y + oy * s, z + oz * s], escala: [t * s, t * 0.85 * s, t * s], color: k % 2 ? claro : oscuro, tono, brillo: brillo * 0.5 });
+    }
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2 + 0.5;
+      piezas.push({
+        clave: `${base}-hoja-${k}`,
+        malla: 'esfera',
+        pos: [x + Math.cos(a) * 0.1 * s, y + 0.1 * s, z + Math.sin(a) * 0.1 * s],
+        escala: [0.12 * s, 0.03 * s, 0.26 * s],
+        giro: Math.atan2(Math.cos(a), Math.sin(a)),
+        inclina: -0.3,
+        color: oscuro,
+        tono,
+        brillo: brillo * 0.5,
+      });
+    }
     const frutos = progreso < 0.35 ? 0 : progreso < 0.7 ? 2 : 3;
+    const r = 0.1 + 0.04 * progreso;
     for (let k = 0; k < frutos; k++) {
       const a = (k / 3) * Math.PI * 2 + 0.9;
+      const [fx, fy, fz] = [x + Math.cos(a) * 0.2 * s, y + (0.1 + 0.05 * (k % 2)) * s, z + Math.sin(a) * 0.2 * s];
       piezas.push({
         clave: `${base}-tomate-${k}`,
         malla: 'esfera',
-        pos: [x + Math.cos(a) * 0.2 * s, y + 0.16 * s, z + Math.sin(a) * 0.2 * s],
-        escala: 0.14 + 0.06 * progreso,
+        pos: [fx, fy, fz],
+        escala: r,
         color: madura ? ROJO_TOMATE : cell.pest ? 'vim-muted' : 'vim-amber',
         tono: cell.pest ? 0.5 : 1,
         brillo: madura ? 0.25 : 0.05,
       });
+      piezas.push({ clave: `${base}-caliz-${k}`, malla: 'esfera', pos: [fx, fy + r * 0.9, fz], escala: [r * 0.55, r * 0.2, r * 0.55], color: claro, tono });
     }
   } else {
     // Hongos: una mata de tres, inclinados hacia atrás y hacia los lados, para que desde la cámara alta se les vea el

@@ -47,7 +47,23 @@ function dibujar(lado: number, fuente: string): HTMLCanvasElement {
   return c;
 }
 
-/** Crea la textura del atlas, con tres niveles de detalle (64, 32 y 16 píxeles por letra). */
+/** Un nivel más chico promediando el anterior: una letra de 8 o 4 píxeles dibujada con la fuente se rompía en trazos. */
+function reducir(anterior: HTMLCanvasElement): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = anterior.width / 2;
+  c.height = anterior.height / 2;
+  const g = c.getContext('2d')!;
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(anterior, 0, 0, c.width, c.height);
+  return c;
+}
+
+/**
+ * Crea la textura del atlas con cinco niveles de detalle: 64, 32 y 16 píxeles por letra dibujados con la fuente, y 8
+ * y 4 reducidos del anterior. Sin los dos últimos, una letra lejana (más chica que 16 píxeles en pantalla) se
+ * muestreaba salteando píxeles y titilaba al mover la cámara.
+ */
 export async function crearAtlas(device: GPUDevice): Promise<GPUTexture> {
   const fuente = familia();
   try {
@@ -56,16 +72,16 @@ export async function crearAtlas(device: GPUDevice): Promise<GPUTexture> {
   } catch {
     // Sin la API de fuentes: la que haya.
   }
-  const niveles = 3;
+  const niveles = 5;
   const tex = device.createTexture({
     size: [COLUMNAS * LADO, FILAS * LADO],
     format: 'rgba8unorm',
     mipLevelCount: niveles,
     usage: USO_TEXTURA.TEXTURE_BINDING | USO_TEXTURA.COPY_DST | USO_TEXTURA.RENDER_ATTACHMENT,
   });
+  let lienzo = dibujar(LADO, fuente);
   for (let n = 0; n < niveles; n++) {
-    const lado = LADO >> n;
-    const lienzo = dibujar(lado, fuente);
+    if (n > 0) lienzo = n < 3 ? dibujar(LADO >> n, fuente) : reducir(lienzo);
     device.queue.copyExternalImageToTexture({ source: lienzo }, { texture: tex, mipLevel: n }, [lienzo.width, lienzo.height]);
   }
   return tex;
