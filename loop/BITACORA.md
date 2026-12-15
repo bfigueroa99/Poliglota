@@ -374,3 +374,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: ninguna (`docs/CONTENIDO.md` es la regla); revisión con `engineering-code-review`
 - Issues: sin pedidos
 - PR: #90
+
+## Loop 31 · QA · 2026-12-15
+- Qué: en «Encuentra el error», las teclas 1-9 eligen la línea con ese número, como ya hacían con las opciones de las preguntas de opción. Siguen las mismas reglas: el foco tiene que estar en el ejercicio y el ejercicio sin resolver. Enter comprueba. Antes, el número de cada línea estaba a la vista, pero al apretarlo no pasaba nada, y con el teclado había que tabular hasta la línea.
+- Por qué: el parte dio QA (más deuda, 14). Directiva §1, punto 3. `npm run e2e` en `dev`: `57 passed (2.1m)`. Hice un recorrido propio en Chromium a 390 px: 25 rutas (inicio, práctica, ranking, perfil, talleres, puzzles, reto, repaso, guía, prueba, certificación, examen, certificado, verificar, nivel, legendario y repaso rápido) con axe (`wcag2a`/`wcag2aa`), y ninguna tuvo faltas ni desborde. Importé en el perfil tres archivos de progreso inválidos y los tres dieron su mensaje. Al jugar con el teclado la prueba para saltar «Combinar» de SQL, las preguntas de opción se contestaban con 1-4, pero en la de «Encuentra el error» la tecla `1` no elegía nada.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 118, frontend: tests: 1652, backend: tests: 275`. Con el `Player.tsx` de `dev`, la prueba nueva falla: `Expected the element to have attribute: aria-pressed="true"`. Con el cambio, `npx vitest run src/screens/Player.test.tsx` → `Tests 30 passed (30)`. En Chromium a 390 px sobre el build, con `1` la línea 1 queda `aria-pressed=true`, y Enter da «¡Eso es!». Puerta: `verificar: VERDE (128 s)` y `verificar: VERDE (143 s)`, con `PUERTA VERDE · sello guardado` en los dos commits.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, worktree propio). No encontró nada que bloquee. Vio fallar la prueba con el `Player.tsx` de `dev` y comprobó que las líneas no se barajan, así que la tecla coincide con el número que se ve. Hizo un hallazgo menor, arreglado en el segundo commit: la última aserción no prueba la guarda `!turn.revealed`, porque las líneas resueltas quedan deshabilitadas. Ahora el comentario lo dice.
+- Modelos: contexto, puerta y cierre: comando. QA: la sesión (opus) · medium, al primer intento sí. Revisión: subagente (opus) · high.
+- Skills: `.claude/skills/test-driven-development/SKILL.md` (vi fallar la prueba antes del cambio). El revisor leyó `engineering-code-review` y `accessibility-review`.
+- Issues: sin pedidos
+- PR: #91
+- Siguiente: el «Siguiente» del Loop 24 (`iexact` en SQLite con «Ñandú») sigue abierto
