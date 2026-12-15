@@ -315,3 +315,15 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: sin pedidos
 - PR: #82
 - Siguiente: el registro fallido no gasta cupo (`count_attempt` solo cuenta los exitosos); decidir si hace falta un límite aparte para los envíos fallidos
+
+## Loop 26 · CONTENIDO · 2026-12-15
+- Qué: `feedback` en la cuarta opción de las ocho preguntas de opción de IHC que no lo tenían (`que-es-usabilidad`, `heuristicas-nielsen` 2, `jefe-usabilidad`, `percepcion-visual`, `wcag-y-pour`, `diseno-inclusivo`, `jefe-accesibilidad`; 8 textos). Quien elegía esa opción leía solo la explicación general; ahora lee por qué esa opción no es. Sin tocar consignas, opciones, respuestas ni ids. Con esto, todas las preguntas de opción de IHC tienen feedback en cada opción equivocada.
+- Por qué: el parte dio CONTENIDO (más deuda, 12). Directiva §1, punto 2. Un recorrido de las semillas (feedback con menos claves que opciones equivocadas) dio IHC 8 de 75, teoría de la computación 3, ética 2, redes 2, bases de datos 1, computación gráfica 1, y 0 en las demás.
+- Verificación: `loop.py puerta --base` en `dev`: `LÍNEA BASE VERDE · loop: pruebas: 114, frontend: tests: 1643, backend: tests: 273`. `loop.py puerta` en la rama: `verificar: VERDE (97 s)`, `PUERTA VERDE · sello guardado`. El revisor corrió `manage.py test content.tests.test_seeds`: `Ran 18 tests ... OK`, y comprobó que el JSON vuelve a serializarse con los mismos bytes.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, worktree propio). Sin bloqueos; dos menores arreglados: el feedback de «Satisfacción» afirmaba que a Rosa no le molestaba la app (el enunciado no lo dice) y el de «la letra grande no ayuda a nadie» repetía `explain`.
+- Modelos: contenido: la sesión · medium, al primer intento sí; revisión: opus · high, al primer intento sí
+- Skills: ninguna (`docs/CONTENIDO.md` es la regla); revisión con `engineering-code-review`
+- Issues: sin pedidos
+- PR: #83
+- Siguiente: el feedback incompleto que queda en teoría de la computación (3), ética (2), redes (2), bases de datos (1) y computación gráfica (1)
