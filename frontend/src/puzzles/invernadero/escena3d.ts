@@ -124,7 +124,7 @@ function planta(piezas: Pieza[], clave: string, cell: Cell, x: number, y: number
     // Un hongo: pie claro bien visible y un sombrero café, chato y ancho, con pintas claras de distinto tamaño (dos
     // iguales parecerían ojos).
     piezas.push({ clave: `${base}-pie`, malla: 'cilindro', pos: [x, y, z], escala: [0.13 * s, 0.3 * s, 0.13 * s], color: 'vim-fg', tono: tono * 0.85 });
-    piezas.push({ clave: `${base}-sombrero`, malla: 'esfera', pos: [x, y + 0.24 * s, z], escala: [0.48 * s, 0.17 * s, 0.48 * s], color: cell.pest ? 'vim-amber' : '#8a4d2c', tono: cell.pest ? 0.45 : 1, brillo });
+    piezas.push({ clave: `${base}-sombrero`, malla: 'esfera', pos: [x, y + 0.24 * s, z], escala: [0.48 * s, 0.17 * s, 0.48 * s], color: cell.pest ? 'vim-amber' : '#6b3a22', tono: cell.pest ? 0.45 : 1, brillo });
     for (let k = 0; k < PINTAS.length; k++) {
       const [a, r, t] = PINTAS[k];
       piezas.push({
@@ -241,18 +241,21 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
   const rot = (ox: number, oz: number): [number, number] => [bx + ox * Math.cos(g) + oz * Math.sin(g), bz - ox * Math.sin(g) + oz * Math.cos(g)];
   const vivo = bay.status !== 'out';
   const partes: Pieza[] = [
-    { clave: 'bot-cuerpo', malla: 'esfera', pos: [bx, VUELO, bz], escala: [0.4, 0.2, 0.4], color: 'vim-fg', tono: 0.85 },
-    { clave: 'bot-visor', malla: 'caja', pos: [...ins(rot(0, 0.17), VUELO + 0.04)], escala: [0.24, 0.1, 0.06], color: 'vim-bar', tono: 1.2 },
-    { clave: 'bot-ojo-i', malla: 'esfera', pos: [...ins(rot(-0.05, 0.2), VUELO + 0.06)], escala: 0.06, color: vivo ? 'vim-green' : 'vim-red', brillo: 1.2 },
-    { clave: 'bot-ojo-d', malla: 'esfera', pos: [...ins(rot(0.05, 0.2), VUELO + 0.06)], escala: 0.06, color: vivo ? 'vim-green' : 'vim-red', brillo: 1.2 },
-    { clave: 'bot-luz', malla: 'esfera', pos: [bx, VUELO + 0.17, bz], escala: 0.07, color: 'vim-blue', brillo: 1.4 },
+    { clave: 'bot-cuerpo', malla: 'esfera', pos: [bx, VUELO, bz], escala: [0.32, 0.18, 0.32], color: 'vim-fg', tono: 0.85 },
+    { clave: 'bot-visor', malla: 'caja', pos: [...ins(rot(0, 0.13), VUELO + 0.04)], escala: [0.2, 0.09, 0.06], color: 'vim-muted', tono: 1 },
+    { clave: 'bot-ojo-i', malla: 'esfera', pos: [...ins(rot(-0.045, 0.16), VUELO + 0.06)], escala: 0.055, color: vivo ? 'vim-green' : 'vim-red', brillo: 1.2 },
+    { clave: 'bot-ojo-d', malla: 'esfera', pos: [...ins(rot(0.045, 0.16), VUELO + 0.06)], escala: 0.055, color: vivo ? 'vim-green' : 'vim-red', brillo: 1.2 },
+    { clave: 'bot-luz', malla: 'esfera', pos: [bx, VUELO + 0.15, bz], escala: 0.07, color: 'vim-blue', brillo: 1.4 },
   ];
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
     const [hx, hz] = rot(Math.cos(a) * 0.3, Math.sin(a) * 0.3);
     const [mx2, mz2] = rot(Math.cos(a) * 0.16, Math.sin(a) * 0.16);
     partes.push({ clave: `bot-brazo-${k}`, malla: 'caja', pos: [mx2, VUELO + 0.08, mz2], escala: [0.05, 0.04, 0.26], giro: g - a + Math.PI / 2, color: 'vim-muted', tono: 0.8 });
-    partes.push({ clave: `bot-helice-${k}`, malla: 'cilindro', pos: [hx, VUELO + 0.11, hz], escala: [0.24, 0.015, 0.24], color: 'vim-muted', tono: 0.75, sombra: false });
+    // Cada hélice es un aro fino con su buje, no un disco: con la cámara alta, los discos tapaban la planta de abajo.
+    // El aro está de pie en su malla: acostado, su centro queda medio diámetro hacia -z (sin giro, para que no rote).
+    partes.push({ clave: `bot-helice-${k}`, malla: 'anillo', pos: [hx, VUELO + 0.1, hz + 0.13], escala: [0.26, 0.26, 0.3], inclina: -Math.PI / 2, giro: 0, color: 'vim-muted', tono: 0.9 });
+    partes.push({ clave: `bot-buje-${k}`, malla: 'cilindro', pos: [hx, VUELO + 0.08, hz], escala: [0.06, 0.05, 0.06], color: 'vim-muted', tono: 0.8 });
   }
   // El dron no echa la sombra del sol (caía lejos, a veces fuera de la bahía, y lo ubicaba donde no estaba): lleva
   // una redonda justo debajo, en la tierra de su bandeja.
