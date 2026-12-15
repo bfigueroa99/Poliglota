@@ -7,7 +7,7 @@ import { USO_TEXTURA } from './gpu';
 /** Lo que se puede escribir: ASCII visible y lo del español. Lo demás se escribe como «?». */
 export const CARACTERES = [
   ...Array.from({ length: 126 - 33 + 1 }, (_, i) => String.fromCharCode(33 + i)),
-  ...'áéíóúüñÁÉÍÓÚÜÑ¿¡«»—…·↵␣',
+  ...'áéíóúüñÁÉÍÓÚÜÑ¿¡«»—…·↵',
 ];
 
 export const COLUMNAS = 16;

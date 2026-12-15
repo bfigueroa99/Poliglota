@@ -49,6 +49,8 @@ const CABEZA_PLAGA = '#2a0b28';
 /** El muelle, azul saturado (el `--vim-blue` es tan claro que con brillo se ve blanco). */
 const AZUL_MUELLE = '#2f86ff';
 const AGUA = '#2a5f8f';
+/** Cuánto aire queda entre lo más alto de una planta lista y su rombo. */
+export const AIRE_LISTA = 0.42;
 /** El rombo de «lista para cosechar»: un amarillo saturado, que no se confunda con un tomate verde. */
 const AMARILLO_LISTA = '#ffc21a';
 /** Las pintas del sombrero del hongo: ángulo, distancia al centro y tamaño. */
@@ -128,8 +130,9 @@ function planta(piezas: Pieza[], clave: string, cell: Cell, x: number, y: number
   if (madura && !bajoDron) {
     // Lista para cosechar: un rombo grande que gira encima de la planta, como el brillo del tablero en 2D. Donde
     // está el dron no va (lo atravesaría): el dron ya está ahí.
-    // Va con aire de por medio sobre lo más alto de la planta: si la tocara, desde la cámara parecería clavado en ella.
-    piezas.push({ clave: `${base}-lista`, malla: 'diamante', pos: [x, y + alto + 0.24, z], escala: [0.26, 0.34, 0.26], color: AMARILLO_LISTA, brillo: 0.6, anim: 'gira', sombra: false });
+    // Va con aire de por medio sobre lo más alto de la planta: con la cámara alta, el borde de atrás del sombrero o
+    // de la copa sube en pantalla, y con menos aire el rombo se ve clavado en ella.
+    piezas.push({ clave: `${base}-lista`, malla: 'diamante', pos: [x, y + alto + AIRE_LISTA, z], escala: [0.26, 0.34, 0.26], color: AMARILLO_LISTA, brillo: 0.6, anim: 'gira', sombra: false });
   }
   if (cell.pest) {
     // Tres bichos magenta posados en la planta, caminando a su alrededor: cuerpo, cabeza oscura adelante y dos alas
@@ -237,6 +240,22 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
     partes.push({ clave: `bot-helice-${k}`, malla: 'cilindro', pos: [hx, VUELO + 0.11, hz], escala: [0.24, 0.015, 0.24], color: 'vim-muted', tono: 0.75, sombra: false });
   }
   for (const p of partes) piezas.push({ ...p, giro: p.giro ?? g, anim: bay.status === 'won' ? 'flota' : undefined });
+  // Un marco claro en el borde de la bandeja de abajo: con la cámara alta, el dron y su sombra caen sobre la casilla
+  // de atrás o de al lado, y sin el marco no se sabe sobre cuál está.
+  const bajo = bay.at(bay.x, bay.y);
+  const yMarco = bajo && bajo.floor !== 'pillar' ? suelo(bajo) : 0;
+  for (let k = 0; k < 4; k++) {
+    const [ox, oz] = [[0, -1], [1, 0], [0, 1], [-1, 0]][k];
+    piezas.push({
+      clave: `bot-marco-${k}`,
+      malla: 'caja',
+      pos: [bx + ox * 0.44, yMarco, bz + oz * 0.44],
+      escala: ox === 0 ? [0.95, 0.035, 0.07] : [0.07, 0.035, 0.95],
+      color: 'vim-fg',
+      brillo: 0.7,
+      sombra: false,
+    });
+  }
 
   // Lo que pasó en la última acción, una vez.
   const ultimo = bay.last;

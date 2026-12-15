@@ -40,6 +40,8 @@ function alLado(i: number, lado: number): [number, number, number] {
 
 /** El error: un rojo saturado (el `--vim-red` del tema es salmón y no alarma). */
 export const ERROR = '#e8432f';
+/** Los signos que se dibujan más grandes que las letras. */
+const PUNTUACION = '.,;:\'"`';
 /** El fantasma: dorado. */
 const DORADO = '#ffbf2e';
 
@@ -104,21 +106,24 @@ export function escenaCarrera({ text, pos, ghostAt, lastError, errors, vuelta }:
       const [lx, , lz] = alLado(i, lado * CARRIL);
       piezas.push({ clave: `carril-${nombre}-${i}`, malla: 'caja', pos: [lx, 0, lz], escala: [0.86, 0.06, 0.94], giro, color: 'vim-bar', tono: 1.5 });
     }
-    // El espacio también se ve (␣): una baldosa sin nada parecería una letra que falta.
-    const glifo = ch === '\n' ? '↵' : ch === ' ' ? '␣' : ch;
-    piezas.push({
-      clave: `letra-${i}`,
-      malla: 'plano',
-      pos: [x, 0.125, z],
-      // El «␣» es un trazo bajo y fino: se dibuja más grande para que se vea como las letras.
-      escala: ch === ' ' ? 1.1 : 0.78,
-      giro,
-      glifo,
-      // Sobre lo escrito (verde) y sobre la baldosa que toca (azul claro o roja), la letra va oscura: blanca no se lee.
-      color: hecha ? 'vim-green-ink' : actual ? 'vim-bg' : 'vim-fg',
-      tono: hecha || actual ? 1 : 0.9,
-      brillo: hecha || actual ? 0 : 0.12,
-    });
+    // Sobre lo escrito (verde) y sobre la baldosa que toca (azul claro o roja), la letra va oscura: blanca no se lee.
+    const tinta = { color: hecha ? 'vim-green-ink' : actual ? 'vim-bg' : 'vim-fg', tono: hecha || actual ? 1 : 0.9, brillo: hecha || actual ? 0 : 0.12 };
+    if (ch === ' ') {
+      // El espacio también se ve (una baldosa vacía parecería una letra que falta), como una barra espaciadora en
+      // relieve al centro: un «␣» es bajo y fino, y de lejos se confundía con una «r».
+      piezas.push({ clave: `letra-${i}`, malla: 'caja', pos: [x, 0.12, z], escala: [0.62, 0.04, 0.15], giro, ...tinta });
+    } else {
+      piezas.push({
+        clave: `letra-${i}`,
+        malla: 'plano',
+        pos: [x, 0.125, z],
+        // La puntuación es chica en la fuente: se agranda para que no se pierda.
+        escala: PUNTUACION.includes(ch) ? 1.05 : 0.78,
+        giro,
+        glifo: ch === '\n' ? '↵' : ch,
+        ...tinta,
+      });
+    }
   }
 
   // Tú: el cursor de bloque, en el carril izquierdo, que da un saltito por carácter.

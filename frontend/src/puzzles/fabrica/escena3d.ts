@@ -1,6 +1,6 @@
 // La cubierta de producción en 3D: planchas de piso, muros, las fuentes con la pieza que dan girando encima, la bodega
 // con su techo verde, las cintas con galones que corren hacia donde llevan, y las máquinas con su forma (el horno con
-// chimenea y llama, la prensa con su pistón, la mezcladora con su paleta), que se encienden cuando trabajan. Cada pieza
+// chimenea y llama, la prensa con su pistón, la mezcladora con su tapa), que se encienden cuando trabajan. Cada pieza
 // tiene su número (sim.ts), así que va de casilla en casilla deslizándose. Es una función pura de la fábrica.
 
 import { celda, type Efecto, type Escena, type MallaId, type Pieza } from '../mundo3d/escena';
@@ -119,18 +119,17 @@ export function escenaFabrica(f: Factory, pasoMs?: number): Escena {
         piezas.push({ clave: `${clave}-llama`, malla: 'cono', pos: [x + px * 0.1, ALTO_PISO + 0.44, z + pz * 0.1], escala: trabaja ? [0.28, 0.34, 0.28] : [0.2, 0.14, 0.2], color: FUEGO, brillo: trabaja ? 1.4 : 0.35, anim: trabaja ? 'late' : undefined, sombra: false });
       } else if (b.kind === 'press') {
         piezas.push({ clave: `${clave}-prensa`, malla: 'caja', pos: [x, ALTO_PISO, z], escala: [0.8, 0.3, 0.8], giro, color: 'vim-blue', tono: 0.32 });
-        piezas.push({ clave: `${clave}-piston`, malla: 'caja', pos: [x, ALTO_PISO + 0.3, z], escala: [0.5, 0.28, 0.5], color: 'vim-muted', tono: 1.1, brillo: trabaja ? 0.2 : 0, anim: trabaja ? 'prensa' : undefined });
+        // El pistón va corrido hacia atrás, para dejarle lugar a la flecha delante.
+        piezas.push({ clave: `${clave}-piston`, malla: 'caja', pos: [x - px * 0.1, ALTO_PISO + 0.3, z - pz * 0.1], escala: [0.4, 0.28, 0.4], color: 'vim-muted', tono: 1.1, brillo: trabaja ? 0.2 : 0, anim: trabaja ? 'prensa' : undefined });
       } else {
         piezas.push({ clave: `${clave}-mezcladora`, malla: 'cilindro', pos: [x, ALTO_PISO, z], escala: [0.78, 0.4, 0.78], color: 'vim-rose', tono: 0.32 });
-        piezas.push({ clave: `${clave}-tapa`, malla: 'cilindro', pos: [x, ALTO_PISO + 0.4, z], escala: [0.56, 0.04, 0.56], color: 'vim-rose', tono: 0.7, brillo: trabaja ? 0.6 : 0.1 });
-        piezas.push({ clave: `${clave}-paleta`, malla: 'caja', pos: [x, ALTO_PISO + 0.46, z], escala: [0.44, 0.05, 0.07], color: 'vim-fg', tono: 0.8, anim: trabaja ? 'gira' : undefined });
+        // La tapa, oscura para que la flecha crema se lea encima; cuando mezcla, late.
+        piezas.push({ clave: `${clave}-tapa`, malla: 'cilindro', pos: [x, ALTO_PISO + 0.4, z], escala: [0.6, 0.04, 0.6], color: 'vim-rose', tono: 0.45, brillo: trabaja ? 0.5 : 0.05, anim: trabaja ? 'late' : undefined });
       }
-      // La flecha de la máquina, en su techo: hacia dónde entrega.
-      const techo = b.kind === 'smelter' ? 0.44 : b.kind === 'press' ? 0.3 : 0.4;
-      if (b.kind !== 'press') {
-        const mezcla = b.kind === 'mixer';
-        piezas.push({ clave: `${clave}-flecha`, malla: 'plano', pos: [x + px * (mezcla ? 0.1 : 0.18), ALTO_PISO + techo + 0.005 + (mezcla ? 0.04 : 0), z + pz * (mezcla ? 0.1 : 0.18)], escala: mezcla ? 0.28 : 0.36, giro, glifo: '>', color: 'vim-amber', brillo: 0.5 });
-      }
+      // La flecha de la máquina, en su techo y del crema de su boca: hacia dónde entrega. En la prensa va en el borde
+      // de su base, delante del pistón.
+      const [techo, adelante, tam] = b.kind === 'smelter' ? [0.44, 0.18, 0.36] : b.kind === 'press' ? [0.3, 0.22, 0.34] : [0.44, 0.04, 0.46];
+      piezas.push({ clave: `${clave}-flecha`, malla: 'plano', pos: [x + px * adelante, ALTO_PISO + techo + 0.005, z + pz * adelante], escala: tam, giro, glifo: '>', color: 'vim-amber', brillo: 0.5 });
     }
   }
 

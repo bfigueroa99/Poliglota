@@ -10,7 +10,7 @@ import { runFactoryProgram } from '../fabrica/run';
 import { Factory } from '../fabrica/sim';
 import { ERROR, escenaCarrera } from '../fantasma/escena3d';
 import { GHOST_PUZZLES } from '../fantasma/puzzles';
-import { escenaBahia, puntosBahia } from '../invernadero/escena3d';
+import { AIRE_LISTA, escenaBahia, puntosBahia } from '../invernadero/escena3d';
 import { INVERNADERO } from '../invernadero/puzzles';
 import { runProgram } from '../invernadero/run';
 import { Bay } from '../invernadero/sim';
@@ -122,7 +122,7 @@ describe('lo que se ve en la bahía', () => {
           const planta = r.clave.slice(0, -'-lista'.length);
           // Las mallas se apoyan en su `pos`: lo más alto de una pieza es pos.y + su alto.
           const tope = Math.max(...e.piezas.filter((p) => p.clave.startsWith(`${planta}-`) && p !== r).map((p) => p.pos[1] + escala3(p.escala)[1]));
-          expect(r.pos[1] - tope, r.clave).toBeGreaterThanOrEqual(0.2);
+          expect(r.pos[1] - tope, r.clave).toBeGreaterThanOrEqual(AIRE_LISTA - 1e-9);
           rombos++;
         }
       }
@@ -220,8 +220,11 @@ describe('la carrera del fantasma en 3D', () => {
     expect(color('baldosa-0')).toBe('vim-green');
     expect(color('baldosa-3')).toBe(ERROR);
     expect(color('baldosa-4')).toBe('vim-line');
-    // El espacio se ve como «␣», para que no parezca una letra que falta.
-    expect(e.piezas.find((p) => p.clave === 'letra-4')?.glifo).toBe('␣');
+    // El espacio se ve como una barra espaciadora al centro de su baldosa, para que no parezca una letra que falta.
+    const espacio = e.piezas.find((p) => p.clave === 'letra-4')!;
+    expect(espacio.malla).toBe('caja');
+    expect(espacio.glifo).toBeUndefined();
+    expect(espacio.pos).toEqual(e.piezas.find((p) => p.clave === 'baldosa-4')!.pos.map((v, k) => (k === 1 ? 0.12 : v)));
     expect(e.piezas.find((p) => p.clave === 'letra-5')?.glifo).toBe('m');
     expect(e.efectos?.map((ef) => ef.clave)).toEqual(['error-1-2']);
     const sinError = escenaCarrera({ text, pos: 3, ghostAt: 5, lastError: false, errors: 0, vuelta: 1 });
