@@ -220,6 +220,18 @@ describe('lo que se ve en la bahía', () => {
     for (const m of marco) expect(Math.max(Math.abs(m.pos[0] - x), Math.abs(m.pos[2] - z))).toBeCloseTo(0.5, 6);
   });
 
+  it('los brazos del dron salen de la cáscara del cuerpo: no corren escondidos justo bajo ella', () => {
+    const e = escenaBahia(new Bay(INVERNADERO[0]));
+    const cuerpo = e.piezas.find((p) => p.clave === 'bot-cuerpo')!;
+    const radio = escala3(cuerpo.escala)[0] / 2;
+    const brazos = e.piezas.filter((p) => p.clave.startsWith('bot-brazo-'));
+    expect(brazos).toHaveLength(4);
+    for (const b of brazos) {
+      const adentro = Math.hypot(b.pos[0] - cuerpo.pos[0], b.pos[2] - cuerpo.pos[2]) - escala3(b.escala)[2] / 2;
+      expect(adentro, b.clave).toBeGreaterThanOrEqual(radio - 0.02);
+    }
+  });
+
   it('el charco de riego queda centrado en su casilla y se achica al secarse', async () => {
     const def = INVERNADERO.find((p) => p.id === 'turno-de-riego')!;
     const { actions } = await runProgram(def, 'javascript', def.solution);
@@ -305,6 +317,26 @@ describe('la Fábrica en 3D', () => {
       expect(tapados(e, puntosFabrica(f))).toEqual([]);
       if (f.step() !== 'running') break;
     }
+  });
+
+  it('la puerta de la bodega sale del muro lo bastante para no confundirse con él, sin despegarse', () => {
+    let bodegas = 0;
+    for (const def of FABRICA) {
+      const e = escenaFabrica(new Factory(def));
+      for (const bodega of e.piezas.filter((p) => p.clave.endsWith('-bodega'))) {
+        const puerta = e.piezas.find((p) => p.clave === bodega.clave.replace(/-bodega$/, '-puerta'))!;
+        const [bx, , bz] = escala3(bodega.escala);
+        const [px, , pz] = escala3(puerta.escala);
+        const dx = Math.abs(puerta.pos[0] - bodega.pos[0]);
+        const dz = Math.abs(puerta.pos[2] - bodega.pos[2]);
+        // Por el eje de la puerta: cuánto sobresale su cara de afuera y dónde queda la de adentro.
+        const [d, grueso, mitad] = dx > dz ? [dx, px, bx / 2] : [dz, pz, bz / 2];
+        expect(d + grueso / 2 - mitad, puerta.clave).toBeGreaterThanOrEqual(0.025);
+        expect(d - grueso / 2, puerta.clave).toBeLessThanOrEqual(mitad);
+        bodegas++;
+      }
+    }
+    expect(bodegas).toBeGreaterThan(0);
   });
 
   it('la pieza que se consume una máquina se ve entrando por su boca un tic, y después ya no', async () => {

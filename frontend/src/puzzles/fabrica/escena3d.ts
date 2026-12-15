@@ -173,13 +173,14 @@ export function escenaFabrica(f: Factory, pasoMs?: number): Escena {
         // aclara el techo, y con el mismo tono se veía al revés.
         piezas.push({ clave: `${clave}-bodega`, malla: 'caja', pos: [x, ALTO_PISO, z], escala: [0.8, 0.42, 0.8], color: 'vim-green', tono: 0.55, solido: true });
         piezas.push({ clave: `${clave}-techo`, malla: 'caja', pos: [x, ALTO_PISO + 0.42, z], escala: [0.88, 0.08, 0.88], color: TECHO_BODEGA });
-        // La puerta, del lado por donde le entregan (una cinta, una máquina o una fuente que apunta hacia ella).
+        // La puerta, del lado por donde le entregan (una cinta, una máquina o una fuente que apunta hacia ella). Sale 3 cm
+        // del muro: a 1 cm, el muro asomaba por ella en puntos sueltos.
         const entra = (Object.keys(PASO) as Dir[]).find((d) => {
           const [dx, dz] = PASO[d];
           return (f.building(gx - dx, gy - dz) ?? f.source(gx - dx, gy - dz))?.dir === d;
         }) ?? 'north';
         const [ex, ez] = PASO[entra];
-        piezas.push({ clave: `${clave}-puerta`, malla: 'caja', pos: [x - ex * 0.39, ALTO_PISO, z - ez * 0.39], escala: ex === 0 ? [0.4, 0.3, 0.04] : [0.04, 0.3, 0.4], color: 'vim-green', brillo: 0.9, sombra: false });
+        piezas.push({ clave: `${clave}-puerta`, malla: 'caja', pos: [x - ex * 0.41, ALTO_PISO, z - ez * 0.41], escala: ex === 0 ? [0.4, 0.3, 0.04] : [0.04, 0.3, 0.4], color: 'vim-green', brillo: 0.9, sombra: false });
         continue;
       }
       if (g === 'S') {

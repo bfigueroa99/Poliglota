@@ -42,6 +42,9 @@ struct Entrada {
 // La posición y las normales se interpolan en el centroide de lo cubierto: con el antialiasing de 4 muestras, un bisel
 // más fino que un píxel se sombreaba en el centro del píxel, fuera del triángulo, con una normal extrapolada, y dejaba
 // una hilera de puntos brillantes que chisporroteaba al mover la cámara.
+// Las derivadas (fwidth) salen en cambio de copias interpoladas en el centro: el centroide cambia de lugar de un píxel
+// al vecino en el borde de cada triángulo, y la diferencia entre los dos no es la del plano. Con eso, a lo largo de
+// cada arista (también las de adentro de una cara) la grilla del piso, los galones y el brillo hacían puntos sueltos.
 struct Salida {
   @builtin(position) clip: vec4f,
   @location(0) @interpolate(perspective, centroid) mundo: vec3f,
@@ -51,6 +54,9 @@ struct Salida {
   @location(4) @interpolate(perspective, centroid) nlocal: vec3f,
   @location(5) uv: vec2f,
   @location(6) @interpolate(flat) datos: vec4f,
+  @location(7) @interpolate(perspective, center) mundoC: vec3f,
+  @location(8) @interpolate(perspective, center) normalC: vec3f,
+  @location(9) @interpolate(perspective, center) localC: vec3f,
 };
 
 fn rotar(p: vec3f, giro: f32, inclina: f32) -> vec3f {
@@ -82,6 +88,9 @@ fn aMundo(e: Entrada) -> vec3f {
   s.nlocal = e.normal;
   s.uv = e.uv;
   s.datos = e.i3;
+  s.mundoC = s.mundo;
+  s.normalC = s.normal;
+  s.localC = s.local;
   return s;
 }
 
@@ -210,17 +219,17 @@ fn superficie(s: Salida, dp: vec2f, dl: vec2f, suave: f32) -> vec3f {
 }
 
 @fragment fn fs(s: Salida) -> @location(0) vec4f {
-  let dp = fwidth(s.mundo.xz);
-  let dl = fwidth(s.local.xz);
-  let suave = 1.0 - smoothstep(0.1, 0.5, length(fwidth(s.normal)));
+  let dp = fwidth(s.mundoC.xz);
+  let dl = fwidth(s.localC.xz);
+  let suave = 1.0 - smoothstep(0.1, 0.5, length(fwidth(s.normalC)));
   return vec4f(terminar(superficie(s, dp, dl, suave), s.mundo, s.clip.xy), 1.0);
 }
 
 // Los glifos (escritos en el atlas) y lo translúcido: el alfa pasa a cobertura de las 4 muestras.
 @fragment fn fsCobertura(s: Salida) -> @location(0) vec4f {
-  let dp = fwidth(s.mundo.xz);
-  let dl = fwidth(s.local.xz);
-  let suave = 1.0 - smoothstep(0.1, 0.5, length(fwidth(s.normal)));
+  let dp = fwidth(s.mundoC.xz);
+  let dl = fwidth(s.localC.xz);
+  let suave = 1.0 - smoothstep(0.1, 0.5, length(fwidth(s.normalC)));
   // Las derivadas del uv, también en flujo uniforme: con ellas el atlas elige su nivel de detalle.
   let duvx = dpdx(s.uv) / g.atlas.xy;
   let duvy = dpdy(s.uv) / g.atlas.xy;

@@ -387,8 +387,10 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
     const [hx, hz] = rot(Math.cos(a) * 0.3, Math.sin(a) * 0.3);
-    const [mx2, mz2] = rot(Math.cos(a) * 0.16, Math.sin(a) * 0.16);
-    partes.push({ clave: `bot-brazo-${k}`, malla: 'caja', pos: [mx2, VUELO + 0.08, mz2], escala: [0.05, 0.04, 0.26], giro: g - a + Math.PI / 2, color: 'vim-muted', tono: 0.8 });
+    // El brazo sale de la cáscara del cuerpo, no de su centro: lo que queda escondido a pocos centímetros bajo una
+    // superficie asoma en puntos sueltos a lo largo de sus aristas (en SwiftShader, al menos).
+    const [mx2, mz2] = rot(Math.cos(a) * 0.225, Math.sin(a) * 0.225);
+    partes.push({ clave: `bot-brazo-${k}`, malla: 'caja', pos: [mx2, VUELO + 0.08, mz2], escala: [0.05, 0.04, 0.15], giro: g - a + Math.PI / 2, color: 'vim-muted', tono: 0.8 });
     // Cada hélice es un aro fino con su buje, no un disco: con la cámara alta, los discos tapaban la planta de abajo.
     // El aro está de pie en su malla: acostado, su centro queda medio diámetro hacia -z (sin giro, para que no rote).
     partes.push({ clave: `bot-helice-${k}`, malla: 'anillo', pos: [hx, VUELO + 0.1, hz + 0.13], escala: [0.26, 0.26, 0.3], inclina: -Math.PI / 2, giro: 0, color: 'vim-muted', tono: 0.9 });

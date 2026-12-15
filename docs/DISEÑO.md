@@ -601,7 +601,13 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     bisel más fino que un píxel necesita bajar su brillo y que las letras chicas se mezclan con su alfa de verdad. Esas
     rondas también encontraron dos errores del motor: las piezas de una misma cosa flotaban cada una con su fase y se
     separaban (ahora comparten la fase con `grupo`), y las partículas avanzaban con el reloj recortado de la cámara y,
-    si el motor estaba quieto, nacían ya caídas (ahora llevan su propio reloj). La puerta de rendimiento necesita una
+    si el motor estaba quieto, nacían ya caídas (ahora llevan su propio reloj). Los últimos puntos sueltos en las aristas
+    tenían dos causas. Una era del shader: las derivadas (la grilla del piso, los galones, el brillo) salían de valores
+    interpolados en el centroide, que salta de lugar en el borde de cada triángulo; ahora salen de copias interpoladas
+    en el centro. La otra, de la geometría: lo que queda escondido a pocos centímetros bajo una superficie visible (la
+    puerta de la bodega a 1 cm del muro, los brazos del dron por dentro del cuerpo) asomaba en puntos por las aristas
+    de sus triángulos, al menos en SwiftShader. Por eso las piezas encimadas se separan 3 cm y nada corre escondido
+    justo bajo una cáscara, con pruebas que lo fijan. La puerta de rendimiento necesita una
     GPU de verdad: en la nube solo hay un renderizador por software, así que queda pendiente de correr en un equipo
     con GPU (el comando está en el PR que la trajo).
   - *Las piezas de la Fábrica tienen número*: para que una pieza se deslice por la cinta (y no desaparezca y aparezca
