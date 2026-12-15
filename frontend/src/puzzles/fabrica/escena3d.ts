@@ -17,7 +17,7 @@ export const ALTO_MURO = 0.5;
 const FUEGO = '#ff6a1f';
 const CORAZON_FUEGO = '#ffd24a';
 /** El plato de cada pieza de la receta sobre la tapa de la mezcladora: gris, para que contraste con cualquier pieza. */
-const PLATO = '#4b5263';
+const PLATO = '#7a8295';
 /** El pedestal de la pieza que la mezcladora está haciendo: casi negro, para que cualquier pieza resalte encima. */
 const PEDESTAL = '#1d2029';
 /** La tapa de la mezcladora. */
@@ -30,9 +30,10 @@ const TECHO_BODEGA = '#1a5236';
 export const FORMA: Record<Item, { malla: MallaId; escala: [number, number, number]; color: string; brillo?: number; hunde?: number }> = {
   ore: { malla: 'roca', escala: [0.4, 0.34, 0.4], color: '#8c6f5c' },
   ice: { malla: 'prisma', escala: [0.28, 0.34, 0.28], color: '#9fe3ff', brillo: 0.2 },
-  metal: { malla: 'caja', escala: [0.44, 0.16, 0.22], color: '#c9d3dc' },
-  // Acero azulado: del mismo gris claro que el lingote, se distinguían solo por la forma.
-  plate: { malla: 'caja', escala: [0.42, 0.06, 0.42], color: '#7ea7d4' },
+  // Lingote gris medio, lámina azul acero y cristal celeste: de lejos, las tres casi blancas se separaban solo por la
+  // forma.
+  metal: { malla: 'caja', escala: [0.44, 0.16, 0.22], color: '#9aa3ad' },
+  plate: { malla: 'caja', escala: [0.42, 0.06, 0.42], color: '#4f86c9' },
   // Hundida un poco en la cinta: apoyada en su punta parecía flotar, con la sombra despegada.
   alloy: { malla: 'diamante', escala: [0.36, 0.46, 0.36], color: 'vim-rose', brillo: 0.25, hunde: 0.07 },
   module: { malla: 'caja', escala: [0.34, 0.14, 0.34], color: 'vim-green', brillo: 0.3 },
@@ -87,7 +88,7 @@ function carga(clave: string, b: Placement, estado: { inputs: Item[]; making: It
     const [sx, sz] = [x, z - 0.13];
     const forma = FORMA[estado.making];
     const tam = MINIATURA * 1.4;
-    piezas.push({ clave: `${clave}-resplandor`, malla: 'cilindro', pos: [sx, arriba + 0.003, sz], escala: [0.42, 0.004, 0.42], color: forma.color, brillo: 0.9, alfa: 0.9, material: 'halo', sombra: false });
+    piezas.push({ clave: `${clave}-resplandor`, malla: 'cilindro', pos: [sx, arriba + 0.003, sz], escala: [0.42, 0.004, 0.42], color: forma.color, brillo: 0.25, alfa: 0.9, material: 'halo', sombra: false });
     piezas.push({ clave: `${clave}-pedestal`, malla: 'cilindro', pos: [sx, arriba, sz], escala: [0.08, 0.16, 0.08], color: PEDESTAL, sombra: false });
     piezas.push({ clave: `${clave}-pedestal-plato`, malla: 'cilindro', pos: [sx, arriba + 0.16, sz], escala: [0.34, 0.025, 0.34], color: PEDESTAL, brillo: 0.05, sombra: false });
     piezas.push(mini(estado.making, [sx, arriba + 0.185 - (forma.hunde ?? 0) * tam, sz], true, 'mezcla', tam, 'gira'));

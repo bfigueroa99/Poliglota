@@ -50,7 +50,7 @@ const AZUL_TU = '#2f86ff';
 /** El fantasma: dorado. */
 const DORADO = '#e8961a';
 /** Los cuadros oscuros de la meta. */
-const CUADRO_OSCURO = '#15171c';
+const CUADRO_OSCURO = '#2a2d36';
 
 /** Cuánto se apartan los carriles del centro de la pista. */
 const CARRIL = 1.15;
