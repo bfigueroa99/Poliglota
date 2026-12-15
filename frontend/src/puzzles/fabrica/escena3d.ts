@@ -4,7 +4,7 @@
 // tiene su número (sim.ts), así que va de casilla en casilla deslizándose. Es una función pura de la fábrica.
 
 import { celda, type Efecto, type Escena, type MallaId, type Pieza } from '../mundo3d/escena';
-import type { Dir, Factory, Item } from './sim';
+import { recipeOf, type Dir, type Factory, type Item, type Placement } from './sim';
 
 /** El giro que deja el +x de una pieza mirando hacia `dir` (los galones y las flechas apuntan a +x). */
 export const GIRO_X: Record<Dir, number> = { east: 0, south: -Math.PI / 2, west: Math.PI, north: Math.PI / 2 };
@@ -25,6 +25,40 @@ export const FORMA: Record<Item, { malla: MallaId; escala: [number, number, numb
   alloy: { malla: 'diamante', escala: [0.36, 0.46, 0.36], color: 'vim-rose', brillo: 0.25 },
   module: { malla: 'caja', escala: [0.34, 0.14, 0.34], color: 'vim-green', brillo: 0.3 },
 };
+
+/** Qué tan chicas van, sobre la tapa de la mezcladora, las piezas de su receta. */
+export const MINIATURA = 0.7;
+
+/**
+ * Lo que tiene cargado una mezcladora, sobre su tapa: una miniatura por cada pieza de su receta, lado a lado y de
+ * través a su boca, encendida si ya la tiene y apagada si le falta (así se ve que espera la otra); mientras mezcla, la
+ * pieza que va a salir. Sin esto, lo que entraba desaparecía y no se sabía si cargaba, esperaba o estaba atascada.
+ */
+function carga(clave: string, b: Placement, estado: { inputs: Item[]; making: Item | null }, x: number, z: number): Pieza[] {
+  const arriba = ALTO_PISO + 0.44;
+  const mini = (item: Item, pos: [number, number, number], lleno: boolean, k: string): Pieza => {
+    const forma = FORMA[item];
+    return {
+      clave: `${clave}-${k}`,
+      malla: forma.malla,
+      pos,
+      escala: [forma.escala[0] * MINIATURA, forma.escala[1] * MINIATURA, forma.escala[2] * MINIATURA],
+      giro: GIRO_X[b.dir],
+      color: forma.color,
+      tono: lleno ? 1 : 0.3,
+      brillo: lleno ? Math.max(0.2, forma.brillo ?? 0) : 0,
+      sombra: false,
+    };
+  };
+  if (estado.making) return [mini(estado.making, [x, arriba, z], true, 'mezcla')];
+  const receta = recipeOf(b);
+  if (!receta) return [];
+  const [px, pz] = PASO[b.dir];
+  return receta.inputs.map((item, k) => {
+    const lado = (k - (receta.inputs.length - 1) / 2) * 0.28;
+    return mini(item, [x + pz * lado, arriba, z - px * lado], estado.inputs.includes(item), `carga-${item}`);
+  });
+}
 
 const corridas = new WeakMap<Factory, number>();
 let siguiente = 1;
@@ -148,6 +182,7 @@ export function escenaFabrica(f: Factory, pasoMs?: number): Escena {
         piezas.push({ clave: `${clave}-mezcladora`, malla: 'cilindro', pos: [x, ALTO_PISO, z], escala: [0.78, 0.4, 0.78], color: 'vim-rose', tono: 0.32 });
         // La tapa, que late cuando mezcla.
         piezas.push({ clave: `${clave}-tapa`, malla: 'cilindro', pos: [x, ALTO_PISO + 0.4, z], escala: [0.6, 0.04, 0.6], color: 'vim-rose', tono: 0.6, brillo: trabaja ? 0.5 : 0.05, anim: trabaja ? 'late' : undefined });
+        piezas.push(...carga(clave, b, estado, x, z));
       }
     }
   }

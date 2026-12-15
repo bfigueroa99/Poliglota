@@ -10,6 +10,11 @@ import { allCoins, COIN, EXIT, WALL, type Maze, type Run } from './logic';
 /** El alto de una pared: bajo, para que desde la cámara ninguna moneda quede detrás de una (ver las pruebas). */
 export const ALTO_PARED = 0.55;
 const ALTO_PISO = 0.08;
+/** Cuánto se echa hacia atrás el aro de la salida (radianes; negativo: lejos de la cámara) y hacia dónde mira. */
+const ECHADA = -0.7;
+const GIRO_SALIDA = -0.32;
+/** A qué altura de su base queda el centro del aro (la malla lo tiene a media altura, y va a escala 0,9). */
+const CENTRO_ARO = 0.45;
 /** La salida cerrada: un rojo saturado (el `--vim-red` del tema es salmón y con luz fría se lee rosado). */
 const CERRADA = '#e8432f';
 /** El halo del cursor en el piso. */
@@ -119,29 +124,44 @@ export function escenaLaberinto({ maze, run, choque, vuelta }: EstadoLaberinto):
   });
 
   // La salida: un aro de cara a la cámara, rojo y quieto mientras falten monedas; verde, con un disco que brilla y
-  // latiendo cuando está abierta.
+  // latiendo cuando está abierta. Va echado hacia atrás: derecho, desde la cámara alta de juego se veía casi de canto
+  // y, con la barra y la base, parecía una maceta roja.
   const abierta = run.got === allCoins(maze);
   const [sx, , sz] = en(maze.exit[0], maze.exit[1]);
+  // El aro (y su barra) se inclina desde su base: se corre la base hacia la cámara para que el centro del aro quede
+  // sobre el centro de la casilla.
+  const enAro = (ly: number): [number, number, number] => {
+    const [qy, qz] = [ly * Math.cos(ECHADA), ly * Math.sin(ECHADA)];
+    return [qz * Math.sin(GIRO_SALIDA), qy, qz * Math.cos(GIRO_SALIDA)];
+  };
+  const centro = enAro(CENTRO_ARO);
+  const base: [number, number, number] = [sx - centro[0], ALTO_PISO, sz - centro[2]];
+  const enLaSalida = (ly: number): [number, number, number] => {
+    const [dx, dy, dz] = enAro(ly);
+    return [base[0] + dx, base[1] + dy, base[2] + dz];
+  };
+  const aro = { giro: GIRO_SALIDA, inclina: ECHADA };
   piezas.push({
+    ...aro,
     clave: 'salida',
     malla: 'anillo',
-    pos: [sx, ALTO_PISO, sz],
+    pos: base,
     escala: 0.9,
-    giro: -0.32,
     color: abierta ? 'vim-green' : CERRADA,
     tono: abierta ? 1 : 0.9,
     brillo: abierta ? 0.9 : 0.2,
     anim: abierta ? 'late' : undefined,
   });
   if (!abierta) {
-    // Cerrada, además del color, una barra blanca cruzada: no hay que distinguir rojo de verde para saberlo.
+    // Cerrada, además del color, una barra blanca cruzada: no hay que distinguir rojo de verde para saberlo. Fina,
+    // para que se vea el hueco por arriba y por abajo.
     piezas.push({
+      ...aro,
       clave: 'salida-barra',
       malla: 'caja',
-      pos: [sx, ALTO_PISO + 0.38, sz],
+      pos: enLaSalida(CENTRO_ARO - 0.045),
       // Cruza el hueco del aro (0,61 de diámetro adentro) sin clavarse en el tubo.
-      escala: [0.6, 0.15, 0.15],
-      giro: -0.32,
+      escala: [0.6, 0.09, 0.12],
       color: 'vim-fg',
       tono: 0.9,
       brillo: 0.3,
@@ -151,11 +171,11 @@ export function escenaLaberinto({ maze, run, choque, vuelta }: EstadoLaberinto):
     clave: 'salida-disco',
     malla: 'cilindro',
     pos: [sx, ALTO_PISO, sz],
-    escala: [0.72, 0.02, 0.72],
-    color: abierta ? 'vim-green' : CERRADA,
-    // Cerrada, el disco va oscuro: del mismo rojo que el aro, los dos se juntaban en una mancha con forma de balde.
-    tono: abierta ? 1 : 0.3,
-    brillo: abierta ? 1.1 : 0.05,
+    escala: abierta ? [0.72, 0.02, 0.72] : [0.5, 0.02, 0.5],
+    // Cerrada, un disco chico y oscuro, sin el rojo del aro: juntos se leían como una sola mancha con forma de balde.
+    color: abierta ? 'vim-green' : 'vim-bar',
+    tono: abierta ? 1 : 1.3,
+    brillo: abierta ? 1.1 : 0,
     sombra: false,
   });
 

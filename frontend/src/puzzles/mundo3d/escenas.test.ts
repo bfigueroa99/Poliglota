@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { buildFactory } from '../fabrica/layout';
-import { escenaFabrica, puntosFabrica } from '../fabrica/escena3d';
+import { escenaFabrica, FORMA, puntosFabrica } from '../fabrica/escena3d';
 import { FABRICA } from '../fabrica/puzzles';
 import { runFactoryProgram } from '../fabrica/run';
 import { Factory } from '../fabrica/sim';
@@ -65,6 +65,26 @@ describe('el Laberinto en 3D', () => {
     expect(barra()).toBe(true);
     for (const k of def.solution) run = press(maze, def.allowed, run, k).run;
     expect(barra()).toBe(false);
+  });
+
+  it('el aro de la salida va echado hacia atrás, con su centro sobre el de la casilla y la barra cruzando el hueco', () => {
+    const maze = parseMaze(LABERINTOS[0]);
+    const e = escenaLaberinto({ maze, run: startRun(maze), choque: null, vuelta: 0 });
+    const aro = e.piezas.find((p) => p.clave === 'salida')!;
+    const barra = e.piezas.find((p) => p.clave === 'salida-barra')!;
+    const disco = e.piezas.find((p) => p.clave === 'salida-disco')!;
+    // Echado lejos de la cámara (que mira desde +z): el giro lleva su +z a (sen g, cos g).
+    expect(Math.cos(aro.giro!) * Math.sin(aro.inclina!)).toBeLessThan(0);
+    // El centro del aro (a 0,45 de su base, por su eje inclinado) cae sobre el centro de la casilla.
+    const eje = (p: typeof aro, l: number) => [p.pos[0] + l * Math.sin(p.inclina!) * Math.sin(p.giro!), p.pos[2] + l * Math.sin(p.inclina!) * Math.cos(p.giro!)];
+    const [cx, cz] = eje(aro, 0.45);
+    expect(cx).toBeCloseTo(disco.pos[0], 6);
+    expect(cz).toBeCloseTo(disco.pos[2], 6);
+    // La barra, con la misma inclinación, tiene su centro en el del aro.
+    expect([barra.giro, barra.inclina]).toEqual([aro.giro, aro.inclina]);
+    const [bx, bz] = eje(barra, escala3(barra.escala)[1] / 2);
+    expect(bx).toBeCloseTo(cx, 6);
+    expect(bz).toBeCloseTo(cz, 6);
   });
 
   it('una moneda recogida echa chispas una vez, y un choque se ve con su número', () => {
@@ -307,6 +327,41 @@ describe('la Fábrica en 3D', () => {
       antes = ahora;
     }
     expect(entradas).toBeGreaterThan(0);
+  });
+
+  it('la mezcladora muestra sobre su tapa lo que ya tiene cargado, lo que le falta y lo que está mezclando', async () => {
+    let vistas = 0;
+    for (const def of FABRICA) {
+      const { layout } = await runFactoryProgram(def, 'javascript', def.solution);
+      const f = buildFactory(def, layout);
+      for (let k = 0; k < 60 && f.step() === 'running'; k++) {
+        const e = escenaFabrica(f);
+        for (let gy = 0; gy < f.height; gy++) {
+          for (let gx = 0; gx < f.width; gx++) {
+            const b = f.building(gx, gy);
+            if (b?.kind !== 'mixer') continue;
+            const estado = f.machineState(gx, gy)!;
+            const clave = `m-${gx}-${gy}`;
+            const mezcla = e.piezas.find((p) => p.clave.endsWith(`${gx}-${gy}-mezcla`));
+            const cargas = e.piezas.filter((p) => p.clave.includes(`${gx}-${gy}-carga-`));
+            if (estado.making) {
+              expect(mezcla?.malla, clave).toBe(FORMA[estado.making].malla);
+              expect(cargas).toHaveLength(0);
+            } else {
+              expect(mezcla).toBeUndefined();
+              expect(cargas).toHaveLength(2);
+              // Encendida la que ya tiene; apagada la que le falta.
+              for (const c of cargas) {
+                const item = c.clave.split('-carga-')[1] as keyof typeof FORMA;
+                expect(c.tono, `${clave} ${item}`).toBe(estado.inputs.includes(item) ? 1 : 0.3);
+              }
+            }
+            vistas++;
+          }
+        }
+      }
+    }
+    expect(vistas).toBeGreaterThan(0);
   });
 
   it('cada pieza conserva su clave mientras viaja por la cinta', async () => {
