@@ -1084,6 +1084,33 @@ describe('la selección visual hasta el salto de línea', () => {
     v.type('<Esc>');
     expect(v.cursor).toEqual([0, 2]);
   });
+
+  // Lo esperado sale de `loop.py vim` (Vim 9.1, `current_word` de textobject.c).
+  it('aw e iw agrandan la selección como Vim', () => {
+    const cases: [string, string, string, Pos, Pos?][] = [
+      // Con más de un carácter seleccionado, cada objeto se agrega hacia donde está el cursor.
+      ['uno dos tres', 'vawawd', 'tres', [0, 0]],
+      ['uno dos tres', 'vawawrX', 'XXXXXXXXtres', [0, 0]],
+      ['uno dos tres', 'viwiwiwd', ' tres', [0, 0]],
+      ['uno dos tres cuatro', '$vbawd', 'uno dos ', [0, 7]],
+      ['uno dos tres', '$vbiwiwd', 'uno ', [0, 3]],
+      // Desde el salto de línea, el objeto siguiente está en la línea de abajo.
+      ['uno\ndos tres', 'v$awd', 'tres', [0, 0]],
+      // Un objeto que no encuentra lo que busca deja el cursor donde llegó, aunque sea el salto del final del buffer.
+      ['ab    ', 'llvawrX', 'abXXXX', [0, 2]],
+      ['    ', 'vhiwllx', '   ', [0, 2], [0, 2]],
+      ['}é  foo    ', 'vbawawlx', '} ', [0, 1], [0, 9]],
+      // Con cuenta, el ancla pasa al principio del primer objeto aunque los demás no estén.
+      ['foo   ', 'v2iwlc<Esc>', 'foo', [0, 2], [0, 5]],
+      // Por líneas, el objeto deja la selección por caracteres.
+      ['uno dos', 'Vawd', 'dos', [0, 0]],
+    ];
+    for (const [text, keys, expected, cursor, start] of cases) {
+      const v = run(text, keys, start);
+      expect(v.text, keys).toBe(expected);
+      expect(v.cursor, keys).toEqual(cursor);
+    }
+  });
 });
 
 describe('línea de comandos', () => {
