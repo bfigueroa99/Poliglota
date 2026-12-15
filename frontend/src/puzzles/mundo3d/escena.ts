@@ -78,6 +78,8 @@ export interface Efecto {
   tipo: 'choque' | 'chispas' | 'gotas';
   pos: Vec3;
   color: string;
+  /** Para las gotas: la altura de la que caen (por omisión, medio casillero sobre `pos`). */
+  desde?: number;
 }
 
 export interface Escena {

@@ -557,7 +557,7 @@ class MotorWebGPU implements Motor {
       if (this.efectosVistos.has(ef.clave)) continue;
       if (this.efectosVistos.size > 400) this.efectosVistos.clear();
       this.efectosVistos.add(ef.clave);
-      if (!deUna) this.disparar(ef.tipo, ef.pos, this.rgb(ef.color, 1));
+      if (!deUna) this.disparar(ef.tipo, ef.pos, this.rgb(ef.color, 1), ef.desde);
     }
 
     // La cámara: el encuadre de base cambia si cambia el tablero; el foco se sigue suave.
@@ -646,7 +646,7 @@ class MotorWebGPU implements Motor {
     return [c[0] * tono, c[1] * tono, c[2] * tono];
   }
 
-  private disparar(tipo: Efecto['tipo'], pos: Vec3, [r, g, b]: [number, number, number]) {
+  private disparar(tipo: Efecto['tipo'], pos: Vec3, [r, g, b]: [number, number, number], desde?: number) {
     if (this.opciones.movimientoReducido) return;
     const cuantas = tipo === 'choque' ? 10 : tipo === 'gotas' ? 14 : 16;
     if (tipo === 'choque') this.sacudon = 1;
@@ -663,7 +663,7 @@ class MotorWebGPU implements Motor {
         const radio = 0.06 + this.azar() * 0.12;
         q.x = pos[0] + Math.cos(a) * radio * 0.5;
         q.z = pos[2] + Math.sin(a) * radio * 0.5;
-        q.y = pos[1] + 0.45 + this.azar() * 0.2;
+        q.y = (desde ?? pos[1] + 0.45) + this.azar() * 0.2;
         q.vx = Math.cos(a) * radio * 0.8;
         q.vz = Math.sin(a) * radio * 0.8;
         q.vy = -0.6 - this.azar() * 0.6;

@@ -9,7 +9,7 @@ import { GROW, type Bay, type Cell, type Dir } from './sim';
 const ALTO_BANDEJA = 0.2;
 const ALTO_SOMBRA = 0.12;
 /** A qué altura vuela el dron: alto para no tapar la planta de su casilla. */
-export const VUELO = 0.95;
+export const VUELO = 1.2;
 export const ALTO_PILAR = 0.92;
 
 const GIRO: Record<Dir, number> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 };
@@ -134,9 +134,11 @@ function planta(piezas: Pieza[], clave: string, cell: Cell, x: number, y: number
     }
     alto = 0.43 * s;
   }
-  if (madura && !bajoDron) {
-    // Lista para cosechar: un rombo grande que gira encima de la planta, como el brillo del tablero en 2D. Donde
-    // está el dron no va (lo atravesaría): el dron ya está ahí.
+  if (madura && bajoDron) {
+    // Bajo el dron, el rombo va encima de él (en la planta lo taparía justo cuando importa: el dron va a cosecharla).
+    piezas.push({ clave: `${base}-lista`, malla: 'diamante', pos: [x, VUELO + 0.36, z], escala: [0.24, 0.3, 0.24], color: AMARILLO_LISTA, brillo: 0.5, anim: 'gira', sombra: false });
+  } else if (madura) {
+    // Lista para cosechar: un rombo grande que gira encima de la planta, como el brillo del tablero en 2D.
     // Va con aire de por medio sobre lo más alto de la planta (si no, desde la cámara alta se ve clavado en ella).
     // Tan alto, en pantalla cae sobre la bandeja de atrás: un hilo amarillo lo baja hasta su planta, y el borde
     // encendido de la bandeja lo ata a la suya.
@@ -249,8 +251,9 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
     partes.push({ clave: `bot-helice-${k}`, malla: 'cilindro', pos: [hx, VUELO + 0.11, hz], escala: [0.24, 0.015, 0.24], color: 'vim-muted', tono: 0.75, sombra: false });
   }
   for (const p of partes) piezas.push({ ...p, giro: p.giro ?? g, anim: bay.status === 'won' ? 'flota' : undefined });
-  // Un marco claro en el borde de la bandeja de abajo: con la cámara alta, el dron y su sombra caen sobre la casilla
-  // de atrás o de al lado, y sin el marco no se sabe sobre cuál está.
+  // Un marco claro alrededor de la bandeja de abajo: con la cámara alta, el dron y su sombra caen sobre la casilla de
+  // atrás o de al lado, y sin el marco no se sabe sobre cuál está. Va por fuera del borde, en la junta entre
+  // bandejas, para no tapar el borde amarillo de una planta lista.
   const bajo = bay.at(bay.x, bay.y);
   const yMarco = bajo && bajo.floor !== 'pillar' ? suelo(bajo) : 0;
   for (let k = 0; k < 4; k++) {
@@ -258,8 +261,8 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
     piezas.push({
       clave: `bot-marco-${k}`,
       malla: 'caja',
-      pos: [bx + ox * 0.44, yMarco, bz + oz * 0.44],
-      escala: ox === 0 ? [0.95, 0.035, 0.07] : [0.07, 0.035, 0.95],
+      pos: [bx + ox * 0.5, yMarco - 0.01, bz + oz * 0.5],
+      escala: ox === 0 ? [1.05, 0.045, 0.05] : [0.05, 0.045, 1.05],
       color: 'vim-fg',
       brillo: 0.7,
       sombra: false,
@@ -277,7 +280,7 @@ export function escenaBahia(bay: Bay, pasoMs?: number): Escena {
     else if (ultimo.action.kind === 'water' && ultimo.reply === 'ok') {
       // El riego cae del dron a la tierra de su casilla.
       const piso = suelo(bay.at(bay.x, bay.y)!) + 0.02;
-      efectos.push({ clave: `riego-${n}`, tipo: 'gotas', pos: [bx, piso, bz], color: 'vim-blue' });
+      efectos.push({ clave: `riego-${n}`, tipo: 'gotas', pos: [bx, piso, bz], color: 'vim-blue', desde: VUELO - 0.1 });
     }
     else if (ultimo.action.kind === 'move' && ultimo.reply === 'blocked') {
       const [px, pz] = PASO[ultimo.action.dir];

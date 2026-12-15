@@ -188,7 +188,7 @@ export function escenaFabrica(f: Factory, pasoMs?: number): Escena {
     piezas.push({
       clave: `pieza-${it.id}`,
       malla: forma.malla,
-      pos: [x + px * off, it.machine ? ALTO_PISO + 0.2 : ALTO_CINTA, z + pz * off],
+      pos: [x + px * off, it.machine ? ALTO_PISO + 0.13 : ALTO_CINTA, z + pz * off],
       escala: forma.escala,
       giro: GIRO_X[b.dir],
       color: forma.color,

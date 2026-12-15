@@ -139,7 +139,8 @@ export function escenaLaberinto({ maze, run, choque, vuelta }: EstadoLaberinto):
       clave: 'salida-barra',
       malla: 'caja',
       pos: [sx, ALTO_PISO + 0.38, sz],
-      escala: [0.88, 0.15, 0.15],
+      // Cruza el hueco del aro sin salirse del tubo.
+      escala: [0.74, 0.15, 0.15],
       giro: -0.32,
       color: 'vim-fg',
       tono: 0.9,

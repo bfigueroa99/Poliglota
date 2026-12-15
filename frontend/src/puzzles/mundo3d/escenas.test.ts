@@ -10,7 +10,7 @@ import { runFactoryProgram } from '../fabrica/run';
 import { Factory } from '../fabrica/sim';
 import { ERROR, escenaCarrera } from '../fantasma/escena3d';
 import { GHOST_PUZZLES } from '../fantasma/puzzles';
-import { AIRE_LISTA, escenaBahia, puntosBahia } from '../invernadero/escena3d';
+import { AIRE_LISTA, escenaBahia, puntosBahia, VUELO } from '../invernadero/escena3d';
 import { INVERNADERO } from '../invernadero/puzzles';
 import { runProgram } from '../invernadero/run';
 import { Bay } from '../invernadero/sim';
@@ -120,18 +120,26 @@ describe('lo que se ve en la bahía', () => {
         const e = escenaBahia(bay);
         for (const r of e.piezas.filter((p) => p.clave.endsWith('-lista'))) {
           const planta = r.clave.slice(0, -'-lista'.length);
+          rombos++;
+          // El borde de su bandeja se enciende del mismo amarillo, para que se sepa de cuál es.
+          const casilla = planta.split('-').slice(0, 3).join('-');
+          const borde = e.piezas.find((p) => p.clave === `${casilla}-bandeja` || p.clave === `${casilla}-borde`);
+          expect(borde?.color, casilla).toBe(r.color);
+          const hilo = e.piezas.find((p) => p.clave === `${planta}-hilo`);
           // Las mallas se apoyan en su `pos`: lo más alto de una pieza es pos.y + su alto.
-          const hilo = e.piezas.find((p) => p.clave === `${planta}-hilo`)!;
           const tope = Math.max(...e.piezas.filter((p) => p.clave.startsWith(`${planta}-`) && p !== r && p !== hilo).map((p) => p.pos[1] + escala3(p.escala)[1]));
+          // Ninguna planta llega a la altura del dron, con aire de por medio.
+          expect(tope, planta).toBeLessThan(VUELO - 0.3);
+          if (!hilo) {
+            // Bajo el dron, el rombo va encima de él.
+            expect(e.piezas.find((p) => p.clave === 'bot-cuerpo')!.pos).toEqual([r.pos[0], VUELO, r.pos[2]]);
+            expect(r.pos[1], r.clave).toBeGreaterThan(VUELO);
+            continue;
+          }
           expect(r.pos[1] - tope, r.clave).toBeGreaterThanOrEqual(AIRE_LISTA - 1e-9);
           // Un hilo lo baja hasta la planta, sin entrar en ella.
           expect(hilo.pos[1]).toBeGreaterThanOrEqual(tope - 1e-9);
           expect(hilo.pos[1] + escala3(hilo.escala)[1]).toBeCloseTo(r.pos[1], 6);
-          // Y el borde de su bandeja se enciende del mismo amarillo, para que se sepa de cuál es.
-          const casilla = planta.split('-').slice(0, 3).join('-');
-          const borde = e.piezas.find((p) => p.clave === `${casilla}-bandeja` || p.clave === `${casilla}-borde`);
-          expect(borde?.color, casilla).toBe(r.color);
-          rombos++;
         }
       }
     }
