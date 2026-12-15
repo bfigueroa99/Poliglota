@@ -2725,7 +2725,8 @@
               "answer": 0,
               "feedback": {
                 "1": "Se pueden, pero un cuadrado se parte fácil en dos triángulos, y un triángulo nunca queda torcido.",
-                "2": "Los píxeles forman una cuadrícula de cuadrados: los triángulos son de la geometría, no de la pantalla."
+                "2": "Los píxeles forman una cuadrícula de cuadrados: los triángulos son de la geometría, no de la pantalla.",
+                "3": "Un triángulo y un píxel no se comparan así: el triángulo es geometría, tres vértices, y al rasterizarlo cubre muchos píxeles."
               }
             },
             {
