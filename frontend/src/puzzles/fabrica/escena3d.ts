@@ -20,6 +20,10 @@ const CORAZON_FUEGO = '#ffd24a';
 const PLATO = '#4b5263';
 /** El resplandor bajo la pieza que la mezcladora está haciendo. */
 const RESPLANDOR_MEZCLA = '#fff1b8';
+/** El pedestal de la pieza que la mezcladora está haciendo: casi negro, para que cualquier pieza resalte encima. */
+const PEDESTAL = '#1d2029';
+/** El techo de la bodega: un verde hondo (el verde del tema, aunque sea oscuro, la luz de arriba lo aclaraba). */
+const TECHO_BODEGA = '#1a5236';
 
 /** Cómo se ve cada pieza: su malla, su tamaño y su color. También tienen forma, no solo color. */
 /** Cómo se ve cada pieza; `hunde` es cuánto entra en la cinta (la que se apoya en una punta). */
@@ -64,24 +68,28 @@ function carga(clave: string, b: Placement, estado: { inputs: Item[]; making: It
   };
   const receta = recipeOf(b);
   if (!receta) return [];
-  const [px, pz] = PASO[b.dir];
-  // Las casillas de la receta van siempre, atrás, lado a lado (así nada se encoge hasta ser una mota al empezar a
-  // mezclar), cada una en un plato gris: sobre la tapa rosada, una pieza rosada desaparecía. En el tic en que empieza a
-  // mezclar, las dos se ven encendidas: lo que llegó se ve antes de que se lo coma.
+  // Las casillas de la receta van siempre (así nada se encoge hasta ser una mota al empezar a mezclar), adelante,
+  // hacia la cámara, lado a lado, cada una en un plato gris: sobre la tapa, una pieza rosada desaparecía. En el tic en
+  // que empieza a mezclar, las dos se ven encendidas: lo que llegó se ve antes de que se lo coma.
   const recien = estado.making !== null && estado.busy === receta.time;
   const piezas: Pieza[] = [];
   receta.inputs.forEach((item, k) => {
-    const lado = (k - (receta.inputs.length - 1) / 2) * 0.28;
-    const [cx, cz] = [x + pz * lado - px * 0.11, z - px * lado - pz * 0.11];
-    piezas.push({ clave: `${clave}-plato-${item}`, malla: 'cilindro', pos: [cx, arriba, cz], escala: [0.24, 0.025, 0.24], color: PLATO, sombra: false });
+    const lado = (k - (receta.inputs.length - 1) / 2) * 0.27;
+    const [cx, cz] = [x + lado, z + 0.12];
+    piezas.push({ clave: `${clave}-plato-${item}`, malla: 'cilindro', pos: [cx, arriba, cz], escala: [0.22, 0.025, 0.22], color: PLATO, sombra: false });
     piezas.push(mini(item, [cx, arriba + 0.025, cz], recien || estado.inputs.includes(item), `carga-${item}`, MINIATURA * 0.8));
   });
-  // La que se está haciendo, adelante, hacia la boca: más grande que las de la receta, en alto, girando, y con un
-  // resplandor debajo que la aparta de ellas.
+  // La que se está haciendo, atrás, en un pedestal oscuro que la sube por encima de la receta (adelante y alta, la
+  // tapaba), más grande, girando y con un resplandor en la tapa: así se ve entera, contra lo oscuro, y no se confunde
+  // con las de la receta ni con el rosado de la máquina.
   if (estado.making) {
-    const [sx, sz] = [x + px * 0.15, z + pz * 0.15];
-    piezas.push({ clave: `${clave}-resplandor`, malla: 'cilindro', pos: [sx, arriba + 0.003, sz], escala: [0.5, 0.004, 0.5], color: RESPLANDOR_MEZCLA, brillo: 0.8, alfa: 0.9, material: 'halo', sombra: false });
-    piezas.push(mini(estado.making, [sx, arriba + 0.12, sz], true, 'mezcla', MINIATURA * 1.15, 'gira'));
+    const [sx, sz] = [x, z - 0.13];
+    const forma = FORMA[estado.making];
+    const tam = MINIATURA * 1.2;
+    piezas.push({ clave: `${clave}-resplandor`, malla: 'cilindro', pos: [sx, arriba + 0.003, sz], escala: [0.42, 0.004, 0.42], color: RESPLANDOR_MEZCLA, brillo: 0.9, alfa: 0.9, material: 'halo', sombra: false });
+    piezas.push({ clave: `${clave}-pedestal`, malla: 'cilindro', pos: [sx, arriba, sz], escala: [0.08, 0.16, 0.08], color: PEDESTAL, sombra: false });
+    piezas.push({ clave: `${clave}-pedestal-plato`, malla: 'cilindro', pos: [sx, arriba + 0.16, sz], escala: [0.3, 0.025, 0.3], color: PEDESTAL, brillo: 0.05, sombra: false });
+    piezas.push(mini(estado.making, [sx, arriba + 0.185 - (forma.hunde ?? 0) * tam, sz], true, 'mezcla', tam, 'gira'));
   }
   return piezas;
 }
@@ -162,7 +170,7 @@ export function escenaFabrica(f: Factory, pasoMs?: number): Escena {
         // menta, se confundía con el módulo verde que le entregan. Las paredes, más claras que el techo: la luz de arriba
         // aclara el techo, y con el mismo tono se veía al revés.
         piezas.push({ clave: `${clave}-bodega`, malla: 'caja', pos: [x, ALTO_PISO, z], escala: [0.8, 0.42, 0.8], color: 'vim-green', tono: 0.55, solido: true });
-        piezas.push({ clave: `${clave}-techo`, malla: 'caja', pos: [x, ALTO_PISO + 0.42, z], escala: [0.88, 0.08, 0.88], color: 'vim-green', tono: 0.26 });
+        piezas.push({ clave: `${clave}-techo`, malla: 'caja', pos: [x, ALTO_PISO + 0.42, z], escala: [0.88, 0.08, 0.88], color: TECHO_BODEGA });
         // La puerta, del lado por donde le entregan (una cinta, una máquina o una fuente que apunta hacia ella).
         const entra = (Object.keys(PASO) as Dir[]).find((d) => {
           const [dx, dz] = PASO[d];

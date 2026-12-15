@@ -66,7 +66,7 @@ const AZUL_MUELLE = '#2f86ff';
 export const ESQUINA_MUELLE = 0.4375;
 /** El agua: un azul verdoso apagado (saturada parecía una ficha de plástico), con los reflejos que le pone `agua`. */
 const AGUA = '#1f5966';
-const AGUA_EN_SOMBRA = '#163f49';
+const AGUA_EN_SOMBRA = '#0c2228';
 /** Los dos lóbulos que le quitan al charco la forma de disco: hacia qué lado y cuánto, en diámetros del charco. */
 const LOBULOS: [number, number, number][] = [
   [0, 0.2, 0.62],

@@ -21,8 +21,11 @@ const CERRADA = '#e8432f';
 const HALO = '#2f86ff';
 /** El dorado de una moneda: el `--vim-yellow` del tema, con la luz fría, se leía amarillo pálido de mantequilla. */
 export const ORO = '#f5b301';
-/** Cuánto se echan hacia atrás las monedas que giran: así nunca quedan de canto frente a la cámara alta. */
-const ECHADA_MONEDA = -0.3;
+/**
+ * Cuánto se echan hacia atrás las monedas que giran: así nunca quedan de canto frente a la cámara alta. Más, y al
+ * girar sobre su base se irían a la casilla de al lado.
+ */
+const ECHADA_MONEDA = -0.45;
 
 export interface EstadoLaberinto {
   maze: Maze;
@@ -120,7 +123,8 @@ export function escenaLaberinto({ maze, run, choque, vuelta }: EstadoLaberinto):
         clave: `moneda-${i}`,
         malla: 'moneda',
         pos: [x, ALTO_PISO + 0.04, z],
-        escala: 0.62,
+        // Con el canto grueso: de canto, una moneda fina era una raya de 2 píxeles y no se contaba.
+        escala: [0.62, 0.62, 1.4],
         inclina: ECHADA_MONEDA,
         color: ORO,
         brillo: 0.4,
