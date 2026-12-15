@@ -1326,7 +1326,7 @@
               "feedback": {
                 "1": "El correo es personal, pero no sensible: filtrarlo molesta, pero no revela salud, creencias ni origen.",
                 "2": "La comuna es personal y, combinada con otros datos, ayuda a identificar; pero no está entre las categorías sensibles.",
-                "3": "El modelo de celular es un dato técnico; ligado a alguien es personal, pero no revela salud, creencias ni origen."
+                "3": "El modelo de celular es un dato técnico; ligado a alguien es personal, pero no dice nada de su salud ni de su vida íntima."
               }
             },
             {
